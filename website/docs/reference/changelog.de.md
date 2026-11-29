@@ -7,12 +7,14 @@
 ### Geändert
 
 - Die Gruppenauswahl ist exakt: `IGroupScope.ActiveAsync` liefert nur die ausgewählten Gruppen, eine Obergruppe allein ist nur diese Gruppe (nichts ausgewählt heißt weiter alle erreichbaren Gruppen; API-Schlüssel, MCP und Jobs ignorieren die Auswahl). `GroupSelection.Exact` und `ExportSchedule.GroupsExact` sind neue Spalten, eine Migration hinzufügen (`ExactGroupSelection`); der Seed wandelt gespeicherte Auswahlen und Zeitplan-Gruppen einmalig um und ergänzt ihre Untergruppen. Code, der darauf baute, dass `ActiveAsync` Untergruppen einschließt, prüfen. Wer den Zugriff auf eine gespeicherte Obergruppe verloren hat, aber noch eines ihrer Kinder erreicht, sieht danach den Teilbaum dieses Kindes; erneutes Auswählen der Gruppen behebt das.
-- Eine neue Gruppe kommt in die gespeicherte Auswahl der Benutzer, die ihre Obergruppe und alle anderen Kinder der Obergruppe halten, nicht in die der Benutzer, die die Obergruppe allein gewählt haben (nicht beim Gruppenimport).
+- Eine neue Gruppe kommt in die gespeicherte Auswahl der Benutzer, die ihre Obergruppe und alle anderen Kinder der Obergruppe halten, nicht in die der Benutzer, die eine Obergruppe mit Kindern allein gewählt haben; eine ausgewählte Gruppe ohne Untergruppen zählt als ganzer Teilbaum, ihre erste Untergruppe kommt also hinzu. Nur das Anlegen fügt hinzu, das Verschieben einer Gruppe nicht (ebenso wenig der Gruppenimport).
+- Einmalige Kosten nach dem Update: Der Umwandlungs-Seed legt die Untergruppen jeder gespeicherten Auswahl und jedes Zeitplans als eigene Zeilen an, und die Client-Entitätskopien (SQLite) von Benutzern mit einer Auswahl synchronisieren einmal neu.
+- `GroupScopePicker`: *Alle auswählen* ohne Suche setzt die leere Auswahl („Alle meine Gruppen“), statt die gelisteten Zeilen anzuhaken, die im nachladenden Baum nur die obersten und geöffneten Gruppen waren; mit Suche fügt es die Treffer hinzu und bei eingeschaltetem *Untergruppen einbeziehen* und festen Knoten ihre Untergruppen. `GroupTree.Listed()` wird durch `Matches()` ersetzt (die Treffer der Suche, ohne Suche `null`).
 
 ### Hinzugefügt
 
 - `GET /api/v1/identity/groups/{id}/subtree` und `ICoworkeeApi.GetGroupSubtreeIdsAsync` (Ids der Untergruppen im Zugriff); `GroupTree.IncludeSubgroups` und der wiederverwendbare `IncludeSubgroupsSwitch` („Untergruppen einbeziehen“, standardmäßig an, pro Benutzer gemerkt), im `GroupScopePicker` der App-Leiste.
-- Reporting: Berichte über einen Gruppenbaum-Picker mit Gruppen teilen; das Widget-Vollbild lässt die Seitenleiste frei, schließt per Esc, Hintergrund oder Schaltfläche und animiert; Facetten, Dashboard und Berichtsliste laden nach einer Änderung der Gruppenauswahl neu. Siehe [Identity](../features/identity.md) und [Reporting](../modules/reporting.md).
+- Reporting: Berichte über einen Gruppenbaum-Picker mit Gruppen teilen, der die gewählten Gruppen gegen die Grenze zählt (`SaveReportRequest.MaxGroups`, 100) und *Anwenden* darüber sperrt; das Widget-Vollbild lässt die Seitenleiste frei, schließt per Esc, Hintergrund oder Schaltfläche und animiert; Facetten, Dashboard und Berichtsliste laden nach einer Änderung der Gruppenauswahl neu. Siehe [Identity](../features/identity.md) und [Reporting](../modules/reporting.md).
 
 ## 0.1.12 (2026-11-29)
 

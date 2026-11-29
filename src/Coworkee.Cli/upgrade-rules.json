@@ -1065,6 +1065,14 @@
           "files": [
             "src/**/*.cs"
           ]
+        },
+        {
+          "text": "GroupTree.Listed() is replaced by Matches(): the matches of the search, null without one. A \"Select all\" without a search should set the empty selection (every accessible group) instead of the listed rows.",
+          "find": "\\.Listed\\(\\)",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.razor"
+          ]
         }
       ]
     }
