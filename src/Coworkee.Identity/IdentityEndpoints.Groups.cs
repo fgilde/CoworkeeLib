@@ -16,6 +16,7 @@ internal static partial class IdentityEndpoints
     {
         api.MapGet("/groups", ([AsParameters] PageRequest page, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetGroups(page), ct).ToHttpResult());
         api.MapGet("/groups/children", (Guid? parentId, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetGroupChildren(parentId), ct).ToHttpResult());
+        api.MapGet("/groups/{id:guid}/subtree", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetGroupSubtreeIds(id), ct).ToHttpResult());
         api.MapGet("/groups/tree", (string? search, IDispatcher d, CancellationToken ct) => d.SendAsync(new SearchGroupTree(search ?? ""), ct).ToHttpResult());
         api.MapGet("/groups/default", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetDefaultGroup(), ct).ToHttpResult());
         api.MapGet("/groups/locked", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetLockedGroups(), ct).ToHttpResult());

@@ -168,6 +168,9 @@ public interface ICoworkeeApi
     /// <summary>The direct children of a group ordered by name, the roots for <c>null</c>.</summary>
     Task<IReadOnlyList<GroupNodeDto>> GetGroupChildrenAsync(Guid? parentId, CancellationToken cancellationToken = default);
 
+    /// <summary>The ids of all groups below a group (not the group itself) that the caller can access.</summary>
+    Task<IReadOnlyList<Guid>> GetGroupSubtreeIdsAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>Groups whose name contains the text, with their ancestors, in tree order.</summary>
     Task<IReadOnlyList<GroupNodeDto>> SearchGroupTreeAsync(string search, CancellationToken cancellationToken = default);
 

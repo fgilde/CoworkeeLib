@@ -179,6 +179,83 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_new_group_joins_a_fully_selected_subtree()
+    {
+        var user = await UserAsync("u");
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        var c2 = await GroupAsync("C2", p);
+        await AddMemberAsync(p, user);
+        (await SelectAsync(user, p, c1, c2)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var c3 = await GroupAsync("C3", p);
+
+        (await StoredAsync(user)).ShouldBe([p, c1, c2, c3], ignoreOrder: true);
+        (await app.InDbAsync(null, db => Task.FromResult(db.Set<GroupSelection>().Where(s => s.UserId == user).All(s => s.Exact)))).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_new_group_skips_a_parent_chosen_alone()
+    {
+        var user = await UserAsync("u");
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        await AddMemberAsync(p, user);
+        (await SelectAsync(user, p)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        RecordingRealtimePublisher.Instance.Events.Clear();
+
+        await GroupAsync("C2", p);
+
+        (await StoredAsync(user)).ShouldBe([p]);
+        c1.ShouldNotBe(Guid.Empty);
+        RecordingRealtimePublisher.Instance.Events.ShouldNotContain(e => e.Type == GroupSelectionEvents.Changed);
+    }
+
+    [Fact]
+    public async Task A_new_group_under_a_selected_leaf_joins()
+    {
+        var user = await UserAsync("u");
+        var leaf = await GroupAsync("L");
+        await AddMemberAsync(leaf, user);
+        (await SelectAsync(user, leaf)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var l1 = await GroupAsync("L1", leaf);
+
+        (await StoredAsync(user)).ShouldBe([leaf, l1], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Subtree_lists_descendants_within_access_and_tenant()
+    {
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        var c11 = await GroupAsync("C11", c1);
+        var c2 = await GroupAsync("C2", p);
+        var other = await GroupAsync("Other");
+        var user = await UserWithAsync(IdentityPermissions.Groups.ScopeAll);
+        var plain = await UserAsync("plain");
+        await AddMemberAsync(c1, plain);
+
+        (await SubtreeAsync(Admin, p)).ShouldBe([c1, c11, c2], ignoreOrder: true);
+        (await SubtreeAsync(Admin, other)).ShouldBeEmpty();
+        (await SubtreeAsync(app.As(user, _setup.TenantId), p)).ShouldBe([c1, c11, c2], ignoreOrder: true);
+        (await app.As(plain, _setup.TenantId).GetAsync($"/api/v1/identity/groups/{p}/subtree", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await Admin.GetAsync($"/api/v1/identity/groups/{Guid.CreateVersion7()}/subtree", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var foreign = await app.InDbAsync(null, db =>
+        {
+            var tenant = new Tenant { Name = "Other", Identifier = "other" };
+            var group = new UserGroup { Name = "P", TenantId = tenant.Id, Code = "00001" };
+            db.Add(tenant);
+            db.Add(group);
+            return Task.FromResult(group.Id);
+        });
+        (await Admin.GetAsync($"/api/v1/identity/groups/{foreign}/subtree", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<Guid[]> SubtreeAsync(HttpClient client, Guid group) =>
+        (await client.GetFromJsonAsync<Guid[]>($"/api/v1/identity/groups/{group}/subtree", Ct))!;
+
+    [Fact]
     public async Task Unnarrowed_returns_accessible()
     {
         var (user, a, a1, b) = await MemberOfAAndBAsync();
