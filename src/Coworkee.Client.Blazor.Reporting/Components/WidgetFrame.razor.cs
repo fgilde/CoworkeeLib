@@ -8,11 +8,12 @@ using Coworkee.Client.Blazor.Reporting.State;
 using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Reporting;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Coworkee.Client.Blazor.Reporting.Components;
 
 /// <summary>A widget's card: title, view switch, info, full screen, drill-down, export and, while editing, its settings.</summary>
-public partial class WidgetFrame : IDisposable
+public partial class WidgetFrame : IAsyncDisposable
 {
     private ReportSheetRequest? _sheet;
     private ReportViewChoice? _choice;
@@ -20,6 +21,12 @@ public partial class WidgetFrame : IDisposable
     private bool _choiceRead;
     private string? _info;
     private bool _full;
+    private bool _fullShown;
+    private ElementReference _card;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<WidgetFrame>? _self;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -66,7 +73,69 @@ public partial class WidgetFrame : IDisposable
         }
     }
 
-    public void Dispose() => State.Changed -= DateChanged;
+    // the card grows out of its place on entering and shrinks back into it before the class goes (FLIP in reporting.js); Esc calls this too
+    private async Task ToggleFullscreenAsync()
+    {
+        if (_full)
+        {
+            await CloseFullscreenAsync();
+        }
+        else
+        {
+            _full = true;
+        }
+    }
+
+    [JSInvokable]
+    public async Task CloseFullscreenAsync()
+    {
+        if (!_full)
+        {
+            return;
+        }
+
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("leaveFullscreen", _card);
+        }
+
+        _full = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_full && !_fullShown)
+        {
+            _fullShown = true;
+            _self ??= DotNetObjectReference.Create(this);
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", ReportGrid.Module);
+            await _module.InvokeVoidAsync("enterFullscreen", _card, _self);
+        }
+        else if (!_full)
+        {
+            _fullShown = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        State.Changed -= DateChanged;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("releaseFullscreen", _card);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // the circuit is gone with its listeners
+            }
+        }
+
+        _self?.Dispose();
+    }
 
     // the viewer's date field of the report: the date range and the date grouping follow it (not while designing)
     private string? _dateField;

@@ -1,4 +1,8 @@
-<div class="cw-widget @(_full ? "cw-widget-full" : null) @(Selected ? "cw-widget-selected" : null)" data-testid="widget" data-type="@Widget.Type">
+@if (_full)
+{
+    <div class="cw-widget-backdrop" data-testid="widget-fullscreen-backdrop" @onclick="CloseFullscreenAsync"></div>
+}
+<div @ref="_card" class="cw-widget @(_full ? "cw-widget-full" : null) @(Selected ? "cw-widget-selected" : null)" data-testid="widget" data-type="@Widget.Type">
     <div class="cw-widget-head @(Editing ? "cw-widget-drag" : null)">
         @if (Editing)
         {
@@ -34,8 +38,12 @@
             {
                 <MudIconButton Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" aria-label="@L["Widget settings"]" OnClick="OnSettings" data-testid="widget-settings" />
             }
+            @if (_full)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.CloseFullscreen" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Class="cw-widget-close" aria-label="@L["Exit full screen"]" OnClick="CloseFullscreenAsync" data-testid="widget-fullscreen-close" />
+            }
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="Density.Dense" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" aria-label="@L["More"]" data-testid="widget-menu">
-                <MudMenuItem Icon="@(_full ? Icons.Material.Outlined.FullscreenExit : Icons.Material.Outlined.Fullscreen)" OnClick="() => _full = !_full">@L[_full ? "Exit full screen" : "Full screen"]</MudMenuItem>
+                <MudMenuItem Icon="@(_full ? Icons.Material.Outlined.FullscreenExit : Icons.Material.Outlined.Fullscreen)" OnClick="ToggleFullscreenAsync">@L[_full ? "Exit full screen" : "Full screen"]</MudMenuItem>
                 @if (Widget.Query is { EntitySet.Length: > 0 } query && Options.CanDrillDown(query.EntitySet, State.Source(query.EntitySet) is { Computed: true }))
                 {
                     <MudMenuItem Icon="@Icons.Material.Outlined.OpenInNew" OnClick="DrillDown" data-testid="drill-down">@L["Open the data"]</MudMenuItem>

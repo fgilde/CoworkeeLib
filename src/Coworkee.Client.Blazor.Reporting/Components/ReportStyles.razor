@@ -23,12 +23,22 @@
     .cw-report-grid .ui-resizable-se { opacity: 0; transition: opacity 120ms ease; }
     .cw-report-grid.cw-editing .grid-stack-item:hover .ui-resizable-se { opacity: .7; }
 
-    .cw-widget { position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0; border-radius: 14px; overflow: hidden;
+    .cw-widget { position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0; border-radius: 14px;
         background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default);
         box-shadow: 0 1px 2px color-mix(in srgb, var(--mud-palette-black) 6%, transparent); transition: box-shadow 160ms ease, border-color 160ms ease; }
     .cw-widget:hover { box-shadow: 0 6px 22px color-mix(in srgb, var(--mud-palette-black) 10%, transparent); }
     .cw-widget-selected { border-color: var(--mud-palette-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--mud-palette-primary) 30%, transparent); }
-    .cw-widget-full { position: fixed !important; inset: 72px 24px 24px 24px; z-index: 1300; }
+    .cw-widget-full { position: fixed !important; inset-block: calc(var(--cw-edge-top, var(--mud-appbar-height, 64px)) + 8px) calc(var(--cw-edge-bottom, 0px) + 24px);
+        inset-inline: calc(var(--cw-edge-start, 0px) + 24px) calc(var(--cw-edge-end, 0px) + 24px); width: auto; z-index: calc(var(--mud-zindex-appbar, 1300) + 4);
+        box-shadow: 0 16px 48px rgba(0,0,0,.35); will-change: transform; }
+    .cw-widget-full .cw-widget-tools { opacity: 1; }
+    .cw-widget-backdrop { position: fixed; inset: 0; z-index: calc(var(--mud-zindex-appbar, 1300) + 3); background: rgba(0,0,0,.45); animation: cw-widget-fade 200ms ease-out; }
+    @@keyframes cw-widget-fade { from { opacity: 0; } }
+    @@media (prefers-reduced-motion: reduce) { .cw-widget-backdrop { animation: none; } }
+    /* the card no longer clips (chart tooltips reach out of small widgets): the header and body round themselves, the hovered card lies over its neighbours */
+    .cw-widget > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+    .cw-widget > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+    .grid-stack-item:hover:not(:has(.cw-widget-full)), .grid-stack-item:focus-within:not(:has(.cw-widget-full)) { z-index: 5; }
     .cw-widget-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 4px 14px; min-height: 44px; }
     .cw-widget-drag { cursor: grab; }
     .cw-widget-drag:active { cursor: grabbing; }

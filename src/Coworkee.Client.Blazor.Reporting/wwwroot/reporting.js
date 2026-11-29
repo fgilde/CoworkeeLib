@@ -215,3 +215,38 @@ export function watchEnd(end, dotnet) {
     }
     more();
 }
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FULL_MS = 200;
+
+/** Widget full screen: grows from the card's place in the board (its grid item keeps that rect) and listens for Esc until released. */
+export function enterFullscreen(card, dotnet) {
+    releaseFullscreen(card);
+    card._cwEsc = e => e.key === 'Escape' && dotnet.invokeMethodAsync('CloseFullscreenAsync');
+    document.addEventListener('keydown', card._cwEsc);
+    flip(card, false);
+}
+
+/** Shrinks the card back into its place; resolves when done, so the class goes after it. */
+export async function leaveFullscreen(card) {
+    releaseFullscreen(card);
+    await flip(card, true)?.finished.catch(() => { });
+}
+
+export function releaseFullscreen(card) {
+    if (card?._cwEsc) {
+        document.removeEventListener('keydown', card._cwEsc);
+        card._cwEsc = null;
+    }
+}
+
+function flip(card, back) {
+    const home = card.parentElement?.getBoundingClientRect();
+    if (!home || still() || !card.animate) {
+        return null;
+    }
+    const full = card.getBoundingClientRect();
+    const from = `translate(${home.left - full.left}px, ${home.top - full.top}px) scale(${home.width / full.width}, ${home.height / full.height})`;
+    return card.animate({ transform: back ? ['none', from] : [from, 'none'] },
+        { duration: FULL_MS, easing: 'ease-out', transformOrigin: 'top left', fill: back ? 'forwards' : 'none' });
+}
