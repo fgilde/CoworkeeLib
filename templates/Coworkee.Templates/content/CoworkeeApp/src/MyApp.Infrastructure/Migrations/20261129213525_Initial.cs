@@ -507,6 +507,7 @@ namespace MyApp.Infrastructure.Migrations
                     FileName = table.Column<string>(type: "character varying(260)", maxLength: 260, nullable: true),
                     Recipients = table.Column<List<string>>(type: "text[]", nullable: false),
                     Groups = table.Column<List<Guid>>(type: "uuid[]", nullable: false),
+                    GroupsExact = table.Column<bool>(type: "boolean", nullable: false),
                     Frequency = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Time = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
                     TimeZone = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -1594,7 +1595,8 @@ namespace MyApp.Infrastructure.Migrations
                 columns: table => new
                 {
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    GroupId = table.Column<Guid>(type: "uuid", nullable: false)
+                    GroupId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Exact = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -3225,6 +3227,7 @@ namespace MyApp.Infrastructure.Migrations
                     FileName = table.Column<string>(type: "character varying(260)", maxLength: 260, nullable: true),
                     Recipients = table.Column<List<string>>(type: "text[]", nullable: false),
                     Groups = table.Column<List<Guid>>(type: "uuid[]", nullable: false),
+                    GroupsExact = table.Column<bool>(type: "boolean", nullable: false),
                     Frequency = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Time = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
                     TimeZone = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -4217,7 +4220,8 @@ namespace MyApp.Infrastructure.Migrations
                 columns: table => new
                 {
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    GroupId = table.Column<Guid>(type: "uuid", nullable: false)
+                    GroupId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Exact = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {

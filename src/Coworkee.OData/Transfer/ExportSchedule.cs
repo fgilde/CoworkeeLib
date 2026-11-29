@@ -25,6 +25,9 @@ public sealed class ExportSchedule : Entity, IMultiTenant
     /// <summary>The groups selected when the schedule was saved; every run lists their rows, as the owner's list did.</summary>
     public List<Guid> Groups { get; set; } = [];
 
+    /// <summary>True when <see cref="Groups"/> lists exactly the groups of the runs (no sub-group is implied); false for schedules from before, which the exact-selection seed converts once.</summary>
+    public bool GroupsExact { get; set; }
+
     public SubscriptionFrequency Frequency { get; set; }
 
     public TimeOnly Time { get; set; }

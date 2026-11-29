@@ -78,6 +78,7 @@ internal sealed class ExportScheduleHandlers(
         schedule.FileName = string.IsNullOrWhiteSpace(request.FileName) ? null : request.FileName.Trim();
         schedule.Recipients = SaveExportScheduleValidator.Clean(request.Recipients);
         schedule.Groups = services.GetService<IGroupScope>() is { } scope ? [.. await scope.SelectedAsync(cancellationToken)] : [];
+        schedule.GroupsExact = true;
         schedule.Apply(request.Schedule, clock.GetUtcNow());
         return schedule.ToDto();
     }
