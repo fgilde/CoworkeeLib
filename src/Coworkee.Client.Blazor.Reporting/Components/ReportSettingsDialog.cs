@@ -1,3 +1,4 @@
+using Coworkee.Contracts.Identity;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
@@ -51,6 +52,8 @@ public partial class ReportSettingsDialog
             {
                 _roles = await Api.GetRolesAsync();
                 _groups = await Api.GetGroupsAsync();
+                var children = _groups.ToLookup(g => g.ParentId);
+                _nodes = [.. _groups.Select(g => new GroupNodeDto(g.Id, g.ParentId, g.Code, g.Name, null, children[g.Id].Count(), 0))];
             }
             catch (ApiException)
             {
@@ -58,11 +61,14 @@ public partial class ReportSettingsDialog
         }
     }
 
-    // a group indents by the depth of its code (00001.00002 is a child of 00001)
-    private static string Indent(ReportGroupDto group) => new(' ', 4 * group.Code.Count(c => c == '.'));
+    private IReadOnlyList<GroupNodeDto> _nodes = [];
+    private bool _includeSubgroups = true;
 
-    private string GroupNames(IReadOnlyList<string> ids) =>
-        string.Join(", ", ids.Select(id => _groups.FirstOrDefault(g => g.Id.ToString() == id)?.Name ?? id));
+    private IReadOnlySet<Guid> Checked => Model.GroupIds.ToHashSet();
+
+    private string GroupName(Guid id) => _groups.FirstOrDefault(g => g.Id == id)?.Name ?? id.ToString();
+
+    private void Uncheck(Guid id) => Model.GroupIds = [.. Model.GroupIds.Where(g => g != id)];
 
     // the choice keeps the order it was made in: fields still chosen first, new ones after them
     private static List<string> Ordered(List<string> before, IEnumerable<string>? now)
