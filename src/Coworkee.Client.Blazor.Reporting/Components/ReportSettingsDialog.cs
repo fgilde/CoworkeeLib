@@ -75,6 +75,9 @@ public partial class ReportSettingsDialog
         var n => L["{0} groups", n],
     };
 
+    // the server takes at most this many: a parent with a large subtree is caught here, not by a failed save
+    private bool TooManyGroups => Model.Visibility == ReportVisibility.Groups && Model.GroupIds.Count > SaveReportRequest.MaxGroups;
+
     private void Uncheck(Guid id) => Model.GroupIds = [.. Model.GroupIds.Where(g => g != id)];
 
     // the choice keeps the order it was made in: fields still chosen first, new ones after them

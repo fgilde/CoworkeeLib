@@ -14,10 +14,10 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
     private static readonly ReportGroupDto Berlin = new(Guid.NewGuid(), null, "00002", "Berlin");
     private static readonly ReportGroupDto Harbour = new(Guid.NewGuid(), Hamburg.Id, "00001.00001", "Harbour");
 
-    private (IRenderedComponent<MudDialogProvider> Dialogs, IRenderedComponent<MudPopoverProvider> Popovers, ReportSettings Model) OpenPicker()
+    private (IRenderedComponent<MudDialogProvider> Dialogs, IRenderedComponent<MudPopoverProvider> Popovers, ReportSettings Model) OpenPicker(IReadOnlyList<ReportGroupDto>? groups = null)
     {
         Services.GetRequiredService<ICoworkeeApi>().GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([ReportPermissions.Share]);
-        Reports.GetGroupsAsync(default).ReturnsForAnyArgs([Hamburg, Berlin, Harbour]);
+        Reports.GetGroupsAsync(default).ReturnsForAnyArgs(groups ?? [Hamburg, Berlin, Harbour]);
         Reports.GetRolesAsync(default).ReturnsForAnyArgs([]);
         var dialogs = Render<MudDialogProvider>();
         var popovers = Render<MudPopoverProvider>();
@@ -60,5 +60,30 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
 
         model.GroupIds.ShouldBe([Hamburg.Id]);
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-testid='report-share-groups'] .mud-chip").Count.ShouldBe(1));
+        dialogs.Find("[data-testid='report-share-count']").TextContent.Trim().ShouldBe($"1 of {SaveReportRequest.MaxGroups} groups");
+    }
+
+    [Fact]
+    public void A_parent_whose_subtree_exceeds_the_limit_blocks_apply()
+    {
+        // the parent and as many sub-groups as a report may be shared with: one more than allowed
+        List<ReportGroupDto> units = [.. Enumerable.Range(1, SaveReportRequest.MaxGroups).Select(i => new ReportGroupDto(Guid.NewGuid(), Hamburg.Id, $"00001.{i:D5}", $"Unit {i:D3}"))];
+        var (dialogs, popovers, model) = OpenPicker([Hamburg, Berlin, .. units]);
+        const string Apply = "[data-testid='report-settings-ok']";
+        dialogs.Find(Apply).HasAttribute("disabled").ShouldBeFalse();
+
+        popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(true);
+
+        model.GroupIds.Count.ShouldBe(SaveReportRequest.MaxGroups + 1);
+        dialogs.WaitForAssertion(() => dialogs.Find(Apply).HasAttribute("disabled").ShouldBeTrue());
+        var count = dialogs.Find("[data-testid='report-share-count']");
+        count.TextContent.ShouldContain($"At most {SaveReportRequest.MaxGroups} groups.");
+        count.TextContent.ShouldContain($"{SaveReportRequest.MaxGroups + 1} of {SaveReportRequest.MaxGroups} groups");
+        count.ClassList.ShouldContain("mud-error-text");
+
+        // without the sub-groups it fits again
+        popovers.Find("[data-testid='report-share-include-subgroups']").Change(false);
+        popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(false);
+        dialogs.WaitForAssertion(() => dialogs.Find(Apply).HasAttribute("disabled").ShouldBeFalse());
     }
 }

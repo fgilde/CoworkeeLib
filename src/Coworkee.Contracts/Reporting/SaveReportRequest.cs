@@ -8,4 +8,8 @@ public sealed record SaveReportRequest(
     ReportVisibility Visibility,
     IReadOnlyList<Guid> RoleIds,
     ReportDefinition Definition,
-    IReadOnlyList<Guid>? GroupIds = null);
+    IReadOnlyList<Guid>? GroupIds = null)
+{
+    /// <summary>The most groups a report is shared with; the sharing dialog shows the count against it.</summary>
+    public const int MaxGroups = 100;
+}
