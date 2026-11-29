@@ -110,6 +110,10 @@ public partial class WidgetFrame : IAsyncDisposable
                 await _module.InvokeVoidAsync("leaveFullscreen", _card);
             }
         }
+        catch (Exception e) when (e is JSException or JSDisconnectedException)
+        {
+            // a failed or cut off exit animation must not break the page: the frame closes without it
+        }
         finally
         {
             // whatever the animation did: the frame leaves full screen and can close again
