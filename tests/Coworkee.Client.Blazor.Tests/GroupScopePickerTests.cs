@@ -447,6 +447,45 @@ public sealed class GroupScopePickerTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_click_during_the_subtree_lookup_is_kept()
+    {
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([IdentityPermissions.Groups.ScopeAll]);
+        Api.GetGroupChildrenAsync(null, Arg.Any<CancellationToken>()).Returns([Customer, Supplier]);
+        var lookup = new TaskCompletionSource<IReadOnlyList<Guid>>();
+        Api.GetGroupSubtreeIdsAsync(Customer.Id, Arg.Any<CancellationToken>()).Returns(lookup.Task);
+        Api.GetGroupSubtreeIdsAsync(Supplier.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Count.ShouldBe(2));
+
+        var first = Check(Customer).ChangeAsync(new ChangeEventArgs { Value = true });
+        await Check(Supplier).ChangeAsync(new ChangeEventArgs { Value = true });
+        lookup.SetResult([Hamburg.Id, Bremen.Id]);
+        await first;
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 4 && ids.Contains(Supplier.Id) && ids.Contains(Customer.Id)
+            && ids.Contains(Hamburg.Id) && ids.Contains(Bremen.Id)), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task A_code_that_only_starts_with_the_same_digits_is_not_a_sub_group()
+    {
+        GroupNodeDto one = new(Guid.CreateVersion7(), null, "1", "One", null, 1, 0);
+        GroupNodeDto oneChild = new(Guid.CreateVersion7(), one.Id, "1.1", "One child", null, 0, 0);
+        GroupNodeDto ten = new(Guid.CreateVersion7(), null, "10", "Ten", null, 0, 0);
+        _mine = [one, oneChild, ten];
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+
+        await Check(one).ChangeAsync(new ChangeEventArgs { Value = true });
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2 && ids.Contains(one.Id) && ids.Contains(oneChild.Id)), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
     public async Task The_switch_is_remembered()
     {
         var picker = RenderPicker();
@@ -455,9 +494,9 @@ public sealed class GroupScopePickerTests : ClientTestBase
 
         await Switch().ChangeAsync(new ChangeEventArgs { Value = false });
 
-        JSInterop.Invocations["localStorage.setItem"].Last().Arguments.ShouldBe(["cw.groupScope.includeSubgroups", "false"]);
+        JSInterop.Invocations["localStorage.setItem"].Last().Arguments.ShouldBe([$"cw.groupScope.includeSubgroups.{Me}", "false"]);
         // the browser hands the stored value back on the next start
-        JSInterop.Setup<string?>("localStorage.getItem", "cw.groupScope.includeSubgroups").SetResult("false");
+        JSInterop.Setup<string?>("localStorage.getItem", $"cw.groupScope.includeSubgroups.{Me}").SetResult("false");
         await CloseAsync();
         var again = Render<GroupScopePicker>();
         await OpenAsync(again);

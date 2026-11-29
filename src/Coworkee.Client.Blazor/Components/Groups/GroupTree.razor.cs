@@ -13,7 +13,7 @@ namespace Coworkee.Client.Blazor.Components.Groups;
 /// Only the rows in view are rendered, so thousands of top groups (an imported organisation) scroll without paging; MudTreeView rendered every node and took seconds per click.
 /// Used by the groups page, the group picker dialog and, with checkboxes, the group scope picker.
 /// </summary>
-public partial class GroupTree
+public partial class GroupTree : IDisposable
 {
     /// <summary>Height of a row in pixels; fixed, as the virtualization needs it.</summary>
     public const int RowHeight = 36;
@@ -30,6 +30,7 @@ public partial class GroupTree
     private IReadOnlyList<GroupNodeDto>? _nodes;
     private ElementReference _list;
     private int? _scrollTo;
+    private bool _disposed;
 
     [Inject] private IJSRuntime JS { get; set; } = null!;
 
@@ -323,8 +324,14 @@ public partial class GroupTree
             return;
         }
 
-        HashSet<Guid> ids = CheckedIds?.ToHashSet() ?? [];
         IEnumerable<Guid> affected = IncludeSubgroups ? [node.Id, .. await SubtreeIdsAsync(node)] : [node.Id];
+        if (_disposed)
+        {
+            return;
+        }
+
+        // the snapshot comes after the lookup: clicks made while it ran are in CheckedIds by now
+        HashSet<Guid> ids = CheckedIds?.ToHashSet() ?? [];
         if (on)
         {
             ids.UnionWith(affected);
@@ -358,6 +365,8 @@ public partial class GroupTree
 
         return ids;
     }
+
+    public void Dispose() => _disposed = true;
 
     /// <summary>A row of the list: a group and its depth in the open tree.</summary>
     private sealed record Row(GroupNodeDto Node, int Depth);
