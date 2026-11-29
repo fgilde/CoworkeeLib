@@ -37,7 +37,8 @@ internal sealed class CreateGroupHandler(CoworkeeDbContext db, Users.AdminReach 
     {
         var children = await db.Set<UserGroup>().Where(g => g.ParentId == parentId && g.Id != groupId).Select(g => g.Id).ToListAsync(cancellationToken);
         var stored = await db.Set<GroupSelection>().Where(s => holders.Contains(s.UserId) && children.Contains(s.GroupId)).Select(s => new { s.UserId, s.GroupId }).ToListAsync(cancellationToken);
-        var joining = holders.Where(u => children.All(c => stored.Contains(new { UserId = u, GroupId = c }))).ToList();
+        var held = stored.Select(s => (s.UserId, s.GroupId)).ToHashSet();
+        var joining = holders.Where(u => children.All(c => held.Contains((u, c)))).ToList();
         if (joining.Count == 0)
         {
             return;

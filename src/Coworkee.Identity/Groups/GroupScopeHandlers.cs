@@ -25,10 +25,12 @@ internal sealed class GroupScopeHandlers(CoworkeeDbContext db, ICurrentUser curr
     {
         var memberships = await scope.MembershipsAsync(cancellationToken);
         var selected = await scope.SelectedAsync(cancellationToken);
+        // looked up once per node: sets, not lists
+        var (isMember, isSelected) = (memberships.ToHashSet(), selected.ToHashSet());
         var nodes = await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, cancellationToken)
             ? await WithAncestorsAsync(await scope.NodesAsync(memberships.Concat(selected), cancellationToken), cancellationToken)
             : await scope.NodesAsync(await scope.AccessibleAsync(cancellationToken), cancellationToken);
-        return nodes.Select(n => new MyGroupDto(n.Id, n.ParentId, n.Code, n.Name, memberships.Contains(n.Id), selected.Contains(n.Id))).ToList();
+        return nodes.Select(n => new MyGroupDto(n.Id, n.ParentId, n.Code, n.Name, isMember.Contains(n.Id), isSelected.Contains(n.Id))).ToList();
     }
 
     public async Task<Result> HandleAsync(SelectGroups command, CancellationToken cancellationToken)
