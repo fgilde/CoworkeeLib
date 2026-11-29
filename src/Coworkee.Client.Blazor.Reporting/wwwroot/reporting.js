@@ -222,18 +222,37 @@ const FULL_MS = 200;
 /** Widget full screen: grows from the card's place in the board (its grid item keeps that rect) and listens for Esc until released. */
 export function enterFullscreen(card, dotnet) {
     releaseFullscreen(card);
-    card._cwEsc = e => e.key === 'Escape' && dotnet.invokeMethodAsync('CloseFullscreenAsync');
+    // Esc closes the full screen, not a dialog (or menu) opened on top of it
+    card._cwEsc = e => e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.mud-dialog') && dotnet.invokeMethodAsync('CloseFullscreenAsync');
     document.addEventListener('keydown', card._cwEsc);
     flip(card, false);
 }
 
-/** Shrinks the card back into its place; resolves when done, so the class goes after it. */
+/** Shrinks the card back into its place; resolves when done. The last frame stays (fill) until settleFullscreen, after the class went. */
 export async function leaveFullscreen(card) {
-    releaseFullscreen(card);
+    if (card._cwLeaving) {
+        return;
+    }
+    card._cwLeaving = true;
+    removeEsc(card);
     await flip(card, true)?.finished.catch(() => { });
 }
 
+/** After the class went: no leftover transform, the card sits exactly where the grid put it. */
+export function settleFullscreen(card) {
+    card?.getAnimations?.().forEach(a => a.cancel());
+    if (card) {
+        card._cwLeaving = false;
+    }
+}
+
+/** On dispose: no listener, no animation. */
 export function releaseFullscreen(card) {
+    removeEsc(card);
+    settleFullscreen(card);
+}
+
+function removeEsc(card) {
     if (card?._cwEsc) {
         document.removeEventListener('keydown', card._cwEsc);
         card._cwEsc = null;
@@ -247,6 +266,6 @@ function flip(card, back) {
     }
     const full = card.getBoundingClientRect();
     const from = `translate(${home.left - full.left}px, ${home.top - full.top}px) scale(${home.width / full.width}, ${home.height / full.height})`;
-    return card.animate({ transform: back ? ['none', from] : [from, 'none'] },
-        { duration: FULL_MS, easing: 'ease-out', transformOrigin: 'top left', fill: back ? 'forwards' : 'none' });
+    return card.animate({ transform: back ? ['none', from] : [from, 'none'], transformOrigin: ['0 0', '0 0'] },
+        { duration: FULL_MS, easing: 'ease-out', fill: back ? 'forwards' : 'none' });
 }

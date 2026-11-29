@@ -22,6 +22,7 @@ public partial class WidgetFrame : IAsyncDisposable
     private string? _info;
     private bool _full;
     private bool _fullShown;
+    private bool _closing;
     private ElementReference _card;
     private IJSObjectReference? _module;
     private DotNetObjectReference<WidgetFrame>? _self;
@@ -94,6 +95,12 @@ public partial class WidgetFrame : IAsyncDisposable
             return;
         }
 
+        if (_closing)
+        {
+            return;
+        }
+
+        _closing = true;
         if (_module is not null)
         {
             await _module.InvokeVoidAsync("leaveFullscreen", _card);
@@ -105,16 +112,24 @@ public partial class WidgetFrame : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_full && !_fullShown)
+        // the module is there before the first full screen, so entering does not wait for the import
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", ReportGrid.Module);
+        }
+
+        if (_full && !_fullShown && _module is not null)
         {
             _fullShown = true;
             _self ??= DotNetObjectReference.Create(this);
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", ReportGrid.Module);
             await _module.InvokeVoidAsync("enterFullscreen", _card, _self);
         }
-        else if (!_full)
+        else if (!_full && _fullShown && _module is not null)
         {
+            // only now the class is gone: the exit animation's last frame goes with it
             _fullShown = false;
+            _closing = false;
+            await _module.InvokeVoidAsync("settleFullscreen", _card);
         }
     }
 

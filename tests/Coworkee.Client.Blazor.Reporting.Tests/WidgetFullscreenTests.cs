@@ -15,7 +15,7 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
         Query = new WidgetQuery { EntitySet = "SalesOrders" },
     };
 
-    private async Task<IRenderedComponent<WidgetFrame>> FullAsync()
+    private IRenderedComponent<WidgetFrame> Full()
     {
         var popovers = Render<MudBlazor.MudPopoverProvider>();
         var widget = Kpi();
@@ -24,22 +24,22 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
         frame.Find("[data-testid='widget-menu'] button").Click();
         popovers.WaitForElement(".mud-menu-item").Click();
         frame.WaitForAssertion(() => frame.Find("[data-testid='widget-fullscreen-backdrop']"));
-        return await Task.FromResult(frame);
+        return frame;
     }
 
     [Fact]
-    public async Task Fullscreen_shows_close_button_and_backdrop()
+    public void Fullscreen_shows_close_button_and_backdrop()
     {
-        var frame = await FullAsync();
+        var frame = Full();
 
         frame.Find("[data-testid='widget-fullscreen-close']").GetAttribute("aria-label").ShouldNotBeNullOrEmpty();
         frame.Find(".cw-widget").ClassList.ShouldContain("cw-widget-full");
     }
 
     [Fact]
-    public async Task Close_button_leaves_fullscreen()
+    public void Close_button_leaves_fullscreen()
     {
-        var frame = await FullAsync();
+        var frame = Full();
 
         frame.Find("[data-testid='widget-fullscreen-close']").Click();
 
@@ -48,9 +48,9 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
     }
 
     [Fact]
-    public async Task Backdrop_click_leaves_fullscreen()
+    public void Backdrop_click_leaves_fullscreen()
     {
-        var frame = await FullAsync();
+        var frame = Full();
 
         frame.Find("[data-testid='widget-fullscreen-backdrop']").Click();
 
@@ -60,7 +60,7 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
     [Fact]
     public async Task Escape_leaves_fullscreen()
     {
-        var frame = await FullAsync();
+        var frame = Full();
 
         await frame.InvokeAsync(() => frame.Instance.CloseFullscreenAsync());
 
@@ -75,5 +75,20 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
 
         rule.ShouldNotContain("overflow: hidden");
         rule.ShouldNotContain("overflow:hidden");
+    }
+
+    [Fact]
+    public async Task Entering_registers_the_listener_leaving_settles_and_dispose_releases()
+    {
+        var frame = Full();
+        Grid.VerifyInvoke("enterFullscreen");
+
+        frame.Find("[data-testid='widget-fullscreen-close']").Click();
+        frame.WaitForAssertion(() => frame.FindAll("[data-testid='widget-fullscreen-backdrop']").Count.ShouldBe(0));
+        Grid.VerifyInvoke("leaveFullscreen");
+        Grid.VerifyInvoke("settleFullscreen");
+
+        await frame.InvokeAsync(() => frame.Instance.DisposeAsync().AsTask());
+        Grid.VerifyInvoke("releaseFullscreen");
     }
 }
