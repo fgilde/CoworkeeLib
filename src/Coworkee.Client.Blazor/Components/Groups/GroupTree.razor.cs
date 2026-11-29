@@ -75,8 +75,8 @@ public partial class GroupTree : IDisposable
     /// <summary>Style of the area below the search, e.g. <c>max-height:60vh;overflow:auto</c>: the list scrolls (and renders only the rows in view), the search field stays in view.</summary>
     [Parameter] public string? ListStyle { get; set; }
 
-    /// <summary>The groups listed now, for "Select all": every row without a search, only the matches (not their ancestors) with one.</summary>
-    public IReadOnlyList<Guid> Listed() => _search.Length == 0 ? [.. _rows.Select(r => r.Node.Id)] : _matches;
+    /// <summary>The matches of the search (not their ancestors), for "Select all"; <c>null</c> without a search.</summary>
+    public IReadOnlySet<Guid>? Matches() => _search.Length == 0 ? null : _matches.ToHashSet();
 
     protected override async Task OnParametersSetAsync()
     {

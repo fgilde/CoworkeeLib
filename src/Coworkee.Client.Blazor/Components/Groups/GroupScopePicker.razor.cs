@@ -103,8 +103,26 @@ public partial class GroupScopePicker : IDisposable
         return Task.CompletedTask;
     }
 
-    // adds what the list shows (all groups, or the matches of a search) to the draft; checks made before a search stay
-    private void SelectAll() => _draft = _tree is null ? _draft : _draft.Union(_tree.Listed()).ToHashSet();
+    // without a search every group is the empty selection ("All my groups" on the server): the lazy tree lists only the roots and opened children,
+    // which no longer stand for their sub-groups. With a search the matches join the draft (checks made before stay), with the switch on their sub-groups too.
+    private void SelectAll()
+    {
+        if (_tree?.Matches() is not { } matches)
+        {
+            _draft = new HashSet<Guid>();
+            return;
+        }
+
+        var ids = _draft.Union(matches).ToHashSet();
+        // the fixed groups are all at hand; the lazy tree (ScopeAll) would need a server call per match: there the matches only
+        if (_includeSubgroups && !_scopeAll)
+        {
+            var codes = _nodes.Where(n => matches.Contains(n.Id)).Select(n => n.Code + ".").ToList();
+            ids.UnionWith(_nodes.Where(n => codes.Exists(c => n.Code.StartsWith(c, StringComparison.Ordinal))).Select(n => n.Id));
+        }
+
+        _draft = ids;
+    }
 
     // the draft is saved once, when the list closes; the button shows the save, a rejected one restores the stored selection
     private async Task CloseAsync()

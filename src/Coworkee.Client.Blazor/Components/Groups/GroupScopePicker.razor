@@ -12,7 +12,7 @@
         <MudPopover Open="_open" AnchorOrigin="@MenuOrigins.Anchor" TransformOrigin="@MenuOrigins.Transform" Paper="true" Elevation="8" Class="pa-2" Style="width:360px">
             @if (_open)
             {
-                @* nothing checked is "All my groups" on the server: Deselect all goes back to it *@
+                @* nothing checked is "All my groups" on the server: Select all (without a search) and Deselect all both go back to it *@
                 <div class="d-flex gap-1 mb-1">
                     <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SelectAll" OnClick="SelectAll" data-testid="group-scope-select-all">@L["Select all"]</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Deselect" Disabled="_draft.Count == 0"
