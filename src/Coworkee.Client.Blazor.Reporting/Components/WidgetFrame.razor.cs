@@ -23,6 +23,7 @@ public partial class WidgetFrame : IAsyncDisposable
     private bool _full;
     private bool _fullShown;
     private bool _closing;
+    private bool _needsSettle;
     private ElementReference _card;
     private IJSObjectReference? _module;
     private DotNetObjectReference<WidgetFrame>? _self;
@@ -101,13 +102,21 @@ public partial class WidgetFrame : IAsyncDisposable
         }
 
         _closing = true;
-        if (_module is not null)
+        try
         {
-            await _module.InvokeVoidAsync("leaveFullscreen", _card);
+            if (_module is not null)
+            {
+                _needsSettle = true;
+                await _module.InvokeVoidAsync("leaveFullscreen", _card);
+            }
         }
-
-        _full = false;
-        await InvokeAsync(StateHasChanged);
+        finally
+        {
+            // whatever the animation did: the frame leaves full screen and can close again
+            _full = false;
+            _closing = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -124,11 +133,11 @@ public partial class WidgetFrame : IAsyncDisposable
             _self ??= DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("enterFullscreen", _card, _self);
         }
-        else if (!_full && _fullShown && _module is not null)
+        else if (!_full && (_fullShown || _needsSettle) && _module is not null)
         {
-            // only now the class is gone: the exit animation's last frame goes with it
+            // only now the class is gone: the exit animation's last frame goes with it (also when the open was faster than the module import)
             _fullShown = false;
-            _closing = false;
+            _needsSettle = false;
             await _module.InvokeVoidAsync("settleFullscreen", _card);
         }
     }

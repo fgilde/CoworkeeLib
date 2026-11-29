@@ -260,6 +260,7 @@ function removeEsc(card) {
 }
 
 function flip(card, back) {
+    card.getAnimations().forEach(a => a.cancel()); // a close within the enter animation measures the card, not its transform
     const home = card.parentElement?.getBoundingClientRect();
     if (!home || still() || !card.animate) {
         return null;
