@@ -1041,6 +1041,16 @@
         { "text": "Own ICoworkeeApi implementations add GetLockedGroupIdsAsync (the caller's own top groups under group-scoped administration, empty for tenant-wide callers).", "find": ":\\s*ICoworkeeApi\\b", "files": [ "src/**/*.cs", "tests/**/*.cs" ], "unless": "GetLockedGroupIdsAsync" },
         { "text": "With group-scoped administration on, a user who administers the top level, the default group or roles by being a member of every group needs Identity.Groups.ScopeAll (or the administrator role) now.", "find": "GroupScopedAdministration\\s*=\\s*true", "files": [ "src/**/*.cs" ] }
       ]
+    },
+    {
+      "version": "0.1.12",
+      "breaking": [
+        "Tenants: Tenant.AcceptsRegistrations is removed; it was stored but never read (self registration is the setting Account.AllowRegistration and always goes into the system tenant). TenantRequest and CreateTenantRequest lose their AcceptsRegistrations parameter, TenantRow its last parameter, and the column cw.Tenants.AcceptsRegistrations goes: add a migration."
+      ],
+      "needsMigration": true,
+      "manual": [
+        { "text": "TenantRequest(name, identifier, isActive) and CreateTenantRequest(name, identifier, isActive, adminEmail, adminPassword) no longer take acceptsRegistrations: drop that argument from positional calls; code reading Tenant.AcceptsRegistrations or TenantRow.AcceptsRegistrations drops it (self registration is Account.AllowRegistration).", "find": "AcceptsRegistrations|new (Create)?TenantRequest\\(|new TenantRow\\(", "files": [ "src/**/*.cs", "src/**/*.razor", "tests/**/*.cs" ] }
+      ]
     }
   ]
 }

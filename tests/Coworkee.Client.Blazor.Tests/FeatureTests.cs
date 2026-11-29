@@ -64,7 +64,7 @@ public sealed class FeatureTests : ClientTestBase
     [Fact]
     public async Task Tenants_show_users_and_edition_and_assign_another_edition()
     {
-        var tenant = new TenantRow(Guid.CreateVersion7(), "Acme", "acme", true, false, false);
+        var tenant = new TenantRow(Guid.CreateVersion7(), "Acme", "acme", true, false);
         var basic = new EditionDto(Guid.CreateVersion7(), "Basic", null, new Dictionary<string, string>(), 1);
         var pro = new EditionDto(Guid.CreateVersion7(), "Pro", null, new Dictionary<string, string> { ["Reports.Enabled"] = "true" }, 0);
         _odata.With("Tenants", tenant);

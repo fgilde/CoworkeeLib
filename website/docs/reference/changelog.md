@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Changed
+
+- Tenants: `Tenant.AcceptsRegistrations` ("Accepts registrations" on the tenants page) is removed; it was stored but never read. Self registration is the setting `Account.AllowRegistration` ("Allow self registration" under sign-in) and always goes into the system tenant. `TenantRequest` and `CreateTenantRequest` lose their `AcceptsRegistrations` parameter, `TenantRow` its last one: drop the argument from positional calls. The column `cw.Tenants.AcceptsRegistrations` goes, add a migration. See [Identity](../features/identity.md).
+
 ## 0.1.11 (2026-11-28)
 
 ### Added

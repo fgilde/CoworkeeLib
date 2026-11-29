@@ -43,7 +43,7 @@ public partial class Tenants
     private async Task CreateAsync()
     {
         if (await Dialogs.ShowEditAsync(L["New tenant"], new NewTenant(), t =>
-                Api.CreateTenantAsync(new CreateTenantRequest(t.Name, t.Identifier, t.IsActive, t.AcceptsRegistrations, t.AdminEmail, t.AdminPassword)),
+                Api.CreateTenantAsync(new CreateTenantRequest(t.Name, t.Identifier, t.IsActive, t.AdminEmail, t.AdminPassword)),
                 meta => meta.Property(t => t.AdminPassword).WithAdditionalAttribute(nameof(MudTextField<string>.InputType), InputType.Password)))
         {
             await _table.ReloadAsync();
@@ -52,7 +52,7 @@ public partial class Tenants
 
     private async Task EditAsync(TenantRow tenant)
     {
-        var form = new TenantForm { Name = tenant.Name, Identifier = tenant.Identifier, IsActive = tenant.IsActive, AcceptsRegistrations = tenant.AcceptsRegistrations };
+        var form = new TenantForm { Name = tenant.Name, Identifier = tenant.Identifier, IsActive = tenant.IsActive };
         if (await Dialogs.ShowEditAsync(L["Edit tenant"], form, t => Api.UpdateTenantAsync(tenant.Id, Request(t))))
         {
             await _table.ReloadAsync();
@@ -61,7 +61,7 @@ public partial class Tenants
 
     private async Task SetActiveAsync(TenantRow tenant, bool active)
     {
-        await Snackbar.RunAsync(() => Api.UpdateTenantAsync(tenant.Id, new TenantRequest(tenant.Name, tenant.Identifier, active, tenant.AcceptsRegistrations)));
+        await Snackbar.RunAsync(() => Api.UpdateTenantAsync(tenant.Id, new TenantRequest(tenant.Name, tenant.Identifier, active)));
         await _table.ReloadAsync();
     }
 
@@ -83,7 +83,7 @@ public partial class Tenants
         }
     }
 
-    private static TenantRequest Request(TenantForm form) => new(form.Name, form.Identifier, form.IsActive, form.AcceptsRegistrations);
+    private static TenantRequest Request(TenantForm form) => new(form.Name, form.Identifier, form.IsActive);
 
     private class TenantForm
     {
@@ -92,8 +92,6 @@ public partial class Tenants
         public string Identifier { get; set; } = string.Empty;
 
         public bool IsActive { get; set; } = true;
-
-        public bool AcceptsRegistrations { get; set; }
     }
 
     private sealed class NewTenant : TenantForm

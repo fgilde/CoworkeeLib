@@ -15206,7 +15206,6 @@ export interface components {
             name: string;
             identifier: string;
             isActive: boolean;
-            acceptsRegistrations: boolean;
             adminEmail: null | string;
             adminPassword: null | string;
         };
@@ -16740,7 +16739,6 @@ export interface components {
             name: string;
             identifier: string;
             isActive: boolean;
-            acceptsRegistrations: boolean;
         };
         TextsDto: {
             culture: string;

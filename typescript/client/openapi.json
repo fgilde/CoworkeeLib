@@ -15634,7 +15634,6 @@
           "name",
           "identifier",
           "isActive",
-          "acceptsRegistrations",
           "adminEmail",
           "adminPassword"
         ],
@@ -15647,9 +15646,6 @@
             "type": "string"
           },
           "isActive": {
-            "type": "boolean"
-          },
-          "acceptsRegistrations": {
             "type": "boolean"
           },
           "adminEmail": {
@@ -22106,8 +22102,7 @@
         "required": [
           "name",
           "identifier",
-          "isActive",
-          "acceptsRegistrations"
+          "isActive"
         ],
         "type": "object",
         "properties": {
@@ -22118,9 +22113,6 @@
             "type": "string"
           },
           "isActive": {
-            "type": "boolean"
-          },
-          "acceptsRegistrations": {
             "type": "boolean"
           }
         }
