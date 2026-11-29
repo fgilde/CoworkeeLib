@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components.Groups;
 using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.Reporting.Api;
 using Coworkee.Contracts.Data;
@@ -20,11 +21,14 @@ public partial class ReportFacetFilter : IDisposable
     private readonly Dictionary<string, FacetView> _views = new(StringComparer.Ordinal);
     private IReadOnlyList<FacetGroupDto> _groups = [];
     private FacetSelection? _subscribed;
+    private GroupScopeState? _scope;
     private string? _loaded;
     private List<string> _unavailable = [];
 
     /// <summary>The most values of a field without a facet that the bar offers.</summary>
     internal const int FieldValues = 1000;
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     [Inject] private IODataClient OData { get; set; } = null!;
 
@@ -55,6 +59,16 @@ public partial class ReportFacetFilter : IDisposable
 
     private IReadOnlyList<FacetGroupDto> Visible => Hide is null ? _groups : [.. _groups.Where(g => !Hide(g))];
 
+    // another group selection counts other rows
+    protected override void OnInitialized()
+    {
+        _scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<GroupScopeState>(Services);
+        if (_scope is not null)
+        {
+            _scope.Changed += GroupsChanged;
+        }
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (!ReferenceEquals(_subscribed, Selection))
@@ -73,11 +87,23 @@ public partial class ReportFacetFilter : IDisposable
 
     public void Dispose()
     {
+        if (_scope is not null)
+        {
+            _scope.Changed -= GroupsChanged;
+        }
+
         if (_subscribed is not null)
         {
             _subscribed.Changed -= SelectionChanged;
         }
     }
+
+    private void GroupsChanged() => InvokeAsync(async () =>
+    {
+        _loaded = null;
+        await LoadAsync();
+        StateHasChanged();
+    });
 
     private void SelectionChanged() => InvokeAsync(async () =>
     {

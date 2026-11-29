@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
+using Coworkee.Client.Blazor.Components.Groups;
 using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Reporting.Api;
@@ -12,7 +13,7 @@ using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Reporting.Pages;
 
-public partial class Reports
+public partial class Reports : IDisposable
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -21,6 +22,9 @@ public partial class Reports
     private string? _search;
     private string _scope = "all";
     private bool _ai;
+    private GroupScopeState? _groups;
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     [Inject] private IReportsApi Api { get; set; } = null!;
 
@@ -54,6 +58,12 @@ public partial class Reports
 
     protected override async Task OnInitializedAsync()
     {
+        _groups = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<GroupScopeState>(Services);
+        if (_groups is not null)
+        {
+            _groups.Changed += GroupsChanged;
+        }
+
         await ReloadAsync();
         if (Options.Dashboards)
         {
@@ -62,6 +72,26 @@ public partial class Reports
 
         _ai = await Permissions.HasAsync(ReportPermissions.Manage) && await Api.IsAiAvailableAsync();
     }
+
+    public void Dispose()
+    {
+        if (_groups is not null)
+        {
+            _groups.Changed -= GroupsChanged;
+        }
+    }
+
+    // another group selection shares other reports
+    private void GroupsChanged() => InvokeAsync(async () =>
+    {
+        await ReloadAsync();
+        if (Options.Dashboards)
+        {
+            await RunAsync(async () => _dashboard = await Api.GetDashboardAsync());
+        }
+
+        StateHasChanged();
+    });
 
     private async Task ReloadAsync() => _reports = [.. await Api.GetReportsAsync()];
 
