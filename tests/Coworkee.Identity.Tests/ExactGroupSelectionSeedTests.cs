@@ -55,6 +55,17 @@ public sealed class ExactGroupSelectionSeedTests(IdentityApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Saving_the_same_group_before_the_seed_makes_the_row_exact()
+    {
+        var (user, p, _, _) = await LegacyAsync();
+
+        (await app.As(user, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/groups/mine/selection", new IdListRequest([p]), Ct)).EnsureSuccessStatusCode();
+        await SeedAsync(_setup.TenantId);
+
+        (await StoredAsync(user)).ShouldBe([(p, true)]);
+    }
+
+    [Fact]
     public async Task Legacy_schedule_groups_get_their_descendants()
     {
         var (_, p, c1, c1a) = await LegacyAsync();

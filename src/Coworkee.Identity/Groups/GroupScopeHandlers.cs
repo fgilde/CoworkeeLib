@@ -51,6 +51,12 @@ internal sealed class GroupScopeHandlers(CoworkeeDbContext db, ICurrentUser curr
             .ExecuteUpdateAsync(u => u.SetProperty(x => x.ConcurrencyStamp, x => x.ConcurrencyStamp), cancellationToken);
         var stored = await db.Set<GroupSelection>().Where(s => s.UserId == me).ToListAsync(cancellationToken);
         db.RemoveRange(stored.Where(s => !ids.Contains(s.GroupId)));
+        // a saved selection is always exact, also the rows kept from before (the conversion seed must not expand it later)
+        foreach (var kept in stored.Where(s => ids.Contains(s.GroupId)))
+        {
+            kept.Exact = true;
+        }
+
         db.AddRange(ids.Except(stored.Select(s => s.GroupId)).Select(id => new GroupSelection { UserId = me, GroupId = id, Exact = true }));
         // saved here so other tabs reload only after the commit, as profile changes do
         await db.SaveChangesAsync(cancellationToken);

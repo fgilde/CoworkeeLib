@@ -1,6 +1,7 @@
 using Nextended.Core.Attributes;
 using Coworkee.Application.Setup;
 using Coworkee.Identity.Domain;
+using Coworkee.Identity.Groups;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData.Transfer;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,8 @@ internal sealed class ExactGroupSelectionSeed(CoworkeeDbContext db) : ISeedContr
     // the groups themselves and every group of the tenant below them (code "<code>." prefix); ids that no longer exist stay as they are
     private static IEnumerable<Guid> Expand(IEnumerable<Guid> ids, Dictionary<Guid, string> codes, IEnumerable<(Guid Id, string Code)> all)
     {
-        var roots = ids.Where(codes.ContainsKey).Select(id => codes[id] + ".").ToList();
-        return ids.Concat(all.Where(g => roots.Any(r => g.Code.StartsWith(r, StringComparison.Ordinal))).Select(g => g.Id)).Distinct();
+        var rootCodes = ids.Where(codes.ContainsKey).Select(id => codes[id]).ToHashSet(StringComparer.Ordinal);
+        // a look-up per level of a group's code, linear in the groups
+        return ids.Concat(all.Where(g => GroupCodes.Prefixes(g.Code).Any(rootCodes.Contains)).Select(g => g.Id)).Distinct();
     }
 }
