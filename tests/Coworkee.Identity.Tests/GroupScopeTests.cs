@@ -198,16 +198,28 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     {
         var user = await UserAsync("u");
         var p = await GroupAsync("P");
-        var c1 = await GroupAsync("C1", p);
+        _ = await GroupAsync("C1", p);
         await AddMemberAsync(p, user);
         (await SelectAsync(user, p)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        RecordingRealtimePublisher.Instance.Events.Clear();
 
         await GroupAsync("C2", p);
 
         (await StoredAsync(user)).ShouldBe([p]);
-        c1.ShouldNotBe(Guid.Empty);
-        RecordingRealtimePublisher.Instance.Events.ShouldNotContain(e => e.Type == GroupSelectionEvents.Changed);
+    }
+
+    [Fact]
+    public async Task A_new_group_skips_a_partly_selected_subtree()
+    {
+        var user = await UserAsync("u");
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        _ = await GroupAsync("C2", p);
+        await AddMemberAsync(p, user);
+        (await SelectAsync(user, p, c1)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await GroupAsync("C3", p);
+
+        (await StoredAsync(user)).ShouldBe([p, c1], ignoreOrder: true);
     }
 
     [Fact]

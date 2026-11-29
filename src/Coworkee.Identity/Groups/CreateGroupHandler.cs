@@ -46,8 +46,13 @@ internal sealed class CreateGroupHandler(CoworkeeDbContext db, Users.AdminReach 
         db.AddRange(joining.Select(u => new GroupSelection { UserId = u, GroupId = groupId, Exact = true }));
         if (services.GetService<RealtimeEvents>() is { } realtime)
         {
-            // leaves after the commit of the pipeline's save
-            await realtime.PublishAsync(EventTarget.Users(joining), GroupSelectionEvents.Changed, new { groupId }, cancellationToken);
+            // the event carries the user's whole new selection (as after SelectGroups); it leaves after the commit of the pipeline's save
+            var all = await db.Set<GroupSelection>().Where(s => joining.Contains(s.UserId)).Select(s => new { s.UserId, s.GroupId }).ToListAsync(cancellationToken);
+            foreach (var user in joining)
+            {
+                var groupIds = all.Where(s => s.UserId == user).Select(s => s.GroupId).Append(groupId).ToList();
+                await realtime.PublishAsync(EventTarget.Users(user), GroupSelectionEvents.Changed, new { groupIds }, cancellationToken);
+            }
         }
     }
 
