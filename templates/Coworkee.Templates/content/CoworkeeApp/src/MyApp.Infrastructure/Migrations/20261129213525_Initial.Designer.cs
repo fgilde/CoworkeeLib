@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261129111926_Initial")]
+    [Migration("20261129213525_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -693,6 +693,9 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("Exact")
+                        .HasColumnType("boolean");
 
                     b.HasKey("UserId", "GroupId");
 
@@ -2351,6 +2354,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.PrimitiveCollection<List<Guid>>("Groups")
                         .IsRequired()
                         .HasColumnType("uuid[]");
+
+                    b.Property<bool>("GroupsExact")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)
@@ -3773,7 +3779,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261129111926_Initial")]
+    [Migration("20261129213525_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -4378,6 +4384,9 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("Exact")
+                        .HasColumnType("boolean");
 
                     b.HasKey("UserId", "GroupId");
 
@@ -6036,6 +6045,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.PrimitiveCollection<List<Guid>>("Groups")
                         .IsRequired()
                         .HasColumnType("uuid[]");
+
+                    b.Property<bool>("GroupsExact")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)

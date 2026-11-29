@@ -43,13 +43,17 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Selection_narrows_to_the_picked_groups_and_their_subtree()
+    public async Task Selection_is_exact_a_parent_alone_is_only_the_parent()
     {
         var (user, a, a1, b) = await MemberOfAAndBAsync();
 
         (await SelectAsync(user, a)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         (await ScopeAsync(user, s => s.SelectedAsync(Ct))).ShouldBe([a]);
+        (await ScopeAsync(user, s => s.ActiveAsync(Ct))).ShouldBe([a]);
+
+        (await SelectAsync(user, a, a1)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
         (await ScopeAsync(user, s => s.ActiveAsync(Ct))).ShouldBe([a, a1], ignoreOrder: true);
 
         (await SelectAsync(user)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -76,7 +80,7 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     public async Task Selection_outside_access_is_ignored()
     {
         var (user, a, a1, b) = await MemberOfAAndBAsync();
-        await SelectAsync(user, a);
+        await SelectAsync(user, a, a1);
 
         (await Admin.PostAsJsonAsync($"/api/v1/identity/groups/{a}/members/remove", new IdListRequest([user]), Ct)).EnsureSuccessStatusCode();
 
@@ -147,8 +151,8 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
 
         (await StoredAsync(operatorId)).Length.ShouldBe(4300);
         var active = await ScopeAsync(operatorId, s => s.ActiveAsync(Ct));
-        active.Count.ShouldBe(4301, "the sub-groups of selected groups come along");
-        active.ShouldContain(unselected);
+        active.Count.ShouldBe(4300, "only the checked groups count");
+        active.ShouldNotContain(unselected);
         (await MineAsync(operatorId)).Count(g => g.Selected).ShouldBe(4300);
 
         // and back to all: Deselect all sends none
@@ -160,7 +164,7 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     public async Task Api_keys_and_jobs_ignore_the_selection()
     {
         var (user, a, a1, b) = await MemberOfAAndBAsync();
-        await SelectAsync(user, a);
+        await SelectAsync(user, a, a1);
         var withKey = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ApiKeyDefaults.IdClaim, Guid.CreateVersion7().ToString())], "test")) };
 
         (await ScopeAsync(user, s => s.ActiveAsync(Ct))).ShouldBe([a, a1], ignoreOrder: true);
@@ -175,10 +179,99 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_new_group_joins_a_fully_selected_subtree()
+    {
+        var user = await UserAsync("u");
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        var c2 = await GroupAsync("C2", p);
+        await AddMemberAsync(p, user);
+        (await SelectAsync(user, p, c1, c2)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var c3 = await GroupAsync("C3", p);
+
+        (await StoredAsync(user)).ShouldBe([p, c1, c2, c3], ignoreOrder: true);
+        (await app.InDbAsync(null, db => Task.FromResult(db.Set<GroupSelection>().Where(s => s.UserId == user).All(s => s.Exact)))).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_new_group_skips_a_parent_chosen_alone()
+    {
+        var user = await UserAsync("u");
+        var p = await GroupAsync("P");
+        _ = await GroupAsync("C1", p);
+        await AddMemberAsync(p, user);
+        (await SelectAsync(user, p)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await GroupAsync("C2", p);
+
+        (await StoredAsync(user)).ShouldBe([p]);
+    }
+
+    [Fact]
+    public async Task A_new_group_skips_a_partly_selected_subtree()
+    {
+        var user = await UserAsync("u");
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        _ = await GroupAsync("C2", p);
+        await AddMemberAsync(p, user);
+        (await SelectAsync(user, p, c1)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await GroupAsync("C3", p);
+
+        (await StoredAsync(user)).ShouldBe([p, c1], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task A_new_group_under_a_selected_leaf_joins()
+    {
+        var user = await UserAsync("u");
+        var leaf = await GroupAsync("L");
+        await AddMemberAsync(leaf, user);
+        (await SelectAsync(user, leaf)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var l1 = await GroupAsync("L1", leaf);
+
+        (await StoredAsync(user)).ShouldBe([leaf, l1], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Subtree_lists_descendants_within_access_and_tenant()
+    {
+        var p = await GroupAsync("P");
+        var c1 = await GroupAsync("C1", p);
+        var c11 = await GroupAsync("C11", c1);
+        var c2 = await GroupAsync("C2", p);
+        var other = await GroupAsync("Other");
+        var user = await UserWithAsync(IdentityPermissions.Groups.ScopeAll);
+        var plain = await UserAsync("plain");
+        await AddMemberAsync(c1, plain);
+
+        (await SubtreeAsync(Admin, p)).ShouldBe([c1, c11, c2], ignoreOrder: true);
+        (await SubtreeAsync(Admin, other)).ShouldBeEmpty();
+        (await SubtreeAsync(app.As(user, _setup.TenantId), p)).ShouldBe([c1, c11, c2], ignoreOrder: true);
+        (await app.As(plain, _setup.TenantId).GetAsync($"/api/v1/identity/groups/{p}/subtree", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await Admin.GetAsync($"/api/v1/identity/groups/{Guid.CreateVersion7()}/subtree", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var foreign = await app.InDbAsync(null, db =>
+        {
+            var tenant = new Tenant { Name = "Other", Identifier = "other" };
+            var group = new UserGroup { Name = "P", TenantId = tenant.Id, Code = "00001" };
+            db.Add(tenant);
+            db.Add(group);
+            return Task.FromResult(group.Id);
+        });
+        (await Admin.GetAsync($"/api/v1/identity/groups/{foreign}/subtree", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<Guid[]> SubtreeAsync(HttpClient client, Guid group) =>
+        (await client.GetFromJsonAsync<Guid[]>($"/api/v1/identity/groups/{group}/subtree", Ct))!;
+
+    [Fact]
     public async Task Unnarrowed_returns_accessible()
     {
         var (user, a, a1, b) = await MemberOfAAndBAsync();
-        await SelectAsync(user, a);
+        await SelectAsync(user, a, a1);
 
         IReadOnlyList<Guid> inside;
         using (GroupScope.Unnarrowed())
@@ -200,7 +293,7 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
     public async Task One_scope_follows_the_switches_between_calls()
     {
         var (user, a, a1, b) = await MemberOfAAndBAsync();
-        await SelectAsync(user, a);
+        await SelectAsync(user, a, a1);
 
         var (narrowed, unnarrowed, overridden, again) = await ScopeAsync(user, async s =>
         {
@@ -279,7 +372,7 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
         var (user, a, a1, b) = await MemberOfAAndBAsync();
         var other = await UserAsync("other");
         await AddMemberAsync(b, other);
-        await SelectAsync(user, a);
+        await SelectAsync(user, a, a1);
 
         await using var scope = app.App.Services.CreateAsyncScope();
         var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();

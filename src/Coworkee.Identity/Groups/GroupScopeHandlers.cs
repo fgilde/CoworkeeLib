@@ -25,10 +25,12 @@ internal sealed class GroupScopeHandlers(CoworkeeDbContext db, ICurrentUser curr
     {
         var memberships = await scope.MembershipsAsync(cancellationToken);
         var selected = await scope.SelectedAsync(cancellationToken);
+        // looked up once per node: sets, not lists
+        var (isMember, isSelected) = (memberships.ToHashSet(), selected.ToHashSet());
         var nodes = await permissions.IsGrantedAsync(IdentityPermissions.Groups.ScopeAll, cancellationToken)
             ? await WithAncestorsAsync(await scope.NodesAsync(memberships.Concat(selected), cancellationToken), cancellationToken)
             : await scope.NodesAsync(await scope.AccessibleAsync(cancellationToken), cancellationToken);
-        return nodes.Select(n => new MyGroupDto(n.Id, n.ParentId, n.Code, n.Name, memberships.Contains(n.Id), selected.Contains(n.Id))).ToList();
+        return nodes.Select(n => new MyGroupDto(n.Id, n.ParentId, n.Code, n.Name, isMember.Contains(n.Id), isSelected.Contains(n.Id))).ToList();
     }
 
     public async Task<Result> HandleAsync(SelectGroups command, CancellationToken cancellationToken)
@@ -51,7 +53,13 @@ internal sealed class GroupScopeHandlers(CoworkeeDbContext db, ICurrentUser curr
             .ExecuteUpdateAsync(u => u.SetProperty(x => x.ConcurrencyStamp, x => x.ConcurrencyStamp), cancellationToken);
         var stored = await db.Set<GroupSelection>().Where(s => s.UserId == me).ToListAsync(cancellationToken);
         db.RemoveRange(stored.Where(s => !ids.Contains(s.GroupId)));
-        db.AddRange(ids.Except(stored.Select(s => s.GroupId)).Select(id => new GroupSelection { UserId = me, GroupId = id }));
+        // a saved selection is always exact, also the rows kept from before (the conversion seed must not expand it later)
+        foreach (var kept in stored.Where(s => ids.Contains(s.GroupId)))
+        {
+            kept.Exact = true;
+        }
+
+        db.AddRange(ids.Except(stored.Select(s => s.GroupId)).Select(id => new GroupSelection { UserId = me, GroupId = id, Exact = true }));
         // saved here so other tabs reload only after the commit, as profile changes do
         await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null)

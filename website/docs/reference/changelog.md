@@ -2,6 +2,20 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Changed
+
+- Group selection is exact: `IGroupScope.ActiveAsync` returns the selected groups only, a parent alone is just that group (nothing selected still means every accessible group; API keys, MCP and jobs ignore the selection). `GroupSelection.Exact` and `ExportSchedule.GroupsExact` are new columns, add a migration (`ExactGroupSelection`); the seed converts stored selections and schedule groups once and adds their sub-groups. Code that relied on `ActiveAsync` including sub-groups needs review. A user who lost access to a stored parent but still reaches one of its children sees that child's subtree afterwards; picking groups again fixes it.
+- A new group joins the stored selection of users who hold its parent and all the parent's other children, not users who picked a parent with children alone; a selected group without sub-groups counts as a whole subtree, so its first sub-group joins. Only creating joins, moving a group does not (nor does the group import).
+- One-time costs after the update: the conversion seed adds the sub-groups of every stored selection and schedule as rows of their own, and the client entity mirrors (SQLite) of users with a selection re-sync once.
+- `GroupScopePicker`: *Select all* without a search sets the empty selection ("All my groups") instead of checking the listed rows, which in the lazy tree were only the roots and opened children; with a search it adds the matches and, with *Include sub-groups* on and fixed nodes, their sub-groups. `GroupTree.Listed()` is replaced by `Matches()` (the search matches, `null` without a search).
+
+### Added
+
+- `GET /api/v1/identity/groups/{id}/subtree` and `ICoworkeeApi.GetGroupSubtreeIdsAsync` (descendant ids within access); `GroupTree.IncludeSubgroups` and the reusable `IncludeSubgroupsSwitch` ("Include sub-groups", default on, remembered per user), shown by the app-bar `GroupScopePicker`.
+- Reporting: sharing a report with groups through a group tree picker, which counts the chosen groups against the limit (`SaveReportRequest.MaxGroups`, 100) and disables *Apply* above it; widget fullscreen clears the side bar, closes by Esc, backdrop or button and animates; facets, dashboard and report list reload after a group selection change. See [Identity](../features/identity.md) and [Reporting](../modules/reporting.md).
+
 ## 0.1.12 (2026-11-29)
 
 ### Changed

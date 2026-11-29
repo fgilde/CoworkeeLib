@@ -233,29 +233,59 @@ public sealed class GroupScopePickerTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Select_all_checks_every_listed_group_and_deselect_all_none()
+    public async Task Select_all_without_a_search_is_the_empty_selection()
     {
+        _selected.Add(Hamburg.Id);
         var picker = RenderPicker();
         await OpenAsync(picker);
         // no "All my groups" button next to them: nothing checked is all of them
         _popovers.FindAll("[data-testid='group-scope-all']").ShouldBeEmpty();
-        _popovers.Find("[data-testid='group-scope-deselect-all']").HasAttribute("disabled").ShouldBeTrue();
 
         await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
 
-        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-check] input, input[data-group-check]").ShouldAllBe(c => c.HasAttribute("checked")));
-        await Api.DidNotReceive().SelectGroupsAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
-        await CloseAsync();
-        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 4), Arg.Any<CancellationToken>()));
-        picker.WaitForAssertion(() => Button(picker).TextContent.Trim().ShouldBe("4 groups"));
-
-        await OpenAsync(picker);
-        await _popovers.Find("[data-testid='group-scope-deselect-all']").ClickAsync(new());
+        // every group is the empty selection on the server: nothing stays checked
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-check] input, input[data-group-check]").ShouldAllBe(c => !c.HasAttribute("checked")));
+        _popovers.Find("[data-testid='group-scope-deselect-all']").HasAttribute("disabled").ShouldBeTrue();
+        await Api.DidNotReceive().SelectGroupsAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
         await CloseAsync();
 
         picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>()));
         picker.WaitForAssertion(() => Button(picker).TextContent.Trim().ShouldBe("All my groups"));
+    }
+
+    [Fact]
+    public async Task Lazy_tree_select_all_is_the_empty_selection_not_the_opened_rows()
+    {
+        // an operator with Hamburg selected; Customer A is never opened, so the tree lists only the roots
+        _selected.Add(Hamburg.Id);
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+            [.. new[] { Customer, Hamburg, Bremen, Supplier }.Where(n => _selected.Contains(n.Id)).Select(n => new MyGroupDto(n.Id, n.ParentId, n.Code, n.Name, false, true))]);
+        Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([IdentityPermissions.Groups.ScopeAll]);
+        Api.GetGroupChildrenAsync(null, Arg.Any<CancellationToken>()).Returns([Customer, Supplier]);
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Count.ShouldBe(2));
+
+        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>()));
+        picker.WaitForAssertion(() => Button(picker).TextContent.Trim().ShouldBe("All my groups"));
+    }
+
+    [Fact]
+    public async Task Select_all_with_a_search_adds_the_sub_groups_of_the_matches()
+    {
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        _popovers.Find("input[data-testid='group-search'], [data-testid='group-search'] input").Input("Customer");
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Customer A"]));
+
+        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 3 && ids.Contains(Customer.Id) && ids.Contains(Hamburg.Id) && ids.Contains(Bremen.Id)),
+            Arg.Any<CancellationToken>()));
     }
 
     [Fact]
@@ -275,7 +305,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Scope_all_over_thousands_of_top_groups_scrolls_virtually_and_selects_them_all()
+    public async Task Scope_all_over_thousands_of_top_groups_scrolls_virtually()
     {
         // an imported organisation: 3,000 top groups in one call, only the rows in view rendered
         List<GroupNodeDto> units = [.. Enumerable.Range(1, 3000).Select(i => new GroupNodeDto(Guid.CreateVersion7(), null, i.ToString("D5"), $"Unit {i:D4}", null, 0, 0))];
@@ -290,11 +320,10 @@ public sealed class GroupScopePickerTests : ClientTestBase
         // a click on a row checks it as well
         await _popovers.Find($"[data-group-row='{units[0].Id}']").ClickAsync(new());
         _popovers.WaitForAssertion(() => Check(units[0]).HasAttribute("checked").ShouldBeTrue());
-        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
         await CloseAsync();
 
-        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 3000 && ids.Distinct().Count() == 3000), Arg.Any<CancellationToken>()));
-        picker.WaitForAssertion(() => Button(picker).TextContent.Trim().ShouldBe("3000 groups"));
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { units[0].Id })), Arg.Any<CancellationToken>()));
+        picker.WaitForAssertion(() => Button(picker).TextContent.Trim().ShouldBe("Unit 0001"));
     }
 
     [Fact]
@@ -383,6 +412,127 @@ public sealed class GroupScopePickerTests : ClientTestBase
 
         await Api.Received(1).SelectGroupsAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Checking_a_parent_with_sub_groups_checks_the_subtree()
+    {
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+
+        await Check(Customer).ChangeAsync(new ChangeEventArgs { Value = true });
+        _popovers.WaitForAssertion(() => new[] { Customer, Hamburg, Bremen }.ShouldAllBe(n => Check(n).HasAttribute("checked")));
+        Check(Supplier).HasAttribute("checked").ShouldBeFalse();
+
+        await Check(Customer).ChangeAsync(new ChangeEventArgs { Value = false });
+        _popovers.WaitForAssertion(() => new[] { Customer, Hamburg, Bremen }.ShouldAllBe(n => !Check(n).HasAttribute("checked")));
+    }
+
+    [Fact]
+    public async Task Without_sub_groups_only_the_parent_is_checked()
+    {
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+
+        await Switch().ChangeAsync(new ChangeEventArgs { Value = false });
+        await Check(Customer).ChangeAsync(new ChangeEventArgs { Value = true });
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { Customer.Id })), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task Lazy_tree_takes_the_subtree_from_the_server()
+    {
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([IdentityPermissions.Groups.ScopeAll]);
+        Api.GetGroupChildrenAsync(null, Arg.Any<CancellationToken>()).Returns([Customer, Supplier]);
+        Api.GetGroupSubtreeIdsAsync(Customer.Id, Arg.Any<CancellationToken>()).Returns([Hamburg.Id, Bremen.Id]);
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Count.ShouldBe(2));
+
+        await Check(Customer).ChangeAsync(new ChangeEventArgs { Value = true });
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 3 && ids.Contains(Customer.Id) && ids.Contains(Hamburg.Id) && ids.Contains(Bremen.Id)),
+            Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task A_failed_subtree_lookup_checks_only_the_group()
+    {
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([IdentityPermissions.Groups.ScopeAll]);
+        Api.GetGroupChildrenAsync(null, Arg.Any<CancellationToken>()).Returns([Customer, Supplier]);
+        Api.GetGroupSubtreeIdsAsync(Customer.Id, Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(500, "boom", null));
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Count.ShouldBe(2));
+
+        await Check(Customer).ChangeAsync(new ChangeEventArgs { Value = true });
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { Customer.Id })), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task A_click_during_the_subtree_lookup_is_kept()
+    {
+        Api.GetMyGroupsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([IdentityPermissions.Groups.ScopeAll]);
+        Api.GetGroupChildrenAsync(null, Arg.Any<CancellationToken>()).Returns([Customer, Supplier]);
+        var lookup = new TaskCompletionSource<IReadOnlyList<Guid>>();
+        Api.GetGroupSubtreeIdsAsync(Customer.Id, Arg.Any<CancellationToken>()).Returns(lookup.Task);
+        Api.GetGroupSubtreeIdsAsync(Supplier.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Count.ShouldBe(2));
+
+        var first = Check(Customer).ChangeAsync(new ChangeEventArgs { Value = true });
+        await Check(Supplier).ChangeAsync(new ChangeEventArgs { Value = true });
+        lookup.SetResult([Hamburg.Id, Bremen.Id]);
+        await first;
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 4 && ids.Contains(Supplier.Id) && ids.Contains(Customer.Id)
+            && ids.Contains(Hamburg.Id) && ids.Contains(Bremen.Id)), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task A_code_that_only_starts_with_the_same_digits_is_not_a_sub_group()
+    {
+        GroupNodeDto one = new(Guid.CreateVersion7(), null, "1", "One", null, 1, 0);
+        GroupNodeDto oneChild = new(Guid.CreateVersion7(), one.Id, "1.1", "One child", null, 0, 0);
+        GroupNodeDto ten = new(Guid.CreateVersion7(), null, "10", "Ten", null, 0, 0);
+        _mine = [one, oneChild, ten];
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+
+        await Check(one).ChangeAsync(new ChangeEventArgs { Value = true });
+        await CloseAsync();
+
+        picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2 && ids.Contains(one.Id) && ids.Contains(oneChild.Id)), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task The_switch_is_remembered()
+    {
+        var picker = RenderPicker();
+        await OpenAsync(picker);
+        Switch().HasAttribute("checked").ShouldBeTrue("on by default");
+
+        await Switch().ChangeAsync(new ChangeEventArgs { Value = false });
+
+        JSInterop.Invocations["localStorage.setItem"].Last().Arguments.ShouldBe([$"cw.groupScope.includeSubgroups.{Me}", "false"]);
+        // the browser hands the stored value back on the next start
+        JSInterop.Setup<string?>("localStorage.getItem", $"cw.groupScope.includeSubgroups.{Me}").SetResult("false");
+        await CloseAsync();
+        var again = Render<GroupScopePicker>();
+        await OpenAsync(again);
+        _popovers.WaitForAssertion(() => Switch().HasAttribute("checked").ShouldBeFalse());
+    }
+
+    private AngleSharp.Dom.IElement Switch() => _popovers.Find("[data-testid='group-scope-include-subgroups'] input, input[data-testid='group-scope-include-subgroups']");
 
     private FakeRealtimeConnection Realtime => Services.GetRequiredService<FakeRealtimeConnection>();
 

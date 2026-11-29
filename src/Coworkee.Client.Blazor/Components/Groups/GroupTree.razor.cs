@@ -13,7 +13,7 @@ namespace Coworkee.Client.Blazor.Components.Groups;
 /// Only the rows in view are rendered, so thousands of top groups (an imported organisation) scroll without paging; MudTreeView rendered every node and took seconds per click.
 /// Used by the groups page, the group picker dialog and, with checkboxes, the group scope picker.
 /// </summary>
-public partial class GroupTree
+public partial class GroupTree : IDisposable
 {
     /// <summary>Height of a row in pixels; fixed, as the virtualization needs it.</summary>
     public const int RowHeight = 36;
@@ -30,6 +30,7 @@ public partial class GroupTree
     private IReadOnlyList<GroupNodeDto>? _nodes;
     private ElementReference _list;
     private int? _scrollTo;
+    private bool _disposed;
 
     [Inject] private IJSRuntime JS { get; set; } = null!;
 
@@ -65,14 +66,17 @@ public partial class GroupTree
     /// <summary>Checkbox mode, one click at a time: the group and whether it is checked now, instead of <see cref="CheckedIdsChanged"/>; the user page saves each on its own.</summary>
     [Parameter] public EventCallback<(GroupNodeDto Node, bool Checked)> NodeChecked { get; set; }
 
+    /// <summary>Checkbox mode: checking a group checks its sub-groups too (unchecking removes them); without it only the group itself.</summary>
+    [Parameter] public bool IncludeSubgroups { get; set; }
+
     /// <summary>Groups whose name is shown bold, e.g. direct memberships.</summary>
     [Parameter] public IReadOnlySet<Guid>? Bold { get; set; }
 
     /// <summary>Style of the area below the search, e.g. <c>max-height:60vh;overflow:auto</c>: the list scrolls (and renders only the rows in view), the search field stays in view.</summary>
     [Parameter] public string? ListStyle { get; set; }
 
-    /// <summary>The groups listed now, for "Select all": every row without a search, only the matches (not their ancestors) with one.</summary>
-    public IReadOnlyList<Guid> Listed() => _search.Length == 0 ? [.. _rows.Select(r => r.Node.Id)] : _matches;
+    /// <summary>The matches of the search (not their ancestors), for "Select all"; <c>null</c> without a search.</summary>
+    public IReadOnlySet<Guid>? Matches() => _search.Length == 0 ? null : _matches.ToHashSet();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -312,25 +316,57 @@ public partial class GroupTree
         _ => Task.CompletedTask,
     };
 
-    private Task ToggleAsync(GroupNodeDto node, bool on)
+    private async Task ToggleAsync(GroupNodeDto node, bool on)
     {
         if (NodeChecked.HasDelegate)
         {
-            return NodeChecked.InvokeAsync((node, on));
+            await NodeChecked.InvokeAsync((node, on));
+            return;
         }
 
+        IEnumerable<Guid> affected = IncludeSubgroups ? [node.Id, .. await SubtreeIdsAsync(node)] : [node.Id];
+        if (_disposed)
+        {
+            return;
+        }
+
+        // the snapshot comes after the lookup: clicks made while it ran are in CheckedIds by now
         HashSet<Guid> ids = CheckedIds?.ToHashSet() ?? [];
         if (on)
         {
-            ids.Add(node.Id);
+            ids.UnionWith(affected);
         }
         else
         {
-            ids.Remove(node.Id);
+            ids.ExceptWith(affected);
         }
 
-        return CheckedIdsChanged.InvokeAsync(ids);
+        await CheckedIdsChanged.InvokeAsync(ids);
     }
+
+    /// <returns>The sub-groups of a group: from the fixed groups by code, else from the server (all within the user's access); none when the API failed.</returns>
+    private async Task<IReadOnlyList<Guid>> SubtreeIdsAsync(GroupNodeDto node)
+    {
+        if (Nodes is not null)
+        {
+            return [.. Nodes.Where(n => n.Code.StartsWith(node.Code + ".", StringComparison.Ordinal)).Select(n => n.Id)];
+        }
+
+        IReadOnlyList<Guid> ids = [];
+        _busy++;
+        try
+        {
+            await Snackbar.RunAsync(async () => ids = await Api.GetGroupSubtreeIdsAsync(node.Id));
+        }
+        finally
+        {
+            _busy--;
+        }
+
+        return ids;
+    }
+
+    public void Dispose() => _disposed = true;
 
     /// <summary>A row of the list: a group and its depth in the open tree.</summary>
     private sealed record Row(GroupNodeDto Node, int Depth);

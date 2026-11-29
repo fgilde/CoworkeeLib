@@ -221,6 +221,9 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public async Task<IReadOnlyList<GroupNodeDto>> GetGroupChildrenAsync(Guid? parentId, CancellationToken cancellationToken = default) =>
         await GetAsync<GroupNodeDto[]>($"{Identity}/groups/children{(parentId is { } id ? $"?parentId={id}" : string.Empty)}", cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetGroupSubtreeIdsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await GetAsync<Guid[]>($"{Identity}/groups/{id}/subtree", cancellationToken);
+
     public async Task<IReadOnlyList<GroupNodeDto>> SearchGroupTreeAsync(string search, CancellationToken cancellationToken = default) =>
         await GetAsync<GroupNodeDto[]>($"{Identity}/groups/tree?search={Uri.EscapeDataString(search)}", cancellationToken);
 

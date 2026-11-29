@@ -1,3 +1,5 @@
+@using Coworkee.Client.Blazor.Components.Groups
+@using MudBlazor.Extensions.Components
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial">
     <DialogContent>
         <MudStack Spacing="3" Class="pt-2" data-testid="report-settings">
@@ -60,14 +62,32 @@
             }
             @if (Model.Visibility == ReportVisibility.Groups)
             {
-                <MudSelect T="Guid" SelectedValues="Model.GroupIds" SelectedValuesChanged="v => Model.GroupIds = [.. v]" MultiSelection="true" Label="@L["Groups"]" Variant="Variant.Outlined"
-                           HelperText="@L["Members of these groups and of the groups above them see the report."]"
-                           MultiSelectionTextFunc="@(ids => GroupNames(ids))" Disabled="!CanShare" data-testid="report-groups">
-                    @foreach (var group in _groups)
+                <div data-testid="report-share-groups">
+                    <MudExPicker Label="@L["Groups"]" Variant="Variant.Outlined" Text="@GroupSummary" Disabled="!CanShare" Error="TooManyGroups" Style="width:100%">
+                        <div class="pa-2" style="min-width:min(320px,90vw)">
+                            <IncludeSubgroupsSwitch @bind-Value="_includeSubgroups" data-testid="report-share-include-subgroups" />
+                            <GroupTree IncludeSubgroups="_includeSubgroups" Nodes="_nodes" CheckedIds="Checked" CheckedIdsChanged="ids => Model.GroupIds = [.. ids]" ListStyle="max-height:50vh;overflow:auto" />
+                        </div>
+                    </MudExPicker>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        @foreach (var id in Model.GroupIds)
+                        {
+                            <MudChip T="string" Size="Size.Small" Disabled="!CanShare" OnClose="() => Uncheck(id)">@GroupName(id)</MudChip>
+                        }
+                    </div>
+                    @if (Model.GroupIds.Count > 0)
                     {
-                        <MudSelectItem Value="group.Id">@(Indent(group) + group.Name)</MudSelectItem>
+                        <MudText Typo="Typo.caption" Color="@(TooManyGroups ? Color.Error : Color.Default)" Class="px-2 d-block" data-testid="report-share-count">
+                            @if (TooManyGroups)
+                            {
+                                @L["At most {0} groups.", SaveReportRequest.MaxGroups]
+                                @(" ")
+                            }
+                            @L["{0} of {1} groups", Model.GroupIds.Count, SaveReportRequest.MaxGroups]
+                        </MudText>
                     }
-                </MudSelect>
+                    <MudText Typo="Typo.caption" Class="px-2">@L["Members of the chosen groups and of the groups above them see the report; sub-groups only when chosen too."]</MudText>
+                </div>
             }
             @if (!CanShare)
             {
@@ -77,6 +97,6 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="string.IsNullOrWhiteSpace(Model.Name)" OnClick="() => Dialog.Close(DialogResult.Ok(Model))" data-testid="report-settings-ok">@L["Apply"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="string.IsNullOrWhiteSpace(Model.Name) || TooManyGroups" OnClick="() => Dialog.Close(DialogResult.Ok(Model))" data-testid="report-settings-ok">@L["Apply"]</MudButton>
     </DialogActions>
 </MudDialog>

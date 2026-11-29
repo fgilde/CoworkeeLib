@@ -8,11 +8,12 @@ using Coworkee.Client.Blazor.Reporting.State;
 using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Reporting;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Coworkee.Client.Blazor.Reporting.Components;
 
 /// <summary>A widget's card: title, view switch, info, full screen, drill-down, export and, while editing, its settings.</summary>
-public partial class WidgetFrame : IDisposable
+public partial class WidgetFrame : IAsyncDisposable
 {
     private ReportSheetRequest? _sheet;
     private ReportViewChoice? _choice;
@@ -20,6 +21,14 @@ public partial class WidgetFrame : IDisposable
     private bool _choiceRead;
     private string? _info;
     private bool _full;
+    private bool _fullShown;
+    private bool _closing;
+    private bool _needsSettle;
+    private ElementReference _card;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<WidgetFrame>? _self;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -66,7 +75,95 @@ public partial class WidgetFrame : IDisposable
         }
     }
 
-    public void Dispose() => State.Changed -= DateChanged;
+    // the card grows out of its place on entering and shrinks back into it before the class goes (FLIP in reporting.js); Esc calls this too
+    private async Task ToggleFullscreenAsync()
+    {
+        if (_full)
+        {
+            await CloseFullscreenAsync();
+        }
+        else
+        {
+            _full = true;
+        }
+    }
+
+    [JSInvokable]
+    public async Task CloseFullscreenAsync()
+    {
+        if (!_full)
+        {
+            return;
+        }
+
+        if (_closing)
+        {
+            return;
+        }
+
+        _closing = true;
+        try
+        {
+            if (_module is not null)
+            {
+                _needsSettle = true;
+                await _module.InvokeVoidAsync("leaveFullscreen", _card);
+            }
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException)
+        {
+            // a failed or cut off exit animation must not break the page: the frame closes without it
+        }
+        finally
+        {
+            // whatever the animation did: the frame leaves full screen and can close again
+            _full = false;
+            _closing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // the module is there before the first full screen, so entering does not wait for the import
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", ReportGrid.Module);
+        }
+
+        if (_full && !_fullShown && _module is not null)
+        {
+            _fullShown = true;
+            _self ??= DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("enterFullscreen", _card, _self);
+        }
+        else if (!_full && (_fullShown || _needsSettle) && _module is not null)
+        {
+            // only now the class is gone: the exit animation's last frame goes with it (also when the open was faster than the module import)
+            _fullShown = false;
+            _needsSettle = false;
+            await _module.InvokeVoidAsync("settleFullscreen", _card);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        State.Changed -= DateChanged;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("releaseFullscreen", _card);
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // the circuit is gone with its listeners
+            }
+        }
+
+        _self?.Dispose();
+    }
 
     // the viewer's date field of the report: the date range and the date grouping follow it (not while designing)
     private string? _dateField;

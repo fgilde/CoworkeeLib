@@ -1,4 +1,5 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components.Groups;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Reporting.Api;
 using Coworkee.Client.Blazor.Security;
@@ -12,13 +13,16 @@ namespace Coworkee.Client.Blazor.Reporting.Components;
 /// The dashboard page's content: the report the user chose as dashboard, else the organisation's, else <see cref="ChildContent"/>
 /// (the app's own dashboard) or a hint to choose one. Follows changes of the choice in other tabs.
 /// </summary>
-public partial class ReportDashboard
+public partial class ReportDashboard : IDisposable
 {
     private static readonly string Topic = RealtimeTopics.Type("DashboardReport");
 
     private bool _loaded;
     private bool _canView;
     private Guid? _reportId;
+    private GroupScopeState? _groups;
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     [Inject] private IReportsApi Api { get; set; } = null!;
 
@@ -33,9 +37,26 @@ public partial class ReportDashboard
 
     protected override async Task OnInitializedAsync()
     {
+        _groups = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<GroupScopeState>(Services);
+        if (_groups is not null)
+        {
+            _groups.Changed += GroupsChanged;
+        }
+
         _canView = await Permissions.HasAsync(ReportPermissions.View);
         await LoadAsync();
     }
+
+    public void Dispose()
+    {
+        if (_groups is not null)
+        {
+            _groups.Changed -= GroupsChanged;
+        }
+    }
+
+    // another group selection may show another dashboard report
+    private void GroupsChanged() => InvokeAsync(LoadAsync);
 
     private async Task LoadAsync()
     {

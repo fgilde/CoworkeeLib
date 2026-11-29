@@ -193,7 +193,7 @@ public sealed class DataFilterResolver(IServiceProvider services, ICurrentUser u
             return null;
         }
 
-        // the groups the user works in now: his selection with its sub-groups, else all his groups with their sub-groups
+        // the groups the user works in now: exactly the groups he selected, else all his groups with their sub-groups
         var active = (await scope.ActiveAsync(ct)).Distinct().ToList();
         if (active.Count == 0)
         {

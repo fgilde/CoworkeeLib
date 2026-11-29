@@ -691,6 +691,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Exact")
+                        .HasColumnType("boolean");
+
                     b.HasKey("UserId", "GroupId");
 
                     b.HasIndex("GroupId");
@@ -2348,6 +2351,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.PrimitiveCollection<List<Guid>>("Groups")
                         .IsRequired()
                         .HasColumnType("uuid[]");
+
+                    b.Property<bool>("GroupsExact")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)
@@ -4373,6 +4379,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Exact")
+                        .HasColumnType("boolean");
+
                     b.HasKey("UserId", "GroupId");
 
                     b.HasIndex("GroupId");
@@ -6030,6 +6039,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.PrimitiveCollection<List<Guid>>("Groups")
                         .IsRequired()
                         .HasColumnType("uuid[]");
+
+                    b.Property<bool>("GroupsExact")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)

@@ -12,7 +12,7 @@ public interface IGroupScope
     /// <summary>The user's selection where it applies (interactive sign-ins or <see cref="GroupScope.Selection"/>), limited to <see cref="AccessibleAsync"/>.</summary>
     Task<IReadOnlyList<Guid>> SelectedAsync(CancellationToken ct);
 
-    /// <summary>The selected groups and their descendants; <see cref="AccessibleAsync"/> when nothing is selected or inside <see cref="GroupScope.Unnarrowed"/>.</summary>
+    /// <summary>The selected groups, exactly (a sub-group counts only when it is selected itself); <see cref="AccessibleAsync"/> when nothing is selected or inside <see cref="GroupScope.Unnarrowed"/>.</summary>
     Task<IReadOnlyList<Guid>> ActiveAsync(CancellationToken ct);
 
     /// <summary>Id, parent, code and name of any groups of the tenant.</summary>

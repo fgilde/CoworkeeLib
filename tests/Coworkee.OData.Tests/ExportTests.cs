@@ -608,6 +608,14 @@ public sealed class ExportTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_saved_schedule_stores_its_groups_as_exact()
+    {
+        (await Admin.PostAsJsonAsync("/api/v1/data/export-schedules", Request(), Ct)).EnsureSuccessStatusCode();
+
+        (await app.InDbAsync(null, db => db.Set<ExportSchedule>().IgnoreQueryFilters().Select(s => s.GroupsExact).ToListAsync(Ct))).ShouldBe([true]);
+    }
+
+    [Fact]
     public async Task A_schedule_runs_as_its_owner_mails_the_recipients_and_moves_on()
     {
         var saved = await (await Admin.PostAsJsonAsync("/api/v1/data/export-schedules", Request(), Ct)).Content.ReadFromJsonAsync<ExportScheduleDto>(Ct);
