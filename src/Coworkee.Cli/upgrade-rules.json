@@ -1051,6 +1051,22 @@
       "manual": [
         { "text": "TenantRequest(name, identifier, isActive) and CreateTenantRequest(name, identifier, isActive, adminEmail, adminPassword) no longer take acceptsRegistrations: drop that argument from positional calls; code reading Tenant.AcceptsRegistrations or TenantRow.AcceptsRegistrations drops it (self registration is Account.AllowRegistration).", "find": "AcceptsRegistrations|new (Create)?TenantRequest\\(|new TenantRow\\(", "files": [ "src/**/*.cs", "src/**/*.razor", "tests/**/*.cs" ] }
       ]
+    },
+    {
+      "version": "0.1.13",
+      "breaking": [
+        "IGroupScope.ActiveAsync returns the selected groups without their sub-groups; GroupSelection.Exact and ExportSchedule.GroupsExact are new columns (add a migration); stored selections and schedules are converted once by the seed, so users keep their data"
+      ],
+      "needsMigration": true,
+      "manual": [
+        {
+          "text": "Code that relied on ActiveAsync including sub-groups: review it; own group pickers should offer \"Include sub-groups\" (GroupTree IncludeSubgroups).",
+          "find": "ActiveAsync",
+          "files": [
+            "src/**/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }

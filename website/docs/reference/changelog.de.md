@@ -2,6 +2,18 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+### Geändert
+
+- Die Gruppenauswahl ist exakt: `IGroupScope.ActiveAsync` liefert nur die ausgewählten Gruppen, eine Obergruppe allein ist nur diese Gruppe (nichts ausgewählt heißt weiter alle erreichbaren Gruppen; API-Schlüssel, MCP und Jobs ignorieren die Auswahl). `GroupSelection.Exact` und `ExportSchedule.GroupsExact` sind neue Spalten, eine Migration hinzufügen (`ExactGroupSelection`); der Seed wandelt gespeicherte Auswahlen und Zeitplan-Gruppen einmalig um und ergänzt ihre Untergruppen. Code, der darauf baute, dass `ActiveAsync` Untergruppen einschließt, prüfen. Wer den Zugriff auf eine gespeicherte Obergruppe verloren hat, aber noch eines ihrer Kinder erreicht, sieht danach den Teilbaum dieses Kindes; erneutes Auswählen der Gruppen behebt das.
+- Eine neue Gruppe kommt in die gespeicherte Auswahl der Benutzer, die ihre Obergruppe und alle anderen Kinder der Obergruppe halten, nicht in die der Benutzer, die die Obergruppe allein gewählt haben (nicht beim Gruppenimport).
+
+### Hinzugefügt
+
+- `GET /api/v1/identity/groups/{id}/subtree` und `ICoworkeeApi.GetGroupSubtreeIdsAsync` (Ids der Untergruppen im Zugriff); `GroupTree.IncludeSubgroups` und der wiederverwendbare `IncludeSubgroupsSwitch` („Untergruppen einbeziehen“, standardmäßig an, pro Benutzer gemerkt), im `GroupScopePicker` der App-Leiste.
+- Reporting: Berichte über einen Gruppenbaum-Picker mit Gruppen teilen; das Widget-Vollbild lässt die Seitenleiste frei, schließt per Esc, Hintergrund oder Schaltfläche und animiert; Facetten, Dashboard und Berichtsliste laden nach einer Änderung der Gruppenauswahl neu. Siehe [Identity](../features/identity.md) und [Reporting](../modules/reporting.md).
+
 ## 0.1.12 (2026-11-29)
 
 ### Geändert
