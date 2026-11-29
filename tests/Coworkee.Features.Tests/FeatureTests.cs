@@ -108,7 +108,7 @@ public sealed class FeatureTests(FeaturesApp app) : IAsyncLifetime
     public async Task Host_creates_a_tenant_with_its_first_admin_and_sees_the_user_count()
     {
         var response = await Host.PostAsJsonAsync("/api/v1/tenants",
-            new CreateTenantRequest("Beta", "Beta", true, false, "admin@beta.test", "Admin#12345"), Ct);
+            new CreateTenantRequest("Beta", "Beta", true, "admin@beta.test", "Admin#12345"), Ct);
         response.EnsureSuccessStatusCode();
         var id = await response.Content.ReadFromJsonAsync<Guid>(Ct);
 
@@ -119,7 +119,7 @@ public sealed class FeatureTests(FeaturesApp app) : IAsyncLifetime
         // the api runs the tenant's seed contributors once this commit is processed from the outbox
         (await app.InDbAsync(db => db.Set<Coworkee.Infrastructure.Outbox.OutboxMessage>().Where(m => m.Type.StartsWith("Coworkee.Identity.Setup.TenantSeedRequested,"))
             .Select(m => m.Payload).ToListAsync(Ct))).ShouldContain(p => p.Contains(id.ToString()));
-        (await Host.PostAsJsonAsync("/api/v1/tenants", new CreateTenantRequest("Beta 2", "beta", true, false, null, null), Ct))
+        (await Host.PostAsJsonAsync("/api/v1/tenants", new CreateTenantRequest("Beta 2", "beta", true, null, null), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
@@ -135,7 +135,7 @@ public sealed class FeatureTests(FeaturesApp app) : IAsyncLifetime
             return (global.Id, host.Id);
         });
 
-        var response = await Host.PostAsJsonAsync("/api/v1/tenants", new CreateTenantRequest("Gamma", "gamma", true, false, "admin@gamma.test", "Admin#12345"), Ct);
+        var response = await Host.PostAsJsonAsync("/api/v1/tenants", new CreateTenantRequest("Gamma", "gamma", true, "admin@gamma.test", "Admin#12345"), Ct);
         response.EnsureSuccessStatusCode();
         var tenant = await response.Content.ReadFromJsonAsync<Guid>(Ct);
 
@@ -150,11 +150,22 @@ public sealed class FeatureTests(FeaturesApp app) : IAsyncLifetime
     {
         var other = await app.CreateTenantAdminAsync();
 
-        (await Host.PutAsJsonAsync($"/api/v1/tenants/{other.TenantId}", new TenantRequest("Other", "other-x", false, false), Ct)).EnsureSuccessStatusCode();
-        (await Host.PutAsJsonAsync($"/api/v1/tenants/{_setup.TenantId}", new TenantRequest("Host", "default", false, false), Ct))
+        (await Host.PutAsJsonAsync($"/api/v1/tenants/{other.TenantId}", new TenantRequest("Other", "other-x", false), Ct)).EnsureSuccessStatusCode();
+        (await Host.PutAsJsonAsync($"/api/v1/tenants/{_setup.TenantId}", new TenantRequest("Host", "default", false), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         (await app.InDbAsync(db => db.Set<Coworkee.Identity.Domain.Tenant>().SingleAsync(t => t.Id == other.TenantId, Ct))).IsActive.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_client_still_sending_the_removed_acceptsRegistrations_is_served()
+    {
+        var other = await app.CreateTenantAdminAsync();
+
+        (await Host.PutAsJsonAsync($"/api/v1/tenants/{other.TenantId}",
+            new { name = "Older client", identifier = "older-client", isActive = true, acceptsRegistrations = true }, Ct)).EnsureSuccessStatusCode();
+
+        (await app.InDbAsync(db => db.Set<Coworkee.Identity.Domain.Tenant>().SingleAsync(t => t.Id == other.TenantId, Ct))).Name.ShouldBe("Older client");
     }
 
     [Fact]

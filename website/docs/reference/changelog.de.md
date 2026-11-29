@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+### Geändert
+
+- Mandanten: `Tenant.AcceptsRegistrations` („Nimmt Registrierungen an“ auf der Mandantenseite) entfällt; das Feld wurde gespeichert, aber nie ausgewertet. Die Selbstregistrierung ist die Einstellung `Account.AllowRegistration` („Selbstregistrierung erlauben“ unter Anmeldung) und landet immer im System-Mandanten. `TenantRequest` und `CreateTenantRequest` verlieren ihren Parameter `AcceptsRegistrations`, `TenantRow` seinen letzten: Das Argument aus positionellen Aufrufen streichen. Die Spalte `cw.Tenants.AcceptsRegistrations` entfällt, eine Migration hinzufügen. Siehe [Identity](../features/identity.md).
+
 ## 0.1.11 (2026-11-28)
 
 ### Hinzugefügt

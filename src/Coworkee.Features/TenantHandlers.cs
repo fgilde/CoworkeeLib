@@ -21,7 +21,7 @@ internal sealed class TenantHandlers(CoworkeeDbContext db, UserManager<User> use
     {
         var request = command.Tenant;
         var tenant = new Tenant { Name = string.Empty, Identifier = string.Empty };
-        if (await ApplyAsync(tenant, new TenantRequest(request.Name, request.Identifier, request.IsActive, request.AcceptsRegistrations), cancellationToken) is { } error)
+        if (await ApplyAsync(tenant, new TenantRequest(request.Name, request.Identifier, request.IsActive), cancellationToken) is { } error)
         {
             return error;
         }
@@ -141,7 +141,6 @@ internal sealed class TenantHandlers(CoworkeeDbContext db, UserManager<User> use
         tenant.Name = name;
         tenant.Identifier = identifier;
         tenant.IsActive = request.IsActive;
-        tenant.AcceptsRegistrations = request.AcceptsRegistrations;
         return null;
     }
 }

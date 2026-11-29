@@ -12,7 +12,7 @@ type Language = Schemas['LanguageDto'];
 type Theme = Schemas['ThemeDto'];
 type Backup = Schemas['BackupDto'];
 type Edition = Schemas['EditionDto'];
-type Tenant = { id: string; name: string; identifier: string; isActive: boolean; acceptsRegistrations: boolean };
+type Tenant = { id: string; name: string; identifier: string; isActive: boolean };
 
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 const check = (value: unknown) => value ? '&#x2713;' : '';
@@ -204,7 +204,7 @@ export const editionsApp = crudApp<Edition>({
 
 const tenantFields: Field[] = [
   { name: 'name', label: 'Name', required: true }, { name: 'identifier', label: 'Identifier', required: true },
-  { name: 'isActive', label: 'Active', type: 'bool' }, { name: 'acceptsRegistrations', label: 'Registration', type: 'bool' },
+  { name: 'isActive', label: 'Active', type: 'bool' },
 ];
 
 export const tenantsApp = crudApp<Tenant>({
@@ -220,7 +220,6 @@ export const tenantsApp = crudApp<Tenant>({
   columns: [
     { field: 'name', title: 'Name' }, { field: 'identifier', title: 'Identifier' },
     { field: 'isActive', title: 'Active', format: (tenant) => check(tenant.isActive), html: true },
-    { field: 'acceptsRegistrations', title: 'Registration', format: (tenant) => check(tenant.acceptsRegistrations), html: true },
   ],
   create: {
     values: { isActive: true },
