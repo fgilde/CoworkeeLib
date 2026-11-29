@@ -2354,6 +2354,7 @@
   "Who gets the mail: everyone the filter matches, with single users added or left out. Each recipient gets it in their own language.": "Siapa yang menerima email: semua yang cocok dengan filter, dengan pengguna tertentu ditambahkan atau dikecualikan. Setiap penerima mendapatkannya dalam bahasanya sendiri.",
   "Only the values the template uses. Name, address and language of each recipient and the opt-out link are filled in for each of them.": "Hanya nilai yang digunakan templat. Nama, alamat, dan bahasa setiap penerima serta tautan berhenti berlangganan diisi untuk masing-masing.",
   "Select all": "Pilih semua",
+  "Include sub-groups": "Sertakan subgrup",
   "Deselect all": "Batalkan semua pilihan",
   "Drag to move": "Seret untuk memindahkan",
   "Move into": "Pindahkan ke",

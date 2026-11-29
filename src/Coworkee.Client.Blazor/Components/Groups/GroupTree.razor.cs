@@ -65,6 +65,9 @@ public partial class GroupTree
     /// <summary>Checkbox mode, one click at a time: the group and whether it is checked now, instead of <see cref="CheckedIdsChanged"/>; the user page saves each on its own.</summary>
     [Parameter] public EventCallback<(GroupNodeDto Node, bool Checked)> NodeChecked { get; set; }
 
+    /// <summary>Checkbox mode: checking a group checks its sub-groups too (unchecking removes them); without it only the group itself.</summary>
+    [Parameter] public bool IncludeSubgroups { get; set; }
+
     /// <summary>Groups whose name is shown bold, e.g. direct memberships.</summary>
     [Parameter] public IReadOnlySet<Guid>? Bold { get; set; }
 
@@ -312,24 +315,48 @@ public partial class GroupTree
         _ => Task.CompletedTask,
     };
 
-    private Task ToggleAsync(GroupNodeDto node, bool on)
+    private async Task ToggleAsync(GroupNodeDto node, bool on)
     {
         if (NodeChecked.HasDelegate)
         {
-            return NodeChecked.InvokeAsync((node, on));
+            await NodeChecked.InvokeAsync((node, on));
+            return;
         }
 
         HashSet<Guid> ids = CheckedIds?.ToHashSet() ?? [];
+        IEnumerable<Guid> affected = IncludeSubgroups ? [node.Id, .. await SubtreeIdsAsync(node)] : [node.Id];
         if (on)
         {
-            ids.Add(node.Id);
+            ids.UnionWith(affected);
         }
         else
         {
-            ids.Remove(node.Id);
+            ids.ExceptWith(affected);
         }
 
-        return CheckedIdsChanged.InvokeAsync(ids);
+        await CheckedIdsChanged.InvokeAsync(ids);
+    }
+
+    /// <returns>The sub-groups of a group: from the fixed groups by code, else from the server (all within the user's access); none when the API failed.</returns>
+    private async Task<IReadOnlyList<Guid>> SubtreeIdsAsync(GroupNodeDto node)
+    {
+        if (Nodes is not null)
+        {
+            return [.. Nodes.Where(n => n.Code.StartsWith(node.Code + ".", StringComparison.Ordinal)).Select(n => n.Id)];
+        }
+
+        IReadOnlyList<Guid> ids = [];
+        _busy++;
+        try
+        {
+            await Snackbar.RunAsync(async () => ids = await Api.GetGroupSubtreeIdsAsync(node.Id));
+        }
+        finally
+        {
+            _busy--;
+        }
+
+        return ids;
     }
 
     /// <summary>A row of the list: a group and its depth in the open tree.</summary>

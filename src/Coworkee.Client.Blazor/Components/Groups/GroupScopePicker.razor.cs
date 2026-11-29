@@ -25,6 +25,7 @@ public partial class GroupScopePicker : IDisposable
     private IReadOnlySet<Guid> _checked = new HashSet<Guid>();
     private IReadOnlySet<Guid> _draft = new HashSet<Guid>();
     private bool _saving;
+    private bool _includeSubgroups = true;
     private GroupTree? _tree;
 
     [Inject] private GroupScopeState State { get; set; } = null!;
