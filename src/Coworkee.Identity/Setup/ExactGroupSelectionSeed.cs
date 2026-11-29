@@ -27,12 +27,16 @@ internal sealed class ExactGroupSelectionSeed(CoworkeeDbContext db) : ISeedContr
 
         var groups = await db.Set<UserGroup>().IgnoreQueryFilters().AsNoTracking().Where(g => g.TenantId == tenantId && g.Code != null).Select(g => new { g.Id, Code = g.Code! }).ToListAsync(cancellationToken);
         var codes = groups.ToDictionary(g => g.Id, g => g.Code);
+        // every stored row of these users, the exact ones too: a sub-group stored exact already must not be added a second time
+        var users = selections.Select(s => s.UserId).Distinct().ToList();
+        var stored = (await db.Set<GroupSelection>().Where(s => users.Contains(s.UserId)).Select(s => new { s.UserId, s.GroupId }).ToListAsync(cancellationToken))
+            .ToLookup(s => s.UserId, s => s.GroupId);
 
         // through the change tracker: the realtime signal fires
         foreach (var user in selections.GroupBy(s => s.UserId))
         {
             var have = user.Select(s => s.GroupId).ToHashSet();
-            foreach (var id in Expand(have, codes, groups.Select(g => (g.Id, g.Code))).Except(have))
+            foreach (var id in Expand(have, codes, groups.Select(g => (g.Id, g.Code))).Except(stored[user.Key]))
             {
                 db.Add(new GroupSelection { UserId = user.Key, GroupId = id, Exact = true });
             }

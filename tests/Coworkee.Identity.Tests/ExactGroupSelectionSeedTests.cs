@@ -66,6 +66,17 @@ public sealed class ExactGroupSelectionSeedTests(IdentityApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task An_exact_row_of_a_sub_group_is_not_added_twice()
+    {
+        var (user, p, c1, c1a) = await LegacyAsync();
+        await app.InDbAsync(null, db => { db.Add(new GroupSelection { UserId = user, GroupId = c1, Exact = true }); return Task.FromResult(0); });
+
+        await SeedAsync(_setup.TenantId);
+
+        (await StoredAsync(user)).ShouldBe([(p, true), (c1, true), (c1a, true)], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task Legacy_schedule_groups_get_their_descendants()
     {
         var (_, p, c1, c1a) = await LegacyAsync();
