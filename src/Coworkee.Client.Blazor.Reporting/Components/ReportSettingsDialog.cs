@@ -1,9 +1,9 @@
-using Coworkee.Contracts.Identity;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Reporting.Api;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Reporting;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -67,6 +67,13 @@ public partial class ReportSettingsDialog
     private IReadOnlySet<Guid> Checked => Model.GroupIds.ToHashSet();
 
     private string GroupName(Guid id) => _groups.FirstOrDefault(g => g.Id == id)?.Name ?? id.ToString();
+
+    private string GroupSummary => Model.GroupIds.Count switch
+    {
+        0 => string.Empty,
+        1 => GroupName(Model.GroupIds[0]),
+        var n => L["{0} groups", n],
+    };
 
     private void Uncheck(Guid id) => Model.GroupIds = [.. Model.GroupIds.Where(g => g != id)];
 

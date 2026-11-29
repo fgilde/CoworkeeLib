@@ -63,9 +63,8 @@
             @if (Model.Visibility == ReportVisibility.Groups)
             {
                 <div data-testid="report-share-groups">
-                    <MudExPicker Label="@L["Groups"]" Variant="Variant.Outlined" Text="@string.Join(", ", Model.GroupIds.Select(GroupName))" Disabled="!CanShare"
-                                 HelperText="@L["Members of these groups and of the groups above them see the report."]" Style="width:100%">
-                        <div class="pa-2" style="min-width:320px">
+                    <MudExPicker Label="@L["Groups"]" Variant="Variant.Outlined" Text="@GroupSummary" Disabled="!CanShare" Style="width:100%">
+                        <div class="pa-2" style="min-width:min(320px,90vw)">
                             <IncludeSubgroupsSwitch @bind-Value="_includeSubgroups" data-testid="report-share-include-subgroups" />
                             <GroupTree IncludeSubgroups="_includeSubgroups" Nodes="_nodes" CheckedIds="Checked" CheckedIdsChanged="ids => Model.GroupIds = [.. ids]" ListStyle="max-height:50vh;overflow:auto" />
                         </div>
@@ -76,6 +75,7 @@
                             <MudChip T="string" Size="Size.Small" Disabled="!CanShare" OnClose="() => Uncheck(id)">@GroupName(id)</MudChip>
                         }
                     </div>
+                    <MudText Typo="Typo.caption" Class="px-2">@L["Members of these groups and of the groups above them see the report."]</MudText>
                 </div>
             }
             @if (!CanShare)
