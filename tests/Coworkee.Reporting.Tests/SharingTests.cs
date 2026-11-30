@@ -79,6 +79,35 @@ public sealed class SharingTests(ReportingApp app) : ReportingTestBase(app)
     }
 
     [Fact]
+    public async Task Without_subgroup_reach_a_report_of_a_sibling_group_is_invisible_and_only_own_groups_are_shareable()
+    {
+        // P with the children C and C2; erin is in P and C, the report is shared with C2
+        var p = await GroupAsync("P");
+        var c = await GroupAsync("C", p);
+        var c2 = await GroupAsync("C2", p);
+        var erin = await CreateUserAsync("erin@acme.test", ReportPermissions.View, ReportPermissions.Manage, ReportPermissions.Share, ReportingApp.ViewSales);
+        await AddMembersAsync(p, erin.Id);
+        await AddMembersAsync(c, erin.Id);
+        await CreateAsync(Admin, Request("Sibling team") with { Visibility = ReportVisibility.Groups, GroupIds = [c2] });
+        var asErin = App.As(erin.Id, Setup.TenantId);
+
+        (await ListAsync(asErin)).Select(r => r.Name).ShouldBe(["Sibling team"]);
+        (await asErin.GetFromJsonAsync<List<ReportGroupDto>>("/api/v1/reports/groups", Ct))!.Select(g => g.Id).ShouldBe([p, c, c2], ignoreOrder: true);
+
+        SubgroupSwitch.Instance.On = false;
+        try
+        {
+            (await ListAsync(asErin)).ShouldBeEmpty();
+            (await asErin.GetFromJsonAsync<List<ReportGroupDto>>("/api/v1/reports/groups", Ct))!.Select(g => g.Id).ShouldBe([p, c], ignoreOrder: true);
+            (await asErin.PostAsJsonAsync("/api/v1/reports", Request("To C2") with { Visibility = ReportVisibility.Groups, GroupIds = [c2] }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        }
+        finally
+        {
+            SubgroupSwitch.Instance.On = true;
+        }
+    }
+
+    [Fact]
     public async Task Reports_are_shared_only_with_groups_of_the_author_and_with_the_share_permission()
     {
         var parent = await GroupAsync("Parent");

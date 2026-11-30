@@ -63,6 +63,7 @@ public sealed class GroupScopedAdministrationTests(IdentityApp app) : IAsyncLife
     public ValueTask DisposeAsync()
     {
         Scoped(false);
+        SubgroupSwitch.Instance.On = true;
         return ValueTask.CompletedTask;
     }
 
@@ -108,6 +109,20 @@ public sealed class GroupScopedAdministrationTests(IdentityApp app) : IAsyncLife
         groups.ShouldContain("Customer A");
         groups.ShouldNotContain("Customer B");
         (await Admin.GetStringAsync("/api/v1/search?q=bob", Ct)).ShouldContain("bob@b.test");
+    }
+
+    // management is not data access: a membership that no longer reaches the sub-groups' data still administers them
+    [Fact]
+    public async Task Without_subgroup_reach_the_manager_still_administers_the_sub_groups_and_their_members()
+    {
+        SubgroupSwitch.Instance.On = false;
+
+        var page = (await Manager.GetFromJsonAsync<PagedResult<UserDto>>("/api/v1/identity/users?page=1&pageSize=50", Ct))!;
+        page.Items.Select(u => u.Id).ShouldBe([_alice, _manager, _shared], ignoreOrder: true);
+        Ids(await Manager.GetFromJsonAsync<JsonElement>("/odata/Groups?$select=Id", Ct)).ShouldBe([_a, _hamburg], ignoreOrder: true);
+        (await Manager.GetFromJsonAsync<List<GroupNodeDto>>($"/api/v1/identity/groups/children?parentId={_a}", Ct))!.Select(n => n.Id).ShouldBe([_hamburg]);
+        (await Manager.GetAsync($"/api/v1/identity/users/{_alice}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Manager.PutAsJsonAsync($"/api/v1/identity/groups/{_hamburg}", new GroupRequest("Hamburg Nord", null, _a), Ct)).IsSuccessStatusCode.ShouldBeTrue();
     }
 
     [Fact]

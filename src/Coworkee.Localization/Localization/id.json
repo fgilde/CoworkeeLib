@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "Pilih maksimal {0}.",
   "{0} users": "{0} pengguna",
   "Add ({0})": "Tambah ({0})",
-  "Add members to {0}": "Tambah anggota ke {0}"
+  "Add members to {0}": "Tambah anggota ke {0}",
+  "A membership includes the sub-groups": "Keanggotaan mencakup subgrup",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Aktif: anggota grup juga bekerja di semua subgrupnya: datanya, pemilih grup, dan laporan. Nonaktif: mereka hanya bekerja di grup tempat mereka menjadi anggota; pengelolaan subgrup tetap seperti semula."
 }

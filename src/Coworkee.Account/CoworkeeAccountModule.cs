@@ -30,6 +30,9 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         context.Services.AddSingleton<ISettingDefinitionContributor, LoginModeSettingDefinitions>();
         context.Services.AddScoped<Coworkee.Identity.Roles.IActiveRoleSwitch, ActiveRoleSetting>();
         context.Services.AddSingleton<Coworkee.Domain.IRealtimeTopicMapper, ActiveRoleSettingTopics>();
+        context.Services.AddSingleton<ISettingDefinitionContributor, SubgroupMembershipSettingDefinitions>();
+        context.Services.AddSingleton<Coworkee.Domain.IRealtimeTopicMapper, SubgroupMembershipSettingDefinitions>();
+        context.Services.AddScoped<Coworkee.Identity.Groups.ISubgroupMembershipSwitch, SubgroupMembershipSetting>();
         context.Services.AddScoped<PasswordPolicy>();
         context.Services.AddScoped<Application.Setup.ISetupPasswordRules, SettingsSetupPasswordRules>();
         context.Services.Remove(context.Services.Single(d => d.ServiceType == typeof(IPasswordValidator<User>) && d.ImplementationType == typeof(PasswordValidator<User>)));

@@ -53,7 +53,11 @@ public sealed class EventTargetTests(IdentityApp app) : IAsyncLifetime
         });
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public ValueTask DisposeAsync()
+    {
+        SubgroupSwitch.Instance.On = true;
+        return ValueTask.CompletedTask;
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -92,6 +96,15 @@ public sealed class EventTargetTests(IdentityApp app) : IAsyncLifetime
         Names(await UsersAsync(EventTarget.Group(_granted))).ShouldBe(["carol", "erin"], ignoreOrder: true);
         Names(await UsersAsync(EventTarget.Group(_child))).ShouldBe(["erin"]);
         Names(await UsersAsync(EventTarget.All)).ShouldBe(["admin", "alice", "bob", "carol", "dave", "erin", "frank", "gina"], ignoreOrder: true);
+    }
+
+    // the members of a group's sub-groups are notified whether or not a membership reaches the sub-groups' data
+    [Fact]
+    public async Task Group_targets_keep_their_sub_groups_without_subgroup_reach()
+    {
+        SubgroupSwitch.Instance.On = false;
+
+        Names(await UsersAsync(EventTarget.Group(_granted))).ShouldBe(["carol", "erin"], ignoreOrder: true);
     }
 
     [Fact]

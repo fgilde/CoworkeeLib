@@ -72,7 +72,7 @@ public sealed class ImpersonationRules(CoworkeeDbContext db, IPermissionChecker 
         return mine.Contains(IdentityPermissions.Groups.ScopeAll) || await InAccessibleGroupsAsync(impersonatorId, targetId, tenantId, cancellationToken) ? null : OtherGroups;
     }
 
-    // accessible as IGroupScope computes it: the impersonator's groups and their subtrees, by code
+    // the impersonator's groups and their subtrees, by code, also when a membership does not reach the sub-groups' data (ISubgroupMembershipSwitch)
     private async Task<bool> InAccessibleGroupsAsync(Guid impersonatorId, Guid targetId, Guid? tenantId, CancellationToken cancellationToken)
     {
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, tenantId));

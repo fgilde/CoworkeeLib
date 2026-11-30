@@ -143,12 +143,23 @@ internal sealed class HideShopperSeven(ICurrentUser currentUser) : IODataEntityF
         Task.FromResult(currentUser.UserId is { } id && Users.ContainsKey(id) ? query.Where(s => s.Name != "Shopper 7") : query);
 }
 
+/// <summary>Stands in for the setting <c>Groups.MembershipIncludesSubgroups</c> (account module): on unless a test turns it off.</summary>
+public sealed class SubgroupSwitch : Coworkee.Identity.Groups.ISubgroupMembershipSwitch
+{
+    public static readonly SubgroupSwitch Instance = new();
+
+    public bool On { get; set; } = true;
+
+    public Task<bool> IsEnabledAsync(CancellationToken cancellationToken) => Task.FromResult(On);
+}
+
 [DependsOn(typeof(CoworkeeReportingModule))]
 public sealed class SalesReportingModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddSingleton<IModelContributor, SalesModelContributor>();
+        context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch>(SubgroupSwitch.Instance);
         context.Services.AddSingleton<Coworkee.Application.Authorization.IPermissionDefinitionContributor, SalesPermissions>();
         context.Services.AddCoworkeeDbContext<ReportingTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));

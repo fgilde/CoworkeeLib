@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "Scegline al massimo {0}.",
   "{0} users": "{0} utenti",
   "Add ({0})": "Aggiungi ({0})",
-  "Add members to {0}": "Aggiungi membri a {0}"
+  "Add members to {0}": "Aggiungi membri a {0}",
+  "A membership includes the sub-groups": "L’appartenenza include i sottogruppi",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Attivo: i membri di un gruppo lavorano anche in tutti i suoi sottogruppi: i loro dati, il selettore dei gruppi e i report. Disattivo: lavorano solo nei gruppi di cui sono membri; l’amministrazione dei sottogruppi resta invariata."
 }

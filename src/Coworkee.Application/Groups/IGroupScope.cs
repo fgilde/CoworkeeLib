@@ -6,7 +6,10 @@ public interface IGroupScope
     /// <summary>The groups the user is a direct member of.</summary>
     Task<IReadOnlyList<Guid>> MembershipsAsync(CancellationToken ct);
 
-    /// <summary>Memberships and all their descendants; every group of the tenant with <c>Identity.Groups.ScopeAll</c>.</summary>
+    /// <summary>
+    /// Memberships and all their descendants; the memberships alone when the setting <c>Groups.MembershipIncludesSubgroups</c> is off; every group of the
+    /// tenant with <c>Identity.Groups.ScopeAll</c>.
+    /// </summary>
     Task<IReadOnlyList<Guid>> AccessibleAsync(CancellationToken ct);
 
     /// <summary>The user's selection where it applies (interactive sign-ins or <see cref="GroupScope.Selection"/>), limited to <see cref="AccessibleAsync"/>.</summary>

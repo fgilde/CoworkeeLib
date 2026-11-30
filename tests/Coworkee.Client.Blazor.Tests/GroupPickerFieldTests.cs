@@ -35,6 +35,14 @@ public sealed class GroupPickerFieldTests : ClientTestBase
     private static IEnumerable<string> Chips(IRenderedComponent<GroupPickerField> field) => field.FindAll(".mud-chip").Select(c => c.TextContent.Trim());
 
     [Fact]
+    public void The_field_shows_a_group_icon_not_the_calendar()
+    {
+        var field = Render([Hamburg]);
+
+        UserPickerFieldTests.IconPaths(field.Find(".mud-input-adornment svg")).ShouldBe(UserPickerFieldTests.IconPaths(Icons.Material.Outlined.Groups));
+    }
+
+    [Fact]
     public void Chips_show_the_preset_groups()
     {
         var field = Render([Hamburg, Berlin], [Hamburg.Id, Berlin.Id]);

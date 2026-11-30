@@ -143,7 +143,7 @@ Every change of such a setting checks the permission: the settings tabs, `PUT /a
 
 ## Groups and the group scope
 
-Groups play two parts. As holders of permissions they act like roles: a role of a group or a grant to a group counts for its **direct** members, not for members of its sub-groups. As units of the [group tree](../features/identity.md#group-tree-and-scope) they grant nothing and only decide what a user sees: `IGroupScope` (`Coworkee.Application.Groups`) gives filters the groups a user may reach (memberships and their sub-groups) and the ones he selected in `<GroupScopePicker />`. A selection narrows lists, never access, and personal API keys, MCP, service clients and jobs ignore it.
+Groups play two parts. As holders of permissions they act like roles: a role of a group or a grant to a group counts for its **direct** members, not for members of its sub-groups. As units of the [group tree](../features/identity.md#group-tree-and-scope) they grant nothing and only decide what a user sees: `IGroupScope` (`Coworkee.Application.Groups`) gives filters the groups a user may reach (memberships and their sub-groups, or the memberships alone with [`Groups.MembershipIncludesSubgroups`](../features/identity.md#does-a-membership-reach-the-sub-groups) off) and the ones he selected in `<GroupScopePicker />`. A selection narrows lists, never access, and personal API keys, MCP, service clients and jobs ignore it.
 
 | Permission | Effect |
 |---|---|

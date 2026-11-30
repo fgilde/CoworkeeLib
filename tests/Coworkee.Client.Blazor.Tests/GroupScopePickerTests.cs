@@ -148,6 +148,20 @@ public sealed class GroupScopePickerTests : ClientTestBase
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldNotContain("Supplier"));
     }
 
+    // the system setting "a membership includes the sub-groups" changes the groups of every organisation's users
+    [Fact]
+    public async Task A_change_on_the_global_permission_topic_moves_picker_and_copies_live()
+    {
+        var picker = RenderPicker();
+        picker.WaitForAssertion(() => Realtime.Invocations.ShouldContain(("Subscribe", $"user:{Me}")));
+        Realtime.Invocations.ShouldContain(("Subscribe", RealtimeTopics.GlobalPermissions));
+
+        _mine = [Customer, Hamburg, Bremen];
+        Realtime.Push(RealtimeTopics.GlobalPermissions);
+
+        picker.WaitForAssertion(() => _cache.Received(1).ScopeChangedAsync());
+    }
+
     [Fact]
     public async Task A_rejected_selection_rolls_back()
     {

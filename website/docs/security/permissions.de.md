@@ -143,7 +143,7 @@ Jede Änderung einer solchen Einstellung prüft die Berechtigung: die Einstellun
 
 ## Gruppen und Gruppen-Geltungsbereich
 
-Gruppen haben zwei Aufgaben. Als Träger von Berechtigungen wirken sie wie Rollen: Eine Rolle einer Gruppe oder eine Berechtigung an einer Gruppe zählt für ihre **direkten** Mitglieder, nicht für Mitglieder ihrer Untergruppen. Als Einheiten des [Gruppenbaums](../features/identity.md#gruppenbaum-und-geltungsbereich) vergeben sie nichts und entscheiden nur, was ein Benutzer sieht: `IGroupScope` (`Coworkee.Application.Groups`) liefert Filtern die Gruppen, die ein Benutzer erreicht (Mitgliedschaften und ihre Untergruppen), und die, die er in `<GroupScopePicker />` ausgewählt hat. Eine Auswahl schränkt Listen ein, nie den Zugriff, und persönliche API-Schlüssel, MCP, Service-Clients und Jobs ignorieren sie.
+Gruppen haben zwei Aufgaben. Als Träger von Berechtigungen wirken sie wie Rollen: Eine Rolle einer Gruppe oder eine Berechtigung an einer Gruppe zählt für ihre **direkten** Mitglieder, nicht für Mitglieder ihrer Untergruppen. Als Einheiten des [Gruppenbaums](../features/identity.md#gruppenbaum-und-geltungsbereich) vergeben sie nichts und entscheiden nur, was ein Benutzer sieht: `IGroupScope` (`Coworkee.Application.Groups`) liefert Filtern die Gruppen, die ein Benutzer erreicht (Mitgliedschaften und ihre Untergruppen, oder nur die Mitgliedschaften, wenn [`Groups.MembershipIncludesSubgroups`](../features/identity.md#reicht-eine-mitgliedschaft-in-die-untergruppen) aus ist), und die, die er in `<GroupScopePicker />` ausgewählt hat. Eine Auswahl schränkt Listen ein, nie den Zugriff, und persönliche API-Schlüssel, MCP, Service-Clients und Jobs ignorieren sie.
 
 | Berechtigung | Wirkung |
 |---|---|

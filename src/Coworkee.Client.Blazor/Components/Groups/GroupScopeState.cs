@@ -26,6 +26,7 @@ public sealed class GroupScopeState(
     private Task? _subscribing;
     private IAsyncDisposable? _subscription;
     private IAsyncDisposable? _accessSubscription;
+    private IAsyncDisposable? _globalAccessSubscription;
     private CancellationTokenSource? _pending;
     private HashSet<Guid> _applied = [];
     private int _loads;
@@ -90,7 +91,7 @@ public sealed class GroupScopeState(
     public async ValueTask DisposeAsync()
     {
         _pending?.Cancel();
-        foreach (var subscription in new[] { _subscription, _accessSubscription }.OfType<IAsyncDisposable>())
+        foreach (var subscription in new[] { _subscription, _accessSubscription, _globalAccessSubscription }.OfType<IAsyncDisposable>())
         {
             await subscription.DisposeAsync();
         }
@@ -124,14 +125,15 @@ public sealed class GroupScopeState(
     private async Task SubscribeAsync()
     {
         // memberships, groups and their roles publish on the organisation's permission topic (IdentityRealtimeTopics); only a change of what this user
-        // may pick, or of the selection the server keeps of it, moves the copies
+        // may pick, or of the selection the server keeps of it, moves the copies; the global topic carries system settings such as whether a membership
+        // includes the sub-groups
         _accessSubscription ??= await realtime.SubscribeAsync(RealtimeTopics.TenantPermissions, _ => AccessChangedAsync());
+        _globalAccessSubscription ??= await realtime.SubscribeAsync(RealtimeTopics.GlobalPermissions, _ => AccessChangedAsync());
         if (ClientUser.From((await authentication.GetAuthenticationStateAsync()).User).TryGetUserId(out var userId)
             && await realtime.SubscribeAsync(RealtimeTopics.User(userId), OnEventAsync) is var subscription && RealtimeClient.IsActive(subscription))
         {
             _subscription = subscription;
         }
-
     }
 
     private async Task AccessChangedAsync()

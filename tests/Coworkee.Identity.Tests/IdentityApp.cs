@@ -81,6 +81,7 @@ public sealed class IdentityApp : DatabaseFixture
         App.Services.GetRequiredService<SystemStateCache>().Reset();
         // the reset deletes past the interceptors: custom permissions of an earlier test stay cached otherwise
         await App.Services.GetRequiredService<Coworkee.Identity.Permissions.PermissionCache>().InvalidateAsync(CancellationToken.None);
+        SubgroupSwitch.Instance.On = true;
     }
 
     public HttpClient Anonymous() => App.GetTestClient();
@@ -121,9 +122,20 @@ public sealed class TestAppModule : CoworkeeModule
         context.Services.AddSingleton<Coworkee.Application.Authorization.IResourceHierarchy>(TestFolderHierarchy.Instance);
         context.Services.AddSingleton<Coworkee.Application.Authorization.IResourceRestriction>(TestFolderRestriction.Instance);
         context.Services.AddSingleton<IPermissionDefinitionContributor, CodedCustomPermission>();
+        context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch>(SubgroupSwitch.Instance);
         context.Services.AddCoworkeeDbContext<IdentityTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }
+}
+
+/// <summary>Stands in for the setting <c>Groups.MembershipIncludesSubgroups</c> (account module): on unless a test turns it off.</summary>
+public sealed class SubgroupSwitch : Coworkee.Identity.Groups.ISubgroupMembershipSwitch
+{
+    public static readonly SubgroupSwitch Instance = new();
+
+    public bool On { get; set; } = true;
+
+    public Task<bool> IsEnabledAsync(CancellationToken cancellationToken) => Task.FromResult(On);
 }
 
 public sealed class TestFolderRestriction : Coworkee.Application.Authorization.IResourceRestriction

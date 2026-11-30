@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "最大 {0} 件まで選択してください。",
   "{0} users": "{0} 人のユーザー",
   "Add ({0})": "追加 ({0})",
-  "Add members to {0}": "{0} にメンバーを追加"
+  "Add members to {0}": "{0} にメンバーを追加",
+  "A membership includes the sub-groups": "メンバーシップにサブグループを含める",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "オンの場合、グループのメンバーはそのすべてのサブグループでも作業します（データ、グループの選択、レポート）。オフの場合、メンバーであるグループでのみ作業します。サブグループの管理は変わりません。"
 }

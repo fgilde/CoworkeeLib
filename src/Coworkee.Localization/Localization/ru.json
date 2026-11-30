@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "Выберите не более {0}.",
   "{0} users": "Пользователей: {0}",
   "Add ({0})": "Добавить ({0})",
-  "Add members to {0}": "Добавить участников в {0}"
+  "Add members to {0}": "Добавить участников в {0}",
+  "A membership includes the sub-groups": "Членство включает подгруппы",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Включено: участники группы работают и во всех её подгруппах — с их данными, в выборе групп и в отчётах. Выключено: они работают только в группах, участниками которых являются; управление подгруппами остаётся прежним."
 }

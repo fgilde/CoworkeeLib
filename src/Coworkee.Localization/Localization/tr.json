@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "En fazla {0} seçin.",
   "{0} users": "{0} kullanıcı",
   "Add ({0})": "Ekle ({0})",
-  "Add members to {0}": "{0} grubuna üye ekle"
+  "Add members to {0}": "{0} grubuna üye ekle",
+  "A membership includes the sub-groups": "Üyelik alt grupları kapsar",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Açık: bir grubun üyeleri tüm alt gruplarında da çalışır: verileri, grup seçici ve raporlar. Kapalı: yalnızca üyesi oldukları gruplarda çalışırlar; alt grupların yönetimi olduğu gibi kalır."
 }

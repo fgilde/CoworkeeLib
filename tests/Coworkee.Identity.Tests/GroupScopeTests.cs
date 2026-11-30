@@ -24,11 +24,61 @@ public sealed class GroupScopeTests(IdentityApp app) : IAsyncLifetime
         RecordingRealtimePublisher.Instance.Events.Clear();
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public ValueTask DisposeAsync()
+    {
+        SubgroupSwitch.Instance.On = true;
+        return ValueTask.CompletedTask;
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private HttpClient Admin => app.As(_setup.AdminUserId, _setup.TenantId);
+
+    [Fact]
+    public async Task Without_subgroup_reach_a_member_of_a_parent_and_one_child_works_in_exactly_those()
+    {
+        // P with the children C, C2 and C3, C with the child CX; the user is in P and C
+        var user = await UserAsync("member");
+        var p = await GroupAsync("P");
+        var c = await GroupAsync("C", p);
+        var c2 = await GroupAsync("C2", p);
+        var c3 = await GroupAsync("C3", p);
+        var cx = await GroupAsync("CX", c);
+        await AddMemberAsync(p, user);
+        await AddMemberAsync(c, user);
+        // chosen while the setting was on
+        (await SelectAsync(user, c2)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // on (the default): P reaches its whole subtree
+        (await ScopeAsync(user, s => s.AccessibleAsync(Ct))).ShouldBe([p, c, c2, c3, cx], ignoreOrder: true);
+        (await ScopeAsync(user, s => s.ActiveAsync(Ct))).ShouldBe([c2]);
+
+        SubgroupSwitch.Instance.On = false;
+
+        (await ScopeAsync(user, s => s.MembershipsAsync(Ct))).ShouldBe([p, c], ignoreOrder: true);
+        (await ScopeAsync(user, s => s.AccessibleAsync(Ct))).ShouldBe([p, c], ignoreOrder: true);
+        // the stored selection of C2 is out of reach now: nothing selected, all of his groups
+        (await ScopeAsync(user, s => s.SelectedAsync(Ct))).ShouldBeEmpty();
+        (await ScopeAsync(user, s => s.ActiveAsync(Ct))).ShouldBe([p, c], ignoreOrder: true);
+        (await MineAsync(user)).Select(g => (g.Id, g.ParentId, g.IsMember)).ShouldBe([(p, null, true), (c, p, true)]);
+        (await SelectAsync(user, c2)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await SelectAsync(user, cx)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await SelectAsync(user, c)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ScopeAsync(user, s => s.ActiveAsync(Ct))).ShouldBe([c]);
+    }
+
+    [Fact]
+    public async Task Without_subgroup_reach_ScopeAll_still_reaches_every_group()
+    {
+        var operatorId = await UserWithAsync(IdentityPermissions.Groups.ScopeAll);
+        var a = await GroupAsync("A");
+        var a1 = await GroupAsync("A1", a);
+        await AddMemberAsync(a, operatorId);
+        SubgroupSwitch.Instance.On = false;
+
+        (await ScopeAsync(operatorId, s => s.AccessibleAsync(Ct))).ShouldBe([a, a1], ignoreOrder: true);
+        (await SelectAsync(operatorId, a1)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
 
     [Fact]
     public async Task Empty_selection_means_every_accessible_group()

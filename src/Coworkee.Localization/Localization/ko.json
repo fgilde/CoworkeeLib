@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "최대 {0}개까지 선택하세요.",
   "{0} users": "사용자 {0}명",
   "Add ({0})": "추가 ({0})",
-  "Add members to {0}": "{0}에 구성원 추가"
+  "Add members to {0}": "{0}에 구성원 추가",
+  "A membership includes the sub-groups": "멤버십에 하위 그룹 포함",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "켜면 그룹의 구성원은 모든 하위 그룹에서도 작업합니다(데이터, 그룹 선택, 보고서). 끄면 자신이 구성원인 그룹에서만 작업하며, 하위 그룹 관리는 그대로 유지됩니다."
 }

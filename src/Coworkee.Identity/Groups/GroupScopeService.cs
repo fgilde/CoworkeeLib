@@ -12,7 +12,8 @@ namespace Coworkee.Identity.Groups;
 
 // ponytail: memberships, access and the stored selection are read once per scope (request), no cross-request cache;
 // add one with the permission cache's invalidation pattern if it shows up in profiles
-internal sealed class GroupScopeService(CoworkeeDbContext db, ICurrentUser user, IPermissionChecker permissions, IHttpContextAccessor http) : IGroupScope
+internal sealed class GroupScopeService(
+    CoworkeeDbContext db, ICurrentUser user, IPermissionChecker permissions, IHttpContextAccessor http, ISubgroupMembershipSwitch? subgroups = null) : IGroupScope
 {
     internal static readonly Expression<Func<UserGroup, GroupNode>> Node = g => new GroupNode(g.Id, g.ParentId, g.Code ?? "", g.Name);
 
@@ -97,12 +98,13 @@ internal sealed class GroupScopeService(CoworkeeDbContext db, ICurrentUser user,
         {
             accessible = await Groups.Select(g => new GroupRef(g.Id, g.Code)).ToListAsync(ct);
         }
+        else if (subgroups is null || await subgroups.IsEnabledAsync(ct))
+        {
+            accessible = await WithDescendantsAsync(Groups, memberships, ct);
+        }
         else
         {
-            var codes = memberships.Where(g => g.Code is not null).Select(g => g.Code!).ToList();
-            var tops = codes.Where(c => !codes.Any(other => GroupCodes.IsDescendant(c, other))).ToList();
-            var descendants = tops.Count == 0 ? [] : await Groups.Where(UnderAny(tops)).Select(g => new GroupRef(g.Id, g.Code)).ToListAsync(ct);
-            accessible = memberships.UnionBy(descendants, g => g.Id).ToList();
+            accessible = memberships;
         }
 
         return _access[Actor] = new Access(memberships.Select(g => g.Id).ToList(), accessible.OrderBy(g => g.Code, StringComparer.Ordinal).ToList());
@@ -117,6 +119,23 @@ internal sealed class GroupScopeService(CoworkeeDbContext db, ICurrentUser user,
         }
 
         return stored;
+    }
+
+    /// <summary>The groups <paramref name="ids"/> and all their descendants, whatever <see cref="ISubgroupMembershipSwitch"/> says (administration reach).</summary>
+    internal static async Task<List<Guid>> SubtreeAsync(CoworkeeDbContext db, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        var groups = db.Set<UserGroup>().AsNoTracking();
+        var wanted = ids.ToList();
+        var roots = await groups.Where(g => EF.Parameter(wanted).Contains(g.Id)).Select(g => new GroupRef(g.Id, g.Code)).ToListAsync(ct);
+        return [.. (await WithDescendantsAsync(groups, roots, ct)).Select(g => g.Id)];
+    }
+
+    private static async Task<List<GroupRef>> WithDescendantsAsync(IQueryable<UserGroup> groups, List<GroupRef> roots, CancellationToken ct)
+    {
+        var codes = roots.Where(g => g.Code is not null).Select(g => g.Code!).ToList();
+        var tops = codes.Where(c => !codes.Any(other => GroupCodes.IsDescendant(c, other))).ToList();
+        var descendants = tops.Count == 0 ? [] : await groups.Where(UnderAny(tops)).Select(g => new GroupRef(g.Id, g.Code)).ToListAsync(ct);
+        return roots.UnionBy(descendants, g => g.Id).ToList();
     }
 
     /// <summary><c>g.Code.StartsWith(code + ".")</c> for any of <paramref name="codes"/>, each code a parameter.</summary>
