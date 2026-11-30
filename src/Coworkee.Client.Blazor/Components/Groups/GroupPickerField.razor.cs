@@ -6,7 +6,7 @@ namespace Coworkee.Client.Blazor.Components.Groups;
 
 /// <summary>
 /// A field to choose groups: the searchable <see cref="GroupTree"/> in a popup, a summary in the field and a removable chip per group below it.
-/// Without <see cref="Nodes"/> the tree loads from the API, so any number of groups works; chips then show the groups checked in this session (sub-groups taken along count in the summary).
+/// Without <see cref="Nodes"/> the tree loads from the API, so any number of groups works; chips then show the groups checked in this session (sub-groups taken along and preset groups without a known name count in the summary and against <see cref="Max"/>, but get no chip).
 /// </summary>
 public partial class GroupPickerField
 {
@@ -56,7 +56,7 @@ public partial class GroupPickerField
     private string Summary => _value.Count switch
     {
         0 => string.Empty,
-        1 => NameOf(_value[0]) ?? L["{0} groups", 1],
+        1 => NameOf(_value[0]) ?? L["Group"],
         var n => L["{0} groups", n],
     };
 
