@@ -44,6 +44,9 @@ public partial class GroupPickerField
 
     private IReadOnlySet<Guid> Checked => _checked;
 
+    // the picker is a form component: a MudForm (and so a MudEx edit dialog) is invalid above the maximum
+    private Func<object, string?> Validation => _ => HasError ? L["At most {0} groups.", Max!] : null;
+
     protected override void OnParametersSet()
     {
         _value = [.. Value ?? []];

@@ -33,7 +33,7 @@ Every sign-in is a [session](../security/clients.md#sessions): *Administration â
 <GroupPickerField Label="Groups" @bind-Value="groupIds" ShowIncludeSubgroups="true" Max="100" />
 ```
 
-`Value` is an `IEnumerable<Guid>` (declare `groupIds` as that). In the lazy tree chips show the groups checked in this session; sub-groups taken along and preset ids without a known name count in the summary and against `Max` but get no chip. `Nodes` gives it a fixed set of groups instead of the lazy tree, `Max` shows an error (`HasError`) above that many.
+`Value` is an `IEnumerable<Guid>` (declare `groupIds` as that). In the lazy tree chips show the groups checked in this session; sub-groups taken along and preset ids without a known name count in the summary and against `Max` but get no chip. `Nodes` gives it a fixed set of groups instead of the lazy tree, `Max` shows an error (`HasError`) above that many and makes a surrounding `MudForm` (a MudEx edit dialog) invalid, so it cannot be saved.
 
 The user's page has the status and the account actions on top and tabs below:
 

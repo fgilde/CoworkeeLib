@@ -79,6 +79,22 @@ public sealed class GroupPickerFieldTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_form_is_invalid_above_the_maximum()
+    {
+        _popovers = Render<MudPopoverProvider>();
+        var form = Render<MudForm>(p => p.AddChildContent<GroupPickerField>(f => f.Add(c => c.Nodes, [Hamburg, Berlin]).Add(c => c.Max, 1).Add(c => c.Value, [Hamburg.Id])));
+        var field = form.FindComponent<GroupPickerField>();
+
+        await form.InvokeAsync(() => form.Instance.Validate());
+        form.Instance.IsValid.ShouldBeTrue();
+
+        field.Render(p => p.Add(c => c.Value, [Hamburg.Id, Berlin.Id]));
+        await form.InvokeAsync(() => form.Instance.Validate());
+        form.Instance.IsValid.ShouldBeFalse();
+        form.Instance.Errors.ShouldContain("At most 1 groups.");
+    }
+
+    [Fact]
     public void The_lazy_tree_keeps_the_names_of_the_groups_checked_from_it()
     {
         Api.GetGroupChildrenAsync(null, Arg.Any<CancellationToken>()).Returns([Hamburg, Berlin]);

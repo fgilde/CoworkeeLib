@@ -2441,7 +2441,7 @@
   "Two decimals": "소수점 두 자리",
   "Column order": "열 순서",
   "Choose a user.": "사용자를 선택하세요.",
-  "At most {0} users.": "최대 {0}명의 사용자까지 가능합니다.",
+  "Choose at most {0}.": "최대 {0}개까지 선택하세요.",
   "{0} users": "사용자 {0}명",
   "Add ({0})": "추가 ({0})",
   "Add members to {0}": "{0}에 구성원 추가"

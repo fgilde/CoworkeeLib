@@ -2441,7 +2441,7 @@
   "Two decimals": "Dua desimal",
   "Column order": "Urutan kolom",
   "Choose a user.": "Pilih pengguna.",
-  "At most {0} users.": "Maksimal {0} pengguna.",
+  "Choose at most {0}.": "Pilih maksimal {0}.",
   "{0} users": "{0} pengguna",
   "Add ({0})": "Tambah ({0})",
   "Add members to {0}": "Tambah anggota ke {0}"

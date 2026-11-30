@@ -2441,7 +2441,7 @@
   "Two decimals": "Deux décimales",
   "Column order": "Ordre des colonnes",
   "Choose a user.": "Choisissez un utilisateur.",
-  "At most {0} users.": "{0} utilisateurs au maximum.",
+  "Choose at most {0}.": "Choisissez-en {0} au maximum.",
   "{0} users": "{0} utilisateurs",
   "Add ({0})": "Ajouter ({0})",
   "Add members to {0}": "Ajouter des membres à {0}"

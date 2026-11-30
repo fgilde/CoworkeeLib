@@ -1,6 +1,6 @@
 @using MudBlazor.Extensions.Components
 <div data-testid="@($"{TestId}-groups")" style="width:100%">
-    <MudExPicker Label="@Label" Variant="Variant.Outlined" Text="@Summary" Disabled="Disabled" Error="HasError" Style="width:100%">
+    <MudExPicker Label="@Label" Variant="Variant.Outlined" Text="@Summary" Disabled="Disabled" Error="HasError" Validation="Validation" Style="width:100%">
         <div class="pa-2" style="min-width:min(320px,90vw)">
             @if (ShowIncludeSubgroups)
             {

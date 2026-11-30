@@ -33,7 +33,7 @@ Jede Anmeldung ist eine [Sitzung](../security/clients.md#sitzungen): **Administr
 <GroupPickerField Label="Gruppen" @bind-Value="groupIds" ShowIncludeSubgroups="true" Max="100" />
 ```
 
-`Value` ist ein `IEnumerable<Guid>` (`groupIds` entsprechend deklarieren). Im nachladenden Baum zeigen Chips die in dieser Sitzung angehakten Gruppen; mitgenommene Untergruppen und vorgegebene Ids ohne bekannten Namen zählen in der Zusammenfassung und gegen `Max`, bekommen aber keinen Chip. `Nodes` gibt ihr eine feste Menge Gruppen statt des nachladenden Baums, `Max` zeigt darüber einen Fehler (`HasError`).
+`Value` ist ein `IEnumerable<Guid>` (`groupIds` entsprechend deklarieren). Im nachladenden Baum zeigen Chips die in dieser Sitzung angehakten Gruppen; mitgenommene Untergruppen und vorgegebene Ids ohne bekannten Namen zählen in der Zusammenfassung und gegen `Max`, bekommen aber keinen Chip. `Nodes` gibt ihr eine feste Menge Gruppen statt des nachladenden Baums, `Max` zeigt darüber einen Fehler (`HasError`) und macht ein umgebendes `MudForm` (einen MudEx-Bearbeitungsdialog) ungültig, er lässt sich also nicht speichern.
 
 Die Seite des Benutzers hat oben den Status und die Aktionen des Kontos und darunter Reiter:
 

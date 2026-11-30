@@ -2441,7 +2441,7 @@
   "Two decimals": "İki ondalık",
   "Column order": "Sütun sırası",
   "Choose a user.": "Bir kullanıcı seçin.",
-  "At most {0} users.": "En fazla {0} kullanıcı.",
+  "Choose at most {0}.": "En fazla {0} seçin.",
   "{0} users": "{0} kullanıcı",
   "Add ({0})": "Ekle ({0})",
   "Add members to {0}": "{0} grubuna üye ekle"

@@ -9,7 +9,7 @@
                        StateKey="user-selection" UrlState="false" SavedViews="false" Exportable="false" Groupable="false" PageSize="PageSize">
         <ToolBarContent>
             <div class="mb-2 mr-2" style="min-width:260px" data-testid="selection-add">
-                <ODataPicker @key="_pickerKey" EntitySet="Users" TextProperty="FirstName,LastName,Email" Value="Guid.Empty" ValueChanged="AddAsync" Label="@L["Add a user"]"
+                <ODataPicker @key="_pickerKey" EntitySet="Users" TextProperty="FirstName,LastName,Email" Value="Guid.Empty" ValueChanged="AddAsync" Label="@L["Add a user"]" Filter="@Filter"
                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
         </ToolBarContent>
@@ -17,6 +17,8 @@
             <TemplateColumn T="UserRow" Sortable="false" Title="">
                 <CellTemplate>
                     <MudCheckBox T="bool" Value="@IsChosen(context.Item.Id)" ValueChanged="v => ChooseAsync(context.Item.Id, v)" Dense="true"
+                             CheckedIcon="@(Multiple ? Icons.Material.Filled.CheckBox : Icons.Material.Filled.RadioButtonChecked)"
+                             UncheckedIcon="@(Multiple ? Icons.Material.Filled.CheckBoxOutlineBlank : Icons.Material.Filled.RadioButtonUnchecked)"
                                  aria-label="@L["Recipient"]" data-testid="@($"choose-{context.Item.Email}")" />
                 </CellTemplate>
             </TemplateColumn>

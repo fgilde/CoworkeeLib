@@ -101,6 +101,21 @@ public sealed class UserSelectionTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Add_a_user_offers_only_users_the_filter_matches()
+    {
+        var filters = new List<string?>();
+        _odata.Queried += (_, query) => filters.Add(query.Filter);
+        var picker = Render<CoworkeeUserSelection>(p => p.Add(s => s.AllowAllMatching, false).Add(s => s.Filter, "IsActive eq true"));
+        picker.WaitForElement("[data-testid='choose-ada@acme.test']");
+        filters.Clear();
+
+        await picker.InvokeAsync(() => picker.FindComponent<MudAutocomplete<Components.Data.ODataPickerItem>>().Instance.SearchFunc!("bob", CancellationToken.None));
+
+        filters.ShouldHaveSingleItem().ShouldNotBeNull().ShouldStartWith("(IsActive eq true) and ");
+        filters[0].ShouldContain("'bob'");
+    }
+
+    [Fact]
     public void A_single_choice_keeps_only_the_last_user()
     {
         IReadOnlyList<Guid> ids = [];
@@ -140,7 +155,7 @@ public sealed class UserSelectionTests : ClientTestBase
         picker.WaitForAssertion(() => picker.Instance.HasError.ShouldBeFalse());
         picker.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
 
-        picker.WaitForAssertion(() => picker.Find("[data-testid='selection-error']").TextContent.ShouldBe("At most 1 users."));
+        picker.WaitForAssertion(() => picker.Find("[data-testid='selection-error']").TextContent.ShouldBe("Choose at most 1."));
         picker.Instance.HasError.ShouldBeTrue();
     }
 

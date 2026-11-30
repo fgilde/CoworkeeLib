@@ -2441,7 +2441,7 @@
   "Two decimals": "Twee decimalen",
   "Column order": "Volgorde van kolommen",
   "Choose a user.": "Kies een gebruiker.",
-  "At most {0} users.": "Hoogstens {0} gebruikers.",
+  "Choose at most {0}.": "Kies er hoogstens {0}.",
   "{0} users": "{0} gebruikers",
   "Add ({0})": "Toevoegen ({0})",
   "Add members to {0}": "Leden toevoegen aan {0}"

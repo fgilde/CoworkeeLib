@@ -2441,7 +2441,7 @@
   "Two decimals": "Dvě desetinná místa",
   "Column order": "Pořadí sloupců",
   "Choose a user.": "Vyberte uživatele.",
-  "At most {0} users.": "Nejvýše {0} uživatelů.",
+  "Choose at most {0}.": "Vyberte nejvýše {0}.",
   "{0} users": "Uživatelé: {0}",
   "Add ({0})": "Přidat ({0})",
   "Add members to {0}": "Přidat členy do skupiny {0}"

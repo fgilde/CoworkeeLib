@@ -2441,7 +2441,7 @@
   "Two decimals": "Dvije decimale",
   "Column order": "Redoslijed stupaca",
   "Choose a user.": "Odaberite korisnika.",
-  "At most {0} users.": "Najviše {0} korisnika.",
+  "Choose at most {0}.": "Odaberite najviše {0}.",
   "{0} users": "Broj korisnika: {0}",
   "Add ({0})": "Dodaj ({0})",
   "Add members to {0}": "Dodaj članove u grupu {0}"

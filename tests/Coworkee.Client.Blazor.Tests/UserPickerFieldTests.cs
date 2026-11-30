@@ -39,6 +39,9 @@ public sealed class UserPickerFieldTests : ClientTestBase
         Open(field);
         Check("ada@acme.test");
         field.WaitForAssertion(() => value.ShouldBe(AdaId));
+        // a single choice closes the popup
+        _popovers.WaitForAssertion(() => _popovers.FindAll("[data-testid='choose-ada@acme.test']").ShouldBeEmpty());
+        Open(field);
         Check("bob@acme.test");
 
         field.WaitForAssertion(() => value.ShouldBe(BobId));
@@ -77,6 +80,26 @@ public sealed class UserPickerFieldTests : ClientTestBase
         field.Instance.HasError.ShouldBeTrue();
         field.Render(p => p.Add(f => f.Value, AdaId));
         field.Instance.HasError.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_form_is_invalid_while_a_required_field_is_empty_or_holds_more_than_the_maximum()
+    {
+        var form = Render<MudForm>(p => p.AddChildContent<UserPickerField>(f => f.Add(c => c.Required, true).Add(c => c.Multiple, true).Add(c => c.Max, 1)));
+        var field = form.FindComponent<UserPickerField>();
+
+        await form.InvokeAsync(() => form.Instance.Validate());
+        form.Instance.IsValid.ShouldBeFalse();
+        form.Instance.Errors.ShouldContain("Choose a user.");
+
+        field.Render(p => p.Add(c => c.Values, [AdaId]));
+        await form.InvokeAsync(() => form.Instance.Validate());
+        form.Instance.IsValid.ShouldBeTrue();
+
+        field.Render(p => p.Add(c => c.Values, [AdaId, BobId]));
+        await form.InvokeAsync(() => form.Instance.Validate());
+        form.Instance.IsValid.ShouldBeFalse();
+        form.Instance.Errors.ShouldContain("Choose at most 1.");
     }
 
     [Fact]

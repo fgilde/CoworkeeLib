@@ -31,6 +31,9 @@ public partial class ODataPicker
 
     [Parameter] public string? Label { get; set; }
 
+    /// <summary>An OData filter every row offered matches (e.g. <c>IsActive eq true</c>), joined with the search.</summary>
+    [Parameter] public string? Filter { get; set; }
+
     [Parameter] public bool Required { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
@@ -54,7 +57,7 @@ public partial class ODataPicker
     }
 
     private Task<IEnumerable<ODataPickerItem>> SearchAsync(string? text, CancellationToken cancellationToken) =>
-        QueryAsync(ODataFilter.And([.. (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => ODataFilter.Search(word, TextProperties))]), 50, cancellationToken);
+        QueryAsync(ODataFilter.And([Filter, .. (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => ODataFilter.Search(word, TextProperties))]), 50, cancellationToken);
 
     private async Task<IEnumerable<ODataPickerItem>> QueryAsync(string? filter, int top, CancellationToken cancellationToken)
     {

@@ -18,7 +18,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Added
 
 - `IRealtimeTopicMapper.SignalsFor(entity)` (default: none): payload-free signals like `IHasRealtimeSignals` for entities you do not own.
-- `CoworkeeUserSelection` options: `AllowAllMatching` (default `true`; `false` hides *Everyone matching the filter*, the value is only the checked users and nothing is counted on the server), `Multiple` (default `true`; `false` keeps one user), `Required` and `Max` (public `Error`/`HasError` for forms), `SelectedIds`/`SelectedIdsChanged`. Existing uses keep their behaviour. New `UserPickerField`: a form field (`Value` or, with `Multiple`, `Values`) that opens the selection in a popup, usable with MudEx `RenderWith`. See [User selections](../fundamentals/event-targets.md#choosing-users-in-blazor).
+- `CoworkeeUserSelection` options: `AllowAllMatching` (default `true`; `false` hides *Everyone matching the filter*, the value is only the checked users and nothing is counted on the server), `Multiple` (default `true`; `false` keeps one user), `Required` and `Max` (public `Error`/`HasError` for forms), `SelectedIds`/`SelectedIdsChanged`. Existing uses keep their behaviour. New `UserPickerField`: a form field (`Value` or, with `Multiple`, `Values`) that opens the selection in a popup, usable with MudEx `RenderWith`; `Required` and `Max` make a surrounding `MudForm` invalid. `ODataPicker.Filter` narrows the rows a picker offers (the selection's *Add a user* uses it); `GroupPickerField.Max` now also makes a surrounding `MudForm` invalid. See [User selections](../fundamentals/event-targets.md#choosing-users-in-blazor).
 
 ## 0.1.13 (2026-11-29)
 

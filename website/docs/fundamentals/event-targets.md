@@ -101,10 +101,10 @@ Options for other uses than a broadcast (all default to the broadcast above):
 | `AllowAllMatching` (`true`) | `false` hides *Everyone matching the filter*: the value is only the checked users, never `AllMatching`, and nothing is counted on the server (the count shows *{0} selected*) |
 | `Multiple` (`true`) | `false`: checking a user replaces the one before, one chip; implies no *Everyone matching the filter* |
 | `Required` | `Error` is *Choose a user.* while nobody is chosen |
-| `Max` | `Error` is *At most {0} users.* above it |
+| `Max` | `Error` is *Choose at most {0}.* above it |
 | `SelectedIds` / `SelectedIdsChanged` | the checked users (`Included`) as a list, for a selection without *Everyone matching the filter* |
 
-`Error` and `HasError` are public for forms; the component shows the error under the table once the user changed the choice. The group page's *Add member* uses it this way: it checks several users who are not members yet (`Filter="not Groups/any(m: m/GroupId eq ...)"`) and adds them in one call.
+`Error` and `HasError` are public for forms; the component shows the error under the table once the user changed the choice. `Filter` also narrows *Add a user*, so nobody outside it can be added. The group page's *Add member* uses it this way: it checks several users who are not members yet (`Filter="not Groups/any(m: m/GroupId eq ...)"`) and adds them in one call.
 
 ```razor
 <CoworkeeUserSelection AllowAllMatching="false" @bind-SelectedIds="_ids" Max="20" />
@@ -115,7 +115,7 @@ Options for other uses than a broadcast (all default to the broadcast above):
 }
 ```
 
-`UserPickerField` is the form field around it: the field shows the chosen user (or *{0} users* and a removable chip per user with `Multiple`), a click opens the selection without *Everyone matching the filter* in a popup. Parameters: `Value` / `ValueChanged` (`Guid?`, one user), `Values` / `ValuesChanged` (`IReadOnlyList<Guid>`, with `Multiple`), `Multiple`, `Required` (`HasError` while empty, shown once the user changed the choice), `Label`, `Disabled`, `Filter`. It works as an editor of a MudEx edit dialog:
+`UserPickerField` is the form field around it: the field shows the chosen user (or *{0} users* and a removable chip per user with `Multiple`), a click opens the selection without *Everyone matching the filter* in a popup. Parameters: `Value` / `ValueChanged` (`Guid?`, one user), `Values` / `ValuesChanged` (`IReadOnlyList<Guid>`, with `Multiple`), `Multiple`, `Required`, `Max`, `Label`, `Disabled`, `Filter`. `Required` and `Max` validate like any MudBlazor field: a surrounding `MudForm` (a MudEx edit dialog) is invalid while the field is empty or holds too many users, and `HasError` says the same. With a single user, choosing one closes the popup. It works as an editor of a MudEx edit dialog:
 
 ```razor
 <UserPickerField Label="Reviewer" @bind-Value="_reviewerId" Required="true" Filter="IsActive eq true" />

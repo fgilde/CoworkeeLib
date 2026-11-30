@@ -2441,7 +2441,7 @@
   "Two decimals": "两位小数",
   "Column order": "列顺序",
   "Choose a user.": "请选择一个用户。",
-  "At most {0} users.": "最多 {0} 个用户。",
+  "Choose at most {0}.": "最多选择 {0} 个。",
   "{0} users": "{0} 个用户",
   "Add ({0})": "添加 ({0})",
   "Add members to {0}": "向 {0} 添加成员"

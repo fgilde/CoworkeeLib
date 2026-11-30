@@ -2441,7 +2441,7 @@
   "Two decimals": "Två decimaler",
   "Column order": "Kolumnordning",
   "Choose a user.": "Välj en användare.",
-  "At most {0} users.": "Högst {0} användare.",
+  "Choose at most {0}.": "Välj högst {0}.",
   "{0} users": "{0} användare",
   "Add ({0})": "Lägg till ({0})",
   "Add members to {0}": "Lägg till medlemmar i {0}"

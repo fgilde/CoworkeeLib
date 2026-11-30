@@ -2441,7 +2441,7 @@
   "Two decimals": "To decimaler",
   "Column order": "Rækkefølge af kolonner",
   "Choose a user.": "Vælg en bruger.",
-  "At most {0} users.": "Højst {0} brugere.",
+  "Choose at most {0}.": "Vælg højst {0}.",
   "{0} users": "{0} brugere",
   "Add ({0})": "Tilføj ({0})",
   "Add members to {0}": "Tilføj medlemmer til {0}"

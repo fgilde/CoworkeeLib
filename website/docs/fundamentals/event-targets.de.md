@@ -101,10 +101,10 @@ Optionen für andere Zwecke als einen Versand (alle stehen standardmäßig auf d
 | `AllowAllMatching` (`true`) | `false` blendet *Alle, auf die der Filter passt* aus: Der Wert sind nur die angehakten Benutzer, nie `AllMatching`, und auf dem Server wird nichts gezählt (die Zahl zeigt *{0} ausgewählt*) |
 | `Multiple` (`true`) | `false`: Ein angehakter Benutzer ersetzt den vorherigen, ein Chip; schließt *Alle, auf die der Filter passt* aus |
 | `Required` | `Error` ist *Wähle einen Benutzer.*, solange niemand gewählt ist |
-| `Max` | `Error` ist darüber *Höchstens {0} Benutzer.* |
+| `Max` | `Error` ist darüber *Wähle höchstens {0}.* |
 | `SelectedIds` / `SelectedIdsChanged` | die angehakten Benutzer (`Included`) als Liste, für eine Auswahl ohne *Alle, auf die der Filter passt* |
 
-`Error` und `HasError` sind für Formulare öffentlich; die Komponente zeigt den Fehler unter der Tabelle, sobald der Benutzer die Wahl geändert hat. *Mitglied hinzufügen* der Gruppenseite nutzt sie so: Es hakt mehrere Benutzer an, die noch keine Mitglieder sind (`Filter="not Groups/any(m: m/GroupId eq ...)"`), und fügt sie mit einem Aufruf hinzu.
+`Error` und `HasError` sind für Formulare öffentlich; die Komponente zeigt den Fehler unter der Tabelle, sobald der Benutzer die Wahl geändert hat. `Filter` schränkt auch *Benutzer hinzufügen* ein, niemand außerhalb lässt sich also hinzufügen. *Mitglied hinzufügen* der Gruppenseite nutzt sie so: Es hakt mehrere Benutzer an, die noch keine Mitglieder sind (`Filter="not Groups/any(m: m/GroupId eq ...)"`), und fügt sie mit einem Aufruf hinzu.
 
 ```razor
 <CoworkeeUserSelection AllowAllMatching="false" @bind-SelectedIds="_ids" Max="20" />
@@ -115,7 +115,7 @@ Optionen für andere Zwecke als einen Versand (alle stehen standardmäßig auf d
 }
 ```
 
-`UserPickerField` ist das Formularfeld darum: Das Feld zeigt den gewählten Benutzer (mit `Multiple` *{0} Benutzer* und je Benutzer einen entfernbaren Chip), ein Klick öffnet die Auswahl ohne *Alle, auf die der Filter passt* in einem Popup. Parameter: `Value` / `ValueChanged` (`Guid?`, ein Benutzer), `Values` / `ValuesChanged` (`IReadOnlyList<Guid>`, mit `Multiple`), `Multiple`, `Required` (`HasError`, solange leer, angezeigt, sobald der Benutzer die Wahl geändert hat), `Label`, `Disabled`, `Filter`. Es funktioniert als Editor eines MudEx-Bearbeitungsdialogs:
+`UserPickerField` ist das Formularfeld darum: Das Feld zeigt den gewählten Benutzer (mit `Multiple` *{0} Benutzer* und je Benutzer einen entfernbaren Chip), ein Klick öffnet die Auswahl ohne *Alle, auf die der Filter passt* in einem Popup. Parameter: `Value` / `ValueChanged` (`Guid?`, ein Benutzer), `Values` / `ValuesChanged` (`IReadOnlyList<Guid>`, mit `Multiple`), `Multiple`, `Required`, `Max`, `Label`, `Disabled`, `Filter`. `Required` und `Max` validieren wie jedes MudBlazor-Feld: Ein umgebendes `MudForm` (ein MudEx-Bearbeitungsdialog) ist ungültig, solange das Feld leer ist oder zu viele Benutzer enthält, und `HasError` sagt dasselbe. Bei einem einzelnen Benutzer schließt die Wahl das Popup. Es funktioniert als Editor eines MudEx-Bearbeitungsdialogs:
 
 ```razor
 <UserPickerField Label="Reviewer" @bind-Value="_reviewerId" Required="true" Filter="IsActive eq true" />

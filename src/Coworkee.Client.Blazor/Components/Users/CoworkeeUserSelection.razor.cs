@@ -77,7 +77,7 @@ public partial class CoworkeeUserSelection : IDisposable
     private bool AllMatchingOffered => AllowAllMatching && Multiple;
 
     internal static string? ErrorOf(CoworkeeLocalizer l, bool required, int? max, int chosen) =>
-        required && chosen == 0 ? l["Choose a user."] : max is { } most && chosen > most ? l["At most {0} users.", most] : null;
+        required && chosen == 0 ? l["Choose a user."] : max is { } most && chosen > most ? l["Choose at most {0}.", most] : null;
 
     /// <summary>The most groups the group filter offers (ordered by path).</summary>
     internal const int MaxGroups = 500;

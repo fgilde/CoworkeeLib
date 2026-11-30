@@ -383,12 +383,13 @@ public sealed class GroupsPageTests : ClientTestBase
     public async Task Add_member_checks_several_users_who_are_not_members_yet_and_adds_them_in_one_call()
     {
         var bob = Ada with { Id = Guid.CreateVersion7(), Email = "bob@acme.test", FirstName = "Bob" };
+        var cy = Ada with { Id = Guid.CreateVersion7(), Email = "cy@acme.test", FirstName = "Cy" };
         AddAuthorization().SetAuthorized("admin").SetPolicies(Security.PermissionPolicy.For(IdentityPermissions.Groups.ManageMembers));
         var dialogs = Render<MudDialogProvider>();
-        _odata.With("Groups", Row(Supplier)).With("Users", Ada, bob);
+        _odata.With("Groups", Row(Supplier)).With("Users", Ada, bob, cy);
         var filters = new List<string?>();
         _odata.Queried += (_, query) => filters.Add(query.Filter);
-        Api.GetUserNamesAsync(default!, default).ReturnsForAnyArgs(call => call.Arg<IReadOnlyList<Guid>>().ToDictionary(id => id, id => id == Ada.Id ? "Ada Lovelace" : "Bob Lovelace"));
+        Api.GetUserNamesAsync(default!, default).ReturnsForAnyArgs(call => call.Arg<IReadOnlyList<Guid>>().ToDictionary(id => id, id => id == bob.Id ? "Bob Lovelace" : "Cy Lovelace"));
         Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/groups?group={Supplier.Id}");
         var page = RenderPage();
         page.WaitForElement("[data-testid='group-title']");
@@ -399,13 +400,14 @@ public sealed class GroupsPageTests : ClientTestBase
         dialogs.WaitForElement("[data-testid='choose-bob@acme.test']");
         dialogs.Find("[data-testid='group-add-members-ok']").HasAttribute("disabled").ShouldBeTrue();
         dialogs.FindAll("[data-testid='selection-all']").ShouldBeEmpty();
-        dialogs.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(true);
+        // the fake ignores the filter that leaves out members: Ada (the member) is listed here too, Bob and Cy are not members
         dialogs.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
+        dialogs.Find("input[data-testid='choose-cy@acme.test'], [data-testid='choose-cy@acme.test'] input").Change(true);
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='group-add-members-ok']").TextContent.Trim().ShouldBe("Add (2)"));
         await dialogs.Find("[data-testid='group-add-members-ok']").ClickAsync(new());
         await adding;
 
-        await Api.Received(1).AddGroupMembersAsync(Supplier.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { Ada.Id, bob.Id })), Arg.Any<CancellationToken>());
+        await Api.Received(1).AddGroupMembersAsync(Supplier.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { bob.Id, cy.Id })), Arg.Any<CancellationToken>());
         filters.ShouldContain(f => f != null && f.Contains($"not Groups/any(m: m/GroupId eq {Supplier.Id})"));
     }
 

@@ -14,6 +14,7 @@ public partial class UserPickerField
     private IReadOnlyList<Guid> _ids = [];
     private Dictionary<Guid, string> _names = [];
     private bool _touched;
+    private MudBlazor.Extensions.Components.MudExPicker? _picker;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -36,6 +37,9 @@ public partial class UserPickerField
     /// <summary>At least one user: <see cref="HasError"/> while nobody is chosen; the field shows the error once the user changed the choice.</summary>
     [Parameter] public bool Required { get; set; }
 
+    /// <summary>At most this many users (with <see cref="Multiple"/>): more sets <see cref="HasError"/>.</summary>
+    [Parameter] public int? Max { get; set; }
+
     [Parameter] public string? Label { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
@@ -46,9 +50,12 @@ public partial class UserPickerField
     /// <summary>The <c>data-testid</c> of the field.</summary>
     [Parameter] public string TestId { get; set; } = "user-picker";
 
-    public string? Error => CoworkeeUserSelection.ErrorOf(L, Required, null, _ids.Count);
+    public string? Error => CoworkeeUserSelection.ErrorOf(L, Required, Max, _ids.Count);
 
     public bool HasError => Error is not null;
+
+    // the picker is a form component: a MudForm (and so a MudEx edit dialog) is invalid while this says why
+    private Func<object, string?> Validation => _ => Error;
 
     private string Summary => _ids.Count switch
     {
@@ -75,6 +82,10 @@ public partial class UserPickerField
         else
         {
             await ValueChanged.InvokeAsync(ids.Count == 0 ? null : ids[^1]);
+            if (ids.Count > 0 && _picker is not null)
+            {
+                await _picker.CloseAsync();
+            }
         }
     }
 

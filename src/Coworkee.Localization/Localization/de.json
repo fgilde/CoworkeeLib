@@ -2441,7 +2441,7 @@
   "Two decimals": "Zwei Nachkommastellen",
   "Column order": "Spaltenreihenfolge",
   "Choose a user.": "Wähle einen Benutzer.",
-  "At most {0} users.": "Höchstens {0} Benutzer.",
+  "Choose at most {0}.": "Wähle höchstens {0}.",
   "{0} users": "{0} Benutzer",
   "Add ({0})": "Hinzufügen ({0})",
   "Add members to {0}": "Mitglieder zu {0} hinzufügen"
