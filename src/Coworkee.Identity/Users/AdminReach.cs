@@ -15,8 +15,7 @@ namespace Coworkee.Identity.Users;
 /// <summary>
 /// The groups and users an administrator reaches with <see cref="IdentityAdministrationOptions.GroupScopedAdministration"/>: the groups he is a member of
 /// and their sub-groups (also when a membership does not reach the sub-groups' data, <see cref="ISubgroupMembershipSwitch"/>; never narrowed by the
-/// selection) and the users who are a member of one of them; the
-/// whole organisation for the system, administrators, holders of <c>Identity.Groups.ScopeAll</c> and whoever reaches every group. The default group
+/// selection) and the users who are a member of one of them; the whole organisation for the system, administrators, holders of <c>Identity.Groups.ScopeAll</c> and whoever reaches every group. The default group
 /// (every new user joins it) neither reaches nor counts: it is no unit of anyone. What is out of reach answers as unknown (404) and is absent from lists.
 /// <para>
 /// A user is changed (account, roles, grants, groups) only by someone who reaches all his groups (403 <see cref="UserInOtherGroups"/>), so no unit
