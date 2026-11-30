@@ -50,7 +50,7 @@ jobs:
           user: ${{ vars.NUGET_USER || 'fgilde' }}
 
       - name: Publish
-        run: dotnet nuget push "artifacts/release/*.nupkg" --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "artifacts/release/*.nupkg" --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate --timeout 1200
 
   changelog:
     # the Unreleased section of the changelogs (EN + DE) becomes the section of this version, so the website shows the right release line (website/hooks/release.py)
