@@ -83,6 +83,13 @@ public sealed class UserPickerFieldTests : ClientTestBase
     }
 
     [Fact]
+    public void A_required_field_marks_its_label_and_shows_no_bare_star_without_one()
+    {
+        Render<UserPickerField>(p => p.Add(f => f.Required, true)).FindComponent<MudBlazor.Extensions.Components.MudExPicker>().Instance.Label.ShouldBeNull();
+        Render<UserPickerField>(p => p.Add(f => f.Required, true).Add(f => f.Label, "Owner")).FindComponent<MudBlazor.Extensions.Components.MudExPicker>().Instance.Label.ShouldBe("Owner *");
+    }
+
+    [Fact]
     public async Task A_form_is_invalid_while_a_required_field_is_empty_or_holds_more_than_the_maximum()
     {
         var form = Render<MudForm>(p => p.AddChildContent<UserPickerField>(f => f.Add(c => c.Required, true).Add(c => c.Multiple, true).Add(c => c.Max, 1)));

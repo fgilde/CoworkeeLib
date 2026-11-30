@@ -1,6 +1,6 @@
 @using MudBlazor.Extensions.Components
 <div data-testid="@TestId" style="width:100%">
-    <MudExPicker @ref="_picker" Label="@(Required ? $"{Label} *" : Label)" Variant="Variant.Outlined" Text="@Summary" Disabled="Disabled" Error="_touched && HasError" ErrorText="@(_touched ? Error : null)"
+    <MudExPicker @ref="_picker" Label="@(Required && Label is not null ? $"{Label} *" : Label)" Variant="Variant.Outlined" Text="@Summary" Disabled="Disabled" Error="_touched && HasError" ErrorText="@(_touched ? Error : null)"
                  Validation="Validation" Style="width:100%">
         <div class="pa-2" style="min-width:min(640px,90vw)">
             <CoworkeeUserSelection AllowAllMatching="false" Multiple="Multiple" Max="Max" Filter="@Filter" SelectedIds="_ids" SelectedIdsChanged="ChangedAsync" PageSize="5" />
