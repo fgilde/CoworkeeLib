@@ -91,7 +91,16 @@ Private data needs more care: entities only some users may see should not use th
 await publisher.PublishAsync(tenantId, $"folder:{folder.Id}", "AssetAdded", new { asset.Id }, ct);
 ```
 
-An entity can also name topics of its own: `IHasRealtimeTopics.RealtimeTopics` on the entity, or an `IRealtimeTopicMapper` service for entities you do not own (`TopicsFor(entity)`). Their changes go to those topics as `EntityChanged` too, also without `[Realtime]`; the notifications of a user, for example, go to `user:{id}`.
+An entity can also name topics of its own: `IHasRealtimeTopics.RealtimeTopics` on the entity, or an `IRealtimeTopicMapper` service for entities you do not own (`TopicsFor(entity)`). Their changes go to those topics as `EntityChanged` too, also without `[Realtime]`; the notifications of a user, for example, go to `user:{id}`. A mapper can also send payload-free signals (like `IHasRealtimeSignals`) for such entities: `SignalsFor(entity)`, one per topic and tenant for the whole save; Identity signals `tenant:data-filters` this way when roles, memberships or the active role change.
+
+```csharp
+internal sealed class MembershipSignals : IRealtimeTopicMapper
+{
+    public IEnumerable<string> TopicsFor(object entity) => [];
+
+    public IEnumerable<string> SignalsFor(object entity) => entity is TeamMember ? [DataFilterTopics.TenantChanged] : [];
+}
+```
 
 With several API instances, set the connection string `redis` for the SignalR backplane. The app host does that for every service that references `Coworkee.Realtime`. The same connection carries the session changes between the instances (see [Clients and sessions](../security/clients.md)): each instance ends the hub connections of a session that was ended, whichever instance holds them.
 

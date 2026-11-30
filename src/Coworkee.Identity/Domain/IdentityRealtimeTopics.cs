@@ -1,3 +1,4 @@
+using Coworkee.Contracts.DataFilters;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Domain;
 using Coworkee.Identity.Roles;
@@ -18,4 +19,10 @@ internal sealed class IdentityRealtimeTopics : IRealtimeTopicMapper
         CustomPermission => [RealtimeTopics.GlobalPermissions],
         _ => [],
     };
+
+    // roles, memberships, group moves and the active role decide which role and group filters apply: open tables, reports and client copies follow
+    public IEnumerable<string> SignalsFor(object entity) =>
+        entity is IdentityUserRole<Guid> or UserGroupMember or UserGroupRole or UserGroup or IdentityUserClaim<Guid> { ClaimType: ActiveRole.ClaimType }
+            ? [DataFilterTopics.TenantChanged]
+            : [];
 }

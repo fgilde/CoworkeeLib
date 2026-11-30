@@ -112,6 +112,31 @@ public sealed class ServerSettingsTests
     }
 
     [Fact]
+    public async Task A_new_partition_drops_every_set_and_tells_the_tables_once_the_copies_went()
+    {
+        // a membership or role change moves the user to another partition: tables must not keep (or reload from) the copy of the old one
+        _server.ManifestSets = [_server.Info, _server.Info with { EntitySet = "Tools" }];
+        await using var entities = _server.Entities();
+        var gadgets = (await entities.SetAsync<Gadget>("Gadgets", cancellationToken: Ct))!;
+        await entities.SetAsync<Gadget>("Tools", cancellationToken: Ct);
+        await gadgets.WhenLocalAsync(Ct);
+        List<string> reconfigured = [];
+        entities.Reconfigured += set =>
+        {
+            entities.Find(set).ShouldBeNull();
+            entities.AnswersLocally(set).ShouldBeFalse();
+            gadgets.Status.IsLocal.ShouldBeFalse();
+            reconfigured.Add(set);
+        };
+        _server.Partition = "p2";
+
+        await entities.SettingsChangedAsync();
+
+        reconfigured.Order().ShouldBe(["Gadgets", "Tools"]);
+        gadgets.Items.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task The_settings_topic_loads_the_manifest_again()
     {
         var realtime = new FakeRealtime();

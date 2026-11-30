@@ -91,7 +91,16 @@ Private Daten brauchen mehr Sorgfalt: Entities, die nur manche Benutzer sehen d�
 await publisher.PublishAsync(tenantId, $"folder:{folder.Id}", "AssetAdded", new { asset.Id }, ct);
 ```
 
-Eine Entity kann auch eigene Themen nennen: `IHasRealtimeTopics.RealtimeTopics` an der Entity oder ein `IRealtimeTopicMapper`-Dienst für Entities, die nicht dir gehören (`TopicsFor(entity)`). Ihre Änderungen gehen ebenfalls als `EntityChanged` an diese Themen, auch ohne `[Realtime]`; die Benachrichtigungen eines Benutzers etwa gehen an `user:{id}`.
+Eine Entity kann auch eigene Themen nennen: `IHasRealtimeTopics.RealtimeTopics` an der Entity oder ein `IRealtimeTopicMapper`-Dienst für Entities, die nicht dir gehören (`TopicsFor(entity)`). Ihre Änderungen gehen ebenfalls als `EntityChanged` an diese Themen, auch ohne `[Realtime]`; die Benachrichtigungen eines Benutzers etwa gehen an `user:{id}`. Ein Mapper kann für solche Entities auch Signale ohne Nutzdaten senden (wie `IHasRealtimeSignals`): `SignalsFor(entity)`, eines pro Thema und Mandant für das ganze Speichern; Identity signalisiert so `tenant:data-filters`, wenn sich Rollen, Mitgliedschaften oder die aktive Rolle ändern.
+
+```csharp
+internal sealed class MembershipSignals : IRealtimeTopicMapper
+{
+    public IEnumerable<string> TopicsFor(object entity) => [];
+
+    public IEnumerable<string> SignalsFor(object entity) => entity is TeamMember ? [DataFilterTopics.TenantChanged] : [];
+}
+```
 
 Mit mehreren API-Instanzen setzt du den Connection-String `redis` für die SignalR-Backplane. Der AppHost macht das für jeden Dienst, der `Coworkee.Realtime` referenziert. Dieselbe Verbindung trägt die Sitzungsänderungen zwischen den Instanzen (siehe [Clients und Sitzungen](../security/clients.md)): Jede Instanz beendet die Hub-Verbindungen einer beendeten Sitzung, egal welche Instanz sie hält.
 

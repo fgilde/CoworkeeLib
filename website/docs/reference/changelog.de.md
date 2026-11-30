@@ -7,6 +7,11 @@
 ### Behoben
 
 - Seiten springen nicht mehr auf ihren ersten Tab zurück, wenn jemand Mitgliedschaften oder Rollen in der Organisation ändert.
+- Rollen- und Gruppenfilter erreichen angemeldete Benutzer live: Rollen zuweisen, Gruppenmitglieder, Gruppenrollen, eine Gruppe verschieben und die aktive Rolle wechseln signalisieren auch `tenant:data-filters`, offene Tabellen, Berichte und lokale Kopien folgen also ohne Neuladen. Eine lokale Kopie, die für eine neue Partition verworfen wird, lässt die Tabellen, die sie zeigen, neu laden (sie behalten nicht mehr die Zeilen der alten Kopie).
+
+### Hinzugefügt
+
+- `IRealtimeTopicMapper.SignalsFor(entity)` (Standard: keine): Signale ohne Nutzdaten wie `IHasRealtimeSignals` für Entities, die einem nicht gehören.
 
 ## 0.1.13 (2026-11-29)
 

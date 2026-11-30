@@ -7,6 +7,11 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Fixed
 
 - Pages no longer jump back to their first tab when someone changes memberships or roles in the organisation.
+- Role and group filters reach signed-in users live: assigning roles, group members, group roles, moving a group and switching the active role also signal `tenant:data-filters`, so open tables, reports and local copies follow without a reload. A local copy dropped for a new partition makes the tables showing it load again (they no longer keep the old copy's rows).
+
+### Added
+
+- `IRealtimeTopicMapper.SignalsFor(entity)` (default: none): payload-free signals like `IHasRealtimeSignals` for entities you do not own.
 
 ## 0.1.13 (2026-11-29)
 

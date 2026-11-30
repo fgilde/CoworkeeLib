@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Coworkee.Contracts;
+using Coworkee.Contracts.DataFilters;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Testing;
@@ -50,6 +51,43 @@ public sealed class LivePermissionTests(RealtimeApp app) : IAsyncLifetime
 
         (await Admin.PostAsJsonAsync($"/api/v1/identity/groups/{group}/members/remove", new IdListRequest([bob.Id]), Ct)).EnsureSuccessStatusCode();
         await listener.NextAsync(e => e.Topic == RealtimeTopics.TenantPermissions);
+    }
+
+    [Fact]
+    public async Task Roles_memberships_group_moves_and_the_active_role_signal_the_data_filters_of_the_organisation_only()
+    {
+        // role and group filters follow these rows: open tables, reports and client copies reload on the signal, once per save, without learning what changed
+        var bob = await CreateUserAsync("bob@acme.test");
+        var readers = await CreateRoleAsync("Ticket readers");
+        var writers = await CreateRoleAsync("Ticket writers");
+        var group = await (await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest("Hamburg", null), Ct)).Content.ReadFromJsonAsync<Guid>(Ct);
+        var north = await (await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest("North", null), Ct)).Content.ReadFromJsonAsync<Guid>(Ct);
+        var asBob = app.App.GetTestClient().AsUser(bob.Id, _setup.TenantId);
+        var (otherAdmin, otherTenant) = await app.CreateTenantAdminAsync();
+        await using var listener = await app.ConnectAsync(bob.Id, _setup.TenantId);
+        await using var other = await app.ConnectAsync(otherAdmin, otherTenant);
+        await listener.SubscribeAsync(DataFilterTopics.TenantChanged);
+        await other.SubscribeAsync(DataFilterTopics.TenantChanged);
+
+        async Task SignalsAsync(Func<Task<HttpResponseMessage>> change)
+        {
+            listener.Events.Clear();
+            (await change()).EnsureSuccessStatusCode();
+            var signal = await listener.NextAsync(e => e.Topic == DataFilterTopics.TenantChanged);
+            signal.Type.ShouldBe(RealtimeEventTypes.Signal);
+            signal.Actor.ShouldBeNull();
+            signal.Payload.EnumerateObject().ShouldBeEmpty();
+        }
+
+        await SignalsAsync(() => Admin.PutAsJsonAsync($"/api/v1/identity/users/{bob.Id}/roles", new IdListRequest([readers, writers]), Ct));
+        await Task.Delay(500, Ct);
+        listener.Events.Count(e => e.Topic == DataFilterTopics.TenantChanged).ShouldBe(1);
+        await SignalsAsync(() => Admin.PostAsJsonAsync($"/api/v1/identity/groups/{group}/members/add", new IdListRequest([bob.Id]), Ct));
+        await SignalsAsync(() => Admin.PutAsJsonAsync($"/api/v1/identity/groups/{group}/roles", new IdListRequest([readers]), Ct));
+        await SignalsAsync(() => Admin.PutAsJsonAsync($"/api/v1/identity/groups/{group}/parent", new MoveGroupRequest(north), Ct));
+        await SignalsAsync(() => asBob.PutAsJsonAsync("/api/v1/identity/roles/me/active", new SetActiveRoleRequest(readers), Ct));
+
+        other.Events.ShouldNotContain(e => e.Topic == DataFilterTopics.TenantChanged);
     }
 
     [Fact]

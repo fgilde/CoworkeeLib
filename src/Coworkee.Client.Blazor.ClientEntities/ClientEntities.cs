@@ -51,7 +51,8 @@ public sealed class ClientEntities : IClientDataCache, IAsyncDisposable
 
     /// <summary>
     /// An administrator changed the settings of the set (Local copies page): its copy went and the next query starts it again with the new settings, or
-    /// asks the server when it is off now. Tables showing the set reload.
+    /// asks the server when it is off now. Also raised for every set when another partition or owner drops the copies (a filter, membership or role
+    /// change). Tables showing the set reload.
     /// </summary>
     public event Action<string>? Reconfigured;
 
@@ -194,7 +195,10 @@ public sealed class ClientEntities : IClientDataCache, IAsyncDisposable
 
         if (_manifest is not { IsCompletedSuccessfully: true, Result: { } known } || known.Partition != manifest.Partition || known.Owner != manifest.Owner)
         {
+            // the tables reloaded on the signal already, from the copy still open then: once it went they ask again (the new partition or the server)
+            List<string> gone = [.. _sets.Keys];
             await DisposeSetsAsync();
+            gone.ForEach(set => Reconfigured?.Invoke(set));
             return;
         }
 

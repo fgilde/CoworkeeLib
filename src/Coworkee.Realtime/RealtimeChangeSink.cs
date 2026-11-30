@@ -11,7 +11,8 @@ namespace Coworkee.Realtime;
 
 /// <summary>
 /// <see cref="RealtimeEventTypes.EntityChanged"/> on <c>type:</c>/<c>entity:</c> topics of <see cref="RealtimeAttribute"/> types and on the topics entities name
-/// (<see cref="IHasRealtimeTopics"/>, <see cref="IRealtimeTopicMapper"/>), sent after the commit; also the queued messages of <see cref="RealtimeEvents"/>.
+/// (<see cref="IHasRealtimeTopics"/>, <see cref="IRealtimeTopicMapper"/>), sent after the commit; payload-free signals of <see cref="IHasRealtimeSignals"/> and
+/// <see cref="IRealtimeTopicMapper.SignalsFor"/>; also the queued messages of <see cref="RealtimeEvents"/>.
 /// Payloads stay as before the change collector (ids and changed property names only).
 /// </summary>
 // ponytail: events are sent after commit but not persisted; a crash between commit and send drops UI refresh signals. Route through the outbox if a consumer needs delivery guarantees.
@@ -26,16 +27,14 @@ internal sealed class RealtimeChangeSink(
     {
         foreach (var entry in changes.Select(c => c.Entry).Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            if (entry.Entity is IHasRealtimeSignals signals)
+            var signals = (entry.Entity is IHasRealtimeSignals own ? own.RealtimeSignals : []).Concat(mappers.SelectMany(m => m.SignalsFor(entry.Entity)));
+            var signalTenant = TenantOf(entry) ?? currentUser.TenantId;
+            foreach (var topic in signals.Distinct(StringComparer.Ordinal))
             {
-                var signalTenant = TenantOf(entry) ?? currentUser.TenantId;
-                foreach (var topic in signals.RealtimeSignals.Distinct(StringComparer.Ordinal))
+                // one per topic and organisation for the whole save, whatever the number of rows
+                if (!_pending.Any(p => p.Type == RealtimeEventTypes.Signal && p.Topic == topic && p.TenantId == signalTenant))
                 {
-                    // one per topic and organisation for the whole save, whatever the number of rows
-                    if (!_pending.Any(p => p.Type == RealtimeEventTypes.Signal && p.Topic == topic && p.TenantId == signalTenant))
-                    {
-                        _pending.Add((signalTenant, topic, RealtimeEventTypes.Signal, new object()));
-                    }
+                    _pending.Add((signalTenant, topic, RealtimeEventTypes.Signal, new object()));
                 }
             }
 
