@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.16 (2026-11-30)
 
 0.1.15 never reached NuGet completely (the push of `Coworkee.Cli` hit the 300 s default timeout three times, 13 packages are missing); 0.1.16 is the same release, published with a 20 minute push timeout. Update to 0.1.16.
 
