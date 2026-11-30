@@ -1075,6 +1075,29 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.14",
+      "breaking": [
+        "NewUserMeta.Apply(meta, l, roles, IReadOnlyList<GroupDto>? groups) is now Apply(meta, l, roles, bool groupPicker = false): the groups field is the new GroupPickerField (searchable, lazy group tree) instead of a select with preloaded groups"
+      ],
+      "manual": [
+        {
+          "text": "Calls of NewUserMeta.Apply: pass true as the last argument when the administrator may put users in groups (Identity.Groups.ManageMembers) instead of a list of groups; the picker loads the groups it needs itself, drop the preload of groups.",
+          "find": "NewUserMeta\\.Apply",
+          "files": [
+            "src/**/*.cs"
+          ]
+        },
+        {
+          "text": "Subscribers of PermissionStore.Changed: it is raised only when the permission set or Unavailable differs (or on Reset), not on every tenant:permissions signal. Code that reloads roles, groups or memberships on it subscribes RealtimeTopics.TenantPermissions itself (RealtimeSubscription, debounced).",
+          "find": "Permission\\w*\\.Changed\\s*\\+=",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.razor"
+          ]
+        }
+      ]
     }
   ]
 }

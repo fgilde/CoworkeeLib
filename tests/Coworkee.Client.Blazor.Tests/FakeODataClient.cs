@@ -25,7 +25,9 @@ internal sealed class FakeODataClient : IODataClient
     public Task<ODataPage<T>> QueryAsync<T>(string entitySet, ODataQuery query, CancellationToken cancellationToken = default)
     {
         Queried?.Invoke(this, query);
-        var items = _sets.TryGetValue(entitySet, out var set) ? (T[])set : [];
+        // typed rows read as JSON too (e.g. a picker querying JsonElement from a set of records)
+        var items = !_sets.TryGetValue(entitySet, out var set) ? [] : set as T[]
+            ?? [.. ((System.Collections.IEnumerable)set).Cast<object>().Select(row => System.Text.Json.JsonSerializer.SerializeToElement(row, row.GetType())).Select(json => System.Text.Json.JsonSerializer.Deserialize<T>(json)!)];
         // "Prop asc|desc" with $top=1: the bounds of a column; other queries keep the given order
         if (query.Top == 1 && query.OrderBy?.Split(' ') is [var property, var direction] && typeof(T).GetProperty(property) is { } member)
         {

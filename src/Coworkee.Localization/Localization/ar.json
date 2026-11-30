@@ -2166,8 +2166,6 @@
   "No role matches.": "لا يوجد دور مطابق.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "حدد مجموعة لإضافة هذا المستخدم إليها، وأزل التحديد لإخراجه. يُحفظ كل نقر فورًا.",
   "Member of": "عضو في",
-  "Other groups": "مجموعات أخرى",
-  "Showing the first {0} matches. Type more to narrow them down.": "تُعرض أول {0} نتيجة. اكتب المزيد لتضييقها.",
   "Collapse": "طي",
   "Expand": "توسيع",
   "Page background (image or video)": "خلفية الصفحة (صورة أو فيديو)",
@@ -2441,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "مجموعتك العليا: ينقلها أو يحذفها مسؤول أعلى منك.",
   "No data filters.": "لا توجد مرشحات بيانات.",
   "Two decimals": "رقمان عشريان",
-  "Column order": "ترتيب الأعمدة"
+  "Column order": "ترتيب الأعمدة",
+  "Choose a user.": "اختر مستخدمًا.",
+  "Choose at most {0}.": "اختر {0} كحد أقصى.",
+  "{0} users": "{0} مستخدمين",
+  "Add ({0})": "إضافة ({0})",
+  "Add members to {0}": "إضافة أعضاء إلى {0}"
 }

@@ -94,6 +94,38 @@ Der Server löst sie mit den Rechten des **aktuellen Benutzers** auf, so wie die
 
 Sie sind Facetten der Seite (`PageFacets` der Datentabelle); eine gewählte Rolle oder Gruppe ist ein OData-Filter der Auswahl: `(Roles/any(r: r/RoleId eq ...) or Groups/any(m: m/GroupId in (...)))` und `Groups/any(m: m/GroupId in (...))` (die Menge Users hat dafür die Navigation `Roles`, die direkten Rollen eines Benutzers). `Filter` schränkt die Tabelle ein und wird Teil der Auswahl; `PageSize` setzt die Zeilen je Seite. Der Wert geht so, wie er ist, an den Server, z. B. in einer eigenen Anfrage mit `EventTarget.Users(request.Recipients)`.
 
+Optionen für andere Zwecke als einen Versand (alle stehen standardmäßig auf dem Versand oben):
+
+| Parameter | |
+|---|---|
+| `AllowAllMatching` (`true`) | `false` blendet *Alle, auf die der Filter passt* aus: Der Wert sind nur die angehakten Benutzer, nie `AllMatching`, und auf dem Server wird nichts gezählt (die Zahl zeigt *{0} ausgewählt*) |
+| `Multiple` (`true`) | `false`: Ein angehakter Benutzer ersetzt den vorherigen, ein Chip; schließt *Alle, auf die der Filter passt* aus |
+| `Required` | `Error` ist *Wähle einen Benutzer.*, solange niemand gewählt ist |
+| `Max` | `Error` ist darüber *Wähle höchstens {0}.* |
+| `SelectedIds` / `SelectedIdsChanged` | die angehakten Benutzer (`Included`) als Liste, für eine Auswahl ohne *Alle, auf die der Filter passt* |
+
+`Error` und `HasError` sind für Formulare öffentlich; die Komponente zeigt den Fehler unter der Tabelle, sobald der Benutzer die Wahl geändert hat. `Filter` schränkt auch *Benutzer hinzufügen* ein, niemand außerhalb lässt sich also hinzufügen. *Mitglied hinzufügen* der Gruppenseite nutzt sie so: Es hakt mehrere Benutzer an, die noch keine Mitglieder sind (`Filter="not Groups/any(m: m/GroupId eq ...)"`), und fügt sie mit einem Aufruf hinzu.
+
+```razor
+<CoworkeeUserSelection AllowAllMatching="false" @bind-SelectedIds="_ids" Max="20" />
+<MudButton Disabled="_ids.Count == 0">@L["Add ({0})", _ids.Count]</MudButton>
+
+@code {
+    private IReadOnlyList<Guid> _ids = [];
+}
+```
+
+`UserPickerField` ist das Formularfeld darum: Das Feld zeigt den gewählten Benutzer (mit `Multiple` *{0} Benutzer* und je Benutzer einen entfernbaren Chip), ein Klick öffnet die Auswahl ohne *Alle, auf die der Filter passt* in einem Popup. Parameter: `Value` / `ValueChanged` (`Guid?`, ein Benutzer), `Values` / `ValuesChanged` (`IReadOnlyList<Guid>`, mit `Multiple`), `Multiple`, `Required`, `Max`, `Label`, `Disabled`, `Filter`. `Required` und `Max` validieren wie jedes MudBlazor-Feld: Ein umgebendes `MudForm` (ein MudEx-Bearbeitungsdialog) ist ungültig, solange das Feld leer ist oder zu viele Benutzer enthält, und `HasError` sagt dasselbe. Bei einem einzelnen Benutzer schließt die Wahl das Popup. Es funktioniert als Editor eines MudEx-Bearbeitungsdialogs:
+
+```razor
+<UserPickerField Label="Reviewer" @bind-Value="_reviewerId" Required="true" Filter="IsActive eq true" />
+<UserPickerField Label="Watchers" Multiple="true" @bind-Values="_watcherIds" />
+```
+
+```csharp
+meta.Property(f => f.ReviewerId).WithLabel(L["Reviewer"]).RenderWith<UserPickerField, Guid?>(p => p.Value, p => p.Required = true);
+```
+
 ## Benachrichtigungen aus der Administration senden
 
 Die Seite *Benachrichtigung senden* (Administration → Kommunikation, `/admin/notifications/send`, Seitenschlüssel `send-notification`, Berechtigung `Notifications.Send`) sendet eine Benachrichtigung an eine Benutzerauswahl: Titel, Text, optionale Argumente (eins je Zeile: Titel und Text werden englische Texte mit `{0}`-Platzhaltern, die jeder Leser in seiner Sprache sieht), Link (ein Pfad der App oder eine http(s)-Adresse), Schweregrad, Eingang und/oder Toast, Mail (wie jeder Empfänger es gewählt hat, nie, immer, wenn offline) und den Typ (der allgemeine oder ein registrierter Typ). Die Empfänger zu wählen braucht zusätzlich `Identity.Users.View`; die System-Admin-Rolle hat beides. Die Seite sendet über `INotifier.SendAsync`, also gelten die Regeln oben: der Absender bleibt außen vor, Einstellungen gelten, ein Toast erreicht sofort, wer online ist.

@@ -66,6 +66,9 @@ public partial class GroupTree : IDisposable
     /// <summary>Checkbox mode, one click at a time: the group and whether it is checked now, instead of <see cref="CheckedIdsChanged"/>; the user page saves each on its own.</summary>
     [Parameter] public EventCallback<(GroupNodeDto Node, bool Checked)> NodeChecked { get; set; }
 
+    /// <summary>Checkbox mode: the group a click checked or unchecked, before <see cref="CheckedIdsChanged"/> (the ids alone carry no names).</summary>
+    [Parameter] public EventCallback<GroupNodeDto> NodeToggled { get; set; }
+
     /// <summary>Checkbox mode: checking a group checks its sub-groups too (unchecking removes them); without it only the group itself.</summary>
     [Parameter] public bool IncludeSubgroups { get; set; }
 
@@ -324,6 +327,7 @@ public partial class GroupTree : IDisposable
             return;
         }
 
+        await NodeToggled.InvokeAsync(node);
         IEnumerable<Guid> affected = IncludeSubgroups ? [node.Id, .. await SubtreeIdsAsync(node)] : [node.Id];
         if (_disposed)
         {

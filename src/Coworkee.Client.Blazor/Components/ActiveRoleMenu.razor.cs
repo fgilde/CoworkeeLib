@@ -13,7 +13,9 @@ public partial class ActiveRoleMenu : IDisposable
 
     private Navigation.HeaderMenuOrigins MenuOrigins => HeaderOrigins ?? Navigation.HeaderMenuOrigins.Default;
 
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
     private MyRolesDto? _roles;
+    private CancellationTokenSource? _pending;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -34,7 +36,28 @@ public partial class ActiveRoleMenu : IDisposable
         await LoadAsync();
     }
 
-    public void Dispose() => Permissions.Changed -= Reload;
+    public void Dispose()
+    {
+        _pending?.Cancel();
+        Permissions.Changed -= Reload;
+    }
+
+    // a role save touches several rows: one load for the burst
+    private async Task SettleAsync()
+    {
+        _pending?.Cancel();
+        var pending = _pending = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(Settle, pending.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        Reload();
+    }
 
     private void Reload() => _ = InvokeAsync(async () =>
     {

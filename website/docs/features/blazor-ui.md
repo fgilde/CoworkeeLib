@@ -33,7 +33,7 @@ public IEnumerable<CoworkeeNavItem> Items =>
 
 The menu itself is a `MudExTreeView` with a filter box. Users can pin it as an icon strip.
 
-Forms for plain models come from `Dialogs.ShowEditAsync(title, model, save)`, which renders a `MudExObjectEditForm` in a full-height side sheet. It slides in from the side the user clicked on. If the API rejects the save, the dialog stays open and shows its validation messages; a foreign key gets an `ODataPicker` with one line of meta configuration.
+Forms for plain models come from `Dialogs.ShowEditAsync(title, model, save)`, which renders a `MudExObjectEditForm` in a full-height side sheet. It slides in from the side the user clicked on. If the API rejects the save, the dialog stays open and shows its validation messages; a foreign key gets an `ODataPicker` with one line of meta configuration. Its `Filter` (an OData filter, e.g. `IsActive eq true`) narrows the rows it offers and is joined with the search.
 
 ## The data table
 

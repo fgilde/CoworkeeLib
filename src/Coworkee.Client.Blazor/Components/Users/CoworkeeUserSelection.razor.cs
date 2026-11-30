@@ -16,6 +16,7 @@ namespace Coworkee.Client.Blazor.Components.Users;
 /// Chooses users from the Users set with the rights, facets and search of the users page, narrowed to roles (direct or through a group) and groups
 /// (with their sub-groups) where the caller may read them: everyone the filter matches, single users left out or added by hand. The value is a serialisable <see cref="UserSelection"/> (filter + added + left out) that the server resolves with the caller's rights, e.g.
 /// <c>EventTarget.Users(selection)</c>; the recipient count comes from the server and follows changes of users live.
+/// With <see cref="AllowAllMatching"/> off (or <see cref="Multiple"/> off) the value is just the checked users (<see cref="SelectedIds"/>): nothing for the server to resolve or count.
 /// </summary>
 public partial class CoworkeeUserSelection : IDisposable
 {
@@ -26,6 +27,8 @@ public partial class CoworkeeUserSelection : IDisposable
     private CancellationTokenSource? _counting;
     private int _pickerKey;
     private IReadOnlyList<FacetGroupDto> _facets = [];
+    private bool _touched;
+    private bool _normalized;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -48,6 +51,33 @@ public partial class CoworkeeUserSelection : IDisposable
     [Parameter] public int PageSize { get; set; } = 10;
 
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>Offers "Everyone matching the filter"; off, the value is only the checked users and never <see cref="UserSelection.AllMatching"/>.</summary>
+    [Parameter] public bool AllowAllMatching { get; set; } = true;
+
+    /// <summary>Several users; off, checking a user replaces the one before (and "everyone matching" is not offered).</summary>
+    [Parameter] public bool Multiple { get; set; } = true;
+
+    /// <summary>At least one user: <see cref="Error"/> says "Choose a user." while nobody is chosen.</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>At most this many users: more sets <see cref="Error"/>.</summary>
+    [Parameter] public int? Max { get; set; }
+
+    /// <summary>The checked users (<see cref="UserSelection.Included"/>), for a selection without "everyone matching"; <c>null</c> leaves <see cref="Value"/> as it is.</summary>
+    [Parameter] public IReadOnlyList<Guid>? SelectedIds { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<Guid>> SelectedIdsChanged { get; set; }
+
+    /// <summary>Why the value is not valid (<see cref="Required"/>, <see cref="Max"/>), for forms; the component shows it once the user changed the choice.</summary>
+    public string? Error => ErrorOf(L, Required, Max, Value.AllMatching ? _count?.Users ?? 0 : Value.Included?.Count ?? 0);
+
+    public bool HasError => Error is not null;
+
+    private bool AllMatchingOffered => AllowAllMatching && Multiple;
+
+    internal static string? ErrorOf(CoworkeeLocalizer l, bool required, int? max, int chosen) =>
+        required && chosen == 0 ? l["Choose a user."] : max is { } most && chosen > most ? l["Choose at most {0}.", most] : null;
 
     /// <summary>The most groups the group filter offers (ordered by path).</summary>
     internal const int MaxGroups = 500;
@@ -118,6 +148,32 @@ public partial class CoworkeeUserSelection : IDisposable
         _facets = RoleAndGroupFacets(roles, groups);
     }
 
+    protected override void OnParametersSet()
+    {
+        if (SelectedIds is { } ids && !ids.SequenceEqual(Value.Included ?? []))
+        {
+            Value = Value with { Included = ids.Count == 0 ? null : [.. ids] };
+        }
+
+        if (!AllMatchingOffered && Value.AllMatching)
+        {
+            Value = Value with { AllMatching = false, Excluded = null };
+            _normalized = true;
+        }
+    }
+
+    // a bound value learns that it is not "everyone matching"; preset users get their names for the chips
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_normalized)
+        {
+            _normalized = false;
+            await ValueChanged.InvokeAsync(Value);
+        }
+
+        await LoadNamesAsync();
+    }
+
     private bool IsChosen(Guid id) => Value.Included?.Contains(id) == true || (Value.AllMatching && Value.Excluded?.Contains(id) != true);
 
     // the table's filter (facets, search, column filters) is the selection's filter; a reload after a change of users counts again
@@ -129,7 +185,7 @@ public partial class CoworkeeUserSelection : IDisposable
         }
         else
         {
-            Recount();
+            await RecountAsync();
         }
     }
 
@@ -137,10 +193,16 @@ public partial class CoworkeeUserSelection : IDisposable
 
     private Task ChooseAsync(Guid id, bool chosen)
     {
+        _touched = true;
         var included = (Value.Included ?? []).Where(x => x != id).ToList();
         var excluded = (Value.Excluded ?? []).Where(x => x != id).ToList();
         if (chosen && !Value.AllMatching)
         {
+            if (!Multiple)
+            {
+                included.Clear();
+            }
+
             included.Add(id);
         }
         else if (!chosen && Value.AllMatching)
@@ -159,22 +221,47 @@ public partial class CoworkeeUserSelection : IDisposable
             return;
         }
 
+        _touched = true;
         var excluded = Value.Excluded?.Where(x => x != id).ToList();
-        await ChangeAsync(Value with { Included = [.. Value.Included ?? [], id], Excluded = excluded is { Count: > 0 } ? excluded : null });
+        await ChangeAsync(Value with { Included = Multiple ? [.. Value.Included ?? [], id] : [id], Excluded = excluded is { Count: > 0 } ? excluded : null });
     }
 
     private Task ClearExcludedAsync() => ChangeAsync(Value with { Excluded = null });
 
     private async Task ChangeAsync(UserSelection value)
     {
+        var before = Value.Included;
         Value = value;
         await ValueChanged.InvokeAsync(value);
-        if (value.Included is { Count: > 0 } included && included.Any(id => !_names.ContainsKey(id)))
+        if (!ReferenceEquals(before, value.Included))
+        {
+            await SelectedIdsChanged.InvokeAsync(value.Included ?? []);
+        }
+
+        await LoadNamesAsync();
+        await RecountAsync();
+    }
+
+    private async Task LoadNamesAsync()
+    {
+        if (Value.Included is { Count: > 0 } included && included.Any(id => !_names.ContainsKey(id)))
         {
             await Snackbar.RunAsync(async () => _names = new Dictionary<Guid, string>(await Api.GetUserNamesAsync([.. included])));
         }
+    }
 
-        Recount();
+    // only the checked users: their number is the count, no call to the server
+    private Task RecountAsync()
+    {
+        if (AllMatchingOffered)
+        {
+            Recount();
+            return Task.CompletedTask;
+        }
+
+        var chosen = Value.Included?.Count ?? 0;
+        _count = new UserSelectionCountDto(chosen, chosen);
+        return CountChanged.InvokeAsync(_count);
     }
 
     // in the background: the table and the checkboxes do not wait for the count

@@ -51,7 +51,7 @@ public sealed class UserDetailTests : ClientTestBase
 
         tab.WaitForAssertion(() => tab.Find($"[data-group='{hamburg.Id}']").TextContent.ShouldContain("Customer A / Hamburg"));
         tab.Find($"[data-group='{hamburg.Id}'] a").GetAttribute("href")!.ShouldEndWith($"/admin/groups?group={hamburg.Id}");
-        tab.Find($"[data-group='{hamburg.Id}'] input").HasAttribute("disabled").ShouldBeTrue();
+        tab.FindAll($"[data-group='{hamburg.Id}'] .mud-chip-close-button").ShouldBeEmpty();
         tab.FindAll("[data-testid='user-groups-others']").ShouldBeEmpty();
         Api.DidNotReceive().GetGroupsAsync(Arg.Any<Contracts.PageRequest>(), Arg.Any<CancellationToken>());
     }

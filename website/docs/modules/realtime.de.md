@@ -91,7 +91,16 @@ Private Daten brauchen mehr Sorgfalt: Entities, die nur manche Benutzer sehen d�
 await publisher.PublishAsync(tenantId, $"folder:{folder.Id}", "AssetAdded", new { asset.Id }, ct);
 ```
 
-Eine Entity kann auch eigene Themen nennen: `IHasRealtimeTopics.RealtimeTopics` an der Entity oder ein `IRealtimeTopicMapper`-Dienst für Entities, die nicht dir gehören (`TopicsFor(entity)`). Ihre Änderungen gehen ebenfalls als `EntityChanged` an diese Themen, auch ohne `[Realtime]`; die Benachrichtigungen eines Benutzers etwa gehen an `user:{id}`.
+Eine Entity kann auch eigene Themen nennen: `IHasRealtimeTopics.RealtimeTopics` an der Entity oder ein `IRealtimeTopicMapper`-Dienst für Entities, die nicht dir gehören (`TopicsFor(entity)`). Ihre Änderungen gehen ebenfalls als `EntityChanged` an diese Themen, auch ohne `[Realtime]`; die Benachrichtigungen eines Benutzers etwa gehen an `user:{id}`. Ein Mapper kann für solche Entities auch Signale ohne Nutzdaten senden (wie `IHasRealtimeSignals`): `SignalsFor(entity)`, eines pro Thema und Mandant für das ganze Speichern; Identity signalisiert so `tenant:data-filters`, wenn sich Rollen, Mitgliedschaften oder die aktive Rolle ändern.
+
+```csharp
+internal sealed class MembershipSignals : IRealtimeTopicMapper
+{
+    public IEnumerable<string> TopicsFor(object entity) => [];
+
+    public IEnumerable<string> SignalsFor(object entity) => entity is TeamMember ? [DataFilterTopics.TenantChanged] : [];
+}
+```
 
 Mit mehreren API-Instanzen setzt du den Connection-String `redis` für die SignalR-Backplane. Der AppHost macht das für jeden Dienst, der `Coworkee.Realtime` referenziert. Dieselbe Verbindung trägt die Sitzungsänderungen zwischen den Instanzen (siehe [Clients und Sitzungen](../security/clients.md)): Jede Instanz beendet die Hub-Verbindungen einer beendeten Sitzung, egal welche Instanz sie hält.
 
@@ -111,7 +120,7 @@ Andere Präfixe werden abgelehnt, außer eine App registriert einen eigenen `IRe
 
 ## Berechtigungen
 
-Das Speichern von Rollen, Rechten von Rollen oder Benutzern, Gruppenmitgliedschaften, Gruppenrollen oder der aktiven Rolle veröffentlicht auf `tenant:permissions`; die Einstellung unten veröffentlicht auf `global:permissions`. Der Server verwirft seine zwischengespeicherten Berechtigungen nach dem Commit, der `PermissionStore` des Clients lädt sie einmal je Schwall neu und meldet `Changed`, und der Authentifizierungsstatus lässt `AuthorizeView` und `AuthorizeRouteView` erneut prüfen. Keine Seite muss dafür etwas abonnieren.
+Das Speichern von Rollen, Rechten von Rollen oder Benutzern, Gruppenmitgliedschaften, Gruppenrollen oder der aktiven Rolle veröffentlicht auf `tenant:permissions`; die Einstellung unten veröffentlicht auf `global:permissions`. Der Server verwirft seine zwischengespeicherten Berechtigungen nach dem Commit, der `PermissionStore` des Clients lädt sie einmal je Schwall neu und meldet `Changed`, wenn die Menge sich unterscheidet (oder der Server erreichbar oder unerreichbar wurde), und der Authentifizierungsstatus lässt `AuthorizeView` und `AuthorizeRouteView` erneut prüfen. Für Berechtigungsprüfungen muss keine Seite etwas abonnieren. `Changed` heißt nicht „irgendetwas an Identity hat sich geändert“: Eine Rollen- oder Mitgliedschaftsänderung, die die Berechtigungen des Benutzers gleich lässt, meldet es nicht. Eine Komponente, die Rollen oder Gruppen auflistet, abonniert `tenant:permissions` deshalb selbst (`RealtimeSubscription`, entprellt), wie der Rollenwechsel in der App-Leiste.
 
 Themen, denen ein Benutzer nicht mehr folgen darf, nimmt der Server zurück: Nach so einer Änderung fragt jede Instanz die Themen-Autorisierer erneut für die Themen ihrer Verbindungen und nimmt die Verbindungen aus den Gruppen, denen sie nicht mehr angehören dürfen. So erreichen einen Benutzer, der die Berechtigung verloren hat, keine Änderungsmeldungen dieses Entity-Typs mehr (auch nach dem Wechsel der aktiven Rolle). Der Client abonniert seine Themen erneut, wenn seine Berechtigungen gewachsen sind.
 

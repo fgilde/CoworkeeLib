@@ -112,6 +112,82 @@ public sealed class ServerSettingsTests
     }
 
     [Fact]
+    public async Task A_new_partition_drops_every_set_and_tells_the_tables_once_the_copies_went()
+    {
+        // a membership or role change moves the user to another partition: tables must not keep (or reload from) the copy of the old one
+        _server.ManifestSets = [_server.Info, _server.Info with { EntitySet = "Tools" }];
+        await using var entities = _server.Entities();
+        var gadgets = (await entities.SetAsync<Gadget>("Gadgets", cancellationToken: Ct))!;
+        await entities.SetAsync<Gadget>("Tools", cancellationToken: Ct);
+        await gadgets.WhenLocalAsync(Ct);
+        List<string> reconfigured = [];
+        entities.Reconfigured += set =>
+        {
+            entities.Find(set).ShouldBeNull();
+            entities.AnswersLocally(set).ShouldBeFalse();
+            gadgets.Status.IsLocal.ShouldBeFalse();
+            reconfigured.Add(set);
+        };
+        _server.Partition = "p2";
+
+        await entities.SettingsChangedAsync();
+
+        reconfigured.Order().ShouldBe(["Gadgets", "Tools"]);
+        gadgets.Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_burst_of_signals_loads_the_manifest_once_and_keeps_the_copies_a_table_started_meanwhile()
+    {
+        // a group import saves every row: each save signals; the table reloading on Reconfigured starts the set of the new partition
+        ClientEntities.SettingsDelay = TimeSpan.FromMilliseconds(50);
+        await using var entities = _server.Entities();
+        await entities.SetAsync<Gadget>("Gadgets", cancellationToken: Ct);
+        var requests = _server.ManifestRequests;
+        List<string> reconfigured = [];
+        Task<ClientEntitySet<Gadget>?>? restarted = null;
+        entities.Reconfigured += set =>
+        {
+            reconfigured.Add(set);
+            restarted = entities.SetAsync<Gadget>(set, cancellationToken: Ct);
+        };
+        _server.Partition = "p2";
+
+        await Task.WhenAll(entities.SettingsChangedAsync(), entities.SettingsChangedAsync(), entities.SettingsChangedAsync());
+        var fresh = (await restarted!)!;
+        // a later signal compares with the new partition and leaves its copy alone
+        ClientEntities.SettingsDelay = TimeSpan.Zero;
+        await entities.SettingsChangedAsync();
+
+        reconfigured.ShouldBe(["Gadgets"]);
+        (_server.ManifestRequests - requests).ShouldBe(3, "one for the burst, one for the restarted set, one for the later signal");
+        entities.Find("Gadgets").ShouldBeSameAs(fresh);
+    }
+
+    [Fact]
+    public async Task A_signal_while_a_table_loads_the_new_manifest_compares_with_that_one()
+    {
+        await using var entities = _server.Entities();
+        await entities.SetAsync<Gadget>("Gadgets", cancellationToken: Ct);
+        _server.Partition = "p2";
+        await entities.SettingsChangedAsync();
+        var gate = new TaskCompletionSource();
+        _server.Feed = gate.Task;
+
+        // the manifest of the new partition is on its way when the next signal asks too
+        var restarted = entities.SetAsync<Gadget>("Gadgets", cancellationToken: Ct);
+        var signal = entities.SettingsChangedAsync();
+        List<string> reconfigured = [];
+        entities.Reconfigured += reconfigured.Add;
+        gate.SetResult();
+        var fresh = (await restarted)!;
+        await signal;
+
+        reconfigured.ShouldBeEmpty();
+        entities.Find("Gadgets").ShouldBeSameAs(fresh);
+    }
+
+    [Fact]
     public async Task The_settings_topic_loads_the_manifest_again()
     {
         var realtime = new FakeRealtime();

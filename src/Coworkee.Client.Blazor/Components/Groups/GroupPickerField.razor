@@ -1,0 +1,32 @@
+@using MudBlazor.Extensions.Components
+<div data-testid="@($"{TestId}-groups")" style="width:100%">
+    <MudExPicker Label="@Label" Variant="Variant.Outlined" Text="@Summary" Disabled="Disabled" Error="HasError" Validation="Validation" Style="width:100%">
+        <div class="pa-2" style="min-width:min(320px,90vw)">
+            @if (ShowIncludeSubgroups)
+            {
+                <IncludeSubgroupsSwitch @bind-Value="_includeSubgroups" data-testid="@($"{TestId}-include-subgroups")" />
+            }
+            <GroupTree IncludeSubgroups="ShowIncludeSubgroups && _includeSubgroups" Nodes="Nodes" CheckedIds="Checked" CheckedIdsChanged="ChangedAsync" NodeToggled="Remember" ListStyle="max-height:50vh;overflow:auto" />
+        </div>
+    </MudExPicker>
+    <div class="d-flex flex-wrap gap-1 mt-1">
+        @foreach (var id in _value)
+        {
+            if (NameOf(id) is { } name)
+            {
+                <MudChip T="string" Size="Size.Small" Disabled="Disabled" OnClose="() => RemoveAsync(id)">@name</MudChip>
+            }
+        }
+    </div>
+    @if (Max is not null && _value.Count > 0)
+    {
+        <MudText Typo="Typo.caption" Color="@(HasError ? Color.Error : Color.Default)" Class="px-2 d-block" data-testid="@($"{TestId}-count")">
+            @if (HasError)
+            {
+                @L["At most {0} groups.", Max]
+                @(" ")
+            }
+            @L["{0} of {1} groups", _value.Count, Max]
+        </MudText>
+    }
+</div>

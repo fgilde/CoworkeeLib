@@ -1,3 +1,5 @@
+@* adding or removing a role often leaves the permission set (and so PermissionStore.Changed) as it is: the menu follows the topic itself *@
+<RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions" OnEvent="_ => SettleAsync()" />
 @if (_roles is { Enabled: true, Roles.Count: > 1 } roles)
 {
     RenderFragment items =

@@ -11,8 +11,8 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 public static class NewUserMeta
 {
 #pragma warning disable BL0005 // MudEx configures the rendered editors through these instances
-    /// <param name="groups">The groups the administrator may put the user in; none hides the field.</param>
-    public static void Apply(ObjectEditMeta<NewUserForm> meta, CoworkeeLocalizer l, IReadOnlyList<RoleDto> roles, IReadOnlyList<GroupDto>? groups = null)
+    /// <param name="groupPicker">Offers the searchable group tree (the groups the administrator reaches); without it the field is hidden.</param>
+    public static void Apply(ObjectEditMeta<NewUserForm> meta, CoworkeeLocalizer l, IReadOnlyList<RoleDto> roles, bool groupPicker = false)
     {
         string account = l["Account"], access = l["Access"], signIn = l["First sign-in"];
         meta.Property(f => f.Email).WithLabel(l["Email"]).WithGroup(account).WithAdditionalAttribute(nameof(MudTextField<string>.InputType), InputType.Email);
@@ -33,19 +33,13 @@ public static class NewUserMeta
             i.md = 12;
         });
         var groupsProperty = meta.Property(f => f.Groups).WithLabel(l["Groups"]).WithGroup(access);
-        if (groups is not { Count: > 0 })
+        if (!groupPicker)
         {
             groupsProperty.Ignore();
         }
         else
         {
-            var all = groups.Select(g => (g.Code, g.Name)).ToList();
-            groupsProperty.RenderWith<MudExSelect<Guid>, IEnumerable<Guid>?>(s => s.SelectedValues, s =>
-            {
-                s.ItemCollection = [.. groups.OrderBy(g => g.Code, StringComparer.Ordinal).Select(g => g.Id)];
-                s.MultiSelection = true;
-                s.ToStringFunc = id => groups.FirstOrDefault(g => g.Id == id) is { } group ? Components.Groups.GroupPaths.Path(group.Code, group.Name, all) : string.Empty;
-            });
+            groupsProperty.RenderWith<Components.Groups.GroupPickerField, IEnumerable<Guid>?>(s => s.Value, s => s.Label = l["Groups"]);
             groupsProperty.WrapInMudItem(i =>
             {
                 i.xs = 12;

@@ -94,6 +94,38 @@ The server resolves it with the rights of the **current user**, as the Users set
 
 They are facets of the page (`PageFacets` of the data table); a chosen role or group is an OData filter of the selection: `(Roles/any(r: r/RoleId eq ...) or Groups/any(m: m/GroupId in (...)))` and `Groups/any(m: m/GroupId in (...))` (the Users set has the navigation `Roles` for this, the direct roles of a user). `Filter` narrows the table and becomes part of the selection; `PageSize` sets the rows per page. The value goes to the server as it is, e.g. in an own request with `EventTarget.Users(request.Recipients)`.
 
+Options for other uses than a broadcast (all default to the broadcast above):
+
+| Parameter | |
+|---|---|
+| `AllowAllMatching` (`true`) | `false` hides *Everyone matching the filter*: the value is only the checked users, never `AllMatching`, and nothing is counted on the server (the count shows *{0} selected*) |
+| `Multiple` (`true`) | `false`: checking a user replaces the one before, one chip; implies no *Everyone matching the filter* |
+| `Required` | `Error` is *Choose a user.* while nobody is chosen |
+| `Max` | `Error` is *Choose at most {0}.* above it |
+| `SelectedIds` / `SelectedIdsChanged` | the checked users (`Included`) as a list, for a selection without *Everyone matching the filter* |
+
+`Error` and `HasError` are public for forms; the component shows the error under the table once the user changed the choice. `Filter` also narrows *Add a user*, so nobody outside it can be added. The group page's *Add member* uses it this way: it checks several users who are not members yet (`Filter="not Groups/any(m: m/GroupId eq ...)"`) and adds them in one call.
+
+```razor
+<CoworkeeUserSelection AllowAllMatching="false" @bind-SelectedIds="_ids" Max="20" />
+<MudButton Disabled="_ids.Count == 0">@L["Add ({0})", _ids.Count]</MudButton>
+
+@code {
+    private IReadOnlyList<Guid> _ids = [];
+}
+```
+
+`UserPickerField` is the form field around it: the field shows the chosen user (or *{0} users* and a removable chip per user with `Multiple`), a click opens the selection without *Everyone matching the filter* in a popup. Parameters: `Value` / `ValueChanged` (`Guid?`, one user), `Values` / `ValuesChanged` (`IReadOnlyList<Guid>`, with `Multiple`), `Multiple`, `Required`, `Max`, `Label`, `Disabled`, `Filter`. `Required` and `Max` validate like any MudBlazor field: a surrounding `MudForm` (a MudEx edit dialog) is invalid while the field is empty or holds too many users, and `HasError` says the same. With a single user, choosing one closes the popup. It works as an editor of a MudEx edit dialog:
+
+```razor
+<UserPickerField Label="Reviewer" @bind-Value="_reviewerId" Required="true" Filter="IsActive eq true" />
+<UserPickerField Label="Watchers" Multiple="true" @bind-Values="_watcherIds" />
+```
+
+```csharp
+meta.Property(f => f.ReviewerId).WithLabel(L["Reviewer"]).RenderWith<UserPickerField, Guid?>(p => p.Value, p => p.Required = true);
+```
+
 ## Sending notifications from the administration
 
 The page *Send notification* (Administration → Communication, `/admin/notifications/send`, page key `send-notification`, permission `Notifications.Send`) sends a notification to a user selection: title, text, optional arguments (one per line: title and text become English texts with `{0}` placeholders that every reader sees in his language), link (a path of the app or an http(s) address), severity, inbox and/or toast, mail (as each recipient chose, never, always, when offline) and the type (the generic one or a registered type). Choosing the recipients also needs `Identity.Users.View`; the system admin role has both. The page sends through `INotifier.SendAsync`, so the rules above apply: the sender is left out, preferences hold, a toast reaches whoever is online at once.

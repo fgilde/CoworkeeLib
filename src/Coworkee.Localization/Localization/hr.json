@@ -2166,8 +2166,6 @@
   "No role matches.": "Nijedna uloga ne odgovara.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Označite grupu da u nju dodate ovog korisnika, uklonite oznaku da ga izvadite. Svaki klik se odmah sprema.",
   "Member of": "Član",
-  "Other groups": "Ostale grupe",
-  "Showing the first {0} matches. Type more to narrow them down.": "Prikazano je prvih {0} rezultata. Upišite više da ih suzite.",
   "Collapse": "Sažmi",
   "Expand": "Proširi",
   "Page background (image or video)": "Pozadina stranice (slika ili video)",
@@ -2441,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Vaša vlastita najviša grupa: premješta je ili briše administrator iznad vas.",
   "No data filters.": "Nema filtara podataka.",
   "Two decimals": "Dvije decimale",
-  "Column order": "Redoslijed stupaca"
+  "Column order": "Redoslijed stupaca",
+  "Choose a user.": "Odaberite korisnika.",
+  "Choose at most {0}.": "Odaberite najviše {0}.",
+  "{0} users": "Broj korisnika: {0}",
+  "Add ({0})": "Dodaj ({0})",
+  "Add members to {0}": "Dodaj članove u grupu {0}"
 }

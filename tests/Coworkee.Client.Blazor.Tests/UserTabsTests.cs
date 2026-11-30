@@ -154,7 +154,7 @@ public sealed class UserTabsTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Groups_show_the_memberships_on_top_and_the_other_groups_as_a_lazy_tree()
+    public async Task Groups_show_the_memberships_as_chips_and_the_tree_ticks_and_unticks_at_once()
     {
         var customer = new GroupNodeDto(Guid.CreateVersion7(), null, "00003", "Customer A", null, 1, 0);
         var hamburg = new GroupNodeDto(Guid.CreateVersion7(), customer.Id, "00003.00001", "Hamburg", null, 0, 0);
@@ -162,44 +162,45 @@ public sealed class UserTabsTests : ClientTestBase
         Api.GetGroupChildrenAsync(customer.Id, Arg.Any<CancellationToken>()).Returns([hamburg]);
         var tab = Render<UserGroupsTab>(p => p.Add(t => t.UserId, _user));
 
-        tab.WaitForAssertion(() => GroupList(tab, "user-groups-members").ShouldBe(["Crew +"]));
-        GroupList(tab, "user-groups-others").ShouldBe(["Customer A", "Office"]);
+        tab.WaitForAssertion(() => Chips(tab).ShouldBe(["Crew"]));
+        tab.WaitForAssertion(() => TreeCheck(tab, Crew.Id).IsChecked.ShouldBeTrue());
+        TreeCheck(tab, Office.Id).IsChecked.ShouldBeFalse();
         await tab.Find($"[data-group-expand='{customer.Id}']").ClickAsync(new());
-        tab.WaitForAssertion(() => GroupList(tab, "user-groups-others").ShouldBe(["Customer A", "Hamburg", "Office"]));
+        tab.WaitForAssertion(() => TreeCheck(tab, hamburg.Id).IsChecked.ShouldBeFalse());
 
-        await GroupCheck(tab, "user-groups-others", hamburg.Id).ChangeAsync(new ChangeEventArgs { Value = true });
-        await GroupCheck(tab, "user-groups-members", Crew.Id).ChangeAsync(new ChangeEventArgs { Value = false });
-
-        // both stay where they were clicked
-        tab.WaitForAssertion(() => GroupList(tab, "user-groups-others").ShouldBe(["Customer A", "Hamburg +", "Office"]));
-        GroupList(tab, "user-groups-members").ShouldBe(["Crew"]);
-        tab.WaitForAssertion(() => Api.Received(1).RemoveGroupMembersAsync(Crew.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == _user), Arg.Any<CancellationToken>()));
+        await TreeCheck(tab, hamburg.Id).ChangeAsync(new ChangeEventArgs { Value = true });
+        tab.WaitForAssertion(() => Chips(tab).ShouldBe(["Crew", "Hamburg"]));
         await Api.Received(1).AddGroupMembersAsync(hamburg.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == _user), Arg.Any<CancellationToken>());
+
+        // untick in the tree
+        await TreeCheck(tab, Crew.Id).ChangeAsync(new ChangeEventArgs { Value = false });
+        tab.WaitForAssertion(() => Chips(tab).ShouldBe(["Hamburg"]));
+        tab.WaitForAssertion(() => Api.Received(1).RemoveGroupMembersAsync(Crew.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == _user), Arg.Any<CancellationToken>()));
+
+        // closing a chip takes the membership away too
+        await tab.Find($"[data-group='{hamburg.Id}'] .mud-chip-close-button").ClickAsync(new());
+        tab.WaitForAssertion(() => Chips(tab).ShouldBeEmpty());
+        tab.WaitForAssertion(() => Api.Received(1).RemoveGroupMembersAsync(hamburg.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == _user), Arg.Any<CancellationToken>()));
         // never all groups of the organisation at once
         await Api.DidNotReceive().GetGroupsAsync(Arg.Any<Contracts.PageRequest>(), Arg.Any<CancellationToken>());
         await Api.DidNotReceive().SetUserGroupsAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Filter_text_shows_the_search_matches_of_the_server_by_path()
+    public async Task Search_in_the_tree_finds_groups_on_the_server_and_ticking_a_match_adds_it()
     {
         var customer = new GroupNodeDto(Guid.CreateVersion7(), null, "00003", "Customer A", null, 1, 0);
         var hamburg = new GroupNodeDto(Guid.CreateVersion7(), customer.Id, "00003.00001", "Hamburg", null, 0, 0);
         Api.SearchGroupTreeAsync("ham", Arg.Any<CancellationToken>()).Returns([customer, hamburg]);
         var tab = Render<UserGroupsTab>(p => p.Add(t => t.UserId, _user));
-        tab.WaitForAssertion(() => GroupList(tab, "user-groups-others").ShouldBe(["Office"]));
+        tab.WaitForAssertion(() => TreeCheck(tab, Office.Id));
 
-        await Filter(tab, "user-groups-filter").InputAsync(new ChangeEventArgs { Value = "ham" });
+        await Filter(tab, "group-search").InputAsync(new ChangeEventArgs { Value = "ham" });
+        tab.WaitForAssertion(() => TreeCheck(tab, hamburg.Id));
+        await TreeCheck(tab, hamburg.Id).ChangeAsync(new ChangeEventArgs { Value = true });
 
-        tab.WaitForAssertion(() => GroupList(tab, "user-groups-others").ShouldBe(["Customer A / Hamburg"]));
-        GroupList(tab, "user-groups-members").ShouldBeEmpty();
-        tab.Find("[data-testid='user-groups-members']").TextContent.ShouldContain("No group matches.");
-        await GroupCheck(tab, "user-groups-others", hamburg.Id).ChangeAsync(new ChangeEventArgs { Value = true });
         await Api.Received(1).AddGroupMembersAsync(hamburg.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == _user), Arg.Any<CancellationToken>());
-
-        // cleared, the lists sort again: the new membership is on top with its path
-        await Filter(tab, "user-groups-filter").InputAsync(new ChangeEventArgs { Value = "" });
-        tab.WaitForAssertion(() => GroupList(tab, "user-groups-members").ShouldBe(["Crew +", "Customer A / Hamburg +"]));
+        tab.WaitForAssertion(() => Chips(tab).ShouldBe(["Crew", "Hamburg"]));
     }
 
     [Fact]
@@ -302,6 +303,12 @@ public sealed class UserTabsTests : ClientTestBase
 
     private static AngleSharp.Dom.IElement GroupCheck<T>(IRenderedComponent<T> tab, string part, Guid id) where T : IComponent =>
         tab.Find($"[data-testid='{part}'] [data-group='{id}'] input");
+
+    private static List<string> Chips<T>(IRenderedComponent<T> tab) where T : IComponent =>
+        [.. tab.FindAll("[data-testid='user-groups-members'] [data-group]").Select(c => c.TextContent.Trim())];
+
+    private static AngleSharp.Html.Dom.IHtmlInputElement TreeCheck<T>(IRenderedComponent<T> tab, Guid id) where T : IComponent =>
+        (AngleSharp.Html.Dom.IHtmlInputElement)tab.Find($"[data-group-check='{id}'] input, input[data-group-check='{id}']");
 
     private static AngleSharp.Dom.IElement Filter<T>(IRenderedComponent<T> tab, string testId) where T : IComponent =>
         tab.Find($"[data-testid='{testId}'] input, input[data-testid='{testId}']");

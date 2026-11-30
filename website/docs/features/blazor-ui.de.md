@@ -33,7 +33,7 @@ public IEnumerable<CoworkeeNavItem> Items =>
 
 Das Menü selbst ist ein `MudExTreeView` mit Filterfeld. Wer mag, heftet es als schmale Symbolleiste an.
 
-Formulare für einfache Modelle kommen aus `Dialogs.ShowEditAsync(title, model, save)`: ein `MudExObjectEditForm` in einem Seitenblatt über die volle Höhe, das von der Seite hereinfährt, auf die geklickt wurde. Lehnt die API das Speichern ab, bleibt der Dialog offen und zeigt die Validierungsmeldungen. Ein Fremdschlüssel bekommt mit einer Zeile Meta-Konfiguration einen `ODataPicker`.
+Formulare für einfache Modelle kommen aus `Dialogs.ShowEditAsync(title, model, save)`: ein `MudExObjectEditForm` in einem Seitenblatt über die volle Höhe, das von der Seite hereinfährt, auf die geklickt wurde. Lehnt die API das Speichern ab, bleibt der Dialog offen und zeigt die Validierungsmeldungen. Ein Fremdschlüssel bekommt mit einer Zeile Meta-Konfiguration einen `ODataPicker`. Sein `Filter` (ein OData-Filter, z. B. `IsActive eq true`) schränkt die angebotenen Zeilen ein und wird mit der Suche verknüpft.
 
 ## Die Datentabelle
 

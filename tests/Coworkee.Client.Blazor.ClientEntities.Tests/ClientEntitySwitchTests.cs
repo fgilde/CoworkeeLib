@@ -186,6 +186,21 @@ public sealed class ClientEntitySwitchTests : BunitContext
     }
 
     [Fact]
+    public async Task A_new_partition_from_the_server_reloads_the_table_after_the_old_copy_went()
+    {
+        // a data filter signal (another membership or role) reloads the table at once from the still open copy; the copy goes later: the table asks again
+        var (control, _, _) = await LocalAsync();
+        control.WaitForAssertion(() => _table.Reloads.ShouldBe(1));
+        ClientEntities.SettingsDelay = TimeSpan.Zero;
+        _server.Partition = "p2";
+
+        await _entities.SettingsChangedAsync();
+
+        control.WaitForAssertion(() => _table.Reloads.ShouldBe(2));
+        _entities.AnswersLocally("Gadgets").ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task The_menu_pauses_and_resumes_the_sync()
     {
         var (control, popovers, set) = await LocalAsync();

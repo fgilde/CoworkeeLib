@@ -66,6 +66,9 @@ public sealed class UserAdministrationTests : ClientTestBase
 
         dialogs.WaitForAssertion(() => dialogs.Find("input[type='email']"));
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Groups"));
+        // the searchable tree loads lazily; no page of at most 200 groups is preloaded
+        dialogs.Find("[data-testid='group-picker-groups'] input.mud-input-root");
+        Api.DidNotReceive().GetGroupsAsync(Arg.Any<Coworkee.Contracts.PageRequest>(), Arg.Any<CancellationToken>());
         new NewUserForm { Email = " bob@acme.test ", Groups = [hamburg.Id] }.ToRequest().GroupIds.ShouldBe([hamburg.Id]);
     }
 

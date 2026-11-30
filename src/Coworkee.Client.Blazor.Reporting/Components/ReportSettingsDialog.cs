@@ -62,23 +62,8 @@ public partial class ReportSettingsDialog
     }
 
     private IReadOnlyList<GroupNodeDto> _nodes = [];
-    private bool _includeSubgroups = true;
-
-    private IReadOnlySet<Guid> Checked => Model.GroupIds.ToHashSet();
-
-    private string GroupName(Guid id) => _groups.FirstOrDefault(g => g.Id == id)?.Name ?? id.ToString();
-
-    private string GroupSummary => Model.GroupIds.Count switch
-    {
-        0 => string.Empty,
-        1 => GroupName(Model.GroupIds[0]),
-        var n => L["{0} groups", n],
-    };
-
     // the server takes at most this many: a parent with a large subtree is caught here, not by a failed save
     private bool TooManyGroups => Model.Visibility == ReportVisibility.Groups && Model.GroupIds.Count > SaveReportRequest.MaxGroups;
-
-    private void Uncheck(Guid id) => Model.GroupIds = [.. Model.GroupIds.Where(g => g != id)];
 
     // the choice keeps the order it was made in: fields still chosen first, new ones after them
     private static List<string> Ordered(List<string> before, IEnumerable<string>? now)

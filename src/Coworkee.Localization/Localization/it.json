@@ -2166,8 +2166,6 @@
   "No role matches.": "Nessun ruolo corrisponde.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Spunta un gruppo per aggiungervi questo utente, togli la spunta per toglierlo. Ogni clic viene salvato subito.",
   "Member of": "Membro di",
-  "Other groups": "Altri gruppi",
-  "Showing the first {0} matches. Type more to narrow them down.": "Sono mostrati i primi {0} risultati. Digita altro per restringerli.",
   "Collapse": "Comprimi",
   "Expand": "Espandi",
   "Page background (image or video)": "Sfondo della pagina (immagine o video)",
@@ -2441,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Il tuo gruppo di primo livello: lo sposta o lo elimina un amministratore sopra di te.",
   "No data filters.": "Nessun filtro dati.",
   "Two decimals": "Due decimali",
-  "Column order": "Ordine delle colonne"
+  "Column order": "Ordine delle colonne",
+  "Choose a user.": "Scegli un utente.",
+  "Choose at most {0}.": "Scegline al massimo {0}.",
+  "{0} users": "{0} utenti",
+  "Add ({0})": "Aggiungi ({0})",
+  "Add members to {0}": "Aggiungi membri a {0}"
 }

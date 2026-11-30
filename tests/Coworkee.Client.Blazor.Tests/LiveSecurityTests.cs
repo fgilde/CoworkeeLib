@@ -68,6 +68,28 @@ public sealed class LiveSecurityTests : ClientTestBase
     }
 
     [Fact]
+    public async Task The_role_switch_follows_a_role_change_that_leaves_the_permissions_as_they_are()
+    {
+        // a role that only carries a data filter: PermissionStore.Changed stays quiet, the menu follows the topic itself
+        Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns(["Catalog.Brands.View"]);
+        Api.GetMyRolesAsync(null, Arg.Any<CancellationToken>()).Returns(new MyRolesDto(true, null, [Brands]), new MyRolesDto(true, null, [Brands, Products]));
+        var store = Services.GetRequiredService<PermissionStore>();
+        await store.HasAsync("Catalog.Brands.View");
+        var changed = 0;
+        store.Changed += () => changed++;
+        var menu = Render<ActiveRoleMenu>();
+        menu.Markup.Trim().ShouldBeEmpty();
+
+        Realtime.Push(RealtimeTopics.TenantPermissions);
+        Realtime.Push(RealtimeTopics.TenantPermissions);
+
+        menu.WaitForAssertion(() => menu.Find("[data-testid='active-role']"));
+        await Task.Delay(400);
+        await Api.Received(2).GetMyRolesAsync(null, Arg.Any<CancellationToken>());
+        changed.ShouldBe(0);
+    }
+
+    [Fact]
     public void The_role_switch_hides_with_one_role_or_when_switched_off()
     {
         Api.GetMyRolesAsync(null, Arg.Any<CancellationToken>()).Returns(new MyRolesDto(true, null, [Brands]), new MyRolesDto(false, null, [Brands, Products]));

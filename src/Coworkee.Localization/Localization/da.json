@@ -2166,8 +2166,6 @@
   "No role matches.": "Ingen rolle passer.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Sæt flueben ved en gruppe for at tilføje denne bruger, fjern det for at tage brugeren ud. Hvert klik gemmes med det samme.",
   "Member of": "Medlem af",
-  "Other groups": "Andre grupper",
-  "Showing the first {0} matches. Type more to narrow them down.": "Viser de første {0} resultater. Skriv mere for at indsnævre dem.",
   "Collapse": "Fold sammen",
   "Expand": "Fold ud",
   "Page background (image or video)": "Sidebaggrund (billede eller video)",
@@ -2441,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Din egen øverste gruppe: en administrator over dig flytter eller sletter den.",
   "No data filters.": "Ingen datafiltre.",
   "Two decimals": "To decimaler",
-  "Column order": "Rækkefølge af kolonner"
+  "Column order": "Rækkefølge af kolonner",
+  "Choose a user.": "Vælg en bruger.",
+  "Choose at most {0}.": "Vælg højst {0}.",
+  "{0} users": "{0} brugere",
+  "Add ({0})": "Tilføj ({0})",
+  "Add members to {0}": "Tilføj medlemmer til {0}"
 }

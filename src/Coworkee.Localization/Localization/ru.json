@@ -2166,8 +2166,6 @@
   "No role matches.": "Ни одна роль не подходит.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Отметьте группу, чтобы добавить в неё этого пользователя, снимите отметку, чтобы исключить. Каждый щелчок сохраняется сразу.",
   "Member of": "Состоит в",
-  "Other groups": "Другие группы",
-  "Showing the first {0} matches. Type more to narrow them down.": "Показаны первые {0} совпадений. Введите больше, чтобы сузить.",
   "Collapse": "Свернуть",
   "Expand": "Развернуть",
   "Page background (image or video)": "Фон страницы (изображение или видео)",
@@ -2441,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Ваша собственная верхняя группа: перемещает или удаляет её администратор выше вас.",
   "No data filters.": "Нет фильтров данных.",
   "Two decimals": "Два десятичных знака",
-  "Column order": "Порядок столбцов"
+  "Column order": "Порядок столбцов",
+  "Choose a user.": "Выберите пользователя.",
+  "Choose at most {0}.": "Выберите не более {0}.",
+  "{0} users": "Пользователей: {0}",
+  "Add ({0})": "Добавить ({0})",
+  "Add members to {0}": "Добавить участников в {0}"
 }

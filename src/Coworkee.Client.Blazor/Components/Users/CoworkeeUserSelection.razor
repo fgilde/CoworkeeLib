@@ -1,12 +1,15 @@
 @using Coworkee.Client.Blazor.Data.Admin
 <MudStack Spacing="2" Class="@Class" data-testid="user-selection">
-    <MudSwitch T="bool" Value="Value.AllMatching" ValueChanged="SetAllMatchingAsync" Color="Color.Primary" data-testid="selection-all"
-               Label="@L["Everyone matching the filter"]" />
+    @if (AllMatchingOffered)
+    {
+        <MudSwitch T="bool" Value="Value.AllMatching" ValueChanged="SetAllMatchingAsync" Color="Color.Primary" data-testid="selection-all"
+                   Label="@L["Everyone matching the filter"]" />
+    }
     <CoworkeeDataTable @ref="_table" T="UserRow" EntitySet="Users" Filter="@Filter" PageFacets="_facets" SearchFields="SearchFields" RealtimeTopic="type:User" OnLoaded="LoadedAsync"
                        StateKey="user-selection" UrlState="false" SavedViews="false" Exportable="false" Groupable="false" PageSize="PageSize">
         <ToolBarContent>
             <div class="mb-2 mr-2" style="min-width:260px" data-testid="selection-add">
-                <ODataPicker @key="_pickerKey" EntitySet="Users" TextProperty="FirstName,LastName,Email" Value="Guid.Empty" ValueChanged="AddAsync" Label="@L["Add a user"]"
+                <ODataPicker @key="_pickerKey" EntitySet="Users" TextProperty="FirstName,LastName,Email" Value="Guid.Empty" ValueChanged="AddAsync" Label="@L["Add a user"]" Filter="@Filter"
                              Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
         </ToolBarContent>
@@ -14,6 +17,8 @@
             <TemplateColumn T="UserRow" Sortable="false" Title="">
                 <CellTemplate>
                     <MudCheckBox T="bool" Value="@IsChosen(context.Item.Id)" ValueChanged="v => ChooseAsync(context.Item.Id, v)" Dense="true"
+                             CheckedIcon="@(Multiple ? Icons.Material.Filled.CheckBox : Icons.Material.Filled.RadioButtonChecked)"
+                             UncheckedIcon="@(Multiple ? Icons.Material.Filled.CheckBoxOutlineBlank : Icons.Material.Filled.RadioButtonUnchecked)"
                                  aria-label="@L["Recipient"]" data-testid="@($"choose-{context.Item.Email}")" />
                 </CellTemplate>
             </TemplateColumn>
@@ -28,8 +33,15 @@
     </CoworkeeDataTable>
     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1">
         <MudIcon Icon="@Icons.Material.Outlined.Group" Size="Size.Small" />
-        <MudText Typo="Typo.subtitle2" data-testid="selection-count">@(_count is null ? L["Counting recipients…"] : L["{0} recipients", _count.Active])</MudText>
-        @if (_count is { } count && count.Users > count.Active)
+        @if (!AllMatchingOffered)
+        {
+            <MudText Typo="Typo.subtitle2" data-testid="selection-count">@L["{0} selected", Value.Included?.Count ?? 0]</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.subtitle2" data-testid="selection-count">@(_count is null ? L["Counting recipients…"] : L["{0} recipients", _count.Active])</MudText>
+        }
+        @if (AllMatchingOffered && _count is { } count && count.Users > count.Active)
         {
             <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="selection-inactive">@L["{0} inactive users are left out", count.Users - count.Active]</MudText>
         }
@@ -42,4 +54,8 @@
             <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" OnClose="ClearExcludedAsync" data-testid="selection-excluded">@L["{0} left out", excluded.Count]</MudChip>
         }
     </MudStack>
+    @if (_touched && Error is { } error)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error" data-testid="selection-error">@error</MudText>
+    }
 </MudStack>

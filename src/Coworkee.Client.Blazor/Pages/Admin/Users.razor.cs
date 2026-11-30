@@ -66,14 +66,10 @@ public partial class Users
 
     private async Task CreateAsync()
     {
-        // the groups the administrator reaches (all of the organisation, or his own with group-scoped administration)
-        IReadOnlyList<GroupDto> groups = [];
-        if (await Permissions.HasAsync(IdentityPermissions.Groups.ManageMembers))
-        {
-            await Snackbar.RunAsync(async () => groups = (await Api.GetGroupsAsync(new PageRequest(1, 200))).Items);
-        }
+        // the groups the administrator reaches come lazily from the searchable tree
+        var groupPicker = await Permissions.HasAsync(IdentityPermissions.Groups.ManageMembers);
 
-        if (await Dialogs.ShowEditAsync(L["New user"], new NewUserForm(), SaveAsync, meta => NewUserMeta.Apply(meta, L, _roles, groups)))
+        if (await Dialogs.ShowEditAsync(L["New user"], new NewUserForm(), SaveAsync, meta => NewUserMeta.Apply(meta, L, _roles, groupPicker)))
         {
             Snackbar.Add(L["User created"], Severity.Success);
             await _table.ReloadAsync();

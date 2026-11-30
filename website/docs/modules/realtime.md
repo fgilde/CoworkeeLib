@@ -91,7 +91,16 @@ Private data needs more care: entities only some users may see should not use th
 await publisher.PublishAsync(tenantId, $"folder:{folder.Id}", "AssetAdded", new { asset.Id }, ct);
 ```
 
-An entity can also name topics of its own: `IHasRealtimeTopics.RealtimeTopics` on the entity, or an `IRealtimeTopicMapper` service for entities you do not own (`TopicsFor(entity)`). Their changes go to those topics as `EntityChanged` too, also without `[Realtime]`; the notifications of a user, for example, go to `user:{id}`.
+An entity can also name topics of its own: `IHasRealtimeTopics.RealtimeTopics` on the entity, or an `IRealtimeTopicMapper` service for entities you do not own (`TopicsFor(entity)`). Their changes go to those topics as `EntityChanged` too, also without `[Realtime]`; the notifications of a user, for example, go to `user:{id}`. A mapper can also send payload-free signals (like `IHasRealtimeSignals`) for such entities: `SignalsFor(entity)`, one per topic and tenant for the whole save; Identity signals `tenant:data-filters` this way when roles, memberships or the active role change.
+
+```csharp
+internal sealed class MembershipSignals : IRealtimeTopicMapper
+{
+    public IEnumerable<string> TopicsFor(object entity) => [];
+
+    public IEnumerable<string> SignalsFor(object entity) => entity is TeamMember ? [DataFilterTopics.TenantChanged] : [];
+}
+```
 
 With several API instances, set the connection string `redis` for the SignalR backplane. The app host does that for every service that references `Coworkee.Realtime`. The same connection carries the session changes between the instances (see [Clients and sessions](../security/clients.md)): each instance ends the hub connections of a session that was ended, whichever instance holds them.
 
@@ -111,7 +120,7 @@ Other prefixes are refused unless an app registers its own `IRealtimeTopicAuthor
 
 ## Permissions
 
-Saving roles, role or user grants, group memberships, group roles or the active role publishes on `tenant:permissions`; the setting below publishes on `global:permissions`. The server drops its cached permissions after the commit, the client's `PermissionStore` reloads them once per burst and raises `Changed`, and the authentication state provider tells `AuthorizeView` and `AuthorizeRouteView` to evaluate again. Nothing in a page needs to subscribe.
+Saving roles, role or user grants, group memberships, group roles or the active role publishes on `tenant:permissions`; the setting below publishes on `global:permissions`. The server drops its cached permissions after the commit, the client's `PermissionStore` reloads them once per burst and raises `Changed` when the set differs (or the server became reachable or unreachable), and the authentication state provider tells `AuthorizeView` and `AuthorizeRouteView` to evaluate again. Nothing in a page needs to subscribe for permission checks. `Changed` does not mean "something identity-related changed": a role or membership change that leaves the user's permissions as they are does not raise it, so a component that lists roles or groups subscribes `tenant:permissions` itself (`RealtimeSubscription`, debounced), as the app bar's role switch does.
 
 Topics a user may no longer follow are taken back on the server: after such a change every instance asks the topic authorizers again for the topics its connections follow and removes the connections from the groups they may no longer join, so no change notices of an entity type reach a user who lost the permission to view it (also after switching the active role). The client subscribes its topics again when its permissions grew.
 

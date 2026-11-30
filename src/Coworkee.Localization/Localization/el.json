@@ -2166,8 +2166,6 @@
   "No role matches.": "Κανένας ρόλος δεν ταιριάζει.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Επιλέξτε μια ομάδα για να προσθέσετε αυτόν τον χρήστη, αποεπιλέξτε για να τον αφαιρέσετε. Κάθε κλικ αποθηκεύεται αμέσως.",
   "Member of": "Μέλος σε",
-  "Other groups": "Άλλες ομάδες",
-  "Showing the first {0} matches. Type more to narrow them down.": "Εμφανίζονται τα πρώτα {0} αποτελέσματα. Πληκτρολογήστε περισσότερα για περιορισμό.",
   "Collapse": "Σύμπτυξη",
   "Expand": "Ανάπτυξη",
   "Page background (image or video)": "Φόντο σελίδας (εικόνα ή βίντεο)",
@@ -2441,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Η δική σας κορυφαία ομάδα: τη μετακινεί ή τη διαγράφει ένας διαχειριστής πάνω από εσάς.",
   "No data filters.": "Δεν υπάρχουν φίλτρα δεδομένων.",
   "Two decimals": "Δύο δεκαδικά",
-  "Column order": "Σειρά στηλών"
+  "Column order": "Σειρά στηλών",
+  "Choose a user.": "Επιλέξτε έναν χρήστη.",
+  "Choose at most {0}.": "Επιλέξτε έως {0}.",
+  "{0} users": "{0} χρήστες",
+  "Add ({0})": "Προσθήκη ({0})",
+  "Add members to {0}": "Προσθήκη μελών στην {0}"
 }
