@@ -14,7 +14,7 @@ namespace Coworkee.Client.Blazor.Security;
 /// </summary>
 public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) : IAsyncDisposable
 {
-    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
+    internal static TimeSpan Settle { get; set; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>How long the store waits before asking again after the server did not answer.</summary>
     internal static TimeSpan RetryAfter { get; set; } = TimeSpan.FromSeconds(5);
@@ -24,6 +24,7 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
     private Task<HashSet<string>>? _permissions;
     private Task? _subscribed;
     private bool _stale;
+    private int _epoch;
     private CancellationTokenSource? _pending;
 
     public event Action? Changed;
@@ -56,6 +57,7 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
     {
         _permissions = null;
         _stale = true;
+        _epoch++;
         Changed?.Invoke();
     }
 
@@ -70,9 +72,16 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
 
     private async Task ReloadAsync()
     {
+        var epoch = _epoch;
         var before = _known;
         var wasUnavailable = Unavailable;
-        _permissions = Task.FromResult(await LoadAsync());
+        var loaded = await LoadAsync();
+        if (epoch != _epoch)
+        {
+            return; // an explicit Reset happened meanwhile and wins
+        }
+
+        _permissions = Task.FromResult(loaded);
         if (Unavailable != wasUnavailable || !(before ?? []).SetEquals(_known ?? []))
         {
             Changed?.Invoke();
@@ -82,24 +91,39 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
     private async Task<HashSet<string>> LoadAsync()
     {
         await (_subscribed ??= SubscribeAsync());
-        _stale = false;
+        var epoch = _epoch;
         try
         {
             var loaded = new HashSet<string>(await api.GetMyPermissionsAsync(), StringComparer.Ordinal);
-            _known = loaded;
-            Unavailable = false;
+            if (epoch == _epoch)
+            {
+                _known = loaded;
+                Unavailable = false;
+                _stale = false;
+            }
+
             return loaded;
         }
         catch (ApiException exception) when (exception.Status is 401 or 403)
         {
-            _known = null;
-            Unavailable = false;
+            if (epoch == _epoch)
+            {
+                _known = null;
+                Unavailable = false;
+                _stale = false;
+            }
+
             return new HashSet<string>(StringComparer.Ordinal);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            Unavailable = true;
-            _ = RetryAsync();
+            if (epoch == _epoch)
+            {
+                Unavailable = true;
+                _stale = false;
+                _ = RetryAsync();
+            }
+
             return _known ?? new HashSet<string>(StringComparer.Ordinal);
         }
     }
@@ -142,7 +166,14 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
             return;
         }
 
-        await ReloadAsync();
-        await realtime.ResubscribeAsync();
+        try
+        {
+            await ReloadAsync();
+            await realtime.ResubscribeAsync();
+        }
+        catch (Exception)
+        {
+            // the next signal or retry reloads; an unobserved fault would only be lost
+        }
     }
 }
