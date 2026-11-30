@@ -27,6 +27,14 @@ Jede Anmeldung ist eine [Sitzung](../security/clients.md#sitzungen): **Administr
 
 *Administration › Benutzer* listet die Konten. Das Menü am Ende einer Zeile enthält, was sich mit einem Benutzer tun lässt, jeder Eintrag nur mit seiner Berechtigung: *Rollen…*, *Gruppen…*, *Berechtigungen…* und *Sitzungen…* öffnen dieselben Teile wie die Seite des Benutzers in einem Seitenblatt, betitelt *Rollen von Bob* usw., sofort bedienbar; *Link zum Zurücksetzen des Passworts senden*, *Überall abmelden*, *Sperren* oder *Entsperren*, *Anmelden als* und *Benutzer löschen* wirken auf das Konto. Die Rollenspalte zeigt die Rollen; sie ändern sich über *Rollen…*.
 
+*Neuer Benutzer* (mit `Identity.Groups.ManageMembers`) wählt die Gruppen in einer durchsuchbaren Gruppenauswahl: Das Feld öffnet den Gruppenbaum mit Suche (er lädt nach, Tausende Gruppen sind also kein Problem), Chips darunter listen die gewählten Gruppen; das Schließen eines Chips entfernt nur diese Gruppe. Dieselbe `GroupPickerField` ist eine eigene Komponente:
+
+```razor
+<GroupPickerField Label="Gruppen" @bind-Value="groupIds" ShowIncludeSubgroups="true" Max="100" />
+```
+
+`Nodes` gibt ihr eine feste Menge Gruppen statt des nachladenden Baums, `Max` zeigt darüber einen Fehler (`HasError`).
+
 Die Seite des Benutzers hat oben den Status und die Aktionen des Kontos und darunter Reiter:
 
 - **Allgemein**: das Profilformular, Sprache, Bild, die Wege der Anmeldung, *Benutzer löschen*.

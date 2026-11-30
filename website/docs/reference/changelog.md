@@ -4,6 +4,10 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+### Changed
+
+- *New user* picks groups in the searchable group tree (the tree loads lazily, so an organisation with thousands of groups works) instead of a list of at most 200 preloaded groups. `NewUserMeta.Apply` takes `bool groupPicker` instead of the groups. The report sharing dialog uses the same new `GroupPickerField` component; `GroupTree` has a `NodeToggled` callback (the group a click checked or unchecked).
+
 ### Fixed
 
 - Pages no longer jump back to their first tab when someone changes memberships or roles in the organisation.

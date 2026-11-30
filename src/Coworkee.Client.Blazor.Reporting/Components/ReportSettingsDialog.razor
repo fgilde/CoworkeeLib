@@ -62,30 +62,9 @@
             }
             @if (Model.Visibility == ReportVisibility.Groups)
             {
-                <div data-testid="report-share-groups">
-                    <MudExPicker Label="@L["Groups"]" Variant="Variant.Outlined" Text="@GroupSummary" Disabled="!CanShare" Error="TooManyGroups" Style="width:100%">
-                        <div class="pa-2" style="min-width:min(320px,90vw)">
-                            <IncludeSubgroupsSwitch @bind-Value="_includeSubgroups" data-testid="report-share-include-subgroups" />
-                            <GroupTree IncludeSubgroups="_includeSubgroups" Nodes="_nodes" CheckedIds="Checked" CheckedIdsChanged="ids => Model.GroupIds = [.. ids]" ListStyle="max-height:50vh;overflow:auto" />
-                        </div>
-                    </MudExPicker>
-                    <div class="d-flex flex-wrap gap-1 mt-1">
-                        @foreach (var id in Model.GroupIds)
-                        {
-                            <MudChip T="string" Size="Size.Small" Disabled="!CanShare" OnClose="() => Uncheck(id)">@GroupName(id)</MudChip>
-                        }
-                    </div>
-                    @if (Model.GroupIds.Count > 0)
-                    {
-                        <MudText Typo="Typo.caption" Color="@(TooManyGroups ? Color.Error : Color.Default)" Class="px-2 d-block" data-testid="report-share-count">
-                            @if (TooManyGroups)
-                            {
-                                @L["At most {0} groups.", SaveReportRequest.MaxGroups]
-                                @(" ")
-                            }
-                            @L["{0} of {1} groups", Model.GroupIds.Count, SaveReportRequest.MaxGroups]
-                        </MudText>
-                    }
+                <div>
+                    <GroupPickerField Label="@L["Groups"]" Value="Model.GroupIds" ValueChanged="ids => Model.GroupIds = [.. ids]" Nodes="_nodes" ShowIncludeSubgroups="true"
+                                      Max="SaveReportRequest.MaxGroups" Disabled="!CanShare" TestId="report-share" />
                     <MudText Typo="Typo.caption" Class="px-2">@L["Members of the chosen groups and of the groups above them see the report; sub-groups only when chosen too."]</MudText>
                 </div>
             }

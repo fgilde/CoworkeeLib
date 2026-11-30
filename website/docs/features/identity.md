@@ -27,6 +27,14 @@ Every sign-in is a [session](../security/clients.md#sessions): *Administration �
 
 *Administration › Users* lists the accounts. The menu at the end of a row holds what can be done with one user, each entry only with its permission: *Roles…*, *Groups…*, *Permissions…* and *Sessions…* open the same parts as the user's page in a side sheet, titled *Roles of Bob* and so on, ready to click; *Send password reset*, *Sign out everywhere*, *Lock* or *Unlock*, *Log in as* and *Delete user* act on the account. The roles column shows the roles; they change through *Roles…*.
 
+*New user* (with `Identity.Groups.ManageMembers`) picks the groups in a searchable group picker: the field opens the group tree with a search (it loads lazily, so thousands of groups are fine) and chips below list the chosen groups; closing a chip removes only that group. The same `GroupPickerField` is a component of its own:
+
+```razor
+<GroupPickerField Label="Groups" @bind-Value="groupIds" ShowIncludeSubgroups="true" Max="100" />
+```
+
+`Nodes` gives it a fixed set of groups instead of the lazy tree, `Max` shows an error (`HasError`) above that many.
+
 The user's page has the status and the account actions on top and tabs below:
 
 - **General**: the profile form, language, picture, the ways to sign in, *Delete user*.

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Geändert
+
+- *Neuer Benutzer* wählt Gruppen im durchsuchbaren Gruppenbaum (der Baum lädt nach, eine Organisation mit Tausenden Gruppen funktioniert also) statt aus einer Liste von höchstens 200 vorgeladenen Gruppen. `NewUserMeta.Apply` nimmt `bool groupPicker` statt der Gruppen. Der Dialog zum Teilen von Berichten nutzt dieselbe neue Komponente `GroupPickerField`; `GroupTree` hat den Callback `NodeToggled` (die Gruppe, die ein Klick an- oder abgehakt hat).
+
 ### Behoben
 
 - Seiten springen nicht mehr auf ihren ersten Tab zurück, wenn jemand Mitgliedschaften oder Rollen in der Organisation ändert.
