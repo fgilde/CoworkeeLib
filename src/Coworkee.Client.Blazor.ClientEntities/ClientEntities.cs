@@ -31,6 +31,7 @@ public sealed class ClientEntities : IClientDataCache, IAsyncDisposable
     private readonly Dictionary<string, Task<IAsyncDisposable>> _subscriptions = new(StringComparer.OrdinalIgnoreCase);
     private Task<ClientEntityManifest?>? _manifest;
     private Task<IAsyncDisposable[]>? _settingsSubscription;
+    private CancellationTokenSource? _settling;
 
     internal ClientEntities(ClientEntityApi api, IODataClient server, IClientEntityStorage storage, RealtimeClient? realtime, ClientEntitySignal signal, ILogger<ClientEntities> logger,
         ClientEntityModes? modes = null, IClientEntityEngine? engine = null)
@@ -146,6 +147,7 @@ public sealed class ClientEntities : IClientDataCache, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _signal.Mutated -= NudgeAll;
+        _settling?.Cancel();
         if (_settingsSubscription is { } settings)
         {
             _settingsSubscription = null;
@@ -177,15 +179,26 @@ public sealed class ClientEntities : IClientDataCache, IAsyncDisposable
 
     /// <summary>
     /// The client entity settings changed on the server: the manifest loads again, sets whose settings changed (or that are off now) go and start over
-    /// on their next query, the others keep syncing. Another partition or owner starts every set over.
+    /// on their next query, the others keep syncing. Another partition or owner starts every set over. A burst of signals (a group import saves
+    /// every row, a role save touches several) loads the manifest once: every signal cancels the run before it.
     /// </summary>
     internal async Task SettingsChangedAsync()
     {
-        await Task.Delay(SettingsDelay);
+        _settling?.Cancel();
+        var settling = _settling = new CancellationTokenSource();
         ClientEntityManifest manifest;
+        ClientEntityManifest? known;
         try
         {
-            manifest = await _api.ManifestAsync(CancellationToken.None);
+            await Task.Delay(SettingsDelay, settling.Token);
+            manifest = await _api.ManifestAsync(settling.Token);
+            // a table may load the manifest of the new partition already (after a dispose): compare with that one, not with none, or its fresh
+            // copies would go again
+            known = _manifest is { } loading ? await loading : null;
+        }
+        catch (OperationCanceledException) when (settling.IsCancellationRequested)
+        {
+            return; // a later signal runs instead
         }
         catch (Exception exception)
         {
@@ -193,7 +206,12 @@ public sealed class ClientEntities : IClientDataCache, IAsyncDisposable
             return;
         }
 
-        if (_manifest is not { IsCompletedSuccessfully: true, Result: { } known } || known.Partition != manifest.Partition || known.Owner != manifest.Owner)
+        if (settling.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (known is null || known.Partition != manifest.Partition || known.Owner != manifest.Owner)
         {
             // the tables reloaded on the signal already, from the copy still open then: once it went they ask again (the new partition or the server)
             List<string> gone = [.. _sets.Keys];
