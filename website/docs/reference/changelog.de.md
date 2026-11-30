@@ -7,6 +7,7 @@
 ### Geändert
 
 - *Neuer Benutzer* wählt Gruppen im durchsuchbaren Gruppenbaum (der Baum lädt nach, eine Organisation mit Tausenden Gruppen funktioniert also) statt aus einer Liste von höchstens 200 vorgeladenen Gruppen. `NewUserMeta.Apply` nimmt `bool groupPicker` statt der Gruppen. Der Dialog zum Teilen von Berichten nutzt dieselbe neue Komponente `GroupPickerField`; `GroupTree` hat den Callback `NodeToggled` (die Gruppe, die ein Klick an- oder abgehakt hat).
+- Der Gruppen-Reiter der Benutzerseite zeigt Mitgliedschaften als Chips und wählt Gruppen im gemeinsamen durchsuchbaren `GroupTree` (ersetzt die eigene Liste; das Filterfeld entfällt, der Baum hat seine Suche).
 
 ### Behoben
 

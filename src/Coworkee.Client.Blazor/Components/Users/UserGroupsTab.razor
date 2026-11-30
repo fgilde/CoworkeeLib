@@ -1,81 +1,49 @@
 @inherits UserTabBase
+@using Coworkee.Client.Blazor.Components.Groups
 
 <RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions" OnEvent="_ => ReloadAsync()" />
 <div data-testid="user-groups-tab">
-    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
-        <MudTextField T="string" Value="_filter" ValueChanged="FilterAsync" Immediate="true" DebounceInterval="300" Placeholder="@L["Filter"]" Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Outlined.FilterList" Clearable="true" Margin="Density.Margin" Style="max-width:320px" data-testid="user-groups-filter" />
-    </MudStack>
     <MudText Typo="Typo.caption" Class="d-block mb-2 mud-text-secondary" data-testid="user-groups-hint">
         @(_canManage ? L["Tick a group to add this user to it, untick it to take the user out. Each click is saved at once."] : L["Read only: you may not change this."])
     </MudText>
-    @if (!Loaded || _busy)
+    @if (!Loaded)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
     }
     @{ var members = Members(); }
-    @* one scroll area for both parts: a capped "Member of" box cut its last rows while the space below stayed empty; the other groups below are
-       virtualized against this area *@
-    <div style="max-height:65vh;overflow:auto" data-testid="user-groups-scroll">
-    <MudText Typo="Typo.overline" Class="d-block mud-text-secondary" data-testid="user-groups-count">@L["Member of"] (@Shown().Count())</MudText>
-    <div data-testid="user-groups-members">
+    <MudText Typo="Typo.overline" Class="d-block mud-text-secondary" data-testid="user-groups-count">@L["Member of"] (@members.Count)</MudText>
+    <div class="d-flex flex-wrap align-center gap-1 mb-3" data-testid="user-groups-members">
         @foreach (var (id, path) in members)
         {
-            @Item(id, path, path, null)
+            <span class="d-inline-flex align-center" data-group="@id" title="@path">
+                @if (_canManage)
+                {
+                    <MudChip T="string" Size="Size.Small" OnClose="() => Toggle(id, path, false)">@path</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small">@path</MudChip>
+                }
+                @if (_toggles.IsSaving(id))
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="width:14px;height:14px" />
+                }
+                @if (_canViewGroups)
+                {
+                    <MudIconButton Href="@Links.Href($"/admin/groups?group={id}")" Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" aria-label="@L["Open"]" />
+                }
+            </span>
         }
         @if (Loaded && members.Count == 0)
         {
-            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L[string.IsNullOrWhiteSpace(_filter) ? "No groups." : "No group matches."]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L["No groups."]</MudText>
         }
     </div>
     @if (_canManage)
     {
-        var others = Others();
-        <MudText Typo="Typo.overline" Class="d-block mud-text-secondary mt-3">@L["Other groups"]</MudText>
-        @* loaded from the server level by level, or as search matches: organisations with thousands of groups never load them all *@
+        @* the shared tree: loads level by level, searches on the server; membership of a group reaches its sub-groups, so no "with sub-groups" *@
         <div data-testid="user-groups-others">
-            <MudVirtualize T="Row" Enabled="true" Items="others" ItemSize="36" OverscanCount="10" Context="row">
-                @Item(row.Node.Id, _searching ? row.Path : row.Node.Name, row.Path, row)
-            </MudVirtualize>
-            @if (!_busy && others.Count == 0)
-            {
-                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L[_searching ? "No group matches." : "No groups."]</MudText>
-            }
+            <GroupTree CheckedIds="_checked" NodeChecked="CheckedAsync" Bold="_checked" ListStyle="max-height:50vh;overflow:auto" />
         </div>
-        @if (_truncated)
-        {
-            <MudText Typo="Typo.caption" Class="d-block mt-1 mud-text-secondary" data-testid="user-groups-truncated">@L["Showing the first {0} matches. Type more to narrow them down.", MaxMatches]</MudText>
-        }
     }
-    </div>
 </div>
-
-@code {
-    // a tree row (row is set, no search) is indented and opens its children; a member row and a search match show the path
-    private RenderFragment Item(Guid id, string label, string path, Row? row) =>
-        @<div class="d-flex align-center gap-1" style="@($"min-height:36px;padding-left:{(row?.Depth ?? 0) * 24}px")" data-group="@id" title="@path">
-            @if (row is not null && !_searching)
-            {
-                if (row.Node.ChildCount > 0)
-                {
-                    var open = _expanded.Contains(id);
-                    <MudIconButton Icon="@(open ? Icons.Material.Outlined.ExpandMore : Icons.Material.Outlined.ChevronRight)" Size="Size.Small" OnClick="() => ExpandAsync(row)"
-                                   aria-label="@L[open ? "Collapse" : "Expand"]" aria-expanded="@(open ? "true" : "false")" data-group-expand="@id" />
-                }
-                else
-                {
-                    <span style="width:30px;flex:none"></span>
-                }
-            }
-            <MudCheckBox T="bool" Value="Has(id)" ValueChanged="on => Toggle(id, path, on)" Disabled="!_canManage" Label="@label" Dense="true" Size="Size.Small" />
-            @if (_toggles.IsSaving(id))
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="width:14px;height:14px" />
-            }
-            <MudSpacer />
-            @if (_canViewGroups)
-            {
-                <MudIconButton Href="@Links.Href($"/admin/groups?group={id}")" Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" aria-label="@L["Open"]" />
-            }
-        </div>;
-}

@@ -7,6 +7,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Changed
 
 - *New user* picks groups in the searchable group tree (the tree loads lazily, so an organisation with thousands of groups works) instead of a list of at most 200 preloaded groups. `NewUserMeta.Apply` takes `bool groupPicker` instead of the groups. The report sharing dialog uses the same new `GroupPickerField` component; `GroupTree` has a `NodeToggled` callback (the group a click checked or unchecked).
+- The user page's Groups tab shows memberships as chips and picks groups in the shared searchable `GroupTree` (replaces its own list; the Filter field is gone, the tree has its search).
 
 ### Fixed
 
