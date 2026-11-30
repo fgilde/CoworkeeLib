@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+0.1.15 kam nie vollständig auf NuGet an (der Push von `Coworkee.Cli` lief dreimal in das Standard-Timeout von 300 s, 13 Pakete fehlen); 0.1.16 ist dasselbe Release, veröffentlicht mit 20 Minuten Push-Timeout. Auf 0.1.16 aktualisieren.
+
 ### Hinzugefügt
 
 - Einstellung `Groups.MembershipIncludesSubgroups` (*Mitgliedschaft umfasst die Untergruppen*, Bereiche `Global` und `Tenant`, Account-Modul), standardmäßig an wie bisher. Ist sie aus, ist `IGroupScope.AccessibleAsync` nur die Mitgliedschaften des Benutzers: Ein Mitglied einer Obergruppe P und ihres Kindes C arbeitet in genau P und C (Picker, *Alle meine Gruppen*, Datenfilter, Berichte und deren Freigabe, Exporte, lokale Kopien), nie in den anderen Kindern von P. Die Verwaltung bleibt, wie sie ist: Gruppenverwalter und Besitzer erreichen weiter die Untergruppen von P und deren Mitglieder, ebenso *Anmelden als*, Event-Ziele `Group(P)` und die Datenfilter von P auf C. Eine Änderung lädt Gruppen, Tabellen, Berichte und lokale Kopien aller angemeldeten Benutzer live neu. Eine App setzt ihren Standard mit `Coworkee:Settings:Defaults:Groups.MembershipIncludesSubgroups` = `false`; ohne Account-Modul ein `ISubgroupMembershipSwitch` registrieren. Siehe [Identität](../features/identity.md#reicht-eine-mitgliedschaft-in-die-untergruppen).

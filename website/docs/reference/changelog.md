@@ -4,6 +4,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+0.1.15 never reached NuGet completely (the push of `Coworkee.Cli` hit the 300 s default timeout three times, 13 packages are missing); 0.1.16 is the same release, published with a 20 minute push timeout. Update to 0.1.16.
+
 ### Added
 
 - Setting `Groups.MembershipIncludesSubgroups` (*A membership includes the sub-groups*, scopes `Global` and `Tenant`, account module), default on as before. Off, `IGroupScope.AccessibleAsync` is the user's memberships alone: a member of a parent group P and of its child C works in exactly P and C (picker, *All my groups*, data filters, reports and report sharing, exports, local copies), never in P's other children. Administration is unchanged: group managers and owners still reach P's sub-groups and their members, as do impersonation, event targets `Group(P)` and P's data filters on C. A change reloads every signed-in user's groups, tables, reports and local copies live. An app sets its default with `Coworkee:Settings:Defaults:Groups.MembershipIncludesSubgroups` = `false`; without the account module register an `ISubgroupMembershipSwitch`. See [Identity](../features/identity.md#does-a-membership-reach-the-sub-groups).
