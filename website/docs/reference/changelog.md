@@ -8,12 +8,15 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - *New user* picks groups in the searchable group tree (the tree loads lazily, so an organisation with thousands of groups works) instead of a list of at most 200 preloaded groups. `NewUserMeta.Apply` takes `bool groupPicker` instead of the groups. The report sharing dialog uses the same new `GroupPickerField` component; `GroupTree` has a `NodeToggled` callback (the group a click checked or unchecked).
 - The user page's Groups tab shows memberships as chips and picks groups in the shared searchable `GroupTree` (replaces its own list; the Filter field is gone, the tree has its search).
+- `PermissionStore.Changed` is raised only when the permission set or `Unavailable` differs (or on `Reset()`), no longer on every `tenant:permissions` signal. A component that reloaded roles or groups on it subscribes `RealtimeTopics.TenantPermissions` itself (`RealtimeSubscription`, debounced).
 - *Add member* on a group's Members tab checks several users at once in the user selection (only users who are not members yet) and adds them with one `AddGroupMembersAsync` call, instead of one user per dialog.
 
 ### Fixed
 
 - Pages no longer jump back to their first tab when someone changes memberships or roles in the organisation.
-- Role and group filters reach signed-in users live: assigning roles, group members, group roles, moving a group and switching the active role also signal `tenant:data-filters`, so open tables, reports and local copies follow without a reload. A local copy dropped for a new partition makes the tables showing it load again (they no longer keep the old copy's rows).
+- Role and group filters reach signed-in users live: assigning roles, group members, group roles, moving a group and switching the active role also signal `tenant:data-filters`, so open tables, reports and local copies follow without a reload. A local copy dropped for a new partition makes the tables showing it load again (they no longer keep the old copy's rows). Local copies load the manifest once per burst of these signals (e.g. a group import that saves every row), and a later signal no longer drops the copies a table just started for the new partition.
+- The app bar's role switch follows roles added or removed live, also when the user's permissions stay the same (e.g. a role that only carries a data filter).
+- `PermissionStore`: an HTTP timeout counts as a server that does not answer (last known permissions stay, the load is tried again) instead of failing every permission check until a reload.
 
 ### Added
 
