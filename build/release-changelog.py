@@ -11,13 +11,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "website" / "docs" / "reference"
-UNRELEASED = {"changelog.md": "Unreleased", "changelog.de.md": "Unveröffentlicht"}
+# regex alternatives: the German changelog has used both headings
+UNRELEASED = {"changelog.md": "Unreleased", "changelog.de.md": "Unveröffentlicht|Unreleased"}
 
 
 def release(text: str, heading: str, version: str, day: str) -> str:
     if re.search(rf"^## {re.escape(version)}( |$)", text, re.M):
         return text
-    return re.sub(rf"^## {re.escape(heading)}[ \t]*(?=\r?$)", f"## {version} ({day})", text, count=1, flags=re.M)
+    return re.sub(rf"^## (?:{heading})[ \t]*(?=\r?$)", f"## {version} ({day})", text, count=1, flags=re.M)
 
 
 def main(args: list[str]) -> int:
@@ -41,4 +42,5 @@ if __name__ == "__main__":
     assert release("## 1.1 (2026-02-02)\n## Unreleased\n", "Unreleased", "1.1", "2026-02-03") == "## 1.1 (2026-02-02)\n## Unreleased\n"
     assert release("## Unreleased\r\n- a\r\n", "Unreleased", "1.1", "2026-02-02") == "## 1.1 (2026-02-02)\r\n- a\r\n"
     assert release("## 1.0 (2026-01-01)\n", "Unreleased", "1.1", "2026-02-02") == "## 1.0 (2026-01-01)\n"
+    assert release("## Unreleased\n- a\n", "Unveröffentlicht|Unreleased", "1.1", "2026-02-02") == "## 1.1 (2026-02-02)\n- a\n"
     sys.exit(main(sys.argv[1:]))
