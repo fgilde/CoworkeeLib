@@ -2,6 +2,17 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- Setting `Groups.MembershipIncludesSubgroups` (*A membership includes the sub-groups*, scopes `Global` and `Tenant`, account module), default on as before. Off, `IGroupScope.AccessibleAsync` is the user's memberships alone: a member of a parent group P and of its child C works in exactly P and C (picker, *All my groups*, data filters, reports and report sharing, exports, local copies), never in P's other children. Administration is unchanged: group managers and owners still reach P's sub-groups and their members, as do impersonation, event targets `Group(P)` and P's data filters on C. A change reloads every signed-in user's groups, tables, reports and local copies live. An app sets its default with `Coworkee:Settings:Defaults:Groups.MembershipIncludesSubgroups` = `false`; without the account module register an `ISubgroupMembershipSwitch`. See [Identity](../features/identity.md#does-a-membership-reach-the-sub-groups).
+- `GroupScopeState` also follows `global:permissions` (`RealtimeTopics.GlobalPermissions`).
+
+### Fixed
+
+- `GroupPickerField` and `UserPickerField` show a group and a person icon instead of the date picker's calendar.
+
 ## 0.1.14 (2026-11-30)
 
 ### Changed

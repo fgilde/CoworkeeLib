@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "اختر {0} كحد أقصى.",
   "{0} users": "{0} مستخدمين",
   "Add ({0})": "إضافة ({0})",
-  "Add members to {0}": "إضافة أعضاء إلى {0}"
+  "Add members to {0}": "إضافة أعضاء إلى {0}",
+  "A membership includes the sub-groups": "العضوية تشمل المجموعات الفرعية",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "عند التفعيل، يعمل أعضاء المجموعة أيضًا في جميع مجموعاتها الفرعية: بياناتها ومنتقي المجموعات والتقارير. عند الإيقاف، يعملون فقط في المجموعات التي هم أعضاء فيها؛ وتبقى إدارة المجموعات الفرعية كما هي."
 }

@@ -49,6 +49,7 @@ public sealed class DataFilterReachTests(IdentityApp app) : IAsyncLifetime
     public ValueTask DisposeAsync()
     {
         Scoped(false);
+        SubgroupSwitch.Instance.On = true;
         return ValueTask.CompletedTask;
     }
 
@@ -77,6 +78,15 @@ public sealed class DataFilterReachTests(IdentityApp app) : IAsyncLifetime
         var mine = listed.Single(f => f.LayerKey == _p).Id;
         await RefusedAsync(await Manager.DeleteAsync($"{Root}/{mine}", Ct));
         (await Manager.DeleteAsync($"{Root}/{listed.Single(f => f.LayerKey == _s).Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Without_subgroup_reach_the_scoped_admin_still_edits_sub_group_filters()
+    {
+        SubgroupSwitch.Instance.On = false;
+
+        (await Manager.PutAsJsonAsync(Root, Save(DataFilterLayer.Group, _s), CoworkeeJson.Web, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Manager.GetFromJsonAsync<DataFilterDto[]>($"{Root}?layer=Group", CoworkeeJson.Web, Ct))!.Select(f => f.LayerKey).ShouldBe([_p, _s], ignoreOrder: true);
     }
 
     [Fact]

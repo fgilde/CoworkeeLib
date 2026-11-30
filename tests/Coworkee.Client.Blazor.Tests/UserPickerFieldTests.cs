@@ -121,6 +121,18 @@ public sealed class UserPickerFieldTests : ClientTestBase
         provider.WaitForAssertion(() => provider.Find("[data-testid='user-picker'] input.mud-input-root").GetAttribute("value").ShouldBe("Ada Lovelace"));
     }
 
+    [Fact]
+    public void The_field_shows_a_person_icon_not_the_calendar()
+    {
+        var field = Render<UserPickerField>();
+
+        IconPaths(field.Find(".mud-input-adornment svg")).ShouldBe(IconPaths(Icons.Material.Outlined.Person));
+    }
+
+    internal static string[] IconPaths(AngleSharp.Dom.IElement svg) => [.. svg.QuerySelectorAll("path").Select(p => p.GetAttribute("d")!)];
+
+    internal static string[] IconPaths(string icon) => [.. System.Text.RegularExpressions.Regex.Matches(icon, "<path[^>]* d=\"([^\"]+)\"").Select(m => m.Groups[1].Value)];
+
     private void Open(IRenderedComponent<UserPickerField> field)
     {
         field.Find("input.mud-input-root").Click();

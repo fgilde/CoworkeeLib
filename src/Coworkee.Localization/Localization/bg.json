@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "Изберете най-много {0}.",
   "{0} users": "{0} потребители",
   "Add ({0})": "Добави ({0})",
-  "Add members to {0}": "Добавяне на членове към {0}"
+  "Add members to {0}": "Добавяне на членове към {0}",
+  "A membership includes the sub-groups": "Членството включва подгрупите",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Включено: членовете на група работят и във всички нейни подгрупи – техните данни, избора на група и отчетите. Изключено: работят само в групите, на които са членове; управлението на подгрупите остава непроменено."
 }

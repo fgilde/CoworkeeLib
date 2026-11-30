@@ -14,7 +14,8 @@ namespace Coworkee.Identity.Users;
 
 /// <summary>
 /// The groups and users an administrator reaches with <see cref="IdentityAdministrationOptions.GroupScopedAdministration"/>: the groups he is a member of
-/// and their sub-groups (<see cref="IGroupScope.AccessibleAsync"/>, never narrowed by the selection) and the users who are a member of one of them; the
+/// and their sub-groups (also when a membership does not reach the sub-groups' data, <see cref="ISubgroupMembershipSwitch"/>; never narrowed by the
+/// selection) and the users who are a member of one of them; the
 /// whole organisation for the system, administrators, holders of <c>Identity.Groups.ScopeAll</c> and whoever reaches every group. The default group
 /// (every new user joins it) neither reaches nor counts: it is no unit of anyone. What is out of reach answers as unknown (404) and is absent from lists.
 /// <para>
@@ -236,18 +237,19 @@ public sealed class AdminReach(CoworkeeDbContext db, ICurrentUser currentUser, I
 
         var defaultId = await scope.DefaultGroupIdAsync(ct);
         var memberships = await scope.MembershipsAsync(ct);
-        var accessible = await scope.AccessibleAsync(ct);
+        // management is not data access: the subtree of the memberships, whether or not they reach the sub-groups' data (ISubgroupMembershipSwitch)
+        var subtree = await GroupScopeService.SubtreeAsync(db, memberships, ct);
         List<Guid> groups;
         if (defaultId is { } shared && memberships.Contains(shared))
         {
             // what only the default group opens is out of reach: the groups under the other memberships
-            var nodes = await scope.NodesAsync(accessible, ct);
+            var nodes = await scope.NodesAsync(subtree, ct);
             var own = nodes.Where(n => n.Id != shared && memberships.Contains(n.Id) && n.Code.Length > 0).Select(n => n.Code).ToList();
             groups = [.. nodes.Where(n => (memberships.Contains(n.Id) && n.Id != shared) || own.Any(code => GroupCodes.IsDescendant(n.Code, code))).Select(n => n.Id)];
         }
         else
         {
-            groups = [.. accessible];
+            groups = [.. subtree];
         }
 
         groups.Remove(defaultId ?? Guid.Empty);

@@ -2444,5 +2444,7 @@
   "Choose at most {0}.": "ជ្រើសរើសយ៉ាងច្រើន {0}។",
   "{0} users": "អ្នកប្រើប្រាស់ {0} នាក់",
   "Add ({0})": "បន្ថែម ({0})",
-  "Add members to {0}": "បន្ថែមសមាជិកទៅ {0}"
+  "Add members to {0}": "បន្ថែមសមាជិកទៅ {0}",
+  "A membership includes the sub-groups": "សមាជិកភាពរួមបញ្ចូលក្រុមរង",
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "បើក៖ សមាជិកនៃក្រុមមួយក៏ធ្វើការក្នុងក្រុមរងទាំងអស់របស់វាដែរ៖ ទិន្នន័យរបស់វា ការជ្រើសរើសក្រុម និងរបាយការណ៍។ បិទ៖ ពួកគេធ្វើការតែក្នុងក្រុមដែលពួកគេជាសមាជិកប៉ុណ្ណោះ ហើយការគ្រប់គ្រងក្រុមរងនៅដដែល។"
 }
