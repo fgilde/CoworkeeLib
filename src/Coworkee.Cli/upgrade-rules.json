@@ -1088,6 +1088,14 @@
           "files": [
             "src/**/*.cs"
           ]
+        },
+        {
+          "text": "Subscribers of PermissionStore.Changed: it is raised only when the permission set or Unavailable differs (or on Reset), not on every tenant:permissions signal. Code that reloads roles, groups or memberships on it subscribes RealtimeTopics.TenantPermissions itself (RealtimeSubscription, debounced).",
+          "find": "Permission\\w*\\.Changed\\s*\\+=",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.razor"
+          ]
         }
       ]
     }

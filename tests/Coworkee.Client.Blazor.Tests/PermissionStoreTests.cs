@@ -104,6 +104,27 @@ public sealed class PermissionStoreTests
         store.Unavailable.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task A_timeout_counts_as_no_answer_and_the_store_tries_again()
+    {
+        PermissionStore.RetryAfter = TimeSpan.FromMilliseconds(50);
+        var api = Substitute.For<ICoworkeeApi>();
+        var calls = 0;
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyCollection<string>>(_ => ++calls switch
+        {
+            1 or 2 => throw new TaskCanceledException("HttpClient.Timeout"),
+            _ => ["A"],
+        });
+        var store = new PermissionStore(api, new Realtime.RealtimeClient(new FakeRealtimeConnection()));
+
+        (await store.HasAsync("A")).ShouldBeFalse();
+        store.Unavailable.ShouldBeTrue();
+
+        // the retry after the second timeout keeps the chain going
+        await WaitUntil(() => calls >= 3 && !store.Unavailable);
+        (await store.HasAsync("A")).ShouldBeTrue();
+    }
+
     private static async Task WaitUntil(Func<bool> condition)
     {
         for (var i = 0; i < 500 && !condition(); i++)

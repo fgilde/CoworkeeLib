@@ -27,6 +27,11 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
     private int _epoch;
     private CancellationTokenSource? _pending;
 
+    /// <summary>
+    /// The permission set or <see cref="Unavailable"/> changed, or an explicit <see cref="Reset"/> ran. Not "something identity-related changed": a role,
+    /// group or membership change that leaves the user's permissions as they are does not raise it. Lists of roles or groups follow
+    /// <see cref="RealtimeTopics.TenantPermissions"/> themselves (e.g. <c>RealtimeSubscription</c>, debounced).
+    /// </summary>
     public event Action? Changed;
 
     /// <summary>The last load found the server unreachable; the permissions shown are the last known ones (or none before the first answer).</summary>
@@ -115,7 +120,8 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
 
             return new HashSet<string>(StringComparer.Ordinal);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        // TaskCanceledException: the HttpClient timeout, a server that does not answer like any other
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             if (epoch == _epoch)
             {
