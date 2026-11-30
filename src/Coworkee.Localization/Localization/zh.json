@@ -2166,8 +2166,6 @@
   "No role matches.": "没有匹配的角色。",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "勾选组即可将此用户加入，取消勾选即可移出。每次点击都会立即保存。",
   "Member of": "所属组",
-  "Other groups": "其他组",
-  "Showing the first {0} matches. Type more to narrow them down.": "仅显示前 {0} 个匹配项。继续输入以缩小范围。",
   "Collapse": "折叠",
   "Expand": "展开",
   "Page background (image or video)": "页面背景（图片或视频）",

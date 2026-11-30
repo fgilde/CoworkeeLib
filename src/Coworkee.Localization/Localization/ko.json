@@ -2166,8 +2166,6 @@
   "No role matches.": "일치하는 역할이 없습니다.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "그룹을 선택하면 이 사용자가 추가되고, 선택을 해제하면 제외됩니다. 클릭할 때마다 바로 저장됩니다.",
   "Member of": "소속 그룹",
-  "Other groups": "기타 그룹",
-  "Showing the first {0} matches. Type more to narrow them down.": "처음 {0}개 결과를 표시합니다. 더 입력하여 범위를 좁히세요.",
   "Collapse": "접기",
   "Expand": "펼치기",
   "Page background (image or video)": "페이지 배경(이미지 또는 동영상)",

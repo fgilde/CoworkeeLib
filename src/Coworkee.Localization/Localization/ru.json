@@ -2166,8 +2166,6 @@
   "No role matches.": "Ни одна роль не подходит.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Отметьте группу, чтобы добавить в неё этого пользователя, снимите отметку, чтобы исключить. Каждый щелчок сохраняется сразу.",
   "Member of": "Состоит в",
-  "Other groups": "Другие группы",
-  "Showing the first {0} matches. Type more to narrow them down.": "Показаны первые {0} совпадений. Введите больше, чтобы сузить.",
   "Collapse": "Свернуть",
   "Expand": "Развернуть",
   "Page background (image or video)": "Фон страницы (изображение или видео)",

@@ -34,6 +34,7 @@ public partial class UserGroupsTab
         var groups = (await Api.GetUserDetailAsync(UserId)).Groups;
         var paths = await PathsAsync([.. groups.Select(g => g.Id)]);
         _saved = groups.ToDictionary(g => g.Id, g => paths.GetValueOrDefault(g.Id) ?? g.Name);
+        Refresh();
     }
 
     // the paths only label the chips: without them the names stay
@@ -51,7 +52,10 @@ public partial class UserGroupsTab
 
     private bool Has(Guid id) => _toggles.Shows(id, _saved.ContainsKey(id));
 
-    private IReadOnlySet<Guid> _checked => _saved.Keys.Union(_toggles.PendingOn).Where(Has).ToHashSet();
+    // the ticked groups, rebuilt when a click or a load changes them (not on every render)
+    private IReadOnlySet<Guid> _checked = new HashSet<Guid>();
+
+    private void Refresh() => _checked = _saved.Keys.Union(_toggles.PendingOn).Where(Has).ToHashSet();
 
     private string PathOf(Guid id) => _saved.GetValueOrDefault(id) ?? _paths.GetValueOrDefault(id) ?? string.Empty;
 
@@ -65,18 +69,28 @@ public partial class UserGroupsTab
         return Task.CompletedTask;
     }
 
-    private void Toggle(Guid id, string path, bool on) =>
+    private void Toggle(Guid id, string path, bool on)
+    {
         _ = _toggles.ToggleAsync(id, on,
             () => on ? Api.AddGroupMembersAsync(id, [UserId]) : Api.RemoveGroupMembersAsync(id, [UserId]),
-            failure => SettledAsync(failure, path, () =>
+            failure =>
             {
-                if (on)
+                if (failure is null)
                 {
-                    _saved[id] = _saved.GetValueOrDefault(id) ?? path;
+                    if (on)
+                    {
+                        _saved[id] = _saved.GetValueOrDefault(id) ?? path;
+                    }
+                    else
+                    {
+                        _saved.Remove(id);
+                    }
                 }
-                else
-                {
-                    _saved.Remove(id);
-                }
-            }));
+
+                // a failed save shows the saved state again
+                Refresh();
+                return SettledAsync(failure, path, () => { });
+            });
+        Refresh();
+    }
 }

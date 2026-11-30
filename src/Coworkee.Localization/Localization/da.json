@@ -2166,8 +2166,6 @@
   "No role matches.": "Ingen rolle passer.",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "Sæt flueben ved en gruppe for at tilføje denne bruger, fjern det for at tage brugeren ud. Hvert klik gemmes med det samme.",
   "Member of": "Medlem af",
-  "Other groups": "Andre grupper",
-  "Showing the first {0} matches. Type more to narrow them down.": "Viser de første {0} resultater. Skriv mere for at indsnævre dem.",
   "Collapse": "Fold sammen",
   "Expand": "Fold ud",
   "Page background (image or video)": "Sidebaggrund (billede eller video)",

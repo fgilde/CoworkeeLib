@@ -2166,8 +2166,6 @@
   "No role matches.": "一致するロールはありません。",
   "Tick a group to add this user to it, untick it to take the user out. Each click is saved at once.": "グループにチェックを入れるとこのユーザーが追加され、外すと外されます。クリックごとにすぐ保存されます。",
   "Member of": "所属グループ",
-  "Other groups": "その他のグループ",
-  "Showing the first {0} matches. Type more to narrow them down.": "最初の {0} 件を表示しています。さらに入力して絞り込んでください。",
   "Collapse": "折りたたむ",
   "Expand": "展開",
   "Page background (image or video)": "ページの背景（画像または動画）",
