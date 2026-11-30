@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Il tuo gruppo di primo livello: lo sposta o lo elimina un amministratore sopra di te.",
   "No data filters.": "Nessun filtro dati.",
   "Two decimals": "Due decimali",
-  "Column order": "Ordine delle colonne"
+  "Column order": "Ordine delle colonne",
+  "Choose a user.": "Scegli un utente.",
+  "At most {0} users.": "Al massimo {0} utenti.",
+  "{0} users": "{0} utenti",
+  "Add ({0})": "Aggiungi ({0})",
+  "Add members to {0}": "Aggiungi membri a {0}"
 }

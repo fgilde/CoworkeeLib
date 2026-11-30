@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "您自己的顶级用户组：由您上级的管理员移动或删除。",
   "No data filters.": "没有数据筛选器。",
   "Two decimals": "两位小数",
-  "Column order": "列顺序"
+  "Column order": "列顺序",
+  "Choose a user.": "请选择一个用户。",
+  "At most {0} users.": "最多 {0} 个用户。",
+  "{0} users": "{0} 个用户",
+  "Add ({0})": "添加 ({0})",
+  "Add members to {0}": "向 {0} 添加成员"
 }

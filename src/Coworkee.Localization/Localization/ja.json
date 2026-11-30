@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "あなた自身の最上位グループです。移動や削除は上位の管理者が行います。",
   "No data filters.": "データフィルターはありません。",
   "Two decimals": "小数点以下2桁",
-  "Column order": "列の順序"
+  "Column order": "列の順序",
+  "Choose a user.": "ユーザーを選択してください。",
+  "At most {0} users.": "最大 {0} 人のユーザーまでです。",
+  "{0} users": "{0} 人のユーザー",
+  "Add ({0})": "追加 ({0})",
+  "Add members to {0}": "{0} にメンバーを追加"
 }

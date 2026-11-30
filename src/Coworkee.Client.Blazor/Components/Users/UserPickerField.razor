@@ -1,0 +1,17 @@
+@using MudBlazor.Extensions.Components
+<div data-testid="@TestId" style="width:100%">
+    <MudExPicker Label="@Label" Variant="Variant.Outlined" Text="@Summary" Disabled="Disabled" Error="_touched && HasError" ErrorText="@(_touched ? Error : null)" Style="width:100%">
+        <div class="pa-2" style="min-width:min(640px,90vw)">
+            <CoworkeeUserSelection AllowAllMatching="false" Multiple="Multiple" Filter="@Filter" SelectedIds="_ids" SelectedIdsChanged="ChangedAsync" PageSize="5" />
+        </div>
+    </MudExPicker>
+    @if (Multiple)
+    {
+        <div class="d-flex flex-wrap gap-1 mt-1">
+            @foreach (var id in _ids)
+            {
+                <MudChip T="string" Size="Size.Small" Disabled="Disabled" OnClose="() => RemoveAsync(id)">@(_names.GetValueOrDefault(id) ?? "…")</MudChip>
+            }
+        </div>
+    }
+</div>

@@ -8,6 +8,7 @@
 
 - *Neuer Benutzer* wählt Gruppen im durchsuchbaren Gruppenbaum (der Baum lädt nach, eine Organisation mit Tausenden Gruppen funktioniert also) statt aus einer Liste von höchstens 200 vorgeladenen Gruppen. `NewUserMeta.Apply` nimmt `bool groupPicker` statt der Gruppen. Der Dialog zum Teilen von Berichten nutzt dieselbe neue Komponente `GroupPickerField`; `GroupTree` hat den Callback `NodeToggled` (die Gruppe, die ein Klick an- oder abgehakt hat).
 - Der Gruppen-Reiter der Benutzerseite zeigt Mitgliedschaften als Chips und wählt Gruppen im gemeinsamen durchsuchbaren `GroupTree` (ersetzt die eigene Liste; das Filterfeld entfällt, der Baum hat seine Suche).
+- *Mitglied hinzufügen* im Reiter Mitglieder einer Gruppe hakt mehrere Benutzer auf einmal in der Benutzerauswahl an (nur Benutzer, die noch keine Mitglieder sind) und fügt sie mit einem Aufruf von `AddGroupMembersAsync` hinzu, statt eines Benutzers je Dialog.
 
 ### Behoben
 
@@ -17,6 +18,7 @@
 ### Hinzugefügt
 
 - `IRealtimeTopicMapper.SignalsFor(entity)` (Standard: keine): Signale ohne Nutzdaten wie `IHasRealtimeSignals` für Entities, die einem nicht gehören.
+- Optionen für `CoworkeeUserSelection`: `AllowAllMatching` (Standard `true`; `false` blendet *Alle, auf die der Filter passt* aus, der Wert sind nur die angehakten Benutzer, auf dem Server wird nichts gezählt), `Multiple` (Standard `true`; `false` behält einen Benutzer), `Required` und `Max` (öffentliches `Error`/`HasError` für Formulare), `SelectedIds`/`SelectedIdsChanged`. Bestehende Verwendungen verhalten sich wie bisher. Neu ist `UserPickerField`: ein Formularfeld (`Value` oder mit `Multiple` `Values`), das die Auswahl in einem Popup öffnet, nutzbar mit MudEx `RenderWith`. Siehe [Benutzer wählen in Blazor](../fundamentals/event-targets.md#benutzer-wahlen-in-blazor).
 
 ## 0.1.13 (2026-11-29)
 

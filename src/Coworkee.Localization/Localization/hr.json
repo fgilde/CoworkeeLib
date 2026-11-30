@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Vaša vlastita najviša grupa: premješta je ili briše administrator iznad vas.",
   "No data filters.": "Nema filtara podataka.",
   "Two decimals": "Dvije decimale",
-  "Column order": "Redoslijed stupaca"
+  "Column order": "Redoslijed stupaca",
+  "Choose a user.": "Odaberite korisnika.",
+  "At most {0} users.": "Najviše {0} korisnika.",
+  "{0} users": "Broj korisnika: {0}",
+  "Add ({0})": "Dodaj ({0})",
+  "Add members to {0}": "Dodaj članove u grupu {0}"
 }

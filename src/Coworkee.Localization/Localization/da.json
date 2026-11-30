@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Din egen øverste gruppe: en administrator over dig flytter eller sletter den.",
   "No data filters.": "Ingen datafiltre.",
   "Two decimals": "To decimaler",
-  "Column order": "Rækkefølge af kolonner"
+  "Column order": "Rækkefølge af kolonner",
+  "Choose a user.": "Vælg en bruger.",
+  "At most {0} users.": "Højst {0} brugere.",
+  "{0} users": "{0} brugere",
+  "Add ({0})": "Tilføj ({0})",
+  "Add members to {0}": "Tilføj medlemmer til {0}"
 }

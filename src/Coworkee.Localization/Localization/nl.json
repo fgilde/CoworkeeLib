@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Uw eigen bovenste groep: een beheerder boven u verplaatst of verwijdert deze.",
   "No data filters.": "Geen gegevensfilters.",
   "Two decimals": "Twee decimalen",
-  "Column order": "Volgorde van kolommen"
+  "Column order": "Volgorde van kolommen",
+  "Choose a user.": "Kies een gebruiker.",
+  "At most {0} users.": "Hoogstens {0} gebruikers.",
+  "{0} users": "{0} gebruikers",
+  "Add ({0})": "Toevoegen ({0})",
+  "Add members to {0}": "Leden toevoegen aan {0}"
 }

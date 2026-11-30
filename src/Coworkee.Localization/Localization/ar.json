@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "مجموعتك العليا: ينقلها أو يحذفها مسؤول أعلى منك.",
   "No data filters.": "لا توجد مرشحات بيانات.",
   "Two decimals": "رقمان عشريان",
-  "Column order": "ترتيب الأعمدة"
+  "Column order": "ترتيب الأعمدة",
+  "Choose a user.": "اختر مستخدمًا.",
+  "At most {0} users.": "{0} مستخدم كحد أقصى.",
+  "{0} users": "{0} مستخدمين",
+  "Add ({0})": "إضافة ({0})",
+  "Add members to {0}": "إضافة أعضاء إلى {0}"
 }

@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Grup teratas Anda sendiri: administrator di atas Anda yang memindahkan atau menghapusnya.",
   "No data filters.": "Tidak ada filter data.",
   "Two decimals": "Dua desimal",
-  "Column order": "Urutan kolom"
+  "Column order": "Urutan kolom",
+  "Choose a user.": "Pilih pengguna.",
+  "At most {0} users.": "Maksimal {0} pengguna.",
+  "{0} users": "{0} pengguna",
+  "Add ({0})": "Tambah ({0})",
+  "Add members to {0}": "Tambah anggota ke {0}"
 }

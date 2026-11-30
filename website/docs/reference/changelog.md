@@ -8,6 +8,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - *New user* picks groups in the searchable group tree (the tree loads lazily, so an organisation with thousands of groups works) instead of a list of at most 200 preloaded groups. `NewUserMeta.Apply` takes `bool groupPicker` instead of the groups. The report sharing dialog uses the same new `GroupPickerField` component; `GroupTree` has a `NodeToggled` callback (the group a click checked or unchecked).
 - The user page's Groups tab shows memberships as chips and picks groups in the shared searchable `GroupTree` (replaces its own list; the Filter field is gone, the tree has its search).
+- *Add member* on a group's Members tab checks several users at once in the user selection (only users who are not members yet) and adds them with one `AddGroupMembersAsync` call, instead of one user per dialog.
 
 ### Fixed
 
@@ -17,6 +18,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Added
 
 - `IRealtimeTopicMapper.SignalsFor(entity)` (default: none): payload-free signals like `IHasRealtimeSignals` for entities you do not own.
+- `CoworkeeUserSelection` options: `AllowAllMatching` (default `true`; `false` hides *Everyone matching the filter*, the value is only the checked users and nothing is counted on the server), `Multiple` (default `true`; `false` keeps one user), `Required` and `Max` (public `Error`/`HasError` for forms), `SelectedIds`/`SelectedIdsChanged`. Existing uses keep their behaviour. New `UserPickerField`: a form field (`Value` or, with `Multiple`, `Values`) that opens the selection in a popup, usable with MudEx `RenderWith`. See [User selections](../fundamentals/event-targets.md#choosing-users-in-blazor).
 
 ## 0.1.13 (2026-11-29)
 

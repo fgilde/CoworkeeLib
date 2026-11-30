@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Ваша власна верхня група: переміщує або видаляє її адміністратор вище за вас.",
   "No data filters.": "Немає фільтрів даних.",
   "Two decimals": "Два десяткові знаки",
-  "Column order": "Порядок стовпців"
+  "Column order": "Порядок стовпців",
+  "Choose a user.": "Виберіть користувача.",
+  "At most {0} users.": "Не більше {0} користувачів.",
+  "{0} users": "Користувачів: {0}",
+  "Add ({0})": "Додати ({0})",
+  "Add members to {0}": "Додати учасників до {0}"
 }

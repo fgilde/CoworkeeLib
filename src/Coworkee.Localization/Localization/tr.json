@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Kendi üst grubunuz: onu üstünüzdeki bir yönetici taşır veya siler.",
   "No data filters.": "Veri filtresi yok.",
   "Two decimals": "İki ondalık",
-  "Column order": "Sütun sırası"
+  "Column order": "Sütun sırası",
+  "Choose a user.": "Bir kullanıcı seçin.",
+  "At most {0} users.": "En fazla {0} kullanıcı.",
+  "{0} users": "{0} kullanıcı",
+  "Add ({0})": "Ekle ({0})",
+  "Add members to {0}": "{0} grubuna üye ekle"
 }

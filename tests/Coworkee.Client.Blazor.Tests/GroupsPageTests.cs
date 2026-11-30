@@ -380,6 +380,36 @@ public sealed class GroupsPageTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Add_member_checks_several_users_who_are_not_members_yet_and_adds_them_in_one_call()
+    {
+        var bob = Ada with { Id = Guid.CreateVersion7(), Email = "bob@acme.test", FirstName = "Bob" };
+        AddAuthorization().SetAuthorized("admin").SetPolicies(Security.PermissionPolicy.For(IdentityPermissions.Groups.ManageMembers));
+        var dialogs = Render<MudDialogProvider>();
+        _odata.With("Groups", Row(Supplier)).With("Users", Ada, bob);
+        var filters = new List<string?>();
+        _odata.Queried += (_, query) => filters.Add(query.Filter);
+        Api.GetUserNamesAsync(default!, default).ReturnsForAnyArgs(call => call.Arg<IReadOnlyList<Guid>>().ToDictionary(id => id, id => id == Ada.Id ? "Ada Lovelace" : "Bob Lovelace"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/groups?group={Supplier.Id}");
+        var page = RenderPage();
+        page.WaitForElement("[data-testid='group-title']");
+        await Tab(page, "Members").ClickAsync(new());
+        page.WaitForElement("[data-member='ada@acme.test']");
+
+        var adding = page.Find("[data-testid='create']").ClickAsync(new());
+        dialogs.WaitForElement("[data-testid='choose-bob@acme.test']");
+        dialogs.Find("[data-testid='group-add-members-ok']").HasAttribute("disabled").ShouldBeTrue();
+        dialogs.FindAll("[data-testid='selection-all']").ShouldBeEmpty();
+        dialogs.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(true);
+        dialogs.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='group-add-members-ok']").TextContent.Trim().ShouldBe("Add (2)"));
+        await dialogs.Find("[data-testid='group-add-members-ok']").ClickAsync(new());
+        await adding;
+
+        await Api.Received(1).AddGroupMembersAsync(Supplier.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { Ada.Id, bob.Id })), Arg.Any<CancellationToken>());
+        filters.ShouldContain(f => f != null && f.Contains($"not Groups/any(m: m/GroupId eq {Supplier.Id})"));
+    }
+
+    [Fact]
     public async Task Removing_a_member_reloads_the_members_table()
     {
         _odata.With("Groups", Row(Supplier)).With("Users", Ada);

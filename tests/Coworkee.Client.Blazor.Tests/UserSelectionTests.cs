@@ -81,6 +81,84 @@ public sealed class UserSelectionTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Without_everyone_matching_the_switch_is_gone_and_the_value_is_the_checked_users_counted_without_the_server()
+    {
+        UserSelection? value = null;
+        IReadOnlyList<Guid> ids = [];
+        var picker = Render<CoworkeeUserSelection>(p => p.Add(s => s.AllowAllMatching, false).Add(s => s.ValueChanged, v => value = v).Add(s => s.SelectedIdsChanged, v => ids = v));
+
+        picker.WaitForAssertion(() => picker.Find("[data-testid='selection-count']").TextContent.ShouldBe("0 selected"));
+        // a bound value learns at once that it is not "everyone matching"
+        value.ShouldNotBeNull().AllMatching.ShouldBeFalse();
+        picker.FindAll("[data-testid='selection-all']").ShouldBeEmpty();
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(true);
+        picker.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
+
+        picker.WaitForAssertion(() => ids.ShouldBe([AdaId, BobId]));
+        value.ShouldNotBeNull().AllMatching.ShouldBeFalse();
+        picker.WaitForAssertion(() => picker.Find("[data-testid='selection-count']").TextContent.ShouldBe("2 selected"));
+        await Api.DidNotReceiveWithAnyArgs().CountUserSelectionAsync(default!, default);
+    }
+
+    [Fact]
+    public void A_single_choice_keeps_only_the_last_user()
+    {
+        IReadOnlyList<Guid> ids = [];
+        var picker = Render<CoworkeeUserSelection>(p => p.Add(s => s.Multiple, false).Add(s => s.SelectedIdsChanged, v => ids = v));
+
+        picker.FindAll("[data-testid='selection-all']").ShouldBeEmpty();
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(true);
+        picker.WaitForAssertion(() => ids.ShouldBe([AdaId]));
+        picker.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
+
+        picker.WaitForAssertion(() => ids.ShouldBe([BobId]));
+        picker.WaitForAssertion(() => picker.FindAll("[data-testid='selection-added']").Single().TextContent.ShouldContain("Bob Builder"));
+    }
+
+    [Fact]
+    public void Required_shows_its_error_once_the_choice_is_emptied_and_tells_forms_right_away()
+    {
+        var picker = Render<CoworkeeUserSelection>(p => p.Add(s => s.AllowAllMatching, false).Add(s => s.Required, true));
+
+        picker.Instance.HasError.ShouldBeTrue();
+        picker.Instance.Error.ShouldBe("Choose a user.");
+        picker.FindAll("[data-testid='selection-error']").ShouldBeEmpty();
+
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(true);
+        picker.WaitForAssertion(() => picker.Instance.HasError.ShouldBeFalse());
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(false);
+
+        picker.WaitForAssertion(() => picker.Find("[data-testid='selection-error']").TextContent.ShouldBe("Choose a user."));
+    }
+
+    [Fact]
+    public void More_users_than_the_maximum_show_an_error()
+    {
+        var picker = Render<CoworkeeUserSelection>(p => p.Add(s => s.AllowAllMatching, false).Add(s => s.Max, 1));
+
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(true);
+        picker.WaitForAssertion(() => picker.Instance.HasError.ShouldBeFalse());
+        picker.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
+
+        picker.WaitForAssertion(() => picker.Find("[data-testid='selection-error']").TextContent.ShouldBe("At most 1 users."));
+        picker.Instance.HasError.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Preset_ids_are_checked_with_their_names_and_come_back_without_the_unchecked_one()
+    {
+        IReadOnlyList<Guid> ids = [AdaId, BobId];
+        var picker = Render<CoworkeeUserSelection>(p => p.Add(s => s.AllowAllMatching, false).Add(s => s.SelectedIds, ids).Add(s => s.SelectedIdsChanged, v => ids = v));
+
+        picker.WaitForAssertion(() => picker.FindAll("[data-testid='selection-added']").Select(c => c.TextContent.Trim()).ShouldBe(["Ada Lovelace", "Bob Builder"]));
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").HasAttribute("checked").ShouldBeTrue();
+
+        picker.Find("input[data-testid='choose-ada@acme.test'], [data-testid='choose-ada@acme.test'] input").Change(false);
+
+        picker.WaitForAssertion(() => ids.ShouldBe([BobId]));
+    }
+
+    [Fact]
     public async Task The_send_notification_page_sends_what_was_entered_to_the_selection_after_asking()
     {
         Api.GetNotificationPreferencesAsync(default).ReturnsForAnyArgs([

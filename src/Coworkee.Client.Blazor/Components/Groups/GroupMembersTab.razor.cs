@@ -8,12 +8,10 @@ using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MudBlazor.Extensions.Components.ObjectEdit;
-using MudBlazor.Extensions.Components.ObjectEdit.Options;
 
 namespace Coworkee.Client.Blazor.Components.Groups;
 
-/// <summary>The members of a group as a users table: add through a user picker, remove, move all into another group.</summary>
+/// <summary>The members of a group as a users table: add several at once from the user selection, remove, move all into another group.</summary>
 public partial class GroupMembersTab
 {
     private static readonly string[] SearchFields = [nameof(UserRow.Email), nameof(UserRow.FirstName), nameof(UserRow.LastName)];
@@ -64,9 +62,9 @@ public partial class GroupMembersTab
 
     private async Task AddAsync()
     {
-        if (await Dialogs.ShowEditAsync(L["Add member"], new MemberForm(), Configure) is { UserId: var userId } && userId != Guid.Empty)
+        if (await GroupAddMembersDialog.PickAsync(Dialogs, L["Add members to {0}", Group.Name], Group.Id) is { Count: > 0 } ids)
         {
-            await RunAsync(() => Api.AddGroupMembersAsync(Group.Id, [userId]));
+            await RunAsync(() => Api.AddGroupMembersAsync(Group.Id, ids));
         }
     }
 
@@ -105,19 +103,5 @@ public partial class GroupMembersTab
 
             await Changed.InvokeAsync();
         }
-    }
-
-#pragma warning disable BL0005 // MudEx configures the editor through these instances
-    private void Configure(ObjectEditMeta<MemberForm> meta) =>
-        meta.Property(m => m.UserId).WithLabel(L["User"])
-            .RenderWith<ODataPicker, Guid>(p => p.Value)
-            .WithAdditionalAttribute(nameof(ODataPicker.EntitySet), "Users")
-            .WithAdditionalAttribute(nameof(ODataPicker.TextProperty), "FirstName,LastName,Email")
-            .WithAdditionalAttribute(nameof(ODataPicker.Required), true);
-#pragma warning restore BL0005
-
-    private sealed class MemberForm
-    {
-        public Guid UserId { get; set; }
     }
 }

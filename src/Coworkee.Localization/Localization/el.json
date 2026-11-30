@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Η δική σας κορυφαία ομάδα: τη μετακινεί ή τη διαγράφει ένας διαχειριστής πάνω από εσάς.",
   "No data filters.": "Δεν υπάρχουν φίλτρα δεδομένων.",
   "Two decimals": "Δύο δεκαδικά",
-  "Column order": "Σειρά στηλών"
+  "Column order": "Σειρά στηλών",
+  "Choose a user.": "Επιλέξτε έναν χρήστη.",
+  "At most {0} users.": "Έως {0} χρήστες.",
+  "{0} users": "{0} χρήστες",
+  "Add ({0})": "Προσθήκη ({0})",
+  "Add members to {0}": "Προσθήκη μελών στην {0}"
 }

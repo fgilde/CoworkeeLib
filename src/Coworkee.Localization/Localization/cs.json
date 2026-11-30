@@ -2439,5 +2439,10 @@
   "Your own top group: an administrator above you moves or deletes it.": "Vaše vlastní nejvyšší skupina: přesouvá nebo maže ji administrátor nad vámi.",
   "No data filters.": "Žádné datové filtry.",
   "Two decimals": "Dvě desetinná místa",
-  "Column order": "Pořadí sloupců"
+  "Column order": "Pořadí sloupců",
+  "Choose a user.": "Vyberte uživatele.",
+  "At most {0} users.": "Nejvýše {0} uživatelů.",
+  "{0} users": "Uživatelé: {0}",
+  "Add ({0})": "Přidat ({0})",
+  "Add members to {0}": "Přidat členy do skupiny {0}"
 }
