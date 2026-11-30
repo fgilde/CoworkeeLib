@@ -103,4 +103,123 @@ public sealed class PermissionStoreTests
 
         store.Unavailable.ShouldBeTrue();
     }
+
+    private static PermissionStore Create(ICoworkeeApi api, out FakeRealtimeConnection connection)
+    {
+        connection = new FakeRealtimeConnection();
+        return new PermissionStore(api, new Realtime.RealtimeClient(connection));
+    }
+
+    [Fact]
+    public async Task A_signal_with_an_unchanged_set_does_not_raise_Changed()
+    {
+        var api = Substitute.For<ICoworkeeApi>();
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns(["A", "B"], ["B", "A"]);
+        var store = Create(api, out var connection);
+        var changed = 0;
+        store.Changed += () => changed++;
+        (await store.HasAsync("A")).ShouldBeTrue();
+
+        connection.Push(RealtimeTopics.TenantPermissions);
+        await Task.Delay(600, TestContext.Current.CancellationToken);
+
+        await api.Received(2).GetMyPermissionsAsync(Arg.Any<CancellationToken>());
+        changed.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_signal_with_a_changed_set_raises_Changed_once()
+    {
+        var api = Substitute.For<ICoworkeeApi>();
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns(["A"], ["A", "B"]);
+        var store = Create(api, out var connection);
+        var changed = 0;
+        store.Changed += () => changed++;
+        await store.HasAsync("A");
+
+        connection.Push(RealtimeTopics.TenantPermissions);
+        await Task.Delay(600, TestContext.Current.CancellationToken);
+
+        changed.ShouldBe(1);
+        (await store.HasAsync("B")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task During_a_pending_reload_the_last_known_set_answers_without_waiting()
+    {
+        var gate = new TaskCompletionSource<IReadOnlyCollection<string>>();
+        var api = Substitute.For<ICoworkeeApi>();
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyCollection<string>>(["A"]), gate.Task);
+        var store = Create(api, out var connection);
+        await store.HasAsync("A");
+
+        connection.Push(RealtimeTopics.TenantPermissions);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        await api.Received(2).GetMyPermissionsAsync(Arg.Any<CancellationToken>());
+
+        var answer = store.HasAsync("A");
+        answer.IsCompleted.ShouldBeTrue("answers from the last known set while the HTTP call is pending");
+        (await answer).ShouldBeTrue();
+        gate.SetResult(["A"]);
+    }
+
+    [Fact]
+    public async Task The_first_load_waits_for_the_answer()
+    {
+        var gate = new TaskCompletionSource<IReadOnlyCollection<string>>();
+        var api = Substitute.For<ICoworkeeApi>();
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns(gate.Task);
+        var store = Create(api, out _);
+
+        var answer = store.HasAsync("A");
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        answer.IsCompleted.ShouldBeFalse();
+
+        gate.SetResult(["A"]);
+        (await answer).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_signal_while_the_server_is_down_keeps_the_set_and_Unavailable_flipping_raises_Changed()
+    {
+        PermissionStore.RetryAfter = TimeSpan.FromMilliseconds(100);
+        var api = Substitute.For<ICoworkeeApi>();
+        var calls = 0;
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyCollection<string>>(_ => ++calls switch
+        {
+            1 => ["A"],
+            2 => throw new ApiException(500, null, null),
+            _ => ["A"],
+        });
+        var store = Create(api, out var connection);
+        var changed = 0;
+        store.Changed += () => changed++;
+        await store.HasAsync("A");
+
+        connection.Push(RealtimeTopics.TenantPermissions);
+        await Task.Delay(450, TestContext.Current.CancellationToken);
+
+        // down -> Changed (Unavailable true), retry succeeds -> Changed (Unavailable false)
+        changed.ShouldBe(2);
+        store.Unavailable.ShouldBeFalse();
+        (await store.HasAsync("A")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_refusal_on_a_signal_empties_the_set_and_raises_Changed()
+    {
+        var api = Substitute.For<ICoworkeeApi>();
+        var calls = 0;
+        api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyCollection<string>>(_ => ++calls == 1 ? ["A"] : throw new ApiException(403, null, null));
+        var store = Create(api, out var connection);
+        var changed = 0;
+        store.Changed += () => changed++;
+        await store.HasAsync("A");
+
+        connection.Push(RealtimeTopics.TenantPermissions);
+        await Task.Delay(600, TestContext.Current.CancellationToken);
+
+        changed.ShouldBe(1);
+        (await store.HasAsync("A")).ShouldBeFalse();
+    }
 }

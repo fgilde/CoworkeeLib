@@ -8,7 +8,9 @@ namespace Coworkee.Client.Blazor.Security;
 /// The signed-in user's permissions, loaded once and reloaded when the server reports a change of roles, grants, memberships or
 /// the active role; <see cref="Changed"/> lets navigation and page guards evaluate again. Only a refusal (401, 403) means no permissions: when the
 /// server does not answer (5xx, no connection) the last known permissions stay, <see cref="Unavailable"/> says so and the load is tried again, so a
-/// short outage neither empties the navigation nor sends the user to "you lack the permission".
+/// short outage neither empties the navigation nor sends the user to "you lack the permission". A reload caused by a realtime signal (or the retry)
+/// keeps answering from the last known permissions and raises <see cref="Changed"/> only when the set or <see cref="Unavailable"/> differs, so pages
+/// are not re-checked and remounted by unrelated changes.
 /// </summary>
 public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) : IAsyncDisposable
 {
@@ -21,6 +23,7 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
     private readonly List<IAsyncDisposable> _subscriptions = [];
     private Task<HashSet<string>>? _permissions;
     private Task? _subscribed;
+    private bool _stale;
     private CancellationTokenSource? _pending;
 
     public event Action? Changed;
@@ -28,7 +31,10 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
     /// <summary>The last load found the server unreachable; the permissions shown are the last known ones (or none before the first answer).</summary>
     public bool Unavailable { get; private set; }
 
-    public async Task<bool> HasAsync(string permission) => (await (_permissions ??= LoadAsync())).Contains(permission);
+    public async Task<bool> HasAsync(string permission) => (await GetAsync()).Contains(permission);
+
+    // known and not explicitly reset: answer from the last known set, a reload in the background does not block
+    private Task<HashSet<string>> GetAsync() => _known is not null && !_stale ? Task.FromResult(_known) : _permissions ??= LoadAsync();
 
     /// <summary>Any or all of <paramref name="permissions"/>; an empty list restricts nothing.</summary>
     public async Task<bool> HasAsync(IReadOnlyCollection<string> permissions, PermissionMatch match)
@@ -38,13 +44,18 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
             return true;
         }
 
-        var granted = await (_permissions ??= LoadAsync());
+        var granted = await GetAsync();
         return match == PermissionMatch.All ? permissions.All(granted.Contains) : permissions.Any(granted.Contains);
     }
 
+    /// <summary>
+    /// Drops the permissions and notifies: the next question waits for a fresh load. For explicit callers whose action changes the permissions
+    /// (role switch, retry from the "not allowed" page). The realtime signal does not use it; it reloads while the last known set keeps answering.
+    /// </summary>
     public void Reset()
     {
         _permissions = null;
+        _stale = true;
         Changed?.Invoke();
     }
 
@@ -57,9 +68,21 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
         }
     }
 
+    private async Task ReloadAsync()
+    {
+        var before = _known;
+        var wasUnavailable = Unavailable;
+        _permissions = Task.FromResult(await LoadAsync());
+        if (Unavailable != wasUnavailable || !(before ?? []).SetEquals(_known ?? []))
+        {
+            Changed?.Invoke();
+        }
+    }
+
     private async Task<HashSet<string>> LoadAsync()
     {
         await (_subscribed ??= SubscribeAsync());
+        _stale = false;
         try
         {
             var loaded = new HashSet<string>(await api.GetMyPermissionsAsync(), StringComparer.Ordinal);
@@ -94,7 +117,7 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
             return;
         }
 
-        Reset();
+        await ReloadAsync();
     }
 
     private async Task SubscribeAsync()
@@ -119,7 +142,7 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
             return;
         }
 
-        Reset();
+        await ReloadAsync();
         await realtime.ResubscribeAsync();
     }
 }

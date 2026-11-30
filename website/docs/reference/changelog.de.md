@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Behoben
+
+- Seiten springen nicht mehr auf ihren ersten Tab zurück, wenn jemand Mitgliedschaften oder Rollen in der Organisation ändert.
+
 ## 0.1.13 (2026-11-29)
 
 ### Geändert

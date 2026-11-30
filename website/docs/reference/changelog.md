@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- Pages no longer jump back to their first tab when someone changes memberships or roles in the organisation.
+
 ## 0.1.13 (2026-11-29)
 
 ### Changed
