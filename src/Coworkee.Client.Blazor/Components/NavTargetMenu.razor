@@ -1,8 +1,8 @@
-@* what the providers offer: reports now, pages of the CMS later *@
+@* what the providers offer: reports, pages of the CMS, ...; each with who may open it *@
 @if (Pickable.Count > 0)
 {
-    <span data-testid="@($"{TestId}-add-report")">
-        <MudMenu Label="@L["Add report"]" StartIcon="@Icons.Material.Outlined.Assessment" Variant="Variant.Outlined" Size="Size.Small" Dense="true"
+    <span data-testid="@($"{TestId}-add-entry")">
+        <MudMenu Label="@L["Add entry"]" StartIcon="@Icons.Material.Outlined.PlaylistAdd" Variant="Variant.Outlined" Size="Size.Small" Dense="true"
                  AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="360">
             @foreach (var (provider, targets) in Pickable)
             {
@@ -11,7 +11,13 @@
                 {
                     var key = $"{provider.Kind}:{target.Id}";
                     <MudMenuItem Icon="@provider.Icon" Disabled="@Taken(key)" OnClick="() => Picked.InvokeAsync((provider, target))"
-                                 data-testid="@($"{TestId}-pick-{key}")">@target.Title</MudMenuItem>
+                                 data-testid="@($"{TestId}-pick-{key}")">
+                        <MudText Typo="Typo.body2">@target.Title</MudText>
+                        @if (!string.IsNullOrEmpty(target.Access))
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" data-testid="@($"{TestId}-pick-{key}-access")">@target.Access</MudText>
+                        }
+                    </MudMenuItem>
                 }
             }
         </MudMenu>

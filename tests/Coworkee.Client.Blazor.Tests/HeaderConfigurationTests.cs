@@ -250,7 +250,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         var page = Render<HeaderConfiguration>();
         page.WaitForAssertion(() => page.Find("[data-testid='header-add-link']"));
         // without a provider there is nothing to pick a report from
-        page.FindAll("[data-testid='header-add-report']").ShouldBeEmpty();
+        page.FindAll("[data-testid='header-add-entry']").ShouldBeEmpty();
 
         var adding = page.InvokeAsync(() => page.Find("[data-testid='header-add-link']").ClickAsync(new()));
         _dialogs.WaitForElement("input[data-testid='nav-link-title']");
@@ -285,14 +285,20 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Add_report_lists_the_targets_of_the_providers_and_adds_the_picked_one()
+    public async Task Add_entry_lists_the_targets_of_the_providers_with_their_access_and_adds_the_picked_one()
     {
         _provider.PickableAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NavigationTarget>)[new NavigationTarget("7", "Sales", "Group X")]);
         var page = Render<HeaderConfiguration>();
-        page.WaitForAssertion(() => page.Find("[data-testid='header-add-report'] button"));
+        page.WaitForAssertion(() => page.Find("[data-testid='header-add-entry'] button"));
 
-        await page.Find("[data-testid='header-add-report'] button").ClickAsync(new());
+        // the menu offers every kind of target (reports, pages, ...), so its label names none of them
+        page.Find("[data-testid='header-add-entry'] button").TextContent.ShouldContain("Add entry");
+        page.Find("[data-testid='header-add-entry'] button").TextContent.ShouldNotContain("report", Case.Insensitive);
+
+        await page.Find("[data-testid='header-add-entry'] button").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='header-pick-report:7']");
+        _popovers.Find("[data-testid='header-pick-report:7']").TextContent.ShouldContain("Sales");
+        _popovers.Find("[data-testid='header-pick-report:7-access']").TextContent.ShouldBe("Group X");
         await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-pick-report:7']").ClickAsync(new()));
 
         page.WaitForAssertion(() => page.Find("[data-header-item='report:7']").GetAttribute("data-placement").ShouldBe("Bar"));

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Coworkee.Client.Blazor.Components;
 
-/// <summary>The <i>Add report</i> menu of the header and navigation pages: the targets of the <see cref="INavigationTargetProvider"/>s, those already added disabled.</summary>
+/// <summary>The <i>Add entry</i> menu of the header and navigation pages: the targets of the <see cref="INavigationTargetProvider"/>s (reports, pages, ...) with who may open them, those already added disabled.</summary>
 public partial class NavTargetMenu
 {
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
@@ -16,6 +16,6 @@ public partial class NavTargetMenu
 
     [Parameter] public EventCallback<(INavigationTargetProvider Provider, NavigationTarget Target)> Picked { get; set; }
 
-    /// <summary>Prefix of the test ids: <c>{TestId}-add-report</c>, <c>{TestId}-pick-kind:id</c>.</summary>
+    /// <summary>Prefix of the test ids: <c>{TestId}-add-entry</c>, <c>{TestId}-pick-kind:id</c>, <c>{TestId}-pick-kind:id-access</c>.</summary>
     [Parameter] public string TestId { get; set; } = "nav";
 }

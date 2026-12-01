@@ -13,6 +13,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Changed
 
+- The target menu of the header and navigation pages is now *Add entry* (it offers reports, CMS pages and every other `INavigationTargetProvider`) and shows each target's `NavigationTarget.Access` under its title. The text key `Add report` is now `Add entry`; the test ids `header-add-report` and `nav-add-report` are now `header-add-entry` and `nav-add-entry`, and the access text has `{prefix}-pick-{kind}:{id}-access`.
 - `CoworkeeLayout` injects `LayoutState` and `CoworkeeAppShell` injects `CoworkeePages`: bUnit tests that render the layout or the shell without `AddCoworkeeClient` register `Services.AddScoped<LayoutState>()` and `Services.AddSingleton<CoworkeePages>()`.
 - With `CoworkeeClientOptions.AllowAnonymous = false` the shell lets signed-out visitors open library pages marked `[AllowAnonymous]` (e.g. a CMS page open to everyone) instead of sending them to the sign-in, also when they navigate inside the app; an app's own `[AllowAnonymous]` pages still send to the sign-in. Only `/setup` and its own addresses (`/setup/...`, `/setup?...`) are exempt as the setup; an address that merely starts with `setup` (`/setupguide`) asks for the sign-in like any other.
 - The rule for administrator-typed icons (a font icon name or plain SVG shapes) moved to `Coworkee.Contracts.Navigation.IconMarkup.IsPlain`, so the server validates with it; `NavIcons.Safe` uses it unchanged.

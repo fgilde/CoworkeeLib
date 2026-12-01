@@ -2454,7 +2454,7 @@
   "Selected groups": "Выбранные группы",
   "Only the owner": "Только владелец",
   "Add link": "Добавить ссылку",
-  "Add report": "Добавить отчёт",
+  "Add entry": "Добавить пункт",
   "New tab": "Новая вкладка",
   "A relative address like /docs or one starting with http:// or https://.": "Относительный адрес, например /docs, или адрес, начинающийся с http:// или https://.",
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Какие ссылки показывает навигация, в каких разделах и в каком порядке, с какими заголовками и значками и для кого; ваши собственные отчёты и ссылки.",

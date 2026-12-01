@@ -373,11 +373,11 @@ public sealed class NavigationConfigurationTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Add_report_and_add_link_add_own_entries_to_the_top_level()
+    public async Task Add_entry_and_add_link_add_own_entries_to_the_top_level()
     {
         var page = RenderPage();
 
-        await page.Find("[data-testid='nav-add-report'] button").ClickAsync(new());
+        await page.Find("[data-testid='nav-add-entry'] button").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='nav-pick-report:7']");
         await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='nav-pick-report:7']").ClickAsync(new()));
         page.WaitForAssertion(() => page.Find("[data-nav-zone='top'] [data-nav-item='report:7']"));

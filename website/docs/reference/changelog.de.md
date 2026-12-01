@@ -13,6 +13,7 @@
 
 ### Geändert
 
+- Das Zielmenü der Kopfzeilen- und der Navigations-Seite heißt jetzt *Eintrag hinzufügen* (es bietet Berichte, CMS-Seiten und jeden anderen `INavigationTargetProvider` an) und zeigt unter dem Titel jedes Ziels dessen `NavigationTarget.Access`. Der Textschlüssel `Add report` ist jetzt `Add entry`; die Test-Ids `header-add-report` und `nav-add-report` sind jetzt `header-add-entry` und `nav-add-entry`, der Zugriffstext hat `{prefix}-pick-{kind}:{id}-access`.
 - `CoworkeeLayout` injiziert `LayoutState` und `CoworkeeAppShell` injiziert `CoworkeePages`: bUnit-Tests, die das Layout oder die Shell ohne `AddCoworkeeClient` rendern, registrieren `Services.AddScoped<LayoutState>()` und `Services.AddSingleton<CoworkeePages>()`.
 - Mit `CoworkeeClientOptions.AllowAnonymous = false` lässt die Shell abgemeldete Besucher Bibliotheksseiten mit `[AllowAnonymous]` öffnen (z. B. eine CMS-Seite, die für alle offen ist), statt sie zur Anmeldung zu schicken, auch wenn sie in der App navigieren; eigene `[AllowAnonymous]`-Seiten der App schicken weiterhin zur Anmeldung. Als Einrichtung ausgenommen sind nur `/setup` und seine eigenen Adressen (`/setup/...`, `/setup?...`); eine Adresse, die bloß mit `setup` beginnt (`/setupguide`), verlangt die Anmeldung wie jede andere.
 - Die Regel für Symbole, die ein Administrator eingibt (ein Symbolschriftname oder einfache SVG-Formen), liegt jetzt in `Coworkee.Contracts.Navigation.IconMarkup.IsPlain`, damit der Server mit ihr prüft; `NavIcons.Safe` nutzt sie unverändert.

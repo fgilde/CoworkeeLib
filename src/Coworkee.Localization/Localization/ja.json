@@ -2454,7 +2454,7 @@
   "Selected groups": "選択したグループ",
   "Only the owner": "所有者のみ",
   "Add link": "リンクを追加",
-  "Add report": "レポートを追加",
+  "Add entry": "項目を追加",
   "New tab": "新しいタブ",
   "A relative address like /docs or one starting with http:// or https://.": "/docs のような相対アドレス、または http:// か https:// で始まるアドレス。",
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "ナビゲーションに表示するリンク、そのセクションと順序、タイトルとアイコン、表示対象。独自のレポートとリンク。",
