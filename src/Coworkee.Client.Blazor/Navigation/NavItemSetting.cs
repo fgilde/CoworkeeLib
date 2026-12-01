@@ -7,6 +7,7 @@ namespace Coworkee.Client.Blazor.Navigation;
 /// One row of the navigation setting; the position in the list is the place. A row without <see cref="Key"/> is a section row:
 /// <see cref="Section"/> is its path ("A/B" nests), <see cref="Icon"/> and <see cref="Title"/> (display name) override the defaults.
 /// A link row names a contributed link by its address, or an own entry (<c>link:n</c> with <see cref="Href"/>, <c>kind:id</c> with <see cref="Target"/>).
+/// A link row always names its section; <see cref="Section"/> null means the top level.
 /// </summary>
 public sealed record NavItemSetting(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Key = null,

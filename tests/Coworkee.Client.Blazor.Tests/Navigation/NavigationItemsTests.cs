@@ -113,7 +113,71 @@ public sealed class NavigationItemsTests
     {
         NavigationItems.Parse("{nope").ShouldBeEmpty();
         NavigationItems.Parse(null).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Rows_round_trip()
+    {
         var rows = new[] { new NavItemSetting("/dash", "S", Match: PermissionMatch.All, Permissions: ["P"]) };
         NavigationItems.Serialize(NavigationItems.Parse(NavigationItems.Serialize(rows))).ShouldBe(NavigationItems.Serialize(rows));
+    }
+
+    [Fact]
+    public void The_stored_json_shape_is_read()
+    {
+        var rows = NavigationItems.Parse("""[{"key":"/dash","hidden":true},{"section":"Insights","icon":"x"},{"key":"/a","match":"All","permissions":["P"]}]""");
+
+        rows.Count.ShouldBe(3);
+        (rows[0].Key, rows[0].Hidden).ShouldBe(("/dash", true));
+        (rows[1].Key, rows[1].Section, rows[1].Icon).ShouldBe((null, "Insights", "x"));
+        rows[2].Match.ShouldBe(PermissionMatch.All);
+        rows[2].Permissions.ShouldBe(["P"]);
+    }
+
+    [Fact]
+    public void Two_contributed_links_on_one_address_are_one_entry()
+    {
+        CoworkeeNavItem[] items = [new("A", "/x", "i"), new("B", "/X", "i")];
+
+        var (_, entries) = NavigationItems.Arrange(items, new NavigationMenuOptions(), []);
+
+        entries.ShouldHaveSingleItem().Title.ShouldBe("A");
+    }
+
+    [Fact]
+    public void Rows_of_gone_absolute_addresses_are_ignored()
+    {
+        var (_, entries) = Arrange(new NavItemSetting("https://example.com/x"), new NavItemSetting("mailto:a@b.c"));
+
+        entries.Count.ShouldBe(Sample.Length);
+    }
+
+    [Fact]
+    public void A_link_row_without_section_is_top_level()
+    {
+        var (_, entries) = Arrange(new NavItemSetting("/admin/roles"));
+
+        entries.Single(e => e.Key == "/admin/roles").Section.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Code_placements_and_icons_are_the_defaults()
+    {
+        var options = new NavigationMenuOptions().Place("/dash", "Zeta", "Start", 1).OrderGroup("Zeta", -1).IconForGroup("Zeta", "zeta-icon");
+
+        var (sections, entries) = NavigationItems.Arrange(Sample, options, []);
+
+        sections[0].ShouldBe(new NavSection("Zeta", "Zeta", "zeta-icon"));
+        entries.Single(e => e.Key == "/dash").ShouldSatisfyAllConditions(e => e.Title.ShouldBe("Start"), e => e.Section.ShouldBe("Zeta"), e => e.Icon.ShouldBe("d"));
+        sections.Select(s => s.Path).ShouldBe(["Zeta", "Administration", Id, Sys, "Administration/Localization"]);
+    }
+
+    [Fact]
+    public void Empty_path_segments_are_skipped()
+    {
+        var (sections, entries) = Arrange(new NavItemSetting("/dash", "/Insights//Sub/"));
+
+        entries.Single(e => e.Key == "/dash").Section.ShouldBe("Insights/Sub");
+        sections.Select(s => s.Path).ShouldContain("Insights");
     }
 }

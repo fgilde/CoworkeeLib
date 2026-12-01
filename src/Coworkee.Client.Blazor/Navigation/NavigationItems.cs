@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Navigation;
@@ -14,7 +15,7 @@ public sealed record NavEntry(
     string Key, string Title, string Icon, string? Section, string? Href, bool ForceLoad, bool NewTab, VisibleFor? Rule, CoworkeeNavItem? Contributed, string? Target, bool Hidden = false);
 
 /// <summary>How the administrator's setting (<see cref="Contracts.Settings.NavigationSettings.Items"/>) arranges the contributed links.</summary>
-public static class NavigationItems
+public static partial class NavigationItems
 {
     public const string LinkKind = "link";
 
@@ -29,7 +30,8 @@ public static class NavigationItems
     {
         var arrangedItems = contributed.Select(options.Arrange).Where(i => !options.Hidden.Contains(i.Href)).ToList();
         var defaultItems = NavigationTree.Ungrouped(arrangedItems, options).Concat(NavigationTree.Groups(arrangedItems, options).SelectMany(g => g.Items)).ToList();
-        var defaults = defaultItems.Select(i => new NavEntry(i.Href, i.Title, i.Icon, i.Group, i.Href, i.ForceLoad, false, null, i, null)).ToList();
+        // two contributed links on one address are one entry (the first wins)
+        var defaults = defaultItems.Select(i => new NavEntry(i.Href, i.Title, i.Icon, i.Group, i.Href, i.ForceLoad, false, null, i, null)).DistinctBy(e => e.Key, StringComparer.OrdinalIgnoreCase).ToList();
         var byKey = defaults.ToDictionary(e => e.Key, StringComparer.OrdinalIgnoreCase);
 
         var rows = configured.Where(c => !string.IsNullOrWhiteSpace(c.Key)).DistinctBy(c => c.Key, StringComparer.OrdinalIgnoreCase).ToList();
@@ -110,7 +112,7 @@ public static class NavigationItems
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var path in paths)
         {
-            var parts = path.Split(NavigationEntry.GroupSeparator);
+            var parts = path.Split(NavigationEntry.GroupSeparator, StringSplitOptions.RemoveEmptyEntries);
             for (var n = 1; n <= parts.Length; n++)
             {
                 var prefix = string.Join(NavigationEntry.GroupSeparator, parts.Take(n));
@@ -122,12 +124,20 @@ public static class NavigationItems
         }
     }
 
-    private static string? Path(string? section) => string.IsNullOrWhiteSpace(section) ? null : section.Trim();
+    private static string? Path(string? section)
+    {
+        var parts = (section ?? string.Empty).Split(NavigationEntry.GroupSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length == 0 ? null : string.Join(NavigationEntry.GroupSeparator, parts);
+    }
 
     private static VisibleFor? Rule(NavItemSetting row) => new VisibleFor(row.Permissions, row.Match, row.Groups) is { IsEmpty: false } rule ? rule : null;
 
-    // "kind:id"; contributed links are addresses, found before this
-    private static bool IsOwn(string key) => key.IndexOf(':') > 0 && !key.StartsWith('/');
+    // "link:n" or "kind:id" with a plain kind; an address (https://..., mailto:...) of a contributed link that is gone is not an own entry
+    private static bool IsOwn(string key) =>
+        OwnKey().IsMatch(key) && !(key.Contains("://", StringComparison.Ordinal) || key.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase));
+
+    [GeneratedRegex("^[a-z][a-z0-9-]*:.+$")]
+    private static partial Regex OwnKey();
 
     /// <summary>A key <c>link:n</c> the <paramref name="taken"/> keys do not use yet.</summary>
     public static string NewLinkKey(IEnumerable<string> taken)
