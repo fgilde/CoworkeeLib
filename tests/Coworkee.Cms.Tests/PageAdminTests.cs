@@ -279,6 +279,19 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_page_saved_once_lists_its_save_as_the_last_change_in_the_odata_set()
+    {
+        await CreateAsync(Admin, Page("first"));
+        await CreateAsync(Admin, Page("second"));
+
+        // the admin list shows, sorts and filters "Modified" on the OData set: a page saved once must have it too
+        var rows = (await Admin.GetFromJsonAsync<JsonElement>("/odata/CmsPages?$orderby=ModifiedAt desc", Ct)).GetProperty("value");
+
+        rows.EnumerateArray().Select(r => r.GetProperty("Slug").GetString()).ShouldBe(["second", "first"]);
+        rows.EnumerateArray().ShouldAllBe(r => r.GetProperty("ModifiedAt").ValueKind == JsonValueKind.String);
+    }
+
+    [Fact]
     public async Task Preview_renders_without_storing()
     {
         var response = await Admin.PostAsJsonAsync($"{Pages}/preview", new CmsPreviewRequest(CmsFormat.Markdown, "**bold**<script>x</script>"), Ct);

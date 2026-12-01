@@ -44,6 +44,9 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
             Title = request.Title,
             Content = request.Content,
             RenderedHtml = string.Empty,
+            // "Modified" in the admin list (the OData set) is the last save, also for a page saved once
+            ModifiedAt = clock.GetUtcNow(),
+            ModifiedBy = currentUser.UserId,
         };
         Apply(page, request);
         db.Add(page);
