@@ -1,5 +1,6 @@
 using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
+using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -29,31 +30,31 @@ internal sealed class SaveCmsPageValidator : AbstractValidator<SaveCmsPageReques
     internal static async Task<bool> SlugFreeAsync(CoworkeeDbContext db, string slug, Guid? pageId, CancellationToken cancellationToken) =>
         !await db.Set<CmsPage>().AnyAsync(p => p.Slug == slug && p.Id != pageId, cancellationToken);
 
-    internal const string AnonymousSlugTaken = "Another page of any organisation already uses this address for everybody.";
+    internal const string AnonymousSlugTaken = "A page of another tenant already uses this address for everybody.";
 
-    /// <summary>Signed-out visitors have no tenant, so no page of any tenant (query filter off) may already be anonymous under the slug.</summary>
-    internal static async Task<bool> AnonymousSlugFreeAsync(CoworkeeDbContext db, SaveCmsPageRequest page, Guid? pageId, CancellationToken cancellationToken) =>
+    /// <summary>Signed-out visitors have no tenant, so no page of another tenant (query filter off) may already be anonymous under the slug.</summary>
+    internal static async Task<bool> AnonymousSlugFreeAsync(CoworkeeDbContext db, ICurrentUser currentUser, SaveCmsPageRequest page, CancellationToken cancellationToken) =>
         page.Access != CmsAccess.Anonymous
-        || !await db.Set<CmsPage>().IgnoreQueryFilters().AnyAsync(p => p.Slug == page.Slug && p.Access == CmsAccess.Anonymous && p.Id != pageId, cancellationToken);
+        || !await db.Set<CmsPage>().IgnoreQueryFilters().AnyAsync(p => p.Slug == page.Slug && p.Access == CmsAccess.Anonymous && p.TenantId != currentUser.TenantId, cancellationToken);
 }
 
 internal sealed class CreateCmsPageValidator : AbstractValidator<CreateCmsPageCommand>
 {
-    public CreateCmsPageValidator(CoworkeeDbContext db)
+    public CreateCmsPageValidator(CoworkeeDbContext db, ICurrentUser currentUser)
     {
         RuleFor(c => c.Page).SetValidator(new SaveCmsPageValidator());
         RuleFor(c => c.Page.Slug).MustAsync((slug, ct) => SaveCmsPageValidator.SlugFreeAsync(db, slug, null, ct)).WithMessage(SaveCmsPageValidator.SlugTaken);
-        RuleFor(c => c.Page).MustAsync((page, ct) => SaveCmsPageValidator.AnonymousSlugFreeAsync(db, page, null, ct)).WithName("Slug").WithMessage(SaveCmsPageValidator.AnonymousSlugTaken);
+        RuleFor(c => c.Page.Slug).MustAsync((command, _, ct) => SaveCmsPageValidator.AnonymousSlugFreeAsync(db, currentUser, command.Page, ct)).WithMessage(SaveCmsPageValidator.AnonymousSlugTaken);
     }
 }
 
 internal sealed class UpdateCmsPageValidator : AbstractValidator<UpdateCmsPageCommand>
 {
-    public UpdateCmsPageValidator(CoworkeeDbContext db)
+    public UpdateCmsPageValidator(CoworkeeDbContext db, ICurrentUser currentUser)
     {
         RuleFor(c => c.Page).SetValidator(new SaveCmsPageValidator());
         RuleFor(c => c.Page.Slug).MustAsync((command, slug, ct) => SaveCmsPageValidator.SlugFreeAsync(db, slug, command.Id, ct)).WithMessage(SaveCmsPageValidator.SlugTaken);
-        RuleFor(c => c.Page).MustAsync((command, page, ct) => SaveCmsPageValidator.AnonymousSlugFreeAsync(db, page, command.Id, ct)).WithName("Slug").WithMessage(SaveCmsPageValidator.AnonymousSlugTaken);
+        RuleFor(c => c.Page.Slug).MustAsync((command, _, ct) => SaveCmsPageValidator.AnonymousSlugFreeAsync(db, currentUser, command.Page, ct)).WithMessage(SaveCmsPageValidator.AnonymousSlugTaken);
     }
 }
 
@@ -64,4 +65,9 @@ internal sealed class PreviewCmsPageValidator : AbstractValidator<PreviewCmsPage
         RuleFor(p => p.Format).IsInEnum();
         RuleFor(p => p.Content).NotNull().MaximumLength(SaveCmsPageRequest.ContentLength);
     }
+}
+
+internal sealed class GetCmsPageBySlugValidator : AbstractValidator<GetCmsPageBySlugQuery>
+{
+    public GetCmsPageBySlugValidator() => RuleFor(q => q.Slug).MaximumLength(SaveCmsPageRequest.SlugLength);
 }

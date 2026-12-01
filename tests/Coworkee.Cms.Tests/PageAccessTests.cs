@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
+using Coworkee.Core.Security;
+using Coworkee.Identity.Domain;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Cms.Tests;
 
@@ -156,7 +160,9 @@ public sealed class PageAccessTests(CmsApp app) : IAsyncLifetime
 
         var clash = await theirs.PostAsJsonAsync(Pages, Page("imprint", CmsAccess.Anonymous), Ct);
         clash.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await clash.Content.ReadAsStringAsync(Ct)).ShouldContain("for everybody");
+        var body = await clash.Content.ReadAsStringAsync(Ct);
+        body.ShouldContain("A page of another tenant already uses this address for everybody.");
+        body.ShouldContain("Page.Slug");
 
         var signedIn = await CreateAsync(theirs, Page("imprint"));
         // switching it to anonymous clashes as well
@@ -165,6 +171,44 @@ public sealed class PageAccessTests(CmsApp app) : IAsyncLifetime
         var mine = (await Admin.GetFromJsonAsync<List<CmsPageSummaryDto>>(Pages, Ct))!.Single();
         (await Admin.PutAsJsonAsync($"{Pages}/{mine.Id}", Page("imprint", CmsAccess.Anonymous) with { Title = "Imprint" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await SignedOut.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/imprint", Ct))!.Title.ShouldBe("Imprint");
+    }
+
+    [Fact]
+    public async Task A_duplicate_anonymous_slug_in_the_same_tenant_reports_one_error()
+    {
+        await CreateAsync(Admin, Page("imprint", CmsAccess.Anonymous));
+
+        var response = await Admin.PostAsJsonAsync(Pages, Page("imprint", CmsAccess.Anonymous), Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        body.ShouldContain("Another page already uses this address.");
+        body.ShouldNotContain("another tenant");
+    }
+
+    [Fact]
+    public async Task Pages_of_a_deactivated_tenant_are_gone_for_signed_out_visitors()
+    {
+        var other = await app.CreateTenantAdminAsync();
+        await CreateAsync(app.As(other.UserId, other.TenantId), Page("gone", CmsAccess.Anonymous));
+        await CreateAsync(Admin, Page("here", CmsAccess.Anonymous));
+        (await OpenAsync(SignedOut, "gone")).ShouldBe(HttpStatusCode.OK);
+
+        await app.InDbAsync(new ImpersonatedUser(null, null), async services =>
+        {
+            var db = services.GetRequiredService<CmsTestDbContext>();
+            (await db.Set<Tenant>().SingleAsync(t => t.Id == other.TenantId, Ct)).IsActive = false;
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        (await OpenAsync(SignedOut, "gone")).ShouldBe(HttpStatusCode.NotFound);
+        (await VisibleAsync(SignedOut)).ShouldBe(["here"]);
+    }
+
+    [Fact]
+    public async Task A_slug_over_200_characters_is_rejected()
+    {
+        (await SignedOut.GetAsync($"{Pages}/by-slug/{new string('a', 201)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]

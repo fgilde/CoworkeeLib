@@ -16,6 +16,8 @@ public sealed class CmsRendererTests
     [InlineData("<p style=\"background:url(javascript:alert(1))\">a</p>", "javascript")]
     [InlineData("<a href=\"data:text/html,x\">a</a>", "data:")]
     [InlineData("<a href=\"jav&#x09;ascript:alert(1)\">a</a>", "script:")]
+    [InlineData("<a href=\"java&#x0A;script:alert(1)\">a</a>", "script:")]
+    [InlineData("<a href=\"&#x01;javascript:alert(1)\">a</a>", "script:")]
     [InlineData("<h1 id=\"cookie\" name=\"x\">a</h1><a name=\"y\">b</a>", " id=")]
     [InlineData("<h1 id=\"cookie\" name=\"x\">a</h1><a name=\"y\">b</a>", " name=")]
     public void Dangerous_markup_does_not_survive(string content, string forbidden) =>
@@ -27,6 +29,9 @@ public sealed class CmsRendererTests
 
     [Theory]
     [InlineData("//host.test/x")]
+    [InlineData("/&#x09;/host.test/x")]
+    [InlineData("/&#x0A;/host.test/x")]
+    [InlineData(" &#x09;//host.test/x")]
     [InlineData("/\\host.test/x")]
     [InlineData("\\\\host.test/x")]
     [InlineData("https://host.test")]

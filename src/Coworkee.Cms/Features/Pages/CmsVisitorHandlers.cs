@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Coworkee.Cms.Features.Pages;
 
 /// <summary>The visitor side of pages. Signed out: the anonymous pages of every tenant (their addresses are unique across tenants). Signed in: the tenant's pages by access.</summary>
-internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser currentUser, CmsAccessService access)
+internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser currentUser, CmsAccessService access, ITenantDirectory tenants)
     : IHandler<GetCmsPageBySlugQuery, Result<CmsPageViewDto>>,
       IHandler<GetVisibleCmsPagesQuery, Result<IReadOnlyList<CmsVisiblePageDto>>>
 {
@@ -30,7 +30,15 @@ internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser curr
             .Select(p => new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access))
             .ToListAsync(cancellationToken);
 
-    // signed out there is no tenant, so the tenant filter would hide everything; the access rule keeps only anonymous pages
-    private Task<IQueryable<CmsPage>> VisibleAsync(CancellationToken cancellationToken) =>
-        access.VisibleAsync(currentUser.UserId is null ? db.Set<CmsPage>().IgnoreQueryFilters() : db.Set<CmsPage>(), cancellationToken);
+    // signed out there is no tenant, so the tenant filter would hide everything; the access rule keeps only anonymous pages, and only those of active tenants
+    private async Task<IQueryable<CmsPage>> VisibleAsync(CancellationToken cancellationToken)
+    {
+        if (currentUser.UserId is not null)
+        {
+            return await access.VisibleAsync(db.Set<CmsPage>(), cancellationToken);
+        }
+
+        var active = await tenants.GetActiveTenantIdsAsync(cancellationToken);
+        return await access.VisibleAsync(db.Set<CmsPage>().IgnoreQueryFilters().Where(p => active.Contains(p.TenantId)), cancellationToken);
+    }
 }

@@ -32,7 +32,8 @@ public static class CmsRenderer
     // only a plain path of this site is internal; "//host", "/\host", "\host", "scheme:..." and anything unclear count as another site
     private static bool IsExternal(string href)
     {
-        var h = href.Trim().Replace('\\', '/');
+        // browsers drop tab, CR and LF inside a URL and trim control characters and spaces around it
+        var h = new string([.. href.Where(c => c is not ('\t' or '\r' or '\n'))]).Trim(Enumerable.Range(0, 33).Select(i => (char)i).ToArray()).Replace('\\', '/');
         if (h.StartsWith("//", StringComparison.Ordinal))
         {
             return true;
