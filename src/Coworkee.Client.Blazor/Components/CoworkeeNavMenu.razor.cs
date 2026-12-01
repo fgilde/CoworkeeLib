@@ -2,6 +2,7 @@ using Coworkee.Client.Blazor.Layout;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.Options;
 using MudBlazor.Extensions.Core.Enums;
@@ -26,6 +27,12 @@ public partial class CoworkeeNavMenu : IDisposable
     [Inject] private LayoutPreferences Preferences { get; set; } = null!;
 
     [Inject] private Theming.ThemeService ThemeService { get; set; } = null!;
+
+    [Inject] private IEnumerable<INavigationTargetProvider> Targets { get; set; } = null!;
+
+    [Inject] private Groups.GroupLineage Lineage { get; set; } = null!;
+
+    [Inject] private Microsoft.JSInterop.IJSRuntime JS { get; set; } = null!;
 
     [Inject] private PermissionStore Permissions { get; set; } = null!;
 
@@ -70,6 +77,12 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed += Reload;
         Nav.LocationChanged += LocationChanged;
         Badges.Changed += Refresh;
+        Lineage.Changed += Reload;
+        foreach (var provider in Targets)
+        {
+            provider.Changed += Reload;
+        }
+
         await BuildAsync();
     }
 
@@ -83,6 +96,11 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed -= Reload;
         Nav.LocationChanged -= LocationChanged;
         Badges.Changed -= Refresh;
+        Lineage.Changed -= Reload;
+        foreach (var provider in Targets)
+        {
+            provider.Changed -= Reload;
+        }
     }
 
     private async Task BuildAsync()
@@ -91,9 +109,48 @@ public partial class CoworkeeNavMenu : IDisposable
         _settings = ThemeService.ClientSettings;
         var user = AuthenticationState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthenticationState).User;
         var allowed = NavigationAccess.Linked(await NavigationAccess.AllowedAsync(Contributors.SelectMany(c => c.Items), user, Authorization, Features, Services), Pages, options);
+        var (sections, arranged) = NavigationItems.Arrange(allowed, options, NavigationItems.Parse(_settings.GetValueOrDefault(Contracts.Settings.NavigationSettings.Items)));
 
-        _entries = NavigationEntry.Build(allowed, options, options.ShowHome ? options.HomeTitle : null);
+        var shown = new List<NavEntry>();
+        foreach (var entry in arranged.Where(e => !e.Hidden))
+        {
+            if (await VisibleFor.PassesAsync(entry.Rule, Permissions, Lineage))
+            {
+                shown.Add(entry);
+            }
+        }
+
+        // own entries of a module (report:id): the provider's address, and only what the user may open (one call per kind)
+        var resolved = new List<NavEntry>();
+        var openable = new Dictionary<string, (INavigationTargetProvider Provider, IReadOnlySet<string> Ids)>(StringComparer.Ordinal);
+        foreach (var kind in shown.Where(e => e.Target is not null).Select(e => Split(e.Target!)).Where(t => t.Id.Length > 0).GroupBy(t => t.Kind, StringComparer.Ordinal))
+        {
+            if (Targets.FirstOrDefault(p => p.Kind == kind.Key) is { } provider)
+            {
+                openable[kind.Key] = (provider, await provider.OpenableAsync(kind.Select(t => t.Id).Distinct(StringComparer.Ordinal)));
+            }
+        }
+
+        foreach (var entry in shown)
+        {
+            if (entry.Target is null)
+            {
+                resolved.Add(entry);
+            }
+            else if (Split(entry.Target) is var (kind, id) && openable.TryGetValue(kind, out var found) && found.Ids.Contains(id))
+            {
+                resolved.Add(entry with { Href = found.Provider.Href(id) });
+            }
+        }
+
+        _entries = NavigationEntry.Build(sections, resolved, options.ShowHome ? options.HomeTitle : null);
         SelectCurrent();
+    }
+
+    private static (string Kind, string Id) Split(string target)
+    {
+        var cut = target.IndexOf(':');
+        return cut < 0 ? (target, string.Empty) : (target[..cut], target[(cut + 1)..]);
     }
 
     private void SelectCurrent()
@@ -125,6 +182,11 @@ public partial class CoworkeeNavMenu : IDisposable
     // the tree reports the entry SelectCurrent chose as a selection too; going there would drop the query or leave a detail page
     private Task SelectAsync(NavigationEntry? entry)
     {
+        if (HasLink(entry) && entry!.NewTab)
+        {
+            return JS.InvokeVoidAsync("open", entry.Href, "_blank").AsTask();
+        }
+
         if (HasLink(entry) && entry != _selected)
         {
             _selected = entry;

@@ -2448,5 +2448,9 @@
   "A membership includes the sub-groups": "Mitgliedschaft umfasst die Untergruppen",
   "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "An: Mitglieder einer Gruppe arbeiten auch in allen ihren Untergruppen – mit deren Daten, in der Gruppenauswahl und in Berichten. Aus: Sie arbeiten nur in den Gruppen, in denen sie Mitglied sind; die Verwaltung der Untergruppen bleibt, wie sie ist.",
   "Already limited: {0}. Your choice narrows it further.": "Bereits eingeschränkt: {0}. Deine Auswahl schränkt weiter ein.",
-  "Only members of these groups or their sub-groups see the item.": "Nur Mitglieder dieser Gruppen oder ihrer Untergruppen sehen das Element."
+  "Only members of these groups or their sub-groups see the item.": "Nur Mitglieder dieser Gruppen oder ihrer Untergruppen sehen das Element.",
+  "Everyone": "Alle",
+  "Selected roles": "Ausgewählte Rollen",
+  "Selected groups": "Ausgewählte Gruppen",
+  "Only the owner": "Nur der Besitzer"
 }
