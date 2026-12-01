@@ -5,6 +5,7 @@ using Coworkee.Client.Blazor.Theming;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using MudBlazor;
 using MudBlazor.Extensions;
 
@@ -22,6 +23,8 @@ public partial class CoworkeeAppBar : IDisposable
     private IReadOnlySet<string> _permitted = new HashSet<string>();
     private IReadOnlyDictionary<string, string?>? _settings;
     private CoworkeeCommandPalette? _palette;
+    private IReadOnlyDictionary<string, string> _hrefs = new Dictionary<string, string>();
+    private CancellationTokenSource? _pending;
 
     [Inject] private IEnumerable<IAppBarContributor> Contributors { get; set; } = null!;
 
@@ -36,6 +39,10 @@ public partial class CoworkeeAppBar : IDisposable
     [Inject] private PermissionStore Permissions { get; set; } = null!;
 
     [Inject] private Groups.GroupLineage Lineage { get; set; } = null!;
+
+    [Inject] private IEnumerable<INavigationTargetProvider> Targets { get; set; } = null!;
+
+    [Inject] private ILogger<CoworkeeAppBar> Logger { get; set; } = null!;
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
@@ -112,10 +119,19 @@ public partial class CoworkeeAppBar : IDisposable
     // the assistant's item is there only while the administrator chose the app bar for it
     private bool Shown(HeaderItem item) =>
         (item.Id != HeaderItems.Assistant || Themes.ClientSettings.GetValueOrDefault(AiSettingNames.Display) == AssistantDisplay.AppBar)
+        && (item.Link is null || !string.IsNullOrWhiteSpace(HrefOf(item)))
         && (_permitted.Contains(item.Id) || !_restricted.Any(r => r.Id == item.Id));
+
+    // a link has its own address; an entry of a module only has one while the user may open it
+    private string? HrefOf(HeaderItem item) => item.Link is { Target: { } target } ? _hrefs.GetValueOrDefault(target) : item.Link?.Href;
 
     protected override void OnInitialized()
     {
+        foreach (var provider in Targets)
+        {
+            provider.Changed += ReloadTargets;
+        }
+
         Preferences.Changed += Refresh;
         Themes.Changed += SettingsChanged;
         Permissions.Changed += PermissionsChanged;
@@ -129,6 +145,11 @@ public partial class CoworkeeAppBar : IDisposable
         Themes.Changed -= SettingsChanged;
         Permissions.Changed -= PermissionsChanged;
         Lineage.Changed -= PermissionsChanged;
+        _pending?.Cancel();
+        foreach (var provider in Targets)
+        {
+            provider.Changed -= ReloadTargets;
+        }
     }
 
     private void Arrange()
@@ -140,7 +161,36 @@ public partial class CoworkeeAppBar : IDisposable
         // the account menu is for everyone: without it nobody signs out
         _restricted = configured.Where(c => c.Id != HeaderItems.User && !c.Rule.IsEmpty).DistinctBy(c => c.Id).ToList();
         _ = CheckPermissionsAsync();
+        _ = ResolveTargetsAsync();
     }
+
+    private async Task ResolveTargetsAsync()
+    {
+        var arranged = _arranged;
+        var hrefs = await NavigationTargets.ResolveAsync(Targets, arranged.Select(a => a.Item.Link?.Target).OfType<string>(), Logger);
+        if (ReferenceEquals(arranged, _arranged))
+        {
+            _hrefs = hrefs;
+            Refresh();
+        }
+    }
+
+    // a burst of signals (reports shared, unshared) resolves once
+    private void ReloadTargets() => InvokeAsync(async () =>
+    {
+        _pending?.Cancel();
+        var pending = _pending = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250), pending.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await ResolveTargetsAsync();
+    });
 
     // restricted items stay hidden until the check allows them, so nobody sees an item flash that is not for them
     private async Task CheckPermissionsAsync()

@@ -12,7 +12,8 @@ public sealed record HeaderItemSetting(
     HeaderPlacement Placement,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Permissions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] PermissionMatch Match = PermissionMatch.Any,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? Groups = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? Groups = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HeaderLink? Link = null)
 {
     /// <summary>The limits of this item as the shared "visible for" rule.</summary>
     [JsonIgnore]

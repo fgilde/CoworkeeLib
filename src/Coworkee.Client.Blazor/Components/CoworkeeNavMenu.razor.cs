@@ -126,45 +126,23 @@ public partial class CoworkeeNavMenu : IDisposable
             }
         }
 
-        // own entries of a module (report:id): the provider's address, and only what the user may open (one call per kind)
+        // own entries of a module (report:id): the provider's address, and only what the user may open
+        var hrefs = await NavigationTargets.ResolveAsync(Targets, shown.Where(e => e.Target is not null).Select(e => e.Target!), Logger);
         var resolved = new List<NavEntry>();
-        var openable = new Dictionary<string, (INavigationTargetProvider Provider, IReadOnlySet<string> Ids)>(StringComparer.Ordinal);
-        foreach (var kind in shown.Where(e => e.Target is not null).Select(e => Split(e.Target!)).Where(t => t.Id.Length > 0).GroupBy(t => t.Kind, StringComparer.Ordinal))
-        {
-            if (Targets.FirstOrDefault(p => p.Kind == kind.Key) is { } provider)
-            {
-                try
-                {
-                    openable[kind.Key] = (provider, await provider.OpenableAsync(kind.Select(t => t.Id).Distinct(StringComparer.Ordinal)));
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
-                {
-                    // a failing module only loses its own entries
-                    Logger.LogWarning(exception, "The {Kind} navigation entries did not load", kind.Key);
-                }
-            }
-        }
-
         foreach (var entry in shown)
         {
             if (entry.Target is null)
             {
                 resolved.Add(entry);
             }
-            else if (Split(entry.Target) is var (kind, id) && openable.TryGetValue(kind, out var found) && found.Ids.Contains(id))
+            else if (hrefs.TryGetValue(entry.Target, out var href))
             {
-                resolved.Add(entry with { Href = found.Provider.Href(id) });
+                resolved.Add(entry with { Href = href });
             }
         }
 
         _entries = NavigationEntry.Build(sections, resolved, options.ShowHome ? options.HomeTitle : null);
         SelectCurrent();
-    }
-
-    private static (string Kind, string Id) Split(string target)
-    {
-        var cut = target.IndexOf(':');
-        return cut < 0 ? (target, string.Empty) : (target[..cut], target[(cut + 1)..]);
     }
 
     private void SelectCurrent()

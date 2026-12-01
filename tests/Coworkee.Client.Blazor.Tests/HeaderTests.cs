@@ -411,6 +411,84 @@ public sealed class HeaderTests : ClientTestBase
         layout.WaitForAssertion(() => layout.FindAll(".mud-popover-open").ShouldAllBe(p => p.ClassList.Contains("mud-popover-anchor-top-right")));
     }
 
+    private static HeaderItemSetting Own(string id, HeaderPlacement placement, string? target = null) =>
+        new(id, placement, Link: new HeaderLink("Docs", "icon", target is null ? "/docs" : null, false, target));
+
+    [Fact]
+    public void Link_rows_survive_arrange_only_where_configured()
+    {
+        HeaderItem[] available = [Item("a", 1), Item("b", 2)];
+        HeaderItemSetting[] configured = [new("b", HeaderPlacement.Bar), Own("link:1", HeaderPlacement.Overflow), new("a", HeaderPlacement.Bar), new("link:9", HeaderPlacement.Bar)];
+
+        var arranged = HeaderItems.Arrange(available, configured);
+
+        // the row without a link is no entry; the link keeps its place and carries its data
+        arranged.Select(i => i.Item.Id).ShouldBe(["b", "link:1", "a"]);
+        arranged[1].Item.Link!.Href.ShouldBe("/docs");
+        arranged[1].Placement.ShouldBe(HeaderPlacement.Overflow);
+        HeaderItems.Arrange(available, []).Select(i => i.Item.Id).ShouldBe(["a", "b"]);
+        HeaderItems.IsOwn("link:1").ShouldBeTrue();
+        HeaderItems.IsOwn("report:7").ShouldBeTrue();
+        HeaderItems.IsOwn("spacer-2").ShouldBeFalse();
+        HeaderItems.Parse(HeaderItems.Serialize(configured.Take(2))).ShouldBe(configured.Take(2));
+    }
+
+    [Fact]
+    public void Hidden_link_row_is_removed_like_a_spacer()
+    {
+        var arranged = HeaderItems.Arrange([Item("a", 1)], [Own("link:1", HeaderPlacement.Hidden), Own("report:7", HeaderPlacement.Hidden, "report:7")]);
+
+        arranged.Select(i => i.Item.Id).ShouldBe(["a"]);
+    }
+
+    [Fact]
+    public async Task Link_item_renders_as_button_with_tooltip()
+    {
+        Configure("""[{"id":"link:1","placement":"Bar","link":{"title":"Docs","icon":"x","href":"https://e.com/d","newTab":true}}]""");
+
+        var layout = RenderLayout();
+
+        var link = layout.WaitForElement("a[data-link='link:1']");
+        link.GetAttribute("href").ShouldBe("https://e.com/d");
+        link.GetAttribute("target").ShouldBe("_blank");
+        link.GetAttribute("aria-label").ShouldBe("Docs");
+        // the tooltip opens on hover
+        await layout.Find("a[data-link='link:1']").ParentElement!.PointerEnterAsync(new());
+        layout.WaitForAssertion(() => layout.Markup.ShouldContain("mud-tooltip"));
+    }
+
+    [Fact]
+    public void Report_item_hidden_when_not_openable()
+    {
+        var provider = Substitute.For<INavigationTargetProvider>();
+        provider.Kind.Returns("report");
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string> { "1" });
+        provider.Href("1").Returns("/reports/1");
+        Services.AddSingleton(provider);
+        Configure("""
+            [{"id":"report:1","placement":"Bar","link":{"title":"One","icon":"x","target":"report:1"}},
+             {"id":"report:2","placement":"Bar","link":{"title":"Two","icon":"x","target":"report:2"}}]
+            """);
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("a[data-link='report:1']").GetAttribute("href").ShouldBe("/reports/1"));
+        layout.FindAll("[data-link='report:2']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Overflow_link_is_a_menu_entry()
+    {
+        Configure("""[{"id":"link:1","placement":"Overflow","link":{"title":"Docs","icon":"x","href":"/docs"}}]""");
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='app-bar-more']"));
+        layout.FindAll("[data-link='link:1']").ShouldBeEmpty();
+        await layout.Find("[data-testid='app-bar-more'] button").ClickAsync(new());
+        layout.WaitForAssertion(() => layout.Find("[data-link='link:1']").TextContent.ShouldContain("Docs"));
+    }
+
     private sealed class Bar : IAppBarContributor
     {
         public IEnumerable<AppBarItem> Items => [new(typeof(LayoutCustomizationTests.LanguageSwitch))];

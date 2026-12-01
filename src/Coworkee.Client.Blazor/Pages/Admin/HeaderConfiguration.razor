@@ -84,6 +84,26 @@ else
                 <MudText Typo="Typo.h6">@L["Items"]</MudText>
                 <MudSpacer />
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SpaceBar" OnClick="AddSpacer" data-testid="header-add-spacer">@L["Add spacer"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="AddLinkAsync" aria-haspopup="dialog" data-testid="header-add-link">@L["Add link"]</MudButton>
+                @if (_pickable.Count > 0)
+                {
+                    @* what the providers offer: reports now, pages of the CMS later *@
+                    <span data-testid="header-add-report">
+                        <MudMenu Label="@L["Add report"]" StartIcon="@Icons.Material.Outlined.Assessment" Variant="Variant.Outlined" Size="Size.Small" Dense="true"
+                                 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="360">
+                            @foreach (var (provider, targets) in _pickable)
+                            {
+                                <MudText Typo="Typo.overline" Class="px-4">@L[provider.Label]</MudText>
+                                @foreach (var target in targets)
+                                {
+                                    var key = $"{provider.Kind}:{target.Id}";
+                                    <MudMenuItem Icon="@provider.Icon" Disabled="@(_items.Exists(i => i.Item.Id == key))" OnClick="() => AddReport(provider, target)"
+                                                 data-testid="@($"header-pick-{key}")">@target.Title</MudMenuItem>
+                                }
+                            }
+                        </MudMenu>
+                    </span>
+                }
             </MudStack>
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu."]</MudText>
             <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@L["Without a spacer the items of a bar across the window sit at its end, those of a bar at the side at its top."]</MudText>
@@ -116,7 +136,7 @@ else
                         <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="mud-text-secondary" />
                         <MudIcon Icon="@item.Icon" Size="Size.Small" Color="@(placement == HeaderPlacement.Hidden ? Color.Default : ZoneColor(placement))" />
                         <div class="flex-grow-1" style="min-width:0">
-                            <MudText Typo="Typo.body2" Class="@(placement == HeaderPlacement.Hidden ? "mud-text-disabled text-truncate" : "text-truncate")">@L[item.Title]</MudText>
+                            <MudText Typo="Typo.body2" Class="@(placement == HeaderPlacement.Hidden ? "mud-text-disabled text-truncate" : "text-truncate")">@(item.Link is null ? L[item.Title] : item.Title)</MudText>
                             @if (HeaderItems.IsSpacer(item.Id))
                             {
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Pushes the items after it to the other end of the bar."]</MudText>
@@ -154,12 +174,12 @@ else
                             {
                                 <MudMenuItem Icon="@icon" OnClick="() => Place(index, zone)" data-testid="@($"header-place-{zone}")">@L[label]</MudMenuItem>
                             }
-                            @if (HeaderItems.IsSpacer(item.Id))
+                            @if (HeaderItems.IsSpacer(item.Id) || item.Link is not null)
                             {
                                 <MudDivider />
                                 <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="() => Remove(index)" data-testid="header-remove">@L["Remove"]</MudMenuItem>
                             }
-                            else if (item.Id != HeaderItems.User)
+                            @if (!HeaderItems.IsSpacer(item.Id) && item.Id != HeaderItems.User)
                             {
                                 <MudDivider />
                                 <MudMenuItem Icon="@Icons.Material.Outlined.Lock" OnClick="() => EditAccessAsync(item)" aria-haspopup="dialog" data-testid="header-access">@L["Visible for"]…</MudMenuItem>

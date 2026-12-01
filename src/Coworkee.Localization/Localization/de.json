@@ -2452,5 +2452,9 @@
   "Everyone": "Alle",
   "Selected roles": "Ausgewählte Rollen",
   "Selected groups": "Ausgewählte Gruppen",
-  "Only the owner": "Nur der Besitzer"
+  "Only the owner": "Nur der Besitzer",
+  "Add link": "Link hinzufügen",
+  "Add report": "Bericht hinzufügen",
+  "New tab": "Neuer Tab",
+  "A relative address like /docs or one starting with http:// or https://.": "Eine relative Adresse wie /docs oder eine, die mit http:// oder https:// beginnt."
 }

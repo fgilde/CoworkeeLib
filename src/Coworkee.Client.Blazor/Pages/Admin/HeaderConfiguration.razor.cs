@@ -7,6 +7,7 @@ using Coworkee.Contracts;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
@@ -43,10 +44,15 @@ public partial class HeaderConfiguration
     private HeaderPosition? _second;
     private string _display = AssistantDisplay.BottomRight;
     private bool _busy;
+    private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
     [Inject] private IEnumerable<IAppBarContributor> Contributors { get; set; } = null!;
+
+    [Inject] private IEnumerable<INavigationTargetProvider> Providers { get; set; } = null!;
+
+    [Inject] private ILogger<HeaderConfiguration> Logger { get; set; } = null!;
 
     [Inject] private CoworkeePages Links { get; set; } = null!;
 
@@ -103,7 +109,30 @@ public partial class HeaderConfiguration
 
         Show(HeaderItems.Arrange(Available, configured).Select(i => (i.Item, layout.Effective(i.Placement))));
         _display = values.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display) ? display : AssistantDisplay.BottomRight;
+        await LoadTargetsAsync();
     });
+
+    // what the administrator may add; a failing provider only loses its own targets
+    private async Task LoadTargetsAsync()
+    {
+        var pickable = new List<(INavigationTargetProvider, IReadOnlyList<NavigationTarget>)>();
+        foreach (var provider in Providers)
+        {
+            try
+            {
+                if (await provider.PickableAsync() is { Count: > 0 } targets)
+                {
+                    pickable.Add((provider, targets));
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                Logger.LogWarning(exception, "The {Kind} targets did not load", provider.Kind);
+            }
+        }
+
+        _pickable = pickable;
+    }
 
     private void Reset()
     {
@@ -159,10 +188,10 @@ public partial class HeaderConfiguration
 
     private HeaderPlacement PlacementOf(HeaderItem item) => _items!.Find(i => i.Item.Id == item.Id).Placement;
 
-    // the account menu stays in a bar: without it nobody signs out; a spacer is removed instead of hidden
+    // the account menu stays in a bar: without it nobody signs out; a spacer or an own entry is removed instead of hidden
     private static bool CanPlace(HeaderItem item, HeaderPlacement placement) =>
         (item.Id != HeaderItems.User || placement is HeaderPlacement.Bar or HeaderPlacement.SecondBar)
-        && !(HeaderItems.IsSpacer(item.Id) && placement == HeaderPlacement.Hidden);
+        && !((HeaderItems.IsSpacer(item.Id) || item.Link is not null) && placement == HeaderPlacement.Hidden);
 
     // a new spacer starts the first bar: what follows it moves to the far end; dragged on, it splits wherever it lands
     private void AddSpacer()
@@ -171,6 +200,46 @@ public partial class HeaderConfiguration
         var spacer = HeaderItems.SpacerItem(HeaderItems.NewSpacerId(items.Select(i => i.Item.Id)));
         items.Insert(items.Count(i => i.Placement < HeaderPlacement.Bar), (spacer, HeaderPlacement.Bar));
         Show(items);
+    }
+
+    private async Task AddLinkAsync()
+    {
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add link"]) is not { } input)
+        {
+            return;
+        }
+
+        var icon = input.Icon ?? Icons.Material.Outlined.Link;
+        var key = NavigationItems.NewLinkKey(_items!.Select(i => i.Item.Id));
+        AddOwn(new HeaderItem(key, input.Title, icon, 0, Link: new HeaderLink(input.Title, icon, input.Href, input.NewTab)));
+    }
+
+    private void AddReport(INavigationTargetProvider provider, NavigationTarget target)
+    {
+        var key = $"{provider.Kind}:{target.Id}";
+        if (!_items!.Exists(i => i.Item.Id == key))
+        {
+            AddOwn(new HeaderItem(key, target.Title, provider.Icon, 0, Link: new HeaderLink(target.Title, provider.Icon, Target: key)));
+        }
+    }
+
+    // a new own item ends the first bar
+    private void AddOwn(HeaderItem item)
+    {
+        _items!.Insert(_items.Count(i => i.Placement == HeaderPlacement.Bar), (item, HeaderPlacement.Bar));
+        Show(_items);
+    }
+
+    // what already limits a report on its own: its sharing
+    private string? InheritedAccess(HeaderItem item)
+    {
+        if (item.Link?.Target is not { } target)
+        {
+            return null;
+        }
+
+        var (kind, id) = NavigationTargets.Split(target);
+        return _pickable.FirstOrDefault(p => p.Provider.Kind == kind).Targets?.FirstOrDefault(t => t.Id == id)?.Access;
     }
 
     private void Remove(int index)
@@ -218,7 +287,7 @@ public partial class HeaderConfiguration
 
     private async Task EditAccessAsync(HeaderItem item)
     {
-        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), null) is not { } chosen)
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), InheritedAccess(item)) is not { } chosen)
         {
             return;
         }
@@ -292,8 +361,8 @@ public partial class HeaderConfiguration
         var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
             ? null
             : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access)
-                ? new HeaderItemSetting(i.Item.Id, i.Placement, access.Permissions is { Count: > 0 } ? access.Permissions : null, access.Match, access.Groups is { Count: > 0 } ? access.Groups : null)
-                : new HeaderItemSetting(i.Item.Id, i.Placement)));
+                ? new HeaderItemSetting(i.Item.Id, i.Placement, access.Permissions is { Count: > 0 } ? access.Permissions : null, access.Match, access.Groups is { Count: > 0 } ? access.Groups : null, i.Item.Link)
+                : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
         await Snackbar.RunAsync(
             () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)
             {

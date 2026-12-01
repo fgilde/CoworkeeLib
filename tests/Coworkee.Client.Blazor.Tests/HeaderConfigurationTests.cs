@@ -15,11 +15,18 @@ public sealed class HeaderConfigurationTests : ClientTestBase
 {
     private readonly IRenderedComponent<MudDialogProvider> _dialogs;
     private readonly IRenderedComponent<MudPopoverProvider> _popovers;
+    private readonly INavigationTargetProvider _provider = Substitute.For<INavigationTargetProvider>();
 
     public HeaderConfigurationTests()
     {
         Services.AddSingleton<IAppBarContributor>(new Bar());
         AddAuthorization().SetAuthorized("Ada");
+        // no targets until a test gives it some: the button to add a report is not there
+        _provider.Kind.Returns("report");
+        _provider.Label.Returns("Reports");
+        _provider.Icon.Returns(Icons.Material.Outlined.Assessment);
+        _provider.PickableAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NavigationTarget>)[]);
+        Services.AddSingleton(_provider);
         Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
         [
             new SettingValueDto(HeaderSettings.Items, """[{"id":"about","placement":"Bar"},{"id":"search","placement":"Bar"}]""", true),
@@ -227,6 +234,45 @@ public sealed class HeaderConfigurationTests : ClientTestBase
 
         page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.Search);
         page.FindAll("[data-header-item]")[1].GetAttribute("data-header-item").ShouldBe("groups");
+    }
+
+    [Fact]
+    public async Task Add_link_adds_an_own_item_to_the_bar()
+    {
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-testid='header-add-link']"));
+        // without a provider there is nothing to pick a report from
+        page.FindAll("[data-testid='header-add-report']").ShouldBeEmpty();
+
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='header-add-link']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-title']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-title']").InputAsync(new() { Value = "Docs" }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-href']").InputAsync(new() { Value = "/docs" }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await adding;
+
+        page.WaitForAssertion(() => page.Find("[data-header-item='link:1']").GetAttribute("data-placement").ShouldBe("Bar"));
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+        await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v =>
+            HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == "link:1").Link!.Href == "/docs"
+            && HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == "link:1").Link!.Title == "Docs"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Add_report_lists_the_targets_of_the_providers_and_adds_the_picked_one()
+    {
+        _provider.PickableAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NavigationTarget>)[new NavigationTarget("7", "Sales", "Group X")]);
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-testid='header-add-report'] button"));
+
+        await page.Find("[data-testid='header-add-report'] button").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='header-pick-report:7']");
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-pick-report:7']").ClickAsync(new()));
+
+        page.WaitForAssertion(() => page.Find("[data-header-item='report:7']").GetAttribute("data-placement").ShouldBe("Bar"));
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+        await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v =>
+            HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == "report:7").Link!.Target == "report:7"), Arg.Any<CancellationToken>());
     }
 
     private sealed class Bar : IAppBarContributor
