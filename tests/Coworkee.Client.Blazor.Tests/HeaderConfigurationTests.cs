@@ -114,12 +114,12 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         await page.Find($"[data-header-item='{HeaderItems.About}'] [data-testid='header-item-menu'] button").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='header-access']");
         var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-access']").ClickAsync(new()));
-        _dialogs.WaitForElement("[data-testid='header-access-dialog'] [data-picker-permission='Mail.A'] input");
+        _dialogs.WaitForElement("[data-testid='visible-for-dialog'] [data-picker-permission='Mail.A'] input");
         // found and used on the renderer's thread, so no render of the sheet comes in between
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-dialog'] [data-picker-permission='Mail.A'] input").ChangeAsync(new() { Value = true }));
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-dialog'] [data-picker-permission='Mail.B'] input").ChangeAsync(new() { Value = true }));
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-dialog'] [data-match='All']").ClickAsync(new()));
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-apply']").ClickAsync(new()));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-dialog'] [data-picker-permission='Mail.A'] input").ChangeAsync(new() { Value = true }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-dialog'] [data-picker-permission='Mail.B'] input").ChangeAsync(new() { Value = true }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-dialog'] [data-match='All']").ClickAsync(new()));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-apply']").ClickAsync(new()));
         await editing;
 
         // the lock shows the restriction at once

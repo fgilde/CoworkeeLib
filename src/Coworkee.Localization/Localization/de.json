@@ -2466,8 +2466,10 @@
   "Move to the top level": "Auf die oberste Ebene verschieben",
   "Into {0}": "In {0} verschieben",
   "Delete (only when empty)": "Löschen (nur wenn leer)",
-  "Missing: what this entry links to is gone or no longer offered. Nobody sees it; remove it or leave it for when it comes back.": "Fehlt: Das Ziel dieses Eintrags gibt es nicht mehr oder es wird nicht mehr angeboten. Niemand sieht ihn; entferne ihn oder lass ihn stehen, bis das Ziel zurückkommt.",
+  "Not offered to you: the target is gone, or you cannot see it.": "Dir nicht angeboten: Das Ziel gibt es nicht mehr, oder du kannst es nicht sehen.",
   "Needs permission {0}": "Benötigt die Berechtigung {0}",
   "Needs feature {0}": "Benötigt die Funktion {0}",
-  "Only for users of the system tenant": "Nur für Benutzer des System-Mandanten"
+  "Only for users of the system tenant": "Nur für Benutzer des System-Mandanten",
+  "{0} links": "{0} Links",
+  "A section needs a name.": "Ein Bereich braucht einen Namen."
 }

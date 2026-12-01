@@ -36,28 +36,29 @@ else
                                         <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate">@L["In {0}", SectionLabel(parent)]</MudText>
                                     }
                                 </div>
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@_entries.Count(e => Zone(e) == zone)</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary" aria-hidden="true">@_entries.Count(e => Zone(e) == zone)</MudText>
+                                <span class="cw-nav-sr-only">@L["{0} links", _entries.Count(e => Zone(e) == zone)]</span>
                                 @if (section is not null)
                                 {
-                                    var index = _sections.IndexOf(section);
+                                    var path = section.Path;
                                     <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                                              aria-label="@L["Actions for {0}", label]" data-testid="nav-section-menu">
-                                        <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditSectionAsync(index)" aria-haspopup="dialog" data-testid="nav-section-edit">@L["Edit"]…</MudMenuItem>
+                                        <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditSectionAsync(path)" aria-haspopup="dialog" data-testid="nav-section-edit">@L["Edit"]…</MudMenuItem>
                                         <MudDivider />
-                                        <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(Sibling(index, -1) < 0)" OnClick="() => MoveSection(index, -1)" data-testid="nav-section-up">@L["Move up"]</MudMenuItem>
-                                        <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(Sibling(index, 1) < 0)" OnClick="() => MoveSection(index, 1)" data-testid="nav-section-down">@L["Move down"]</MudMenuItem>
+                                        <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(Sibling(path, -1) < 0)" OnClick="() => MoveSection(path, -1)" data-testid="nav-section-up">@L["Move up"]</MudMenuItem>
+                                        <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(Sibling(path, 1) < 0)" OnClick="() => MoveSection(path, 1)" data-testid="nav-section-down">@L["Move down"]</MudMenuItem>
                                         <MudDivider />
-                                        @if (CanNest(index, null))
+                                        @if (CanNest(path, null))
                                         {
-                                            <MudMenuItem Icon="@Icons.Material.Outlined.VerticalAlignTop" OnClick="() => Nest(index, null)" data-testid="nav-nest-top">@L["Move to the top level"]</MudMenuItem>
+                                            <MudMenuItem Icon="@Icons.Material.Outlined.VerticalAlignTop" OnClick="() => Nest(path, null)" data-testid="nav-nest-top">@L["Move to the top level"]</MudMenuItem>
                                         }
-                                        @foreach (var other in _sections.Where(s => CanNest(index, s.Path)))
+                                        @foreach (var other in _sections.Where(s => CanNest(path, s.Path)))
                                         {
-                                            <MudMenuItem Icon="@other.Icon" OnClick="() => Nest(index, other.Path)" data-testid="@($"nav-nest-{other.Path}")">@L["Into {0}", SectionLabel(other.Path)]</MudMenuItem>
+                                            <MudMenuItem Icon="@other.Icon" OnClick="() => Nest(path, other.Path)" data-testid="@($"nav-nest-{other.Path}")">@L["Into {0}", SectionLabel(other.Path)]</MudMenuItem>
                                         }
                                         <MudDivider />
-                                        <MudMenuItem Icon="@Icons.Material.Outlined.Delete" Disabled="@(!CanDelete(index))" OnClick="() => DeleteSection(index)" data-testid="nav-section-delete">
-                                            @(CanDelete(index) ? L["Delete"] : L["Delete (only when empty)"])
+                                        <MudMenuItem Icon="@Icons.Material.Outlined.Delete" Disabled="@(!CanDelete(path))" OnClick="() => DeleteSection(path)" data-testid="nav-section-delete">
+                                            @(CanDelete(path) ? L["Delete"] : L["Delete (only when empty)"])
                                         </MudMenuItem>
                                     </MudMenu>
                                 }
@@ -70,68 +71,45 @@ else
                 <ItemRenderer>
                     @{
                         var entry = context;
-                        var index = _entries.FindIndex(e => e.Key == entry.Key);
                         var zone = Zone(entry);
                         var access = Access(entry.Key);
-                        var missing = IsMissing(entry);
+                        var unoffered = NotOffered(entry);
                     }
                     <MudPaper Outlined="true" Class="d-flex align-center gap-2 py-1 px-2 my-1" Style="cursor:grab" data-nav-item="@entry.Key" data-zone="@zone">
                         <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="mud-text-secondary" />
                         <MudIcon Icon="@entry.Icon" Size="Size.Small" Color="@(entry.Hidden ? Color.Default : Color.Primary)" />
                         <div class="flex-grow-1" style="min-width:0">
-                            <MudText Typo="Typo.body2" Class="@(entry.Hidden || missing ? "mud-text-disabled text-truncate" : "text-truncate")">@(entry.Contributed is null ? entry.Title : L[entry.Title])</MudText>
+                            <MudText Typo="Typo.body2" Class="@(entry.Hidden || unoffered ? "mud-text-disabled text-truncate" : "text-truncate")">@(entry.Contributed is null ? entry.Title : L[entry.Title])</MudText>
                             @if (entry.Contributed is null && entry.Href is { } href)
                             {
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate">@href</MudText>
                             }
-                            @if (access.Permissions is { Count: > 0 } permissions)
-                            {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="nav-access-summary">
-                                    @L["Visible for"]: @(permissions.Count > 1 ? L[access.Match == PermissionMatch.All ? "all of" : "any of"] + " " : null)@string.Join(", ", permissions)
-                                </MudText>
-                            }
-                            @if (access.Groups is { Count: > 0 } groups)
-                            {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="nav-access-groups">
-                                    @L["Visible for"]: @L["{0} groups", groups.Count]
-                                </MudText>
-                            }
+                            <VisibleForSummary Rule="access" TestId="nav" />
                         </div>
-                        @if (missing)
+                        @if (unoffered)
                         {
-                            <MudTooltip Text="@L["Missing: what this entry links to is gone or no longer offered. Nobody sees it; remove it or leave it for when it comes back."]">
-                                <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Small" Color="Color.Warning" data-testid="nav-missing" />
+                            <MudTooltip Text="@L["Not offered to you: the target is gone, or you cannot see it."]">
+                                <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Small" Color="Color.Warning" role="img" aria-label="@L["Not offered to you: the target is gone, or you cannot see it."]" data-testid="nav-missing" />
                             </MudTooltip>
                         }
-                        @if (!access.IsEmpty)
-                        {
-                            <MudTooltip Text="@L["Visible for"]">
-                                <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Color="Color.Warning" data-testid="nav-access-badge" />
-                            </MudTooltip>
-                        }
+                        <VisibleForSummary Rule="access" TestId="nav" Badge="true" />
                         @* everything the drag does, without a mouse *@
                         <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                                  aria-label="@L["Actions for {0}", entry.Contributed is null ? entry.Title : L[entry.Title]]" data-testid="nav-item-menu">
-                            @if (!missing)
+                            <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(!CanMove(entry.Key, -1))" OnClick="() => Move(entry.Key, -1)" data-testid="nav-up">@L["Move up"]</MudMenuItem>
+                            <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(!CanMove(entry.Key, 1))" OnClick="() => Move(entry.Key, 1)" data-testid="nav-down">@L["Move down"]</MudMenuItem>
+                            <MudDivider />
+                            @foreach (var (to, label, icon) in Zones.Where(z => z.Zone != zone && CanPlace(entry, z.Zone)))
                             {
-                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(!CanMove(index, -1))" OnClick="() => Move(index, -1)" data-testid="nav-up">@L["Move up"]</MudMenuItem>
-                                <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(!CanMove(index, 1))" OnClick="() => Move(index, 1)" data-testid="nav-down">@L["Move down"]</MudMenuItem>
-                                <MudDivider />
-                                @foreach (var (to, label, icon) in Zones.Where(z => z.Zone != zone && CanPlace(entry, z.Zone)))
-                                {
-                                    <MudMenuItem Icon="@icon" OnClick="() => Place(index, to)" data-testid="@($"nav-place-{to}")">@label</MudMenuItem>
-                                }
-                                <MudDivider />
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditAsync(entry)" aria-haspopup="dialog" data-testid="nav-edit">@L["Edit"]…</MudMenuItem>
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Lock" OnClick="() => EditAccessAsync(entry)" aria-haspopup="dialog" data-testid="nav-access">@L["Visible for"]…</MudMenuItem>
+                                <MudMenuItem Icon="@icon" OnClick="() => Place(entry.Key, to)" data-testid="@($"nav-place-{to}")">@label</MudMenuItem>
                             }
+                            <MudDivider />
+                            <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditAsync(entry)" aria-haspopup="dialog" data-testid="nav-edit">@L["Edit"]…</MudMenuItem>
+                            <MudMenuItem Icon="@Icons.Material.Outlined.Lock" OnClick="() => EditAccessAsync(entry)" aria-haspopup="dialog" data-testid="nav-access">@L["Visible for"]…</MudMenuItem>
                             @if (entry.Contributed is null)
                             {
-                                @if (!missing)
-                                {
-                                    <MudDivider />
-                                }
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="() => Remove(index)" data-testid="nav-remove">@L["Remove"]</MudMenuItem>
+                                <MudDivider />
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="() => Remove(entry.Key)" data-testid="nav-remove">@L["Remove"]</MudMenuItem>
                             }
                         </MudMenu>
                     </MudPaper>
@@ -151,4 +129,5 @@ else
     .cw-nav-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
     .cw-nav-zone-wide { grid-column: 1 / -1; }
     .cw-nav-zone-wide .mud-drop-zone > .mud-paper { flex: 0 1 260px; }
+    .cw-nav-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

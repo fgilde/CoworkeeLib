@@ -151,9 +151,9 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         page.FindAll("[data-nav-item='/docs'] [data-testid='nav-access-badge']").ShouldBeEmpty();
 
         var editing = page.InvokeAsync(() => ActAsync(page, "/docs", "nav-access"));
-        _dialogs.WaitForElement("[data-testid='header-access-dialog'] [data-picker-permission='Mail.A'] input");
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-dialog'] [data-picker-permission='Mail.A'] input").ChangeAsync(new() { Value = true }));
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-apply']").ClickAsync(new()));
+        _dialogs.WaitForElement("[data-testid='visible-for-dialog'] [data-picker-permission='Mail.A'] input");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-dialog'] [data-picker-permission='Mail.A'] input").ChangeAsync(new() { Value = true }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-apply']").ClickAsync(new()));
         await editing;
 
         page.WaitForAssertion(() => page.Find("[data-nav-item='/docs'] [data-testid='nav-access-badge']"));
@@ -175,14 +175,14 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         var editing = page.InvokeAsync(() => ActAsync(page, "report:7", "nav-access"));
         _dialogs.WaitForElement("[data-testid='visible-for-inherited']");
         _dialogs.Find("[data-testid='visible-for-inherited']").TextContent.ShouldContain("Group X");
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-cancel']").ClickAsync(new()));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-cancel']").ClickAsync(new()));
         await editing;
 
         // a contributed link: what its code needs
         editing = page.InvokeAsync(() => ActAsync(page, "/shop/orders", "nav-access"));
         _dialogs.WaitForElement("[data-testid='visible-for-inherited']");
         _dialogs.Find("[data-testid='visible-for-inherited']").TextContent.ShouldContain("Shop.Orders");
-        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='header-access-cancel']").ClickAsync(new()));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-cancel']").ClickAsync(new()));
         await editing;
     }
 
@@ -234,17 +234,19 @@ public sealed class NavigationConfigurationTests : ClientTestBase
     {
         Setting("""[{"key":"report:9","target":"report:9","section":"Shop","title":"Gone"}]""");
         var page = RenderPage();
-        page.Find("[data-nav-item='report:9'] [data-testid='nav-missing']");
+        // not offered to the administrator: gone, or a report they cannot see
+        page.Find("[data-nav-item='report:9'] [data-testid='nav-missing']").GetAttribute("aria-label").ShouldNotBeNullOrEmpty();
         page.FindAll("[data-nav-item='report:7']").ShouldBeEmpty();
 
-        // kept until removed
+        // it can still be moved; kept until removed
+        await ActAsync(page, "report:9", "nav-place-top");
+        page.WaitForAssertion(() => page.Find("[data-nav-zone='top'] [data-nav-item='report:9']"));
         await SaveAsync(page);
-        await SavedAsync(rows => rows.Any(r => r.Key == "report:9"));
+        await SavedAsync(rows => rows.Single(r => r.Key == "report:9").Section == null);
 
         await page.Find("[data-nav-item='report:9'] [data-testid='nav-item-menu'] button").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='nav-remove']");
-        _popovers.FindAll("[data-testid='nav-up']").ShouldBeEmpty();
-        _popovers.FindAll("[data-testid='nav-access']").ShouldBeEmpty();
+        _popovers.Find("[data-testid='nav-access']");
         await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='nav-remove']").ClickAsync(new()));
         page.WaitForAssertion(() => page.FindAll("[data-nav-item='report:9']").ShouldBeEmpty());
         Api.ClearReceivedCalls();
@@ -252,6 +254,98 @@ public sealed class NavigationConfigurationTests : ClientTestBase
 
         // nothing else changed: the default navigation is saved as none
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v => v[NavigationSettings.Items] == null), Arg.Any<CancellationToken>());
+    }
+
+    private static string[] SectionZones(IRenderedComponent<NavigationConfiguration> page) =>
+        [.. page.FindAll("[data-nav-zone^='section:']").Select(e => e.GetAttribute("data-nav-zone")!)];
+
+    private async Task AddSectionAsync(IRenderedComponent<NavigationConfiguration> page, string title)
+    {
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='nav-add-section']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-title']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-title']").InputAsync(new() { Value = title }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await adding;
+    }
+
+    // what the last save sent, fed back as the setting the page loads next
+    private string? LastSaved() =>
+        ((IReadOnlyDictionary<string, string?>)Api.ReceivedCalls().Last(c => c.GetMethodInfo().Name == nameof(Api.SetSettingsAsync)).GetArguments()[1]!)[NavigationSettings.Items];
+
+    [Fact]
+    public async Task A_section_name_without_letters_is_rejected()
+    {
+        var page = RenderPage();
+        var before = SectionZones(page);
+
+        await AddSectionAsync(page, " / ");
+
+        SectionZones(page).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Hidden_links_move_to_the_parent_when_their_section_is_deleted()
+    {
+        var page = RenderPage();
+        await AddSectionAsync(page, "Insights");
+        await SectionActAsync(page, "Insights", "nav-nest-Shop");
+        await ActAsync(page, "/docs", "nav-place-section:Shop/Insights");
+        await ActAsync(page, "/docs", "nav-place-hidden");
+
+        // a hidden link does not keep its section from being deleted
+        await SectionActAsync(page, "Shop/Insights", "nav-section-delete");
+        page.WaitForAssertion(() => page.FindAll("[data-nav-zone='section:Shop/Insights']").ShouldBeEmpty());
+        await SaveAsync(page);
+
+        await SavedAsync(rows => rows.Single(r => r.Key == "/docs").Section == "Shop" && rows.Single(r => r.Key == "/docs").Hidden);
+    }
+
+    [Fact]
+    public async Task Sections_move_up_and_down_with_their_sub_sections()
+    {
+        var page = RenderPage();
+        SectionZones(page).ShouldBe(["section:Billing", "section:Shop"]);
+        await AddSectionAsync(page, "Insights");
+        await SectionActAsync(page, "Insights", "nav-nest-Shop");
+
+        await SectionActAsync(page, "Shop", "nav-section-up");
+        page.WaitForAssertion(() => SectionZones(page).ShouldBe(["section:Shop", "section:Shop/Insights", "section:Billing"]));
+        await SectionActAsync(page, "Shop", "nav-section-down");
+        page.WaitForAssertion(() => SectionZones(page).ShouldBe(["section:Billing", "section:Shop", "section:Shop/Insights"]));
+        await SectionActAsync(page, "Shop", "nav-section-up");
+        await SaveAsync(page);
+
+        await SavedAsync(rows => rows.Where(r => r.Key == null).Select(r => r.Section).SequenceEqual(new[] { "Shop", "Shop/Insights", "Billing" }));
+    }
+
+    [Fact]
+    public async Task A_deleted_code_section_stays_gone_after_saving_and_loading_again()
+    {
+        var page = RenderPage();
+        await ActAsync(page, "/billing/invoices", "nav-place-section:Shop");
+        await SectionActAsync(page, "Billing", "nav-section-delete");
+        await SaveAsync(page);
+
+        Setting(LastSaved());
+        var reloaded = RenderPage();
+
+        reloaded.FindAll("[data-nav-zone='section:Billing']").ShouldBeEmpty();
+        reloaded.Find("[data-nav-zone='section:Shop'] [data-nav-item='/billing/invoices']");
+    }
+
+    [Fact]
+    public async Task A_nested_code_section_lives_only_at_its_new_path_after_loading_again()
+    {
+        var page = RenderPage();
+        await SectionActAsync(page, "Billing", "nav-nest-Shop");
+        page.WaitForAssertion(() => page.Find("[data-nav-zone='section:Shop/Billing'] [data-nav-item='/billing/invoices']"));
+        await SaveAsync(page);
+
+        Setting(LastSaved());
+        var reloaded = RenderPage();
+
+        reloaded.FindAll("[data-nav-zone='section:Billing']").ShouldBeEmpty();
+        reloaded.Find("[data-nav-zone='section:Shop/Billing'] [data-nav-item='/billing/invoices']");
     }
 
     [Fact]

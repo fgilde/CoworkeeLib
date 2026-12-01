@@ -272,28 +272,26 @@ public partial class HeaderConfiguration
         try
         {
             await VisibleFor.DropUnknownGroupsAsync(Api, _access);
+            var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
+            // the default header is saved as none, so items added later keep finding their default place
+            var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
+                ? null
+                : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
+                    ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
+                    : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
+            await Snackbar.RunAsync(
+                () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [HeaderSettings.Items] = header,
+                    [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
+                    [HeaderSettings.SecondPosition] = _second?.ToString(),
+                    [AiSettingNames.Display] = _display,
+                }),
+                L["Saved"]);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        finally
         {
-            // the groups cannot be checked now: they are saved as chosen
+            _busy = false;
         }
-
-        var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
-        // the default header is saved as none, so items added later keep finding their default place
-        var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
-            ? null
-            : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
-                ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
-                : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
-        await Snackbar.RunAsync(
-            () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                [HeaderSettings.Items] = header,
-                [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
-                [HeaderSettings.SecondPosition] = _second?.ToString(),
-                [AiSettingNames.Display] = _display,
-            }),
-            L["Saved"]);
-        _busy = false;
     }
 }

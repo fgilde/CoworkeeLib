@@ -79,7 +79,8 @@ public static partial class NavigationItems
     private static List<NavSection> ArrangeSections(List<CoworkeeNavItem> items, NavigationMenuOptions options, IReadOnlyList<NavItemSetting> configured, List<NavEntry> entries)
     {
         var sectionRows = configured.Where(c => string.IsNullOrWhiteSpace(c.Key) && Path(c.Section) is not null).DistinctBy(c => Path(c.Section), StringComparer.Ordinal).ToList();
-        var defaults = WithParents(NavigationTree.Groups(items, options).Select(g => g.Title)).ToList();
+        // a code section comes back only while a link still lives in it: one the administrator deleted or nested elsewhere stays gone
+        var defaults = WithParents(NavigationTree.Groups(items, options).Select(g => g.Title).Where(p => entries.Exists(e => e.Section == p))).ToList();
         var paths = sectionRows.Select(r => Path(r.Section)!).ToList();
         for (var i = 0; i < defaults.Count; i++)
         {

@@ -1,5 +1,5 @@
 @using Coworkee.Client.Blazor.Components.Groups
-<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="header-access-dialog">
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="visible-for-dialog">
     <DialogContent>
         @if (!string.IsNullOrWhiteSpace(InheritedAccess))
         {
@@ -11,7 +11,7 @@
         <GroupPickerField @bind-Value="_groups" Label="@L["Groups"]" TestId="visible-for" />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()" data-testid="header-access-cancel">@L["Cancel"]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="Apply" data-testid="header-access-apply">@L["Save"]</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="visible-for-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="Apply" data-testid="visible-for-apply">@L["Save"]</MudButton>
     </DialogActions>
 </MudDialog>

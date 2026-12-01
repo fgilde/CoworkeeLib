@@ -152,24 +152,40 @@ public partial class NavigationConfiguration
         _ => entry with { Hidden = false, Section = zone[SectionPrefix.Length..] },
     };
 
-    // an own entry is removed instead of hidden; a missing one only waits in its place to be removed
-    private bool CanPlace(NavEntry entry, string zone) =>
-        IsMissing(entry) ? zone == Zone(entry) : !(entry.Contributed is null && zone == HiddenZone);
+    // an own entry is removed instead of hidden
+    private static bool CanPlace(NavEntry entry, string zone) => !(entry.Contributed is null && zone == HiddenZone);
 
-    private bool IsMissing(NavEntry entry) => entry.Target is { } target && NavigationTargets.Find(_pickable, target) is null;
+    // the providers offer the administrator only what they may open: gone, or not shared with them; it stays as it is, only its own sharing is unknown here
+    private bool NotOffered(NavEntry entry) => entry.Target is { } target && NavigationTargets.Find(_pickable, target) is null;
 
-    private bool CanMove(int index, int by) => index + by >= 0 && index + by < _entries!.Count && Zone(_entries[index + by]) == Zone(_entries[index]);
+    // the menus act by key and path: an open menu may outlive the place its entry or section had when it rendered
+    private int EntryAt(string key) => _entries!.FindIndex(e => e.Key == key);
 
-    private void Move(int index, int by)
+    private bool CanMove(string key, int by)
     {
+        var index = EntryAt(key);
+        return index >= 0 && index + by >= 0 && index + by < _entries!.Count && Zone(_entries[index + by]) == Zone(_entries[index]);
+    }
+
+    private void Move(string key, int by)
+    {
+        if (!CanMove(key, by))
+        {
+            return;
+        }
+
+        var index = EntryAt(key);
         (_entries![index], _entries[index + by]) = (_entries[index + by], _entries[index]);
         Show(_entries);
     }
 
-    private void Place(int index, string zone)
+    private void Place(string key, string zone)
     {
-        _entries![index] = InZone(_entries[index], zone);
-        Show(_entries);
+        if (EntryAt(key) is >= 0 and var index)
+        {
+            _entries![index] = InZone(_entries[index], zone);
+            Show(_entries);
+        }
     }
 
     private void Dropped(MudItemDropInfo<NavEntry> drop)
@@ -187,10 +203,10 @@ public partial class NavigationConfiguration
         Show(rest);
     }
 
-    private void Remove(int index)
+    private void Remove(string key)
     {
-        _access.Remove(_entries![index].Key);
-        _entries.RemoveAt(index);
+        _access.Remove(key);
+        _entries!.RemoveAll(e => e.Key == key);
         Show(_entries);
     }
 
@@ -295,6 +311,8 @@ public partial class NavigationConfiguration
         Show(_entries!);
     }
 
+    private int SectionAt(string path) => _sections!.FindIndex(s => s.Path == path);
+
     // a section with its sub-sections: in depth first order they follow it
     private int SubtreeCount(int index)
     {
@@ -309,22 +327,29 @@ public partial class NavigationConfiguration
     }
 
     // the index of the section before or after it under the same parent; -1 when there is none
-    private int Sibling(int index, int by)
+    private int Sibling(string path, int by)
     {
-        var parent = Parent(_sections![index].Path);
-        var siblings = Enumerable.Range(0, _sections.Count).Where(i => Parent(_sections[i].Path) == parent).ToList();
+        var index = SectionAt(path);
+        if (index < 0)
+        {
+            return -1;
+        }
+
+        var parent = Parent(path);
+        var siblings = Enumerable.Range(0, _sections!.Count).Where(i => Parent(_sections[i].Path) == parent).ToList();
         var at = siblings.IndexOf(index) + by;
         return at >= 0 && at < siblings.Count ? siblings[at] : -1;
     }
 
-    private void MoveSection(int index, int by)
+    private void MoveSection(string path, int by)
     {
-        if (Sibling(index, by) is not (>= 0 and var other))
+        if (Sibling(path, by) is not (>= 0 and var other))
         {
             return;
         }
 
         // siblings in depth first order are neighbouring blocks: swap the blocks
+        var index = SectionAt(path);
         var (first, second) = by < 0 ? (other, index) : (index, other);
         var firstBlock = _sections!.GetRange(first, SubtreeCount(first));
         var secondBlock = _sections.GetRange(second, SubtreeCount(second));
@@ -333,36 +358,34 @@ public partial class NavigationConfiguration
         Show(_entries!);
     }
 
-    private string NestedPath(int index, string? parent) => parent is null ? Name(_sections![index].Path) : parent + NavigationEntry.GroupSeparator + Name(_sections![index].Path);
+    private static string NestedPath(string path, string? parent) => parent is null ? Name(path) : parent + NavigationEntry.GroupSeparator + Name(path);
 
     // not where it is, not into itself or below it, not onto a section of the same name
-    private bool CanNest(int index, string? parent)
-    {
-        var path = _sections![index].Path;
-        return parent != Parent(path)
-            && (parent is null || (parent != path && !parent.StartsWith(path + NavigationEntry.GroupSeparator, StringComparison.Ordinal)))
-            && !_sections.Exists(s => s.Path == NestedPath(index, parent));
-    }
+    private bool CanNest(string path, string? parent) =>
+        SectionAt(path) >= 0
+        && parent != Parent(path)
+        && (parent is null || (parent != path && !parent.StartsWith(path + NavigationEntry.GroupSeparator, StringComparison.Ordinal)))
+        && SectionAt(NestedPath(path, parent)) < 0;
 
     // the path is the identity of a section: nesting moves the section, its sub-sections and their links to the new path
-    private void Nest(int index, string? parent)
+    private void Nest(string from, string? parent)
     {
-        if (!CanNest(index, parent))
+        if (!CanNest(from, parent))
         {
             return;
         }
 
-        var from = _sections![index].Path;
-        var to = NestedPath(index, parent);
+        var index = SectionAt(from);
+        var to = NestedPath(from, parent);
         string Moved(string path) => to + path[from.Length..];
         bool Inside(string? path) => path is not null && (path == from || path.StartsWith(from + NavigationEntry.GroupSeparator, StringComparison.Ordinal));
 
-        var block = _sections.GetRange(index, SubtreeCount(index)).Select(s => s with { Path = Moved(s.Path) }).ToList();
+        var block = _sections!.GetRange(index, SubtreeCount(index)).Select(s => s with { Path = Moved(s.Path) }).ToList();
         _sections.RemoveRange(index, block.Count);
         var at = _sections.Count;
         if (parent is not null)
         {
-            at = _sections.FindIndex(s => s.Path == parent);
+            at = SectionAt(parent);
             at += SubtreeCount(at);
         }
 
@@ -371,35 +394,37 @@ public partial class NavigationConfiguration
     }
 
     // hidden links do not keep a section from being deleted: they move to its parent
-    private bool CanDelete(int index)
-    {
-        var path = _sections![index].Path;
-        return SubtreeCount(index) == 1 && !_entries!.Exists(e => !e.Hidden && e.Section == path);
-    }
+    private bool CanDelete(string path) =>
+        SectionAt(path) is >= 0 and var index && SubtreeCount(index) == 1 && !_entries!.Exists(e => !e.Hidden && e.Section == path);
 
-    private void DeleteSection(int index)
+    private void DeleteSection(string path)
     {
-        if (!CanDelete(index))
+        if (!CanDelete(path))
         {
             return;
         }
 
-        var path = _sections![index].Path;
-        _sections.RemoveAt(index);
+        _sections!.RemoveAt(SectionAt(path));
         Show(_entries!.Select(e => e.Section == path ? e with { Section = Parent(path) } : e));
     }
 
-    private async Task EditSectionAsync(int index)
+    private async Task EditSectionAsync(string path)
     {
-        var section = _sections![index];
+        if (SectionAt(path) < 0)
+        {
+            return;
+        }
+
+        var section = _sections![SectionAt(path)];
         var title = L[section.Title];
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon, false), withAddress: false) is not { } input)
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon, false), withAddress: false) is not { } input
+            || SectionAt(path) is not (>= 0 and var index))
         {
             return;
         }
 
         // only the title changes, not the path: the saved links of the section stay in it
-        _sections[index] = section with { Title = Kept(input.Title, Name(section.Path)), Icon = input.Icon ?? section.Icon };
+        _sections[index] = section with { Title = Kept(input.Title, Name(path)), Icon = input.Icon ?? section.Icon };
         Show(_entries!);
     }
 
@@ -411,6 +436,12 @@ public partial class NavigationConfiguration
         }
 
         var name = input.Title.Replace(NavigationEntry.GroupSeparator, ' ').Trim();
+        if (name.Length == 0)
+        {
+            Snackbar.Add(L["A section needs a name."], Severity.Warning);
+            return;
+        }
+
         var path = name;
         for (var n = 2; _sections!.Exists(s => s.Path == path); n++)
         {
@@ -446,20 +477,18 @@ public partial class NavigationConfiguration
         try
         {
             await VisibleFor.DropUnknownGroupsAsync(Api, _access);
+            var (sections, entries) = Arrange([]);
+            var (defaultSections, defaultEntries) = Normalized(sections, entries);
+            var navigation = NavigationItems.Serialize(Rows(_sections!, _entries!, _access));
+            // the default navigation is saved as none, so links added later keep finding their default place
+            var saved = navigation == NavigationItems.Serialize(Rows(defaultSections, defaultEntries, new Dictionary<string, VisibleFor>())) ? null : navigation;
+            await Snackbar.RunAsync(
+                () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal) { [NavigationSettings.Items] = saved }),
+                L["Saved"]);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        finally
         {
-            // the groups cannot be checked now: they are saved as chosen
+            _busy = false;
         }
-
-        var (sections, entries) = Arrange([]);
-        var (defaultSections, defaultEntries) = Normalized(sections, entries);
-        var navigation = NavigationItems.Serialize(Rows(_sections!, _entries!, _access));
-        // the default navigation is saved as none, so links added later keep finding their default place
-        var saved = navigation == NavigationItems.Serialize(Rows(defaultSections, defaultEntries, new Dictionary<string, VisibleFor>())) ? null : navigation;
-        await Snackbar.RunAsync(
-            () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal) { [NavigationSettings.Items] = saved }),
-            L["Saved"]);
-        _busy = false;
     }
 }

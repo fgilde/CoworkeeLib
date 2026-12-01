@@ -29,7 +29,7 @@ public sealed record VisibleFor(IReadOnlyList<string>? Permissions = null, Permi
         }
     }
 
-    /// <summary>Drops groups deleted since they were chosen; a rule left with nothing is no rule.</summary>
+    /// <summary>Drops groups deleted since they were chosen; a rule left with nothing is no rule. When the groups cannot be read, the rules stay as chosen.</summary>
     public static async Task DropUnknownGroupsAsync(ICoworkeeApi api, IDictionary<string, VisibleFor> rules)
     {
         if (!rules.Values.Any(a => a.Groups is { Count: > 0 }))
@@ -38,14 +38,21 @@ public sealed record VisibleFor(IReadOnlyList<string>? Permissions = null, Permi
         }
 
         var known = new HashSet<Guid>();
-        for (var page = 1; ; page++)
+        try
         {
-            var result = await api.GetGroupsAsync(new PageRequest(page, 200));
-            known.UnionWith(result.Items.Select(g => g.Id));
-            if (result.Items.Count == 0 || page * 200 >= result.TotalCount)
+            for (var page = 1; ; page++)
             {
-                break;
+                var result = await api.GetGroupsAsync(new PageRequest(page, 200));
+                known.UnionWith(result.Items.Select(g => g.Id));
+                if (result.Items.Count == 0 || page * 200 >= result.TotalCount)
+                {
+                    break;
+                }
             }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return;
         }
 
         foreach (var (id, rule) in rules.ToList())

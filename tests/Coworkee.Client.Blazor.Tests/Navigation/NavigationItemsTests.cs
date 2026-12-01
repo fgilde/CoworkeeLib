@@ -39,6 +39,29 @@ public sealed class NavigationItemsTests
     }
 
     [Fact]
+    public void A_code_section_whose_links_all_moved_away_does_not_come_back()
+    {
+        // jobs moved to the top level, the system section has no row: deleted in the editor
+        var (sections, _) = Arrange(new NavItemSetting("/admin/jobs"));
+
+        sections.Select(s => s.Path).ShouldBe(["Administration", Id, "Administration/Localization"]);
+    }
+
+    [Fact]
+    public void A_code_section_nested_elsewhere_lives_only_at_its_new_path()
+    {
+        var (sections, entries) = Arrange(
+            new NavItemSetting(Section: Sys),
+            new NavItemSetting(Section: Sys + "/Identity"),
+            new NavItemSetting("/admin/roles", Sys + "/Identity"),
+            new NavItemSetting("/admin/users", Sys + "/Identity"));
+
+        sections.Select(s => s.Path).ShouldNotContain(Id);
+        sections.Select(s => s.Path).ShouldContain(Sys + "/Identity");
+        entries.Where(e => e.Key.StartsWith("/admin/r") || e.Key.StartsWith("/admin/u")).ShouldAllBe(e => e.Section == Sys + "/Identity");
+    }
+
+    [Fact]
     public void Configured_rows_keep_their_order()
     {
         var (_, entries) = Arrange(new NavItemSetting("/admin/jobs", Sys), new NavItemSetting("/reports"), new NavItemSetting("/dash"));
