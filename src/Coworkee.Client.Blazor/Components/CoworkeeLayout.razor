@@ -4,15 +4,15 @@
 <CoworkeeAppShell Context="shell">
     <style>@Layout.MobileStyles.Css</style>
     <style>@Layout.HeaderStyles.Css</style>
-    @if (!_embedded)
+    @if (!Bare)
     {
         <PwaPrompts />
     }
 
     <MudRTLProvider RightToLeft="Preferences.RightToLeft">
         <MudLayout @key="L.Revision" Class="@LayoutClass">
-            @* ?embed=1: only the page, for windows of another client (AirWorks) *@
-            @if (!_embedded)
+            @* ?embed=1 or a page that asks for it (LayoutState.Bare): only the page, e.g. for windows of another client (AirWorks) *@
+            @if (!Bare)
             {
                 <CoworkeeAppBar Dark="shell.Dark" Compact="_phone" Position="Bars.Position" ShowBrand="@(Bars.BrandBar == 0)" ShowMenuButton="@(!DrawerHead && Bars.BrandBar != 1)"
                                 ToggleDrawer="ToggleDrawer" ToggleDark="shell.ToggleDarkAsync" />
@@ -38,10 +38,14 @@
                     <CoworkeeNavMenu Mini="@(Pinned && !_drawer)" ShowLogo="@(!DrawerHead)" />
                 </MudDrawer>
             }
-            <MudMainContent Style="@(_embedded ? "padding-top: 0" : null)">
-                <MudContainer MaxWidth="MaxWidth.False" Class="@(_embedded ? "pt-2 pb-2" : "pt-4 pb-6")">@Body</MudContainer>
+            <MudMainContent Style="@(Bare ? "padding-top: 0" : null)">
+                <MudContainer MaxWidth="MaxWidth.False" Class="@(Bare ? "pt-2 pb-2" : "pt-4 pb-6")">@Body</MudContainer>
+                @if (!Bare)
+                {
+                    <CoworkeeFooter />
+                }
             </MudMainContent>
-            @if (!_embedded)
+            @if (!Bare)
             {
                 <AuthorizeView>
                     <Authorized><ChatDockHost /><AssistantLauncher /></Authorized>

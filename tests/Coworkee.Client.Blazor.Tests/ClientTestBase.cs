@@ -57,6 +57,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddSingleton<Dialogs.DialogOptionsContributor>();
         Services.AddScoped<Dialogs.CoworkeeDialogOptions>();
         Services.AddScoped<Layout.LayoutPreferences>();
+        Services.AddScoped<Components.LayoutState>();
         Services.AddScoped<Layout.PwaService>();
         Services.AddScoped<Data.FileDownloader>();
         Services.AddScoped<Data.ITableViewStore, Data.TableViews>();

@@ -3,8 +3,10 @@ using Coworkee.Client.Blazor.Layout;
 using Coworkee.Client.Blazor.Theming;
 using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Theming;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 using MudBlazor;
 
@@ -27,6 +29,7 @@ public partial class CoworkeeAppShell : IAsyncDisposable
     private bool _started;
     private (string Mode, Guid? Id, string Culture)? _shown;
     private IReadOnlyDictionary<string, string?>? _settings;
+    private bool _signingIn;
 
     /// <summary>The app's content (its layout); it gets the shell for <see cref="Dark"/> and <see cref="ToggleDarkAsync"/>.</summary>
     [Parameter] public RenderFragment<CoworkeeAppShell>? ChildContent { get; set; }
@@ -59,6 +62,8 @@ public partial class CoworkeeAppShell : IAsyncDisposable
 
     [Inject] private CoworkeeClientOptions Options { get; set; } = null!;
 
+    [Inject] private Navigation.CoworkeePages Pages { get; set; } = null!;
+
     [Inject] private MudBlazor.Extensions.Options.MudExConfiguration MudEx { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
@@ -76,6 +81,7 @@ public partial class CoworkeeAppShell : IAsyncDisposable
     {
         ThemeService.Changed += Refresh;
         L.Changed += Refresh;
+        Nav.LocationChanged += GuardNavigation;
     }
 
     protected override async Task OnInitializedAsync()
@@ -98,14 +104,34 @@ public partial class CoworkeeAppShell : IAsyncDisposable
         {
         }
 
-        if (!_visible && (await AuthenticationState).User.Identity?.IsAuthenticated != true)
+        if (await SendToSignInAsync())
         {
-            Nav.NavigateTo(Options.SignInHref(Nav.ToBaseRelativePath(Nav.Uri)), forceLoad: true);
             return;
         }
 
         _visible = true;
     }
+
+    // without anonymous access a visitor who is not signed in sees only the setup and pages marked [AllowAnonymous] (e.g. a public CMS page), on every
+    // navigation, as the layout lives on while the visitor moves from such a page to others
+    // ponytail: knows the library's pages (CoworkeePages) only; an app's own [AllowAnonymous] page still sends to the sign-in
+    private async Task<bool> SendToSignInAsync()
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri);
+        if (_signingIn || Options.AllowAnonymous || path.StartsWith("setup", StringComparison.Ordinal)
+            || Pages.Match(path)?.Component.IsDefined(typeof(AllowAnonymousAttribute), true) == true
+            || (await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            return false;
+        }
+
+        // the page loads anew from the sign-in; until then further address changes (the sign-in's own) are no reason to send again
+        _signingIn = true;
+        Nav.NavigateTo(Options.SignInHref(path), forceLoad: true);
+        return true;
+    }
+
+    private void GuardNavigation(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(SendToSignInAsync);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -182,6 +208,7 @@ public partial class CoworkeeAppShell : IAsyncDisposable
     {
         ThemeService.Changed -= Refresh;
         L.Changed -= Refresh;
+        Nav.LocationChanged -= GuardNavigation;
         try
         {
             if (_module is not null)

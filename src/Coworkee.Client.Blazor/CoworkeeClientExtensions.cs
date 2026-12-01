@@ -105,6 +105,7 @@ public static class CoworkeeClientExtensions
         services.TryAddSingleton<Dialogs.DialogOptionsContributor>();
         services.AddScoped<Dialogs.CoworkeeDialogOptions>();
         services.AddScoped<Layout.LayoutPreferences>();
+        services.AddScoped<Components.LayoutState>();
         services.AddScoped<Layout.PwaService>();
         services.AddScoped<Realtime.IRealtimeConnection, Realtime.SignalRRealtimeConnection>();
         services.AddScoped<Realtime.RealtimeClient>();

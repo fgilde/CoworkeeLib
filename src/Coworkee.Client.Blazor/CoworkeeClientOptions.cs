@@ -71,7 +71,8 @@ public sealed class CoworkeeClientOptions
 
     /// <summary>
     /// When false, every page of the layout sends visitors who are not signed in straight to the sign-in (no anonymous home page);
-    /// the setup wizard stays reachable. The BFF and the API keep their own rules either way.
+    /// the setup wizard and library pages marked <c>[AllowAnonymous]</c> (e.g. a public CMS page) stay reachable. The BFF and the API keep
+    /// their own rules either way.
     /// </summary>
     public bool AllowAnonymous { get; set; } = true;
 

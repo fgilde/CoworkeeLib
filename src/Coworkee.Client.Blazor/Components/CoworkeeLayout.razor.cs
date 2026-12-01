@@ -26,10 +26,16 @@ public partial class CoworkeeLayout : IAsyncDisposable
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private LayoutState State { get; set; } = null!;
+
+    // only the page: ?embed=1, or the page asked for it
+    private bool Bare => _embedded || State.Bare;
+
     protected override void OnInitialized()
     {
         _embedded = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["embed"] == "1";
         ThemeService.Changed += Refresh;
+        State.Changed += Refresh;
         Preferences.Changed += FollowPin;
         Nav.LocationChanged += CloseOnPhone;
     }
@@ -74,6 +80,7 @@ public partial class CoworkeeLayout : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         ThemeService.Changed -= Refresh;
+        State.Changed -= Refresh;
         Preferences.Changed -= FollowPin;
         Nav.LocationChanged -= CloseOnPhone;
         try

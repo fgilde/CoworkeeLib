@@ -88,4 +88,40 @@ public sealed class AppShellComponentTests : ClientTestBase
         shell.WaitForAssertion(() => nav.Uri.ShouldBe("http://localhost/bff/login?returnUrl=%2Fshipments"));
         shell.Markup.ShouldNotContain("own layout");
     }
+
+    [Fact]
+    public void A_signed_out_visitor_on_an_AllowAnonymous_page_is_not_sent_to_sign_in()
+    {
+        Services.AddSingleton(new CoworkeeClientOptions { AllowAnonymous = false });
+        Services.AddSingleton(new Navigation.CoworkeePage("public-page", typeof(PublicPage), "pages/{*Slug}"));
+        AddAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/pages/imprint");
+
+        var shell = RenderShell();
+
+        shell.WaitForAssertion(() => shell.Find("#own"));
+        nav.Uri.ShouldBe("http://localhost/pages/imprint");
+
+        // leaving the public page for one without [AllowAnonymous] still asks for the sign-in
+        nav.NavigateTo("/shipments");
+        shell.WaitForAssertion(() => nav.Uri.ShouldBe("http://localhost/bff/login?returnUrl=%2Fshipments"));
+    }
+
+    [Fact]
+    public void Without_anonymous_access_a_fresh_install_still_reaches_the_setup()
+    {
+        Api.GetSetupStatusAsync(Arg.Any<CancellationToken>()).Returns(new SetupStatusDto(false));
+        Services.AddSingleton(new CoworkeeClientOptions { AllowAnonymous = false });
+        AddAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/shipments");
+
+        RenderShell();
+
+        nav.Uri.ShouldBe("http://localhost/setup");
+    }
+
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    private sealed class PublicPage : ComponentBase;
 }
