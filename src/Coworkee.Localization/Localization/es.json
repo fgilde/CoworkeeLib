@@ -2473,5 +2473,8 @@
   "{0} links": "{0} enlaces",
   "A section needs a name.": "Una sección necesita un nombre.",
   "1 group": "1 grupo",
-  "Visible for groups: {0}": "Visible para grupos: {0}"
+  "Visible for groups: {0}": "Visible para grupos: {0}",
+  "Page": "Página",
+  "Everyone, also signed out": "Todos, también sin iniciar sesión",
+  "Everyone signed in": "Todos los que han iniciado sesión"
 }

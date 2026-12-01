@@ -2473,5 +2473,8 @@
   "{0} links": "{0} 件のリンク",
   "A section needs a name.": "セクションには名前が必要です。",
   "1 group": "1 個のグループ",
-  "Visible for groups: {0}": "表示対象のグループ: {0}"
+  "Visible for groups: {0}": "表示対象のグループ: {0}",
+  "Page": "ページ",
+  "Everyone, also signed out": "全員（サインインしていない人も）",
+  "Everyone signed in": "サインインしている全員"
 }

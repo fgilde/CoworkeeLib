@@ -2473,5 +2473,8 @@
   "{0} links": "{0} σύνδεσμοι",
   "A section needs a name.": "Μια ενότητα χρειάζεται όνομα.",
   "1 group": "1 ομάδα",
-  "Visible for groups: {0}": "Ορατό για ομάδες: {0}"
+  "Visible for groups: {0}": "Ορατό για ομάδες: {0}",
+  "Page": "Σελίδα",
+  "Everyone, also signed out": "Όλοι, και χωρίς σύνδεση",
+  "Everyone signed in": "Όλοι οι συνδεδεμένοι"
 }

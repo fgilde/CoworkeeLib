@@ -2473,5 +2473,8 @@
   "{0} links": "{0} länkar",
   "A section needs a name.": "Ett avsnitt behöver ett namn.",
   "1 group": "1 grupp",
-  "Visible for groups: {0}": "Synlig för grupper: {0}"
+  "Visible for groups: {0}": "Synlig för grupper: {0}",
+  "Page": "Sida",
+  "Everyone, also signed out": "Alla, även utloggade",
+  "Everyone signed in": "Alla inloggade"
 }

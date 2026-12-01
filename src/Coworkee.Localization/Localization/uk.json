@@ -2473,5 +2473,8 @@
   "{0} links": "Посилань: {0}",
   "A section needs a name.": "Розділу потрібна назва.",
   "1 group": "1 група",
-  "Visible for groups: {0}": "Видно для груп: {0}"
+  "Visible for groups: {0}": "Видно для груп: {0}",
+  "Page": "Сторінка",
+  "Everyone, also signed out": "Усі, зокрема без входу",
+  "Everyone signed in": "Усі, хто увійшов"
 }

@@ -2473,5 +2473,8 @@
   "{0} links": "{0} odkazů",
   "A section needs a name.": "Oddíl potřebuje název.",
   "1 group": "1 skupina",
-  "Visible for groups: {0}": "Viditelné pro skupiny: {0}"
+  "Visible for groups: {0}": "Viditelné pro skupiny: {0}",
+  "Page": "Stránka",
+  "Everyone, also signed out": "Všichni, i nepřihlášení",
+  "Everyone signed in": "Všichni přihlášení"
 }

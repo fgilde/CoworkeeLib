@@ -2473,5 +2473,8 @@
   "{0} links": "តំណ {0}",
   "A section needs a name.": "ផ្នែកត្រូវការឈ្មោះ។",
   "1 group": "1 ក្រុម",
-  "Visible for groups: {0}": "អាចមើលឃើញសម្រាប់ក្រុម៖ {0}"
+  "Visible for groups: {0}": "អាចមើលឃើញសម្រាប់ក្រុម៖ {0}",
+  "Page": "ទំព័រ",
+  "Everyone, also signed out": "គ្រប់គ្នា រួមទាំងអ្នកមិនបានចូល",
+  "Everyone signed in": "អ្នកដែលបានចូលទាំងអស់"
 }

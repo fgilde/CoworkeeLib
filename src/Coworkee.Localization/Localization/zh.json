@@ -2473,5 +2473,8 @@
   "{0} links": "{0} 个链接",
   "A section needs a name.": "分区需要名称。",
   "1 group": "1 个用户组",
-  "Visible for groups: {0}": "可见的用户组：{0}"
+  "Visible for groups: {0}": "可见的用户组：{0}",
+  "Page": "页面",
+  "Everyone, also signed out": "所有人，包括未登录用户",
+  "Everyone signed in": "所有已登录用户"
 }

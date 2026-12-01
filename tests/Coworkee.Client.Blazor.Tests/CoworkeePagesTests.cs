@@ -110,6 +110,17 @@ public sealed class CoworkeePagesTests
     }
 
     [Fact]
+    public void A_catch_all_parameter_takes_the_rest_of_the_address()
+    {
+        var pages = new CoworkeePages([new CoworkeePage("doc", typeof(AppUsersPage), "docs/{*Slug}")], new CoworkeeClientOptions());
+
+        pages.Match("docs/help/getting-started?x=1")!.Values["Slug"].ShouldBe("help/getting-started");
+        pages.Match("docs/imprint")!.Values["Slug"].ShouldBe("imprint");
+        pages.Match("docs").ShouldBeNull();
+        pages.Href("/docs/a b/c").ShouldBe("/docs/a%20b/c");
+    }
+
+    [Fact]
     public void An_unknown_key_fails_at_start()
     {
         Should.Throw<InvalidOperationException>(() => Pages(o => o.Pages.Disable("nope")));

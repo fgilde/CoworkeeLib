@@ -2473,5 +2473,8 @@
   "{0} links": "{0} روابط",
   "A section needs a name.": "يحتاج القسم إلى اسم.",
   "1 group": "مجموعة واحدة",
-  "Visible for groups: {0}": "مرئي للمجموعات: {0}"
+  "Visible for groups: {0}": "مرئي للمجموعات: {0}",
+  "Page": "صفحة",
+  "Everyone, also signed out": "الجميع، حتى غير المسجلين للدخول",
+  "Everyone signed in": "جميع المسجلين للدخول"
 }

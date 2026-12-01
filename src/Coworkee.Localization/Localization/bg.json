@@ -2473,5 +2473,8 @@
   "{0} links": "{0} връзки",
   "A section needs a name.": "Секцията се нуждае от име.",
   "1 group": "1 група",
-  "Visible for groups: {0}": "Видимо за групи: {0}"
+  "Visible for groups: {0}": "Видимо за групи: {0}",
+  "Page": "Страница",
+  "Everyone, also signed out": "Всички, и без вписване",
+  "Everyone signed in": "Всички вписани"
 }

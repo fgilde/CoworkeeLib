@@ -2473,5 +2473,8 @@
   "{0} links": "{0} bağlantı",
   "A section needs a name.": "Bir bölümün adı olmalıdır.",
   "1 group": "1 grup",
-  "Visible for groups: {0}": "Görünür olduğu gruplar: {0}"
+  "Visible for groups: {0}": "Görünür olduğu gruplar: {0}",
+  "Page": "Sayfa",
+  "Everyone, also signed out": "Herkes, oturum açmamış olanlar da",
+  "Everyone signed in": "Oturum açmış herkes"
 }

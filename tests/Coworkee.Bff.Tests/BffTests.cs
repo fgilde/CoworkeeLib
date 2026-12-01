@@ -84,9 +84,13 @@ public sealed class BffTests : IAsyncLifetime
         (await _client.PostAsync("/api/v1/mail/unsubscribe", new FormUrlEncodedContent([new("token", "x")]), TestContext.Current.CancellationToken))
             .StatusCode.ShouldBe(HttpStatusCode.BadGateway);
 
-    [Fact]
-    public async Task Safe_api_call_is_forwarded_without_csrf_header() =>
-        (await _client.GetAsync("/api/v1/system", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+    // also for a visitor who is not signed in, e.g. the public CMS pages and the footer
+    [Theory]
+    [InlineData("/api/v1/system")]
+    [InlineData("/api/v1/cms/pages/visible")]
+    [InlineData("/api/v1/cms/pages/by-slug/help/getting-started")]
+    public async Task Safe_api_call_is_forwarded_without_csrf_header(string path) =>
+        (await _client.GetAsync(path, TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadGateway);
 
     [Fact]
     public async Task Mcp_is_forwarded_under_the_configured_path_only()

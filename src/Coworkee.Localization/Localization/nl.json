@@ -2473,5 +2473,8 @@
   "{0} links": "{0} links",
   "A section needs a name.": "Een sectie heeft een naam nodig.",
   "1 group": "1 groep",
-  "Visible for groups: {0}": "Zichtbaar voor groepen: {0}"
+  "Visible for groups: {0}": "Zichtbaar voor groepen: {0}",
+  "Page": "Pagina",
+  "Everyone, also signed out": "Iedereen, ook niet aangemeld",
+  "Everyone signed in": "Iedereen die is aangemeld"
 }

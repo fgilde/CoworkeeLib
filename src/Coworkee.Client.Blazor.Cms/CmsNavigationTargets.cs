@@ -1,0 +1,107 @@
+using Coworkee.Client.Blazor.Cms.Api;
+using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Navigation;
+using Coworkee.Client.Blazor.Realtime;
+using Coworkee.Contracts.Cms;
+using Coworkee.Contracts.Realtime;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
+
+namespace Coworkee.Client.Blazor.Cms;
+
+/// <summary>
+/// Pages as navigation and header entries (<c>page:id</c>): the pages the current user may open, at <c>/{BasePath}/{slug}</c>. <see cref="Changed"/>
+/// also drives the footer (<see cref="CmsFooterContributor"/>) and an open page (<see cref="Pages.CmsPageView"/>).
+/// </summary>
+public sealed class CmsNavigationTargets(
+    ICmsApi api, CmsOptions options, RealtimeClient realtime, AuthenticationStateProvider authentication, CoworkeeLocalizer l, ILogger<CmsNavigationTargets> logger)
+    : INavigationTargetProvider, IAsyncDisposable
+{
+    private Task? _subscribing;
+    private readonly List<IAsyncDisposable> _subscriptions = [];
+
+    // the slugs of the pages loaded last: Href gets only the id, and is asked after OpenableAsync
+    private IReadOnlyDictionary<string, string> _slugs = new Dictionary<string, string>();
+
+    public string Kind => "page";
+
+    public string Label => "Page";
+
+    public string Icon => MudBlazor.Icons.Material.Outlined.Article;
+
+    public event Action? Changed;
+
+    public async Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) =>
+        [.. (await VisibleAsync(ct)).Select(p => new NavigationTarget(p.Id.ToString(), p.Title, Access(p.Access)))];
+
+    public async Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default)
+    {
+        var wanted = ids.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return (await VisibleAsync(ct)).Select(p => p.Id.ToString()).Where(wanted.Contains).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public string Href(string id) => "/" + options.Path(_slugs.GetValueOrDefault(id));
+
+    /// <summary>The address of a page.</summary>
+    public string Href(CmsVisiblePageDto page) => "/" + options.Path(page.Slug);
+
+    /// <summary>The pages the current user may open; follows the realtime signals from the first call on.</summary>
+    public async Task<IReadOnlyList<CmsVisiblePageDto>> VisibleAsync(CancellationToken ct = default)
+    {
+        Follow();
+        var pages = await api.GetVisiblePagesAsync(ct);
+        _slugs = pages.ToDictionary(p => p.Id.ToString(), p => p.Slug, StringComparer.OrdinalIgnoreCase);
+        return pages;
+    }
+
+    /// <summary>Raises <see cref="Changed"/> from now on when a page or the roles and groups change (only for a signed-in user).</summary>
+    public void Follow() => _subscribing ??= SubscribeAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var subscription in _subscriptions)
+        {
+            await subscription.DisposeAsync();
+        }
+
+        _subscriptions.Clear();
+    }
+
+    private async Task SubscribeAsync()
+    {
+        await Task.Yield(); // so a failure resets the cache after it was set
+        try
+        {
+            // the hub takes signed-in users only: a signed-out visitor sees changes on the next load (signing in loads the app anew)
+            if ((await authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated != true)
+            {
+                return;
+            }
+
+            // a page changed, or roles and groups did (pages for roles and groups reach other users then)
+            foreach (var topic in new[] { CmsTopics.Changed, RealtimeTopics.TenantPermissions, RealtimeTopics.GlobalPermissions })
+            {
+                _subscriptions.Add(await realtime.SubscribeAsync(topic, _ =>
+                {
+                    Changed?.Invoke();
+                    return Task.CompletedTask;
+                }));
+            }
+        }
+        catch (Exception exception)
+        {
+            // the next use tries again, with every topic
+            await DisposeAsync();
+            _subscribing = null;
+            logger.LogWarning(exception, "The pages do not follow realtime signals");
+        }
+    }
+
+    private string Access(CmsAccess access) => l[access switch
+    {
+        CmsAccess.Anonymous => "Everyone, also signed out",
+        CmsAccess.SignedIn => "Everyone signed in",
+        CmsAccess.Roles => "Selected roles",
+        _ => "Selected groups",
+    }];
+}

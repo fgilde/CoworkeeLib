@@ -2473,5 +2473,8 @@
   "{0} links": "{0} tautan",
   "A section needs a name.": "Bagian memerlukan nama.",
   "1 group": "1 grup",
-  "Visible for groups: {0}": "Terlihat untuk grup: {0}"
+  "Visible for groups: {0}": "Terlihat untuk grup: {0}",
+  "Page": "Halaman",
+  "Everyone, also signed out": "Semua orang, juga yang belum masuk",
+  "Everyone signed in": "Semua yang sudah masuk"
 }

@@ -2473,5 +2473,8 @@
   "{0} links": "{0} links",
   "A section needs a name.": "En sektion skal have et navn.",
   "1 group": "1 gruppe",
-  "Visible for groups: {0}": "Synlig for grupper: {0}"
+  "Visible for groups: {0}": "Synlig for grupper: {0}",
+  "Page": "Side",
+  "Everyone, also signed out": "Alle, også uden at være logget ind",
+  "Everyone signed in": "Alle, der er logget ind"
 }

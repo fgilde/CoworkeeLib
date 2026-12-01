@@ -2473,5 +2473,8 @@
   "{0} links": "링크 {0}개",
   "A section needs a name.": "섹션에는 이름이 필요합니다.",
   "1 group": "그룹 1개",
-  "Visible for groups: {0}": "표시 대상 그룹: {0}"
+  "Visible for groups: {0}": "표시 대상 그룹: {0}",
+  "Page": "페이지",
+  "Everyone, also signed out": "모든 사용자(로그인하지 않은 사용자 포함)",
+  "Everyone signed in": "로그인한 모든 사용자"
 }
