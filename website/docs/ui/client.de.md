@@ -74,6 +74,49 @@ Für reine Oberflächenfälle entscheidet ein Eintrag selbst: `Visible: sp => sp
 
 ![Eingeklappte Navigation](../assets/screenshots/mini-drawer.png){ .shot }
 
+### Navigationseditor
+
+Unter *Administration → Benutzeroberfläche → Navigation* (`/admin/navigation`, dieselbe Berechtigung wie die Kopfzeilen-Seite) ordnet ein Administrator das Menü ohne Code. Jeder Link, den die Beiträger liefern, ist aufgelistet. Links werden innerhalb und zwischen **Bereichen** (den Gruppen des Menüs; *Ausgeblendet* zuletzt) gezogen (oder mit den Schaltflächen verschoben), umbenannt, mit anderem Symbol versehen, ausgeblendet und mit *Sichtbar für…* beschränkt (Berechtigungen und Identitätsgruppen, derselbe Dialog wie in der Kopfzeile). Bereiche lassen sich anlegen, umbenennen, mit Symbol versehen, unter einen anderen Bereich schachteln, verschieben und löschen, wenn sie leer sind. *Bericht hinzufügen* und *Link hinzufügen* hängen einen Bericht oder eine beliebige Adresse (neuer Tab optional) ins Menü. *Auf Standard zurücksetzen* speichert eine leere Einstellung. Der Editor sagt *Bereich* für die Gruppen des Menüs; *Gruppe* meint immer eine Identitätsgruppe.
+
+Sichtbar für schränkt nur ein: Ein Link behält seine Prüfungen auf Berechtigung, Feature, `HostOnly` und `Visible`, ein Berichtseintrag zeigt sich nur Benutzern, die den Bericht öffnen dürfen, und ein geleerter Bereich wird nicht angezeigt. Ausblenden ist kosmetisch, Seiten und APIs behalten ihre eigenen Prüfungen. Home bleibt zuerst und ist nicht konfigurierbar. Eine gespeicherte Navigation erreicht alle angemeldeten Benutzer sofort.
+
+Die Anordnung ist die globale Einstellung `Navigation.Items`, eine JSON-Liste in Menüreihenfolge. Eine Zeile ohne `key` ist eine Bereichszeile (`section` ist ihr Pfad, `A/B` schachtelt; `title` der Anzeigename), eine Zeile mit `key` platziert einen Link: Der `key` eines Links ist sein `Href`, eigene Einträge nutzen `link:<n>` (mit `href`, `newTab`) oder `kind:id` wie `report:7` (mit `target`). Alles außer `key` und `section` ist optional:
+
+```json
+[
+  {"section": "Insights", "icon": "..."},
+  {"key": "/shipments", "section": "Shipping", "title": "Sendungen", "hidden": false,
+   "permissions": ["Hub.Shipment.View"], "match": "Any", "groups": ["<Gruppen-Id>"]},
+  {"key": "report:7", "target": "report:7", "section": "Insights", "title": "Mengen 2026"},
+  {"key": "link:2", "href": "https://example.com", "newTab": true, "title": "Hilfe"}
+]
+```
+
+Links, die die Liste nicht nennt, behalten ihren Platz aus dem Code und folgen ihrem Standard-Nachbarn; Namen von Links, die es nicht mehr gibt, werden ignoriert; eine leere oder ungültige Einstellung ist die Navigation aus dem Code. Die `NavigationMenuOptions` im Code (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) bleiben die Standards, von denen die Einstellung ausgeht: Eine App deklariert ihr Menü weiter im Code, Administratoren weichen nur davon ab.
+
+Ein Modul fügt eigene Arten von Einträgen hinzu (der Reporting-Client tut das für `report`) mit einem `INavigationTargetProvider`: die Art, was der Administrator wählen darf, welche der übergebenen Ids der aktuelle Benutzer öffnen darf, die Adresse einer Id und ein Ereignis bei Änderungen (ein Bericht geteilt oder gelöscht). Navigation und Kopfzeile nutzen alle registrierten Provider; `Access` ist ein schreibgeschützter Text, wer ein Ziel öffnen darf, angezeigt in *Sichtbar für…*, und null heißt alle, die das Modul nutzen dürfen.
+
+```csharp
+internal sealed class PageTargets(IPagesApi pages) : INavigationTargetProvider
+{
+    public string Kind => "page";
+    public string Label => "Page";
+    public string Icon => Icons.Material.Outlined.Article;
+    public event Action? Changed;
+
+    public async Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) =>
+        (await pages.ListAsync(ct)).Select(p => new NavigationTarget(p.Id, p.Title, p.AccessText)).ToList();
+
+    public async Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default) =>
+        (await pages.OpenableAsync(ids, ct)).ToHashSet();
+
+    public string Href(string id) => $"/pages/{id}";
+}
+
+services.AddScoped<INavigationTargetProvider, PageTargets>();
+```
+
+
 ## App-Leiste
 
 Die App-Leiste zeigt den Suchknopf der [Befehlspalette](command-palette.md) (Strg+K), Theme-Menü, Rechts-nach-links-Schalter, Dunkelmodus, Benachrichtigungen, Benutzermenü und den Info-Dialog; auf dem Smartphone teilen sich die Nebeneinträge ein Menü, siehe [Smartphones, installierbare App und Push](phones-and-pwa.md). Eigene Komponenten kommen so dazu:
@@ -96,6 +139,11 @@ Unter *Administration → Benutzeroberfläche → Kopfzeile* (`/admin/header`, `
 ```
 
 `permissions` und `match` (`Any`, der Standard, oder `All`) sind optional; ohne sie gespeicherte Werte gelten weiter.
+
+*Sichtbar für…* nimmt auch Identitätsgruppen: Das Element zeigt sich dann nur Mitgliedern einer der gewählten Gruppen oder einer ihrer Untergruppen (wer in einer Kindgruppe von *Liebherr (Global)* Mitglied ist, sieht, was auf *Liebherr (Global)* beschränkt ist). Mit Berechtigungen und Gruppen müssen beide erfüllt sein. Das hängt nicht von der Einstellung *Mitgliedschaft umfasst die Untergruppen* ab, die den Datenzugriff betrifft. Es schränkt nur ein: Es zeigt nie, was die eigenen Regeln des Elements verbergen, und ersetzt nie die Prüfungen der Seite oder API dahinter. Die Gruppen des Benutzers und ihre Vorfahren kennt der Client von `GET /api/v1/identity/groups/mine/lineage` (`GroupLineage`, scoped, lädt bei den Identitäts-Signalen neu). `groups` ist im JSON wie `permissions` optional: `{"id":"about","placement":"Bar","groups":["<Gruppen-Id>"]}`.
+
+*Bericht hinzufügen* und *Link hinzufügen* legen eigene Elemente in die Leisten: einen Bericht oder eine beliebige Adresse (intern oder extern, auf Wunsch in neuem Tab) als Symbolschaltfläche mit Tooltip, im Überlaufmenü als Menüeintrag. Es sind Elemente mit den Ids `report:<id>` und `link:<n>` und einem `link`-Objekt in `Header.Items`, z. B. `{"id":"link:1","placement":"Bar","link":{"title":"Hilfe","icon":"...","href":"https://example.com","newTab":true}}` oder `"link":{"title":"Mengen","icon":"...","target":"report:7"}`. Ein Berichts-Element zeigt sich nur Benutzern, die den Bericht öffnen dürfen; *Sichtbar für…* schränkt weiter ein und zeigt die eigene Freigabe des Berichts schreibgeschützt über der Auswahl.
+
 
 Die Ids der Bibliothek sind `search`, `language`, `theme`, `rtl`, `dark-mode`, `notifications`, `role`, `user`, `assistant` und `about`; `role` ist der Umschalter der [aktiven Rolle](../modules/realtime.md#aktive-rolle), sichtbar für Benutzer mit mehreren Rollen. Elemente, die die Liste nicht nennt (etwa eine später hinzugefügte App), erscheinen hinter dem Element, das in der Standardreihenfolge vor ihnen steht; Namen verschwundener Elemente werden ignoriert; ein ungültiger Wert ergibt die Standard-Kopfzeile. Gespeicherte Werte erreichen offene Seiten sofort. Ausgeblendet oder im Überlaufmenü behält die Suche Strg+K. *Abstandhalter hinzufügen* setzt einen Abstandhalter in die erste Leiste; an seinen Platz gezogen schiebt er die Elemente danach ans andere Ende der Leiste, so stehen Elemente ganz links und ganz rechts (bei einer Seitenleiste ganz oben und ganz unten). Eine Leiste kann mehrere haben, im Überlaufmenü ist ein Abstandhalter eine Linie, und das Menü eines Abstandhalters entfernt ihn. Ohne Abstandhalter stehen die Elemente einer Leiste quer über das Fenster an ihrem Ende, hinter dem Namen der App, die einer Seitenleiste oben. Abstandhalter sind Einträge in `Header.Items` mit den Ids `spacer`, `spacer-2` usw. Menüs öffnen sich weg vom Rand ihrer Leiste und vom Ende der Leiste, an dem ihr Element steht: unter einem Element am Anfang einer oberen Leiste von seiner linken Kante, am Ende von seiner rechten, aus einer unteren Leiste nach oben, aus einer Seitenleiste zur Seite. Das sagt ihnen `HeaderMenuOrigins`, das die Leiste an jedes Element weiterreicht; ein App-Element mit eigenem Menü liest es als `[CascadingParameter] HeaderMenuOrigins? Origins` und nutzt `Origins.Anchor` und `Origins.Transform`. Der schwebende Assistent und die Chat-Leiste halten Abstand zu Seiten- und unteren Leisten. Von rechts nach links wird alles gespiegelt: Eine Leiste am linken Rand steht rechts, ihre Menüs öffnen sich nach links. Auf Smartphones gibt es eine Leiste oben: Sprache, Design, Schreibrichtung, Farbmodus und Info wandern weiterhin ins Überlaufmenü, die Elemente der zweiten Leiste ebenso. Die Ränder sind die globalen Einstellungen `Header.Position` und `Header.SecondPosition` (`Top`, `Bottom`, `Left`, `Right`; ohne zweite Position keine zweite Leiste), die Plätze in `Header.Items` heißen `Bar`, `Overflow`, `SecondBar`, `SecondOverflow` und `Hidden` (ohne zweite Leiste bleiben ihre Elemente in der ersten). Ohne Leiste quer oben oder mit der Theme-Option `NavBesideAppBar` trägt die Navigation Namen der App und Menüknopf in ihrem Kopf.
 

@@ -1098,6 +1098,32 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.17",
+      "breaking": [
+        "HeaderAccessDialog is replaced by VisibleForDialog (Coworkee.Client.Blazor.Components): permissions and identity groups; its test ids are now visible-for-*",
+        "NavigationEntry.Build(IEnumerable<CoworkeeNavItem>, NavigationMenuOptions, string?) is removed: the navigation is arranged first (NavigationItems, the setting Navigation.Items) and NavigationEntry.Build(IReadOnlyList<NavSection>, IEnumerable<NavEntry>, string?) builds the tree"
+      ],
+      "manual": [
+        {
+          "text": "HeaderAccessDialog is now VisibleForDialog in Coworkee.Client.Blazor.Components (the parameter Current is a VisibleFor with permissions and groups); rename the references and the test ids (header-access-* is now visible-for-*).",
+          "find": "HeaderAccessDialog",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.razor",
+            "tests/**/*.cs"
+          ]
+        },
+        {
+          "text": "NavigationEntry.Build(items, options, homeTitle) is gone: take the arranged navigation from NavigationItems (sections and entries) and pass them to NavigationEntry.Build(sections, entries, homeTitle).",
+          "find": "NavigationEntry\\.Build\\(",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.razor"
+          ]
+        }
+      ]
     }
   ]
 }
