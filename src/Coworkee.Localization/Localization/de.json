@@ -2456,5 +2456,18 @@
   "Add link": "Link hinzufügen",
   "Add report": "Bericht hinzufügen",
   "New tab": "Neuer Tab",
-  "A relative address like /docs or one starting with http:// or https://.": "Eine relative Adresse wie /docs oder eine, die mit http:// oder https:// beginnt."
+  "A relative address like /docs or one starting with http:// or https://.": "Eine relative Adresse wie /docs oder eine, die mit http:// oder https:// beginnt.",
+  "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Welche Links die Navigation zeigt, in welchen Bereichen und welcher Reihenfolge, mit welchen Titeln und Symbolen und für wen; eigene Berichte und Links.",
+  "Links": "Links",
+  "Add section": "Bereich hinzufügen",
+  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Ziehe die Links zwischen die Bereiche und in ihre Reihenfolge oder nutze das Menü eines Links oder Bereichs. Die Startseite steht immer zuerst.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Ein Bereich ohne Links, die ein Benutzer sehen darf, wird diesem Benutzer nicht angezeigt. Ausblenden entfernt einen Link nur aus der Navigation; seine Seite behält ihre eigenen Berechtigungen.",
+  "In {0}": "In {0}",
+  "Move to the top level": "Auf die oberste Ebene verschieben",
+  "Into {0}": "In {0} verschieben",
+  "Delete (only when empty)": "Löschen (nur wenn leer)",
+  "Missing: what this entry links to is gone or no longer offered. Nobody sees it; remove it or leave it for when it comes back.": "Fehlt: Das Ziel dieses Eintrags gibt es nicht mehr oder es wird nicht mehr angeboten. Niemand sieht ihn; entferne ihn oder lass ihn stehen, bis das Ziel zurückkommt.",
+  "Needs permission {0}": "Benötigt die Berechtigung {0}",
+  "Needs feature {0}": "Benötigt die Funktion {0}",
+  "Only for users of the system tenant": "Nur für Benutzer des System-Mandanten"
 }

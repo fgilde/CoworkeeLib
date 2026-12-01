@@ -85,25 +85,7 @@ else
                 <MudSpacer />
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SpaceBar" OnClick="AddSpacer" data-testid="header-add-spacer">@L["Add spacer"]</MudButton>
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="AddLinkAsync" aria-haspopup="dialog" data-testid="header-add-link">@L["Add link"]</MudButton>
-                @if (_pickable.Count > 0)
-                {
-                    @* what the providers offer: reports now, pages of the CMS later *@
-                    <span data-testid="header-add-report">
-                        <MudMenu Label="@L["Add report"]" StartIcon="@Icons.Material.Outlined.Assessment" Variant="Variant.Outlined" Size="Size.Small" Dense="true"
-                                 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="360">
-                            @foreach (var (provider, targets) in _pickable)
-                            {
-                                <MudText Typo="Typo.overline" Class="px-4">@L[provider.Label]</MudText>
-                                @foreach (var target in targets)
-                                {
-                                    var key = $"{provider.Kind}:{target.Id}";
-                                    <MudMenuItem Icon="@provider.Icon" Disabled="@(_items.Exists(i => i.Item.Id == key))" OnClick="() => AddReport(provider, target)"
-                                                 data-testid="@($"header-pick-{key}")">@target.Title</MudMenuItem>
-                                }
-                            }
-                        </MudMenu>
-                    </span>
-                }
+                <NavTargetMenu Pickable="_pickable" Taken="@(key => _items.Exists(i => i.Item.Id == key))" Picked="@(p => AddReport(p.Provider, p.Target))" TestId="header" />
             </MudStack>
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu."]</MudText>
             <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@L["Without a spacer the items of a bar across the window sit at its end, those of a bar at the side at its top."]</MudText>

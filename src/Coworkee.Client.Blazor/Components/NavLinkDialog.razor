@@ -3,10 +3,16 @@
     <DialogContent>
         <MudForm @ref="_form" Spacing="2">
             <MudTextField T="string" @bind-Value="_title" Label="@L["Title"]" Required="true" RequiredError="@L["Required"]" Immediate="true" data-testid="nav-link-title" />
-            <MudTextField T="string" @bind-Value="_href" Label="@L["Address"]" Required="true" RequiredError="@L["Required"]" Validation="@((Func<string?, string?>)ValidateAddress)"
-                          HelperText="@L["A relative address like /docs or one starting with http:// or https://."]" Immediate="true" data-testid="nav-link-href" />
+            @if (WithAddress)
+            {
+                <MudTextField T="string" @bind-Value="_href" Label="@L["Address"]" Required="true" RequiredError="@L["Required"]" Validation="@((Func<string?, string?>)ValidateAddress)"
+                              HelperText="@L["A relative address like /docs or one starting with http:// or https://."]" Immediate="true" data-testid="nav-link-href" />
+            }
             <MudExIconPicker @bind-Value="_icon" Label="@L["Icon"]" data-testid="nav-link-icon" />
-            <MudSwitch T="bool" @bind-Value="_newTab" Color="Color.Primary" Label="@L["New tab"]" data-testid="nav-link-new-tab" />
+            @if (WithAddress)
+            {
+                <MudSwitch T="bool" @bind-Value="_newTab" Color="Color.Primary" Label="@L["New tab"]" data-testid="nav-link-new-tab" />
+            }
         </MudForm>
     </DialogContent>
     <DialogActions>

@@ -109,30 +109,8 @@ public partial class HeaderConfiguration
 
         Show(HeaderItems.Arrange(Available, configured).Select(i => (i.Item, layout.Effective(i.Placement))));
         _display = values.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display) ? display : AssistantDisplay.BottomRight;
-        await LoadTargetsAsync();
+        _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
     });
-
-    // what the administrator may add; a failing provider only loses its own targets
-    private async Task LoadTargetsAsync()
-    {
-        var pickable = new List<(INavigationTargetProvider, IReadOnlyList<NavigationTarget>)>();
-        foreach (var provider in Providers)
-        {
-            try
-            {
-                if (await provider.PickableAsync() is { Count: > 0 } targets)
-                {
-                    pickable.Add((provider, targets));
-                }
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                Logger.LogWarning(exception, "The {Kind} targets did not load", provider.Kind);
-            }
-        }
-
-        _pickable = pickable;
-    }
 
     private void Reset()
     {
@@ -231,16 +209,7 @@ public partial class HeaderConfiguration
     }
 
     // what already limits a report on its own: its sharing
-    private string? InheritedAccess(HeaderItem item)
-    {
-        if (item.Link?.Target is not { } target)
-        {
-            return null;
-        }
-
-        var (kind, id) = NavigationTargets.Split(target);
-        return _pickable.FirstOrDefault(p => p.Provider.Kind == kind).Targets?.FirstOrDefault(t => t.Id == id)?.Access;
-    }
+    private string? InheritedAccess(HeaderItem item) => item.Link?.Target is { } target ? NavigationTargets.Find(_pickable, target)?.Access : null;
 
     private void Remove(int index)
     {
@@ -292,56 +261,9 @@ public partial class HeaderConfiguration
             return;
         }
 
-        if (chosen.IsEmpty)
-        {
-            _access.Remove(item.Id);
-        }
-        else
-        {
-            _access[item.Id] = chosen;
-        }
-
+        VisibleFor.Apply(_access, item.Id, chosen);
         // the drop zones render their items once; refreshing them shows the lock at once
         Show(_items!);
-    }
-
-    // groups deleted since they were chosen are dropped; a rule left with nothing is no rule
-    private async Task DropUnknownGroupsAsync()
-    {
-        if (!_access.Values.Any(a => a.Groups is { Count: > 0 }))
-        {
-            return;
-        }
-
-        var known = new HashSet<Guid>();
-        for (var page = 1; ; page++)
-        {
-            var result = await Api.GetGroupsAsync(new PageRequest(page, 200));
-            known.UnionWith(result.Items.Select(g => g.Id));
-            if (result.Items.Count == 0 || page * 200 >= result.TotalCount)
-            {
-                break;
-            }
-        }
-
-        foreach (var (id, rule) in _access.ToList())
-        {
-            if (rule.Groups is not { Count: > 0 } groups)
-            {
-                continue;
-            }
-
-            var kept = groups.Where(known.Contains).ToList();
-            var narrowed = rule with { Groups = kept.Count == 0 ? null : kept };
-            if (narrowed.IsEmpty)
-            {
-                _access.Remove(id);
-            }
-            else
-            {
-                _access[id] = narrowed;
-            }
-        }
     }
 
     private async Task SaveAsync()
@@ -349,7 +271,7 @@ public partial class HeaderConfiguration
         _busy = true;
         try
         {
-            await DropUnknownGroupsAsync();
+            await VisibleFor.DropUnknownGroupsAsync(Api, _access);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -360,8 +282,8 @@ public partial class HeaderConfiguration
         // the default header is saved as none, so items added later keep finding their default place
         var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
             ? null
-            : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access)
-                ? new HeaderItemSetting(i.Item.Id, i.Placement, access.Permissions is { Count: > 0 } ? access.Permissions : null, access.Match, access.Groups is { Count: > 0 } ? access.Groups : null, i.Item.Link)
+            : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
+                ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
                 : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
         await Snackbar.RunAsync(
             () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)

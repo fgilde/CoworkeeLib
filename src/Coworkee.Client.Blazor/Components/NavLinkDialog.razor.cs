@@ -24,6 +24,9 @@ public partial class NavLinkDialog
 
     [Parameter] public NavLinkInput? Current { get; set; }
 
+    /// <summary>Off, only title and icon are edited (a contributed link, a section); <see cref="NavLinkInput.Href"/> comes back as it was.</summary>
+    [Parameter] public bool WithAddress { get; set; } = true;
+
     protected override void OnInitialized()
     {
         _title = Current?.Title;
@@ -43,16 +46,17 @@ public partial class NavLinkDialog
     private async Task ApplyAsync()
     {
         await _form.ValidateAsync();
-        if (_form.IsValid && !string.IsNullOrWhiteSpace(_title) && IsAddress(_href?.Trim()))
+        if (_form.IsValid && !string.IsNullOrWhiteSpace(_title) && (!WithAddress || IsAddress(_href?.Trim())))
         {
-            Dialog.Close(DialogResult.Ok(new NavLinkInput(_title.Trim(), _href!.Trim(), string.IsNullOrWhiteSpace(_icon) ? null : _icon, _newTab)));
+            Dialog.Close(DialogResult.Ok(new NavLinkInput(_title.Trim(), _href?.Trim() ?? string.Empty, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _newTab)));
         }
     }
 
-    /// <summary>The entered link, or null when cancelled.</summary>
-    public static async Task<NavLinkInput?> EditAsync(IDialogService dialogs, string title, NavLinkInput? current = null)
+    /// <summary>The entered link, or null when cancelled; without <paramref name="withAddress"/> only its title and icon.</summary>
+    public static async Task<NavLinkInput?> EditAsync(IDialogService dialogs, string title, NavLinkInput? current = null, bool withAddress = true)
     {
-        var dialog = await dialogs.ShowExAsync<NavLinkDialog>(title, new DialogParameters { [nameof(Current)] = current }, EditDialogExtensions.Small());
+        var parameters = new DialogParameters { [nameof(Current)] = current, [nameof(WithAddress)] = withAddress };
+        var dialog = await dialogs.ShowExAsync<NavLinkDialog>(title, parameters, EditDialogExtensions.Small());
         return await dialog.Result is { Canceled: false, Data: NavLinkInput chosen } ? chosen : null;
     }
 }

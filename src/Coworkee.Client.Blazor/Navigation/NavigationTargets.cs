@@ -11,6 +11,36 @@ public static class NavigationTargets
         return cut < 0 ? (target, string.Empty) : (target[..cut], target[(cut + 1)..]);
     }
 
+    /// <summary>What the administrator may add, per provider; a failing provider only loses its own targets.</summary>
+    public static async Task<IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)>> PickableAsync(
+        IEnumerable<INavigationTargetProvider> providers, ILogger logger)
+    {
+        var pickable = new List<(INavigationTargetProvider, IReadOnlyList<NavigationTarget>)>();
+        foreach (var provider in providers)
+        {
+            try
+            {
+                if (await provider.PickableAsync() is { Count: > 0 } targets)
+                {
+                    pickable.Add((provider, targets));
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "The {Kind} targets did not load", provider.Kind);
+            }
+        }
+
+        return pickable;
+    }
+
+    /// <summary>The pickable target a <c>kind:id</c> entry names; null when its provider or the target is gone.</summary>
+    public static NavigationTarget? Find(IEnumerable<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> pickable, string target)
+    {
+        var (kind, id) = Split(target);
+        return pickable.FirstOrDefault(p => p.Provider.Kind == kind).Targets?.FirstOrDefault(t => t.Id == id);
+    }
+
     /// <summary>The address of each of <paramref name="targets"/> the current user may open (one call per kind); a failing provider only loses its own.</summary>
     public static async Task<IReadOnlyDictionary<string, string>> ResolveAsync(
         IEnumerable<INavigationTargetProvider> providers, IEnumerable<string> targets, ILogger logger)
