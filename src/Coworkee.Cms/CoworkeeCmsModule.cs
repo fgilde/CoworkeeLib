@@ -35,6 +35,8 @@ public sealed class CoworkeeCmsModule : CoworkeeModule, IWebModule
     public void ConfigureApplication(WebApplication app)
     {
         var pages = app.MapCoworkeeApi("/api/v1/cms/pages").WithTags("Pages").RequireAuthorization();
+        pages.MapGet("/visible", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetVisibleCmsPagesQuery(), ct).ToHttpResult()).AllowAnonymous();
+        pages.MapGet("/by-slug/{**slug}", (string slug, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetCmsPageBySlugQuery(slug), ct).ToHttpResult()).AllowAnonymous();
         pages.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetCmsPagesQuery(), ct).ToHttpResult());
         pages.MapPost("/", (SaveCmsPageRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateCmsPageCommand(body), ct).ToHttpResult());
         pages.MapPost("/preview", (CmsPreviewRequest body, IDispatcher d, CancellationToken ct) =>

@@ -28,6 +28,13 @@ internal sealed class SaveCmsPageValidator : AbstractValidator<SaveCmsPageReques
     /// <summary>No other page of the tenant (the query filter) has the slug.</summary>
     internal static async Task<bool> SlugFreeAsync(CoworkeeDbContext db, string slug, Guid? pageId, CancellationToken cancellationToken) =>
         !await db.Set<CmsPage>().AnyAsync(p => p.Slug == slug && p.Id != pageId, cancellationToken);
+
+    internal const string AnonymousSlugTaken = "Another page of any organisation already uses this address for everybody.";
+
+    /// <summary>Signed-out visitors have no tenant, so no page of any tenant (query filter off) may already be anonymous under the slug.</summary>
+    internal static async Task<bool> AnonymousSlugFreeAsync(CoworkeeDbContext db, SaveCmsPageRequest page, Guid? pageId, CancellationToken cancellationToken) =>
+        page.Access != CmsAccess.Anonymous
+        || !await db.Set<CmsPage>().IgnoreQueryFilters().AnyAsync(p => p.Slug == page.Slug && p.Access == CmsAccess.Anonymous && p.Id != pageId, cancellationToken);
 }
 
 internal sealed class CreateCmsPageValidator : AbstractValidator<CreateCmsPageCommand>
@@ -36,6 +43,7 @@ internal sealed class CreateCmsPageValidator : AbstractValidator<CreateCmsPageCo
     {
         RuleFor(c => c.Page).SetValidator(new SaveCmsPageValidator());
         RuleFor(c => c.Page.Slug).MustAsync((slug, ct) => SaveCmsPageValidator.SlugFreeAsync(db, slug, null, ct)).WithMessage(SaveCmsPageValidator.SlugTaken);
+        RuleFor(c => c.Page).MustAsync((page, ct) => SaveCmsPageValidator.AnonymousSlugFreeAsync(db, page, null, ct)).WithName("Slug").WithMessage(SaveCmsPageValidator.AnonymousSlugTaken);
     }
 }
 
@@ -45,6 +53,7 @@ internal sealed class UpdateCmsPageValidator : AbstractValidator<UpdateCmsPageCo
     {
         RuleFor(c => c.Page).SetValidator(new SaveCmsPageValidator());
         RuleFor(c => c.Page.Slug).MustAsync((command, slug, ct) => SaveCmsPageValidator.SlugFreeAsync(db, slug, command.Id, ct)).WithMessage(SaveCmsPageValidator.SlugTaken);
+        RuleFor(c => c.Page).MustAsync((command, page, ct) => SaveCmsPageValidator.AnonymousSlugFreeAsync(db, page, command.Id, ct)).WithName("Slug").WithMessage(SaveCmsPageValidator.AnonymousSlugTaken);
     }
 }
 
