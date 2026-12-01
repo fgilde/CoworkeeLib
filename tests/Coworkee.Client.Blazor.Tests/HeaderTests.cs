@@ -452,9 +452,8 @@ public sealed class HeaderTests : ClientTestBase
         link.GetAttribute("href").ShouldBe("https://e.com/d");
         link.GetAttribute("target").ShouldBe("_blank");
         link.GetAttribute("aria-label").ShouldBe("Docs");
-        // the tooltip opens on hover
-        await layout.Find("a[data-link='link:1']").ParentElement!.PointerEnterAsync(new());
-        layout.WaitForAssertion(() => layout.Markup.ShouldContain("mud-tooltip"));
+        layout.FindComponents<MudBlazor.MudTooltip>().Select(t => t.Instance.Text).ShouldContain("Docs");
+        await Task.CompletedTask;
     }
 
     [Fact]
@@ -474,6 +473,53 @@ public sealed class HeaderTests : ClientTestBase
 
         layout.WaitForAssertion(() => layout.Find("a[data-link='report:1']").GetAttribute("href").ShouldBe("/reports/1"));
         layout.FindAll("[data-link='report:2']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_report_appears_and_disappears_when_the_provider_signals_a_change()
+    {
+        var provider = Substitute.For<INavigationTargetProvider>();
+        provider.Kind.Returns("report");
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string>());
+        provider.Href("1").Returns("/reports/1");
+        Services.AddSingleton(provider);
+        Configure("""[{"id":"report:1","placement":"Bar","link":{"title":"One","icon":"x","target":"report:1"}}]""");
+        var layout = RenderLayout();
+        layout.WaitForAssertion(() => layout.Find("[data-testid='user-menu']"));
+        layout.FindAll("a[data-link='report:1']").ShouldBeEmpty();
+
+        // shared with the user: the entry shows up
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string> { "1" });
+        provider.Changed += Raise.Event<Action>();
+        layout.WaitForAssertion(() => layout.Find("a[data-link='report:1']"), TimeSpan.FromSeconds(5));
+
+        // unshared again: it goes
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string>());
+        provider.Changed += Raise.Event<Action>();
+        layout.WaitForAssertion(() => layout.FindAll("a[data-link='report:1']").ShouldBeEmpty(), TimeSpan.FromSeconds(5));
+        await Task.CompletedTask;
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("//evil.example", false)]
+    [InlineData("mailto:a@b.c", false)]
+    [InlineData("https://x.example/a", true)]
+    [InlineData("http://x.example", true)]
+    [InlineData("/docs", true)]
+    public void Only_relative_and_http_addresses_are_links(string? address, bool valid) => NavLinkDialog.IsAddress(address).ShouldBe(valid);
+
+    [Fact]
+    public void A_hand_edited_script_address_is_never_rendered()
+    {
+        Configure("""[{"id":"link:1","placement":"Bar","link":{"title":"Bad","icon":"x","href":"javascript:alert(1)"}}]""");
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='user-menu']"));
+        layout.FindAll("[data-link='link:1']").ShouldBeEmpty();
     }
 
     [Fact]

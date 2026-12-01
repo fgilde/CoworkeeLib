@@ -33,7 +33,7 @@ public partial class NavLinkDialog
     }
 
     /// <summary>Relative ("/x") or absolute http(s) addresses only: nothing that runs script.</summary>
-    internal static bool IsAddress(string? value) =>
+    public static bool IsAddress(string? value) =>
         !string.IsNullOrWhiteSpace(value)
         && ((value.StartsWith('/') && !value.StartsWith("//", StringComparison.Ordinal))
             || (Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)));

@@ -25,6 +25,7 @@ public partial class CoworkeeAppBar : IDisposable
     private CoworkeeCommandPalette? _palette;
     private IReadOnlyDictionary<string, string> _hrefs = new Dictionary<string, string>();
     private CancellationTokenSource? _pending;
+    private bool _disposed;
 
     [Inject] private IEnumerable<IAppBarContributor> Contributors { get; set; } = null!;
 
@@ -119,7 +120,7 @@ public partial class CoworkeeAppBar : IDisposable
     // the assistant's item is there only while the administrator chose the app bar for it
     private bool Shown(HeaderItem item) =>
         (item.Id != HeaderItems.Assistant || Themes.ClientSettings.GetValueOrDefault(AiSettingNames.Display) == AssistantDisplay.AppBar)
-        && (item.Link is null || !string.IsNullOrWhiteSpace(HrefOf(item)))
+        && (item.Link is null || NavLinkDialog.IsAddress(HrefOf(item)))
         && (_permitted.Contains(item.Id) || !_restricted.Any(r => r.Id == item.Id));
 
     // a link has its own address; an entry of a module only has one while the user may open it
@@ -145,7 +146,9 @@ public partial class CoworkeeAppBar : IDisposable
         Themes.Changed -= SettingsChanged;
         Permissions.Changed -= PermissionsChanged;
         Lineage.Changed -= PermissionsChanged;
+        _disposed = true;
         _pending?.Cancel();
+        _pending?.Dispose();
         foreach (var provider in Targets)
         {
             provider.Changed -= ReloadTargets;
@@ -178,8 +181,15 @@ public partial class CoworkeeAppBar : IDisposable
     // a burst of signals (reports shared, unshared) resolves once
     private void ReloadTargets() => InvokeAsync(async () =>
     {
-        _pending?.Cancel();
+        if (_disposed)
+        {
+            return;
+        }
+
+        var previous = _pending;
+        previous?.Cancel();
         var pending = _pending = new CancellationTokenSource();
+        previous?.Dispose();
         try
         {
             await Task.Delay(TimeSpan.FromMilliseconds(250), pending.Token);
@@ -189,7 +199,10 @@ public partial class CoworkeeAppBar : IDisposable
             return;
         }
 
-        await ResolveTargetsAsync();
+        if (!_disposed)
+        {
+            await ResolveTargetsAsync();
+        }
     });
 
     // restricted items stay hidden until the check allows them, so nobody sees an item flash that is not for them

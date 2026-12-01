@@ -259,6 +259,24 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Saving_a_link_without_a_title_keeps_the_dialog_open_and_adds_nothing()
+    {
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-testid='header-add-link']"));
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='header-add-link']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-href']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-href']").InputAsync(new() { Value = "javascript:x" }));
+
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+
+        _dialogs.Find("[data-testid='nav-link-dialog']");
+        page.FindAll("[data-header-item^='link:']").ShouldBeEmpty();
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-cancel']").ClickAsync(new()));
+        await adding;
+        page.FindAll("[data-header-item^='link:']").ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Add_report_lists_the_targets_of_the_providers_and_adds_the_picked_one()
     {
         _provider.PickableAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NavigationTarget>)[new NavigationTarget("7", "Sales", "Group X")]);
