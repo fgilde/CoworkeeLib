@@ -80,6 +80,31 @@ public sealed class CmsNavigationTargetsTests : CmsTestBase
     }
 
     [Fact]
+    public async Task Disposed_while_subscribing_it_drops_the_late_subscription_and_raises_nothing()
+    {
+        var hub = new TaskCompletionSource();
+        Connection.InvokeAsync(RealtimeHubMethods.Subscribe, CmsTopics.Changed).Returns(hub.Task);
+        var targets = Services.GetRequiredService<CmsNavigationTargets>();
+        var changed = 0;
+        targets.Changed += () => changed++;
+
+        targets.Follow();
+        await SubscribedAsync(CmsTopics.Changed);
+        await targets.DisposeAsync();
+        hub.SetResult();
+
+        // the subscription that arrives after the disposal goes again at once
+        for (var waited = 0; !Connection.ReceivedCalls().Any(c => c.GetArguments().SequenceEqual([RealtimeHubMethods.Unsubscribe, CmsTopics.Changed])); waited += 50)
+        {
+            waited.ShouldBeLessThan(5000, "the late subscription is never dropped");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Signal(CmsTopics.Changed);
+        changed.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task A_failed_realtime_subscription_is_tried_again_by_the_next_use()
     {
         var log = Substitute.For<ILogger<CmsNavigationTargets>>();

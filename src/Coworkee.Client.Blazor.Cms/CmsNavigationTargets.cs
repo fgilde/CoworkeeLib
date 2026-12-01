@@ -19,6 +19,7 @@ public sealed class CmsNavigationTargets(
 {
     private Task? _subscribing;
     private readonly List<IAsyncDisposable> _subscriptions = [];
+    private bool _disposed;
 
     // the slugs of the pages loaded last: Href gets only the id, and is asked after OpenableAsync
     private IReadOnlyDictionary<string, string> _slugs = new Dictionary<string, string>();
@@ -57,14 +58,27 @@ public sealed class CmsNavigationTargets(
     /// <summary>Raises <see cref="Changed"/> from now on when a page or the roles and groups change (only for a signed-in user).</summary>
     public void Follow() => _subscribing ??= SubscribeAsync();
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        foreach (var subscription in _subscriptions)
+        // a subscribe still running disposes what it gets from now on
+        _disposed = true;
+        return UnsubscribeAsync();
+    }
+
+    private async ValueTask UnsubscribeAsync()
+    {
+        // a subscribe still running adds to the list meanwhile
+        IAsyncDisposable[] subscriptions;
+        lock (_subscriptions)
+        {
+            subscriptions = [.. _subscriptions];
+            _subscriptions.Clear();
+        }
+
+        foreach (var subscription in subscriptions)
         {
             await subscription.DisposeAsync();
         }
-
-        _subscriptions.Clear();
     }
 
     private async Task SubscribeAsync()
@@ -81,17 +95,28 @@ public sealed class CmsNavigationTargets(
             // a page changed, or roles and groups did (pages for roles and groups reach other users then)
             foreach (var topic in new[] { CmsTopics.Changed, RealtimeTopics.TenantPermissions, RealtimeTopics.GlobalPermissions })
             {
-                _subscriptions.Add(await realtime.SubscribeAsync(topic, _ =>
+                var subscription = await realtime.SubscribeAsync(topic, _ =>
                 {
                     Changed?.Invoke();
                     return Task.CompletedTask;
-                }));
+                });
+                lock (_subscriptions)
+                {
+                    if (!_disposed)
+                    {
+                        _subscriptions.Add(subscription);
+                        continue;
+                    }
+                }
+
+                await subscription.DisposeAsync();
+                return;
             }
         }
         catch (Exception exception)
         {
             // the next use tries again, with every topic
-            await DisposeAsync();
+            await UnsubscribeAsync();
             _subscribing = null;
             logger.LogWarning(exception, "The pages do not follow realtime signals");
         }
