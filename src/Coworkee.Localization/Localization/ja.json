@@ -2516,5 +2516,10 @@
   "The version does not exist.": "バージョンが存在しません。",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "小文字、数字、ハイフンを使い、部分の間にスラッシュを入れてください（例: help/getting-started）。",
   "Users with one of the chosen roles can open the page.": "選んだロールのいずれかを持つユーザーがページを開けます。",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "ページを書き、誰が開けるかとどこに表示するかを選びます。保存するたびにバージョンが残ります。"
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "ページを書き、誰が開けるかとどこに表示するかを選びます。保存するたびにバージョンが残ります。",
+  "This page was changed by someone else.": "このページは他のユーザーによって変更されました。",
+  "This page was changed by someone else. Load the newest version, then save again.": "このページは他のユーザーによって変更されました。最新バージョンを読み込んでから、もう一度保存してください。",
+  "Load newest": "最新を読み込む",
+  "Leave without saving? Your changes to this page are lost.": "保存せずに移動しますか？このページへの変更は失われます。",
+  "The server cannot be reached.": "サーバーに接続できません。"
 }

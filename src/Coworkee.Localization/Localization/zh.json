@@ -2516,5 +2516,10 @@
   "The version does not exist.": "版本不存在。",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "请使用小写字母、数字和连字符，各部分之间用斜杠（例如 help/getting-started）。",
   "Users with one of the chosen roles can open the page.": "拥有所选角色之一的用户可以打开该页面。",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "编写页面，选择谁可以打开以及显示在哪里；每次保存都会保留一个版本。"
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "编写页面，选择谁可以打开以及显示在哪里；每次保存都会保留一个版本。",
+  "This page was changed by someone else.": "此页面已被他人更改。",
+  "This page was changed by someone else. Load the newest version, then save again.": "此页面已被他人更改。请加载最新版本，然后再次保存。",
+  "Load newest": "加载最新版本",
+  "Leave without saving? Your changes to this page are lost.": "不保存就离开吗？您对此页面的更改将丢失。",
+  "The server cannot be reached.": "无法连接到服务器。"
 }

@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Версията не съществува.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Използвайте малки букви, цифри и тирета, с наклонена черта между частите (напр. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Потребителите с една от избраните роли могат да отварят страницата.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Напишете страницата, изберете кой може да я отваря и къде се показва; всяко записване пази версия."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Напишете страницата, изберете кой може да я отваря и къде се показва; всяко записване пази версия.",
+  "This page was changed by someone else.": "Тази страница е променена от някой друг.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Тази страница е променена от някой друг. Заредете най-новата версия и след това запишете отново.",
+  "Load newest": "Зареждане на най-новата",
+  "Leave without saving? Your changes to this page are lost.": "Излизане без записване? Промените ви по тази страница ще бъдат загубени.",
+  "The server cannot be reached.": "Сървърът не е достъпен."
 }

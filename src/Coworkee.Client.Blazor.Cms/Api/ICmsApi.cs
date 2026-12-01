@@ -27,8 +27,8 @@ public interface ICmsApi
     /// <summary>One version with its source and rendered HTML.</summary>
     Task<CmsPageVersionDto> GetVersionAsync(Guid id, int number, CancellationToken cancellationToken = default);
 
-    /// <summary>Saves the content of version <paramref name="number"/> as a new version.</summary>
-    Task<CmsPageDto> RestoreVersionAsync(Guid id, int number, CancellationToken cancellationToken = default);
+    /// <summary>Saves the content of version <paramref name="number"/> as a new version; with <paramref name="expectedVersion"/> no longer the newest one: 409.</summary>
+    Task<CmsPageDto> RestoreVersionAsync(Guid id, int number, int? expectedVersion = null, CancellationToken cancellationToken = default);
 
     /// <summary>The sanitized HTML the source would render to; nothing is stored.</summary>
     Task<string> PreviewAsync(CmsPreviewRequest request, CancellationToken cancellationToken = default);

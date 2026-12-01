@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Verzija ne postoji.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Koristite mala slova, znamenke i crtice, s kosom crtom između dijelova (npr. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Korisnici s jednom od odabranih uloga mogu otvoriti stranicu.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Napišite stranicu, odaberite tko je smije otvoriti i gdje se prikazuje; svako spremanje čuva verziju."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Napišite stranicu, odaberite tko je smije otvoriti i gdje se prikazuje; svako spremanje čuva verziju.",
+  "This page was changed by someone else.": "Ovu je stranicu promijenio netko drugi.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Ovu je stranicu promijenio netko drugi. Učitajte najnoviju verziju, a zatim ponovno spremite.",
+  "Load newest": "Učitaj najnoviju",
+  "Leave without saving? Your changes to this page are lost.": "Izaći bez spremanja? Vaše promjene na ovoj stranici bit će izgubljene.",
+  "The server cannot be reached.": "Poslužitelj nije dostupan."
 }

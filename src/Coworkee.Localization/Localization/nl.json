@@ -2516,5 +2516,10 @@
   "The version does not exist.": "De versie bestaat niet.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Gebruik kleine letters, cijfers en koppeltekens, met een schuine streep tussen delen (bijv. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Gebruikers met een van de gekozen rollen kunnen de pagina openen.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Schrijf de pagina, kies wie die mag openen en waar die verschijnt; elke keer opslaan bewaart een versie."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Schrijf de pagina, kies wie die mag openen en waar die verschijnt; elke keer opslaan bewaart een versie.",
+  "This page was changed by someone else.": "Deze pagina is door iemand anders gewijzigd.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Deze pagina is door iemand anders gewijzigd. Laad de nieuwste versie en sla daarna opnieuw op.",
+  "Load newest": "Nieuwste laden",
+  "Leave without saving? Your changes to this page are lost.": "Verlaten zonder op te slaan? Uw wijzigingen aan deze pagina gaan verloren.",
+  "The server cannot be reached.": "De server is niet bereikbaar."
 }

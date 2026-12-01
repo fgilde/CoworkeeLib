@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Η έκδοση δεν υπάρχει.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Χρησιμοποιήστε πεζά γράμματα, ψηφία και παύλες, με μια κάθετο ανάμεσα στα μέρη (π.χ. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Οι χρήστες με έναν από τους επιλεγμένους ρόλους μπορούν να ανοίξουν τη σελίδα.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Γράψτε τη σελίδα, επιλέξτε ποιος μπορεί να την ανοίξει και πού εμφανίζεται· κάθε αποθήκευση κρατά μια έκδοση."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Γράψτε τη σελίδα, επιλέξτε ποιος μπορεί να την ανοίξει και πού εμφανίζεται· κάθε αποθήκευση κρατά μια έκδοση.",
+  "This page was changed by someone else.": "Αυτή η σελίδα άλλαξε από κάποιον άλλον.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Αυτή η σελίδα άλλαξε από κάποιον άλλον. Φορτώστε τη νεότερη έκδοση και μετά αποθηκεύστε ξανά.",
+  "Load newest": "Φόρτωση νεότερης",
+  "Leave without saving? Your changes to this page are lost.": "Έξοδος χωρίς αποθήκευση; Οι αλλαγές σας σε αυτή τη σελίδα θα χαθούν.",
+  "The server cannot be reached.": "Ο διακομιστής δεν είναι προσβάσιμος."
 }

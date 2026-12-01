@@ -2516,5 +2516,10 @@
   "The version does not exist.": "កំណែមិនមានទេ។",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "ប្រើអក្សរតូច លេខ និងសញ្ញាដាច់ ដោយមានសញ្ញាឆូតរវាងផ្នែក (ឧ. help/getting-started)។",
   "Users with one of the chosen roles can open the page.": "អ្នកប្រើដែលមានតួនាទីមួយក្នុងចំណោមតួនាទីដែលបានជ្រើសរើសអាចបើកទំព័រនេះ។",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "សរសេរទំព័រ ជ្រើសរើសអ្នកណាអាចបើកវា និងកន្លែងដែលវាបង្ហាញ; ការរក្សាទុកនីមួយៗរក្សាកំណែមួយ។"
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "សរសេរទំព័រ ជ្រើសរើសអ្នកណាអាចបើកវា និងកន្លែងដែលវាបង្ហាញ; ការរក្សាទុកនីមួយៗរក្សាកំណែមួយ។",
+  "This page was changed by someone else.": "ទំព័រនេះត្រូវបានផ្លាស់ប្ដូរដោយអ្នកផ្សេង។",
+  "This page was changed by someone else. Load the newest version, then save again.": "ទំព័រនេះត្រូវបានផ្លាស់ប្ដូរដោយអ្នកផ្សេង។ ផ្ទុកកំណែថ្មីបំផុត រួចរក្សាទុកម្ដងទៀត។",
+  "Load newest": "ផ្ទុកថ្មីបំផុត",
+  "Leave without saving? Your changes to this page are lost.": "ចាកចេញដោយមិនរក្សាទុកឬ? ការផ្លាស់ប្ដូររបស់អ្នកលើទំព័រនេះនឹងបាត់បង់។",
+  "The server cannot be reached.": "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។"
 }

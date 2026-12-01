@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Versi tidak ada.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Gunakan huruf kecil, angka, dan tanda hubung, dengan garis miring di antara bagian (mis. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Pengguna dengan salah satu peran yang dipilih dapat membuka halaman.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Tulis halaman, pilih siapa yang boleh membukanya dan di mana tampil; setiap penyimpanan menyimpan satu versi."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Tulis halaman, pilih siapa yang boleh membukanya dan di mana tampil; setiap penyimpanan menyimpan satu versi.",
+  "This page was changed by someone else.": "Halaman ini diubah oleh orang lain.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Halaman ini diubah oleh orang lain. Muat versi terbaru, lalu simpan lagi.",
+  "Load newest": "Muat terbaru",
+  "Leave without saving? Your changes to this page are lost.": "Keluar tanpa menyimpan? Perubahan Anda pada halaman ini akan hilang.",
+  "The server cannot be reached.": "Server tidak dapat dijangkau."
 }

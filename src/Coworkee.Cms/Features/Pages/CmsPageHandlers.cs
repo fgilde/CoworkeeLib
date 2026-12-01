@@ -23,6 +23,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
 {
     private static readonly Error NotFound = Error.NotFound("cms.not_found", "The page does not exist.");
     private static readonly Error VersionNotFound = Error.NotFound("cms.version_not_found", "The version does not exist.");
+    private static readonly Error ChangedMeanwhile = Error.Conflict("cms.changed", SaveCmsPageRequest.ChangedMeanwhile);
 
     public async Task<Result<IReadOnlyList<CmsPageSummaryDto>>> HandleAsync(GetCmsPagesQuery query, CancellationToken cancellationToken) =>
         await db.Set<CmsPage>().AsNoTracking()
@@ -56,6 +57,11 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         if (await FindAsync(command.Id, cancellationToken) is not { } page)
         {
             return NotFound;
+        }
+
+        if (command.Page.ExpectedVersion is { } expected && expected != page.Version)
+        {
+            return ChangedMeanwhile;
         }
 
         Apply(page, command.Page);
@@ -108,6 +114,11 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
             return NotFound;
         }
 
+        if (command.ExpectedVersion is { } expected && expected != page.Version)
+        {
+            return ChangedMeanwhile;
+        }
+
         if (await Versions(page.Id).FirstOrDefaultAsync(v => v.Number == command.Number, cancellationToken) is not { } version)
         {
             return VersionNotFound;
@@ -145,7 +156,8 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.FooterOrder = request.FooterOrder;
     }
 
-    // ponytail: two admins saving the same page at once collide on the unique (PageId, Number) index; add a concurrency token if that happens
+    // a save over another one answers 409 through ExpectedVersion; ponytail: two saves in the same instant still collide on the unique
+    // (PageId, Number) index (500, nothing is lost) - add a concurrency token on Version if that happens
     private void AddVersion(CmsPage page)
     {
         page.Version++;

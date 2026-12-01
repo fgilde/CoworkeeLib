@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Verze neexistuje.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Používejte malá písmena, číslice a pomlčky, s lomítkem mezi částmi (např. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Stránku mohou otevřít uživatelé s jednou z vybraných rolí.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Napište stránku, vyberte, kdo ji smí otevřít a kde se zobrazí; každé uložení zachová verzi."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Napište stránku, vyberte, kdo ji smí otevřít a kde se zobrazí; každé uložení zachová verzi.",
+  "This page was changed by someone else.": "Tuto stránku změnil někdo jiný.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Tuto stránku změnil někdo jiný. Načtěte nejnovější verzi a pak uložte znovu.",
+  "Load newest": "Načíst nejnovější",
+  "Leave without saving? Your changes to this page are lost.": "Odejít bez uložení? Vaše změny této stránky budou ztraceny.",
+  "The server cannot be reached.": "Server není dostupný."
 }

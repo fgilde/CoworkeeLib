@@ -104,6 +104,28 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
         (await Admin.PostAsync($"{Pages}/{page.Id}/versions/9/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task A_save_or_restore_over_a_newer_version_is_a_conflict_and_changes_nothing()
+    {
+        var page = await CreateAsync(Admin, Page(content: "one"));
+        // another admin saved version 2 meanwhile
+        await UpdateAsync(page.Id, Page(content: "two") with { ExpectedVersion = 1 });
+
+        var save = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page(content: "mine") with { ExpectedVersion = 1 }, Ct);
+        var restore = await Admin.PostAsync($"{Pages}/{page.Id}/versions/1/restore?expectedVersion=1", null, Ct);
+
+        save.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await save.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("title").GetString().ShouldBe(SaveCmsPageRequest.ChangedMeanwhile);
+        restore.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await VersionsAsync(page.Id)).Select(v => v.Number).ShouldBe([2, 1]);
+        (await Admin.GetFromJsonAsync<CmsPageDto>($"{Pages}/{page.Id}", Ct))!.Content.ShouldBe("two");
+
+        // with the newest version, or without a check (assistant, scripts), both go through
+        (await UpdateAsync(page.Id, Page(content: "three") with { ExpectedVersion = 2 })).Version.ShouldBe(3);
+        (await Admin.PostAsync($"{Pages}/{page.Id}/versions/1/restore?expectedVersion=3", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await UpdateAsync(page.Id, Page(content: "five"))).Version.ShouldBe(5);
+    }
+
     [Theory]
     [InlineData(CmsFormat.Html)]
     [InlineData(CmsFormat.Markdown)]

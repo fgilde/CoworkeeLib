@@ -15,14 +15,18 @@ public partial class CmsVersions
     private IReadOnlyList<CmsPageVersionDto>? _versions;
     private CmsPageVersionDto? _selected;
     private int _shown;
+    private Guid _shownPage;
 
     [Parameter, EditorRequired] public Guid PageId { get; set; }
 
-    /// <summary>The number of the newest version; a new one (a save in the editor) reloads the list.</summary>
+    /// <summary>The version the editor shows; another one (a save, a restore) reloads the list. A restore needs it to be the newest one.</summary>
     [Parameter] public int Version { get; set; }
 
     /// <summary>After a restore, with the page as it is now.</summary>
     [Parameter] public EventCallback<CmsPageDto> OnRestored { get; set; }
+
+    /// <summary>A restore was refused: the page has a newer version than <see cref="Version"/>.</summary>
+    [Parameter] public EventCallback OnConflict { get; set; }
 
     [Inject] private ICmsApi Api { get; set; } = null!;
 
@@ -34,9 +38,11 @@ public partial class CmsVersions
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Version != _shown)
+        if (Version != _shown || PageId != _shownPage)
         {
+            _selected = PageId == _shownPage ? _selected : null;
             _shown = Version;
+            _shownPage = PageId;
             await LoadAsync();
         }
     }
@@ -55,12 +61,28 @@ public partial class CmsVersions
 
     private async Task RestoreAsync(int number)
     {
-        CmsPageDto? restored = null;
-        if (await Dialogs.ConfirmAsync(L["Restore version {0}", number], L["The content of version {0} is saved as the newest version; all versions are kept.", number], L["Restore"], L["Cancel"],
-                Icons.Material.Outlined.SettingsBackupRestore)
-            && await Snackbar.RunAsync(async () => restored = await Api.RestoreVersionAsync(PageId, number)))
+        if (!await Dialogs.ConfirmAsync(L["Restore version {0}", number], L["The content of version {0} is saved as the newest version; all versions are kept.", number], L["Restore"],
+                L["Cancel"], Icons.Material.Outlined.SettingsBackupRestore))
         {
-            await OnRestored.InvokeAsync(restored!);
+            return;
         }
+
+        CmsPageDto restored;
+        try
+        {
+            restored = await Api.RestoreVersionAsync(PageId, number, Version);
+        }
+        catch (ApiException e) when (e.Status == 409)
+        {
+            await OnConflict.InvokeAsync();
+            return;
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(L[e.Title ?? e.Message], Severity.Error);
+            return;
+        }
+
+        await OnRestored.InvokeAsync(restored);
     }
 }

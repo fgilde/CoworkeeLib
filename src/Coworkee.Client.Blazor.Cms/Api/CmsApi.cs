@@ -48,8 +48,8 @@ internal sealed partial class CmsApi(HttpClient http) : ApiClientBase(http), ICm
     public Task<CmsPageVersionDto> GetVersionAsync(Guid id, int number, CancellationToken cancellationToken = default) =>
         GetAsync<CmsPageVersionDto>($"{Root}/{id}/versions/{number}", cancellationToken);
 
-    public Task<CmsPageDto> RestoreVersionAsync(Guid id, int number, CancellationToken cancellationToken = default) =>
-        SendAsync<CmsPageDto>(HttpMethod.Post, $"{Root}/{id}/versions/{number}/restore", null, cancellationToken);
+    public Task<CmsPageDto> RestoreVersionAsync(Guid id, int number, int? expectedVersion = null, CancellationToken cancellationToken = default) =>
+        SendAsync<CmsPageDto>(HttpMethod.Post, $"{Root}/{id}/versions/{number}/restore{(expectedVersion is { } expected ? $"?expectedVersion={expected}" : null)}", null, cancellationToken);
 
     public Task<string> PreviewAsync(CmsPreviewRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<string>(HttpMethod.Post, $"{Root}/preview", request, cancellationToken);

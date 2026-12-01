@@ -2516,5 +2516,10 @@
   "The version does not exist.": "La versione non esiste.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Usa lettere minuscole, cifre e trattini, con una barra tra le parti (ad es. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Gli utenti con uno dei ruoli scelti possono aprire la pagina.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Scrivi la pagina, scegli chi può aprirla e dove compare; ogni salvataggio conserva una versione."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Scrivi la pagina, scegli chi può aprirla e dove compare; ogni salvataggio conserva una versione.",
+  "This page was changed by someone else.": "Questa pagina è stata modificata da qualcun altro.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Questa pagina è stata modificata da qualcun altro. Carica la versione più recente, poi salva di nuovo.",
+  "Load newest": "Carica la più recente",
+  "Leave without saving? Your changes to this page are lost.": "Uscire senza salvare? Le modifiche a questa pagina andranno perse.",
+  "The server cannot be reached.": "Il server non è raggiungibile."
 }

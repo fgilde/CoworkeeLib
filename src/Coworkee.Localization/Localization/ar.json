@@ -2516,5 +2516,10 @@
   "The version does not exist.": "الإصدار غير موجود.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "استخدم أحرفًا صغيرة وأرقامًا وشرطات، مع شرطة مائلة بين الأجزاء (مثل help/getting-started).",
   "Users with one of the chosen roles can open the page.": "يمكن للمستخدمين الذين لديهم أحد الأدوار المختارة فتح الصفحة.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "اكتب الصفحة، واختر من يمكنه فتحها وأين تظهر؛ كل حفظ يحتفظ بإصدار."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "اكتب الصفحة، واختر من يمكنه فتحها وأين تظهر؛ كل حفظ يحتفظ بإصدار.",
+  "This page was changed by someone else.": "غيّر شخص آخر هذه الصفحة.",
+  "This page was changed by someone else. Load the newest version, then save again.": "غيّر شخص آخر هذه الصفحة. حمّل أحدث إصدار، ثم احفظ مرة أخرى.",
+  "Load newest": "تحميل الأحدث",
+  "Leave without saving? Your changes to this page are lost.": "هل تريد المغادرة دون حفظ؟ ستفقد تغييراتك على هذه الصفحة.",
+  "The server cannot be reached.": "لا يمكن الوصول إلى الخادم."
 }

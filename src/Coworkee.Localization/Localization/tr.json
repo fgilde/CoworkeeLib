@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Sürüm mevcut değil.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Parçalar arasında eğik çizgiyle küçük harfler, rakamlar ve kısa çizgiler kullanın (ör. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Seçilen rollerden birine sahip kullanıcılar sayfayı açabilir.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Sayfayı yazın, kimin açabileceğini ve nerede görüneceğini seçin; her kayıt bir sürüm saklar."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Sayfayı yazın, kimin açabileceğini ve nerede görüneceğini seçin; her kayıt bir sürüm saklar.",
+  "This page was changed by someone else.": "Bu sayfa başka biri tarafından değiştirildi.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Bu sayfa başka biri tarafından değiştirildi. En yeni sürümü yükleyin, ardından yeniden kaydedin.",
+  "Load newest": "En yeniyi yükle",
+  "Leave without saving? Your changes to this page are lost.": "Kaydetmeden çıkılsın mı? Bu sayfadaki değişiklikleriniz kaybolacak.",
+  "The server cannot be reached.": "Sunucuya ulaşılamıyor."
 }

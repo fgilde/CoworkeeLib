@@ -27,7 +27,7 @@ else
                             @version.CreatedAt.ToLocalTime().ToString("g")@(version.CreatedByName is { } author ? " · " + author : null)
                         </MudText>
                     </div>
-                    @if (number == Version)
+                    @if (number == _versions[0].Number)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">@L["current"]</MudChip>
                     }

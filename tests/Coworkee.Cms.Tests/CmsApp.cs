@@ -35,7 +35,7 @@ public sealed class CmsApp : DatabaseFixture
         builder.WebHost.UseTestServer();
         builder.Configuration["Coworkee:SetupToken"] = "token";
         builder.Configuration["ConnectionStrings:test"] = ConnectionString;
-        // the OData module (the admin list) brings the background jobs along
+        // the OData module (the admin list, a dependency of the Cms module) brings the background jobs along
         builder.Configuration["Coworkee:Jobs:ConnectionStringName"] = "test";
         builder.Configuration["Coworkee:Jobs:RunServer"] = "false";
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
@@ -111,7 +111,7 @@ public sealed class CmsApp : DatabaseFixture
 public sealed class CmsTestDbContext(DbContextOptions<CmsTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
-[DependsOn(typeof(CoworkeeCmsModule), typeof(Coworkee.OData.CoworkeeODataModule))]
+[DependsOn(typeof(CoworkeeCmsModule))]
 public sealed class TestCmsModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context) =>

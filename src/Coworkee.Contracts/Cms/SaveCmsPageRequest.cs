@@ -4,6 +4,7 @@ namespace Coworkee.Contracts.Cms;
 /// <param name="RoleIds">The roles of <see cref="CmsAccess.Roles"/>.</param>
 /// <param name="GroupIds">The groups of <see cref="CmsAccess.Groups"/>.</param>
 /// <param name="WithLayout">False shows only the content: no app bar, navigation or footer.</param>
+/// <param name="ExpectedVersion">On an update: the version the editor started from; another save in between answers 409 Conflict. Null skips the check.</param>
 public sealed record SaveCmsPageRequest(
     string Slug,
     string Title,
@@ -15,7 +16,8 @@ public sealed record SaveCmsPageRequest(
     IReadOnlyList<Guid>? RoleIds = null,
     IReadOnlyList<Guid>? GroupIds = null,
     bool InFooter = false,
-    int FooterOrder = 0)
+    int FooterOrder = 0,
+    int? ExpectedVersion = null)
 {
     public const int SlugLength = 200;
     public const int TitleLength = 200;
@@ -25,5 +27,8 @@ public sealed record SaveCmsPageRequest(
     public const int MaxGroups = 100;
 
     /// <summary>Lower-case words of letters and digits joined by hyphens, in segments separated by slashes.</summary>
+    /// <summary>The message of the 409 when <see cref="ExpectedVersion"/> is no longer the newest version.</summary>
+    public const string ChangedMeanwhile = "This page was changed by someone else. Load the newest version, then save again.";
+
     public const string SlugPattern = "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$";
 }

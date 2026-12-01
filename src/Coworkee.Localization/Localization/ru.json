@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Версия не существует.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Используйте строчные буквы, цифры и дефисы, с косой чертой между частями (например help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Пользователи с одной из выбранных ролей могут открыть страницу.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Напишите страницу, выберите, кто может её открывать и где она показывается; каждое сохранение сохраняет версию."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Напишите страницу, выберите, кто может её открывать и где она показывается; каждое сохранение сохраняет версию.",
+  "This page was changed by someone else.": "Эту страницу изменил кто-то другой.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Эту страницу изменил кто-то другой. Загрузите новейшую версию, затем сохраните снова.",
+  "Load newest": "Загрузить новейшую",
+  "Leave without saving? Your changes to this page are lost.": "Уйти без сохранения? Изменения этой страницы будут потеряны.",
+  "The server cannot be reached.": "Сервер недоступен."
 }

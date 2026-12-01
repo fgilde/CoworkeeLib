@@ -2,8 +2,11 @@
 @using Coworkee.Client.Blazor.Components.Groups
 @using Coworkee.Client.Blazor.Security
 @using MudBlazor.Extensions.Components
+@using Microsoft.AspNetCore.Components.Routing
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + CmsPermissions.Manage)]
 
+<NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+<RealtimeSubscription Topic="@Topic" OnEvent="_ => ChangedAsync()" />
 <CmsContentStyles />
 <style>
     .cw-cms-section { padding: 20px; }
@@ -17,6 +20,10 @@
 
 <PageHeader Title="@(Id is null ? "New page" : "Edit page")" Description="Write the page, choose who may open it and where it shows; every save keeps a version.">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+        @if (Dirty)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Outlined.EditNote" data-testid="cms-unsaved">@L["Unsaved changes"]</MudChip>
+        }
         @if (_version > 0)
         {
             <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.History" data-testid="cms-version">@L["Version {0}", _version]</MudChip>
@@ -41,6 +48,16 @@ else if (Id is not null && _loaded is null)
 else
 {
     <MudStack Spacing="4" data-testid="cms-editor">
+        @if (_changedElsewhere is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Icon="@Icons.Material.Outlined.Sync" data-testid="cms-changed">
+                <div class="d-flex align-center flex-wrap gap-2">
+                    <span class="flex-grow-1">@_changedElsewhere</span>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Warning" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadNewestAsync"
+                               data-testid="cms-load-newest">@L["Load newest"]</MudButton>
+                </div>
+            </MudAlert>
+        }
         @if (_problems.Count > 0)
         {
             <MudAlert Severity="Severity.Error" data-testid="cms-problems">@string.Join(" ", _problems)</MudAlert>
@@ -163,7 +180,7 @@ else
                     <MudIcon Icon="@Icons.Material.Outlined.History" Color="Color.Primary" />
                     <MudText Typo="Typo.h6">@L["Versions"]</MudText>
                 </div>
-                <CmsVersions PageId="id" Version="_version" OnRestored="Restored" />
+                <CmsVersions PageId="id" Version="_version" OnRestored="Restored" OnConflict="Conflict" />
             </MudPaper>
         }
     </MudStack>

@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Версія не існує.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Використовуйте малі літери, цифри й дефіси, зі скісною рискою між частинами (наприклад help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Користувачі з однією з вибраних ролей можуть відкрити сторінку.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Напишіть сторінку, виберіть, хто може її відкривати і де вона показується; кожне збереження зберігає версію."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Напишіть сторінку, виберіть, хто може її відкривати і де вона показується; кожне збереження зберігає версію.",
+  "This page was changed by someone else.": "Цю сторінку змінив хтось інший.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Цю сторінку змінив хтось інший. Завантажте найновішу версію, а потім збережіть знову.",
+  "Load newest": "Завантажити найновішу",
+  "Leave without saving? Your changes to this page are lost.": "Піти без збереження? Зміни цієї сторінки буде втрачено.",
+  "The server cannot be reached.": "Сервер недоступний."
 }

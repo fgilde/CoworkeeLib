@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Versionen finns inte.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Använd små bokstäver, siffror och bindestreck, med ett snedstreck mellan delar (t.ex. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Användare med en av de valda rollerna kan öppna sidan.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Skriv sidan, välj vem som får öppna den och var den visas; varje sparning behåller en version."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Skriv sidan, välj vem som får öppna den och var den visas; varje sparning behåller en version.",
+  "This page was changed by someone else.": "Den här sidan har ändrats av någon annan.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Den här sidan har ändrats av någon annan. Läs in den senaste versionen och spara sedan igen.",
+  "Load newest": "Läs in senaste",
+  "Leave without saving? Your changes to this page are lost.": "Lämna utan att spara? Dina ändringar på den här sidan går förlorade.",
+  "The server cannot be reached.": "Servern kan inte nås."
 }

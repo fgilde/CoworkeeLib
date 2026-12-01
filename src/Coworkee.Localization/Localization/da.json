@@ -2516,5 +2516,10 @@
   "The version does not exist.": "Versionen findes ikke.",
   "Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).": "Brug små bogstaver, cifre og bindestreger med en skråstreg mellem dele (f.eks. help/getting-started).",
   "Users with one of the chosen roles can open the page.": "Brugere med en af de valgte roller kan åbne siden.",
-  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Skriv siden, vælg hvem der må åbne den, og hvor den vises; hver gemning beholder en version."
+  "Write the page, choose who may open it and where it shows; every save keeps a version.": "Skriv siden, vælg hvem der må åbne den, og hvor den vises; hver gemning beholder en version.",
+  "This page was changed by someone else.": "Denne side er ændret af en anden.",
+  "This page was changed by someone else. Load the newest version, then save again.": "Denne side er ændret af en anden. Indlæs den nyeste version, og gem derefter igen.",
+  "Load newest": "Indlæs nyeste",
+  "Leave without saving? Your changes to this page are lost.": "Forlad uden at gemme? Dine ændringer af denne side går tabt.",
+  "The server cannot be reached.": "Serveren kan ikke nås."
 }

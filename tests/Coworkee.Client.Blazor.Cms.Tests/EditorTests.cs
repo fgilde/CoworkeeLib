@@ -130,7 +130,7 @@ public sealed class EditorTests : CmsTestBase
         await editor.Find("input[data-testid=cms-in-footer]").ChangeAsync(new() { Value = true });
         await editor.Find("[data-testid=cms-save]").ClickAsync(new());
 
-        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.Title == "Legal notice" && r.Slug == "imprint" && r.Content == "# Imprint" && r.InFooter
+        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.Title == "Legal notice" && r.Slug == "imprint" && r.Content == "# Imprint" && r.InFooter && r.ExpectedVersion == 2
             && r.Access == CmsAccess.SignedIn && r.RoleIds!.Count == 0), Arg.Any<CancellationToken>());
         editor.WaitForAssertion(() => editor.Find("[data-testid=cms-version]").TextContent.ShouldBe("Version 3"));
         // the versions follow the save
@@ -185,7 +185,7 @@ public sealed class EditorTests : CmsTestBase
     public async Task Restoring_a_version_asks_and_reloads()
     {
         Api.GetVersionAsync(PageId, 1, Arg.Any<CancellationToken>()).Returns(Version(1, "<p>first words</p>"));
-        Api.RestoreVersionAsync(PageId, 1, Arg.Any<CancellationToken>()).Returns(Page(3, "Imprint v1", "# v"));
+        Api.RestoreVersionAsync(PageId, 1, 2, Arg.Any<CancellationToken>()).Returns(Page(3, "Imprint v1", "# v"));
         var dialogs = Render<MudDialogProvider>();
         var editor = Edit(Page());
         editor.WaitForElement("[data-version='1']");
@@ -197,11 +197,11 @@ public sealed class EditorTests : CmsTestBase
         Api.GetVersionsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([Version(3), Version(2), Version(1)]);
         var restoring = editor.Find("[data-testid=cms-restore-1]").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Restore version 1"));
-        await Api.DidNotReceive().RestoreVersionAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await Api.DidNotReceive().RestoreVersionAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
         await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Restore").ClickAsync(new());
         await restoring;
 
-        await Api.Received(1).RestoreVersionAsync(PageId, 1, Arg.Any<CancellationToken>());
+        await Api.Received(1).RestoreVersionAsync(PageId, 1, 2, Arg.Any<CancellationToken>());
         editor.WaitForAssertion(() => editor.Find("[data-testid=cms-version]").TextContent.ShouldBe("Version 3"));
         Input(editor, "cms-title").ShouldBe("Imprint v1");
         editor.FindComponent<CodeEditor>().Instance.Value.ShouldBe("# v");
@@ -245,6 +245,124 @@ public sealed class EditorTests : CmsTestBase
         Field(editor, "cms-title").TextContent.ShouldContain("'Title' must not be empty.");
         editor.Find("[data-testid=cms-problems]").TextContent.ShouldBe("Unknown format.");
         Field(editor, "cms-slug").TextContent.ShouldNotContain("must not be empty");
+    }
+
+    private static string Topic => Contracts.Realtime.RealtimeTopics.Entity("CmsPage", PageId);
+
+    [Fact]
+    public void Versions_mark_the_newest_loaded_version_as_current()
+    {
+        // another session saved version 3; the editor still shows version 2
+        Api.GetVersionsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([Version(3), Version(2), Version(1)]);
+
+        var editor = Edit(Page());
+
+        editor.WaitForElement("[data-version='3']");
+        editor.Find("[data-version='3']").TextContent.ShouldContain("current");
+        editor.FindAll("[data-testid=cms-restore-3]").ShouldBeEmpty();
+        editor.FindAll("[data-testid=cms-restore-2]").ShouldNotBeEmpty();
+        editor.Find("[data-version='2']").TextContent.ShouldNotContain("current");
+    }
+
+    [Fact]
+    public async Task A_save_elsewhere_reloads_the_form_when_nothing_is_unsaved()
+    {
+        var editor = Edit(Page());
+        await SubscribedAsync(Topic);
+
+        Api.GetPageAsync(PageId, Arg.Any<CancellationToken>()).Returns(Page(3, "Legal notice"));
+        await editor.InvokeAsync(() => Signal(Topic));
+
+        editor.WaitForAssertion(() => editor.Find("[data-testid=cms-version]").TextContent.ShouldBe("Version 3"));
+        Input(editor, "cms-title").ShouldBe("Legal notice");
+        editor.FindAll("[data-testid=cms-changed]").ShouldBeEmpty();
+        editor.FindAll("[data-testid=cms-unsaved]").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_save_elsewhere_keeps_unsaved_input_and_offers_the_newest_version()
+    {
+        var editor = Edit(Page());
+        await SubscribedAsync(Topic);
+        editor.Find("input[data-testid=cms-title]").Input("Mine");
+        editor.WaitForElement("[data-testid=cms-unsaved]");
+
+        Api.GetPageAsync(PageId, Arg.Any<CancellationToken>()).Returns(Page(3, "Legal notice"));
+        await editor.InvokeAsync(() => Signal(Topic));
+
+        editor.WaitForAssertion(() => editor.Find("[data-testid=cms-changed]").TextContent.ShouldContain("This page was changed by someone else."));
+        Input(editor, "cms-title").ShouldBe("Mine");
+        editor.Find("[data-testid=cms-version]").TextContent.ShouldBe("Version 2");
+
+        await editor.Find("[data-testid=cms-load-newest]").ClickAsync(new());
+
+        editor.WaitForAssertion(() => Input(editor, "cms-title").ShouldBe("Legal notice"));
+        editor.Find("[data-testid=cms-version]").TextContent.ShouldBe("Version 3");
+        editor.FindAll("[data-testid=cms-changed]").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_save_over_a_newer_version_shows_the_conflict_and_keeps_the_input()
+    {
+        Api.UpdatePageAsync(Arg.Any<Guid>(), Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApiException(409, "cms.changed", null, SaveCmsPageRequest.ChangedMeanwhile));
+        var editor = Edit(Page());
+        editor.Find("input[data-testid=cms-title]").Input("Mine");
+
+        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+
+        editor.WaitForAssertion(() => editor.Find("[data-testid=cms-changed]").TextContent.ShouldContain(SaveCmsPageRequest.ChangedMeanwhile));
+        Input(editor, "cms-title").ShouldBe("Mine");
+        editor.FindAll("[data-testid=cms-load-newest]").ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_restore_over_a_newer_version_shows_the_conflict()
+    {
+        Api.RestoreVersionAsync(PageId, 1, 2, Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(409, "cms.changed", null, SaveCmsPageRequest.ChangedMeanwhile));
+        var dialogs = Render<MudDialogProvider>();
+        var editor = Edit(Page());
+        editor.WaitForElement("[data-testid=cms-restore-1]");
+
+        var restoring = editor.Find("[data-testid=cms-restore-1]").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Restore version 1"));
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Restore").ClickAsync(new());
+        await restoring;
+
+        editor.WaitForAssertion(() => editor.Find("[data-testid=cms-changed]").TextContent.ShouldContain(SaveCmsPageRequest.ChangedMeanwhile));
+    }
+
+    [Fact]
+    public async Task Leaving_with_unsaved_changes_asks_first()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var editor = Edit(Page());
+        editor.Find("input[data-testid=cms-title]").Input("Mine");
+
+        _ = editor.InvokeAsync(() => navigation.NavigateTo("/elsewhere"));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Leave without saving? Your changes to this page are lost."));
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Stay").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldNotContain("Leave without saving?"));
+        navigation.Uri.ShouldNotEndWith("/elsewhere");
+
+        _ = editor.InvokeAsync(() => navigation.NavigateTo("/elsewhere"));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Leave without saving?"));
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Leave").ClickAsync(new());
+        editor.WaitForAssertion(() => navigation.Uri.ShouldEndWith("/elsewhere"));
+    }
+
+    [Fact]
+    public async Task Leaving_without_changes_asks_nothing()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var editor = Edit(Page());
+
+        await editor.InvokeAsync(() => navigation.NavigateTo("/elsewhere"));
+
+        navigation.Uri.ShouldEndWith("/elsewhere");
+        dialogs.Markup.ShouldNotContain("Leave without saving?");
     }
 
     private static Task Choose(IRenderedComponent<CmsPageEditor> editor, CmsAccess access) =>

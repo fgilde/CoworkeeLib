@@ -20,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Coworkee.Cms;
 
 /// <summary>Pages admins write in Markdown or HTML, with versions, access rules and placement in navigation, header and footer; rendered and sanitized on the server.</summary>
-[DependsOn(typeof(CoworkeeIdentityModule), typeof(CoworkeeRealtimeModule))]
+[DependsOn(typeof(CoworkeeIdentityModule), typeof(CoworkeeRealtimeModule), typeof(CoworkeeODataModule))]
 public sealed class CoworkeeCmsModule : CoworkeeModule, IWebModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
@@ -50,7 +50,7 @@ public sealed class CoworkeeCmsModule : CoworkeeModule, IWebModule
         pages.MapGet("/{id:guid}/versions", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetCmsPageVersionsQuery(id), ct).ToHttpResult());
         pages.MapGet("/{id:guid}/versions/{number:int}", (Guid id, int number, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetCmsPageVersionQuery(id, number), ct).ToHttpResult());
-        pages.MapPost("/{id:guid}/versions/{number:int}/restore", (Guid id, int number, IDispatcher d, CancellationToken ct) =>
-            d.SendAsync(new RestoreCmsPageVersionCommand(id, number), ct).ToHttpResult());
+        pages.MapPost("/{id:guid}/versions/{number:int}/restore", (Guid id, int number, int? expectedVersion, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new RestoreCmsPageVersionCommand(id, number, expectedVersion), ct).ToHttpResult());
     }
 }

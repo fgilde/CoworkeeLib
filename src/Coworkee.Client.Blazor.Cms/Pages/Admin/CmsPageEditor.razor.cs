@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Cms.Api;
@@ -9,13 +10,15 @@ using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Cms.Pages.Admin;
 
 /// <summary>
 /// Creates (<c>admin/pages/new</c>) or edits (<c>admin/pages/{Id}</c>) a page: content with a live preview from the server, access, placement and
-/// the versions. Validation messages of the API show at their fields.
+/// the versions. Validation messages of the API show at their fields. A save elsewhere reloads the form, or, with unsaved input, offers the newest
+/// version; saving over it is refused by the server (409, <see cref="SaveCmsPageRequest.ExpectedVersion"/>). Leaving with unsaved input asks first.
 /// </summary>
 public partial class CmsPageEditor : IDisposable
 {
@@ -26,6 +29,12 @@ public partial class CmsPageEditor : IDisposable
     private string? _unavailable;
     private bool _busy;
     private int _version;
+    // the form as loaded or saved last: anything else is unsaved input
+    private string _baseline = string.Empty;
+    // the page changed elsewhere while the form has unsaved input: the warning bar shows this message
+    private string? _changedElsewhere;
+    private bool _leaving;
+    private Guid? _shownId;
 
     private string _title = string.Empty;
     private string _slug = string.Empty;
@@ -69,6 +78,11 @@ public partial class CmsPageEditor : IDisposable
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
+    /// <summary>The form differs from the page as loaded or saved last.</summary>
+    public bool Dirty => _unavailable is null && Snapshot() != _baseline;
+
+    private string Topic => Id is { } id ? Coworkee.Contracts.Realtime.RealtimeTopics.Entity("CmsPage", id) : string.Empty;
+
     private string AccessHint => L[_access switch
     {
         CmsAccess.Anonymous => "Everyone can open the page, also without signing in, e.g. an imprint.",
@@ -77,9 +91,16 @@ public partial class CmsPageEditor : IDisposable
         _ => "Members of the chosen groups and of the groups above them can open the page; sub-groups only when chosen too.",
     }];
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        // the pickers name roles and groups; an administrator without Roles.View or Groups.View still edits the rest
+        _baseline = Snapshot();
+        // beside the page, not before it
+        _ = LoadPickersAsync();
+    }
+
+    // the pickers name roles and groups; an administrator without Roles.View or Groups.View still edits the rest
+    private async Task LoadPickersAsync()
+    {
         try
         {
             _roles = await Identity.GetRolesAsync();
@@ -89,25 +110,124 @@ public partial class CmsPageEditor : IDisposable
         }
 
         _groupNames = await VisibleFor.GroupNamesAsync(Identity);
+        StateHasChanged();
     }
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Id is { } id && _loaded?.Id != id)
+        // the same instance serves new and edit: another address starts over
+        if (Id == _shownId && (Id is null || _loaded?.Id == Id || _unavailable is not null))
         {
-            try
-            {
-                Show(await Api.GetPageAsync(id));
-            }
-            catch (ApiException e)
-            {
-                _unavailable = e.Status == 404 ? L["The page does not exist."] : L[e.Title ?? e.Message];
-            }
+            return;
+        }
+
+        _shownId = Id;
+        if (Id is not { } id)
+        {
+            Reset();
+            return;
+        }
+
+        if (_loaded?.Id != id)
+        {
+            _loaded = null;
+            _unavailable = null;
+            await LoadAsync(id);
+        }
+    }
+
+    private async Task LoadAsync(Guid id)
+    {
+        try
+        {
+            Show(await Api.GetPageAsync(id));
+        }
+        catch (ApiException e)
+        {
+            _unavailable = e.Status == 404 ? L["The page does not exist."] : L[e.Title ?? e.Message];
+        }
+        catch (HttpRequestException)
+        {
+            _unavailable = L["The server cannot be reached."];
+        }
+    }
+
+    private void Reset()
+    {
+        _loaded = null;
+        _unavailable = null;
+        _version = 0;
+        _title = _slug = _content = string.Empty;
+        _slugEdited = false;
+        _format = CmsFormat.Markdown;
+        _preview = _icon = null;
+        _withLayout = true;
+        _access = CmsAccess.SignedIn;
+        _roleIds = [];
+        _groupIds = [];
+        _inFooter = false;
+        _footerOrder = 0;
+        ClearMessages();
+        _baseline = Snapshot();
+    }
+
+    private void ClearMessages()
+    {
+        _errors = [];
+        _problems = [];
+        _changedElsewhere = null;
+    }
+
+    // a save elsewhere (also the echo of our own): reload unless the form has unsaved input
+    private async Task ChangedAsync()
+    {
+        if (Id is not { } id || _busy || _unavailable is not null)
+        {
+            return;
+        }
+
+        CmsPageDto page;
+        try
+        {
+            page = await Api.GetPageAsync(id);
+        }
+        catch (ApiException e) when (e.Status == 404)
+        {
+            _unavailable = L["The page does not exist."];
+            return;
+        }
+        catch (Exception e) when (e is ApiException or HttpRequestException)
+        {
+            return;
+        }
+
+        if (page.Version == _version)
+        {
+            return;
+        }
+
+        if (Dirty)
+        {
+            _changedElsewhere = L["This page was changed by someone else."];
+        }
+        else
+        {
+            Show(page);
+        }
+    }
+
+    // the user chose the newest version over the unsaved input
+    private async Task LoadNewestAsync()
+    {
+        if (Id is { } id)
+        {
+            await LoadAsync(id);
         }
     }
 
     private void Show(CmsPageDto page)
     {
+        _previewing?.Cancel();
         _loaded = page;
         _version = page.Version;
         _title = page.Title;
@@ -123,7 +243,11 @@ public partial class CmsPageEditor : IDisposable
         _groupIds = [.. page.GroupIds];
         _inFooter = page.InFooter;
         _footerOrder = page.FooterOrder;
+        ClearMessages();
+        _baseline = Snapshot();
     }
+
+    private string Snapshot() => JsonSerializer.Serialize(Request() with { ExpectedVersion = null });
 
     private void TitleChanged(string? title)
     {
@@ -157,15 +281,17 @@ public partial class CmsPageEditor : IDisposable
     private void SchedulePreview()
     {
         _previewing?.Cancel();
+        _previewing?.Dispose();
         var previewing = _previewing = new CancellationTokenSource();
+        var token = previewing.Token;
         var request = new CmsPreviewRequest(_format, _content);
         _ = InvokeAsync(async () =>
         {
             try
             {
-                await Task.Delay(PreviewDelayMilliseconds, previewing.Token);
-                var html = string.IsNullOrWhiteSpace(request.Content) ? string.Empty : await Api.PreviewAsync(request, previewing.Token);
-                if (!previewing.IsCancellationRequested)
+                await Task.Delay(PreviewDelayMilliseconds, token);
+                var html = string.IsNullOrWhiteSpace(request.Content) ? string.Empty : await Api.PreviewAsync(request, token);
+                if (!token.IsCancellationRequested)
                 {
                     _preview = html;
                     StateHasChanged();
@@ -179,7 +305,7 @@ public partial class CmsPageEditor : IDisposable
 
     private SaveCmsPageRequest Request() => new(
         _slug, _title.Trim(), _format, _content, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _withLayout, _access,
-        _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder);
+        _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder, _version > 0 ? _version : null);
 
     private async Task SaveAsync()
     {
@@ -188,19 +314,28 @@ public partial class CmsPageEditor : IDisposable
         {
             var request = Request();
             var saved = Id is { } id ? await Api.UpdatePageAsync(id, request) : await Api.CreatePageAsync(request);
-            _errors = [];
-            _problems = [];
             Snackbar.Add(L["Saved as version {0}", saved.Version], Severity.Success);
-            if (Id is null)
+            var created = Id is null;
+            // saved first, so going to the new address asks nothing
+            Show(saved);
+            if (created)
             {
+                _shownId = saved.Id;
                 Nav.NavigateTo(Links.Href($"/admin/pages/{saved.Id}") ?? string.Empty, replace: true);
             }
-
-            Show(saved);
+        }
+        catch (ApiException e) when (e.Status == 409)
+        {
+            Conflict();
         }
         catch (ApiException e)
         {
             ShowErrors(e);
+        }
+        catch (HttpRequestException)
+        {
+            ClearMessages();
+            _problems.Add(L["The server cannot be reached."]);
         }
         finally
         {
@@ -208,10 +343,12 @@ public partial class CmsPageEditor : IDisposable
         }
     }
 
+    // another save came first: the input stays, the warning bar offers the newest version
+    private void Conflict() => _changedElsewhere = L[SaveCmsPageRequest.ChangedMeanwhile];
+
     private void ShowErrors(ApiException e)
     {
-        _errors = [];
-        _problems = [];
+        ClearMessages();
         if (e.Errors is not { Count: > 0 } errors)
         {
             _problems.Add(L[e.Title ?? e.Message]);
@@ -238,8 +375,6 @@ public partial class CmsPageEditor : IDisposable
     private void Restored(CmsPageDto page)
     {
         Show(page);
-        _errors = [];
-        _problems = [];
         Snackbar.Add(L["Restored as version {0}", page.Version], Severity.Success);
     }
 
@@ -249,7 +384,17 @@ public partial class CmsPageEditor : IDisposable
             && await Dialogs.ConfirmAsync(L["Delete page"], L["Delete {0} with all its versions? This cannot be undone.", page.Title], L["Delete"], L["Cancel"], Icons.Material.Outlined.DeleteForever)
             && await Snackbar.RunAsync(() => Api.DeletePageAsync(page.Id), L["{0} deleted", page.Title]))
         {
+            _leaving = true;
             Nav.NavigateTo(Links.Href("/admin/pages") ?? string.Empty);
+        }
+    }
+
+    private async Task ConfirmLeaveAsync(LocationChangingContext context)
+    {
+        if (!_leaving && Dirty && !await Dialogs.ConfirmAsync(L["Unsaved changes"], L["Leave without saving? Your changes to this page are lost."], L["Leave"], L["Stay"],
+                Icons.Material.Outlined.EditNote))
+        {
+            context.PreventNavigation();
         }
     }
 
@@ -265,5 +410,9 @@ public partial class CmsPageEditor : IDisposable
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NotSlug();
 
-    public void Dispose() => _previewing?.Cancel();
+    public void Dispose()
+    {
+        _previewing?.Cancel();
+        _previewing?.Dispose();
+    }
 }
