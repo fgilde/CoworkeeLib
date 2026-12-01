@@ -1,6 +1,7 @@
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts.Reporting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 
 namespace Coworkee.Client.Blazor.Reporting.Tests;
@@ -12,7 +13,11 @@ public sealed class ReportNavigationTargetsTests : ReportingTestBase
 
     private INavigationTargetProvider Provider()
     {
-        Services.AddScoped<INavigationTargetProvider, ReportNavigationTargets>();
+        if (!Services.Any(d => d.ServiceType == typeof(INavigationTargetProvider)))
+        {
+            Services.AddScoped<INavigationTargetProvider, ReportNavigationTargets>();
+        }
+
         return Services.GetRequiredService<INavigationTargetProvider>();
     }
 
@@ -43,5 +48,23 @@ public sealed class ReportNavigationTargetsTests : ReportingTestBase
         var targets = await Provider().PickableAsync();
 
         targets.Select(t => (t.Title, t.Access)).ShouldBe([("A", "Only the owner"), ("B", "Everyone")]);
+    }
+
+    [Fact]
+    public async Task A_failed_realtime_subscription_is_tried_again_by_the_next_use()
+    {
+        var log = Substitute.For<ILogger<ReportNavigationTargets>>();
+        Services.AddSingleton(log);
+        Services.AddScoped<INavigationTargetProvider, ReportNavigationTargets>();
+        Services.GetRequiredService<Realtime.IRealtimeConnection>().When(c => c.OnEvent(Arg.Any<Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>>())).Throw(new InvalidOperationException("down"));
+        Reports.GetReportsAsync(default).ReturnsForAnyArgs([]);
+        var provider = Provider();
+
+        await provider.PickableAsync();
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await provider.PickableAsync();
+
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        log.ReceivedCalls().Count(c => c.GetMethodInfo().Name == "Log").ShouldBe(2);
     }
 }

@@ -44,6 +44,7 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
 
     private async Task SubscribeAsync()
     {
+        await Task.Yield(); // so a failure resets the cache after it was set
         try
         {
             _subscription = await realtime.SubscribeAsync(RealtimeTopics.Type("Report"), _ =>
@@ -54,6 +55,7 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
         }
         catch (Exception exception)
         {
+            _subscribing = null; // the next use tries again
             logger.LogWarning(exception, "The report navigation entries do not follow realtime signals");
         }
     }

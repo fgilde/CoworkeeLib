@@ -2,10 +2,11 @@ using Coworkee.Client.Blazor.Layout;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MudBlazor.Extensions.Core.Enums;
+using Microsoft.JSInterop;
 using Nextended.Core.Extensions;
 
 namespace Coworkee.Client.Blazor.Components;
@@ -13,6 +14,8 @@ namespace Coworkee.Client.Blazor.Components;
 public partial class CoworkeeNavMenu : IDisposable
 {
     private static readonly TreeViewMode[] ToggleableViewModes = [TreeViewMode.Default, TreeViewMode.List, TreeViewMode.FlatList];
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
+    private CancellationTokenSource? _pending;
     private HashSet<NavigationEntry>? _entries;
     private NavigationEntry? _selected;
     private TreeViewMode _viewMode = TreeViewMode.Default;
@@ -32,7 +35,9 @@ public partial class CoworkeeNavMenu : IDisposable
 
     [Inject] private Groups.GroupLineage Lineage { get; set; } = null!;
 
-    [Inject] private Microsoft.JSInterop.IJSRuntime JS { get; set; } = null!;
+    [Inject] private ILogger<CoworkeeNavMenu> Logger { get; set; } = null!;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private PermissionStore Permissions { get; set; } = null!;
 
@@ -96,6 +101,7 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed -= Reload;
         Nav.LocationChanged -= LocationChanged;
         Badges.Changed -= Refresh;
+        _pending?.Cancel();
         Lineage.Changed -= Reload;
         foreach (var provider in Targets)
         {
@@ -127,7 +133,15 @@ public partial class CoworkeeNavMenu : IDisposable
         {
             if (Targets.FirstOrDefault(p => p.Kind == kind.Key) is { } provider)
             {
-                openable[kind.Key] = (provider, await provider.OpenableAsync(kind.Select(t => t.Id).Distinct(StringComparer.Ordinal)));
+                try
+                {
+                    openable[kind.Key] = (provider, await provider.OpenableAsync(kind.Select(t => t.Id).Distinct(StringComparer.Ordinal)));
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // a failing module only loses its own entries
+                    Logger.LogWarning(exception, "The {Kind} navigation entries did not load", kind.Key);
+                }
             }
         }
 
@@ -225,8 +239,20 @@ public partial class CoworkeeNavMenu : IDisposable
         }
     }
 
+    // a burst of signals (reports shared, memberships saved) rebuilds once
     private void Reload() => InvokeAsync(async () =>
     {
+        _pending?.Cancel();
+        var pending = _pending = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(Settle, pending.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
         await BuildAsync();
         StateHasChanged();
     });

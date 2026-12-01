@@ -19,34 +19,6 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
 
     public override string ToString() => Text;
 
-    /// <summary>Groups become parents of their links, a group path like "Administration/Localization" nests; links without a group stay on the first level, home first.</summary>
-    public static HashSet<NavigationEntry> Build(IEnumerable<CoworkeeNavItem> items, NavigationMenuOptions options, string? homeTitle)
-    {
-        var arranged = items.Select(options.Arrange).ToList();
-        var root = new NavigationEntry { Children = [] };
-        if (homeTitle is not null)
-        {
-            root.Children.Add(new NavigationEntry { Text = homeTitle, Icon = MudBlazor.Icons.Material.Outlined.Home, Href = "/" });
-        }
-
-        foreach (var item in NavigationTree.Ungrouped(arranged, options))
-        {
-            root.Children.Add(Link(item, null));
-        }
-
-        var groups = new Dictionary<string, NavigationEntry>(StringComparer.Ordinal);
-        foreach (var group in NavigationTree.Groups(arranged, options))
-        {
-            var parent = Group(group.Title, root, groups, options);
-            foreach (var item in group.Items)
-            {
-                parent.Children!.Add(Link(item, parent));
-            }
-        }
-
-        return root.Children;
-    }
-
     /// <summary>The arranged navigation (Hrefs resolved): links without a section first, then the sections in order; a section without links does not show.</summary>
     public static HashSet<NavigationEntry> Build(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries, string? homeTitle)
     {
@@ -96,22 +68,10 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
                 node.Children!.Remove(child);
             }
         }
+
+        // a section's own links come before its sub-sections
+        var ordered = node.Children!.Where(c => c.Children is null).Concat(node.Children!.Where(c => c.Children is not null)).ToList();
+        node.Children!.Clear();
+        node.Children!.UnionWith(ordered);
     }
-
-    private static NavigationEntry Group(string path, NavigationEntry root, Dictionary<string, NavigationEntry> groups, NavigationMenuOptions options)
-    {
-        if (groups.TryGetValue(path, out var existing))
-        {
-            return existing;
-        }
-
-        var cut = path.LastIndexOf(GroupSeparator);
-        var parent = cut < 0 ? root : Group(path[..cut], root, groups, options);
-        var group = new NavigationEntry { Text = path[(cut + 1)..], Icon = options.GroupIcon(path), Children = [], Parent = cut < 0 ? null! : parent };
-        parent.Children!.Add(group);
-        return groups[path] = group;
-    }
-
-    private static NavigationEntry Link(CoworkeeNavItem item, NavigationEntry? parent) =>
-        new() { Text = item.Title, Icon = item.Icon, Href = item.Href, ForceLoad = item.ForceLoad, Parent = parent! };
 }

@@ -145,9 +145,32 @@ public sealed class NavMenuConfigTests : ClientTestBase
         menu.WaitForAssertion(() => Links(menu).ShouldContain($"/r/{id}"));
     }
 
+    [Fact]
+    public async Task A_failing_provider_only_loses_its_own_entries()
+    {
+        _reports.Fail = true;
+        var id = Guid.CreateVersion7().ToString();
+        var menu = await RenderMenuAsync([new($"report:{id}", "Admin", "Sales", Target: $"report:{id}")]);
+
+        Links(menu).ShouldContain("/admin/users");
+        Links(menu).ShouldNotContain($"/r/{id}");
+    }
+
+    [Fact]
+    public async Task A_new_tab_link_opens_in_a_new_tab()
+    {
+        var menu = await RenderMenuAsync([new("/admin/users", "Admin", NewTab: true)]);
+        var open = JSInterop.SetupVoid("open", "/admin/users", "_blank");
+
+        await menu.Find("[data-nav='/admin/users']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        open.VerifyInvoke("open");
+    }
+
     private sealed class FakeProvider : INavigationTargetProvider
     {
         public HashSet<string> Openable { get; } = [];
+        public bool Fail { get; set; }
         public string Kind => "report";
         public string Label => "Report";
         public string Icon => Icons.Material.Outlined.Assessment;
@@ -155,7 +178,7 @@ public sealed class NavMenuConfigTests : ClientTestBase
         public void Raise() => Changed?.Invoke();
         public Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<NavigationTarget>>([]);
         public Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlySet<string>>(ids.Where(Openable.Contains).ToHashSet());
+            Fail ? throw new HttpRequestException("down") : Task.FromResult<IReadOnlySet<string>>(ids.Where(Openable.Contains).ToHashSet());
         public string Href(string id) => $"/r/{id}";
     }
 }
