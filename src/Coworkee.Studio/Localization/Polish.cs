@@ -508,6 +508,12 @@ public static class Polish
         ["Retries, delivery log and redelivery"] = "Ponawianie, dziennik dostarczeń i ponowne dostarczanie",
         ["Entity sets have to be opted in"] = "Zbiory encji trzeba włączyć",
         ["Receivers must be reachable over https"] = "Odbiorcy muszą być osiągalni przez https",
+        ["CMS pages"] = "Strony CMS",
+        ["Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."] = "Strony, które administratorzy piszą w Markdown lub HTML, np. nota prawna, pomoc lub strona docelowa: wersje, dostęp dla wszystkich, zalogowanych użytkowników, ról lub grup, z układem aplikacji lub bez, z linkami w nawigacji, nagłówku lub stopce.",
+        ["When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open."] = "Gdy aplikacja potrzebuje stron z własnym tekstem, np. noty prawnej, którą otwierają także niezalogowani odwiedzający.",
+        ["Administrators change pages without a deployment"] = "Administratorzy zmieniają strony bez wdrożenia",
+        ["Rendered and sanitized on the server"] = "Renderowane i oczyszczane na serwerze",
+        ["No drafts, media library or page builder"] = "Bez wersji roboczych, biblioteki multimediów i kreatora stron",
         ["Workflows and approvals"] = "Przepływy pracy i zatwierdzenia",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Stany i przejścia dla każdego typu encji, zatwierdzenia przez role lub użytkowników z terminami, przypomnieniami i eskalacją, historia, skrzynka zatwierdzeń; deklarowane w kodzie. W przykładach produkty przechodzą zatwierdzenie.",

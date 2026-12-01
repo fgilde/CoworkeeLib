@@ -47,6 +47,10 @@ The pages below go through it area by area, with code from the real APIs and scr
 
     Dashboards built in the browser on top of your OData sets, aggregated by the database in milliseconds, shared with roles, groups or the tenant and mailed as subscriptions.
 
+-   **[CMS pages](cms.md)**
+
+    Imprint, help and landing pages in Markdown or HTML with versions and access rules, with or without layout, in navigation, header and footer.
+
 -   **[Localization](localization.md)**
 
     23 shipped languages, texts edited at runtime and machine translation through LibreTranslate, DeepL and others.

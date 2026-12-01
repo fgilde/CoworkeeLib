@@ -32,6 +32,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Retention` | API | `Coworkee.Retention` | `CoworkeeRetentionModule` |
 | `Coworkee.Chat` | API | `Coworkee.Chat` | `CoworkeeChatModule`, `ChatEvents` |
 | `Coworkee.Reporting` | API | `Coworkee.Reporting` | `CoworkeeReportingModule`, `RunReportQuery` |
+| `Coworkee.Cms` | API | `Coworkee.Cms` | `CoworkeeCmsModule`, `CmsRenderer`, `CmsAccessService` |
 | `Coworkee.ExtendedAttributes` | API | `Coworkee.ExtendedAttributes` | `CoworkeeExtendedAttributesModule`, `AddExtendedAttributes<T>` |
 | `Coworkee.Social` | API | `Coworkee.Social` | `CoworkeeSocialModule`, `AddCoworkeeSocial` |
 | `Coworkee.Workflows` | API | `Coworkee.Workflows` | `CoworkeeWorkflowsModule`, `AddCoworkeeWorkflows`, `WorkflowTransitioned`, `ApprovalDecided` |
@@ -47,6 +48,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Client.Blazor.ClientEntities` | WebAssembly client: local copies of OData sets | `Coworkee.Client.Blazor.ClientEntities` | `AddCoworkeeClientEntities`, `ClientEntities`, `ClientEntitySet<T>`, `ClientEntitySwitch`, `ODataLinq` |
 | `Coworkee.Client.Blazor.ClientEntities.Sqlite` | WebAssembly client: the local copies in SQLite inside the browser (EF Core; `wasm-tools` workload to build) | `Coworkee.Client.Blazor.ClientEntities.Sqlite` | `AddCoworkeeClientEntitiesSqlite` |
 | `Coworkee.Client.Blazor.Reporting` | WebAssembly client: reports and dashboards | `Coworkee.Client.Blazor.Reporting` | `AddCoworkeeReporting`, `ReportingOptions`, `ReportGrid`, `ReportFacetFilter` |
+| `Coworkee.Client.Blazor.Cms` | WebAssembly client: CMS pages, their footer links and navigation entries | `Coworkee.Client.Blazor.Cms` | `AddCoworkeeCms`, `CmsOptions`, `CmsNavigationTargets`, `CmsFooterContributor` |
 | `Coworkee.Aspire` | app host | `Aspire.Hosting`, `Coworkee.Aspire.Settings` | `AddCoworkeeApp`, `CoworkeeApp`, `WithSetting` |
 | `Coworkee.Testing` | tests | `Coworkee.Testing` | `DatabaseFixture` (Postgres, SQL Server, SQLite), `DatabaseWebApplicationFactory`, `AddTestAuthentication` |
 

@@ -21,8 +21,12 @@ app.MapCoworkeeBff();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
-#if (reports)
+#if (reports && cms)
+    .AddAdditionalAssemblies(typeof(MyApp.Web.Client._Imports).Assembly, typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly, typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly);
+#elseif (reports)
     .AddAdditionalAssemblies(typeof(MyApp.Web.Client._Imports).Assembly, typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly, typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly);
+#elseif (cms)
+    .AddAdditionalAssemblies(typeof(MyApp.Web.Client._Imports).Assembly, typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly);
 #else
     .AddAdditionalAssemblies(typeof(MyApp.Web.Client._Imports).Assembly, typeof(Coworkee.Client.Blazor.CoworkeeClientOptions).Assembly);
 #endif

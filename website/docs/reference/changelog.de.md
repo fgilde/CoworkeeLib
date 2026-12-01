@@ -2,6 +2,20 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+### Hinzugefügt
+
+- CMS-Seiten: die optionalen Pakete `Coworkee.Cms` (Server, `CoworkeeCmsModule`) und `Coworkee.Client.Blazor.Cms` (Client, `AddCoworkeeCms(baseAddress, configure)`). Administratoren mit der neuen Berechtigung `Cms.Manage` schreiben Seiten in Markdown oder HTML unter *Administration → Benutzeroberfläche → Seiten*; jedes Speichern ist eine Version, jede Version lässt sich in der Vorschau ansehen und (als neue Version) wiederherstellen, und ein Speichern über eine neuere Version antwortet mit `409 Conflict`. Der Zugriff ist `Anonymous` (auch abgemeldet), `SignedIn`, `Roles` oder `Groups`; eine Seite öffnet unter `/pages/{slug}` (`CmsOptions.BasePath`), mit oder ohne Layout, und wird zu einem Eintrag in Navigation und Kopfzeile (Art `page`) und zu einem Link in der Fußzeile. Der Server rendert und bereinigt das HTML beim Speichern (Markdig, HtmlSanitizer); Lesezugriffe für Besucher antworten bei fehlenden und verborgenen Seiten gleichermaßen mit `404`. Neue Tabellen `cw.CmsPages` und `cw.CmsPageVersions`: Apps, die das Modul ergänzen, führen `coworkee add cms` aus, das die Migration `AddCms` anlegt. Template-Option `--cms` (standardmäßig aus). Siehe [CMS-Seiten](../modules/cms.md).
+- Fußzeile von `CoworkeeLayout`: Module tragen Links mit `IFooterContributor` (`FooterLink`) bei; ohne Links wird nichts gerendert. Siehe [Client und Layout](../ui/client.md#fuzeile).
+- `LayoutState` (scoped, `Coworkee.Client.Blazor.Components`): Mit `SetBare(true)` blendet eine Seite App-Leiste, Navigation, Fußzeile und Assistent aus wie mit `?embed=1`, bis der Benutzer zu einer anderen Seite wechselt.
+- Bibliotheksseiten (`CoworkeePage`) dürfen eine Route mit einem Catch-all-Parameter beenden (`{*Slug}`); solche Routen werden nach allen anderen geprüft.
+
+### Geändert
+
+- `CoworkeeLayout` injiziert `LayoutState` und `CoworkeeAppShell` injiziert `CoworkeePages`: bUnit-Tests, die das Layout oder die Shell ohne `AddCoworkeeClient` rendern, registrieren `Services.AddScoped<LayoutState>()` und `Services.AddSingleton<CoworkeePages>()`.
+- Mit `CoworkeeClientOptions.AllowAnonymous = false` lässt die Shell abgemeldete Besucher Bibliotheksseiten mit `[AllowAnonymous]` öffnen (z. B. eine CMS-Seite, die für alle offen ist), statt sie zur Anmeldung zu schicken, auch wenn sie in der App navigieren; eigene `[AllowAnonymous]`-Seiten der App schicken weiterhin zur Anmeldung.
+
 ## 0.1.17 (2026-12-01)
 
 ### Hinzugefügt

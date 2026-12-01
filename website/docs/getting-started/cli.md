@@ -67,6 +67,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--elsa` | `elsa` | bool | `false` | Elsa Workflows 3 in the API (needs `--workflows`) |
 | `--elsa-studio` | `elsaStudio` | bool | `false` | [Workflow designer](../modules/workflows-elsa.md#elsa-studio): Elsa Studio as project `MyApp.ElsaStudio` in the app host, signed in at the auth server (needs `--elsa`) |
 | `--webhooks` | `webhooks` | bool | `false` | Outgoing webhooks with signed deliveries, retries and a delivery log; with the samples, products send events |
+| `--cms` | `cms` | bool | `false` | [CMS pages](../modules/cms.md) in Markdown or HTML with versions and access rules, in navigation, header and footer |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Key/value attributes for any entity (the Documents sample brings it anyway) |
 | `--elasticsearch` | `elasticsearch` | bool | `false` | Elasticsearch index; the app host adds the container |
 | `--event-bus` | `eventBus` | `none`, `inProcess`, `rabbitMq` | `none` | Integration events through the outbox; `rabbitMq` adds the transport and a RabbitMQ container |
@@ -122,7 +123,7 @@ A boolean switch without value means `true` (`--files`), `--chat false` switches
 
 **Links.** `coworkee options` prints the website of what an option brings (`More:`): Git, AirWorks, installable web apps, GitHub, Elsa, Elasticsearch, Kibana, Keycloak, Redis, Grafana, WebDataStudio, Open WebUI, AspireUI, GitHub Actions and the dev container; for choices one line per product (`More (postgres):`): npm, PostgreSQL, SQL Server, SQLite, RabbitMQ, Azure Blob Storage, Mapperly, Ollama, LM Studio, LibreTranslate, MyMemory, DeepL, Azure AI Translator and Google Cloud Translation. `--json` has them as `infoUrl` of the option and of the choice. The Studio shows them as an open button on the card.
 
-The shipped initial migration covers the default modules (with or without samples). When you switch a module with tables on or off (chat, AI, reports, backup, retention, notifications, files, features, social, workflows, webhooks, event bus, extended attributes without samples) or choose another database than `postgres`, the template leaves the migration out and `coworkee new` creates `Initial` with `dotnet ef` after the restore. With plain `dotnet new`, run `coworkee migrations add Initial` once yourself.
+The shipped initial migration covers the default modules (with or without samples). When you switch a module with tables on or off (chat, AI, reports, backup, retention, notifications, files, features, social, workflows, webhooks, CMS pages, event bus, extended attributes without samples) or choose another database than `postgres`, the template leaves the migration out and `coworkee new` creates `Initial` with `dotnet ef` after the restore. With plain `dotnet new`, run `coworkee migrations add Initial` once yourself.
 
 ## App specs
 

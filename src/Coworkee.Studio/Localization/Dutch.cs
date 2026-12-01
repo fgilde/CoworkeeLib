@@ -508,6 +508,12 @@ public static class Dutch
         ["Retries, delivery log and redelivery"] = "Nieuwe pogingen, bezorglog en opnieuw bezorgen",
         ["Entity sets have to be opted in"] = "Entiteitensets moeten worden ingeschakeld",
         ["Receivers must be reachable over https"] = "Ontvangers moeten via https bereikbaar zijn",
+        ["CMS pages"] = "CMS-pagina's",
+        ["Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."] = "Pagina's die beheerders in Markdown of HTML schrijven, zoals het colofon, de help of een landingspagina: versies, toegang voor iedereen, aangemelde gebruikers, rollen of groepen, met of zonder de lay-out van de app, gelinkt in de navigatie, de koptekst of de voettekst.",
+        ["When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open."] = "Als de app pagina's met eigen tekst nodig heeft, bijv. een colofon dat ook afgemelde bezoekers kunnen openen.",
+        ["Administrators change pages without a deployment"] = "Beheerders wijzigen pagina's zonder deployment",
+        ["Rendered and sanitized on the server"] = "Op de server gerenderd en opgeschoond",
+        ["No drafts, media library or page builder"] = "Geen concepten, mediabibliotheek of paginabouwer",
         ["Workflows and approvals"] = "Workflows en goedkeuringen",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Statussen en overgangen per entiteitstype, goedkeuringen door rollen of gebruikers met deadlines, herinneringen en escalatie, een geschiedenis, het goedkeuringsoverzicht; gedeclareerd in code. Met de voorbeelden doorlopen producten een goedkeuring.",

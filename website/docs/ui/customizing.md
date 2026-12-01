@@ -75,7 +75,7 @@ For a completely different dialog, replace it: `builder.Services.ReplaceComponen
 
 ## Pages of the library
 
-The library's admin pages live under their own prefix: `/cw/admin/users`, `/cw/admin/settings` and so on. `/admin` stays free for your own admin pages, and a library update can never take an address your app already uses. The other pages (`/files`, `/chat`, `/people/{id}`, `/profile`, `/settings`, `/notifications`, `/assistant`, `/workflows/approvals`, `/search`, `/data/export-schedules`, `/reports`) keep their short addresses.
+The library's admin pages live under their own prefix: `/cw/admin/users`, `/cw/admin/settings` and so on. `/admin` stays free for your own admin pages, and a library update can never take an address your app already uses. The other pages (`/files`, `/chat`, `/people/{id}`, `/profile`, `/settings`, `/notifications`, `/assistant`, `/workflows/approvals`, `/search`, `/data/export-schedules`, `/reports`, with CMS pages `/pages/{slug}`) keep their short addresses.
 
 ```csharp
 builder.Services.AddCoworkeeClient(baseAddress, options =>
@@ -98,9 +98,9 @@ Leaving the library's assembly out of the router's `AdditionalAssemblies` (and o
 
 Old addresses keep working: `/admin/users/…` in a bookmark, a mail or a push notification goes on to the current address. The menu, the command palette and the links between the pages ask the same registry (`CoworkeePages.Href(path)`), so a replaced or turned off page is replaced or gone everywhere. Server links (notifications, mails) use the old address; the client resolves it.
 
-How it works: one catch-all page of the library (`CoworkeePageHost`, route `/{*Path}`) renders the library pages. Pages of your app always win over it, so an own `/admin/ai` page never clashes with the library. An address nobody knows shows the router's `NotFoundPage` if you set one, otherwise a short "Not found." in the layout.
+How it works: one catch-all page of the library (`CoworkeePageHost`, route `/{*Path}`) renders the library pages. Pages of your app always win over it, so an own `/admin/ai` page never clashes with the library. An address nobody knows shows the router's `NotFoundPage` if you set one, otherwise a short "Not found." in the layout. A library page may end its route with a catch-all parameter (`{*Slug}`, the rest of the address with its slashes, e.g. `pages/{*Slug}` of the CMS); such routes are matched after all others, so `pages/new` of another page never becomes the slug `new`.
 
-Keys: `users`, `user`, `groups`, `roles`, `role`, `custom-permissions`, `clients`, `scopes`, `api-keys`, `sessions`, `settings`, `sign-in`, `ai-settings`, `ai-tool-calls`, `audit`, `security-log`, `request-log`, `backups`, `data-transfer`, `export-schedules`, `editions`, `languages`, `translations`, `mail-settings`, `mail-templates`, `mail-template`, `mail-campaigns`, `mail-log`, `send-notification`, `retention`, `services`, `system-status`, `tenants`, `themes`, `header`, `dialog-options`, `webhooks`, `approvals`, `assistant`, `chat`, `person`, `files`, `notifications`, `profile`, `search`, `user-settings`, and with reporting `reports`, `report`, `report-new`, `report-subscriptions`, `report-data`, with client entities `local-copies`. An unknown key stops the app at start.
+Keys: `users`, `user`, `groups`, `roles`, `role`, `custom-permissions`, `clients`, `scopes`, `api-keys`, `sessions`, `settings`, `sign-in`, `ai-settings`, `ai-tool-calls`, `audit`, `security-log`, `request-log`, `backups`, `data-transfer`, `export-schedules`, `editions`, `languages`, `translations`, `mail-settings`, `mail-templates`, `mail-template`, `mail-campaigns`, `mail-log`, `send-notification`, `retention`, `services`, `system-status`, `tenants`, `themes`, `header`, `dialog-options`, `webhooks`, `approvals`, `assistant`, `chat`, `person`, `files`, `notifications`, `profile`, `search`, `user-settings`, and with reporting `reports`, `report`, `report-new`, `report-subscriptions`, `report-data`, with client entities `local-copies`, with CMS pages `cms-page`, `cms-pages`, `cms-page-new`, `cms-page-edit`. An unknown key stops the app at start.
 
 ### An own people profile
 

@@ -58,6 +58,30 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_cms_wires_the_packages_the_module_the_client_registration_and_the_routes()
+    {
+        var app = await template.CreateAsync("add-cms", "--samples", "false", "--tests", "false", "--reports", "false");
+        var solution = Solution.Find(app);
+        var current = AppState.Read(solution).Spec;
+        string Read(string path) => File.ReadAllText(Path.Combine(app, path));
+        Read("src/Shop.Web.Client/Program.cs").ShouldNotContain("AddCoworkeeCms");
+
+        var exit = await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["cms"], remove: false), "AddCms",
+            new ApplyOptions(DryRun: false, RequireClean: false, Hive: template.Hive, Migration: false), Ct);
+
+        exit.ShouldBe(0);
+        Read("src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Cms\"");
+        Read("src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Cms.CoworkeeCmsModule)");
+        Read("src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain("\"Coworkee.Client.Blazor.Cms\"");
+        Read("src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeCms(baseAddress);");
+        Read("src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
+        Read("src/Shop.Web/Program.cs").ShouldContain("typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["cms"].ShouldBe("true");
+        Directory.EnumerateFiles(app, "*.rej", SearchOption.AllDirectories).ShouldBeEmpty();
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task Add_and_remove_antivirus_switch_the_clamav_container_of_the_app_host()
     {
         var app = await template.CreateAsync("add-antivirus", "--samples", "false", "--tests", "false");

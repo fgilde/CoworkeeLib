@@ -47,6 +47,10 @@ Die Seiten unten gehen Bereich für Bereich durch, mit Code aus den echten APIs 
 
     Dashboards, im Browser auf deinen OData-Sets gebaut, von der Datenbank in Millisekunden aggregiert, mit Rollen, Gruppen oder des Mandanten geteilt und als Abonnement per Mail verschickt.
 
+-   **[CMS-Seiten](cms.md)**
+
+    Impressum, Hilfe und Startseiten in Markdown oder HTML mit Versionen und Zugriffsregeln, mit oder ohne Layout, in Navigation, Kopfzeile und Fußzeile.
+
 -   **[Lokalisierung](localization.md)**
 
     23 mitgelieferte Sprachen, Texte zur Laufzeit bearbeiten und maschinell übersetzen mit LibreTranslate, DeepL und anderen.

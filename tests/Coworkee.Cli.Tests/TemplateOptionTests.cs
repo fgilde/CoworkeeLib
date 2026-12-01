@@ -22,6 +22,29 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Cms_is_off_by_default_and_brings_the_module_the_client_pages_and_their_routes_next_to_the_reports()
+    {
+        var app = await template.CreateAsync("cms", "--cms", "true");
+        var plain = await template.CreateAsync("no-cms");
+
+        Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Cms\"");
+        Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Cms.CoworkeeCmsModule)");
+        Read(app, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain("\"Coworkee.Client.Blazor.Cms\"");
+        Read(app, "src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeCms(baseAddress);");
+        Read(app, "src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
+        Read(app, "src/Shop.Web/Program.cs").ShouldContain("typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
+        // the shipped Initial migration has no CMS tables
+        Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
+        foreach (var file in new[] { "src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Web.Client/Program.cs", "src/Shop.Web.Client/Routes.razor", "src/Shop.Web/Program.cs" })
+        {
+            Read(plain, file).ShouldNotContain("Cms");
+        }
+
+        Directory.Exists(Path.Combine(plain, "src/Shop.Infrastructure/Migrations")).ShouldBeTrue();
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task Social_opts_the_sample_products_in_and_shows_them_in_the_product_rows()
     {
         var app = await template.CreateAsync("social", "--social", "true");

@@ -508,6 +508,12 @@ public static class Italian
         ["Retries, delivery log and redelivery"] = "Nuovi tentativi, registro delle consegne e riconsegna",
         ["Entity sets have to be opted in"] = "I set di entità devono essere attivati singolarmente",
         ["Receivers must be reachable over https"] = "I destinatari devono essere raggiungibili tramite https",
+        ["CMS pages"] = "Pagine CMS",
+        ["Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."] = "Pagine che gli amministratori scrivono in Markdown o HTML, come le note legali, l'aiuto o una pagina di destinazione: versioni, accesso per tutti, per gli utenti connessi, per ruoli o gruppi, con o senza il layout dell'app, collegate nella navigazione, nell'intestazione o nel piè di pagina.",
+        ["When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open."] = "Quando l'app ha bisogno di pagine con testo proprio, ad es. note legali che anche i visitatori non connessi possono aprire.",
+        ["Administrators change pages without a deployment"] = "Gli amministratori modificano le pagine senza deployment",
+        ["Rendered and sanitized on the server"] = "Generate e ripulite sul server",
+        ["No drafts, media library or page builder"] = "Niente bozze, libreria multimediale o costruttore di pagine",
         ["Workflows and approvals"] = "Workflow e approvazioni",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Stati e transizioni per tipo di entità, approvazioni da parte di ruoli o utenti con scadenze, promemoria ed escalation, una cronologia, la casella delle approvazioni; dichiarati nel codice. Con gli esempi, i prodotti passano per un'approvazione.",

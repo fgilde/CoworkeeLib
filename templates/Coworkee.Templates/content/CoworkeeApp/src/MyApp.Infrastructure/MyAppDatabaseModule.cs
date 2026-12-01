@@ -33,6 +33,9 @@ namespace MyApp.Infrastructure;
 #if (reports)
     , typeof(Coworkee.Reporting.CoworkeeReportingModule)
 #endif
+#if (cms)
+    , typeof(Coworkee.Cms.CoworkeeCmsModule)
+#endif
 #if (ai)
     , typeof(Coworkee.Ai.CoworkeeAiModule)
 #endif

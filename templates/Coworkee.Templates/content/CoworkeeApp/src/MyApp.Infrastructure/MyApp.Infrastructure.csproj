@@ -59,6 +59,9 @@
     <!--#if (reports) -->
     <CoworkeePackage Include="Coworkee.Reporting" />
     <!--#endif -->
+    <!--#if (cms) -->
+    <CoworkeePackage Include="Coworkee.Cms" />
+    <!--#endif -->
     <!--#if (ai) -->
     <CoworkeePackage Include="Coworkee.Ai" />
     <!--#endif -->

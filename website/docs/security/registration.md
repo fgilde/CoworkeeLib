@@ -133,7 +133,7 @@ Without any of these the account is created right away as before. The step reads
 
 ## No anonymous pages
 
-`CoworkeeClientOptions.AllowAnonymous = false` sends every visitor who is not signed in from every page of the layout straight to the sign-in, with the page as return address. The setup wizard stays reachable. The BFF and the API keep their own rules either way.
+`CoworkeeClientOptions.AllowAnonymous = false` sends every visitor who is not signed in from every page of the layout straight to the sign-in, with the page as return address. The setup wizard and library pages marked `[AllowAnonymous]` stay reachable, such as a [CMS page](../modules/cms.md#access-rules) open to everyone (an app's own `[AllowAnonymous]` pages still send to the sign-in). The BFF and the API keep their own rules either way.
 
 ```csharp
 builder.Services.AddCoworkeeClient(baseAddress, options => options.AllowAnonymous = false);

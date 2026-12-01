@@ -41,6 +41,21 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void Cms_is_an_optional_module_with_its_package_permission_and_migration()
+    {
+        var option = OptionCatalog.Find("cms")!;
+        option.Default.ShouldBe("false");
+        option.Package.ShouldBe("Coworkee.Cms");
+
+        var target = OptionChanges.Apply(Shop(), ["cms"], remove: false);
+
+        SpecOptions.Resolve(target)["cms"].ShouldBe("true");
+        OptionChanges.MigrationName(["cms"], remove: false).ShouldBe("AddCms");
+        PermissionCatalog.For(target).ShouldContain("Cms.Manage");
+        PermissionCatalog.For(Shop()).ShouldNotContain("Cms.Manage");
+    }
+
+    [Fact]
     public void Remove_switches_off_resets_choices_and_shrinks_lists()
     {
         var current = Shop(("eventBus", "rabbitMq"), ("languages", new JsonArray("en", "de", "fr")));

@@ -94,33 +94,33 @@ The arrangement is the global setting `Navigation.Items`, a JSON list in menu or
 
 Links the list does not name keep their place from code and follow their default neighbour; names of links that are gone are ignored; contributed links on the same address are one entry (the first wins); an empty or invalid setting is the navigation from code. The code-level `NavigationMenuOptions` (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) stay the defaults the setting starts from, so an app keeps declaring its menu in code and administrators only deviate from it.
 
-A module adds its own kinds of entries (the reporting client does it for `report`) with an `INavigationTargetProvider`: the kind, what the administrator may pick, which of given ids the current user may open, the address of an id, and an event when that changes (a report shared or deleted). Navigation and header both use all registered providers; `Access` is a read-only text of who may open a target, shown in *Visible for…*, and null means everyone who may use the module.
+A module adds its own kinds of entries (the reporting client does it for `report`, the [CMS client](../modules/cms.md#navigation-header-and-footer) for `page`; each kind is registered once) with an `INavigationTargetProvider`: the kind, what the administrator may pick, which of given ids the current user may open, the address of an id, and an event when that changes (a report shared or deleted). Navigation and header both use all registered providers; `Access` is a read-only text of who may open a target, shown in *Visible for…*, and null means everyone who may use the module.
 
 ```csharp
-internal sealed class PageTargets(IPagesApi pages, RealtimeClient realtime) : INavigationTargetProvider
+internal sealed class DocumentTargets(IDocumentsApi documents, RealtimeClient realtime) : INavigationTargetProvider
 {
-    public string Kind => "page";
-    public string Label => "Page";
+    public string Kind => "document";
+    public string Label => "Document";
     public string Icon => Icons.Material.Outlined.Article;
     public event Action? Changed;
 
     public async Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) =>
-        (await pages.ListAsync(ct)).Select(p => new NavigationTarget(p.Id, p.Title, p.AccessText)).ToList();
+        (await documents.ListAsync(ct)).Select(d => new NavigationTarget(d.Id, d.Title, d.AccessText)).ToList();
 
     public async Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default) =>
-        (await pages.OpenableAsync(ids, ct)).ToHashSet();
+        (await documents.OpenableAsync(ids, ct)).ToHashSet();
 
-    public string Href(string id) => $"/pages/{id}";
+    public string Href(string id) => $"/documents/{id}";
 
-    // call once (e.g. from the first PickableAsync): a page shared or deleted rebuilds navigation and header
-    public Task FollowAsync() => realtime.SubscribeAsync(RealtimeTopics.Type("Page"), _ =>
+    // call once (e.g. from the first PickableAsync): a document shared or deleted rebuilds navigation and header
+    public Task FollowAsync() => realtime.SubscribeAsync(RealtimeTopics.Type("Document"), _ =>
     {
         Changed?.Invoke();
         return Task.CompletedTask;
     });
 }
 
-services.AddScoped<INavigationTargetProvider, PageTargets>();
+services.AddScoped<INavigationTargetProvider, DocumentTargets>();
 ```
 
 ## App bar
@@ -157,6 +157,27 @@ The same page sets where the [assistant](../modules/ai.md#where-the-assistant-sh
 The user menu holds *My profile*, *My settings*, *Password and security* (the account pages of the auth server), *Install app* while the browser offers it, and *Sign out*. While someone is [signed in as another user](../features/identity.md#log-in-as-another-user), the app bar shows *Impersonated by …* and the menu *Back to my account*.
 
 ![About dialog](../assets/screenshots/about.png){ .shot }
+
+## Footer
+
+`CoworkeeLayout` shows a footer below every page when a module has links for it, also for visitors who are not signed in; without links nothing is rendered. A module contributes with an `IFooterContributor` (scoped): its links for the current user and an event when they change. The footer orders the links of all contributors by `FooterLink.Order`, then title; a contributor that fails leaves only its own links out. The [CMS pages](../modules/cms.md#navigation-header-and-footer) contribute the pages marked *Link in the footer*.
+
+```csharp
+internal sealed class LegalLinks(CoworkeeLocalizer l) : IFooterContributor
+{
+    public Task<IReadOnlyList<FooterLink>> LinksAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<FooterLink>>([
+            new(l["Status"], "https://status.example.com", Order: 10, NewTab: true),   // shown as given: localize in the contributor
+            new(l["Contact"], "/contact", Order: 20),
+        ]);
+
+    public event Action? Changed;   // raise it when the links change (e.g. on a realtime signal): the footer asks again
+}
+
+builder.Services.AddScoped<IFooterContributor, LegalLinks>();
+```
+
+A page without layout (`LayoutState.Bare`, `?embed=1`) shows no footer.
 
 ## Dialogs
 
@@ -216,6 +237,14 @@ A marker (`<meta name="cw-head-script">`) keeps it to one injection per page loa
 ## Embedded pages
 
 `?embed=1` on the first address shows only the page: no app bar, menu or assistant, less padding. Windows of another client use it, for example [pages of the web app in AirWorks](../web/airworks.md#pages-of-the-web-app-embedapp). The layout keeps the mode while the user navigates inside the frame.
+
+A page asks for the same itself through the scoped `LayoutState`: `SetBare(true)` hides app bar, navigation, footer and assistant until the user goes to another page (another query on the same page keeps it); a CMS page without layout does this.
+
+```csharp
+[Inject] private LayoutState Layout { get; set; } = null!;
+
+protected override void OnParametersSet() => Layout.SetBare(true);   // only this page, without the chrome
+```
 
 ## Calling your API
 

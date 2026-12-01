@@ -1132,6 +1132,30 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.18",
+      "breaking": [
+        "CoworkeeLayout injects LayoutState (Coworkee.Client.Blazor.Components) and renders CoworkeeFooter, which injects every IFooterContributor; CoworkeeAppShell injects CoworkeePages: bUnit tests that render the layout or the shell without AddCoworkeeClient register LayoutState (and CoworkeePages)",
+        "Without AllowAnonymous the shell lets signed-out visitors open library pages marked [AllowAnonymous] (CoworkeePage registrations, e.g. a public CMS page) instead of sending them to the sign-in; an app's own [AllowAnonymous] pages still send to the sign-in",
+        "New optional packages Coworkee.Cms and Coworkee.Client.Blazor.Cms (CMS pages, tables cw.CmsPages and cw.CmsPageVersions): nothing changes until an app adds them with coworkee add cms, which adds the migration AddCms"
+      ],
+      "manual": [
+        {
+          "text": "bUnit tests that render CoworkeeLayout or CoworkeeAppShell without AddCoworkeeClient register Services.AddScoped<LayoutState>() (Coworkee.Client.Blazor.Components) and Services.AddSingleton<CoworkeePages>() (Coworkee.Client.Blazor.Navigation); the footer needs no contributor.",
+          "find": "Render<(CoworkeeLayout|CoworkeeAppShell)>",
+          "files": [
+            "tests/**/*.cs"
+          ]
+        },
+        {
+          "text": "CMS pages (optional): coworkee add cms adds Coworkee.Cms and Coworkee.Client.Blazor.Cms, the module, AddCoworkeeCms(baseAddress), the router assembly and the migration AddCms (the tables cw.CmsPages and cw.CmsPageVersions). By hand: [DependsOn(typeof(CoworkeeCmsModule))], builder.Services.AddCoworkeeCms(baseAddress), typeof(CmsOptions).Assembly in the AdditionalAssemblies of Routes.razor and of the web host, then coworkee migrations add AddCms. Pages live under /pages unless CmsOptions.BasePath says otherwise; an app with its own /pages routes sets BasePath.",
+          "find": "@page \"/pages",
+          "files": [
+            "src/**/*.razor"
+          ]
+        }
+      ]
     }
   ]
 }

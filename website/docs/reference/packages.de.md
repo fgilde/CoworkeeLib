@@ -32,6 +32,7 @@ Welches Paket wohin gehört und was in den `using`-Block kommt.
 | `Coworkee.Retention` | API | `Coworkee.Retention` | `CoworkeeRetentionModule` |
 | `Coworkee.Chat` | API | `Coworkee.Chat` | `CoworkeeChatModule`, `ChatEvents` |
 | `Coworkee.Reporting` | API | `Coworkee.Reporting` | `CoworkeeReportingModule`, `RunReportQuery` |
+| `Coworkee.Cms` | API | `Coworkee.Cms` | `CoworkeeCmsModule`, `CmsRenderer`, `CmsAccessService` |
 | `Coworkee.ExtendedAttributes` | API | `Coworkee.ExtendedAttributes` | `CoworkeeExtendedAttributesModule`, `AddExtendedAttributes<T>` |
 | `Coworkee.Social` | API | `Coworkee.Social` | `CoworkeeSocialModule`, `AddCoworkeeSocial` |
 | `Coworkee.Workflows` | API | `Coworkee.Workflows` | `CoworkeeWorkflowsModule`, `AddCoworkeeWorkflows`, `WorkflowTransitioned`, `ApprovalDecided` |
@@ -47,6 +48,7 @@ Welches Paket wohin gehört und was in den `using`-Block kommt.
 | `Coworkee.Client.Blazor.ClientEntities` | WebAssembly-Client: lokale Kopien von OData-Sets | `Coworkee.Client.Blazor.ClientEntities` | `AddCoworkeeClientEntities`, `ClientEntities`, `ClientEntitySet<T>`, `ClientEntitySwitch`, `ODataLinq` |
 | `Coworkee.Client.Blazor.ClientEntities.Sqlite` | WebAssembly-Client: die lokalen Kopien in SQLite im Browser (EF Core; `wasm-tools`-Workload zum Bauen) | `Coworkee.Client.Blazor.ClientEntities.Sqlite` | `AddCoworkeeClientEntitiesSqlite` |
 | `Coworkee.Client.Blazor.Reporting` | WebAssembly-Client: Berichte und Dashboards | `Coworkee.Client.Blazor.Reporting` | `AddCoworkeeReporting`, `ReportingOptions`, `ReportGrid`, `ReportFacetFilter` |
+| `Coworkee.Client.Blazor.Cms` | WebAssembly-Client: CMS-Seiten, ihre Fußzeilen-Links und Navigationseinträge | `Coworkee.Client.Blazor.Cms` | `AddCoworkeeCms`, `CmsOptions`, `CmsNavigationTargets`, `CmsFooterContributor` |
 | `Coworkee.Aspire` | AppHost | `Aspire.Hosting`, `Coworkee.Aspire.Settings` | `AddCoworkeeApp`, `CoworkeeApp`, `WithSetting` |
 | `Coworkee.Testing` | Tests | `Coworkee.Testing` | `DatabaseFixture` (Postgres, SQL Server, SQLite), `DatabaseWebApplicationFactory`, `AddTestAuthentication` |
 

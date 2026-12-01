@@ -137,6 +137,11 @@
           "type": "boolean",
           "default": false
         },
+        "cms": {
+          "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer.",
+          "type": "boolean",
+          "default": false
+        },
         "extendedAttributes": {
           "description": "Free key/value attributes for any entity without schema changes (the Documents sample brings it anyway).",
           "type": "boolean",

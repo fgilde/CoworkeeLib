@@ -7,6 +7,9 @@ using Coworkee.Client.Blazor.ClientEntities;
 #if (reports)
 using Coworkee.Client.Blazor.Reporting;
 #endif
+#if (cms)
+using Coworkee.Client.Blazor.Cms;
+#endif
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 #if (samples)
 using Coworkee.Client.Blazor.CommandPalette;
@@ -56,6 +59,9 @@ builder.Services.AddCoworkeeClientEntities();
 #endif
 #if (reports)
 builder.Services.AddCoworkeeReporting(baseAddress);
+#endif
+#if (cms)
+builder.Services.AddCoworkeeCms(baseAddress);
 #endif
 var host = builder.Build();
 await host.Services.InitializeCoworkeeClientAsync();

@@ -4,7 +4,7 @@ namespace Coworkee.Studio.Model;
 public sealed record Preset(string Name, string Description, string Icon, IReadOnlyDictionary<string, string> Values)
 {
     private static readonly string[] ModuleSwitches =
-        ["samples", "auditing", "notifications", "chat", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
+        ["samples", "auditing", "notifications", "chat", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "cms", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
          "registration", "githubActions", "devcontainer", "redis", "antivirus", "grafana", "webDataStudio", "aspireUI", "openWebUI", "airworks"];
 
     public static IReadOnlyList<Preset> All { get; } =

@@ -508,6 +508,12 @@ public static class Portuguese
         ["Retries, delivery log and redelivery"] = "Novas tentativas, registo de entregas e reenvio",
         ["Entity sets have to be opted in"] = "Os conjuntos de entidades têm de ser ativados",
         ["Receivers must be reachable over https"] = "Os recetores têm de estar acessíveis por https",
+        ["CMS pages"] = "Páginas CMS",
+        ["Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."] = "Páginas que os administradores escrevem em Markdown ou HTML, como a ficha técnica, a ajuda ou uma página de entrada: versões, acesso para todos, utilizadores com sessão iniciada, funções ou grupos, com ou sem o layout da aplicação, ligadas na navegação, no cabeçalho ou no rodapé.",
+        ["When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open."] = "Quando a aplicação precisa de páginas com texto próprio, p. ex. uma ficha técnica que também visitantes sem sessão iniciada podem abrir.",
+        ["Administrators change pages without a deployment"] = "Os administradores alteram páginas sem deployment",
+        ["Rendered and sanitized on the server"] = "Geradas e limpas no servidor",
+        ["No drafts, media library or page builder"] = "Sem rascunhos, biblioteca de multimédia nem construtor de páginas",
         ["Workflows and approvals"] = "Fluxos de trabalho e aprovações",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Estados e transições por tipo de entidade, aprovações por funções ou utilizadores com prazos, lembretes e escalamento, um histórico, a caixa de aprovações; declarados em código. Com os exemplos, os produtos passam por uma aprovação.",

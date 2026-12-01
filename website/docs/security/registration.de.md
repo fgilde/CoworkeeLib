@@ -133,7 +133,7 @@ Trifft nichts davon zu, entsteht das Konto wie bisher sofort. Der Schritt liest 
 
 ## Keine anonymen Seiten
 
-`CoworkeeClientOptions.AllowAnonymous = false` schickt jeden nicht angemeldeten Besucher von jeder Seite des Layouts direkt zur Anmeldung, mit der Seite als Rücksprungadresse. Der Einrichtungsassistent bleibt erreichbar. BFF und API behalten ihre eigenen Regeln.
+`CoworkeeClientOptions.AllowAnonymous = false` schickt jeden nicht angemeldeten Besucher von jeder Seite des Layouts direkt zur Anmeldung, mit der Seite als Rücksprungadresse. Der Einrichtungsassistent und Bibliotheksseiten mit `[AllowAnonymous]` bleiben erreichbar, etwa eine [CMS-Seite](../modules/cms.md#zugriffsregeln), die für alle offen ist (eigene `[AllowAnonymous]`-Seiten der App schicken weiterhin zur Anmeldung). BFF und API behalten ihre eigenen Regeln.
 
 ```csharp
 builder.Services.AddCoworkeeClient(baseAddress, options => options.AllowAnonymous = false);

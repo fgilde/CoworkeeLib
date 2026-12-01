@@ -540,6 +540,12 @@ public static class German
         ["Retries, delivery log and redelivery"] = "Wiederholungen, Zustellprotokoll und erneute Zustellung",
         ["Entity sets have to be opted in"] = "Entity-Sets müssen einzeln freigeschaltet werden",
         ["Receivers must be reachable over https"] = "Empfänger müssen über https erreichbar sein",
+        ["CMS pages"] = "CMS-Seiten",
+        ["Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."] = "Seiten, die Administratoren in Markdown oder HTML schreiben, etwa Impressum, Hilfe oder eine Startseite: Versionen, Zugriff für alle, angemeldete Benutzer, Rollen oder Gruppen, mit oder ohne Layout der App, verlinkt in Navigation, Kopfzeile oder Fußzeile.",
+        ["When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open."] = "Wenn die App Seiten mit eigenem Text braucht, z. B. ein Impressum, das auch abgemeldete Besucher öffnen können.",
+        ["Administrators change pages without a deployment"] = "Administratoren ändern Seiten ohne Deployment",
+        ["Rendered and sanitized on the server"] = "Auf dem Server gerendert und bereinigt",
+        ["No drafts, media library or page builder"] = "Keine Entwürfe, keine Mediathek, kein Seitenbaukasten",
         ["Workflows and approvals"] = "Workflows und Genehmigungen",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Zustände und Übergänge pro Entity-Typ, Genehmigungen durch Rollen oder Benutzer mit Fristen, Erinnerungen und Eskalation, eine Historie, der Eingang für Genehmigungen; im Code deklariert. Mit den Beispielen durchlaufen Produkte eine Freigabe.",

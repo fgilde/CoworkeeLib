@@ -94,33 +94,33 @@ Die Anordnung ist die globale Einstellung `Navigation.Items`, eine JSON-Liste in
 
 Links, die die Liste nicht nennt, behalten ihren Platz aus dem Code und folgen ihrem Standard-Nachbarn; Namen von Links, die es nicht mehr gibt, werden ignoriert; beigetragene Links auf derselben Adresse sind ein Eintrag (der erste gewinnt); eine leere oder ungültige Einstellung ist die Navigation aus dem Code. Die `NavigationMenuOptions` im Code (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) bleiben die Standards, von denen die Einstellung ausgeht: Eine App deklariert ihr Menü weiter im Code, Administratoren weichen nur davon ab.
 
-Ein Modul fügt eigene Arten von Einträgen hinzu (der Reporting-Client tut das für `report`) mit einem `INavigationTargetProvider`: die Art, was der Administrator wählen darf, welche der übergebenen Ids der aktuelle Benutzer öffnen darf, die Adresse einer Id und ein Ereignis bei Änderungen (ein Bericht geteilt oder gelöscht). Navigation und Kopfzeile nutzen alle registrierten Provider; `Access` ist ein schreibgeschützter Text, wer ein Ziel öffnen darf, angezeigt in *Sichtbar für…*, und null heißt alle, die das Modul nutzen dürfen.
+Ein Modul fügt eigene Arten von Einträgen hinzu (der Reporting-Client tut das für `report`, der [CMS-Client](../modules/cms.md#navigation-kopfzeile-und-fuzeile) für `page`; jede Art wird einmal registriert) mit einem `INavigationTargetProvider`: die Art, was der Administrator wählen darf, welche der übergebenen Ids der aktuelle Benutzer öffnen darf, die Adresse einer Id und ein Ereignis bei Änderungen (ein Bericht geteilt oder gelöscht). Navigation und Kopfzeile nutzen alle registrierten Provider; `Access` ist ein schreibgeschützter Text, wer ein Ziel öffnen darf, angezeigt in *Sichtbar für…*, und null heißt alle, die das Modul nutzen dürfen.
 
 ```csharp
-internal sealed class PageTargets(IPagesApi pages, RealtimeClient realtime) : INavigationTargetProvider
+internal sealed class DocumentTargets(IDocumentsApi documents, RealtimeClient realtime) : INavigationTargetProvider
 {
-    public string Kind => "page";
-    public string Label => "Page";
+    public string Kind => "document";
+    public string Label => "Document";
     public string Icon => Icons.Material.Outlined.Article;
     public event Action? Changed;
 
     public async Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) =>
-        (await pages.ListAsync(ct)).Select(p => new NavigationTarget(p.Id, p.Title, p.AccessText)).ToList();
+        (await documents.ListAsync(ct)).Select(d => new NavigationTarget(d.Id, d.Title, d.AccessText)).ToList();
 
     public async Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default) =>
-        (await pages.OpenableAsync(ids, ct)).ToHashSet();
+        (await documents.OpenableAsync(ids, ct)).ToHashSet();
 
-    public string Href(string id) => $"/pages/{id}";
+    public string Href(string id) => $"/documents/{id}";
 
-    // einmal aufrufen (z. B. beim ersten PickableAsync): eine geteilte oder gelöschte Seite baut Navigation und Kopfzeile neu
-    public Task FollowAsync() => realtime.SubscribeAsync(RealtimeTopics.Type("Page"), _ =>
+    // einmal aufrufen (z. B. beim ersten PickableAsync): ein geteiltes oder gelöschtes Dokument baut Navigation und Kopfzeile neu
+    public Task FollowAsync() => realtime.SubscribeAsync(RealtimeTopics.Type("Document"), _ =>
     {
         Changed?.Invoke();
         return Task.CompletedTask;
     });
 }
 
-services.AddScoped<INavigationTargetProvider, PageTargets>();
+services.AddScoped<INavigationTargetProvider, DocumentTargets>();
 ```
 
 ## App-Leiste
@@ -157,6 +157,27 @@ Dieselbe Seite legt fest, wo der [Assistent](../modules/ai.md#wo-der-assistent-e
 Das Benutzermenü enthält *Mein Profil*, *Meine Einstellungen*, *Passwort und Sicherheit* (die Kontoseiten des Auth-Servers), *App installieren*, solange der Browser es anbietet, und *Abmelden*. Solange jemand [als anderer Benutzer angemeldet](../features/identity.md#als-anderer-benutzer-anmelden) ist, zeigt die App-Leiste *Angemeldet durch …* und das Menü *Zurück zu meinem Konto*.
 
 ![Info-Dialog](../assets/screenshots/about.png){ .shot }
+
+## Fußzeile
+
+`CoworkeeLayout` zeigt unter jeder Seite eine Fußzeile, wenn ein Modul Links dafür hat, auch für Besucher, die nicht angemeldet sind; ohne Links wird nichts gerendert. Ein Modul trägt mit einem `IFooterContributor` (scoped) bei: seine Links für den aktuellen Benutzer und ein Ereignis, wenn sie sich ändern. Die Fußzeile sortiert die Links aller Beitragenden nach `FooterLink.Order`, dann nach Titel; ein Beitragender, der scheitert, lässt nur seine eigenen Links weg. Die [CMS-Seiten](../modules/cms.md#navigation-kopfzeile-und-fuzeile) tragen die Seiten mit *Link in der Fußzeile* bei.
+
+```csharp
+internal sealed class LegalLinks(CoworkeeLocalizer l) : IFooterContributor
+{
+    public Task<IReadOnlyList<FooterLink>> LinksAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<FooterLink>>([
+            new(l["Status"], "https://status.example.com", Order: 10, NewTab: true),   // wird so gezeigt: im Beitragenden lokalisieren
+            new(l["Contact"], "/contact", Order: 20),
+        ]);
+
+    public event Action? Changed;   // auslösen, wenn sich die Links ändern (z. B. bei einem Realtime-Signal): die Fußzeile fragt neu
+}
+
+builder.Services.AddScoped<IFooterContributor, LegalLinks>();
+```
+
+Eine Seite ohne Layout (`LayoutState.Bare`, `?embed=1`) zeigt keine Fußzeile.
 
 ## Dialoge
 
@@ -216,6 +237,14 @@ Eine Markierung (`<meta name="cw-head-script">`) begrenzt es auf ein Einfügen p
 ## Eingebettete Seiten
 
 `?embed=1` an der ersten Adresse zeigt nur die Seite: ohne App-Leiste, Menü und Assistent, mit weniger Rand. Fenster eines anderen Clients nutzen das, etwa [Seiten der Web-App in AirWorks](../web/airworks.md#seiten-der-web-app-embedapp). Das Layout behält den Modus, während der Benutzer im Rahmen navigiert.
+
+Eine Seite verlangt dasselbe selbst über den scoped `LayoutState`: `SetBare(true)` blendet App-Leiste, Navigation, Fußzeile und Assistent aus, bis der Benutzer zu einer anderen Seite wechselt (eine andere Query auf derselben Seite behält es); eine CMS-Seite ohne Layout macht das so.
+
+```csharp
+[Inject] private LayoutState Layout { get; set; } = null!;
+
+protected override void OnParametersSet() => Layout.SetBare(true);   // nur diese Seite, ohne Rahmen der App
+```
 
 ## Die eigene API aufrufen
 

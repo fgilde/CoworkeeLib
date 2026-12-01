@@ -12,6 +12,9 @@
     <!--#if (reports) -->
     <CoworkeePackage Include="Coworkee.Client.Blazor.Reporting" />
     <!--#endif -->
+    <!--#if (cms) -->
+    <CoworkeePackage Include="Coworkee.Client.Blazor.Cms" />
+    <!--#endif -->
     <InternalsVisibleTo Include="MyApp.Web.Client.Tests" />
     <ProjectReference Include="..\MyApp.Contracts\MyApp.Contracts.csproj" />
   </ItemGroup>

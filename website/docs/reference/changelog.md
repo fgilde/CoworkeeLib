@@ -2,6 +2,20 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- CMS pages: the optional packages `Coworkee.Cms` (server, `CoworkeeCmsModule`) and `Coworkee.Client.Blazor.Cms` (client, `AddCoworkeeCms(baseAddress, configure)`). Administrators with the new permission `Cms.Manage` write pages in Markdown or HTML under *Administration → User interface → Pages*; every save is a version, any version can be previewed and restored (as a new version), and a save over a newer version answers `409 Conflict`. Access is `Anonymous` (also signed out), `SignedIn`, `Roles` or `Groups`; a page opens at `/pages/{slug}` (`CmsOptions.BasePath`), with or without layout, and becomes an entry of navigation and header (kind `page`) and a footer link. The server renders and sanitizes the HTML on save (Markdig, HtmlSanitizer); visitor reads answer `404` for missing and hidden pages alike. New tables `cw.CmsPages` and `cw.CmsPageVersions`: apps that add the module run `coworkee add cms`, which adds the migration `AddCms`. Template option `--cms` (off by default). See [CMS pages](../modules/cms.md).
+- Footer of `CoworkeeLayout`: modules contribute links with `IFooterContributor` (`FooterLink`); without links nothing is rendered. See [Client and layout](../ui/client.md#footer).
+- `LayoutState` (scoped, `Coworkee.Client.Blazor.Components`): `SetBare(true)` lets a page hide app bar, navigation, footer and assistant like `?embed=1`, until the user goes to another page.
+- Library pages (`CoworkeePage`) may end a route with a catch-all parameter (`{*Slug}`); such routes are matched after all others.
+
+### Changed
+
+- `CoworkeeLayout` injects `LayoutState` and `CoworkeeAppShell` injects `CoworkeePages`: bUnit tests that render the layout or the shell without `AddCoworkeeClient` register `Services.AddScoped<LayoutState>()` and `Services.AddSingleton<CoworkeePages>()`.
+- With `CoworkeeClientOptions.AllowAnonymous = false` the shell lets signed-out visitors open library pages marked `[AllowAnonymous]` (e.g. a CMS page open to everyone) instead of sending them to the sign-in, also when they navigate inside the app; an app's own `[AllowAnonymous]` pages still send to the sign-in.
+
 ## 0.1.17 (2026-12-01)
 
 ### Added

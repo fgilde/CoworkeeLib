@@ -508,6 +508,12 @@ public static class Spanish
         ["Retries, delivery log and redelivery"] = "Reintentos, registro de entregas y reenvío",
         ["Entity sets have to be opted in"] = "Los conjuntos de entidades deben activarse uno a uno",
         ["Receivers must be reachable over https"] = "Los receptores deben ser accesibles por https",
+        ["CMS pages"] = "Páginas CMS",
+        ["Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer."] = "Páginas que los administradores escriben en Markdown o HTML, como el aviso legal, la ayuda o una página de inicio: versiones, acceso para todos, usuarios con sesión iniciada, roles o grupos, con o sin el diseño de la app, enlazadas en la navegación, el encabezado o el pie de página.",
+        ["When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open."] = "Cuando la app necesita páginas con texto propio, p. ej. un aviso legal que también abren los visitantes sin sesión.",
+        ["Administrators change pages without a deployment"] = "Los administradores cambian páginas sin despliegue",
+        ["Rendered and sanitized on the server"] = "Generadas y saneadas en el servidor",
+        ["No drafts, media library or page builder"] = "Sin borradores, mediateca ni constructor de páginas",
         ["Workflows and approvals"] = "Flujos de trabajo y aprobaciones",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Estados y transiciones por tipo de entidad, aprobaciones por roles o usuarios con plazos, recordatorios y escalado, un historial, la bandeja de aprobaciones; declarados en código. Con los ejemplos, los productos pasan por una aprobación.",

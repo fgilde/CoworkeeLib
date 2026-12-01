@@ -1,0 +1,110 @@
+# CMS pages
+
+`Coworkee.Cms` (server) and `Coworkee.Client.Blazor.Cms` (client) add pages that administrators write in Markdown or HTML: an imprint, a privacy page, help, a landing page. Every save is a version, access is open to everyone, to signed-in users, to roles or to groups, a page shows with or without the app's layout, and pages become entries of the navigation, the header and a footer. The server renders and sanitizes; the browser only shows the result.
+
+## Setup
+
+```csharp
+// API: tables, endpoints, the permission Cms.Manage, the OData set CmsPages and live updates
+[DependsOn(typeof(CoworkeeCmsModule))]
+public sealed class MyAppDatabaseModule : CoworkeeModule;
+```
+
+```csharp
+// WebAssembly client: the page view under /pages, the admin pages, navigation and header entries, the footer links
+builder.Services.AddCoworkeeCms(baseAddress);
+```
+
+Add `typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly` to the router's `AdditionalAssemblies` (in `Routes.razor` and in `AddAdditionalAssemblies` of the web host) and create a migration for the tables `cw.CmsPages` and `cw.CmsPageVersions`. The template does all of this with the option `--cms` (off by default); in an existing app `coworkee add cms` merges the same lines and adds the migration `AddCms`. Administrators get the permission through the system role *Admin*; give `Cms.Manage` to other roles that should edit pages.
+
+## Options
+
+```csharp
+builder.Services.AddCoworkeeCms(baseAddress, cms => cms.BasePath = "content");   // pages at /content/{slug}
+```
+
+| Option | Default | |
+|---|---|---|
+| `CmsOptions.BasePath` | `pages` | where pages live, without slashes: a page opens at `/{BasePath}/{slug}`. An app that needs `/pages` for something else hosts them elsewhere; links of navigation, header, footer and the admin list follow. |
+
+The page view is a library page with a catch-all route (`{*Slug}`), registered under the key `cms-page`; the admin pages are `cms-pages` (list), `cms-page-new` and `cms-page-edit` and live under the [admin prefix](../ui/customizing.md#pages-of-the-library) (`/cw/admin/pages`). `options.Pages.Replace(...)` and `Disable(...)` of `AddCoworkeeClient` work with these keys like with every library page.
+
+## Writing pages
+
+*Administration → User interface → Pages* (`Cms.Manage`) lists the pages of the tenant in a data table (search, filters, sorting, export) with title, address, access, format, footer, version and last change; it updates live when another administrator saves.
+
+The editor has:
+
+- **Title** and **Address** (the slug): lower-case letters, digits and hyphens, a slash between parts, e.g. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, at most 200 characters). A new page suggests the address from the title. The address is unique per tenant.
+- **Format** (`Markdown` or `Html`) and the **source** (at most 200,000 characters) in the code editor, with a live preview rendered by the server.
+- **Access**, with the role list and the group picker for *Selected roles* and *Selected groups* (at most 100 each).
+- **Placement**: an icon (used by navigation and header entries), *Show with app bar, navigation and footer*, *Link in the footer* and its *Position in the footer* (lower numbers first).
+- **Versions**: newest first with author and time; a click previews one, *Restore* saves its title, format and source as a new version (access and placement stay). All versions stay.
+
+Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen. Leaving with unsaved changes asks first. Deleting a page deletes its versions.
+
+## Access rules
+
+| `CmsAccess` | Text | Who may open the page |
+|---|---|---|
+| `Anonymous` | Everyone, also signed out | every visitor, signed in or not |
+| `SignedIn` | Everyone signed in | every signed-in user of the tenant (the default) |
+| `Roles` | Selected roles | holders of one of `RoleIds` |
+| `Groups` | Selected groups | users whose active groups (`IGroupScope.ActiveAsync`: the groups they are members of and those below them, narrowed by their group selection) include one of `GroupIds`, the same rule as [report sharing](reporting.md#sharing-and-permissions) |
+
+`CmsAccessService.VisibleAsync` applies the rule to every visitor read: the page by address and the list of visible pages. A page that is missing and one the caller may not open both answer `404`, never `403`, so the existence of a page does not leak.
+
+Signed out there is no tenant, so the tenant filter would hide every page. The visitor reads then ignore the tenant filter and keep only `Anonymous` pages of active tenants. That is why the address of an `Anonymous` page must be unique across tenants: saving one whose address another tenant already uses for everyone fails with *A page of another tenant already uses this address for everybody.* Pages with other access may share an address with another tenant's page; each tenant sees its own.
+
+In the client, a signed-out visitor who opens a page he may not see (or one that does not exist) goes to the sign-in, with the page as return address; signed in, he sees *Not found.*. `CmsPageView` is marked `[AllowAnonymous]`, so with `CoworkeeClientOptions.AllowAnonymous = false` the shell still lets signed-out visitors open public pages (see [Registration and sign-in rules](../security/registration.md)).
+
+## Without layout
+
+With *Show with app bar, navigation and footer* off (`WithLayout = false`) the page view calls `LayoutState.SetBare(true)`: `CoworkeeLayout` shows only the page, no app bar, navigation, footer or assistant, as with `?embed=1`. Going to another page restores the layout. See [Client and layout](../ui/client.md#embedded-pages).
+
+## Navigation, header and footer
+
+`CmsNavigationTargets` is an `INavigationTargetProvider` of kind `page`: the [navigation editor](../ui/client.md#navigation-editor) and the header page offer every page as an entry (`page:<id>`), labelled with its access text. An entry shows only to users who may open the page, and its address follows the slug.
+
+`CmsFooterContributor` is an `IFooterContributor`: the pages marked *Link in the footer* that the visitor may open, ordered by footer position, then title. Signed out, the footer lists the `Anonymous` pages. The footer belongs to the layout of the library, see [Client and layout](../ui/client.md#footer).
+
+## Live updates
+
+A saved, deleted or re-shared page sends the payload-free signal `CmsTopics.Changed` (`tenant:cms-pages`) to every signed-in user of the tenant; open pages, navigation, header and footer reload and drop what the user may no longer open. Changed roles or groups (`tenant:permissions`, `global:permissions`) reload them too. The admin list follows `type:CmsPage`, which reaches only holders of `Cms.Manage`. Signed-out visitors are not connected to the realtime hub; they see changes on the next load.
+
+## Rendering and sanitizing
+
+The source is stored as it is; on every save (and for the preview) `CmsRenderer.Render(format, content)` turns it into the HTML visitors get:
+
+1. Markdown goes through Markdig with the advanced extensions (tables, task lists, footnotes and more); HTML inside Markdown is kept, because both formats pass the same sanitizer next.
+2. `HtmlSanitizer` removes everything that runs or submits: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>` and form fields, `on*` event handler attributes, `style` values with `expression(` or `url(javascript:...)`, `javascript:` and `data:` addresses (except `data:image/` in `<img src>`). `id` and `name` attributes go as well, so a page cannot overwrite document properties (DOM clobbering). `mailto:` and `tel:` links stay.
+3. Links to other sites (an absolute address, `//host`, anything that is not a plain path of this site) get `rel="noopener noreferrer"`.
+
+The client renders only the stored `RenderedHtml` as markup; it never renders Markdown or the source. The source and the rendered HTML are not copied into the audit trail (the versions are the history); the author of a version (`CreatedBy`) is replaced when the user is erased, like every `CreatedBy` column.
+
+## Permissions
+
+| Permission | Allows |
+|---|---|
+| `Cms.Manage` (`CmsPermissions.Manage`) | the admin pages, every admin endpoint, the OData set `CmsPages` and the realtime topic `type:CmsPage` |
+
+Reading pages needs no permission: the access rule of each page decides. The requests are tools of the [AI assistant](ai.md) as well (deleting a page is not).
+
+## Endpoints
+
+| Endpoint | |
+|---|---|
+| `GET /api/v1/cms/pages/by-slug/{slug}` | a page as a visitor sees it (`CmsPageViewDto`: id, slug, title, sanitized HTML, `WithLayout`, version); also signed out; `404` when missing or not visible |
+| `GET /api/v1/cms/pages/visible` | the pages the caller may open (`CmsVisiblePageDto`), ordered by footer position and title; also signed out |
+| `GET /api/v1/cms/pages` | all pages of the tenant (`CmsPageSummaryDto`), by address |
+| `POST /api/v1/cms/pages`, `GET`, `PUT`, `DELETE /api/v1/cms/pages/{id}` | create (version 1), read with source, save as a new version (`409` with a stale `ExpectedVersion`), delete with the versions |
+| `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | the versions without source, one version with source and HTML |
+| `POST /api/v1/cms/pages/{id}/versions/{number}/restore?expectedVersion=` | the version's content as a new version |
+| `POST /api/v1/cms/pages/preview` | `{ "format": "Markdown", "content": "..." }` → the sanitized HTML, nothing stored |
+| OData `CmsPages` | the admin list (`Cms.Manage`); source, HTML, roles and groups are not part of it |
+
+All but the two visitor reads need `Cms.Manage`. The client wraps them in `ICmsApi`.
+
+## Limits
+
+No drafts or publishing schedule, no media library (images by address, for example a public link of [Files](files.md)), no menus inside pages, no page builder or WYSIWYG editor, no comments. Signed-out visitors get no live updates.

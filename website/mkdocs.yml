@@ -143,6 +143,7 @@ plugins:
             Database backups: Datenbank-Backups
             Chat: Chat
             Reporting: Berichte
+            CMS pages: CMS-Seiten
             Extended attributes: Erweiterte Attribute
             Comments, tags, ratings and reactions: Kommentare, Tags, Bewertungen und Reaktionen
             Workflows and approvals: Workflows und Genehmigungen
@@ -199,6 +200,7 @@ nav:
       - AI assistant and MCP: features/ai.md
       - Building with AI: features/building-with-ai.md
       - Reporting and dashboards: features/reporting.md
+      - CMS pages: features/cms.md
       - Localization: features/localization.md
       - Aspire and observability: features/observability.md
       - Files and search: features/files.md
@@ -269,6 +271,7 @@ nav:
       - Comments, tags, ratings and reactions: modules/social.md
       - Extended attributes: modules/extended-attributes.md
       - Reporting: modules/reporting.md
+      - CMS pages: modules/cms.md
       - Workflows and approvals: modules/workflows.md
       - Elsa workflows: modules/workflows-elsa.md
       - Webhooks: modules/webhooks.md

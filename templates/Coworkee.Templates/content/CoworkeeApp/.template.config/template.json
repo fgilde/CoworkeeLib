@@ -137,6 +137,12 @@
       "defaultValue": "false",
       "description": "Outgoing webhooks with signed deliveries, retries and a delivery log (Coworkee.Webhooks); with the samples, products send events."
     },
+    "cms": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Pages administrators write in Markdown or HTML with versions and access rules, shown in navigation, header or footer (Coworkee.Cms)."
+    },
     "retention": {
       "type": "parameter",
       "datatype": "bool",
@@ -1129,7 +1135,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !cms && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [
