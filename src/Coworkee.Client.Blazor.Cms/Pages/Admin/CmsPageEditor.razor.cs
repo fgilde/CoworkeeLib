@@ -236,7 +236,8 @@ public partial class CmsPageEditor : IDisposable
         _format = page.Format;
         _content = page.Content;
         _preview = page.Html;
-        _icon = page.Icon;
+        // MudIcon renders markup: a stored icon that is more than plain shapes (saved through the API) is dropped, not shown
+        _icon = NavIcons.Safe(page.Icon, null!);
         _withLayout = page.WithLayout;
         _access = page.Access;
         _roleIds = [.. page.RoleIds];

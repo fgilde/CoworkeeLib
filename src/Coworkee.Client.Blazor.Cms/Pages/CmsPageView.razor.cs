@@ -17,6 +17,9 @@ public partial class CmsPageView : IDisposable
     private bool _notFound;
     private string? _loaded;
 
+    // cancelled when the view goes: a late answer must not strip the layout from the next page or send it to the sign-in
+    private readonly CancellationTokenSource _gone = new();
+
     /// <summary>The page's slug, e.g. <c>help/getting-started</c>.</summary>
     [Parameter] public string? Slug { get; set; }
 
@@ -55,8 +58,18 @@ public partial class CmsPageView : IDisposable
     private async Task LoadAsync()
     {
         var slug = Slug ?? string.Empty;
-        var page = await Api.GetPageAsync(slug);
-        if (slug != Slug)
+        var gone = _gone.Token;
+        CmsPageViewDto? page;
+        try
+        {
+            page = await Api.GetPageAsync(slug, gone);
+        }
+        catch (OperationCanceledException) when (gone.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (gone.IsCancellationRequested || slug != Slug)
         {
             return;
         }
@@ -66,7 +79,7 @@ public partial class CmsPageView : IDisposable
         Layout.SetBare(page is { WithLayout: false });
 
         // the server does not tell a missing page from one the visitor may not see: signed out, the sign-in may open it
-        if (page is null && (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated != true)
+        if (page is null && (await Authentication.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated != true && !gone.IsCancellationRequested)
         {
             Nav.NavigateTo(ClientOptions.SignInHref(Nav.ToBaseRelativePath(Nav.Uri)), forceLoad: true);
         }
@@ -78,5 +91,10 @@ public partial class CmsPageView : IDisposable
         StateHasChanged();
     });
 
-    public void Dispose() => Pages.Changed -= Reload;
+    public void Dispose()
+    {
+        Pages.Changed -= Reload;
+        // not disposed: a reload queued before this still reads the token (a source without timer holds nothing to free)
+        _gone.Cancel();
+    }
 }

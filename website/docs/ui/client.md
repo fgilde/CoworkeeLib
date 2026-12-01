@@ -160,7 +160,7 @@ The user menu holds *My profile*, *My settings*, *Password and security* (the ac
 
 ## Footer
 
-`CoworkeeLayout` shows a footer below every page when a module has links for it, also for visitors who are not signed in; without links nothing is rendered. A module contributes with an `IFooterContributor` (scoped): its links for the current user and an event when they change. The footer orders the links of all contributors by `FooterLink.Order`, then title; a contributor that fails leaves only its own links out. The [CMS pages](../modules/cms.md#navigation-header-and-footer) contribute the pages marked *Link in the footer*.
+`CoworkeeLayout` shows a footer below every page when a module has links for it, also for visitors who are not signed in; without links nothing is rendered. A module contributes with an `IFooterContributor` (scoped): its links for the current user and an event when they change. The footer orders the links of all contributors by `FooterLink.Order`, then title; a contributor that fails leaves only its own links out, and when links change twice in quick succession the newest answer wins. On a short page the footer sits at the bottom of the window: the main content (`.cw-main`) is a flex column at least as high as the window and the page (`.cw-page`) takes the room; a bare page keeps its plain layout. The [CMS pages](../modules/cms.md#navigation-header-and-footer) contribute the pages marked *Link in the footer*.
 
 ```csharp
 internal sealed class LegalLinks(CoworkeeLocalizer l) : IFooterContributor

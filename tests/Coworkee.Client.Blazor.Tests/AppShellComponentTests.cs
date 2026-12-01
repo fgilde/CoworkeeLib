@@ -122,6 +122,58 @@ public sealed class AppShellComponentTests : ClientTestBase
         nav.Uri.ShouldBe("http://localhost/setup");
     }
 
+    [Theory]
+    [InlineData("/setupguide")]
+    [InlineData("/setup-something")]
+    [InlineData("/setups/x")]
+    [InlineData("/pages/setup")]
+    public void Only_the_setup_itself_is_exempt_from_the_sign_in(string address)
+    {
+        Services.AddSingleton(new CoworkeeClientOptions { AllowAnonymous = false });
+        Services.AddSingleton(new Navigation.CoworkeePage("public-page", typeof(PublicPage), "imprint"));
+        AddAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/imprint");
+        var shell = RenderShell();
+        shell.WaitForAssertion(() => shell.Find("#own"));
+
+        // moving on from a public page
+        nav.NavigateTo(address);
+
+        shell.WaitForAssertion(() => nav.Uri.ShouldBe("http://localhost/bff/login?returnUrl=" + Uri.EscapeDataString(address)));
+    }
+
+    [Theory]
+    [InlineData("/setupguide")]
+    [InlineData("/pages/setup-help")]
+    public void An_address_that_only_looks_like_the_setup_still_asks_for_the_sign_in(string address)
+    {
+        Services.AddSingleton(new CoworkeeClientOptions { AllowAnonymous = false });
+        AddAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(address);
+
+        var shell = RenderShell();
+
+        shell.WaitForAssertion(() => nav.Uri.ShouldBe("http://localhost/bff/login?returnUrl=" + Uri.EscapeDataString(address)));
+    }
+
+    [Theory]
+    [InlineData("/setup?step=2")]
+    [InlineData("/setup/checks")]
+    public void The_setup_is_reached_signed_out(string address)
+    {
+        Services.AddSingleton(new CoworkeeClientOptions { AllowAnonymous = false });
+        AddAuthorization();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/setup");
+        RenderShell();
+
+        nav.NavigateTo(address);
+
+        nav.Uri.ShouldBe("http://localhost" + address);
+    }
+
     [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     private sealed class PublicPage : ComponentBase;
 }

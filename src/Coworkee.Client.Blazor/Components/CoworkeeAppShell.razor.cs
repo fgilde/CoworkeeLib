@@ -87,7 +87,7 @@ public partial class CoworkeeAppShell : IAsyncDisposable
     protected override async Task OnInitializedAsync()
     {
         _visible = Options.AllowAnonymous;
-        if (Nav.Uri.Contains("/setup", StringComparison.Ordinal))
+        if (IsSetup(Nav.ToBaseRelativePath(Nav.Uri)))
         {
             return;
         }
@@ -118,7 +118,7 @@ public partial class CoworkeeAppShell : IAsyncDisposable
     private async Task<bool> SendToSignInAsync()
     {
         var path = Nav.ToBaseRelativePath(Nav.Uri);
-        if (_signingIn || Options.AllowAnonymous || path.StartsWith("setup", StringComparison.Ordinal)
+        if (_signingIn || Options.AllowAnonymous || IsSetup(path)
             || Pages.Match(path)?.Component.IsDefined(typeof(AllowAnonymousAttribute), true) == true
             || (await AuthenticationState).User.Identity?.IsAuthenticated == true)
         {
@@ -130,6 +130,11 @@ public partial class CoworkeeAppShell : IAsyncDisposable
         Nav.NavigateTo(Options.SignInHref(path), forceLoad: true);
         return true;
     }
+
+    // the setup page and its own addresses only: /setupguide or /pages/setup-help are pages like any other
+    private static bool IsSetup(string path) =>
+        path == "setup" || path.StartsWith("setup/", StringComparison.Ordinal) || path.StartsWith("setup?", StringComparison.Ordinal)
+        || path.StartsWith("setup#", StringComparison.Ordinal);
 
     private void GuardNavigation(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(SendToSignInAsync);
 

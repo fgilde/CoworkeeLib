@@ -35,7 +35,7 @@ Standardmäßig öffnet eine Seite unter `/pages/{adresse}` in der App: App-Leis
 
 ## Navigation, Kopfzeile und Fußzeile
 
-Seiten sind Einträge, die der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite neben Berichten und Links anbieten, und jeder Eintrag zeigt sich nur den Benutzern, die die Seite öffnen dürfen. Mit *Link in der Fußzeile* erscheint eine Seite in einer Fußzeile unter jeder Seite des Layouts, nach ihrer Position sortiert; abgemeldete Besucher sehen die Fußzeilen-Links der Seiten, die für alle offen sind. Das Umbenennen einer Seite aktualisiert ihre Einträge sofort bei allen angemeldeten Benutzern; Löschen oder ein eingeschränkter Zugriff entfernt sie aus deren offenen Seiten, Navigation, Kopfzeile und Fußzeile.
+Seiten sind Einträge, die der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite neben Berichten und Links anbieten, und jeder Eintrag zeigt sich nur den Benutzern, die die Seite öffnen dürfen. Mit *Link in der Fußzeile* erscheint eine Seite in einer Fußzeile unter jeder Seite des Layouts, nach ihrer Position sortiert; abgemeldete Besucher sehen die Fußzeilen-Links der Seiten, die für alle offen sind. Fußzeile und offene Seiten folgen einer Umbenennung sofort bei allen angemeldeten Benutzern; Einträge in Navigation und Kopfzeile behalten das feste Seiten-Symbol und den Titel, den die Seite beim Hinzufügen des Eintrags hatte (der Administrator bearbeitet den Eintrag). Löschen oder ein eingeschränkter Zugriff entfernt sie sofort aus offenen Seiten, Navigation, Kopfzeile und Fußzeile.
 
 ## Sicher von Grund auf
 

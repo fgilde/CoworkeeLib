@@ -14,7 +14,9 @@
 ### Geändert
 
 - `CoworkeeLayout` injiziert `LayoutState` und `CoworkeeAppShell` injiziert `CoworkeePages`: bUnit-Tests, die das Layout oder die Shell ohne `AddCoworkeeClient` rendern, registrieren `Services.AddScoped<LayoutState>()` und `Services.AddSingleton<CoworkeePages>()`.
-- Mit `CoworkeeClientOptions.AllowAnonymous = false` lässt die Shell abgemeldete Besucher Bibliotheksseiten mit `[AllowAnonymous]` öffnen (z. B. eine CMS-Seite, die für alle offen ist), statt sie zur Anmeldung zu schicken, auch wenn sie in der App navigieren; eigene `[AllowAnonymous]`-Seiten der App schicken weiterhin zur Anmeldung.
+- Mit `CoworkeeClientOptions.AllowAnonymous = false` lässt die Shell abgemeldete Besucher Bibliotheksseiten mit `[AllowAnonymous]` öffnen (z. B. eine CMS-Seite, die für alle offen ist), statt sie zur Anmeldung zu schicken, auch wenn sie in der App navigieren; eigene `[AllowAnonymous]`-Seiten der App schicken weiterhin zur Anmeldung. Als Einrichtung ausgenommen sind nur `/setup` und seine eigenen Adressen (`/setup/...`, `/setup?...`); eine Adresse, die bloß mit `setup` beginnt (`/setupguide`), verlangt die Anmeldung wie jede andere.
+- Die Regel für Symbole, die ein Administrator eingibt (ein Symbolschriftname oder einfache SVG-Formen), liegt jetzt in `Coworkee.Contracts.Navigation.IconMarkup.IsPlain`, damit der Server mit ihr prüft; `NavIcons.Safe` nutzt sie unverändert.
+- `CoworkeeLayout` hält die Fußzeile auf kurzen Seiten am unteren Fensterrand (`.cw-main`, `.cw-page`); Seiten ohne Layout und eingebettete Seiten bleiben unverändert.
 
 ## 0.1.17 (2026-12-01)
 

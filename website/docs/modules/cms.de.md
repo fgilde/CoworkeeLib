@@ -37,11 +37,11 @@ Der Editor hat:
 
 - **Titel** und **Adresse** (den Slug): Kleinbuchstaben, Ziffern und Bindestriche, ein Schrägstrich zwischen Teilen, z. B. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, höchstens 200 Zeichen). Eine neue Seite schlägt die Adresse aus dem Titel vor. Die Adresse ist pro Mandant eindeutig.
 - **Format** (`Markdown` oder `Html`) und den **Quelltext** (höchstens 200.000 Zeichen) im Code-Editor, mit einer Live-Vorschau, die der Server rendert.
-- **Zugriff**, mit der Rollenliste und der Gruppenauswahl für *Ausgewählte Rollen* und *Ausgewählte Gruppen* (je höchstens 100).
-- **Platzierung**: ein Symbol (für Einträge in Navigation und Kopfzeile), *Mit App-Leiste, Navigation und Fußzeile anzeigen*, *Link in der Fußzeile* und dessen *Position in der Fußzeile* (kleinere Zahlen zuerst).
+- **Zugriff**, mit der Rollenliste und der Gruppenauswahl für *Ausgewählte Rollen* und *Ausgewählte Gruppen* (je höchstens 100). Jedes Speichern sendet ihn mit (`SaveCmsPageRequest.Access`); eine Anfrage ohne ihn antwortet mit `400` (*Wählen Sie, wer die Seite öffnen darf.*), so macht eine Änderung, die ihn weglässt, eine eingeschränkte Seite nie offener.
+- **Platzierung**: ein Symbol für die Seitenliste (ein Symbolname oder einfache SVG-Formen wie in der Navigation; anderes Markup wird mit `400` abgelehnt), *Mit App-Leiste, Navigation und Fußzeile anzeigen*, *Link in der Fußzeile* und dessen *Position in der Fußzeile* (kleinere Zahlen zuerst).
 - **Versionen**: neueste zuerst mit Autor und Zeit; ein Klick zeigt eine in der Vorschau, *Wiederherstellen* speichert ihren Titel, ihr Format und ihren Quelltext als neue Version (Zugriff und Platzierung bleiben). Alle Versionen bleiben erhalten.
 
-Jedes Speichern schreibt eine Version und das bereinigte HTML. Hat jemand anderes die Seite inzwischen gespeichert, sagt der Editor *Diese Seite wurde von jemand anderem geändert.* mit *Neueste laden*; das Speichern selbst antwortet mit `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so überschreibt niemand ungesehen eine neuere Version. Wer mit ungespeicherten Änderungen geht, wird vorher gefragt. Das Löschen einer Seite löscht ihre Versionen mit.
+Jedes Speichern schreibt eine Version und das bereinigte HTML. Hat jemand anderes die Seite inzwischen gespeichert, sagt der Editor *Diese Seite wurde von jemand anderem geändert.* mit *Neueste laden*; das Speichern selbst antwortet mit `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so überschreibt niemand ungesehen eine neuere Version. Wer mit ungespeicherten Änderungen geht, wird vorher gefragt, und das Wiederherstellen einer Version sagt dann, dass sie verloren gehen. Das Löschen einer Seite löscht ihre Versionen mit.
 
 ## Zugriffsregeln
 
@@ -64,7 +64,7 @@ Ist *Mit App-Leiste, Navigation und Fußzeile anzeigen* aus (`WithLayout = false
 
 ## Navigation, Kopfzeile und Fußzeile
 
-`CmsNavigationTargets` ist ein `INavigationTargetProvider` der Art `page`: Der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite bieten jede Seite als Eintrag an (`page:<id>`), beschriftet mit ihrem Zugriffstext. Ein Eintrag zeigt sich nur Benutzern, die die Seite öffnen dürfen, und seine Adresse folgt dem Slug.
+`CmsNavigationTargets` ist ein `INavigationTargetProvider` der Art `page`: Der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite bieten jede Seite als Eintrag an (`page:<id>`), beschriftet mit ihrem Zugriffstext. Ein Eintrag zeigt sich nur Benutzern, die die Seite öffnen dürfen, und seine Adresse folgt dem Slug. Titel und Symbol folgen nicht: Der Eintrag zeigt das feste Seiten-Symbol und den Titel, den die Seite beim Hinzufügen des Eintrags hatte; der Administrator ändert beides am Eintrag selbst, das Umbenennen der Seite nicht.
 
 `CmsFooterContributor` ist ein `IFooterContributor`: die Seiten mit *Link in der Fußzeile*, die der Besucher öffnen darf, nach Position in der Fußzeile, dann nach Titel sortiert. Abgemeldet listet die Fußzeile die `Anonymous`-Seiten. Die Fußzeile gehört zum Layout der Bibliothek, siehe [Client und Layout](../ui/client.md#fuzeile).
 

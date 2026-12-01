@@ -29,7 +29,7 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
     private HttpClient Admin => app.As(_setup.AdminUserId, _setup.TenantId);
 
     private static SaveCmsPageRequest Page(string slug = "about", string content = "# Hi", CmsFormat format = CmsFormat.Markdown, string title = "About") =>
-        new(slug, title, format, content);
+        new(slug, title, format, content, Access: CmsAccess.SignedIn);
 
     private static async Task<CmsPageDto> CreateAsync(HttpClient client, SaveCmsPageRequest request)
     {
@@ -182,6 +182,41 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
 
         page.RoleIds.ShouldBe([role]);
         page.GroupIds.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""<script>alert(1)</script>""")]
+    [InlineData("""<path d="M0 0h24v24H0z" onclick="alert(1)"/>""")]
+    [InlineData("""<image href="x" onerror="alert(1)"/>""")]
+    public async Task An_icon_with_more_than_plain_shapes_is_refused(string icon)
+    {
+        var create = await Admin.PostAsJsonAsync(Pages, Page() with { Icon = icon }, Ct);
+        create.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await create.Content.ReadAsStringAsync(Ct)).ShouldContain("Page.Icon");
+        var page = await CreateAsync(Admin, Page() with { Icon = """<path d="M0 0h24v24H0z"/>""" });
+
+        (await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page() with { Icon = icon }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        (await UpdateAsync(page.Id, Page() with { Icon = "fas fa-home" })).Icon.ShouldBe("fas fa-home");
+    }
+
+    [Fact]
+    public async Task Access_is_required_on_create_and_update()
+    {
+        var create = await Admin.PostAsJsonAsync(Pages, new { slug = "about", title = "About", format = "Markdown", content = "# Hi" }, Ct);
+        create.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await create.Content.ReadAsStringAsync(Ct)).ShouldContain("Page.Access");
+        var role = Guid.NewGuid();
+        var page = await CreateAsync(Admin, Page() with { Access = CmsAccess.Roles, RoleIds = [role] });
+
+        // a partial update (e.g. by the assistant) must not widen a restricted page
+        var update = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", new { slug = "about", title = "About", format = "Markdown", content = "typo fixed" }, Ct);
+        update.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await update.Content.ReadAsStringAsync(Ct)).ShouldContain("Page.Access");
+
+        var stored = await Admin.GetFromJsonAsync<CmsPageDto>($"{Pages}/{page.Id}", Ct);
+        stored!.Access.ShouldBe(CmsAccess.Roles);
+        stored.RoleIds.ShouldBe([role]);
     }
 
     [Fact]

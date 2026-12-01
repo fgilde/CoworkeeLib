@@ -80,4 +80,53 @@ public sealed class CmsPageViewTests : CmsTestBase
         await view.InvokeAsync(() => Signal(Contracts.Realtime.RealtimeTopics.TenantPermissions));
         view.WaitForAssertion(() => view.FindAll("[data-testid=not-found]").ShouldNotBeEmpty());
     }
+
+    [Fact]
+    public async Task A_page_left_before_it_loaded_neither_strips_the_layout_nor_redirects()
+    {
+        Auth.SetNotAuthorized();
+        var answer = new TaskCompletionSource<CmsPageViewDto?>();
+        CancellationToken token = default;
+        Api.GetPageAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            token = call.Arg<CancellationToken>();
+            return answer.Task;
+        });
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Open("landing");
+
+        // the user moves on before the answer arrives
+        nav.NavigateTo("/cw/admin/users");
+        await DisposeComponentsAsync();
+        answer.SetResult(Page(withLayout: false));
+        await Settled();
+
+        Services.GetRequiredService<LayoutState>().Bare.ShouldBeFalse();
+        nav.Uri.ShouldEndWith("/cw/admin/users");
+        token.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_missing_page_left_before_it_loaded_does_not_send_to_the_sign_in()
+    {
+        Auth.SetNotAuthorized();
+        var answer = new TaskCompletionSource<CmsPageViewDto?>();
+        Api.GetPageAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Open("gone");
+
+        nav.NavigateTo("/elsewhere");
+        await DisposeComponentsAsync();
+        answer.SetResult(null);
+        await Settled();
+
+        nav.Uri.ShouldEndWith("/elsewhere");
+    }
+
+    // the answer's continuation and the sign-in check run on the renderer's dispatcher
+    private async Task Settled()
+    {
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+    }
 }

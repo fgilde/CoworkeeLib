@@ -11,6 +11,9 @@ public partial class CoworkeeFooter : IDisposable
     private IReadOnlyList<IFooterContributor> _contributors = [];
     private IReadOnlyList<FooterLink> _links = [];
 
+    // overlapping reloads (two changes close together): only the newest one writes the links, an older answer that lands last is dropped
+    private int _load;
+
     [Inject] private IEnumerable<IFooterContributor> Contributors { get; set; } = null!;
 
     [Inject] private ILogger<CoworkeeFooter> Logger { get; set; } = null!;
@@ -28,7 +31,13 @@ public partial class CoworkeeFooter : IDisposable
 
     private async Task LoadAsync()
     {
+        var load = ++_load;
         var links = await Task.WhenAll(_contributors.Select(LinksOfAsync));
+        if (load != _load)
+        {
+            return;
+        }
+
         _links = links.SelectMany(l => l).OrderBy(l => l.Order).ThenBy(l => l.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -37,7 +46,7 @@ public partial class CoworkeeFooter : IDisposable
     {
         try
         {
-            return await contributor.LinksAsync(_gone.Token);
+            return await contributor.LinksAsync(_gone.Token) ?? [];
         }
         catch (Exception e)
         {

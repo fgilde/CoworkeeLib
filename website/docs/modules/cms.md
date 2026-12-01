@@ -37,11 +37,11 @@ The editor has:
 
 - **Title** and **Address** (the slug): lower-case letters, digits and hyphens, a slash between parts, e.g. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, at most 200 characters). A new page suggests the address from the title. The address is unique per tenant.
 - **Format** (`Markdown` or `Html`) and the **source** (at most 200,000 characters) in the code editor, with a live preview rendered by the server.
-- **Access**, with the role list and the group picker for *Selected roles* and *Selected groups* (at most 100 each).
-- **Placement**: an icon (used by navigation and header entries), *Show with app bar, navigation and footer*, *Link in the footer* and its *Position in the footer* (lower numbers first).
+- **Access**, with the role list and the group picker for *Selected roles* and *Selected groups* (at most 100 each). Every save sends it (`SaveCmsPageRequest.Access`); a request without it answers `400` (*Choose who may open the page.*), so an update that leaves it out never widens a restricted page.
+- **Placement**: an icon for the page list (an icon name or plain SVG shapes as in the navigation; other markup is refused with `400`), *Show with app bar, navigation and footer*, *Link in the footer* and its *Position in the footer* (lower numbers first).
 - **Versions**: newest first with author and time; a click previews one, *Restore* saves its title, format and source as a new version (access and placement stay). All versions stay.
 
-Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen. Leaving with unsaved changes asks first. Deleting a page deletes its versions.
+Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen. Leaving with unsaved changes asks first, and restoring a version then says that they are lost. Deleting a page deletes its versions.
 
 ## Access rules
 
@@ -64,7 +64,7 @@ With *Show with app bar, navigation and footer* off (`WithLayout = false`) the p
 
 ## Navigation, header and footer
 
-`CmsNavigationTargets` is an `INavigationTargetProvider` of kind `page`: the [navigation editor](../ui/client.md#navigation-editor) and the header page offer every page as an entry (`page:<id>`), labelled with its access text. An entry shows only to users who may open the page, and its address follows the slug.
+`CmsNavigationTargets` is an `INavigationTargetProvider` of kind `page`: the [navigation editor](../ui/client.md#navigation-editor) and the header page offer every page as an entry (`page:<id>`), labelled with its access text. An entry shows only to users who may open the page, and its address follows the slug. Its title and icon do not: the entry shows the fixed page icon and the title the page had when the entry was added; the administrator changes both on the entry itself, renaming the page does not.
 
 `CmsFooterContributor` is an `IFooterContributor`: the pages marked *Link in the footer* that the visitor may open, ordered by footer position, then title. Signed out, the footer lists the `Anonymous` pages. The footer belongs to the layout of the library, see [Client and layout](../ui/client.md#footer).
 

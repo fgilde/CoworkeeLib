@@ -4,6 +4,12 @@
 <CoworkeeAppShell Context="shell">
     <style>@Layout.MobileStyles.Css</style>
     <style>@Layout.HeaderStyles.Css</style>
+    @* the footer sits at the bottom of the window on short pages: the main content is a flex column at least as high as the window (less
+       the notch margin of MobileStyles), the page takes the room; a bare page has no footer and keeps its plain layout *@
+    <style>
+        .cw-main { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }
+        .cw-main > .cw-page { flex: 1 0 auto; }
+    </style>
     @if (!Bare)
     {
         <PwaPrompts />
@@ -38,8 +44,8 @@
                     <CoworkeeNavMenu Mini="@(Pinned && !_drawer)" ShowLogo="@(!DrawerHead)" />
                 </MudDrawer>
             }
-            <MudMainContent Style="@(Bare ? "padding-top: 0" : null)">
-                <MudContainer MaxWidth="MaxWidth.False" Class="@(Bare ? "pt-2 pb-2" : "pt-4 pb-6")">@Body</MudContainer>
+            <MudMainContent Class="@(Bare ? null : "cw-main")" Style="@(Bare ? "padding-top: 0" : null)">
+                <MudContainer MaxWidth="MaxWidth.False" Class="@(Bare ? "pt-2 pb-2" : "cw-page pt-4 pb-6")">@Body</MudContainer>
                 @if (!Bare)
                 {
                     <CoworkeeFooter />

@@ -37,6 +37,9 @@ public sealed class LayoutStateTests : ClientTestBase
         layout.FindAll("[data-testid='nav-drawer']").ShouldBeEmpty();
         layout.FindAll("[data-testid='app-footer']").ShouldBeEmpty();
         layout.Markup.ShouldContain("body");
+        // no sticky-footer column around a bare page
+        layout.FindAll(".cw-main").ShouldBeEmpty();
+        layout.FindAll(".cw-page").ShouldBeEmpty();
 
         // the same page with another query stays bare, another page gets the chrome back
         nav.NavigateTo("/pages/landing?tab=2");

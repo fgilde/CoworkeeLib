@@ -1,5 +1,6 @@
 using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
+using Coworkee.Contracts.Navigation;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
 using FluentValidation;
@@ -16,8 +17,11 @@ internal sealed class SaveCmsPageValidator : AbstractValidator<SaveCmsPageReques
         RuleFor(p => p.Title).NotEmpty().MaximumLength(SaveCmsPageRequest.TitleLength);
         RuleFor(p => p.Format).IsInEnum();
         RuleFor(p => p.Content).NotNull().MaximumLength(SaveCmsPageRequest.ContentLength);
-        RuleFor(p => p.Icon).MaximumLength(SaveCmsPageRequest.IconLength);
-        RuleFor(p => p.Access).IsInEnum();
+        RuleFor(p => p.Icon).MaximumLength(SaveCmsPageRequest.IconLength)
+            .Must(IconMarkup.IsPlain).When(p => !string.IsNullOrWhiteSpace(p.Icon)).WithMessage("Use an icon name or plain SVG shapes.");
+
+        // required: a partial update (e.g. by the assistant) must not widen a restricted page
+        RuleFor(p => p.Access).NotNull().WithMessage("Choose who may open the page.").IsInEnum();
         RuleFor(p => p.RoleIds).NotEmpty().When(p => p.Access == CmsAccess.Roles).WithMessage("Choose the roles that may open the page.");
         RuleFor(p => p.GroupIds).NotEmpty().When(p => p.Access == CmsAccess.Groups).WithMessage("Choose the groups that may open the page.");
         RuleFor(p => p.RoleIds).Must(r => r is null || r.Count <= SaveCmsPageRequest.MaxRoles).WithMessage($"At most {SaveCmsPageRequest.MaxRoles} roles.");

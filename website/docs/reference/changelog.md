@@ -14,7 +14,9 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Changed
 
 - `CoworkeeLayout` injects `LayoutState` and `CoworkeeAppShell` injects `CoworkeePages`: bUnit tests that render the layout or the shell without `AddCoworkeeClient` register `Services.AddScoped<LayoutState>()` and `Services.AddSingleton<CoworkeePages>()`.
-- With `CoworkeeClientOptions.AllowAnonymous = false` the shell lets signed-out visitors open library pages marked `[AllowAnonymous]` (e.g. a CMS page open to everyone) instead of sending them to the sign-in, also when they navigate inside the app; an app's own `[AllowAnonymous]` pages still send to the sign-in.
+- With `CoworkeeClientOptions.AllowAnonymous = false` the shell lets signed-out visitors open library pages marked `[AllowAnonymous]` (e.g. a CMS page open to everyone) instead of sending them to the sign-in, also when they navigate inside the app; an app's own `[AllowAnonymous]` pages still send to the sign-in. Only `/setup` and its own addresses (`/setup/...`, `/setup?...`) are exempt as the setup; an address that merely starts with `setup` (`/setupguide`) asks for the sign-in like any other.
+- The rule for administrator-typed icons (a font icon name or plain SVG shapes) moved to `Coworkee.Contracts.Navigation.IconMarkup.IsPlain`, so the server validates with it; `NavIcons.Safe` uses it unchanged.
+- `CoworkeeLayout` keeps the footer at the bottom of the window on short pages (`.cw-main`, `.cw-page`); bare and embedded pages are unchanged.
 
 ## 0.1.17 (2026-12-01)
 

@@ -90,6 +90,87 @@ public sealed class FooterTests : ClientTestBase
         links.Subscribed.ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task Of_overlapping_reloads_the_newest_wins()
+    {
+        var contributor = new Slow();
+        Services.AddSingleton<IFooterContributor>(contributor);
+        var footer = Render<CoworkeeFooter>();
+        contributor.Answer(0, new FooterLink("Imprint", "/pages/imprint"));
+        footer.WaitForAssertion(() => footer.Find("[data-testid='app-footer'] a").TextContent.ShouldBe("Imprint"));
+
+        // two changes close together; the older answer lands last
+        contributor.Change();
+        contributor.Change();
+        footer.WaitForAssertion(() => contributor.Calls.ShouldBe(3));
+        contributor.Answer(2, new FooterLink("Legal notice", "/pages/imprint"));
+        footer.WaitForAssertion(() => footer.Find("[data-testid='app-footer'] a").TextContent.ShouldBe("Legal notice"));
+        contributor.Answer(1, new FooterLink("Imprint", "/pages/imprint"));
+        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+
+        footer.Find("[data-testid='app-footer'] a").TextContent.ShouldBe("Legal notice");
+    }
+
+    [Fact]
+    public void A_contributor_that_answers_null_is_left_out()
+    {
+        var empty = Substitute.For<IFooterContributor>();
+        empty.LinksAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<FooterLink>)null!);
+        Services.AddSingleton(empty);
+        Services.AddSingleton<IFooterContributor>(new Links(new FooterLink("Imprint", "/pages/imprint")));
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => Titles(layout).ShouldBe(["Imprint"]));
+    }
+
+    [Fact]
+    public void The_footer_sits_at_the_bottom_of_short_pages()
+    {
+        Services.AddSingleton<IFooterContributor>(new Links(new FooterLink("Imprint", "/pages/imprint")));
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.FindAll("[data-testid='app-footer']").ShouldNotBeEmpty());
+        // the main content is a flex column at least as high as the window; the page grows, the footer follows it
+        var main = layout.Find(".mud-main-content");
+        main.ClassList.ShouldContain("cw-main");
+        main.QuerySelector(".cw-page").ShouldNotBeNull();
+        main.Children.Last().GetAttribute("data-testid").ShouldBe("app-footer");
+        layout.Markup.ShouldContain(".cw-main { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }");
+        layout.Markup.ShouldContain(".cw-main > .cw-page { flex: 1 0 auto; }");
+    }
+
+    private sealed class Slow : IFooterContributor
+    {
+        private readonly List<TaskCompletionSource<IReadOnlyList<FooterLink>>> _answers = [];
+
+        public event Action? Changed;
+
+        public int Calls { get { lock (_answers) { return _answers.Count; } } }
+
+        public Task<IReadOnlyList<FooterLink>> LinksAsync(CancellationToken ct = default)
+        {
+            var answer = new TaskCompletionSource<IReadOnlyList<FooterLink>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_answers)
+            {
+                _answers.Add(answer);
+            }
+
+            return answer.Task;
+        }
+
+        public void Answer(int call, params FooterLink[] links)
+        {
+            lock (_answers)
+            {
+                _answers[call].SetResult(links);
+            }
+        }
+
+        public void Change() => Changed?.Invoke();
+    }
+
     internal sealed class Links(params FooterLink[] links) : IFooterContributor
     {
         private FooterLink[] _links = links;

@@ -22,6 +22,9 @@ public partial class CmsVersions
     /// <summary>The version the editor shows; another one (a save, a restore) reloads the list. A restore needs it to be the newest one.</summary>
     [Parameter] public int Version { get; set; }
 
+    /// <summary>The editor has unsaved input: a restore replaces it, so the question says so.</summary>
+    [Parameter] public bool Dirty { get; set; }
+
     /// <summary>After a restore, with the page as it is now.</summary>
     [Parameter] public EventCallback<CmsPageDto> OnRestored { get; set; }
 
@@ -61,8 +64,13 @@ public partial class CmsVersions
 
     private async Task RestoreAsync(int number)
     {
-        if (!await Dialogs.ConfirmAsync(L["Restore version {0}", number], L["The content of version {0} is saved as the newest version; all versions are kept.", number], L["Restore"],
-                L["Cancel"], Icons.Material.Outlined.SettingsBackupRestore))
+        string question = L["The content of version {0} is saved as the newest version; all versions are kept.", number];
+        if (Dirty)
+        {
+            question += " " + L["Your unsaved changes to this page are lost."];
+        }
+
+        if (!await Dialogs.ConfirmAsync(L["Restore version {0}", number], question, L["Restore"], L["Cancel"], Icons.Material.Outlined.SettingsBackupRestore))
         {
             return;
         }

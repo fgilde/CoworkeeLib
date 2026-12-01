@@ -35,7 +35,7 @@ By default a page opens at `/pages/{address}` inside the app: app bar, navigatio
 
 ## Navigation, header and footer
 
-Pages are entries the [navigation editor](../ui/client.md#navigation-editor) and the header page offer next to reports and links, and each entry shows only to the users who may open the page. Marked *Link in the footer*, a page appears in a footer below every page of the layout, ordered by its position; signed-out visitors see the footer links of the pages open to everyone. Renaming a page updates its entries at once for every signed-in user; deleting it or narrowing its access removes it from their open pages, navigation, header and footer.
+Pages are entries the [navigation editor](../ui/client.md#navigation-editor) and the header page offer next to reports and links, and each entry shows only to the users who may open the page. Marked *Link in the footer*, a page appears in a footer below every page of the layout, ordered by its position; signed-out visitors see the footer links of the pages open to everyone. The footer and open pages follow a rename at once for every signed-in user; navigation and header entries keep the fixed page icon and the title the page had when the entry was added (the administrator edits the entry). Deleting a page or narrowing its access removes it at once from open pages, navigation, header and footer.
 
 ## Safe by construction
 

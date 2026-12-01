@@ -43,8 +43,10 @@ public sealed class EditorTests : CmsTestBase
         Render<MudPopoverProvider>();
     }
 
-    private static CmsPageDto Page(int version = 2, string title = "Imprint", string content = "# Imprint", CmsAccess access = CmsAccess.SignedIn) =>
-        new(PageId, "imprint", title, CmsFormat.Markdown, content, $"<h1>{title}</h1>", null, true, access, [], [], false, 0, version, DateTimeOffset.UtcNow);
+    private static CmsPageDto Page(int version = 2, string title = "Imprint", string content = "# Imprint", CmsAccess access = CmsAccess.SignedIn, string? icon = null) =>
+        new(PageId, "imprint", title, CmsFormat.Markdown, content, $"<h1>{title}</h1>", icon, true, access, [], [], false, 0, version, DateTimeOffset.UtcNow);
+
+    private const string UnsafeIcon = """<image href="x" onerror="alert(1)"/>""";
 
     private static CmsPageVersionDto Version(int number, string? html = null) =>
         new(number, $"Imprint v{number}", CmsFormat.Markdown, DateTimeOffset.UtcNow.AddDays(-number), "Ada", html is null ? null : "# v", html);
@@ -363,6 +365,66 @@ public sealed class EditorTests : CmsTestBase
 
         navigation.Uri.ShouldEndWith("/elsewhere");
         dialogs.Markup.ShouldNotContain("Leave without saving?");
+    }
+
+    [Fact]
+    public async Task An_unsafe_stored_icon_is_not_rendered_in_the_editor()
+    {
+        Api.UpdatePageAsync(Arg.Any<Guid>(), Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).Returns(Page(3));
+        var editor = Edit(Page(icon: UnsafeIcon));
+
+        editor.Markup.ShouldNotContain("onerror");
+        editor.FindComponent<MudBlazor.Extensions.Components.MudExIconPicker>().Instance.Value.ShouldBeNull();
+        editor.FindAll("[data-testid=cms-unsaved]").ShouldBeEmpty();
+
+        editor.Find("input[data-testid=cms-title]").Input("Legal notice");
+        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.Icon == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_safe_stored_icon_stays_in_the_editor()
+    {
+        var editor = Edit(Page(icon: Icons.Material.Outlined.Info));
+
+        editor.FindComponent<MudBlazor.Extensions.Components.MudExIconPicker>().Instance.Value.ShouldBe(Icons.Material.Outlined.Info);
+    }
+
+    [Fact]
+    public void The_list_shows_an_unsafe_icon_as_the_fallback()
+    {
+        _odata.QueryAsync<CmsPageSummaryDto>(Arg.Any<string>(), Arg.Any<ODataQuery>(), Arg.Any<CancellationToken>()).Returns(new ODataPage<CmsPageSummaryDto>(
+            [new(PageId, "imprint", "Imprint", CmsFormat.Markdown, UnsafeIcon, true, CmsAccess.Anonymous, true, 1, 3, DateTimeOffset.UtcNow)], 1, []));
+
+        var list = Render<CmsPages>();
+
+        list.WaitForAssertion(() => list.FindAll("[data-cms-page]").Count.ShouldBe(1));
+        list.Markup.ShouldNotContain("onerror");
+        list.FindComponents<MudIcon>().Select(i => i.Instance.Icon).ShouldContain(Icons.Material.Outlined.Article);
+    }
+
+    [Fact]
+    public async Task Restoring_with_unsaved_input_says_it_is_lost()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var editor = Edit(Page());
+        editor.WaitForElement("[data-testid=cms-restore-1]");
+
+        // nothing typed: the plain question
+        var restoring = editor.Find("[data-testid=cms-restore-1]").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Restore version 1"));
+        dialogs.Markup.ShouldNotContain("Your unsaved changes to this page are lost.");
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await restoring;
+
+        editor.Find("input[data-testid=cms-title]").Input("Mine");
+        restoring = editor.Find("[data-testid=cms-restore-1]").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Your unsaved changes to this page are lost."));
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await restoring;
+
+        await Api.DidNotReceive().RestoreVersionAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
+        Input(editor, "cms-title").ShouldBe("Mine");
     }
 
     private static Task Choose(IRenderedComponent<CmsPageEditor> editor, CmsAccess access) =>

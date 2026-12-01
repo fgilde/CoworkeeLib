@@ -180,7 +180,7 @@ else
                     <MudIcon Icon="@Icons.Material.Outlined.History" Color="Color.Primary" />
                     <MudText Typo="Typo.h6">@L["Versions"]</MudText>
                 </div>
-                <CmsVersions PageId="id" Version="_version" OnRestored="Restored" OnConflict="Conflict" />
+                <CmsVersions PageId="id" Version="_version" Dirty="Dirty" OnRestored="Restored" OnConflict="Conflict" />
             </MudPaper>
         }
     </MudStack>

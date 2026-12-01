@@ -160,7 +160,7 @@ Das Benutzermenü enthält *Mein Profil*, *Meine Einstellungen*, *Passwort und S
 
 ## Fußzeile
 
-`CoworkeeLayout` zeigt unter jeder Seite eine Fußzeile, wenn ein Modul Links dafür hat, auch für Besucher, die nicht angemeldet sind; ohne Links wird nichts gerendert. Ein Modul trägt mit einem `IFooterContributor` (scoped) bei: seine Links für den aktuellen Benutzer und ein Ereignis, wenn sie sich ändern. Die Fußzeile sortiert die Links aller Beitragenden nach `FooterLink.Order`, dann nach Titel; ein Beitragender, der scheitert, lässt nur seine eigenen Links weg. Die [CMS-Seiten](../modules/cms.md#navigation-kopfzeile-und-fuzeile) tragen die Seiten mit *Link in der Fußzeile* bei.
+`CoworkeeLayout` zeigt unter jeder Seite eine Fußzeile, wenn ein Modul Links dafür hat, auch für Besucher, die nicht angemeldet sind; ohne Links wird nichts gerendert. Ein Modul trägt mit einem `IFooterContributor` (scoped) bei: seine Links für den aktuellen Benutzer und ein Ereignis, wenn sie sich ändern. Die Fußzeile sortiert die Links aller Beitragenden nach `FooterLink.Order`, dann nach Titel; ein Beitragender, der scheitert, lässt nur seine eigenen Links weg, und ändern sich die Links zweimal kurz hintereinander, gilt die neueste Antwort. Auf einer kurzen Seite steht die Fußzeile am unteren Fensterrand: Der Hauptinhalt (`.cw-main`) ist eine Flex-Spalte mindestens so hoch wie das Fenster, und die Seite (`.cw-page`) nimmt den Platz ein; eine Seite ohne Layout behält ihr schlichtes Layout. Die [CMS-Seiten](../modules/cms.md#navigation-kopfzeile-und-fuzeile) tragen die Seiten mit *Link in der Fußzeile* bei.
 
 ```csharp
 internal sealed class LegalLinks(CoworkeeLocalizer l) : IFooterContributor
