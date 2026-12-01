@@ -1,3 +1,4 @@
+using Coworkee.Cli.Apps;
 using Coworkee.Cli.Commands;
 using Coworkee.Cli.Generation;
 using Coworkee.Cli.Spec;
@@ -33,8 +34,12 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(app, "src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeCms(baseAddress);");
         Read(app, "src/Shop.Web.Client/Routes.razor").ShouldContain("typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
         Read(app, "src/Shop.Web/Program.cs").ShouldContain("typeof(Coworkee.Client.Blazor.Reporting.ReportingOptions).Assembly, typeof(Coworkee.Client.Blazor.Cms.CmsOptions).Assembly");
-        // the shipped Initial migration has no CMS tables
+        // the shipped Initial migration has no CMS tables: the template leaves it out and coworkee new adds Initial with them after the restore
         Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
+        var solution = Solution.Find(app);
+        NewCommand.MigrationName(solution, AppState.Read(solution).Spec).ShouldBe("Initial");
+        var plainSolution = Solution.Find(plain);
+        NewCommand.MigrationName(plainSolution, AppState.Read(plainSolution).Spec).ShouldBeNull();
         foreach (var file in new[] { "src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Web.Client/Program.cs", "src/Shop.Web.Client/Routes.razor", "src/Shop.Web/Program.cs" })
         {
             Read(plain, file).ShouldNotContain("Cms");
@@ -42,6 +47,26 @@ public sealed class TemplateOptionTests(TemplateFixture template)
 
         Directory.Exists(Path.Combine(plain, "src/Shop.Infrastructure/Migrations")).ShouldBeTrue();
         TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
+    public async Task An_app_with_cms_gets_an_initial_migration_with_the_cms_tables_that_covers_the_model()
+    {
+        var feed = Environment.GetEnvironmentVariable("COWORKEE_TEST_FEED");
+        Assert.SkipWhen(string.IsNullOrEmpty(feed), "Set COWORKEE_TEST_FEED to a folder with packed Coworkee packages (build/pack-local.ps1) to build a generated app.");
+        var app = await template.CreateAsync("cms-build", "--samples", "false", "--cms", "true");
+        await Dotnet.RunAsync(app, "nuget", "add", "source", Path.GetFullPath(feed!), "--name", "local", "--configfile", "nuget.config");
+        await Dotnet.RunAsync(app, "restore", "Shop.slnx");
+        var solution = Solution.Find(app);
+
+        // what coworkee new runs after the restore
+        await Dotnet.RunAsync(app, MigrationsCommand.AddArgs(solution, NewCommand.MigrationName(solution, AppState.Read(solution).Spec)!)[1..]);
+
+        var migration = File.ReadAllText(Directory.EnumerateFiles(Path.Combine(app, "src/Shop.Infrastructure/Migrations"), "*_Initial.cs").Single());
+        migration.ShouldContain("\"CmsPages\"");
+        migration.ShouldContain("\"CmsPageVersions\"");
+        await Dotnet.RunAsync(app, "build", "Shop.slnx");
+        await Dotnet.RunAsync(app, "test", "--project", "tests/Shop.Migrations.Tests", "--no-build", "--filter-class", "Shop.Migrations.Tests.ModelTests");
     }
 
     [Fact]
