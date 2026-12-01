@@ -34,6 +34,9 @@ public partial class CoworkeeAppBar : IDisposable
     [Inject] private IDialogService Dialogs { get; set; } = null!;
 
     [Inject] private PermissionStore Permissions { get; set; } = null!;
+
+    [Inject] private Groups.GroupLineage Lineage { get; set; } = null!;
+
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
     [Parameter] public bool Dark { get; set; }
@@ -116,6 +119,7 @@ public partial class CoworkeeAppBar : IDisposable
         Preferences.Changed += Refresh;
         Themes.Changed += SettingsChanged;
         Permissions.Changed += PermissionsChanged;
+        Lineage.Changed += PermissionsChanged;
         Arrange();
     }
 
@@ -124,6 +128,7 @@ public partial class CoworkeeAppBar : IDisposable
         Preferences.Changed -= Refresh;
         Themes.Changed -= SettingsChanged;
         Permissions.Changed -= PermissionsChanged;
+        Lineage.Changed -= PermissionsChanged;
     }
 
     private void Arrange()
@@ -133,7 +138,7 @@ public partial class CoworkeeAppBar : IDisposable
         var configured = HeaderItems.Parse(_settings.GetValueOrDefault(HeaderSettings.Items));
         _arranged = HeaderItems.Arrange(HeaderItems.All(Contributors), configured);
         // the account menu is for everyone: without it nobody signs out
-        _restricted = configured.Where(c => c.Id != HeaderItems.User && c.Permissions is { Count: > 0 }).DistinctBy(c => c.Id).ToList();
+        _restricted = configured.Where(c => c.Id != HeaderItems.User && !c.Rule.IsEmpty).DistinctBy(c => c.Id).ToList();
         _ = CheckPermissionsAsync();
     }
 
@@ -149,7 +154,7 @@ public partial class CoworkeeAppBar : IDisposable
         var permitted = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in restricted)
         {
-            if (await Permissions.HasAsync(item.Permissions!, item.Match))
+            if (await VisibleFor.PassesAsync(item.Rule, Permissions, Lineage))
             {
                 permitted.Add(item.Id);
             }

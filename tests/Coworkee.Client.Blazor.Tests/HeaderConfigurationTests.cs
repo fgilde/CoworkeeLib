@@ -127,6 +127,28 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Groups_that_no_longer_exist_are_dropped_on_save_and_an_emptied_rule_is_no_rule()
+    {
+        Guid alive = Guid.CreateVersion7(), gone = Guid.CreateVersion7();
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, $$"""[{"id":"about","placement":"Bar","groups":["{{alive}}","{{gone}}"]},{"id":"search","placement":"Bar","groups":["{{gone}}"]}]""", true),
+            new SettingValueDto(AiSettingNames.Display, null, false),
+        ]);
+        Api.GetGroupsAsync(Arg.Any<Coworkee.Contracts.PageRequest>(), Arg.Any<CancellationToken>()).Returns(
+            new Coworkee.Contracts.PagedResult<GroupDto>([new GroupDto(alive, "A", null, [], [])], 1, 1, 200));
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}'] [data-testid='header-access-badge']"));
+        page.Find($"[data-header-item='{HeaderItems.Search}'] [data-testid='header-access-badge']");
+
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+
+        await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v =>
+            HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == HeaderItems.About).Groups!.SequenceEqual(new[] { alive })
+            && HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == HeaderItems.Search).Groups == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task The_bars_get_their_edges_and_a_second_bar_its_own_areas_shown_in_the_preview()
     {
         var page = Render<HeaderConfiguration>();

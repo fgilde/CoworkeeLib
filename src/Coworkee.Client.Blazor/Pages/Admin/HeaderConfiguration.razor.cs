@@ -1,7 +1,9 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
@@ -34,7 +36,7 @@ public partial class HeaderConfiguration
 
     // kept grouped by placement, so the list order is the order within each zone
     private List<(HeaderItem Item, HeaderPlacement Placement)>? _items;
-    private readonly Dictionary<string, (IReadOnlyList<string> Permissions, PermissionMatch Match)> _access = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
     private MudDropContainer<HeaderItem>? _drop;
     private bool _reorder;
     private HeaderPosition _position = HeaderPosition.Top;
@@ -94,9 +96,9 @@ public partial class HeaderConfiguration
         _second = layout.Second;
         var configured = HeaderItems.Parse(values.GetValueOrDefault(HeaderSettings.Items));
         _access.Clear();
-        foreach (var setting in configured.Where(c => c.Id != HeaderItems.User && c.Permissions is { Count: > 0 }))
+        foreach (var setting in configured.Where(c => c.Id != HeaderItems.User && !c.Rule.IsEmpty))
         {
-            _access.TryAdd(setting.Id, (setting.Permissions!, setting.Match));
+            _access.TryAdd(setting.Id, setting.Rule);
         }
 
         Show(HeaderItems.Arrange(Available, configured).Select(i => (i.Item, layout.Effective(i.Placement))));
@@ -212,18 +214,16 @@ public partial class HeaderConfiguration
         Show(rest);
     }
 
-    private (IReadOnlyList<string> Permissions, PermissionMatch Match) Access(string id) =>
-        _access.TryGetValue(id, out var access) ? access : ([], PermissionMatch.Any);
+    private VisibleFor Access(string id) => _access.GetValueOrDefault(id) ?? new VisibleFor();
 
     private async Task EditAccessAsync(HeaderItem item)
     {
-        var access = Access(item.Id);
-        if (await HeaderAccessDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], access.Permissions, access.Match) is not { } chosen)
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), null) is not { } chosen)
         {
             return;
         }
 
-        if (chosen.Permissions.Count == 0)
+        if (chosen.IsEmpty)
         {
             _access.Remove(item.Id);
         }
@@ -236,15 +236,63 @@ public partial class HeaderConfiguration
         Show(_items!);
     }
 
+    // groups deleted since they were chosen are dropped; a rule left with nothing is no rule
+    private async Task DropUnknownGroupsAsync()
+    {
+        if (!_access.Values.Any(a => a.Groups is { Count: > 0 }))
+        {
+            return;
+        }
+
+        var known = new HashSet<Guid>();
+        for (var page = 1; ; page++)
+        {
+            var result = await Api.GetGroupsAsync(new PageRequest(page, 200));
+            known.UnionWith(result.Items.Select(g => g.Id));
+            if (result.Items.Count == 0 || page * 200 >= result.TotalCount)
+            {
+                break;
+            }
+        }
+
+        foreach (var (id, rule) in _access.ToList())
+        {
+            if (rule.Groups is not { Count: > 0 } groups)
+            {
+                continue;
+            }
+
+            var kept = groups.Where(known.Contains).ToList();
+            var narrowed = rule with { Groups = kept.Count == 0 ? null : kept };
+            if (narrowed.IsEmpty)
+            {
+                _access.Remove(id);
+            }
+            else
+            {
+                _access[id] = narrowed;
+            }
+        }
+    }
+
     private async Task SaveAsync()
     {
         _busy = true;
+        try
+        {
+            await DropUnknownGroupsAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // the groups cannot be checked now: they are saved as chosen
+        }
+
         var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
         // the default header is saved as none, so items added later keep finding their default place
         var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
             ? null
             : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access)
-                ? new HeaderItemSetting(i.Item.Id, i.Placement, access.Permissions, access.Match)
+                ? new HeaderItemSetting(i.Item.Id, i.Placement, access.Permissions is { Count: > 0 } ? access.Permissions : null, access.Match, access.Groups is { Count: > 0 } ? access.Groups : null)
                 : new HeaderItemSetting(i.Item.Id, i.Placement)));
         await Snackbar.RunAsync(
             () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)

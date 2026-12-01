@@ -2446,5 +2446,7 @@
   "Add ({0})": "Přidat ({0})",
   "Add members to {0}": "Přidat členy do skupiny {0}",
   "A membership includes the sub-groups": "Členství zahrnuje podskupiny",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Zapnuto: členové skupiny pracují i ve všech jejích podskupinách – s jejich daty, ve výběru skupin a v sestavách. Vypnuto: pracují jen ve skupinách, jejichž jsou členy; správa podskupin zůstává beze změny."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Zapnuto: členové skupiny pracují i ve všech jejích podskupinách – s jejich daty, ve výběru skupin a v sestavách. Vypnuto: pracují jen ve skupinách, jejichž jsou členy; správa podskupin zůstává beze změny.",
+  "Already limited: {0}. Your choice narrows it further.": "Již omezeno: {0}. Vaše volba to omezuje dále.",
+  "Only members of these groups or their sub-groups see the item.": "Položku vidí jen členové těchto skupin nebo jejich podskupin."
 }

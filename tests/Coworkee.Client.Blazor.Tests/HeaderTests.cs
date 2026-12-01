@@ -93,6 +93,27 @@ public sealed class HeaderTests : ClientTestBase
     }
 
     [Fact]
+    public async Task An_item_with_groups_shows_after_the_user_joins_one_of_them()
+    {
+        var group = Guid.CreateVersion7();
+        var lineage = new List<Guid>();
+        Api.GetMyGroupLineageAsync(Arg.Any<CancellationToken>()).Returns(_ => lineage.ToArray());
+        Configure($$"""[{"id":"about","placement":"Bar","groups":["{{group}}"]},{"id":"rtl","placement":"Bar"}]""");
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='rtl-toggle']"));
+        await Task.Delay(100);
+        layout.FindAll("[data-testid='about-button']").ShouldBeEmpty();
+
+        // an administrator adds the user to the group: the realtime signal reloads the lineage
+        lineage.Add(group);
+        Services.GetRequiredService<FakeRealtimeConnection>().Push(Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions);
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='about-button']"), TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public void App_items_get_an_id_from_their_component_unless_they_name_one()
     {
         new AppBarItem(typeof(LayoutCustomizationTests.LanguageSwitch)).Id.ShouldBe(nameof(LayoutCustomizationTests.LanguageSwitch));

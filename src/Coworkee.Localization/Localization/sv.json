@@ -2446,5 +2446,7 @@
   "Add ({0})": "Lägg till ({0})",
   "Add members to {0}": "Lägg till medlemmar i {0}",
   "A membership includes the sub-groups": "Ett medlemskap omfattar undergrupperna",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "På: medlemmar i en grupp arbetar även i alla dess undergrupper – deras data, gruppväljaren och rapporter. Av: de arbetar bara i de grupper de är medlemmar i; administrationen av undergrupperna förblir som den är."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "På: medlemmar i en grupp arbetar även i alla dess undergrupper – deras data, gruppväljaren och rapporter. Av: de arbetar bara i de grupper de är medlemmar i; administrationen av undergrupperna förblir som den är.",
+  "Already limited: {0}. Your choice narrows it further.": "Redan begränsat: {0}. Ditt val begränsar det ytterligare.",
+  "Only members of these groups or their sub-groups see the item.": "Bara medlemmar i dessa grupper eller deras undergrupper ser objektet."
 }

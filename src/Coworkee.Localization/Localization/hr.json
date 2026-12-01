@@ -2446,5 +2446,7 @@
   "Add ({0})": "Dodaj ({0})",
   "Add members to {0}": "Dodaj članove u grupu {0}",
   "A membership includes the sub-groups": "Članstvo uključuje podgrupe",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Uključeno: članovi grupe rade i u svim njezinim podgrupama – s njihovim podacima, u odabiru grupa i u izvješćima. Isključeno: rade samo u grupama čiji su članovi; upravljanje podgrupama ostaje nepromijenjeno."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Uključeno: članovi grupe rade i u svim njezinim podgrupama – s njihovim podacima, u odabiru grupa i u izvješćima. Isključeno: rade samo u grupama čiji su članovi; upravljanje podgrupama ostaje nepromijenjeno.",
+  "Already limited: {0}. Your choice narrows it further.": "Već ograničeno: {0}. Vaš odabir to dodatno sužava.",
+  "Only members of these groups or their sub-groups see the item.": "Stavku vide samo članovi ovih grupa ili njihovih podgrupa."
 }

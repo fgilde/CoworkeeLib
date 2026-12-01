@@ -2446,5 +2446,7 @@
   "Add ({0})": "Adicionar ({0})",
   "Add members to {0}": "Adicionar membros a {0}",
   "A membership includes the sub-groups": "A associação inclui os subgrupos",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Ativado: os membros de um grupo também trabalham em todos os seus subgrupos: os seus dados, o seletor de grupos e os relatórios. Desativado: trabalham apenas nos grupos de que são membros; a administração dos subgrupos mantém-se."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Ativado: os membros de um grupo também trabalham em todos os seus subgrupos: os seus dados, o seletor de grupos e os relatórios. Desativado: trabalham apenas nos grupos de que são membros; a administração dos subgrupos mantém-se.",
+  "Already limited: {0}. Your choice narrows it further.": "Já limitado: {0}. A sua escolha restringe ainda mais.",
+  "Only members of these groups or their sub-groups see the item.": "Apenas membros destes grupos ou dos seus subgrupos veem o item."
 }

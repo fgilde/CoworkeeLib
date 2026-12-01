@@ -2446,5 +2446,7 @@
   "Add ({0})": "Tilføj ({0})",
   "Add members to {0}": "Tilføj medlemmer til {0}",
   "A membership includes the sub-groups": "Et medlemskab omfatter undergrupperne",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Til: medlemmer af en gruppe arbejder også i alle dens undergrupper – deres data, gruppevælgeren og rapporter. Fra: de arbejder kun i de grupper, de er medlem af; administrationen af undergrupperne forbliver uændret."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Til: medlemmer af en gruppe arbejder også i alle dens undergrupper – deres data, gruppevælgeren og rapporter. Fra: de arbejder kun i de grupper, de er medlem af; administrationen af undergrupperne forbliver uændret.",
+  "Already limited: {0}. Your choice narrows it further.": "Allerede begrænset: {0}. Dit valg begrænser det yderligere.",
+  "Only members of these groups or their sub-groups see the item.": "Kun medlemmer af disse grupper eller deres undergrupper kan se elementet."
 }

@@ -2446,5 +2446,7 @@
   "Add ({0})": "Toevoegen ({0})",
   "Add members to {0}": "Leden toevoegen aan {0}",
   "A membership includes the sub-groups": "Lidmaatschap omvat de subgroepen",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Aan: leden van een groep werken ook in al haar subgroepen: hun gegevens, de groepskiezer en rapporten. Uit: ze werken alleen in de groepen waarvan ze lid zijn; het beheer van de subgroepen blijft zoals het is."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Aan: leden van een groep werken ook in al haar subgroepen: hun gegevens, de groepskiezer en rapporten. Uit: ze werken alleen in de groepen waarvan ze lid zijn; het beheer van de subgroepen blijft zoals het is.",
+  "Already limited: {0}. Your choice narrows it further.": "Al beperkt: {0}. Jouw keuze beperkt het verder.",
+  "Only members of these groups or their sub-groups see the item.": "Alleen leden van deze groepen of hun subgroepen zien het item."
 }

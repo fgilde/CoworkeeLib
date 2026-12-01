@@ -2446,5 +2446,7 @@
   "Add ({0})": "Ekle ({0})",
   "Add members to {0}": "{0} grubuna üye ekle",
   "A membership includes the sub-groups": "Üyelik alt grupları kapsar",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Açık: bir grubun üyeleri tüm alt gruplarında da çalışır: verileri, grup seçici ve raporlar. Kapalı: yalnızca üyesi oldukları gruplarda çalışırlar; alt grupların yönetimi olduğu gibi kalır."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Açık: bir grubun üyeleri tüm alt gruplarında da çalışır: verileri, grup seçici ve raporlar. Kapalı: yalnızca üyesi oldukları gruplarda çalışırlar; alt grupların yönetimi olduğu gibi kalır.",
+  "Already limited: {0}. Your choice narrows it further.": "Zaten sınırlı: {0}. Seçiminiz bunu daha da daraltır.",
+  "Only members of these groups or their sub-groups see the item.": "Öğeyi yalnızca bu grupların veya alt gruplarının üyeleri görür."
 }

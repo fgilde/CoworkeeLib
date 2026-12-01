@@ -2446,5 +2446,7 @@
   "Add ({0})": "添加 ({0})",
   "Add members to {0}": "向 {0} 添加成员",
   "A membership includes the sub-groups": "成员资格包含子组",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "开启时，用户组成员也在其所有子组中工作：子组的数据、用户组选择器和报表。关闭时，他们只在自己所属的用户组中工作；子组的管理保持不变。"
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "开启时，用户组成员也在其所有子组中工作：子组的数据、用户组选择器和报表。关闭时，他们只在自己所属的用户组中工作；子组的管理保持不变。",
+  "Already limited: {0}. Your choice narrows it further.": "已受限：{0}。你的选择会进一步缩小范围。",
+  "Only members of these groups or their sub-groups see the item.": "只有这些组或其子组的成员可以看到该项。"
 }

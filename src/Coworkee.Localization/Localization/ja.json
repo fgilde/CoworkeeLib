@@ -2446,5 +2446,7 @@
   "Add ({0})": "追加 ({0})",
   "Add members to {0}": "{0} にメンバーを追加",
   "A membership includes the sub-groups": "メンバーシップにサブグループを含める",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "オンの場合、グループのメンバーはそのすべてのサブグループでも作業します（データ、グループの選択、レポート）。オフの場合、メンバーであるグループでのみ作業します。サブグループの管理は変わりません。"
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "オンの場合、グループのメンバーはそのすべてのサブグループでも作業します（データ、グループの選択、レポート）。オフの場合、メンバーであるグループでのみ作業します。サブグループの管理は変わりません。",
+  "Already limited: {0}. Your choice narrows it further.": "すでに制限されています: {0}。あなたの選択でさらに絞り込まれます。",
+  "Only members of these groups or their sub-groups see the item.": "これらのグループまたはそのサブグループのメンバーだけがこの項目を見られます。"
 }

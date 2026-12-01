@@ -2446,5 +2446,7 @@
   "Add ({0})": "Добави ({0})",
   "Add members to {0}": "Добавяне на членове към {0}",
   "A membership includes the sub-groups": "Членството включва подгрупите",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Включено: членовете на група работят и във всички нейни подгрупи – техните данни, избора на група и отчетите. Изключено: работят само в групите, на които са членове; управлението на подгрупите остава непроменено."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Включено: членовете на група работят и във всички нейни подгрупи – техните данни, избора на група и отчетите. Изключено: работят само в групите, на които са членове; управлението на подгрупите остава непроменено.",
+  "Already limited: {0}. Your choice narrows it further.": "Вече е ограничено: {0}. Вашият избор го ограничава още повече.",
+  "Only members of these groups or their sub-groups see the item.": "Елемента виждат само членове на тези групи или на техните подгрупи."
 }

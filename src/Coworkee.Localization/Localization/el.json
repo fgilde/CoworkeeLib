@@ -2446,5 +2446,7 @@
   "Add ({0})": "Προσθήκη ({0})",
   "Add members to {0}": "Προσθήκη μελών στην {0}",
   "A membership includes the sub-groups": "Η συμμετοχή περιλαμβάνει τις υποομάδες",
-  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Ενεργό: τα μέλη μιας ομάδας εργάζονται και σε όλες τις υποομάδες της – στα δεδομένα τους, στην επιλογή ομάδων και στις αναφορές. Ανενεργό: εργάζονται μόνο στις ομάδες των οποίων είναι μέλη· η διαχείριση των υποομάδων παραμένει ως έχει."
+  "On, members of a group also work in all its sub-groups: their data, the group picker and reports. Off, they work only in the groups they are members of; administering the sub-groups stays as it is.": "Ενεργό: τα μέλη μιας ομάδας εργάζονται και σε όλες τις υποομάδες της – στα δεδομένα τους, στην επιλογή ομάδων και στις αναφορές. Ανενεργό: εργάζονται μόνο στις ομάδες των οποίων είναι μέλη· η διαχείριση των υποομάδων παραμένει ως έχει.",
+  "Already limited: {0}. Your choice narrows it further.": "Ήδη περιορισμένο: {0}. Η επιλογή σας το περιορίζει περαιτέρω.",
+  "Only members of these groups or their sub-groups see the item.": "Το στοιχείο το βλέπουν μόνο μέλη αυτών των ομάδων ή των υποομάδων τους."
 }

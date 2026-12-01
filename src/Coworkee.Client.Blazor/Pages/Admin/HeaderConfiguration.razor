@@ -125,14 +125,20 @@ else
                             {
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Shows only with the assistant display App bar button."]</MudText>
                             }
-                            @if (access.Permissions.Count > 0)
+                            @if (access.Permissions is { Count: > 0 } permissions)
                             {
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="header-access-summary">
-                                    @L["Visible for"]: @(access.Permissions.Count > 1 ? L[access.Match == PermissionMatch.All ? "all of" : "any of"] + " " : null)@string.Join(", ", access.Permissions)
+                                    @L["Visible for"]: @(permissions.Count > 1 ? L[access.Match == PermissionMatch.All ? "all of" : "any of"] + " " : null)@string.Join(", ", permissions)
+                                </MudText>
+                            }
+                            @if (access.Groups is { Count: > 0 } groups)
+                            {
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="header-access-groups">
+                                    @L["Visible for"]: @L["{0} groups", groups.Count]
                                 </MudText>
                             }
                         </div>
-                        @if (access.Permissions.Count > 0)
+                        @if (!access.IsEmpty)
                         {
                             <MudTooltip Text="@L["Visible for"]">
                                 <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Color="Color.Warning" data-testid="header-access-badge" />
