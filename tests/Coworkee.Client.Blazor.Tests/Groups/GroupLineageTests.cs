@@ -53,6 +53,43 @@ public sealed class GroupLineageTests : ClientTestBase
         lineage.Contains([Leaf]).ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task A_failed_first_load_is_tried_again_by_the_next_call()
+    {
+        var calls = 0;
+        Api.GetMyGroupLineageAsync(Arg.Any<CancellationToken>()).Returns(_ => ++calls == 1 ? throw new HttpRequestException("down") : Task.FromResult<IReadOnlyList<Guid>>(_lineage));
+        var lineage = Services.GetRequiredService<GroupLineage>();
+
+        (await lineage.GetAsync()).ShouldBeEmpty();
+        lineage.Contains([Root]).ShouldBeFalse();
+
+        (await lineage.GetAsync()).ShouldBe([Leaf, Root], ignoreOrder: true);
+        lineage.Contains([Root]).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Disposing_while_subscribing_releases_the_subscriptions_and_stops_reloads()
+    {
+        var gate = new TaskCompletionSource();
+        Realtime.Gate = gate.Task;
+        var lineage = Services.GetRequiredService<GroupLineage>();
+        var changes = 0;
+        lineage.Changed += () => changes++;
+        await lineage.GetAsync();
+
+        var disposing = lineage.DisposeAsync().AsTask();
+        disposing.IsCompleted.ShouldBeFalse("waits for the subscribing");
+        gate.SetResult();
+        await disposing;
+
+        Realtime.Invocations.ShouldContain(("Unsubscribe", RealtimeTopics.TenantPermissions));
+        Realtime.Invocations.ShouldContain(("Unsubscribe", RealtimeTopics.GlobalPermissions));
+        _lineage = [Root];
+        Realtime.Push(RealtimeTopics.TenantPermissions);
+        await Task.Delay(500, Xunit.TestContext.Current.CancellationToken);
+        changes.ShouldBe(0);
+    }
+
     private static async Task UntilAsync(Func<bool> condition)
     {
         for (var waited = 0; !condition(); waited += 50)
