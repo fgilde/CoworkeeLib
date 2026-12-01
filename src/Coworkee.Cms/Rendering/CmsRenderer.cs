@@ -29,8 +29,23 @@ public static class CmsRenderer
         return document.Body.InnerHtml;
     }
 
-    private static bool IsExternal(string href) =>
-        href.StartsWith("//", StringComparison.Ordinal) || href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || href.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+    // only a plain path of this site is internal; "//host", "/\host", "\host", "scheme:..." and anything unclear count as another site
+    private static bool IsExternal(string href)
+    {
+        var h = href.Trim().Replace('\\', '/');
+        if (h.StartsWith("//", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (h.Length == 0 || h[0] is '#' or '?' or '/')
+        {
+            return false;
+        }
+
+        var end = h.IndexOfAny(['/', '?', '#']);
+        return (end < 0 ? h : h[..end]).Contains(':');
+    }
 
     private static HtmlSanitizer CreateSanitizer()
     {
@@ -40,6 +55,9 @@ public static class CmsRenderer
             sanitizer.AllowedTags.Remove(tag);
         }
 
+        // id and name would let a page overwrite document properties (DOM clobbering)
+        sanitizer.AllowedAttributes.Remove("id");
+        sanitizer.AllowedAttributes.Remove("name");
         sanitizer.AllowedSchemes.Add("mailto");
         sanitizer.AllowedSchemes.Add("tel");
         // pasted images stay; data: anywhere else (links, frames, styles) is dropped
