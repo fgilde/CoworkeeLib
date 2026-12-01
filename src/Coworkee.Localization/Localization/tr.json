@@ -3,8 +3,8 @@
   "Filter": "Filtre",
   "Pin": "Sabitle",
   "Unpin": "Sabitlemeyi kaldır",
-  "Expand many groups": "Birden çok grubu aç",
-  "Expand one group at a time": "Aynı anda yalnızca bir grubu aç",
+  "Expand many sections": "Birden çok bölümü aç",
+  "Expand one section at a time": "Aynı anda yalnızca bir bölümü aç",
   "Navigation": "Gezinme",
   "Administration": "Yönetim",
   "Users": "Kullanıcılar",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "{0} özelliğini gerektirir",
   "Only for users of the system tenant": "Yalnızca sistem kiracısının kullanıcıları için",
   "{0} links": "{0} bağlantı",
-  "A section needs a name.": "Bir bölümün adı olmalıdır."
+  "A section needs a name.": "Bir bölümün adı olmalıdır.",
+  "1 group": "1 grup",
+  "Visible for groups: {0}": "Görünür olduğu gruplar: {0}"
 }

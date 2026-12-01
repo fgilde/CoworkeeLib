@@ -24,6 +24,9 @@ public partial class VisibleForDialog
     /// <summary>What already limits the entry on its own, shown read-only above the choice.</summary>
     [Parameter] public string? InheritedAccess { get; set; }
 
+    /// <summary>Names of the groups by id, so the chosen ones show by name.</summary>
+    [Parameter] public IReadOnlyDictionary<Guid, string>? GroupNames { get; set; }
+
     protected override void OnInitialized()
     {
         _permissions = Current.Permissions ?? [];
@@ -34,9 +37,9 @@ public partial class VisibleForDialog
     private void Apply() => Dialog.Close(DialogResult.Ok(new VisibleFor(_permissions, _match, [.. _groups])));
 
     /// <summary>The chosen rule (empty when nothing is limited), or null when cancelled.</summary>
-    public static async Task<VisibleFor?> EditAsync(IDialogService dialogs, string title, VisibleFor current, string? inheritedAccess)
+    public static async Task<VisibleFor?> EditAsync(IDialogService dialogs, string title, VisibleFor current, string? inheritedAccess, IReadOnlyDictionary<Guid, string>? groupNames = null)
     {
-        var parameters = new DialogParameters { [nameof(Current)] = current, [nameof(InheritedAccess)] = inheritedAccess };
+        var parameters = new DialogParameters { [nameof(Current)] = current, [nameof(InheritedAccess)] = inheritedAccess, [nameof(GroupNames)] = groupNames };
         var dialog = await dialogs.ShowExAsync<VisibleForDialog>(title, parameters, EditDialogExtensions.RightSheet());
         return await dialog.Result is { Canceled: false, Data: VisibleFor chosen } ? chosen : null;
     }

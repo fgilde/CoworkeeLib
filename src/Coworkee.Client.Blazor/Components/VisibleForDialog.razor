@@ -8,7 +8,7 @@
         <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@L["Without a permission everyone sees the item; with several, any or all of them are needed."]</MudText>
         <PermissionPicker @bind-Value="_permissions" ShowMatch="true" @bind-Match="_match" />
         <MudText Typo="Typo.body2" Class="mud-text-secondary mt-4 mb-2">@L["Only members of these groups or their sub-groups see the item."]</MudText>
-        <GroupPickerField @bind-Value="_groups" Label="@L["Groups"]" TestId="visible-for" />
+        <GroupPickerField @bind-Value="_groups" Label="@L["Groups"]" KnownNames="GroupNames" TestId="visible-for" />
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => Dialog.Cancel()" data-testid="visible-for-cancel">@L["Cancel"]</MudButton>

@@ -48,7 +48,12 @@ public static class HeaderItems
 
     public static HeaderItem SpacerItem(string id) => new(id, "Spacer", Icons.Material.Outlined.SpaceBar, 0);
 
-    private static HeaderItem OwnItem(string id, HeaderLink link) => new(id, link.Title, link.Icon, 0, Link: link);
+    // the icon is the administrator's: plain shapes only, so it cannot carry markup into the bar
+    private static HeaderItem OwnItem(string id, HeaderLink link)
+    {
+        var safe = link with { Icon = NavIcons.Safe(link.Icon, Icons.Material.Outlined.Link) };
+        return new(id, safe.Title, safe.Icon, 0, Link: safe);
+    }
 
     /// <summary>A spacer id the <paramref name="taken"/> ids do not use yet.</summary>
     public static string NewSpacerId(IEnumerable<string> taken)

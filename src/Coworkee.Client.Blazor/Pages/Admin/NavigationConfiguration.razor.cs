@@ -24,6 +24,9 @@ public partial class NavigationConfiguration
     private List<NavSection>? _sections;
     private List<NavEntry>? _entries;
     private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
+    // the rules opened in this session: only they lose groups gone or out of reach on save
+    private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
+    private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
     private MudDropContainer<NavEntry>? _drop;
     private bool _reorder;
     private bool _busy;
@@ -75,10 +78,13 @@ public partial class NavigationConfiguration
         _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
         var (sections, entries) = Arrange(NavigationItems.Parse(values.GetValueOrDefault(NavigationSettings.Items)));
         _access.Clear();
+        _edited.Clear();
         foreach (var entry in entries.Where(e => e.Rule is not null))
         {
             _access.TryAdd(entry.Key, entry.Rule!);
         }
+
+        _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
 
         Show(sections, entries);
     });
@@ -301,12 +307,14 @@ public partial class NavigationConfiguration
     private async Task EditAccessAsync(NavEntry entry)
     {
         var title = entry.Contributed is null ? entry.Title : L[entry.Title];
-        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", title], Access(entry.Key), InheritedAccess(entry)) is not { } chosen)
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", title], Access(entry.Key), InheritedAccess(entry), _groupNames) is not { } chosen)
         {
             return;
         }
 
         VisibleFor.Apply(_access, entry.Key, chosen);
+        _edited.Add(entry.Key);
+        _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
         // the drop zones render their items once; refreshing them shows the lock at once
         Show(_entries!);
     }
@@ -476,7 +484,7 @@ public partial class NavigationConfiguration
         _busy = true;
         try
         {
-            await VisibleFor.DropUnknownGroupsAsync(Api, _access);
+            await VisibleFor.DropUnknownGroupsAsync(Api, _access, _edited);
             var (sections, entries) = Arrange([]);
             var (defaultSections, defaultEntries) = Normalized(sections, entries);
             var navigation = NavigationItems.Serialize(Rows(_sections!, _entries!, _access));

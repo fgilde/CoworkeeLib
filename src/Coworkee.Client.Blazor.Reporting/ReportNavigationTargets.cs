@@ -13,7 +13,7 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
     : INavigationTargetProvider, IAsyncDisposable
 {
     private Task? _subscribing;
-    private IAsyncDisposable? _subscription;
+    private readonly List<IAsyncDisposable> _subscriptions = [];
 
     public string Kind => "report";
 
@@ -34,7 +34,15 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
 
     public string Href(string id) => "/" + options.Path(id);
 
-    public ValueTask DisposeAsync() => _subscription?.DisposeAsync() ?? ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var subscription in _subscriptions)
+        {
+            await subscription.DisposeAsync();
+        }
+
+        _subscriptions.Clear();
+    }
 
     private async Task<IReadOnlyList<ReportSummaryDto>> ReportsAsync(CancellationToken ct)
     {
@@ -47,15 +55,21 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
         await Task.Yield(); // so a failure resets the cache after it was set
         try
         {
-            _subscription = await realtime.SubscribeAsync(RealtimeTopics.Type("Report"), _ =>
+            // a report changed, or roles and groups did (the sharing to roles and groups reaches other users then)
+            foreach (var topic in new[] { RealtimeTopics.Type("Report"), RealtimeTopics.TenantPermissions, RealtimeTopics.GlobalPermissions })
             {
-                Changed?.Invoke();
-                return Task.CompletedTask;
-            });
+                _subscriptions.Add(await realtime.SubscribeAsync(topic, _ =>
+                {
+                    Changed?.Invoke();
+                    return Task.CompletedTask;
+                }));
+            }
         }
         catch (Exception exception)
         {
-            _subscribing = null; // the next use tries again
+            // the next use tries again, with every topic
+            await DisposeAsync();
+            _subscribing = null;
             logger.LogWarning(exception, "The report navigation entries do not follow realtime signals");
         }
     }

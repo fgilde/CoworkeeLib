@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Coworkee.Client.Blazor.Components;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Navigation;
@@ -42,14 +43,20 @@ public static partial class NavigationItems
             {
                 entries.Add(entry with
                 {
-                    Title = row.Title ?? entry.Title, Icon = row.Icon ?? entry.Icon, Section = Path(row.Section),
+                    Title = row.Title ?? entry.Title, Icon = NavIcons.Safe(row.Icon, entry.Icon), Section = Path(row.Section),
                     Rule = Rule(row), NewTab = row.NewTab, Hidden = row.Hidden,
                 });
             }
             else if (IsOwn(row.Key!))
             {
                 var link = row.Key!.StartsWith(LinkKind + ":", StringComparison.Ordinal);
-                entries.Add(new NavEntry(row.Key!, row.Title ?? row.Key!, row.Icon ?? (link ? Icons.Material.Outlined.Link : Icons.Material.Outlined.Article), Path(row.Section),
+                // a hand-edited address that is not relative or http(s) (javascript:, data:, //host) is no entry, neither in the menu nor in the editor
+                if (link && !NavLinkDialog.IsAddress(row.Href))
+                {
+                    continue;
+                }
+
+                entries.Add(new NavEntry(row.Key!, row.Title ?? row.Key!, NavIcons.Safe(row.Icon, link ? Icons.Material.Outlined.Link : Icons.Material.Outlined.Article), Path(row.Section),
                     link ? row.Href : null, false, row.NewTab, Rule(row), null, link ? null : row.Target ?? row.Key, row.Hidden));
             }
         }
@@ -103,7 +110,7 @@ public static partial class NavigationItems
         return WithParents(paths).Select(p =>
         {
             var row = sectionRows.Find(r => Path(r.Section) == p);
-            return new NavSection(p, row?.Title ?? p[(p.LastIndexOf(NavigationEntry.GroupSeparator) + 1)..], row?.Icon ?? options.GroupIcon(p));
+            return new NavSection(p, row?.Title ?? p[(p.LastIndexOf(NavigationEntry.GroupSeparator) + 1)..], NavIcons.Safe(row?.Icon, options.GroupIcon(p)));
         }).ToList();
     }
 

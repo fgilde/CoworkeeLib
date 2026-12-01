@@ -3,8 +3,8 @@
   "Filter": "フィルター",
   "Pin": "固定",
   "Unpin": "固定を解除",
-  "Expand many groups": "複数のグループを展開",
-  "Expand one group at a time": "グループを1つずつ展開",
+  "Expand many sections": "複数のセクションを展開",
+  "Expand one section at a time": "セクションを1つずつ展開",
   "Navigation": "ナビゲーション",
   "Administration": "管理",
   "Users": "ユーザー",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "機能 {0} が必要",
   "Only for users of the system tenant": "システムテナントのユーザーのみ",
   "{0} links": "{0} 件のリンク",
-  "A section needs a name.": "セクションには名前が必要です。"
+  "A section needs a name.": "セクションには名前が必要です。",
+  "1 group": "1 個のグループ",
+  "Visible for groups: {0}": "表示対象のグループ: {0}"
 }

@@ -6,7 +6,7 @@ namespace Coworkee.Client.Blazor.Components.Groups;
 
 /// <summary>
 /// A field to choose groups: the searchable <see cref="GroupTree"/> in a popup, a summary in the field and a removable chip per group below it.
-/// Without <see cref="Nodes"/> the tree loads from the API, so any number of groups works; chips then show the groups checked in this session (sub-groups taken along and preset groups without a known name count in the summary and against <see cref="Max"/>, but get no chip).
+/// Without <see cref="Nodes"/> the tree loads from the API, so any number of groups works; chips then show the groups checked in this session and those of <see cref="KnownNames"/> (sub-groups taken along and preset groups without a known name count in the summary and against <see cref="Max"/>, but get no chip).
 /// </summary>
 public partial class GroupPickerField
 {
@@ -36,6 +36,9 @@ public partial class GroupPickerField
 
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Lazy mode: names of groups the tree has not loaded yet, e.g. of the preset <see cref="Value"/>, so they get a chip and a name in the summary.</summary>
+    [Parameter] public IReadOnlyDictionary<Guid, string>? KnownNames { get; set; }
+
     /// <summary>Prefix of the <c>data-testid</c> values (<c>-groups</c>, <c>-include-subgroups</c>, <c>-count</c>).</summary>
     [Parameter] public string TestId { get; set; } = "group-picker";
 
@@ -54,7 +57,7 @@ public partial class GroupPickerField
     }
 
     private string? NameOf(Guid id) =>
-        Nodes is not null ? Nodes.FirstOrDefault(n => n.Id == id)?.Name ?? id.ToString() : _names.GetValueOrDefault(id);
+        Nodes is not null ? Nodes.FirstOrDefault(n => n.Id == id)?.Name ?? id.ToString() : _names.GetValueOrDefault(id) ?? KnownNames?.GetValueOrDefault(id);
 
     private string Summary => _value.Count switch
     {

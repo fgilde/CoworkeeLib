@@ -3,8 +3,8 @@
   "Filter": "Филтър",
   "Pin": "Закачи",
   "Unpin": "Откачи",
-  "Expand many groups": "Отваряне на няколко групи",
-  "Expand one group at a time": "Отваряне на една група наведнъж",
+  "Expand many sections": "Отваряне на няколко секции",
+  "Expand one section at a time": "Отваряне на една секция наведнъж",
   "Navigation": "Навигация",
   "Administration": "Администрация",
   "Users": "Потребители",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Изисква функцията {0}",
   "Only for users of the system tenant": "Само за потребители на системния наемател",
   "{0} links": "{0} връзки",
-  "A section needs a name.": "Секцията се нуждае от име."
+  "A section needs a name.": "Секцията се нуждае от име.",
+  "1 group": "1 група",
+  "Visible for groups: {0}": "Видимо за групи: {0}"
 }

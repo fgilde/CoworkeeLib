@@ -3,8 +3,8 @@
   "Filter": "筛选",
   "Pin": "固定",
   "Unpin": "取消固定",
-  "Expand many groups": "展开多个分组",
-  "Expand one group at a time": "一次只展开一个分组",
+  "Expand many sections": "展开多个分区",
+  "Expand one section at a time": "一次只展开一个分区",
   "Navigation": "导航",
   "Administration": "管理",
   "Users": "用户",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "需要功能 {0}",
   "Only for users of the system tenant": "仅限系统租户的用户",
   "{0} links": "{0} 个链接",
-  "A section needs a name.": "分区需要名称。"
+  "A section needs a name.": "分区需要名称。",
+  "1 group": "1 个用户组",
+  "Visible for groups: {0}": "可见的用户组：{0}"
 }

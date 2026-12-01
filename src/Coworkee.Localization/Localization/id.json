@@ -3,8 +3,8 @@
   "Filter": "Filter",
   "Pin": "Sematkan",
   "Unpin": "Lepas sematan",
-  "Expand many groups": "Buka banyak grup",
-  "Expand one group at a time": "Buka satu grup saja",
+  "Expand many sections": "Buka banyak bagian",
+  "Expand one section at a time": "Buka satu bagian saja",
   "Navigation": "Navigasi",
   "Administration": "Administrasi",
   "Users": "Pengguna",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Memerlukan fitur {0}",
   "Only for users of the system tenant": "Hanya untuk pengguna tenant sistem",
   "{0} links": "{0} tautan",
-  "A section needs a name.": "Bagian memerlukan nama."
+  "A section needs a name.": "Bagian memerlukan nama.",
+  "1 group": "1 grup",
+  "Visible for groups: {0}": "Terlihat untuk grup: {0}"
 }

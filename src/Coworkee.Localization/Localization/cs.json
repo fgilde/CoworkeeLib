@@ -3,8 +3,8 @@
   "Filter": "Filtr",
   "Pin": "Připnout",
   "Unpin": "Odepnout",
-  "Expand many groups": "Rozbalit více skupin",
-  "Expand one group at a time": "Rozbalit jen jednu skupinu",
+  "Expand many sections": "Rozbalit více oddílů",
+  "Expand one section at a time": "Rozbalit jen jeden oddíl",
   "Navigation": "Navigace",
   "Administration": "Správa",
   "Users": "Uživatelé",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Vyžaduje funkci {0}",
   "Only for users of the system tenant": "Pouze pro uživatele systémového tenanta",
   "{0} links": "{0} odkazů",
-  "A section needs a name.": "Oddíl potřebuje název."
+  "A section needs a name.": "Oddíl potřebuje název.",
+  "1 group": "1 skupina",
+  "Visible for groups: {0}": "Viditelné pro skupiny: {0}"
 }

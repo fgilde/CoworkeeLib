@@ -16,10 +16,8 @@ else
             @L["Visible for"]: @(permissions.Count > 1 ? L[Rule.Match == PermissionMatch.All ? "all of" : "any of"] + " " : null)@string.Join(", ", permissions)
         </MudText>
     }
-    @if (Rule.Groups is { Count: > 0 } groups)
+    @if (Rule.Groups is { Count: > 0 })
     {
-        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="@($"{TestId}-access-groups")">
-            @L["Visible for"]: @L["{0} groups", groups.Count]
-        </MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="@($"{TestId}-access-groups")">@GroupsText</MudText>
     }
 }

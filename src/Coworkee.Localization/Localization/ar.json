@@ -3,8 +3,8 @@
   "Filter": "تصفية",
   "Pin": "تثبيت",
   "Unpin": "إلغاء التثبيت",
-  "Expand many groups": "فتح عدة مجموعات",
-  "Expand one group at a time": "فتح مجموعة واحدة فقط",
+  "Expand many sections": "فتح عدة أقسام",
+  "Expand one section at a time": "فتح قسم واحد فقط",
   "Navigation": "التنقل",
   "Administration": "الإدارة",
   "Users": "المستخدمون",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "يتطلب الميزة {0}",
   "Only for users of the system tenant": "فقط لمستخدمي مستأجر النظام",
   "{0} links": "{0} روابط",
-  "A section needs a name.": "يحتاج القسم إلى اسم."
+  "A section needs a name.": "يحتاج القسم إلى اسم.",
+  "1 group": "مجموعة واحدة",
+  "Visible for groups: {0}": "مرئي للمجموعات: {0}"
 }

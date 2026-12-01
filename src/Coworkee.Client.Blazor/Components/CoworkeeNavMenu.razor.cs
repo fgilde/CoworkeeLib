@@ -16,6 +16,7 @@ public partial class CoworkeeNavMenu : IDisposable
     private static readonly TreeViewMode[] ToggleableViewModes = [TreeViewMode.Default, TreeViewMode.List, TreeViewMode.FlatList];
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
     private CancellationTokenSource? _pending;
+    private int _version;
     private HashSet<NavigationEntry>? _entries;
     private NavigationEntry? _selected;
     private TreeViewMode _viewMode = TreeViewMode.Default;
@@ -102,6 +103,7 @@ public partial class CoworkeeNavMenu : IDisposable
         Nav.LocationChanged -= LocationChanged;
         Badges.Changed -= Refresh;
         _pending?.Cancel();
+        _pending?.Dispose();
         Lineage.Changed -= Reload;
         foreach (var provider in Targets)
         {
@@ -111,11 +113,13 @@ public partial class CoworkeeNavMenu : IDisposable
 
     private async Task BuildAsync()
     {
+        // a slower build that started earlier must not overwrite a newer one
+        var version = ++_version;
         var options = MenuOptions.Value;
-        _settings = ThemeService.ClientSettings;
+        var settings = ThemeService.ClientSettings;
         var user = AuthenticationState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthenticationState).User;
         var allowed = NavigationAccess.Linked(await NavigationAccess.AllowedAsync(Contributors.SelectMany(c => c.Items), user, Authorization, Features, Services), Pages, options);
-        var (sections, arranged) = NavigationItems.Arrange(allowed, options, NavigationItems.Parse(_settings.GetValueOrDefault(Contracts.Settings.NavigationSettings.Items)));
+        var (sections, arranged) = NavigationItems.Arrange(allowed, options, NavigationItems.Parse(settings.GetValueOrDefault(Contracts.Settings.NavigationSettings.Items)));
 
         var shown = new List<NavEntry>();
         foreach (var entry in arranged.Where(e => !e.Hidden))
@@ -141,6 +145,12 @@ public partial class CoworkeeNavMenu : IDisposable
             }
         }
 
+        if (version != _version)
+        {
+            return;
+        }
+
+        _settings = settings;
         _entries = NavigationEntry.Build(sections, resolved, options.ShowHome ? options.HomeTitle : null);
         SelectCurrent();
     }
@@ -176,7 +186,7 @@ public partial class CoworkeeNavMenu : IDisposable
     {
         if (HasLink(entry) && entry!.NewTab)
         {
-            return JS.InvokeVoidAsync("open", entry.Href, "_blank").AsTask();
+            return JS.InvokeVoidAsync("open", entry.Href, "_blank", "noopener,noreferrer").AsTask();
         }
 
         if (HasLink(entry) && entry != _selected)
@@ -220,8 +230,10 @@ public partial class CoworkeeNavMenu : IDisposable
     // a burst of signals (reports shared, memberships saved) rebuilds once
     private void Reload() => InvokeAsync(async () =>
     {
-        _pending?.Cancel();
+        var previous = _pending;
+        previous?.Cancel();
         var pending = _pending = new CancellationTokenSource();
+        previous?.Dispose();
         try
         {
             await Task.Delay(Settle, pending.Token);

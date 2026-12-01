@@ -29,40 +29,54 @@ public sealed record VisibleFor(IReadOnlyList<string>? Permissions = null, Permi
         }
     }
 
-    /// <summary>Drops groups deleted since they were chosen; a rule left with nothing is no rule. When the groups cannot be read, the rules stay as chosen.</summary>
-    public static async Task DropUnknownGroupsAsync(ICoworkeeApi api, IDictionary<string, VisibleFor> rules)
+    /// <summary>
+    /// Drops groups deleted since they were chosen from the <paramref name="edited"/> rules; a rule left with nothing is no rule. Other rules stay as saved:
+    /// the administrator sees only the groups in reach, and a rule another administrator set may name groups outside it. When the groups cannot be read,
+    /// the rules stay as chosen.
+    /// </summary>
+    public static async Task DropUnknownGroupsAsync(ICoworkeeApi api, IDictionary<string, VisibleFor> rules, IReadOnlySet<string> edited)
     {
-        if (!rules.Values.Any(a => a.Groups is { Count: > 0 }))
+        var touched = rules.Where(r => edited.Contains(r.Key) && r.Value.Groups is { Count: > 0 }).ToList();
+        if (touched.Count == 0 || await GroupNamesAsync(api) is not { } known)
         {
             return;
         }
 
-        var known = new HashSet<Guid>();
+        foreach (var (id, rule) in touched)
+        {
+            Apply(rules, id, rule with { Groups = rule.Groups!.Where(known.ContainsKey).ToList() });
+        }
+    }
+
+    /// <summary>The names of the groups the administrator can read, by id; null when they cannot be read.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, string>?> GroupNamesAsync(ICoworkeeApi api)
+    {
+        var names = new Dictionary<Guid, string>();
         try
         {
             for (var page = 1; ; page++)
             {
                 var result = await api.GetGroupsAsync(new PageRequest(page, 200));
-                known.UnionWith(result.Items.Select(g => g.Id));
+                foreach (var group in result.Items)
+                {
+                    names[group.Id] = group.Name;
+                }
+
                 if (result.Items.Count == 0 || page * 200 >= result.TotalCount)
                 {
-                    break;
+                    return names;
                 }
             }
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            return;
-        }
-
-        foreach (var (id, rule) in rules.ToList())
-        {
-            if (rule.Groups is { Count: > 0 } groups)
-            {
-                Apply(rules, id, rule with { Groups = groups.Where(known.Contains).ToList() });
-            }
+            return null;
         }
     }
+
+    /// <summary>The <paramref name="known"/> names, loaded again while one of the <paramref name="rules"/> names a group without a name.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, string>> GroupNamesAsync(ICoworkeeApi api, IEnumerable<VisibleFor> rules, IReadOnlyDictionary<Guid, string> known) =>
+        rules.Any(r => r.Groups?.Any(g => !known.ContainsKey(g)) == true) ? await GroupNamesAsync(api) ?? known : known;
 
     public static async Task<bool> PassesAsync(VisibleFor? rule, PermissionStore permissions, GroupLineage lineage)
     {

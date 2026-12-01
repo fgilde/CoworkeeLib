@@ -3,8 +3,8 @@
   "Filter": "Filter",
   "Pin": "Vastmaken",
   "Unpin": "Losmaken",
-  "Expand many groups": "Meerdere groepen openen",
-  "Expand one group at a time": "Slechts één groep tegelijk openen",
+  "Expand many sections": "Meerdere secties openen",
+  "Expand one section at a time": "Slechts één sectie tegelijk openen",
   "Navigation": "Navigatie",
   "Administration": "Beheer",
   "Users": "Gebruikers",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Vereist de functie {0}",
   "Only for users of the system tenant": "Alleen voor gebruikers van de systeem-tenant",
   "{0} links": "{0} links",
-  "A section needs a name.": "Een sectie heeft een naam nodig."
+  "A section needs a name.": "Een sectie heeft een naam nodig.",
+  "1 group": "1 groep",
+  "Visible for groups: {0}": "Zichtbaar voor groepen: {0}"
 }

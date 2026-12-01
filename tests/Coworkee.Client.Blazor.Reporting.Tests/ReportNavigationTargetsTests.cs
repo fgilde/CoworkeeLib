@@ -67,4 +67,30 @@ public sealed class ReportNavigationTargetsTests : ReportingTestBase
         await Task.Delay(200, TestContext.Current.CancellationToken);
         log.ReceivedCalls().Count(c => c.GetMethodInfo().Name == "Log").ShouldBe(2);
     }
+
+    [Theory]
+    [InlineData(Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions)]
+    [InlineData(Coworkee.Contracts.Realtime.RealtimeTopics.GlobalPermissions)]
+    public async Task Role_and_group_changes_raise_Changed(string topic)
+    {
+        Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>? push = null;
+        Services.AddScoped<INavigationTargetProvider, ReportNavigationTargets>();
+        var connection = Services.GetRequiredService<Realtime.IRealtimeConnection>();
+        connection.When(c => c.OnEvent(Arg.Any<Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>>())).Do(call => push = call.Arg<Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>>());
+        Reports.GetReportsAsync(default).ReturnsForAnyArgs([]);
+        var provider = Provider();
+        var changes = 0;
+        provider.Changed += () => changes++;
+
+        await provider.PickableAsync(TestContext.Current.CancellationToken);
+        for (var waited = 0; !connection.ReceivedCalls().Any(c => c.GetArguments().Contains(topic)); waited += 50)
+        {
+            waited.ShouldBeLessThan(5000, $"{topic} is never subscribed");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        push!(new Coworkee.Contracts.Realtime.RealtimeEnvelope(topic, Coworkee.Contracts.Realtime.RealtimeEventTypes.EntityChanged, System.Text.Json.JsonSerializer.SerializeToElement(new { })));
+
+        changes.ShouldBe(1);
+    }
 }

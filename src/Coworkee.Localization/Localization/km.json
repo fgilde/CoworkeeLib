@@ -3,8 +3,8 @@
   "Filter": "តម្រង",
   "Pin": "ខ្ទាស់",
   "Unpin": "ដកការខ្ទាស់",
-  "Expand many groups": "បើកក្រុមច្រើន",
-  "Expand one group at a time": "បើកតែមួយក្រុមក្នុងពេលតែមួយ",
+  "Expand many sections": "បើកផ្នែកច្រើន",
+  "Expand one section at a time": "បើកតែមួយផ្នែកក្នុងពេលតែមួយ",
   "Navigation": "ការរុករក",
   "Administration": "ការគ្រប់គ្រង",
   "Users": "អ្នកប្រើប្រាស់",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "ត្រូវការមុខងារ {0}",
   "Only for users of the system tenant": "សម្រាប់តែអ្នកប្រើនៃអ្នកជួលប្រព័ន្ធ",
   "{0} links": "តំណ {0}",
-  "A section needs a name.": "ផ្នែកត្រូវការឈ្មោះ។"
+  "A section needs a name.": "ផ្នែកត្រូវការឈ្មោះ។",
+  "1 group": "1 ក្រុម",
+  "Visible for groups: {0}": "អាចមើលឃើញសម្រាប់ក្រុម៖ {0}"
 }

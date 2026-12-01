@@ -134,7 +134,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Groups_that_no_longer_exist_are_dropped_on_save_and_an_emptied_rule_is_no_rule()
+    public async Task Edited_rules_drop_groups_that_no_longer_exist_and_an_emptied_rule_is_no_rule_while_untouched_rules_stay()
     {
         Guid alive = Guid.CreateVersion7(), gone = Guid.CreateVersion7();
         Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
@@ -147,11 +147,19 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         var page = Render<HeaderConfiguration>();
         page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}'] [data-testid='header-access-badge']"));
         page.Find($"[data-header-item='{HeaderItems.Search}'] [data-testid='header-access-badge']");
+        page.Find($"[data-header-item='{HeaderItems.About}'] [data-testid='header-access-groups']").TextContent.ShouldContain("A +1");
 
+        // the search rule is opened and saved unchanged; the about rule is not touched
+        await page.Find($"[data-header-item='{HeaderItems.Search}'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='header-access']");
+        var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-access']").ClickAsync(new()));
+        _dialogs.WaitForElement("[data-testid='visible-for-apply']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-apply']").ClickAsync(new()));
+        await editing;
         await page.Find("[data-testid='header-save']").ClickAsync(new());
 
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v =>
-            HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == HeaderItems.About).Groups!.SequenceEqual(new[] { alive })
+            HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == HeaderItems.About).Groups!.SequenceEqual(new[] { alive, gone })
             && HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == HeaderItems.Search).Groups == null), Arg.Any<CancellationToken>());
     }
 

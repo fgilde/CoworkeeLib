@@ -3,8 +3,8 @@
   "Filter": "Filtro",
   "Pin": "Fijar",
   "Unpin": "Desfijar",
-  "Expand many groups": "Abrir varios grupos",
-  "Expand one group at a time": "Abrir solo un grupo",
+  "Expand many sections": "Abrir varias secciones",
+  "Expand one section at a time": "Abrir solo una sección",
   "Navigation": "Navegación",
   "Administration": "Administración",
   "Users": "Usuarios",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Requiere la función {0}",
   "Only for users of the system tenant": "Solo para usuarios del inquilino del sistema",
   "{0} links": "{0} enlaces",
-  "A section needs a name.": "Una sección necesita un nombre."
+  "A section needs a name.": "Una sección necesita un nombre.",
+  "1 group": "1 grupo",
+  "Visible for groups: {0}": "Visible para grupos: {0}"
 }

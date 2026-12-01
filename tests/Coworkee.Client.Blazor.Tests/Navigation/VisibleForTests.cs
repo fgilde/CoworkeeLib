@@ -1,5 +1,9 @@
 using System.Text.Json;
+using Bunit;
+using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Components.Groups;
+using Coworkee.Contracts;
+using Coworkee.Contracts.Identity;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,5 +67,48 @@ public sealed class VisibleForTests : ClientTestBase
     {
         (await PassesAsync(new VisibleFor(Groups: [Gone]))).ShouldBeFalse();
         (await PassesAsync(new VisibleFor(Groups: [Gone, Child]))).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Dropping_unknown_groups_touches_only_the_edited_rules()
+    {
+        Api.GetGroupsAsync(Arg.Any<PageRequest>(), Arg.Any<CancellationToken>()).Returns(new PagedResult<GroupDto>([new GroupDto(Child, "Child", null, [], [])], 1, 1, 200));
+        var rules = new Dictionary<string, VisibleFor>
+        {
+            ["edited"] = new(Groups: [Child, Gone]),
+            ["emptied"] = new(Groups: [Gone]),
+            ["untouched"] = new(Groups: [Unrelated]),
+        };
+
+        await VisibleFor.DropUnknownGroupsAsync(Api, rules, new HashSet<string> { "edited", "emptied" });
+
+        rules["edited"].Groups.ShouldBe([Child]);
+        rules.ShouldNotContainKey("emptied");
+        rules["untouched"].Groups.ShouldBe([Unrelated]);
+    }
+
+    [Fact]
+    public void The_summary_names_the_groups()
+    {
+        var names = new Dictionary<Guid, string> { [Parent] = "Alpha", [Child] = "Beta", [Unrelated] = "Gamma", [Gone] = "Delta" };
+
+        Render<VisibleForSummary>(p => p.Add(s => s.Rule, new VisibleFor(Groups: [Parent, Child, Unrelated, Gone, Guid.CreateVersion7()])).Add(s => s.GroupNames, names))
+            .Find("[data-testid='nav-access-groups']").TextContent.ShouldContain("Visible for groups: Alpha, Beta, Gamma +2");
+        Render<VisibleForSummary>(p => p.Add(s => s.Rule, new VisibleFor(Groups: [Parent])).Add(s => s.GroupNames, names))
+            .Find("[data-testid='nav-access-groups']").TextContent.ShouldContain("Visible for groups: Alpha");
+        // names unknown: the count, singular for one
+        Render<VisibleForSummary>(p => p.Add(s => s.Rule, new VisibleFor(Groups: [Guid.CreateVersion7()])))
+            .Find("[data-testid='nav-access-groups']").TextContent.ShouldContain("Visible for: 1 group");
+        Render<VisibleForSummary>(p => p.Add(s => s.Rule, new VisibleFor(Groups: [Guid.CreateVersion7(), Guid.CreateVersion7()])))
+            .Find("[data-testid='nav-access-groups']").TextContent.ShouldContain("Visible for: 2 groups");
+    }
+
+    [Fact]
+    public void The_lazy_group_picker_shows_known_names_of_preset_groups()
+    {
+        var picker = Render<GroupPickerField>(p => p.Add(f => f.Value, [Parent]).Add(f => f.KnownNames, new Dictionary<Guid, string> { [Parent] = "Alpha" }));
+
+        picker.FindAll(".mud-chip").ShouldHaveSingleItem().TextContent.ShouldContain("Alpha");
+        picker.Find("input").GetAttribute("value").ShouldBe("Alpha");
     }
 }

@@ -3,8 +3,8 @@
   "Filter": "Filtro",
   "Pin": "Fissa",
   "Unpin": "Sblocca",
-  "Expand many groups": "Espandi più gruppi",
-  "Expand one group at a time": "Espandi un gruppo alla volta",
+  "Expand many sections": "Espandi più sezioni",
+  "Expand one section at a time": "Espandi una sezione alla volta",
   "Navigation": "Navigazione",
   "Administration": "Amministrazione",
   "Users": "Utenti",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Richiede la funzionalità {0}",
   "Only for users of the system tenant": "Solo per gli utenti del tenant di sistema",
   "{0} links": "{0} link",
-  "A section needs a name.": "Una sezione ha bisogno di un nome."
+  "A section needs a name.": "Una sezione ha bisogno di un nome.",
+  "1 group": "1 gruppo",
+  "Visible for groups: {0}": "Visibile per i gruppi: {0}"
 }

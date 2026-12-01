@@ -203,4 +203,45 @@ public sealed class NavigationItemsTests
         entries.Single(e => e.Key == "/dash").Section.ShouldBe("Insights/Sub");
         sections.Select(s => s.Path).ShouldContain("Insights");
     }
+
+    [Fact]
+    public void Own_links_without_a_safe_address_are_never_entries()
+    {
+        var (_, entries) = Arrange(
+            new NavItemSetting("link:1", Title: "Script", Href: "javascript:alert(1)"),
+            new NavItemSetting("link:2", Title: "Other host", Href: "//evil.test"),
+            new NavItemSetting("link:3", Title: "None"),
+            new NavItemSetting("link:4", Title: "Data", Href: "data:text/html,x"),
+            new NavItemSetting("link:5", Title: "Fine", Href: "/docs"));
+
+        Keys(entries).Where(k => k.StartsWith("link:")).ShouldBe(["link:5"]);
+    }
+
+    [Fact]
+    public void Icons_of_the_setting_that_are_not_plain_shapes_fall_back()
+    {
+        const string bad = """<path d="M0 0" onclick="alert(1)"/>""";
+        var (sections, entries) = Arrange(
+            new NavItemSetting(Section: "Insights", Icon: bad),
+            new NavItemSetting("/dash", Icon: bad),
+            new NavItemSetting("link:1", Icon: bad, Href: "/docs"),
+            new NavItemSetting("/reports", Icon: MudBlazor.Icons.Material.Outlined.Link));
+
+        sections.Single(s => s.Path == "Insights").Icon.ShouldBe(new NavigationMenuOptions().GroupIcon("Insights"));
+        entries.Single(e => e.Key == "/dash").Icon.ShouldBe("d");
+        entries.Single(e => e.Key == "link:1").Icon.ShouldBe(MudBlazor.Icons.Material.Outlined.Link);
+        entries.Single(e => e.Key == "/reports").Icon.ShouldBe(MudBlazor.Icons.Material.Outlined.Link);
+    }
+
+    [Fact]
+    public void Header_link_icons_that_are_not_plain_shapes_fall_back()
+    {
+        var link = new HeaderLink("Help", """<script>alert(1)</script>""", "/help");
+
+        var arranged = HeaderItems.Arrange(HeaderItems.BuiltIn, [new HeaderItemSetting("link:1", HeaderPlacement.Bar, Link: link)]);
+
+        var item = arranged.Single(a => a.Item.Id == "link:1").Item;
+        item.Icon.ShouldBe(MudBlazor.Icons.Material.Outlined.Link);
+        item.Link!.Icon.ShouldBe(MudBlazor.Icons.Material.Outlined.Link);
+    }
 }

@@ -3,8 +3,8 @@
   "Filter": "Φίλτρο",
   "Pin": "Καρφίτσωμα",
   "Unpin": "Ξεκαρφίτσωμα",
-  "Expand many groups": "Άνοιγμα πολλών ομάδων",
-  "Expand one group at a time": "Άνοιγμα μίας ομάδας τη φορά",
+  "Expand many sections": "Άνοιγμα πολλών ενοτήτων",
+  "Expand one section at a time": "Άνοιγμα μίας ενότητας τη φορά",
   "Navigation": "Πλοήγηση",
   "Administration": "Διαχείριση",
   "Users": "Χρήστες",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Απαιτεί τη λειτουργία {0}",
   "Only for users of the system tenant": "Μόνο για χρήστες του ενοικιαστή συστήματος",
   "{0} links": "{0} σύνδεσμοι",
-  "A section needs a name.": "Μια ενότητα χρειάζεται όνομα."
+  "A section needs a name.": "Μια ενότητα χρειάζεται όνομα.",
+  "1 group": "1 ομάδα",
+  "Visible for groups: {0}": "Ορατό για ομάδες: {0}"
 }

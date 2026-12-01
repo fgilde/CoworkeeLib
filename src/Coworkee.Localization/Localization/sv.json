@@ -3,8 +3,8 @@
   "Filter": "Filter",
   "Pin": "Fäst",
   "Unpin": "Lossa",
-  "Expand many groups": "Öppna flera grupper",
-  "Expand one group at a time": "Öppna bara en grupp",
+  "Expand many sections": "Öppna flera avsnitt",
+  "Expand one section at a time": "Öppna bara ett avsnitt",
   "Navigation": "Navigering",
   "Administration": "Administration",
   "Users": "Användare",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Kräver funktionen {0}",
   "Only for users of the system tenant": "Endast för användare av systemhyresgästen",
   "{0} links": "{0} länkar",
-  "A section needs a name.": "Ett avsnitt behöver ett namn."
+  "A section needs a name.": "Ett avsnitt behöver ett namn.",
+  "1 group": "1 grupp",
+  "Visible for groups: {0}": "Synlig för grupper: {0}"
 }

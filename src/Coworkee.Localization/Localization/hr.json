@@ -3,8 +3,8 @@
   "Filter": "Filtar",
   "Pin": "Prikvači",
   "Unpin": "Otkvači",
-  "Expand many groups": "Otvori više grupa",
-  "Expand one group at a time": "Otvori samo jednu grupu",
+  "Expand many sections": "Otvori više odjeljaka",
+  "Expand one section at a time": "Otvori samo jedan odjeljak",
   "Navigation": "Navigacija",
   "Administration": "Administracija",
   "Users": "Korisnici",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "Zahtijeva značajku {0}",
   "Only for users of the system tenant": "Samo za korisnike sustavnog zakupca",
   "{0} links": "{0} poveznica",
-  "A section needs a name.": "Odjeljak treba naziv."
+  "A section needs a name.": "Odjeljak treba naziv.",
+  "1 group": "1 grupa",
+  "Visible for groups: {0}": "Vidljivo za grupe: {0}"
 }

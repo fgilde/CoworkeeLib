@@ -3,8 +3,8 @@
   "Filter": "필터",
   "Pin": "고정",
   "Unpin": "고정 해제",
-  "Expand many groups": "여러 그룹 열기",
-  "Expand one group at a time": "한 번에 하나의 그룹만 열기",
+  "Expand many sections": "여러 섹션 열기",
+  "Expand one section at a time": "한 번에 하나의 섹션만 열기",
   "Navigation": "탐색",
   "Administration": "관리",
   "Users": "사용자",
@@ -2471,5 +2471,7 @@
   "Needs feature {0}": "{0} 기능 필요",
   "Only for users of the system tenant": "시스템 테넌트 사용자 전용",
   "{0} links": "링크 {0}개",
-  "A section needs a name.": "섹션에는 이름이 필요합니다."
+  "A section needs a name.": "섹션에는 이름이 필요합니다.",
+  "1 group": "그룹 1개",
+  "Visible for groups: {0}": "표시 대상 그룹: {0}"
 }

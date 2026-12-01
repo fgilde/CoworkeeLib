@@ -166,6 +166,30 @@ public sealed class NavigationConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Group_names_show_and_only_edited_rules_lose_groups_the_administrator_cannot_see()
+    {
+        Guid mine = Guid.CreateVersion7(), foreign = Guid.CreateVersion7();
+        Setting($$"""[{"key":"/docs","groups":["{{foreign}}"]},{"key":"/shop/products","section":"Shop","groups":["{{mine}}","{{foreign}}"]}]""");
+        Api.GetGroupsAsync(Arg.Any<Coworkee.Contracts.PageRequest>(), Arg.Any<CancellationToken>()).Returns(
+            new Coworkee.Contracts.PagedResult<GroupDto>([new GroupDto(mine, "Mine", null, [], [])], 1, 1, 200));
+        var page = RenderPage();
+        page.WaitForAssertion(() => page.Find("[data-nav-item='/shop/products'] [data-testid='nav-access-groups']").TextContent.ShouldContain("Mine +1"));
+        page.Find("[data-nav-item='/docs'] [data-testid='nav-access-groups']").TextContent.ShouldContain("1 group");
+
+        // the products rule is opened and saved unchanged: its unknown group goes, the untouched docs rule of another administrator stays
+        var editing = page.InvokeAsync(() => ActAsync(page, "/shop/products", "nav-access"));
+        _dialogs.WaitForElement("[data-testid='visible-for-apply']");
+        _dialogs.Find("[data-testid='visible-for-dialog']").TextContent.ShouldContain("Mine");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-apply']").ClickAsync(new()));
+        await editing;
+        await SaveAsync(page);
+
+        await SavedAsync(rows =>
+            rows.Single(r => r.Key == "/docs").Groups!.SequenceEqual(new[] { foreign })
+            && rows.Single(r => r.Key == "/shop/products").Groups!.SequenceEqual(new[] { mine }));
+    }
+
+    [Fact]
     public async Task Inherited_access_shown_for_a_report_entry()
     {
         Setting("""[{"key":"report:7","target":"report:7","section":"Shop","title":"Sales"}]""");

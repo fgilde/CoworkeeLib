@@ -38,6 +38,9 @@ public partial class HeaderConfiguration
     // kept grouped by placement, so the list order is the order within each zone
     private List<(HeaderItem Item, HeaderPlacement Placement)>? _items;
     private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
+    // the rules opened in this session: only they lose groups gone or out of reach on save
+    private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
+    private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
     private MudDropContainer<HeaderItem>? _drop;
     private bool _reorder;
     private HeaderPosition _position = HeaderPosition.Top;
@@ -102,10 +105,13 @@ public partial class HeaderConfiguration
         _second = layout.Second;
         var configured = HeaderItems.Parse(values.GetValueOrDefault(HeaderSettings.Items));
         _access.Clear();
+        _edited.Clear();
         foreach (var setting in configured.Where(c => c.Id != HeaderItems.User && !c.Rule.IsEmpty))
         {
             _access.TryAdd(setting.Id, setting.Rule);
         }
+
+        _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
 
         Show(HeaderItems.Arrange(Available, configured).Select(i => (i.Item, layout.Effective(i.Placement))));
         _display = values.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display) ? display : AssistantDisplay.BottomRight;
@@ -256,12 +262,14 @@ public partial class HeaderConfiguration
 
     private async Task EditAccessAsync(HeaderItem item)
     {
-        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), InheritedAccess(item)) is not { } chosen)
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), InheritedAccess(item), _groupNames) is not { } chosen)
         {
             return;
         }
 
         VisibleFor.Apply(_access, item.Id, chosen);
+        _edited.Add(item.Id);
+        _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
         // the drop zones render their items once; refreshing them shows the lock at once
         Show(_items!);
     }
@@ -271,7 +279,7 @@ public partial class HeaderConfiguration
         _busy = true;
         try
         {
-            await VisibleFor.DropUnknownGroupsAsync(Api, _access);
+            await VisibleFor.DropUnknownGroupsAsync(Api, _access, _edited);
             var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
             // the default header is saved as none, so items added later keep finding their default place
             var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)

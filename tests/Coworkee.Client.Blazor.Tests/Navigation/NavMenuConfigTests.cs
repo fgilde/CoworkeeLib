@@ -160,15 +160,46 @@ public sealed class NavMenuConfigTests : ClientTestBase
     public async Task A_new_tab_link_opens_in_a_new_tab()
     {
         var menu = await RenderMenuAsync([new("/admin/users", "Admin", NewTab: true)]);
-        var open = JSInterop.SetupVoid("open", "/admin/users", "_blank");
+        var open = JSInterop.SetupVoid("open", "/admin/users", "_blank", "noopener,noreferrer");
 
         await menu.Find("[data-nav='/admin/users']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
         open.VerifyInvoke("open");
     }
 
+    [Fact]
+    public async Task A_hand_edited_script_address_is_never_rendered()
+    {
+        var menu = await RenderMenuAsync([new("link:1", "Admin", "Bad", Href: "javascript:alert(1)"), new("link:2", "Admin", "Docs", Href: "/docs")]);
+
+        Links(menu).ShouldContain("/docs");
+        menu.Markup.ShouldNotContain("javascript:");
+        menu.Markup.ShouldNotContain("Bad");
+    }
+
+    [Fact]
+    public async Task A_slower_older_build_does_not_overwrite_a_newer_one()
+    {
+        var id = Guid.CreateVersion7().ToString();
+        var first = new TaskCompletionSource();
+        _reports.Gate = first.Task;
+        await SetSettingAsync([new($"report:{id}", "Admin", "Sales", Target: $"report:{id}")]);
+        var menu = Render<CoworkeeNavMenu>();
+
+        // the first build waits for the provider; meanwhile the report is shared and a newer build shows it
+        _reports.Openable.Add(id);
+        _reports.Raise();
+        menu.WaitForAssertion(() => Links(menu).ShouldContain($"/r/{id}"));
+
+        first.SetResult();
+        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+        menu.WaitForAssertion(() => Links(menu).ShouldContain($"/r/{id}"));
+    }
+
     private sealed class FakeProvider : INavigationTargetProvider
     {
+        /// <summary>The next answer is taken at once but given only when this completes.</summary>
+        public Task? Gate { get; set; }
         public HashSet<string> Openable { get; } = [];
         public bool Fail { get; set; }
         public string Kind => "report";
@@ -177,8 +208,22 @@ public sealed class NavMenuConfigTests : ClientTestBase
         public event Action? Changed;
         public void Raise() => Changed?.Invoke();
         public Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<NavigationTarget>>([]);
-        public Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default) =>
-            Fail ? throw new HttpRequestException("down") : Task.FromResult<IReadOnlySet<string>>(ids.Where(Openable.Contains).ToHashSet());
+        public async Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default)
+        {
+            if (Fail)
+            {
+                throw new HttpRequestException("down");
+            }
+
+            var openable = ids.Where(Openable.Contains).ToHashSet();
+            if (Gate is { } gate)
+            {
+                Gate = null;
+                await gate;
+            }
+
+            return openable;
+        }
         public string Href(string id) => $"/r/{id}";
     }
 }
