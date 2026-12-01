@@ -1,10 +1,13 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
@@ -34,17 +37,25 @@ public partial class HeaderConfiguration
 
     // kept grouped by placement, so the list order is the order within each zone
     private List<(HeaderItem Item, HeaderPlacement Placement)>? _items;
-    private readonly Dictionary<string, (IReadOnlyList<string> Permissions, PermissionMatch Match)> _access = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
+    // the rules opened in this session: only they lose groups gone or out of reach on save
+    private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
+    private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
     private MudDropContainer<HeaderItem>? _drop;
     private bool _reorder;
     private HeaderPosition _position = HeaderPosition.Top;
     private HeaderPosition? _second;
     private string _display = AssistantDisplay.BottomRight;
     private bool _busy;
+    private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
     [Inject] private IEnumerable<IAppBarContributor> Contributors { get; set; } = null!;
+
+    [Inject] private IEnumerable<INavigationTargetProvider> Providers { get; set; } = null!;
+
+    [Inject] private ILogger<HeaderConfiguration> Logger { get; set; } = null!;
 
     [Inject] private CoworkeePages Links { get; set; } = null!;
 
@@ -94,13 +105,17 @@ public partial class HeaderConfiguration
         _second = layout.Second;
         var configured = HeaderItems.Parse(values.GetValueOrDefault(HeaderSettings.Items));
         _access.Clear();
-        foreach (var setting in configured.Where(c => c.Id != HeaderItems.User && c.Permissions is { Count: > 0 }))
+        _edited.Clear();
+        foreach (var setting in configured.Where(c => c.Id != HeaderItems.User && !c.Rule.IsEmpty))
         {
-            _access.TryAdd(setting.Id, (setting.Permissions!, setting.Match));
+            _access.TryAdd(setting.Id, setting.Rule);
         }
+
+        _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
 
         Show(HeaderItems.Arrange(Available, configured).Select(i => (i.Item, layout.Effective(i.Placement))));
         _display = values.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display) ? display : AssistantDisplay.BottomRight;
+        _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
     });
 
     private void Reset()
@@ -157,10 +172,10 @@ public partial class HeaderConfiguration
 
     private HeaderPlacement PlacementOf(HeaderItem item) => _items!.Find(i => i.Item.Id == item.Id).Placement;
 
-    // the account menu stays in a bar: without it nobody signs out; a spacer is removed instead of hidden
+    // the account menu stays in a bar: without it nobody signs out; a spacer or an own entry is removed instead of hidden
     private static bool CanPlace(HeaderItem item, HeaderPlacement placement) =>
         (item.Id != HeaderItems.User || placement is HeaderPlacement.Bar or HeaderPlacement.SecondBar)
-        && !(HeaderItems.IsSpacer(item.Id) && placement == HeaderPlacement.Hidden);
+        && !((HeaderItems.IsSpacer(item.Id) || item.Link is not null) && placement == HeaderPlacement.Hidden);
 
     // a new spacer starts the first bar: what follows it moves to the far end; dragged on, it splits wherever it lands
     private void AddSpacer()
@@ -170,6 +185,37 @@ public partial class HeaderConfiguration
         items.Insert(items.Count(i => i.Placement < HeaderPlacement.Bar), (spacer, HeaderPlacement.Bar));
         Show(items);
     }
+
+    private async Task AddLinkAsync()
+    {
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add link"]) is not { } input)
+        {
+            return;
+        }
+
+        var icon = input.Icon ?? Icons.Material.Outlined.Link;
+        var key = NavigationItems.NewLinkKey(_items!.Select(i => i.Item.Id));
+        AddOwn(new HeaderItem(key, input.Title, icon, 0, Link: new HeaderLink(input.Title, icon, input.Href, input.NewTab)));
+    }
+
+    private void AddReport(INavigationTargetProvider provider, NavigationTarget target)
+    {
+        var key = $"{provider.Kind}:{target.Id}";
+        if (!_items!.Exists(i => i.Item.Id == key))
+        {
+            AddOwn(new HeaderItem(key, target.Title, provider.Icon, 0, Link: new HeaderLink(target.Title, provider.Icon, Target: key)));
+        }
+    }
+
+    // a new own item ends the first bar
+    private void AddOwn(HeaderItem item)
+    {
+        _items!.Insert(_items.Count(i => i.Placement == HeaderPlacement.Bar), (item, HeaderPlacement.Bar));
+        Show(_items);
+    }
+
+    // what already limits a report on its own: its sharing
+    private string? InheritedAccess(HeaderItem item) => item.Link?.Target is { } target ? NavigationTargets.Find(_pickable, target)?.Access : null;
 
     private void Remove(int index)
     {
@@ -212,26 +258,18 @@ public partial class HeaderConfiguration
         Show(rest);
     }
 
-    private (IReadOnlyList<string> Permissions, PermissionMatch Match) Access(string id) =>
-        _access.TryGetValue(id, out var access) ? access : ([], PermissionMatch.Any);
+    private VisibleFor Access(string id) => _access.GetValueOrDefault(id) ?? new VisibleFor();
 
     private async Task EditAccessAsync(HeaderItem item)
     {
-        var access = Access(item.Id);
-        if (await HeaderAccessDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], access.Permissions, access.Match) is not { } chosen)
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), InheritedAccess(item), _groupNames) is not { } chosen)
         {
             return;
         }
 
-        if (chosen.Permissions.Count == 0)
-        {
-            _access.Remove(item.Id);
-        }
-        else
-        {
-            _access[item.Id] = chosen;
-        }
-
+        VisibleFor.Apply(_access, item.Id, chosen);
+        _edited.Add(item.Id);
+        _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
         // the drop zones render their items once; refreshing them shows the lock at once
         Show(_items!);
     }
@@ -239,22 +277,29 @@ public partial class HeaderConfiguration
     private async Task SaveAsync()
     {
         _busy = true;
-        var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
-        // the default header is saved as none, so items added later keep finding their default place
-        var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
-            ? null
-            : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access)
-                ? new HeaderItemSetting(i.Item.Id, i.Placement, access.Permissions, access.Match)
-                : new HeaderItemSetting(i.Item.Id, i.Placement)));
-        await Snackbar.RunAsync(
-            () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                [HeaderSettings.Items] = header,
-                [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
-                [HeaderSettings.SecondPosition] = _second?.ToString(),
-                [AiSettingNames.Display] = _display,
-            }),
-            L["Saved"]);
-        _busy = false;
+        try
+        {
+            await VisibleFor.DropUnknownGroupsAsync(Api, _access, _edited);
+            var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
+            // the default header is saved as none, so items added later keep finding their default place
+            var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
+                ? null
+                : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
+                    ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
+                    : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
+            await Snackbar.RunAsync(
+                () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [HeaderSettings.Items] = header,
+                    [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
+                    [HeaderSettings.SecondPosition] = _second?.ToString(),
+                    [AiSettingNames.Display] = _display,
+                }),
+                L["Saved"]);
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }

@@ -1,0 +1,17 @@
+@using Coworkee.Client.Blazor.Components.Groups
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="visible-for-dialog">
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(InheritedAccess))
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" data-testid="visible-for-inherited">@L["Already limited: {0}. Your choice narrows it further.", InheritedAccess]</MudAlert>
+        }
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@L["Without a permission everyone sees the item; with several, any or all of them are needed."]</MudText>
+        <PermissionPicker @bind-Value="_permissions" ShowMatch="true" @bind-Match="_match" />
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mt-4 mb-2">@L["Only members of these groups or their sub-groups see the item."]</MudText>
+        <GroupPickerField @bind-Value="_groups" Label="@L["Groups"]" KnownNames="GroupNames" TestId="visible-for" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="visible-for-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="Apply" data-testid="visible-for-apply">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

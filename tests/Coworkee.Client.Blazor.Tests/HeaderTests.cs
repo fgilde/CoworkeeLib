@@ -93,6 +93,27 @@ public sealed class HeaderTests : ClientTestBase
     }
 
     [Fact]
+    public async Task An_item_with_groups_shows_after_the_user_joins_one_of_them()
+    {
+        var group = Guid.CreateVersion7();
+        var lineage = new List<Guid>();
+        Api.GetMyGroupLineageAsync(Arg.Any<CancellationToken>()).Returns(_ => lineage.ToArray());
+        Configure($$"""[{"id":"about","placement":"Bar","groups":["{{group}}"]},{"id":"rtl","placement":"Bar"}]""");
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='rtl-toggle']"));
+        await Task.Delay(100);
+        layout.FindAll("[data-testid='about-button']").ShouldBeEmpty();
+
+        // an administrator adds the user to the group: the realtime signal reloads the lineage
+        lineage.Add(group);
+        Services.GetRequiredService<FakeRealtimeConnection>().Push(Coworkee.Contracts.Realtime.RealtimeTopics.TenantPermissions);
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='about-button']"), TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public void App_items_get_an_id_from_their_component_unless_they_name_one()
     {
         new AppBarItem(typeof(LayoutCustomizationTests.LanguageSwitch)).Id.ShouldBe(nameof(LayoutCustomizationTests.LanguageSwitch));
@@ -388,6 +409,130 @@ public sealed class HeaderTests : ClientTestBase
         layout.WaitForAssertion(() => layout.Find(".mud-popover-open").ClassList.ShouldContain("mud-popover-anchor-top-right"));
         await layout.Find("[data-testid='user-menu'] button").ClickAsync(new());
         layout.WaitForAssertion(() => layout.FindAll(".mud-popover-open").ShouldAllBe(p => p.ClassList.Contains("mud-popover-anchor-top-right")));
+    }
+
+    private static HeaderItemSetting Own(string id, HeaderPlacement placement, string? target = null) =>
+        new(id, placement, Link: new HeaderLink("Docs", "icon", target is null ? "/docs" : null, false, target));
+
+    [Fact]
+    public void Link_rows_survive_arrange_only_where_configured()
+    {
+        HeaderItem[] available = [Item("a", 1), Item("b", 2)];
+        HeaderItemSetting[] configured = [new("b", HeaderPlacement.Bar), Own("link:1", HeaderPlacement.Overflow), new("a", HeaderPlacement.Bar), new("link:9", HeaderPlacement.Bar)];
+
+        var arranged = HeaderItems.Arrange(available, configured);
+
+        // the row without a link is no entry; the link keeps its place and carries its data
+        arranged.Select(i => i.Item.Id).ShouldBe(["b", "link:1", "a"]);
+        arranged[1].Item.Link!.Href.ShouldBe("/docs");
+        arranged[1].Placement.ShouldBe(HeaderPlacement.Overflow);
+        HeaderItems.Arrange(available, []).Select(i => i.Item.Id).ShouldBe(["a", "b"]);
+        HeaderItems.IsOwn("link:1").ShouldBeTrue();
+        HeaderItems.IsOwn("report:7").ShouldBeTrue();
+        HeaderItems.IsOwn("spacer-2").ShouldBeFalse();
+        HeaderItems.Parse(HeaderItems.Serialize(configured.Take(2))).ShouldBe(configured.Take(2));
+    }
+
+    [Fact]
+    public void Hidden_link_row_is_removed_like_a_spacer()
+    {
+        var arranged = HeaderItems.Arrange([Item("a", 1)], [Own("link:1", HeaderPlacement.Hidden), Own("report:7", HeaderPlacement.Hidden, "report:7")]);
+
+        arranged.Select(i => i.Item.Id).ShouldBe(["a"]);
+    }
+
+    [Fact]
+    public async Task Link_item_renders_as_button_with_tooltip()
+    {
+        Configure("""[{"id":"link:1","placement":"Bar","link":{"title":"Docs","icon":"x","href":"https://e.com/d","newTab":true}}]""");
+
+        var layout = RenderLayout();
+
+        var link = layout.WaitForElement("a[data-link='link:1']");
+        link.GetAttribute("href").ShouldBe("https://e.com/d");
+        link.GetAttribute("target").ShouldBe("_blank");
+        link.GetAttribute("aria-label").ShouldBe("Docs");
+        layout.FindComponents<MudBlazor.MudTooltip>().Select(t => t.Instance.Text).ShouldContain("Docs");
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Report_item_hidden_when_not_openable()
+    {
+        var provider = Substitute.For<INavigationTargetProvider>();
+        provider.Kind.Returns("report");
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string> { "1" });
+        provider.Href("1").Returns("/reports/1");
+        Services.AddSingleton(provider);
+        Configure("""
+            [{"id":"report:1","placement":"Bar","link":{"title":"One","icon":"x","target":"report:1"}},
+             {"id":"report:2","placement":"Bar","link":{"title":"Two","icon":"x","target":"report:2"}}]
+            """);
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("a[data-link='report:1']").GetAttribute("href").ShouldBe("/reports/1"));
+        layout.FindAll("[data-link='report:2']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_report_appears_and_disappears_when_the_provider_signals_a_change()
+    {
+        var provider = Substitute.For<INavigationTargetProvider>();
+        provider.Kind.Returns("report");
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string>());
+        provider.Href("1").Returns("/reports/1");
+        Services.AddSingleton(provider);
+        Configure("""[{"id":"report:1","placement":"Bar","link":{"title":"One","icon":"x","target":"report:1"}}]""");
+        var layout = RenderLayout();
+        layout.WaitForAssertion(() => layout.Find("[data-testid='user-menu']"));
+        layout.FindAll("a[data-link='report:1']").ShouldBeEmpty();
+
+        // shared with the user: the entry shows up
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string> { "1" });
+        provider.Changed += Raise.Event<Action>();
+        layout.WaitForAssertion(() => layout.Find("a[data-link='report:1']"), TimeSpan.FromSeconds(5));
+
+        // unshared again: it goes
+        provider.OpenableAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlySet<string>)new HashSet<string>());
+        provider.Changed += Raise.Event<Action>();
+        layout.WaitForAssertion(() => layout.FindAll("a[data-link='report:1']").ShouldBeEmpty(), TimeSpan.FromSeconds(5));
+        await Task.CompletedTask;
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("//evil.example", false)]
+    [InlineData("mailto:a@b.c", false)]
+    [InlineData("https://x.example/a", true)]
+    [InlineData("http://x.example", true)]
+    [InlineData("/docs", true)]
+    public void Only_relative_and_http_addresses_are_links(string? address, bool valid) => NavLinkDialog.IsAddress(address).ShouldBe(valid);
+
+    [Fact]
+    public void A_hand_edited_script_address_is_never_rendered()
+    {
+        Configure("""[{"id":"link:1","placement":"Bar","link":{"title":"Bad","icon":"x","href":"javascript:alert(1)"}}]""");
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='user-menu']"));
+        layout.FindAll("[data-link='link:1']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Overflow_link_is_a_menu_entry()
+    {
+        Configure("""[{"id":"link:1","placement":"Overflow","link":{"title":"Docs","icon":"x","href":"/docs"}}]""");
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='app-bar-more']"));
+        layout.FindAll("[data-link='link:1']").ShouldBeEmpty();
+        await layout.Find("[data-testid='app-bar-more'] button").ClickAsync(new());
+        layout.WaitForAssertion(() => layout.Find("[data-link='link:1']").TextContent.ShouldContain("Docs"));
     }
 
     private sealed class Bar : IAppBarContributor

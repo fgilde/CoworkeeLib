@@ -1,0 +1,23 @@
+@* the "Visible for" of an entry on the header and navigation pages: the lines below its title, or with Badge the lock beside it *@
+@if (Badge)
+{
+    @if (!Rule.IsEmpty)
+    {
+        <MudTooltip Text="@L["Visible for"]">
+            <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Color="Color.Warning" role="img" aria-label="@L["Visible for"]" data-testid="@($"{TestId}-access-badge")" />
+        </MudTooltip>
+    }
+}
+else
+{
+    @if (Rule.Permissions is { Count: > 0 } permissions)
+    {
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="@($"{TestId}-access-summary")">
+            @L["Visible for"]: @(permissions.Count > 1 ? L[Rule.Match == PermissionMatch.All ? "all of" : "any of"] + " " : null)@string.Join(", ", permissions)
+        </MudText>
+    }
+    @if (Rule.Groups is { Count: > 0 })
+    {
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate" data-testid="@($"{TestId}-access-groups")">@GroupsText</MudText>
+    }
+}

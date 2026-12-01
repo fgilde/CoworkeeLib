@@ -196,6 +196,9 @@ public interface ICoworkeeApi
     /// <summary>The groups the signed-in user may work in, with membership and selection.</summary>
     Task<IReadOnlyList<MyGroupDto>> GetMyGroupsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The ids of the signed-in user's memberships and all their ancestors.</summary>
+    Task<IReadOnlyList<Guid>> GetMyGroupLineageAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The groups listings narrow to; empty for all accessible ones.</summary>
     Task SelectGroupsAsync(IReadOnlyList<Guid> groupIds, CancellationToken cancellationToken = default);
 

@@ -2,6 +2,23 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- Navigation editor under *Administration → User interface → Navigation* (`/admin/navigation`, `Settings.Manage`): links move between and within sections, are renamed, re-iconed, hidden and limited with *Visible for…*; sections can be created, renamed, nested, moved and deleted. Saved as the global setting `Navigation.Items` (`NavigationSettings.Items`, `NavItemSetting`), live for every signed-in user. Code-level `NavigationMenuOptions` stay the defaults; an empty setting is today's navigation. See [Client and layout](../ui/client.md#navigation-editor).
+- *Visible for…* takes identity groups (members of the group or of a sub-group) in the header and the navigation. It only narrows. New `VisibleFor` rule, `GroupLineage` (scoped client service, reloads on the identity signals) and the endpoint `GET /api/v1/identity/groups/mine/lineage`.
+- Reports and own links as entries of the app bar (*Add report*, *Add link* on the header page) and of the navigation. A report entry shows only to users who can open the report.
+- `INavigationTargetProvider` and `NavigationTarget`: a module registers its own kinds of entries (`kind:id`); `Coworkee.Client.Blazor.Reporting` registers `report`.
+
+### Changed
+
+- `HeaderAccessDialog` is replaced by `VisibleForDialog` in `Coworkee.Client.Blazor.Components` (permissions and groups). Only the dialog's test ids changed: `header-access-dialog`, `header-access-apply` and `header-access-cancel` are now `visible-for-dialog`, `visible-for-apply` and `visible-for-cancel`; `header-access`, `header-access-badge` and `header-access-summary` stay.
+- `CoworkeeAppBar` and `CoworkeeNavMenu` inject `GroupLineage`: bUnit tests that render them (or a layout with them) without `AddCoworkeeClient` register `GroupLineage` and its dependencies (`ICoworkeeApi`, `RealtimeClient`).
+- The navigation's tooltips say *section*: the texts `Expand many groups` and `Expand one group at a time` are now `Expand many sections` and `Expand one section at a time`.
+- `HeaderItemSetting` has the new optional parameters `Groups` and `Link` (`HeaderLink`); saved values without them keep working.
+- `NavigationEntry.Build(IEnumerable<CoworkeeNavItem>, NavigationMenuOptions, string?)` is removed; `NavigationEntry.Build(IReadOnlyList<NavSection>, IEnumerable<NavEntry>, string?)` builds the arranged navigation (see `NavigationItems`). `NavigationEntry` has `NewTab`.
+
 ## 0.1.16 (2026-11-30)
 
 0.1.15 never reached NuGet completely (the push of `Coworkee.Cli` hit the 300 s default timeout three times, 13 packages are missing); 0.1.16 is the same release, published with a 20 minute push timeout. Update to 0.1.16.

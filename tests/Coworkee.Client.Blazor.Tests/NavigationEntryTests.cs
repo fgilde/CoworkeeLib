@@ -6,11 +6,17 @@ namespace Coworkee.Client.Blazor.Tests;
 
 public sealed class NavigationEntryTests
 {
+    private static HashSet<NavigationEntry> Tree(IEnumerable<CoworkeeNavItem> items, NavigationMenuOptions options, string? home)
+    {
+        var (sections, entries) = NavigationItems.Arrange([.. items], options, []);
+        return NavigationEntry.Build(sections, entries, home);
+    }
+
     [Fact]
     public void Group_paths_nest_and_placed_links_move()
     {
         var options = new NavigationMenuOptions().Place("/admin/audit", "Personal", "Audit Trails");
-        var tree = NavigationEntry.Build(
+        var tree = Tree(
         [
             new("Users", "/admin/users", Icons.Material.Outlined.Person, Group: NavigationGroups.Administration),
             new("Languages", "/admin/languages", Icons.Material.Outlined.Language, Group: NavigationGroups.Localization),
@@ -27,20 +33,20 @@ public sealed class NavigationEntryTests
     public void The_admin_pages_sit_in_subgroups_and_the_administration_keeps_its_place()
     {
         var options = new NavigationMenuOptions().OrderGroup("Personal", 0).OrderGroup(NavigationGroups.Administration, 1);
-        var tree = NavigationEntry.Build([.. new AdminNavigation().Items, new("Account", "/profile", Icons.Material.Outlined.Person, Group: "Personal")], options, null);
+        var tree = Tree([.. new AdminNavigation().Items, new("Account", "/profile", Icons.Material.Outlined.Person, Group: "Personal")], options, null);
 
         tree.Where(e => e.Children is not null).Select(e => e.Text).ShouldBe(["Personal", NavigationGroups.Administration]);
         var admin = tree.Single(e => e.Text == NavigationGroups.Administration);
         admin.Children!.Select(e => e.Text).ShouldBe(["Identity", "System", "Communication", "Localization", "Monitoring", "User interface"]);
         admin.Children!.Single(e => e.Text == "System").Children!.Select(e => e.Href).ShouldContain("/admin/services");
-        admin.Children!.Single(e => e.Text == "User interface").Children!.Select(e => e.Href).ShouldBe(["/admin/themes", "/admin/header", "/admin/dialog-options"]);
+        admin.Children!.Single(e => e.Text == "User interface").Children!.Select(e => e.Href).ShouldBe(["/admin/themes", "/admin/header", "/admin/navigation", "/admin/dialog-options"]);
         new AdminNavigation().Items.Select(i => i.Href).ShouldNotContain("/admin/jobs");
     }
 
     [Fact]
     public void Mail_settings_sit_with_the_other_mail_pages_in_communication()
     {
-        var tree = NavigationEntry.Build([.. new AdminNavigation().Items], new NavigationMenuOptions(), null);
+        var tree = Tree([.. new AdminNavigation().Items], new NavigationMenuOptions(), null);
 
         var admin = tree.Single(e => e.Text == NavigationGroups.Administration);
         admin.Children!.Single(e => e.Text == "Communication").Children!.Select(e => e.Href)

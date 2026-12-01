@@ -1,0 +1,19 @@
+@* what the providers offer: reports now, pages of the CMS later *@
+@if (Pickable.Count > 0)
+{
+    <span data-testid="@($"{TestId}-add-report")">
+        <MudMenu Label="@L["Add report"]" StartIcon="@Icons.Material.Outlined.Assessment" Variant="Variant.Outlined" Size="Size.Small" Dense="true"
+                 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="360">
+            @foreach (var (provider, targets) in Pickable)
+            {
+                <MudText Typo="Typo.overline" Class="px-4">@L[provider.Label]</MudText>
+                @foreach (var target in targets)
+                {
+                    var key = $"{provider.Kind}:{target.Id}";
+                    <MudMenuItem Icon="@provider.Icon" Disabled="@Taken(key)" OnClick="() => Picked.InvokeAsync((provider, target))"
+                                 data-testid="@($"{TestId}-pick-{key}")">@target.Title</MudMenuItem>
+                }
+            }
+        </MudMenu>
+    </span>
+}

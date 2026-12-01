@@ -238,6 +238,19 @@ public sealed class SettingsTests(SettingsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_navigation_reaches_the_client_and_only_the_system_sets_it()
+    {
+        const string navigation = """[{"key":"/dash","hidden":true}]""";
+        await PutAsync(Admin, "global", NavigationSettings.Items, navigation);
+
+        (await ClientValuesAsync(Admin))[NavigationSettings.Items].ShouldBe(navigation);
+        var groups = (await Admin.GetFromJsonAsync<List<SettingGroupDto>>("/api/v1/settings/definitions", Ct))!;
+        groups.Single(g => g.Settings.Any(s => s.Name == NavigationSettings.Items)).Page.ShouldBe("/admin/navigation");
+        (await SendAsync(Admin, "tenant", NavigationSettings.Items, navigation)).IsSuccessStatusCode.ShouldBeFalse();
+        await PutAsync(Admin, "global", NavigationSettings.Items, null);
+    }
+
+    [Fact]
     public async Task The_dialog_options_reach_the_client_and_only_the_system_sets_them()
     {
         const string dialogs = """{"Small":{"maxWidth":"Large"}}""";

@@ -74,6 +74,55 @@ For pure UI cases an entry can decide itself: `Visible: sp => sp.GetRequiredServ
 
 ![Collapsed navigation](../assets/screenshots/mini-drawer.png){ .shot }
 
+### Navigation editor
+
+Under *Administration → User interface → Navigation* (`/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. Every link the contributors provide is listed. Links are dragged (or moved with the buttons) within and between **sections** (the menu's groups; *Hidden* last), renamed, given another icon, hidden, and limited with *Visible for…* (permissions and identity groups, the same dialog as in the header). Sections can be created, renamed, re-iconed, nested below another section, moved and deleted when empty. *Add report* and *Add link* hang a report or any address (new tab optional) into the menu. *Reset to defaults* saves an empty setting. The editor says *section* for the menu's groups; *group* always means an identity group. Like the header page, the editor opens only for users of the system tenant (`HostOnly`): the setting is global.
+
+Visible for only narrows: a link keeps its permission, feature, `HostOnly` and `Visible` checks, a report entry shows only to users who can open the report, and an emptied section does not show. Hiding is cosmetic, pages and APIs keep their own checks. Home stays first and is not configurable. A saved navigation reaches every signed-in user at once. The groups of *Visible for* are groups of the tenant the setting is evaluated in: in an installation with several tenants a group limit hides the entry in every other tenant. The command palette and the assistant do not apply `Navigation.Items` yet: they still list the contributed links as the code declares them.
+
+The arrangement is the global setting `Navigation.Items`, a JSON list in menu order. A row without `key` is a section row (`section` is its path, `A/B` nests; `title` its display name), a row with `key` places a link: the `key` of a link is its `Href`, own entries use `link:<n>` (with `href`, `newTab`) or `kind:id` such as `report:7` (with `target`). The `href` of an own link is a relative address (`/docs`) or one starting with `http://` or `https://`; a row with any other address (`javascript:`, `data:`, `//host`) is ignored. A link row without `section` sits at the top level. A section row needs `section`, a link row `key`; everything else is optional. Icons are MudBlazor icon strings (plain SVG shapes) or icon font names; other markup falls back to the default icon:
+
+```json
+[
+  {"section": "Insights", "icon": "..."},
+  {"key": "/shipments", "section": "Shipping", "title": "Shipments", "hidden": false,
+   "permissions": ["Hub.Shipment.View"], "match": "Any", "groups": ["<group id>"]},
+  {"key": "report:7", "target": "report:7", "section": "Insights", "title": "Volumes 2026"},
+  {"key": "link:2", "href": "https://example.com", "newTab": true, "title": "Help"}
+]
+```
+
+Links the list does not name keep their place from code and follow their default neighbour; names of links that are gone are ignored; contributed links on the same address are one entry (the first wins); an empty or invalid setting is the navigation from code. The code-level `NavigationMenuOptions` (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) stay the defaults the setting starts from, so an app keeps declaring its menu in code and administrators only deviate from it.
+
+A module adds its own kinds of entries (the reporting client does it for `report`) with an `INavigationTargetProvider`: the kind, what the administrator may pick, which of given ids the current user may open, the address of an id, and an event when that changes (a report shared or deleted). Navigation and header both use all registered providers; `Access` is a read-only text of who may open a target, shown in *Visible for…*, and null means everyone who may use the module.
+
+```csharp
+internal sealed class PageTargets(IPagesApi pages, RealtimeClient realtime) : INavigationTargetProvider
+{
+    public string Kind => "page";
+    public string Label => "Page";
+    public string Icon => Icons.Material.Outlined.Article;
+    public event Action? Changed;
+
+    public async Task<IReadOnlyList<NavigationTarget>> PickableAsync(CancellationToken ct = default) =>
+        (await pages.ListAsync(ct)).Select(p => new NavigationTarget(p.Id, p.Title, p.AccessText)).ToList();
+
+    public async Task<IReadOnlySet<string>> OpenableAsync(IEnumerable<string> ids, CancellationToken ct = default) =>
+        (await pages.OpenableAsync(ids, ct)).ToHashSet();
+
+    public string Href(string id) => $"/pages/{id}";
+
+    // call once (e.g. from the first PickableAsync): a page shared or deleted rebuilds navigation and header
+    public Task FollowAsync() => realtime.SubscribeAsync(RealtimeTopics.Type("Page"), _ =>
+    {
+        Changed?.Invoke();
+        return Task.CompletedTask;
+    });
+}
+
+services.AddScoped<INavigationTargetProvider, PageTargets>();
+```
+
 ## App bar
 
 The app bar shows the search button of the [command palette](command-palette.md) (Ctrl+K), the theme menu, right to left switch, dark mode, notifications, user menu and the about dialog; on phones the secondary entries share one menu, see [Phones, installable app and push](phones-and-pwa.md). Add your own components:
@@ -96,6 +145,10 @@ Under *Administration → User interface → Header* (`/admin/header`, `Settings
 ```
 
 `permissions` and `match` (`Any`, the default, or `All`) are optional; values saved without them keep working.
+
+*Visible for…* also takes identity groups: the item then shows only to members of one of the chosen groups or of one of their sub-groups (a member of a child group of *Liebherr (Global)* sees what is limited to *Liebherr (Global)*). With permissions and groups both, both must pass. This does not depend on the setting *A membership includes the sub-groups*, which is about data reach. It only narrows: it never shows what the item's own rules hide, and it never replaces the checks of the page or API behind it. The client learns the user's groups and their ancestors from `GET /api/v1/identity/groups/mine/lineage` (`GroupLineage`, scoped, reloads on the identity signals). `groups` is optional in the JSON like `permissions`: `{"id":"about","placement":"Bar","groups":["<group id>"]}`.
+
+*Add report* and *Add link* put own entries into the bars: a report or any address (internal or external, optionally in a new tab) as an icon button with a tooltip, in an overflow menu as a menu entry. They are items with the ids `report:<id>` and `link:<n>` and a `link` object in `Header.Items`, e.g. `{"id":"link:1","placement":"Bar","link":{"title":"Help","icon":"...","href":"https://example.com","newTab":true}}` or `"link":{"title":"Volumes","icon":"...","target":"report:7"}`. A report item shows only to users who can open the report; *Visible for…* narrows that further and shows the report's own sharing read-only above the choice. The address of a link is relative or http(s), as in the navigation, and its icon a MudBlazor icon string or an icon font name; a link with another address does not show, other icon markup falls back to the link icon.
 
 The library's ids are `search`, `language`, `theme`, `rtl`, `dark-mode`, `notifications`, `role`, `user`, `assistant` and `about`; `role` is the switch of the [active role](../modules/realtime.md#active-role), shown to users with several roles. Items the list does not name (an app added later) appear after the item before them in the default order; names of items that are gone are ignored; an invalid value falls back to the default header. Saved values reach open pages at once. Hidden or in the overflow menu, the search keeps Ctrl+K. *Add spacer* puts a spacer into the first bar; dragged to its place it pushes the items after it to the other end of the bar, so items can sit at the far left and the far right (at the top and the bottom of a side bar). A bar may have several, in an overflow menu a spacer is a line, and the menu of a spacer removes it. Without a spacer a bar across the window keeps its items at its end, after the app's name, and a side bar at its top. Spacers are entries of `Header.Items` with the ids `spacer`, `spacer-2` and so on. Menus open away from the edge of their bar and from the end of the bar their item sits at: below an item at the start of a top bar from its left edge, at the end from its right edge, upwards from a bottom bar and sideways from a side bar. They are told by `HeaderMenuOrigins`, which the bar cascades to every item; an app's item with a menu of its own reads it as `[CascadingParameter] HeaderMenuOrigins? Origins` and uses `Origins.Anchor` and `Origins.Transform`. The floating assistant and the chat dock keep clear of side and bottom bars. In a right-to-left layout everything mirrors: a bar at the left edge sits at the right and its menus open to the left. On phones there is one bar at the top: language, theme, direction, colour mode and about still fold into the overflow menu, the second bar's items join it. Without a bar across the top, or with the theme option `NavBesideAppBar`, the navigation carries the app's name and the menu button in its head.
 

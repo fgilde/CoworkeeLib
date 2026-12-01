@@ -3,8 +3,10 @@ using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MudBlazor.Extensions.Core.Enums;
+using Microsoft.JSInterop;
 using Nextended.Core.Extensions;
 
 namespace Coworkee.Client.Blazor.Components;
@@ -12,6 +14,9 @@ namespace Coworkee.Client.Blazor.Components;
 public partial class CoworkeeNavMenu : IDisposable
 {
     private static readonly TreeViewMode[] ToggleableViewModes = [TreeViewMode.Default, TreeViewMode.List, TreeViewMode.FlatList];
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
+    private CancellationTokenSource? _pending;
+    private int _version;
     private HashSet<NavigationEntry>? _entries;
     private NavigationEntry? _selected;
     private TreeViewMode _viewMode = TreeViewMode.Default;
@@ -26,6 +31,14 @@ public partial class CoworkeeNavMenu : IDisposable
     [Inject] private LayoutPreferences Preferences { get; set; } = null!;
 
     [Inject] private Theming.ThemeService ThemeService { get; set; } = null!;
+
+    [Inject] private IEnumerable<INavigationTargetProvider> Targets { get; set; } = null!;
+
+    [Inject] private Groups.GroupLineage Lineage { get; set; } = null!;
+
+    [Inject] private ILogger<CoworkeeNavMenu> Logger { get; set; } = null!;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private PermissionStore Permissions { get; set; } = null!;
 
@@ -70,6 +83,12 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed += Reload;
         Nav.LocationChanged += LocationChanged;
         Badges.Changed += Refresh;
+        Lineage.Changed += Reload;
+        foreach (var provider in Targets)
+        {
+            provider.Changed += Reload;
+        }
+
         await BuildAsync();
     }
 
@@ -83,16 +102,56 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed -= Reload;
         Nav.LocationChanged -= LocationChanged;
         Badges.Changed -= Refresh;
+        _pending?.Cancel();
+        _pending?.Dispose();
+        Lineage.Changed -= Reload;
+        foreach (var provider in Targets)
+        {
+            provider.Changed -= Reload;
+        }
     }
 
     private async Task BuildAsync()
     {
+        // a slower build that started earlier must not overwrite a newer one
+        var version = ++_version;
         var options = MenuOptions.Value;
-        _settings = ThemeService.ClientSettings;
+        var settings = ThemeService.ClientSettings;
         var user = AuthenticationState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthenticationState).User;
         var allowed = NavigationAccess.Linked(await NavigationAccess.AllowedAsync(Contributors.SelectMany(c => c.Items), user, Authorization, Features, Services), Pages, options);
+        var (sections, arranged) = NavigationItems.Arrange(allowed, options, NavigationItems.Parse(settings.GetValueOrDefault(Contracts.Settings.NavigationSettings.Items)));
 
-        _entries = NavigationEntry.Build(allowed, options, options.ShowHome ? options.HomeTitle : null);
+        var shown = new List<NavEntry>();
+        foreach (var entry in arranged.Where(e => !e.Hidden))
+        {
+            if (await VisibleFor.PassesAsync(entry.Rule, Permissions, Lineage))
+            {
+                shown.Add(entry);
+            }
+        }
+
+        // own entries of a module (report:id): the provider's address, and only what the user may open
+        var hrefs = await NavigationTargets.ResolveAsync(Targets, shown.Where(e => e.Target is not null).Select(e => e.Target!), Logger);
+        var resolved = new List<NavEntry>();
+        foreach (var entry in shown)
+        {
+            if (entry.Target is null)
+            {
+                resolved.Add(entry);
+            }
+            else if (hrefs.TryGetValue(entry.Target, out var href))
+            {
+                resolved.Add(entry with { Href = href });
+            }
+        }
+
+        if (version != _version)
+        {
+            return;
+        }
+
+        _settings = settings;
+        _entries = NavigationEntry.Build(sections, resolved, options.ShowHome ? options.HomeTitle : null);
         SelectCurrent();
     }
 
@@ -125,6 +184,11 @@ public partial class CoworkeeNavMenu : IDisposable
     // the tree reports the entry SelectCurrent chose as a selection too; going there would drop the query or leave a detail page
     private Task SelectAsync(NavigationEntry? entry)
     {
+        if (HasLink(entry) && entry!.NewTab)
+        {
+            return JS.InvokeVoidAsync("open", entry.Href, "_blank", "noopener,noreferrer").AsTask();
+        }
+
         if (HasLink(entry) && entry != _selected)
         {
             _selected = entry;
@@ -163,8 +227,22 @@ public partial class CoworkeeNavMenu : IDisposable
         }
     }
 
+    // a burst of signals (reports shared, memberships saved) rebuilds once
     private void Reload() => InvokeAsync(async () =>
     {
+        var previous = _pending;
+        previous?.Cancel();
+        var pending = _pending = new CancellationTokenSource();
+        previous?.Dispose();
+        try
+        {
+            await Task.Delay(Settle, pending.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
         await BuildAsync();
         StateHasChanged();
     });

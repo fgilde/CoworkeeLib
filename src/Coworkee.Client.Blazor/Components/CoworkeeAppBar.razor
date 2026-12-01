@@ -103,6 +103,12 @@ else
             case HeaderItems.About:
                 <MudIconButton Icon="@Icons.Material.Outlined.Info" Color="Color.Inherit" Size="Size.Small" OnClick="ShowAboutAsync" aria-label="@L["About"]" data-testid="about-button" />
                 break;
+            case var _ when item.Link is { } link:
+                <MudTooltip Text="@link.Title">
+                    <MudIconButton Icon="@link.Icon" Color="Color.Inherit" Href="@HrefOf(item)" Target="@(link.NewTab ? "_blank" : null)"
+                                   rel="@(link.NewTab ? "noopener noreferrer" : null)" aria-label="@link.Title" data-link="@item.Id" />
+                </MudTooltip>
+                break;
             default:
                 <DynamicComponent Type="item.App!.Component" Parameters="item.App.Parameters" />
                 break;
@@ -143,6 +149,9 @@ else
                 break;
             case var id when HeaderItems.IsSpacer(id):
                 <MudDivider Class="my-1" />
+                break;
+            case var _ when item.Link is { } link:
+                <MudMenuItem Icon="@link.Icon" Href="@HrefOf(item)" Target="@(link.NewTab ? "_blank" : null)" data-link="@item.Id">@link.Title</MudMenuItem>
                 break;
             default:
                 <DynamicComponent Type="item.App!.Component" Parameters="item.App.Parameters" />

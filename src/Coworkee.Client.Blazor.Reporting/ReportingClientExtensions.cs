@@ -20,6 +20,7 @@ public static class ReportingClientExtensions
         services.AddScoped<ReportViewChoices>();
         services.AddScoped<ReportDrafts>();
         services.AddSingleton<INavigationContributor, ReportingNavigation>();
+        services.AddScoped<Navigation.INavigationTargetProvider, ReportNavigationTargets>();
         services.AddSingleton(new Navigation.CoworkeePage("reports", typeof(Pages.Reports), options.Path()));
         services.AddSingleton(new Navigation.CoworkeePage("report", typeof(Pages.ReportPage), options.Path("{Id:guid}")));
         services.AddSingleton(new Navigation.CoworkeePage("report-new", typeof(Pages.ReportPage), options.Path("new")));

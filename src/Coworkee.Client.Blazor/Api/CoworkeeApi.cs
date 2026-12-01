@@ -251,6 +251,9 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public async Task<IReadOnlyList<MyGroupDto>> GetMyGroupsAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<MyGroupDto[]>($"{Identity}/groups/mine", cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetMyGroupLineageAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<Guid[]>($"{Identity}/groups/mine/lineage", cancellationToken);
+
     public Task SelectGroupsAsync(IReadOnlyList<Guid> groupIds, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"{Identity}/groups/mine/selection", new IdListRequest(groupIds), cancellationToken);
 

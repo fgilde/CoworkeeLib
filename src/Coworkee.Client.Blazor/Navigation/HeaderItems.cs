@@ -43,7 +43,17 @@ public static class HeaderItems
 
     public static bool IsSpacer(string id) => id == Spacer || id.StartsWith(Spacer + "-", StringComparison.Ordinal);
 
+    /// <summary>Own entries of the administrator: <c>link:n</c> or <c>kind:id</c> (<c>report:7</c>); they exist only where configured.</summary>
+    public static bool IsOwn(string id) => id.IndexOf(':') > 0;
+
     public static HeaderItem SpacerItem(string id) => new(id, "Spacer", Icons.Material.Outlined.SpaceBar, 0);
+
+    // the icon is the administrator's: plain shapes only, so it cannot carry markup into the bar
+    private static HeaderItem OwnItem(string id, HeaderLink link)
+    {
+        var safe = link with { Icon = NavIcons.Safe(link.Icon, Icons.Material.Outlined.Link) };
+        return new(id, safe.Title, safe.Icon, 0, Link: safe);
+    }
 
     /// <summary>A spacer id the <paramref name="taken"/> ids do not use yet.</summary>
     public static string NewSpacerId(IEnumerable<string> taken)
@@ -88,9 +98,9 @@ public static class HeaderItems
     {
         var defaults = available.OrderBy(i => i.Order).ToList();
         var byId = defaults.ToDictionary(i => i.Id, StringComparer.Ordinal);
-        // spacers exist only where the administrator put them; a hidden one is gone
-        var arranged = configured.Where(c => byId.ContainsKey(c.Id) || (IsSpacer(c.Id) && c.Placement != HeaderPlacement.Hidden)).DistinctBy(c => c.Id)
-            .Select(c => (Item: byId.TryGetValue(c.Id, out var item) ? item : SpacerItem(c.Id), c.Placement)).ToList();
+        // spacers and own entries exist only where the administrator put them; a hidden one is gone
+        var arranged = configured.Where(c => byId.ContainsKey(c.Id) || ((IsSpacer(c.Id) || (IsOwn(c.Id) && c.Link is not null)) && c.Placement != HeaderPlacement.Hidden)).DistinctBy(c => c.Id)
+            .Select(c => (Item: byId.TryGetValue(c.Id, out var item) ? item : c.Link is { } link ? OwnItem(c.Id, link) : SpacerItem(c.Id), c.Placement)).ToList();
         for (var i = 0; i < defaults.Count; i++)
         {
             if (arranged.Exists(a => a.Item.Id == defaults[i].Id))
