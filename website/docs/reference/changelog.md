@@ -13,7 +13,9 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Changed
 
-- `HeaderAccessDialog` is replaced by `VisibleForDialog` in `Coworkee.Client.Blazor.Components` (permissions and groups; its test ids are now `visible-for-*`).
+- `HeaderAccessDialog` is replaced by `VisibleForDialog` in `Coworkee.Client.Blazor.Components` (permissions and groups). Only the dialog's test ids changed: `header-access-dialog`, `header-access-apply` and `header-access-cancel` are now `visible-for-dialog`, `visible-for-apply` and `visible-for-cancel`; `header-access`, `header-access-badge` and `header-access-summary` stay.
+- `CoworkeeAppBar` and `CoworkeeNavMenu` inject `GroupLineage`: bUnit tests that render them (or a layout with them) without `AddCoworkeeClient` register `GroupLineage` and its dependencies (`ICoworkeeApi`, `RealtimeClient`).
+- The navigation's tooltips say *section*: the texts `Expand many groups` and `Expand one group at a time` are now `Expand many sections` and `Expand one section at a time`.
 - `HeaderItemSetting` has the new optional parameters `Groups` and `Link` (`HeaderLink`); saved values without them keep working.
 - `NavigationEntry.Build(IEnumerable<CoworkeeNavItem>, NavigationMenuOptions, string?)` is removed; `NavigationEntry.Build(IReadOnlyList<NavSection>, IEnumerable<NavEntry>, string?)` builds the arranged navigation (see `NavigationItems`). `NavigationEntry` has `NewTab`.
 

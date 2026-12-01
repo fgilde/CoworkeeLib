@@ -1102,16 +1102,24 @@
     {
       "version": "0.1.17",
       "breaking": [
-        "HeaderAccessDialog is replaced by VisibleForDialog (Coworkee.Client.Blazor.Components): permissions and identity groups; its test ids are now visible-for-*",
+        "HeaderAccessDialog is replaced by VisibleForDialog (Coworkee.Client.Blazor.Components): permissions and identity groups; the dialog's test ids header-access-dialog, header-access-apply and header-access-cancel are now visible-for-dialog, visible-for-apply and visible-for-cancel (header-access, header-access-badge and header-access-summary stay)",
+        "CoworkeeAppBar and CoworkeeNavMenu inject GroupLineage: bUnit tests that render them without AddCoworkeeClient register it (and its dependencies ICoworkeeApi and RealtimeClient)",
         "NavigationEntry.Build(IEnumerable<CoworkeeNavItem>, NavigationMenuOptions, string?) is removed: the navigation is arranged first (NavigationItems, the setting Navigation.Items) and NavigationEntry.Build(IReadOnlyList<NavSection>, IEnumerable<NavEntry>, string?) builds the tree"
       ],
       "manual": [
         {
-          "text": "HeaderAccessDialog is now VisibleForDialog in Coworkee.Client.Blazor.Components (the parameter Current is a VisibleFor with permissions and groups); rename the references and the test ids (header-access-* is now visible-for-*).",
+          "text": "HeaderAccessDialog is now VisibleForDialog in Coworkee.Client.Blazor.Components (the parameter Current is a VisibleFor with permissions and groups); rename the references and the dialog's test ids: header-access-dialog, header-access-apply and header-access-cancel are now visible-for-dialog, visible-for-apply and visible-for-cancel. header-access (the menu entry), header-access-badge and header-access-summary stay.",
           "find": "HeaderAccessDialog",
           "files": [
             "src/**/*.cs",
             "src/**/*.razor",
+            "tests/**/*.cs"
+          ]
+        },
+        {
+          "text": "bUnit tests that render CoworkeeAppBar or CoworkeeNavMenu (or a layout with them) without AddCoworkeeClient register GroupLineage, e.g. Services.AddScoped<GroupLineage>() (Coworkee.Client.Blazor.Components.Groups), together with its dependencies ICoworkeeApi and RealtimeClient (with an IRealtimeConnection).",
+          "find": "Render<(CoworkeeAppBar|CoworkeeNavMenu|CoworkeeLayout)>",
+          "files": [
             "tests/**/*.cs"
           ]
         },
