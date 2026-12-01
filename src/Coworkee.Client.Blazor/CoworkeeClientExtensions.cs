@@ -110,6 +110,7 @@ public static class CoworkeeClientExtensions
         services.AddScoped<Realtime.RealtimeClient>();
         services.AddScoped<Realtime.NotificationCenter>();
         services.AddScoped<Components.Groups.GroupScopeState>();
+        services.AddScoped<Components.Groups.GroupLineage>();
         services.AddScoped<Data.DataTransferWatcher>();
         services.AddScoped<BffAuthenticationStateProvider>();
         services.AddScoped<CurrentUserInfo>();

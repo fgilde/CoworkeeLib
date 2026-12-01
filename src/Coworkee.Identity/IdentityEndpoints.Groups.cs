@@ -22,6 +22,7 @@ internal static partial class IdentityEndpoints
         api.MapGet("/groups/locked", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetLockedGroups(), ct).ToHttpResult());
         api.MapPut("/groups/default", (DefaultGroupDto body, IDispatcher d, CancellationToken ct) => d.SendAsync(new SetDefaultGroup(body.GroupId), ct).ToHttpResult());
         api.MapGet("/groups/mine", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetMyGroups(), ct).ToHttpResult());
+        api.MapGet("/groups/mine/lineage", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetMyGroupLineage(), ct).ToHttpResult());
         api.MapPut("/groups/mine/selection", (IdListRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new SelectGroups(body.Ids), ct).ToHttpResult());
         api.MapPost("/groups", (GroupRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateGroup(body), ct).ToHttpResult());
         api.MapPut("/groups/{id:guid}", (Guid id, GroupRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new UpdateGroup(id, body), ct).ToHttpResult());
