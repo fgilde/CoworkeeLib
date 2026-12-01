@@ -3,31 +3,7 @@
 @if (_page is not null)
 {
     <PageTitle>@_page.Title</PageTitle>
-    <style>
-        .cw-cms-page { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
-        .cw-cms-content { color: var(--mud-palette-text-primary); font-family: var(--mud-typography-body1-family); font-size: var(--mud-typography-body1-size);
-          line-height: 1.7; overflow-wrap: break-word; }
-        .cw-cms-content :is(h1, h2, h3, h4, h5, h6) { margin: 1.6em 0 .5em; line-height: 1.3; font-weight: 500; }
-        .cw-cms-content h1 { font-size: 1.75rem; }
-        .cw-cms-content h2 { font-size: 1.5rem; }
-        .cw-cms-content h3 { font-size: 1.25rem; }
-        .cw-cms-content :is(h4, h5, h6) { font-size: 1.05rem; }
-        .cw-cms-content > :first-child { margin-top: 0; }
-        .cw-cms-content :is(p, ul, ol, blockquote, pre, table, figure) { margin: 0 0 1em; }
-        .cw-cms-content :is(ul, ol) { padding-inline-start: 1.6em; }
-        .cw-cms-content a { color: var(--mud-palette-primary); }
-        .cw-cms-content :is(img, video) { max-width: 100%; height: auto; }
-        .cw-cms-content blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: 4px solid var(--mud-palette-lines-default);
-          color: var(--mud-palette-text-secondary); }
-        .cw-cms-content code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; padding: .1em .3em; border-radius: 4px;
-          background: var(--mud-palette-background-gray); }
-        .cw-cms-content pre { padding: 12px 16px; overflow-x: auto; border-radius: var(--mud-default-borderradius); background: var(--mud-palette-background-gray); }
-        .cw-cms-content pre code { padding: 0; background: none; }
-        .cw-cms-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
-        .cw-cms-content :is(th, td) { padding: 6px 12px; text-align: start; vertical-align: top; border: 1px solid var(--mud-palette-table-lines); }
-        .cw-cms-content th { font-weight: 500; background: var(--mud-palette-background-gray); }
-        .cw-cms-content hr { margin: 2em 0; border: none; border-top: 1px solid var(--mud-palette-divider); }
-    </style>
+    <CmsContentStyles />
     <article class="cw-cms-page" data-testid="cms-page">
         <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-6">@_page.Title</MudText>
         @* sanitized by the server *@

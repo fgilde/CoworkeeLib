@@ -1,0 +1,60 @@
+<RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.Entity("CmsPage", PageId)" OnEvent="_ => LoadAsync()" />
+<style>
+    .cw-cms-versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    @@media (min-width: 960px) { .cw-cms-versions { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); } }
+    .cw-cms-version-list { max-height: 520px; overflow-y: auto; }
+    .cw-cms-version { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--mud-default-borderradius); cursor: pointer; }
+    .cw-cms-version:hover { background: var(--mud-palette-action-default-hover); }
+    .cw-cms-version.selected { background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent); }
+</style>
+
+@if (_versions is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div class="cw-cms-versions" data-testid="cms-versions">
+        <div class="cw-cms-version-list" role="listbox" aria-label="@L["Versions"]">
+            @foreach (var version in _versions)
+            {
+                var number = version.Number;
+                <div class="@($"cw-cms-version {(number == _selected?.Number ? "selected" : null)}")" role="option" aria-selected="@(number == _selected?.Number)" tabindex="0"
+                     @onclick="() => SelectAsync(number)" @onkeydown="e => KeyAsync(e, number)" data-version="@number">
+                    <div class="flex-grow-1" style="min-width:0">
+                        <MudText Typo="Typo.body2"><b>@L["Version {0}", number]</b> · <span class="text-truncate">@version.Title</span></MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate">
+                            @version.CreatedAt.ToLocalTime().ToString("g")@(version.CreatedByName is { } author ? " · " + author : null)
+                        </MudText>
+                    </div>
+                    @if (number == Version)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">@L["current"]</MudChip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="@L["Restore"]">
+                            <MudIconButton Icon="@Icons.Material.Outlined.SettingsBackupRestore" Size="Size.Small" OnClick="() => RestoreAsync(number)" aria-label="@L["Restore version {0}", number]"
+                                           data-testid="@($"cms-restore-{number}")" />
+                        </MudTooltip>
+                    }
+                </div>
+            }
+        </div>
+        <div>
+            @if (_selected?.Html is { } html)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-1">@L["Preview of version {0}", _selected.Number]</MudText>
+                <div class="cw-cms-preview" data-testid="cms-version-preview">
+                    <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-4">@_selected.Title</MudText>
+                    @* sanitized by the server *@
+                    <div class="cw-cms-content">@((MarkupString)html)</div>
+                </div>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">@L["Choose a version to see it; restoring one saves its content as the newest version."]</MudText>
+            }
+        </div>
+    </div>
+}

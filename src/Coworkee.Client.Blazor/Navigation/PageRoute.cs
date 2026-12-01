@@ -11,7 +11,7 @@ internal static class PageRoute
         var parts = template.Length == 0 ? [] : template.Split('/');
         var found = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         values = found;
-        var catchAll = parts.Length > 0 && parts[^1].StartsWith("{*", StringComparison.Ordinal);
+        var catchAll = IsCatchAll(template);
         if (catchAll ? segments.Length < parts.Length : parts.Length != segments.Length)
         {
             return false;
@@ -51,6 +51,9 @@ internal static class PageRoute
 
         return true;
     }
+
+    /// <summary>The template ends in a {*Name} that takes the rest of the address.</summary>
+    public static bool IsCatchAll(string template) => template.Split('/')[^1].StartsWith("{*", StringComparison.Ordinal);
 
     public static string Fill(string template, IReadOnlyDictionary<string, object?> values) =>
         string.Join('/', template.Split('/').Select(part => part.StartsWith('{') ? Escape(part, values) : part));

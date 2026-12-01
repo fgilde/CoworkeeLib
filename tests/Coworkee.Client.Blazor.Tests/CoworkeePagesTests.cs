@@ -121,6 +121,32 @@ public sealed class CoworkeePagesTests
     }
 
     [Fact]
+    public void A_catch_all_page_matches_after_the_other_pages_whatever_the_registration_order()
+    {
+        var pages = new CoworkeePages(
+            [new CoworkeePage("doc", typeof(AppUsersPage), "docs/{*Slug}"), new CoworkeePage("doc-new", typeof(AppUsersPage), "docs/new"), new CoworkeePage("doc-edit", typeof(AppUsersPage), "docs/edit/{Id:guid}")],
+            new CoworkeeClientOptions());
+
+        pages.Match("docs/new")!.Page.Key.ShouldBe("doc-new");
+        pages.Match($"docs/edit/{Id}")!.Page.Key.ShouldBe("doc-edit");
+        pages.Match("docs/edit/not-a-guid")!.Values["Slug"].ShouldBe("edit/not-a-guid");
+        pages.Match("docs/news")!.Values["Slug"].ShouldBe("news");
+    }
+
+    [Fact]
+    public void A_catch_all_ignores_a_trailing_slash_and_the_case_of_its_prefix_but_not_a_wrong_prefix()
+    {
+        var pages = new CoworkeePages([new CoworkeePage("doc", typeof(AppUsersPage), "docs/{*Slug}")], new CoworkeeClientOptions());
+
+        pages.Match("docs/imprint/")!.Values["Slug"].ShouldBe("imprint");
+        pages.Match("/Docs/Help/Start")!.Values["Slug"].ShouldBe("Help/Start");
+        pages.Match("doc/imprint").ShouldBeNull();
+        pages.Match("xdocs/imprint").ShouldBeNull();
+        pages.Match("other/docs/imprint").ShouldBeNull();
+        pages.Href("/docs/imprint/").ShouldBe("/docs/imprint");
+    }
+
+    [Fact]
     public void An_unknown_key_fails_at_start()
     {
         Should.Throw<InvalidOperationException>(() => Pages(o => o.Pages.Disable("nope")));

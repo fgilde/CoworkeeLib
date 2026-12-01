@@ -7,12 +7,15 @@ namespace Coworkee.Client.Blazor.Navigation;
 public sealed class CoworkeePages
 {
     private readonly IReadOnlyList<CoworkeePage> _pages;
+    // every route of every page; catch-all routes ({*Slug}) last, so "pages/new" never ends up as the slug "new" whatever the registration order
+    private readonly IReadOnlyList<(CoworkeePage Page, string Route)> _routes;
     private readonly PageOptions _options;
     private readonly string _prefix;
 
     public CoworkeePages(IEnumerable<CoworkeePage> pages, CoworkeeClientOptions options)
     {
         _pages = pages.ToList();
+        _routes = [.. _pages.SelectMany(p => p.Routes.Select(r => (p, r))).OrderBy(x => PageRoute.IsCatchAll(x.r))];
         _options = options.Pages;
         _prefix = options.PagePrefix.Trim('/');
         var unknown = _options.Components.Keys.Concat(_options.Hrefs.Keys).Concat(_options.Disabled).Concat(_options.Allowed ?? [])
@@ -31,14 +34,11 @@ public sealed class CoworkeePages
     public string? Href(string path)
     {
         var (segments, rest) = Split(path);
-        foreach (var page in _pages)
+        foreach (var (page, route) in _routes)
         {
-            foreach (var route in page.Routes)
+            if (TryMatch(Forms(page, route), segments, out var values))
             {
-                if (TryMatch(Forms(page, route), segments, out var values))
-                {
-                    return IsEnabled(page.Key) ? "/" + PageRoute.Fill(Current(page, route), values) + rest : null;
-                }
+                return IsEnabled(page.Key) ? "/" + PageRoute.Fill(Current(page, route), values) + rest : null;
             }
         }
 
@@ -49,20 +49,17 @@ public sealed class CoworkeePages
     public PageMatch? Match(string path)
     {
         var (segments, rest) = Split(path);
-        foreach (var page in _pages.Where(p => IsEnabled(p.Key)))
+        foreach (var (page, route) in _routes.Where(r => IsEnabled(r.Page.Key)))
         {
-            foreach (var route in page.Routes)
+            var current = Current(page, route);
+            if (!_options.Hrefs.ContainsKey(page.Key) && PageRoute.TryMatch(current, segments, out var values))
             {
-                var current = Current(page, route);
-                if (!_options.Hrefs.ContainsKey(page.Key) && PageRoute.TryMatch(current, segments, out var values))
-                {
-                    return new PageMatch(page, _options.Components.GetValueOrDefault(page.Key, page.Component), values);
-                }
+                return new PageMatch(page, _options.Components.GetValueOrDefault(page.Key, page.Component), values);
+            }
 
-                if (TryMatch(Forms(page, route).Where(f => f != current), segments, out values))
-                {
-                    return new PageMatch(page, page.Component, values, "/" + PageRoute.Fill(current, values) + rest);
-                }
+            if (TryMatch(Forms(page, route).Where(f => f != current), segments, out values))
+            {
+                return new PageMatch(page, page.Component, values, "/" + PageRoute.Fill(current, values) + rest);
             }
         }
 

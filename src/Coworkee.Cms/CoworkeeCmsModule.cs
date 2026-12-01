@@ -9,6 +9,7 @@ using Coworkee.Contracts.Cms;
 using Coworkee.Core.Modularity;
 using Coworkee.Identity;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.OData;
 using Coworkee.Realtime;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -29,6 +30,8 @@ public sealed class CoworkeeCmsModule : CoworkeeModule, IWebModule
         services.AddSingleton<IModelContributor, CmsModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, CmsPermissionDefinitions>();
         services.AddScoped<CmsAccessService>();
+        // the admin list (a data table: search, filters, sorting, export); the source and the access lists stay with the page API
+        services.AddODataEntity<Domain.CmsPage>("CmsPages", CmsPermissions.Manage, p => p.Content, p => p.RenderedHtml, p => p.RoleIds, p => p.GroupIds);
         services.TryAddSingleton(TimeProvider.System);
     }
 

@@ -97,11 +97,14 @@ public sealed class CmsNavigationTargets(
         }
     }
 
-    private string Access(CmsAccess access) => l[access switch
+    private string Access(CmsAccess access) => l[AccessText(access)];
+
+    /// <summary>The text key that names who may open a page (also in the admin list and editor).</summary>
+    internal static string AccessText(CmsAccess access) => access switch
     {
         CmsAccess.Anonymous => "Everyone, also signed out",
         CmsAccess.SignedIn => "Everyone signed in",
         CmsAccess.Roles => "Selected roles",
         _ => "Selected groups",
-    }];
+    };
 }

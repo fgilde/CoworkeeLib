@@ -1,0 +1,170 @@
+@using Coworkee.Client.Blazor.Components.Editors
+@using Coworkee.Client.Blazor.Components.Groups
+@using Coworkee.Client.Blazor.Security
+@using MudBlazor.Extensions.Components
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + CmsPermissions.Manage)]
+
+<CmsContentStyles />
+<style>
+    .cw-cms-section { padding: 20px; }
+    .cw-cms-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .cw-cms-write { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    @@media (min-width: 1280px) { .cw-cms-write { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .cw-cms-preview { min-height: 200px; max-height: 520px; overflow: auto; padding: 16px 20px; border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius); background: var(--mud-palette-surface); }
+    .cw-cms-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+</style>
+
+<PageHeader Title="@(Id is null ? "New page" : "Edit page")" Description="Write the page, choose who may open it and where it shows; every save keeps a version.">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+        @if (_version > 0)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.History" data-testid="cms-version">@L["Version {0}", _version]</MudChip>
+        }
+        @if (Id is not null && _loaded is not null)
+        {
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.OpenInNew" Href="@("/" + Options.Path(_loaded.Slug))" Target="_blank" data-testid="cms-open">@L["Open page"]</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="DeleteAsync" Disabled="_busy" data-testid="cms-delete">@L["Delete"]</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="@(_busy || _unavailable is not null)" data-testid="cms-save">@L["Save"]</MudButton>
+    </MudStack>
+</PageHeader>
+
+@if (_unavailable is not null)
+{
+    <MudAlert Severity="Severity.Warning" data-testid="cms-unavailable">@_unavailable</MudAlert>
+}
+else if (Id is not null && _loaded is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudStack Spacing="4" data-testid="cms-editor">
+        @if (_problems.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" data-testid="cms-problems">@string.Join(" ", _problems)</MudAlert>
+        }
+
+        <MudPaper Outlined="true" Class="cw-cms-section">
+            <div class="cw-cms-section-head">
+                <MudIcon Icon="@Icons.Material.Outlined.EditNote" Color="Color.Primary" />
+                <MudText Typo="Typo.h6">@L["Content"]</MudText>
+            </div>
+            <MudGrid Spacing="3">
+                <MudItem xs="12" md="6">
+                    <MudTextField T="string" Value="_title" ValueChanged="TitleChanged" Label="@L["Title"]" Variant="Variant.Outlined" Required="true" RequiredError="@L["Required"]"
+                                  MaxLength="SaveCmsPageRequest.TitleLength" Immediate="true" Error="@(Error("Title") is not null)" ErrorText="@Error("Title")" data-testid="cms-title" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField T="string" Value="_slug" ValueChanged="SlugChanged" Label="@L["Address"]" Variant="Variant.Outlined" Required="true" RequiredError="@L["Required"]"
+                                  MaxLength="SaveCmsPageRequest.SlugLength" Immediate="true" Adornment="Adornment.Start" AdornmentText="@("/" + Options.Path() + "/")"
+                                  HelperText="@L["Lower-case letters, digits and hyphens; a slash between parts, e.g. help/getting-started."]"
+                                  Error="@(Error("Slug") is not null)" ErrorText="@Error("Slug")" data-testid="cms-slug" />
+                </MudItem>
+            </MudGrid>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mt-4 mb-2" Wrap="Wrap.Wrap">
+                <MudText Typo="Typo.subtitle2">@L["Format"]</MudText>
+                <MudToggleGroup T="CmsFormat" Value="_format" ValueChanged="FormatChanged" Size="Size.Small" Color="Color.Primary" Outlined="true" Delimiters="false" data-testid="cms-format">
+                    <MudToggleItem Value="CmsFormat.Markdown" Text="Markdown" />
+                    <MudToggleItem Value="CmsFormat.Html" Text="HTML" />
+                </MudToggleGroup>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Scripts, frames, forms and event handlers are removed when the page is shown."]</MudText>
+            </MudStack>
+            <div class="cw-cms-write">
+                <div>
+                    <CodeEditor Value="@_content" ValueChanged="ContentChanged" Language="@(_format == CmsFormat.Html ? "html" : "markdown")" Label="@L["Source"]" Height="460px" />
+                    @if (Error("Content") is { } contentError)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error" Class="px-2" data-testid="cms-content-error">@contentError</MudText>
+                    }
+                </div>
+                <div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-1">@L["Preview"]</MudText>
+                    <div class="cw-cms-preview" aria-live="polite" data-testid="cms-preview">
+                        @if (string.IsNullOrWhiteSpace(_preview))
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["The preview shows here as you write."]</MudText>
+                        }
+                        else
+                        {
+                            @* sanitized by the server *@
+                            <div class="cw-cms-content">@((MarkupString)_preview)</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </MudPaper>
+
+        <div class="cw-cms-columns">
+            <MudPaper Outlined="true" Class="cw-cms-section">
+                <div class="cw-cms-section-head">
+                    <MudIcon Icon="@Icons.Material.Outlined.Lock" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6">@L["Access"]</MudText>
+                </div>
+                <MudRadioGroup T="CmsAccess" @bind-Value="_access" data-testid="cms-access">
+                    @foreach (var access in Enum.GetValues<CmsAccess>())
+                    {
+                        <MudRadio Value="access" Color="Color.Primary" Class="d-flex">@L[CmsNavigationTargets.AccessText(access)]</MudRadio>
+                    }
+                </MudRadioGroup>
+                @if (_access == CmsAccess.Roles)
+                {
+                    <MudSelect T="Guid" SelectedValues="_roleIds" SelectedValuesChanged="v => _roleIds = [.. v]" MultiSelection="true" Label="@L["Roles"]" Variant="Variant.Outlined" Class="mt-3"
+                               MultiSelectionTextFunc="@(ids => string.Join(", ", ids.Select(id => _roles.FirstOrDefault(r => r.Id.ToString() == id)?.Name ?? id)))"
+                               Error="@(Error("RoleIds") is not null)" ErrorText="@Error("RoleIds")" data-testid="cms-roles">
+                        @foreach (var role in _roles)
+                        {
+                            <MudSelectItem Value="role.Id">@role.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                @if (_access == CmsAccess.Groups)
+                {
+                    <div class="mt-3">
+                        <GroupPickerField Label="@L["Groups"]" Value="_groupIds" ValueChanged="ids => _groupIds = [.. ids]" KnownNames="_groupNames" ShowIncludeSubgroups="true" Max="SaveCmsPageRequest.MaxGroups" TestId="cms" />
+                        @if (Error("GroupIds") is { } groupError)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="px-2 d-block">@groupError</MudText>
+                        }
+                    </div>
+                }
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-3">@AccessHint</MudText>
+            </MudPaper>
+
+            <MudPaper Outlined="true" Class="cw-cms-section">
+                <div class="cw-cms-section-head">
+                    <MudIcon Icon="@Icons.Material.Outlined.Dashboard" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6">@L["Placement"]</MudText>
+                </div>
+                <MudStack Spacing="3">
+                    <MudExIconPicker @bind-Value="_icon" Label="@L["Icon"]" data-testid="cms-icon" />
+                    <div>
+                        <MudSwitch T="bool" @bind-Value="_withLayout" Color="Color.Primary" Label="@L["Show with app bar, navigation and footer"]" data-testid="cms-with-layout" />
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@L["Off: only the content shows, e.g. for a page opened from another site."]</MudText>
+                    </div>
+                    <div>
+                        <MudSwitch T="bool" @bind-Value="_inFooter" Color="Color.Primary" Label="@L["Link in the footer"]" data-testid="cms-in-footer" />
+                        @if (_inFooter)
+                        {
+                            <MudNumericField T="int" @bind-Value="_footerOrder" Label="@L["Position in the footer"]" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" Style="max-width:220px"
+                                             HelperText="@L["Lower numbers come first."]" data-testid="cms-footer-order" />
+                        }
+                    </div>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["The navigation and the header offer every page in their editors."]</MudText>
+                </MudStack>
+            </MudPaper>
+        </div>
+
+        @if (Id is { } id)
+        {
+            <MudPaper Outlined="true" Class="cw-cms-section">
+                <div class="cw-cms-section-head">
+                    <MudIcon Icon="@Icons.Material.Outlined.History" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6">@L["Versions"]</MudText>
+                </div>
+                <CmsVersions PageId="id" Version="_version" OnRestored="Restored" />
+            </MudPaper>
+        }
+    </MudStack>
+}

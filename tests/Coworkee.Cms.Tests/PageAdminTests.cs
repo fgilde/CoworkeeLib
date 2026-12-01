@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
@@ -196,6 +197,28 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
         var versions = await app.InDbAsync(new ImpersonatedUser(null, null), services =>
             services.GetRequiredService<CmsTestDbContext>().Set<CmsPageVersion>().IgnoreQueryFilters().Select(v => v.PageId).ToListAsync(Ct));
         versions.ShouldBe([kept.Id]);
+    }
+
+    [Fact]
+    public async Task Pages_are_an_odata_set_for_managers_of_the_tenant_without_source_and_access_lists()
+    {
+        await CreateAsync(Admin, Page("about", "# Secret source") with { Access = CmsAccess.Groups, GroupIds = [Guid.NewGuid()] });
+        var other = await app.CreateTenantAdminAsync();
+        await CreateAsync(app.As(other.UserId, other.TenantId), Page("theirs"));
+        var bob = app.As(await CreateUserAsync("bob@acme.test"), _setup.TenantId);
+
+        var rows = (await Admin.GetFromJsonAsync<JsonElement>("/odata/CmsPages?$filter=contains(Title,'About')", Ct)).GetProperty("value");
+
+        rows.GetArrayLength().ShouldBe(1);
+        var row = rows[0];
+        row.GetProperty("Slug").GetString().ShouldBe("about");
+        row.GetProperty("Access").GetString().ShouldBe("Groups");
+        row.GetProperty("Version").GetInt32().ShouldBe(1);
+        row.TryGetProperty("Content", out _).ShouldBeFalse();
+        row.TryGetProperty("RenderedHtml", out _).ShouldBeFalse();
+        row.TryGetProperty("GroupIds", out _).ShouldBeFalse();
+        (await Admin.GetFromJsonAsync<JsonElement>("/odata/CmsPages", Ct)).GetProperty("value").GetArrayLength().ShouldBe(1);
+        (await bob.GetAsync("/odata/CmsPages", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

@@ -1,0 +1,41 @@
+@using Coworkee.Client.Blazor.Components.Data
+@using Coworkee.Client.Blazor.Security
+@using Coworkee.Client.Blazor.Navigation
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + CmsPermissions.Manage)]
+
+<PageHeader Title="Pages" Description="Pages in Markdown or HTML, e.g. imprint, privacy or help: who may open them and where they show. Every save keeps a version." />
+<CoworkeeDataTable T="CmsPageSummaryDto" EntitySet="CmsPages" RealtimeTopic="type:CmsPage" SearchFields="SearchFields" ExportFileName="pages" DescribeItem="p => p.Title"
+                   CreateText="New page" CreatePermission="@CmsPermissions.Manage" OnCreate="Create" DeletePermission="@CmsPermissions.Manage" OnDelete="DeleteAsync"
+                   RowHref="Edit" NoRecordsText="No pages yet. Create the first one, e.g. an imprint, with New page.">
+    <Columns>
+        <PropertyColumn Property="p => p.Title" Title="@L["Title"]">
+            <CellTemplate>
+                <div class="d-flex align-center gap-2" data-cms-page="@context.Item.Slug">
+                    <MudIcon Icon="@NavIcons.Safe(context.Item.Icon, Icons.Material.Outlined.Article)" Size="Size.Small" Color="Color.Primary" />
+                    <MudLink Href="@Edit(context.Item)">@context.Item.Title</MudLink>
+                </div>
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.Slug" Title="@L["Address"]">
+            <CellTemplate><MudLink Href="@("/" + Options.Path(context.Item.Slug))" Target="_blank" Typo="Typo.body2" Class="mud-text-secondary">/@Options.Path(context.Item.Slug)</MudLink></CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.Access" Title="@L["Access"]">
+            <CellTemplate><span data-testid="cms-page-access">@L[CmsNavigationTargets.AccessText(context.Item.Access)]</span></CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.Format" Title="@L["Format"]">
+            <CellTemplate>@(context.Item.Format == CmsFormat.Html ? "HTML" : "Markdown")</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.InFooter" Title="@L["In footer"]">
+            <CellTemplate>
+                @if (context.Item.InFooter)
+                {
+                    <MudIcon Icon="@Icons.Material.Outlined.Check" Size="Size.Small" Color="Color.Success" aria-label="@L["In footer"]" />
+                }
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.Version" Title="@L["Version"]">
+            <CellTemplate><span data-testid="cms-page-version">@context.Item.Version</span></CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.ModifiedAt" Title="@L["Modified"]" Format="g" />
+    </Columns>
+</CoworkeeDataTable>
