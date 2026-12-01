@@ -1,0 +1,176 @@
+using Coworkee.Application.Messaging;
+using Coworkee.Cms.Domain;
+using Coworkee.Cms.Rendering;
+using Coworkee.Contracts.Cms;
+using Coworkee.Core.Results;
+using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Coworkee.Cms.Features.Pages;
+
+/// <summary>The admin side of pages: every create, update and restore renders the source and adds a version.</summary>
+internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser currentUser, TimeProvider clock, IUserDirectory? users = null)
+    : IHandler<GetCmsPagesQuery, Result<IReadOnlyList<CmsPageSummaryDto>>>,
+      IHandler<GetCmsPageQuery, Result<CmsPageDto>>,
+      IHandler<CreateCmsPageCommand, Result<CmsPageDto>>,
+      IHandler<UpdateCmsPageCommand, Result<CmsPageDto>>,
+      IHandler<DeleteCmsPageCommand, Result>,
+      IHandler<GetCmsPageVersionsQuery, Result<IReadOnlyList<CmsPageVersionDto>>>,
+      IHandler<GetCmsPageVersionQuery, Result<CmsPageVersionDto>>,
+      IHandler<RestoreCmsPageVersionCommand, Result<CmsPageDto>>,
+      IHandler<PreviewCmsPageQuery, Result<string>>
+{
+    private static readonly Error NotFound = Error.NotFound("cms.not_found", "The page does not exist.");
+    private static readonly Error VersionNotFound = Error.NotFound("cms.version_not_found", "The version does not exist.");
+
+    public async Task<Result<IReadOnlyList<CmsPageSummaryDto>>> HandleAsync(GetCmsPagesQuery query, CancellationToken cancellationToken) =>
+        await db.Set<CmsPage>().AsNoTracking()
+            .OrderBy(p => p.Slug)
+            .Select(p => new CmsPageSummaryDto(p.Id, p.Slug, p.Title, p.Format, p.Icon, p.WithLayout, p.Access, p.InFooter, p.FooterOrder, p.Version, p.ModifiedAt ?? p.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+    public async Task<Result<CmsPageDto>> HandleAsync(GetCmsPageQuery query, CancellationToken cancellationToken) =>
+        await FindAsync(query.Id, cancellationToken) is { } page ? ToDto(page) : NotFound;
+
+    public async Task<Result<CmsPageDto>> HandleAsync(CreateCmsPageCommand command, CancellationToken cancellationToken)
+    {
+        var request = command.Page;
+        var page = new CmsPage
+        {
+            TenantId = currentUser.TenantId ?? throw new InvalidOperationException("Pages belong to a tenant."),
+            Slug = request.Slug,
+            Title = request.Title,
+            Content = request.Content,
+            RenderedHtml = string.Empty,
+        };
+        Apply(page, request);
+        db.Add(page);
+        AddVersion(page);
+        await db.SaveChangesAsync(cancellationToken);
+        return ToDto(page);
+    }
+
+    public async Task<Result<CmsPageDto>> HandleAsync(UpdateCmsPageCommand command, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(command.Id, cancellationToken) is not { } page)
+        {
+            return NotFound;
+        }
+
+        Apply(page, command.Page);
+        AddVersion(page);
+        await db.SaveChangesAsync(cancellationToken);
+        return ToDto(page);
+    }
+
+    public async Task<Result> HandleAsync(DeleteCmsPageCommand command, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(command.Id, cancellationToken) is not { } page)
+        {
+            return NotFound;
+        }
+
+        // the database removes the versions with it
+        db.Remove(page);
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result<IReadOnlyList<CmsPageVersionDto>>> HandleAsync(GetCmsPageVersionsQuery query, CancellationToken cancellationToken)
+    {
+        if (!await db.Set<CmsPage>().AnyAsync(p => p.Id == query.Id, cancellationToken))
+        {
+            return NotFound;
+        }
+
+        var versions = await Versions(query.Id).OrderByDescending(v => v.Number).ToListAsync(cancellationToken);
+        var names = await NamesAsync(versions, cancellationToken);
+        return versions.Select(v => new CmsPageVersionDto(v.Number, v.Title, v.Format, v.CreatedAt, Name(names, v))).ToList();
+    }
+
+    public async Task<Result<CmsPageVersionDto>> HandleAsync(GetCmsPageVersionQuery query, CancellationToken cancellationToken)
+    {
+        if (await Versions(query.Id).FirstOrDefaultAsync(v => v.Number == query.Number, cancellationToken) is not { } version)
+        {
+            return VersionNotFound;
+        }
+
+        var names = await NamesAsync([version], cancellationToken);
+        return new CmsPageVersionDto(version.Number, version.Title, version.Format, version.CreatedAt, Name(names, version), version.Content,
+            CmsRenderer.Render(version.Format, version.Content));
+    }
+
+    public async Task<Result<CmsPageDto>> HandleAsync(RestoreCmsPageVersionCommand command, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(command.Id, cancellationToken) is not { } page)
+        {
+            return NotFound;
+        }
+
+        if (await Versions(page.Id).FirstOrDefaultAsync(v => v.Number == command.Number, cancellationToken) is not { } version)
+        {
+            return VersionNotFound;
+        }
+
+        page.Title = version.Title;
+        page.Format = version.Format;
+        page.Content = version.Content;
+        page.RenderedHtml = CmsRenderer.Render(version.Format, version.Content);
+        AddVersion(page);
+        await db.SaveChangesAsync(cancellationToken);
+        return ToDto(page);
+    }
+
+    public Task<Result<string>> HandleAsync(PreviewCmsPageQuery query, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<string>>(CmsRenderer.Render(query.Format, query.Content));
+
+    private Task<CmsPage?> FindAsync(Guid id, CancellationToken cancellationToken) => db.Set<CmsPage>().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    private IQueryable<CmsPageVersion> Versions(Guid pageId) => db.Set<CmsPageVersion>().AsNoTracking().Where(v => v.PageId == pageId);
+
+    private static void Apply(CmsPage page, SaveCmsPageRequest request)
+    {
+        page.Slug = request.Slug;
+        page.Title = request.Title.Trim();
+        page.Format = request.Format;
+        page.Content = request.Content;
+        page.RenderedHtml = CmsRenderer.Render(request.Format, request.Content);
+        page.Icon = string.IsNullOrWhiteSpace(request.Icon) ? null : request.Icon.Trim();
+        page.WithLayout = request.WithLayout;
+        page.Access = request.Access;
+        page.RoleIds = request.Access == CmsAccess.Roles ? [.. (request.RoleIds ?? []).Distinct()] : [];
+        page.GroupIds = request.Access == CmsAccess.Groups ? [.. (request.GroupIds ?? []).Distinct()] : [];
+        page.InFooter = request.InFooter;
+        page.FooterOrder = request.FooterOrder;
+    }
+
+    // ponytail: two admins saving the same page at once collide on the unique (PageId, Number) index; add a concurrency token if that happens
+    private void AddVersion(CmsPage page)
+    {
+        page.Version++;
+        db.Add(new CmsPageVersion
+        {
+            TenantId = page.TenantId,
+            PageId = page.Id,
+            Number = page.Version,
+            Title = page.Title,
+            Format = page.Format,
+            Content = page.Content,
+            CreatedAt = clock.GetUtcNow(),
+            CreatedBy = currentUser.UserId,
+        });
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<CmsPageVersion> versions, CancellationToken cancellationToken) =>
+        users is null || versions.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await users.GetDisplayNamesAsync([.. versions.Select(v => v.CreatedBy).OfType<Guid>().Distinct()], cancellationToken);
+
+    private static string? Name(IReadOnlyDictionary<Guid, string> names, CmsPageVersion version) =>
+        version.CreatedBy is { } id ? names.GetValueOrDefault(id) : null;
+
+    private static CmsPageDto ToDto(CmsPage page) =>
+        new(page.Id, page.Slug, page.Title, page.Format, page.Content, page.RenderedHtml, page.Icon, page.WithLayout, page.Access, page.RoleIds, page.GroupIds,
+            page.InFooter, page.FooterOrder, page.Version, page.ModifiedAt ?? page.CreatedAt);
+}

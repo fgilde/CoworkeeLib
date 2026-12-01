@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\src\Coworkee.AuthServer\Coworkee.AuthServer.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Backup\Coworkee.Backup.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Chat\Coworkee.Chat.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Cms\Coworkee.Cms.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.EventBus\Coworkee.EventBus.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.ExtendedAttributes\Coworkee.ExtendedAttributes.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Features\Coworkee.Features.csproj" />

@@ -1,0 +1,51 @@
+using Coworkee.Application.Authorization;
+using Coworkee.Application.Messaging;
+using Coworkee.AspNetCore;
+using Coworkee.AspNetCore.Http;
+using Coworkee.Cms.Features.Pages;
+using Coworkee.Cms.Permissions;
+using Coworkee.Cms.Persistence;
+using Coworkee.Contracts.Cms;
+using Coworkee.Core.Modularity;
+using Coworkee.Identity;
+using Coworkee.Infrastructure.Persistence;
+using Coworkee.Realtime;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Coworkee.Cms;
+
+/// <summary>Pages admins write in Markdown or HTML, with versions, access rules and placement in navigation, header and footer; rendered and sanitized on the server.</summary>
+[DependsOn(typeof(CoworkeeIdentityModule), typeof(CoworkeeRealtimeModule))]
+public sealed class CoworkeeCmsModule : CoworkeeModule, IWebModule
+{
+    public override void ConfigureServices(ModuleServiceContext context)
+    {
+        var services = context.Services;
+        services.AddMessagingFromAssembly(typeof(CoworkeeCmsModule).Assembly);
+        services.AddSingleton<IModelContributor, CmsModelContributor>();
+        services.AddSingleton<IPermissionDefinitionContributor, CmsPermissionDefinitions>();
+        services.AddScoped<CmsAccessService>();
+        services.TryAddSingleton(TimeProvider.System);
+    }
+
+    public void ConfigureApplication(WebApplication app)
+    {
+        var pages = app.MapCoworkeeApi("/api/v1/cms/pages").WithTags("Pages").RequireAuthorization();
+        pages.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetCmsPagesQuery(), ct).ToHttpResult());
+        pages.MapPost("/", (SaveCmsPageRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateCmsPageCommand(body), ct).ToHttpResult());
+        pages.MapPost("/preview", (CmsPreviewRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new PreviewCmsPageQuery(body.Format, body.Content), ct).ToHttpResult());
+        pages.MapGet("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetCmsPageQuery(id), ct).ToHttpResult());
+        pages.MapPut("/{id:guid}", (Guid id, SaveCmsPageRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new UpdateCmsPageCommand(id, body), ct).ToHttpResult());
+        pages.MapDelete("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteCmsPageCommand(id), ct).ToHttpResult());
+        pages.MapGet("/{id:guid}/versions", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetCmsPageVersionsQuery(id), ct).ToHttpResult());
+        pages.MapGet("/{id:guid}/versions/{number:int}", (Guid id, int number, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new GetCmsPageVersionQuery(id, number), ct).ToHttpResult());
+        pages.MapPost("/{id:guid}/versions/{number:int}/restore", (Guid id, int number, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new RestoreCmsPageVersionCommand(id, number), ct).ToHttpResult());
+    }
+}

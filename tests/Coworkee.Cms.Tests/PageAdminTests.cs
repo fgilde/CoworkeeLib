@@ -1,0 +1,260 @@
+using System.Net;
+using System.Net.Http.Json;
+using Coworkee.Cms.Domain;
+using Coworkee.Contracts.Cms;
+using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Realtime;
+using Coworkee.Core.Security;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Coworkee.Cms.Tests;
+
+public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
+{
+    private const string Pages = "/api/v1/cms/pages";
+
+    private SetupResultDto _setup = null!;
+
+    public async ValueTask InitializeAsync() => _setup = await app.SetupAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private HttpClient Admin => app.As(_setup.AdminUserId, _setup.TenantId);
+
+    private static SaveCmsPageRequest Page(string slug = "about", string content = "# Hi", CmsFormat format = CmsFormat.Markdown, string title = "About") =>
+        new(slug, title, format, content);
+
+    private static async Task<CmsPageDto> CreateAsync(HttpClient client, SaveCmsPageRequest request)
+    {
+        var response = await client.PostAsJsonAsync(Pages, request, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+    }
+
+    private async Task<CmsPageDto> UpdateAsync(Guid id, SaveCmsPageRequest request)
+    {
+        var response = await Admin.PutAsJsonAsync($"{Pages}/{id}", request, Ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+    }
+
+    private async Task<List<CmsPageVersionDto>> VersionsAsync(Guid id) =>
+        (await Admin.GetFromJsonAsync<List<CmsPageVersionDto>>($"{Pages}/{id}/versions", Ct))!;
+
+    private async Task<Guid> CreateUserAsync(string email, params string[] permissions)
+    {
+        var response = await Admin.PostAsJsonAsync("/api/v1/identity/users", new CreateUserRequest(email, "Passw0rd!x", null, null), Ct);
+        response.EnsureSuccessStatusCode();
+        var user = (await response.Content.ReadFromJsonAsync<UserDto>(Ct))!;
+        if (permissions.Length > 0)
+        {
+            var role = await CreateRoleAsync($"Role {email}", permissions);
+            (await Admin.PutAsJsonAsync($"/api/v1/identity/users/{user.Id}/roles", new IdListRequest([role]), Ct)).EnsureSuccessStatusCode();
+        }
+
+        return user.Id;
+    }
+
+    private async Task<Guid> CreateRoleAsync(string name, params string[] permissions)
+    {
+        var role = await (await Admin.PostAsJsonAsync("/api/v1/identity/roles", new RoleRequest(name, null), Ct)).Content.ReadFromJsonAsync<Guid>(Ct);
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/permissions/grants/Role/{role}", new NameListRequest(permissions), Ct)).EnsureSuccessStatusCode();
+        return role;
+    }
+
+    [Fact]
+    public async Task Creating_a_page_stores_version_1_and_renders_markdown()
+    {
+        var page = await CreateAsync(Admin, Page());
+
+        (page.Version, page.Slug, page.Title, page.Access, page.WithLayout).ShouldBe((1, "about", "About", CmsAccess.SignedIn, true));
+        page.Html.ShouldContain("<h1");
+        page.Content.ShouldBe("# Hi");
+        var versions = await VersionsAsync(page.Id);
+        versions.Select(v => v.Number).ShouldBe([1]);
+        (versions[0].CreatedByName, versions[0].Content).ShouldBe(("Ada Admin", null));
+        (await Admin.GetFromJsonAsync<CmsPageDto>($"{Pages}/{page.Id}", Ct))!.Html.ShouldBe(page.Html);
+        (await Admin.GetFromJsonAsync<List<CmsPageSummaryDto>>(Pages, Ct))!.Select(p => p.Slug).ShouldBe(["about"]);
+    }
+
+    [Fact]
+    public async Task Each_update_adds_a_version_and_restore_copies_an_old_one()
+    {
+        var page = await CreateAsync(Admin, Page(content: "one"));
+        (await UpdateAsync(page.Id, Page(content: "two", title: "Two"))).Version.ShouldBe(2);
+        (await UpdateAsync(page.Id, Page(content: "<p>three</p>", format: CmsFormat.Html))).Version.ShouldBe(3);
+
+        var response = await Admin.PostAsync($"{Pages}/{page.Id}/versions/1/restore", null, Ct);
+        response.EnsureSuccessStatusCode();
+        var restored = (await response.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+
+        (restored.Version, restored.Content, restored.Format, restored.Title).ShouldBe((4, "one", CmsFormat.Markdown, "About"));
+        restored.Html.ShouldContain("<p>one</p>");
+        (await VersionsAsync(page.Id)).Select(v => v.Number).ShouldBe([4, 3, 2, 1]);
+        var two = (await Admin.GetFromJsonAsync<CmsPageVersionDto>($"{Pages}/{page.Id}/versions/2", Ct))!;
+        (two.Title, two.Content, two.Html).ShouldBe(("Two", "two", "<p>two</p>\n"));
+        (await Admin.GetAsync($"{Pages}/{page.Id}/versions/9", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Admin.PostAsync($"{Pages}/{page.Id}/versions/9/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData(CmsFormat.Html)]
+    [InlineData(CmsFormat.Markdown)]
+    public async Task Rendering_strips_scripts_handlers_and_javascript_links(CmsFormat format)
+    {
+        const string content = "<script>x</script><img src=x onerror=alert(1)><a href=\"javascript:alert(1)\">a</a><a href=\"https://x.test\">b</a>"
+            + "<iframe src=\"https://x.test\"></iframe><form action=\"https://x.test\"><input name=\"q\"></form><a href=\"data:text/html,x\">c</a>"
+            + "<img src=\"data:image/png;base64,iVBORw0KGgo=\"><a href=\"/pages/help\">d</a>";
+
+        var page = await CreateAsync(Admin, Page(content: content, format: format));
+
+        page.Content.ShouldBe(content);
+        page.Html.ShouldNotContain("<script", Case.Insensitive);
+        page.Html.ShouldNotContain("onerror", Case.Insensitive);
+        page.Html.ShouldNotContain("javascript:", Case.Insensitive);
+        page.Html.ShouldNotContain("<iframe", Case.Insensitive);
+        page.Html.ShouldNotContain("<form", Case.Insensitive);
+        page.Html.ShouldNotContain("<input", Case.Insensitive);
+        page.Html.ShouldNotContain("data:text", Case.Insensitive);
+        page.Html.ShouldContain("<a href=\"https://x.test\" rel=\"noopener noreferrer\">b</a>");
+        page.Html.ShouldContain("<a href=\"/pages/help\">d</a>");
+        page.Html.ShouldContain("src=\"data:image/png;base64,iVBORw0KGgo=\"");
+    }
+
+    [Fact]
+    public async Task Slug_must_be_valid_and_unique_per_tenant()
+    {
+        (await Admin.PostAsJsonAsync(Pages, Page("Bad Slug"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync(Pages, Page("help/"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        await CreateAsync(Admin, Page("help/getting-started"));
+        var about = await CreateAsync(Admin, Page("about"));
+
+        var duplicate = await Admin.PostAsJsonAsync(Pages, Page("about"), Ct);
+        duplicate.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await duplicate.Content.ReadAsStringAsync(Ct)).ShouldContain("Another page already uses this address.");
+        (await Admin.PutAsJsonAsync($"{Pages}/{about.Id}", Page("help/getting-started"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await UpdateAsync(about.Id, Page("about", "changed"))).Version.ShouldBe(2);
+
+        var other = await app.CreateTenantAdminAsync();
+        var theirs = await CreateAsync(app.As(other.UserId, other.TenantId), Page("about"));
+        theirs.Version.ShouldBe(1);
+        (await Admin.GetAsync($"{Pages}/{theirs.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Admin.GetFromJsonAsync<List<CmsPageSummaryDto>>(Pages, Ct))!.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Access_by_roles_or_groups_needs_them()
+    {
+        (await Admin.PostAsJsonAsync(Pages, Page() with { Access = CmsAccess.Roles }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync(Pages, Page() with { Access = CmsAccess.Groups }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var role = Guid.NewGuid();
+
+        var page = await CreateAsync(Admin, Page() with { Access = CmsAccess.Roles, RoleIds = [role, role], GroupIds = [Guid.NewGuid()] });
+
+        page.RoleIds.ShouldBe([role]);
+        page.GroupIds.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_Cms_Manage_the_admin_api_is_forbidden()
+    {
+        var page = await CreateAsync(Admin, Page());
+        var bob = app.As(await CreateUserAsync("bob@acme.test"), _setup.TenantId);
+
+        (await bob.GetAsync(Pages, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.PostAsJsonAsync(Pages, Page("mine"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.PostAsJsonAsync($"{Pages}/preview", new CmsPreviewRequest(CmsFormat.Markdown, "# Hi"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.GetAsync($"{Pages}/{page.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.PutAsJsonAsync($"{Pages}/{page.Id}", Page(), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.DeleteAsync($"{Pages}/{page.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.GetAsync($"{Pages}/{page.Id}/versions", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await bob.PostAsync($"{Pages}/{page.Id}/versions/1/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await app.App.GetTestClient().GetAsync(Pages, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        var editor = app.As(await CreateUserAsync("eve@acme.test", CmsPermissions.Manage), _setup.TenantId);
+        (await editor.GetAsync(Pages, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Deleting_a_page_removes_its_versions()
+    {
+        var page = await CreateAsync(Admin, Page());
+        await UpdateAsync(page.Id, Page(content: "two"));
+        var kept = await CreateAsync(Admin, Page("kept"));
+
+        (await Admin.DeleteAsync($"{Pages}/{page.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await Admin.GetAsync($"{Pages}/{page.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Admin.GetAsync($"{Pages}/{page.Id}/versions", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Admin.DeleteAsync($"{Pages}/{page.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var versions = await app.InDbAsync(new ImpersonatedUser(null, null), services =>
+            services.GetRequiredService<CmsTestDbContext>().Set<CmsPageVersion>().IgnoreQueryFilters().Select(v => v.PageId).ToListAsync(Ct));
+        versions.ShouldBe([kept.Id]);
+    }
+
+    [Fact]
+    public async Task Preview_renders_without_storing()
+    {
+        var response = await Admin.PostAsJsonAsync($"{Pages}/preview", new CmsPreviewRequest(CmsFormat.Markdown, "**bold**<script>x</script>"), Ct);
+
+        response.EnsureSuccessStatusCode();
+        (await response.Content.ReadFromJsonAsync<string>(Ct)).ShouldBe("<p><strong>bold</strong></p>\n");
+        (await Admin.GetFromJsonAsync<List<CmsPageSummaryDto>>(Pages, Ct))!.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_page_change_signals_every_signed_in_user_of_the_tenant_without_its_content()
+    {
+        var bob = await CreateUserAsync("bob@acme.test");
+        var (connection, events) = await app.ConnectAsync(bob, _setup.TenantId, CmsTopics.Changed);
+        await using var _ = connection;
+        await Should.ThrowAsync<HubException>(() => connection.InvokeAsync(RealtimeHubMethods.Subscribe, RealtimeTopics.Type(nameof(CmsPage)), Ct));
+
+        var page = await CreateAsync(Admin, Page(content: "secret words"));
+        await WaitForAsync(() => events.Count(e => e.Topic == CmsTopics.Changed) == 1);
+        (await Admin.DeleteAsync($"{Pages}/{page.Id}", Ct)).EnsureSuccessStatusCode();
+        await WaitForAsync(() => events.Count(e => e.Topic == CmsTopics.Changed) == 2);
+
+        events.ShouldAllBe(e => e.Type == RealtimeEventTypes.Signal && e.Actor == null);
+        events.ShouldAllBe(e => !e.Payload.ToString().Contains("secret") && !e.Payload.ToString().Contains(page.Id.ToString()));
+    }
+
+    [Fact]
+    public async Task Visible_pages_follow_their_access()
+    {
+        var reader = await CreateRoleAsync("Readers");
+        var bob = await CreateUserAsync("bob@acme.test");
+        var carl = await CreateUserAsync("carl@acme.test");
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/users/{carl}/roles", new IdListRequest([reader]), Ct)).EnsureSuccessStatusCode();
+        await CreateAsync(Admin, Page("public") with { Access = CmsAccess.Anonymous });
+        await CreateAsync(Admin, Page("members"));
+        await CreateAsync(Admin, Page("readers") with { Access = CmsAccess.Roles, RoleIds = [reader] });
+        await CreateAsync(Admin, Page("team") with { Access = CmsAccess.Groups, GroupIds = [Guid.NewGuid()] });
+
+        Task<List<string>> VisibleAsync(ICurrentUser user) => app.InDbAsync(user, async services =>
+        {
+            var pages = services.GetRequiredService<CmsTestDbContext>().Set<CmsPage>().IgnoreQueryFilters().Where(p => p.TenantId == _setup.TenantId);
+            return await (await services.GetRequiredService<CmsAccessService>().VisibleAsync(pages, Ct)).OrderBy(p => p.Slug).Select(p => p.Slug).ToListAsync(Ct);
+        });
+
+        (await VisibleAsync(new ImpersonatedUser(null, null))).ShouldBe(["public"]);
+        (await VisibleAsync(new ImpersonatedUser(bob, _setup.TenantId))).ShouldBe(["members", "public"]);
+        (await VisibleAsync(new ImpersonatedUser(carl, _setup.TenantId))).ShouldBe(["members", "public", "readers"]);
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        condition().ShouldBeTrue();
+    }
+}
