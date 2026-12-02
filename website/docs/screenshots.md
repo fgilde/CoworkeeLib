@@ -20,6 +20,31 @@ The demo app in the Ocean theme, a template app with CMS pages, data filters and
 </figure>
 
 <figure markdown>
+![Sign-in with a captcha (Turnstile, card)](assets/screenshots/captcha-signin-card-light.webp){ loading=lazy }
+<figcaption>Sign-in with a captcha (Turnstile, card)</figcaption>
+</figure>
+
+<figure markdown>
+![Sign-in with the reCAPTCHA checkbox, split, dark](assets/screenshots/captcha-signin-split-dark.webp){ loading=lazy }
+<figcaption>Sign-in with the reCAPTCHA checkbox, split, dark</figcaption>
+</figure>
+
+<figure markdown>
+![Captcha on a phone, dark](assets/screenshots/captcha-phone-dark.webp){ loading=lazy }
+<figcaption>Captcha on a phone, dark</figcaption>
+</figure>
+
+<figure markdown>
+![Captcha providers on the page Sign-in](assets/screenshots/captcha-admin-light.webp){ loading=lazy }
+<figcaption>Captcha providers on the page Sign-in</figcaption>
+</figure>
+
+<figure markdown>
+![Testing a captcha provider, dark](assets/screenshots/captcha-test-dark.webp){ loading=lazy }
+<figcaption>Testing a captcha provider, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Sign-in on a phone](assets/screenshots/signin-phone-light.webp){ loading=lazy }
 <figcaption>Sign-in on a phone</figcaption>
 </figure>

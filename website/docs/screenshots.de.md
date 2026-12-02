@@ -20,6 +20,31 @@ Die Demo-App im Ocean-Theme, eine Template-App mit CMS-Seiten, Datenfiltern und 
 </figure>
 
 <figure markdown>
+![Anmeldung mit Captcha (Turnstile, Card)](assets/screenshots/captcha-signin-card-light.webp){ loading=lazy }
+<figcaption>Anmeldung mit Captcha (Turnstile, Card)</figcaption>
+</figure>
+
+<figure markdown>
+![Anmeldung mit der reCAPTCHA-Checkbox, Split, dunkel](assets/screenshots/captcha-signin-split-dark-de.webp){ loading=lazy }
+<figcaption>Anmeldung mit der reCAPTCHA-Checkbox, Split, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Captcha auf dem Telefon, dunkel](assets/screenshots/captcha-phone-dark.webp){ loading=lazy }
+<figcaption>Captcha auf dem Telefon, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Captcha-Anbieter auf der Seite Anmeldung](assets/screenshots/captcha-admin-light.webp){ loading=lazy }
+<figcaption>Captcha-Anbieter auf der Seite Anmeldung</figcaption>
+</figure>
+
+<figure markdown>
+![Einen Captcha-Anbieter testen, dunkel](assets/screenshots/captcha-test-dark.webp){ loading=lazy }
+<figcaption>Einen Captcha-Anbieter testen, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Anmeldung am Telefon](assets/screenshots/signin-phone-light.webp){ loading=lazy }
 <figcaption>Anmeldung am Telefon</figcaption>
 </figure>

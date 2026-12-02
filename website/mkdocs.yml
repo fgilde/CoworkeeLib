@@ -241,6 +241,7 @@ nav:
       - Clients, sessions and password rules: security/clients.md
       - Registration and sign-in rules: security/registration.md
       - Sign-in pages and designs: security/sign-in-pages.md
+      - Captcha: security/captcha.md
       - API keys: security/api-keys.md
       - Privacy and personal data: security/privacy.md
   - Blazor UI:

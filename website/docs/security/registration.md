@@ -11,6 +11,8 @@ In the documents step each slot is a drop zone: its name (required ones marked w
 
 Every step checks its fields before the next one opens; *Back* keeps what was entered. Between the steps the input travels encrypted (ASP.NET Core data protection, two hours) in a hidden field, so the server keeps no session. The last submit checks all steps again.
 
+The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha), chosen on the page *Sign-in*: the server checks it before it validates, scans or creates anything, and the browser keeps the form (and the chosen files) while the widget is unsolved. A sign-up completed with an external provider skips it. See [Captcha](captcha.md).
+
 ## Settings admins change at runtime
 
 Under **Administration > Settings > Accounts**, and together with the sign-in settings, the registration form and the look of the sign-in page on **Administration > System > Sign-in** (see [Sign-in pages](sign-in-pages.md#on-the-page-sign-in)):

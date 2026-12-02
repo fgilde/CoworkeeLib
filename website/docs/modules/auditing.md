@@ -62,6 +62,7 @@ Each entry has the time, the tenant, the **user** whose account it concerns, the
 - Changes of credentials and access are taken from the saves themselves (an EF Core interceptor of Coworkee.Identity), so every way to them counts: own profile, administration, reset links, failed attempts. They are saved in the same transaction as the change.
 - Sign-ins, sign-outs and *Log in as* are written by the sign-in pages and the end session endpoint of the auth server; API keys by the key authentication. A sign-in the [session limit](../security/clients.md#session-limit) refuses is a failed sign-in with the reason `SessionLimit`.
 - Every ended session is a `SessionEnded` entry, written from the outbox (`UserSessionEnded`): the reason is the end reason (`ended`, `ended-by-user`, `limit`, `logged-out`, `replaced` or why the security stamp changed), the actor the administrator or user who ended it, the details hold `sessionId` and `endedBy`.
+- A [captcha](../security/captcha.md) that did not pass is a failed `SignIn` or `Registration` entry with the reason `CaptchaFailed` and the failure in the details (never the token); a pass that *Let sign-ins pass while the captcha cannot be checked* allowed is the same entry with `Succeeded` true and `failOpen: true`.
 - Your code writes entries of its own through `ISecurityLog` (Coworkee.Application.Auditing), with an action of their own, for example when someone downloads a confidential report:
 
 ```csharp

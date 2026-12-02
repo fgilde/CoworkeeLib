@@ -1,0 +1,109 @@
+# Captcha
+
+The password sign-in and the registration of the auth server can ask for a captcha, so bots cannot try passwords or create accounts. System administrators add provider configurations with the keys of their own account and pick one for the sign-in and one for the registration (or none), for example a Google checkbox for the registration and nothing on the sign-in. The server checks every token with the provider before the password is tried or the account is created.
+
+![The Captcha tab of the sign-in page with the two choices, fail-open, the recovery hint and four providers](../assets/screenshots/captcha-admin-light.webp){ .shot loading=lazy }
+
+## Providers
+
+| Type | Widget | Keys from |
+|---|---|---|
+| `ReCaptchaV2` | Google reCAPTCHA v2, the *I'm not a robot* checkbox | [Google reCAPTCHA admin console](https://www.google.com/recaptcha/admin), type *Challenge (v2)* |
+| `ReCaptchaV3` | Google reCAPTCHA v3: invisible, Google scores the visitor from 0 (a bot) to 1 (a person); a score below *Minimum score* (default 0.5) is refused | the same console, type *Score based (v3)* |
+| `Turnstile` | Cloudflare Turnstile | Cloudflare dashboard, *Turnstile* |
+| `HCaptcha` | hCaptcha | [hCaptcha dashboard](https://dashboard.hcaptcha.com/), *Sites* |
+| `FriendlyCaptcha` | Friendly Captcha (v2 API): the site key, and an API key as secret key | [Friendly Captcha](https://app.friendlycaptcha.com/), application and API key |
+
+Every provider gives a *site key* (public: the page shows it to every visitor) and a *secret key* (the server's, for the check). Register the domain of the auth server with the provider (`localhost` for development). reCAPTCHA v3 checks the action as well: `login` on the sign-in, `register` on the registration, `test` in the admin test.
+
+For development the providers publish keys that always pass, so the widget works without an account: Turnstile `1x00000000000000000000AA` with the secret `1x0000000000000000000000000000000AA`, hCaptcha `10000000-ffff-ffff-ffff-000000000001` with `0x0000000000000000000000000000000000000000`, and reCAPTCHA v2 `6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI` with `6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe` (see the providers' testing pages). Google has no such key for v3.
+
+## On the page Sign-in
+
+*Administration > System > Sign-in*, tab *Captcha* (system administrators with `Settings.Manage`; other tenants do not see it):
+
+- **Where a captcha is asked**: *Captcha on the sign-in* and *Captcha on the registration*, each *None* or one of the providers. A disabled provider shows *(Off)*; a stored choice whose provider is gone shows *Deleted provider*, so you see why sign-ins are refused. The choices and the switch *Let sign-ins pass while the captcha cannot be checked* go with the save bar like every other setting of the page.
+- **Providers**: name, provider, site key and status (*Enabled* or *Off*, and *Sign-in* or *Registration* where it is chosen). *Add provider* or a click on a row opens the dialog; the test button opens it with the test running; *Delete* asks first and is refused while the sign-in or the registration (globally or in a tenant) uses the provider: choose another one there, save, then delete it.
+
+The dialog asks for a name of your own, the provider type, the site key and the secret key, for reCAPTCHA v3 also the minimum score, and whether the provider is enabled (off: the forms that use it show no captcha). The secret key works like the other secrets of the admin pages: once stored it shows masked, *Replace* takes a new one, the remove button asks for a new one before the next save; it never comes back from the server. Another provider type needs its own secret key.
+
+**Test** shows the widget as visitors see it, in the admin's language and color mode. Once it is solved, the server verifies the token with the stored secret key and the dialog shows the provider's verdict:
+
+| Result | Meaning |
+|---|---|
+| *Passed* | the provider accepted the token (with the score for reCAPTCHA v3) |
+| *Rejected* | the token was refused: expired, used before, from another site key, a score below the minimum, another action |
+| *Misconfigured* | the provider refuses the configuration: wrong secret key, or a site key that does not belong to it |
+| *Unavailable* | the provider did not answer within 5 seconds or not as expected |
+
+The test checks the stored configuration, so save changes first. It shows the real answer: *Let sign-ins pass* does not turn an outage into a pass here.
+
+![The provider dialog with the Turnstile widget solved and the result Passed, dark](../assets/screenshots/captcha-test-dark.webp){ .shot loading=lazy }
+
+![The result Misconfigured for a wrong secret key](../assets/screenshots/captcha-test-misconfigured-light.webp){ .shot loading=lazy }
+
+The widget of the test comes from the auth server, not from the app: the dialog frames `/bff/captcha-test?type=&siteKey=&theme=&origin=`, which sends the frame on to the auth server's `/Account/CaptchaTest`. That page renders the widget with only the public site key and posts each solved token to the framing page (`postMessage` to `origin`), which hands it to `POST /api/v1/captcha/providers/{id}/test`. Like the [preview](sign-in-pages.md#on-the-page-sign-in) it answers only a frame load (`Sec-Fetch-Dest: iframe`) and only the origins of registered clients may frame it, so the app's own content security policy never needs a provider's origins.
+
+The page follows changes of other administrators at once: a saved provider or choice reloads the tab, unless it holds unsaved changes.
+
+## On the sign-in and registration pages
+
+The widget sits in the password form above *Sign in* and on the last step of the registration above *Create account*, in every one of the seven layouts, in light and dark mode (*system* follows the device) and on phones (the fixed 300 px widgets scale to narrow screens). It speaks the page's language: `hl` for reCAPTCHA and hCaptcha, `data-language` for Turnstile, `lang` for Friendly Captcha. reCAPTCHA v3 shows no widget: the page asks Google for the token when the form is sent.
+
+![Sign-in in the Card layout with the Turnstile widget, light](../assets/screenshots/captcha-signin-card-light.webp){ .shot loading=lazy }
+
+![Sign-in in the Split layout with the reCAPTCHA checkbox, dark](../assets/screenshots/captcha-signin-split-dark.webp){ .shot loading=lazy }
+
+![The registration's last step with hCaptcha, dark](../assets/screenshots/captcha-register-dark.webp){ .shot loading=lazy }
+
+![Sign-in on a phone, Split layout, dark](../assets/screenshots/captcha-phone-dark.webp){ .shot loading=lazy }
+
+While a widget is unsolved, the form is not sent: *Solve the security check first.* shows under the widget until it is solved. That keeps the files chosen on the documents step of the registration (a widget clears itself when its token expires after two to five minutes). When reCAPTCHA v3 cannot get a token (blocked script, network), the form is sent without one and the server answers with its message.
+
+**What the server checks.** The sign-in checks the captcha first, before the user is looked up: known and unknown addresses get the same answer, no password is tried and no failed attempt is counted without a solved captcha. The registration checks it before it validates, scans the documents or creates the account. Every refusal goes to the [security log](../modules/auditing.md#security-log) with the reason `CaptchaFailed` and the failure (`missing-token`, `rejected`, `low-score`, `wrong-action`, `unavailable`, `misconfigured`), never the token; the visitor reads *Complete the security check and try again.* or, when the provider cannot check it, *The security check is not available right now. Try again later.*
+
+**Own views.** The widget is the partial `Pages/_Captcha.cshtml` (model `CaptchaChallenge`, CSS class `.captcha`). An auth host that replaces `Pages/Account/Login.cshtml` or `Register.cshtml` with its own view renders it inside the form, as the library's views do, before a provider is chosen; without it every password sign-in or registration there is refused for the missing token:
+
+```cshtml
+@if (Model.Captcha is { } captcha)
+{
+  <partial name="_Captcha" model="captcha" />
+}
+```
+
+**What skips the captcha.** Passkeys and external providers (Keycloak, Google, Microsoft, ...) sign in without it, and so does the completion of a sign-up with an external provider: the provider has already verified the person, and that path cannot be forged.
+
+## When the provider cannot check
+
+A provider that does not answer within 5 seconds, answers something unexpected, or refuses the configuration (*Misconfigured*, logged as error), and a chosen configuration that cannot be found or read: all refuse sign-ins and registrations by default (fail closed). The switch **Let sign-ins pass while the captcha cannot be checked** (`Captcha.FailOpen`) lets them pass instead; the security log then records the pass with `Succeeded` true, the reason `CaptchaFailed` and `failOpen: true`. While it is on, bots pass with everyone else whenever the provider is down or the keys are wrong, so turn it on only to bridge an outage. Refused tokens stay refused either way.
+
+**Recovery switch.** When nobody can sign in any more because of a broken captcha (and so nobody can change the settings), set the configuration value `Coworkee:Captcha:Disabled` to `true` on the auth server (environment variable `Coworkee__Captcha__Disabled=true`) and restart it: every captcha is off, the pages show no widget and the policy names no provider, until the value is removed. The auth server logs a warning for every check it skips this way.
+
+## Settings
+
+| Setting | Scopes | Meaning |
+|---|---|---|
+| `Captcha.SignIn` | Global, Tenant | the provider configuration (its id) of the password sign-in; empty: none |
+| `Captcha.Registration` | Global, Tenant | the provider configuration of the registration; empty: none |
+| `Captcha.FailOpen` | Global | `false` (default) refuses while the provider cannot check; `true` lets them pass |
+| `Captcha.Providers` | Global | the provider configurations, encrypted with the settings' data protector as one secret setting; the generic settings API answers it only with *is set*, only the captcha API changes it |
+
+The settings group *Captcha* belongs to the page *Sign-in*, so the generic settings pages leave it out.
+
+**Tenants.** A tenant's own choice wins where the page knows the tenant, and a tenant's empty value inherits the global choice (it never switches the captcha off). The sign-in page runs before anyone is signed in and knows no tenant, so it always takes the global choice; the registration creates accounts in the system tenant and takes the system tenant's own choice, else the global one. Different captchas per tenant on the same sign-in page need a tenant hint the page does not have today (for example a host name per tenant).
+
+## Content security policy
+
+The auth server's pages allow only their own scripts. A page that shows a widget adds the origins of that one provider (script, frame, connect and style sources as its documentation lists them); pages without a captcha, and every page while the captcha is off, name no provider at all. The app's own policy stays as it is, since the admin test runs on the auth server.
+
+## API
+
+System administrators of the system tenant with `Settings.Manage` (other tenants get `403`; never offered to the assistant or MCP, since the requests carry keys):
+
+| Endpoint | |
+|---|---|
+| `GET /api/v1/captcha/providers` | the configurations: id, name, type, site key, `hasSecret`, score threshold, enabled; never the secret key |
+| `POST /api/v1/captcha/providers` | creates one (`CaptchaProviderRequest`: name, type, site key, secret key, score threshold, enabled); answers its id |
+| `PUT /api/v1/captcha/providers/{id}` | changes one; an empty secret key keeps the stored one (not when the type changes) |
+| `DELETE /api/v1/captcha/providers/{id}` | `409` while a choice (global or a tenant's) names it |
+| `POST /api/v1/captcha/providers/{id}/test` | verifies a solved token (`{ "token": "..." }`) and answers `succeeded`, `failure` and `score` |

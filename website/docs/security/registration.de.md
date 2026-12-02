@@ -11,6 +11,8 @@ Im Dokumentschritt ist jeder Slot eine Ablagefläche: sein Name (Pflichtdokument
 
 Jeder Schritt prüft seine Felder, bevor der nächste öffnet; *Zurück* behält die Eingaben. Zwischen den Schritten reisen die Eingaben verschlüsselt (ASP.NET Core Data Protection, zwei Stunden) in einem versteckten Feld, der Server hält keine Sitzung. Das letzte Absenden prüft alle Schritte noch einmal.
 
+Der letzte Schritt kann ein Captcha verlangen (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha oder Friendly Captcha), gewählt auf der Seite *Anmeldung*: Der Server prüft es, bevor er validiert, scannt oder etwas anlegt, und der Browser behält das Formular (und die gewählten Dateien), solange das Widget ungelöst ist. Eine über einen externen Anbieter abgeschlossene Registrierung überspringt es. Siehe [Captcha](captcha.md).
+
 ## Einstellungen, die Admins zur Laufzeit ändern
 
 Unter **Administration > Einstellungen > Accounts**, und zusammen mit den Anmeldeeinstellungen, dem Registrierungsformular und dem Aussehen der Anmeldeseite auf **Administration > System > Anmeldung** (siehe [Anmeldeseiten](sign-in-pages.md#auf-der-seite-anmeldung)):
