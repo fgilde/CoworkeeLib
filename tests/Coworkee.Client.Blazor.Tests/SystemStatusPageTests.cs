@@ -65,6 +65,8 @@ public sealed class SystemStatusPageTests : ClientTestBase
         page.FindAll("[data-section='cache'] [data-link]").ShouldBeEmpty();
         page.Find("[data-section='cache'] button").GetAttribute("aria-label").ShouldBe("Open a tool");
         var menu = page.FindComponents<MudBlazor.MudMenu>().ShouldHaveSingleItem();
+        // the menu opens under the button towards its own card, not over the title of the card next to it
+        (menu.Instance.AnchorOrigin, menu.Instance.TransformOrigin).ShouldBe((MudBlazor.Origin.BottomRight, MudBlazor.Origin.TopRight));
         await page.InvokeAsync(() => menu.Instance.OpenMenuAsync(EventArgs.Empty));
         popovers.WaitForAssertion(() => popovers.FindAll("[data-link='cache']").Count.ShouldBe(2));
         var items = popovers.FindAll("[data-link='cache']");

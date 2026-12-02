@@ -15,6 +15,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Changed
 
+- Services page: the state chip stands under the tile's title, so long titles wrap instead of running into it. The tool menu of a status card opens towards its own card.
 - The template's app host takes the broker from `options.UseRabbitMq()` instead of `builder.AddRabbitMQ("rabbitmq")` and its `app.Modules` entry, and no longer references `Aspire.Hosting.RabbitMQ` (Coworkee.Aspire brings it). Existing app hosts with their own wiring keep working; `coworkee update` points at the lines to replace.
 - A tool behind a sign-in proxy is no longer linked around it: the Aspire dashboard's *Manage (Commander)* and *Manage (Insights)* links of the Redis container are removed while a proxy guards the tool.
 - `SystemStatusSection` has the new last parameter `Links`; code that deconstructs it positionally takes one value more.

@@ -37,7 +37,9 @@ else
                                     break;
                                 case { Count: > 1 } links:
                                     <MudTooltip Text="@L["Open a tool"]">
-                                        <MudMenu Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Dense="Density.Dense" AriaLabel="@L["Open a tool"]" data-link-menu="@section.Key">
+                                        @* opens under the button towards its own card, not over the title of the card next to it *@
+                                        <MudMenu Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Dense="Density.Dense" AriaLabel="@L["Open a tool"]" data-link-menu="@section.Key"
+                                                 AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
                                             @foreach (var link in links)
                                             {
                                                 <MudMenuItem Icon="@ServiceIcons.For(link.Icon ?? link.Title)" IconColor="Color.Primary" Href="@link.Url" Target="@(link.External ? "_blank" : null)"

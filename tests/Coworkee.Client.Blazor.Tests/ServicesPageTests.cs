@@ -29,6 +29,27 @@ public sealed class ServicesPageTests : ClientTestBase
     }
 
     [Fact]
+    public void The_state_stands_under_the_title_so_a_long_title_wraps_instead_of_running_into_it()
+    {
+        Api.GetServicesAsync(Arg.Any<CancellationToken>()).Returns(new ServiceDirectoryResult(
+        [
+            new ServiceDto("rediscommander-signin", "Redis Commander", "https://localhost:17002", ServiceHealth.Unreachable),
+        ], []));
+        var auth = AddAuthorization();
+        auth.SetAuthorized("admin");
+        auth.SetPolicies("perm:" + SettingsPermissions.Manage);
+
+        var page = Render<Services>();
+
+        page.WaitForAssertion(() => page.Find("[data-service]").ShouldNotBeNull());
+        var header = page.Find("[data-service] .mud-card-header-content");
+        header.QuerySelector("[data-service-title]")!.TextContent.ShouldBe("Redis Commander");
+        header.QuerySelector("[data-service-title] + .mud-chip-container [data-health]").ShouldNotBeNull("the chip follows the title in the same column");
+        page.FindAll("[data-service] .mud-card-header-actions").ShouldBeEmpty();
+        page.Find("[data-service-title]").GetAttribute("style").ShouldContain("overflow-wrap:anywhere");
+    }
+
+    [Fact]
     public void The_aspire_dashboard_stands_on_top_with_its_sign_in_link_and_not_among_the_tiles()
     {
         Api.GetServicesAsync(Arg.Any<CancellationToken>()).Returns(new ServiceDirectoryResult(

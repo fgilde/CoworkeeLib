@@ -15,6 +15,7 @@
 
 ### Geändert
 
+- Seite Dienste: Der Status-Chip steht unter dem Titel der Kachel, lange Titel brechen um, statt in ihn zu laufen. Das Tool-Menü einer Statuskarte öffnet sich zur eigenen Karte hin.
 - Der AppHost des Templates nimmt den Broker aus `options.UseRabbitMq()` statt `builder.AddRabbitMQ("rabbitmq")` und seinem Eintrag in `app.Modules` und referenziert `Aspire.Hosting.RabbitMQ` nicht mehr (Coworkee.Aspire bringt es mit). Bestehende AppHosts mit eigener Verdrahtung funktionieren weiter; `coworkee update` zeigt die Zeilen, die zu ersetzen sind.
 - Ein Tool hinter einem Anmelde-Proxy wird nicht mehr an ihm vorbei verlinkt: Die Links *Manage (Commander)* und *Manage (Insights)* des Redis-Containers im Aspire-Dashboard entfallen, solange ein Proxy das Tool schützt.
 - `SystemStatusSection` hat den neuen letzten Parameter `Links`; Code, der den Record positionell zerlegt, bekommt einen Wert mehr.

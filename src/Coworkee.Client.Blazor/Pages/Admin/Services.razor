@@ -48,12 +48,11 @@ else
                                 <CardHeaderAvatar>
                                     <MudAvatar Color="Color.Primary" Variant="Variant.Outlined"><MudIcon Icon="@ServiceIcons.For(service.Name)" /></MudAvatar>
                                 </CardHeaderAvatar>
+                                @* the state under the title: next to it a long title and the chip squeezed each other in a narrow tile *@
                                 <CardHeaderContent>
-                                    <MudText Typo="Typo.h6">@service.Title</MudText>
+                                    <MudText Typo="Typo.h6" Style="overflow-wrap:anywhere;line-height:1.3" data-service-title>@service.Title</MudText>
+                                    <MudChip T="string" Size="Size.Small" Color="@HealthColor(service.Health)" Variant="Variant.Text" Class="ma-0 mt-1" data-health="@service.Health">@L[service.Health.ToString()]</MudChip>
                                 </CardHeaderContent>
-                                <CardHeaderActions>
-                                    <MudChip T="string" Size="Size.Small" Color="@HealthColor(service.Health)" Variant="Variant.Text" data-health="@service.Health">@L[service.Health.ToString()]</MudChip>
-                                </CardHeaderActions>
                             </MudCardHeader>
                             <MudCardContent Class="pt-0">
                                 @foreach (var url in Urls(service))
