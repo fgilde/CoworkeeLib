@@ -83,7 +83,14 @@ internal static class SdkApp
         return files;
     }
 
-    public sealed record ThingDto(Guid Id, string Name, int Count);
+    // Size: a nullable enum, which the OpenAPI 3.1 document writes as oneOf null and the enum's schema (with null among its values)
+    public sealed record ThingDto(Guid Id, string Name, int Count, ThingSize? Size = null);
+
+    public enum ThingSize
+    {
+        Small,
+        Large,
+    }
 
     private sealed class Docs(bool open) : IApiDocsAccess
     {

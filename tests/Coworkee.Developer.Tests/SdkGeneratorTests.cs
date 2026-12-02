@@ -126,6 +126,21 @@ public sealed class SdkGeneratorTests
     }
 
     [Fact]
+    public void A_nullable_reference_becomes_its_schema_before_kiota_reads_it()
+    {
+        var json = System.Text.Json.Nodes.JsonNode.Parse("""
+            { "a": { "description": "d", "oneOf": [ { "type": "null" }, { "$ref": "#/components/schemas/Size" } ] },
+              "b": { "oneOf": [ { "type": "string" }, { "type": "integer" } ] } }
+            """);
+
+        SdkGenerator.Unwrap(json);
+
+        json!["a"]!.ToJsonString().ShouldBe("""{"description":"d","$ref":"#/components/schemas/Size"}""");
+        // a real choice stays one
+        json["b"]!["oneOf"]!.AsArray().Count.ShouldBe(2);
+    }
+
+    [Fact]
     public void The_first_call_takes_the_shortest_path_every_language_spells_as_kiota_names_it()
     {
         var sample = SdkGenerator.Sample(Document("/api/v1/class", "/api/v1/import", "/api/v1/a$b/c", "/api/v1/things/{id}", "/api/v1/api-keys", "/api/v1/zebras"));

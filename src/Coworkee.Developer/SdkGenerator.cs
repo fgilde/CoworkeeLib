@@ -102,6 +102,7 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
         await document.SerializeAsJsonAsync(stream, OpenApiSpecVersion.OpenApi3_1, CancellationToken.None);
         var json = JsonNode.Parse(stream.ToArray())!.AsObject();
         json.Remove("servers");
+        Unwrap(json);
         var bytes = Encoding.UTF8.GetBytes(json.ToJsonString());
         return new SdkDocument(bytes, Convert.ToHexString(SHA256.HashData(bytes)), Sample(bytes));
     }
@@ -215,6 +216,45 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
 
         return zipped.ToArray();
     }
+
+    // a nullable reference is "oneOf": [{ "type": "null" }, schema] in OpenAPI 3.1: Kiota makes a composed type of it, whose TypeScript writer
+    // fails on enums ("deserializeIntoX not found"). The schema alone says the same to a generated client, whose properties are nullable anyway
+    internal static void Unwrap(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject schema:
+                foreach (var key in new[] { "oneOf", "anyOf" })
+                {
+                    if (schema[key] is JsonArray { Count: 2 } choices && choices.Count(IsNull) == 1 && choices.First(c => !IsNull(c)) is JsonObject other)
+                    {
+                        schema.Remove(key);
+                        foreach (var (name, value) in other.ToList())
+                        {
+                            other.Remove(name);
+                            schema[name] ??= value;
+                        }
+                    }
+                }
+
+                foreach (var (_, value) in schema.ToList())
+                {
+                    Unwrap(value);
+                }
+
+                break;
+            case JsonArray items:
+                foreach (var item in items.ToList())
+                {
+                    Unwrap(item);
+                }
+
+                break;
+        }
+    }
+
+    private static bool IsNull(JsonNode? schema) => schema is JsonObject { Count: 1 } only && only["type"]?.GetValueKind() == System.Text.Json.JsonValueKind.String
+        && only["type"]!.GetValue<string>() == "null";
 
     // the README's first call: the shortest GET without path parameters whose segments every language spells by Kiota's rules alone
     internal static IReadOnlyList<string>? Sample(byte[] document) =>
