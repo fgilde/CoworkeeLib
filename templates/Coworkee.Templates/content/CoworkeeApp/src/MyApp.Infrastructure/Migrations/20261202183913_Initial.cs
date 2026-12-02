@@ -913,6 +913,35 @@ namespace MyApp.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "RateLimits",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    BuiltIn = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Target = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Policy = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Route = table.Column<string>(type: "character varying(400)", maxLength: 400, nullable: true),
+                    Method = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    PermitLimit = table.Column<int>(type: "integer", nullable: false),
+                    Window = table.Column<long>(type: "bigint", nullable: false),
+                    Algorithm = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Partition = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    RoleIds = table.Column<List<Guid>>(type: "uuid[]", nullable: false),
+                    GroupIds = table.Column<List<Guid>>(type: "uuid[]", nullable: false),
+                    Enabled = table.Column<bool>(type: "boolean", nullable: false),
+                    Note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ModifiedBy = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RateLimits", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Reports",
                 schema: "cw",
                 columns: table => new
@@ -2236,6 +2265,13 @@ namespace MyApp.Infrastructure.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_RateLimits_BuiltIn",
+                schema: "cw",
+                table: "RateLimits",
+                column: "BuiltIn",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ReportFavorites_ReportId",
                 schema: "cw",
                 table: "ReportFavorites",
@@ -2636,6 +2672,10 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "PushSubscriptions",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "RateLimits",
                 schema: "cw");
 
             migrationBuilder.DropTable(
@@ -3601,6 +3641,35 @@ namespace MyApp.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PushSubscriptions", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RateLimits",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    BuiltIn = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Target = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Policy = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Route = table.Column<string>(type: "character varying(400)", maxLength: 400, nullable: true),
+                    Method = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    PermitLimit = table.Column<int>(type: "integer", nullable: false),
+                    Window = table.Column<long>(type: "bigint", nullable: false),
+                    Algorithm = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Partition = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    RoleIds = table.Column<List<Guid>>(type: "uuid[]", nullable: false),
+                    GroupIds = table.Column<List<Guid>>(type: "uuid[]", nullable: false),
+                    Enabled = table.Column<bool>(type: "boolean", nullable: false),
+                    Note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ModifiedBy = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RateLimits", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -4822,6 +4891,13 @@ namespace MyApp.Infrastructure.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_RateLimits_BuiltIn",
+                schema: "cw",
+                table: "RateLimits",
+                column: "BuiltIn",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ReportFavorites_ReportId",
                 schema: "cw",
                 table: "ReportFavorites",
@@ -5210,6 +5286,10 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "PushSubscriptions",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "RateLimits",
                 schema: "cw");
 
             migrationBuilder.DropTable(
