@@ -16,6 +16,7 @@ public static class CoworkeeModules
     public const string Notifications = "Coworkee.Notifications";
     public const string Account = "Coworkee.Account";
     public const string Localization = "Coworkee.Localization";
+    public const string EventBusRabbitMq = "Coworkee.EventBus.RabbitMq";
 
     public static IReadOnlySet<string> Of(ProjectResource project) => Of(project.GetProjectMetadata().ProjectPath);
 

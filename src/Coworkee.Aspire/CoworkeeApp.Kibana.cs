@@ -4,6 +4,7 @@ namespace Aspire.Hosting;
 
 public sealed partial class CoworkeeApp
 {
+    /// <summary>oauth2-proxy, the sign-in in front of Kibana and the other tools without a single sign-on of their own.</summary>
     public const string KibanaProxyImage = "oauth2-proxy/oauth2-proxy";
     public const string KibanaProxyTag = "v7.8.1";
 
@@ -52,7 +53,7 @@ public sealed partial class CoworkeeApp
     /// </summary>
     private void AddKibanaSignIn()
     {
-        if (Kibana is not { } kibana || AuthServer is not { } auth || KibanaSignIn is not null)
+        if (Kibana is not { } kibana || AuthServer is null || KibanaSignIn is not null)
         {
             return;
         }
@@ -62,44 +63,6 @@ public sealed partial class CoworkeeApp
         kibana.WithArgs("/usr/local/bin/kibana-docker", $"{provider}.order=0", $"{provider}.credentials.username=elastic",
             ReferenceExpression.Create($"{provider}.credentials.password={_kibanaSearch!.Resource.PasswordParameter}"));
 
-        var proxy = Builder.AddContainer(CoworkeeTools.Kibana, KibanaProxyImage, KibanaProxyTag)
-            .WithImageRegistry("quay.io")
-            .WithHttpEndpoint(targetPort: 4180, name: "http")
-            .WithUrlForEndpoint("http", u => u.DisplayText = "Kibana")
-            .WaitFor(kibana)
-            .WaitFor(auth);
-        var url = ToolUrl(proxy);
-        var (clientId, secret) = AddToolClient("kibana", "Kibana", ReferenceExpression.Create($"{url}/oauth2/callback"));
-        // the proxy redeems the code over the container network while running, at the public address deployed
-        var backchannel = PublicUrl(auth);
-        proxy.WithEnvironment("OAUTH2_PROXY_PROVIDER", "oidc")
-            .WithEnvironment("OAUTH2_PROXY_PROVIDER_DISPLAY_NAME", Title)
-            .WithEnvironment("OAUTH2_PROXY_CLIENT_ID", clientId)
-            .WithEnvironment("OAUTH2_PROXY_CLIENT_SECRET", secret)
-            .WithEnvironment("OAUTH2_PROXY_CODE_CHALLENGE_METHOD", "S256")
-            .WithEnvironment("OAUTH2_PROXY_SCOPE", "openid profile email")
-            .WithEnvironment("OAUTH2_PROXY_SKIP_OIDC_DISCOVERY", "true")
-            .WithEnvironment("OAUTH2_PROXY_REDEEM_URL", ReferenceExpression.Create($"{backchannel}/connect/token"))
-            .WithEnvironment("OAUTH2_PROXY_OIDC_JWKS_URL", ReferenceExpression.Create($"{backchannel}/.well-known/jwks"))
-            // the auth server issues no email_verified; it decides who gets in (SystemAdministratorsOnly)
-            .WithEnvironment("OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL", "true")
-            .WithEnvironment("OAUTH2_PROXY_EMAIL_DOMAINS", "*")
-            .WithEnvironment("OAUTH2_PROXY_SKIP_PROVIDER_BUTTON", "true")
-            .WithEnvironment("OAUTH2_PROXY_UPSTREAMS", kibana.GetEndpoint("http"))
-            // Kibana gets its own host name: Azure Container Apps routes by host and answers the proxy's public one with 404
-            .WithEnvironment("OAUTH2_PROXY_PASS_HOST_HEADER", "false")
-            .WithEnvironment("OAUTH2_PROXY_HTTP_ADDRESS", "0.0.0.0:4180")
-            .WithEnvironment("OAUTH2_PROXY_COOKIE_SECRET", GeneratedSecret($"{clientId}-cookie-secret", 32))
-            // browsers send cookies to every port of localhost
-            .WithEnvironment("OAUTH2_PROXY_COOKIE_NAME", $"_{Name}_kibana")
-            .WithEnvironment("OAUTH2_PROXY_COOKIE_SECURE", Publishing ? "true" : "false")
-            .WithEnvironment("OAUTH2_PROXY_REVERSE_PROXY", Publishing ? "true" : "false");
-        // the browser's addresses: inside the container the endpoints would resolve to the container network (aspire.dev.internal, kibana.dev.internal);
-        // the issuer is the browser's address of the auth server as well (Coworkee:Auth:Issuer), with the slash OpenIddict puts into iss
-        WithAuthBrowserUrl(proxy, "OAUTH2_PROXY_OIDC_ISSUER_URL", "/");
-        WithAuthBrowserUrl(proxy, "OAUTH2_PROXY_LOGIN_URL", "/connect/authorize");
-        WithBrowserUrl(proxy, "OAUTH2_PROXY_REDIRECT_URL", "/oauth2/callback");
-
-        KibanaSignIn = proxy;
+        KibanaSignIn = AddSignInProxy(CoworkeeTools.Kibana, "Kibana", kibana.GetEndpoint("http"), name: CoworkeeTools.Kibana);
     }
 }

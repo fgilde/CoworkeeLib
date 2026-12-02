@@ -1,4 +1,5 @@
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Redis;
 using Nextended.Aspire.Hosting.Grafana;
 using Nextended.Aspire.Hosting.SigNoz;
 using Nextended.Aspire.Hosting.WebDataStudio;
@@ -51,4 +52,27 @@ public sealed partial class CoworkeeAppOptions
         Set(() => KibanaServer = (KibanaServer ?? (_ => { })) + configure);
 
     public CoworkeeAppOptions WithoutKibana() => Set(() => KibanaServer = null);
+
+    internal Action<IResourceBuilder<RedisCommanderResource>>? RedisCommanderServer { get; private set; }
+
+    /// <summary>
+    /// Redis Commander next to the Redis container (not with <see cref="UseRedis"/> or <see cref="WithoutRedis"/>). With the auth server the browser signs in there
+    /// through oauth2-proxy (<c>rediscommander-signin</c>), administrators of the system organisation only; without it a deployment leaves it out. Deployed unless
+    /// <see cref="CoworkeeTools.RedisCommander"/> is switched off.
+    /// </summary>
+    public CoworkeeAppOptions UseRedisCommander(Action<IResourceBuilder<RedisCommanderResource>>? configure = null) =>
+        Set(() => RedisCommanderServer = (RedisCommanderServer ?? (_ => { })) + configure);
+
+    public CoworkeeAppOptions WithoutRedisCommander() => Set(() => RedisCommanderServer = null);
+
+    internal Action<IResourceBuilder<RedisInsightResource>>? RedisInsightServer { get; private set; }
+
+    /// <summary>
+    /// RedisInsight next to the Redis container, like <see cref="UseRedisCommander"/>: behind the sign-in proxy <c>redisinsight-signin</c> of the auth server, without it
+    /// left out of a deployment. Deployed unless <see cref="CoworkeeTools.RedisInsight"/> is switched off.
+    /// </summary>
+    public CoworkeeAppOptions UseRedisInsight(Action<IResourceBuilder<RedisInsightResource>>? configure = null) =>
+        Set(() => RedisInsightServer = (RedisInsightServer ?? (_ => { })) + configure);
+
+    public CoworkeeAppOptions WithoutRedisInsight() => Set(() => RedisInsightServer = null);
 }

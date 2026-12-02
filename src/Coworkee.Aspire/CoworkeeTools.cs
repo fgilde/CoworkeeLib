@@ -14,10 +14,22 @@ public static class CoworkeeTools
     public const string Kibana = "kibana";
     public const string OpenWebUI = "openwebui";
 
+    /// <summary>Redis Commander of <see cref="CoworkeeAppOptions.UseRedisCommander"/>; the browser reaches it through <c>rediscommander-signin</c>.</summary>
+    public const string RedisCommander = "rediscommander";
+
+    /// <summary>RedisInsight of <see cref="CoworkeeAppOptions.UseRedisInsight"/>; the browser reaches it through <c>redisinsight-signin</c>.</summary>
+    public const string RedisInsight = "redisinsight";
+
+    /// <summary>The management UI of the broker of <see cref="CoworkeeAppOptions.UseRabbitMq"/> (the broker itself is deployed anyway); through <c>rabbitmq-signin</c>.</summary>
+    public const string RabbitMq = "rabbitmq";
+
+    /// <summary>The web interface of Grafana's Prometheus (Prometheus itself goes along with Grafana anyway); through <c>prometheus-signin</c>.</summary>
+    public const string Prometheus = "prometheus";
+
     /// <summary>The workflow designer, a project of the app (<c>MyApp.ElsaStudio</c>) that <see cref="CoworkeeApp.AddProjects"/> adds.</summary>
     public const string ElsaStudio = "elsastudio";
 
-    public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio];
+    public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus];
 
     /// <summary>The loopback port Docker Compose binds a tool's web interface to, next to the services' 8080 and up.</summary>
     internal static int ComposePort(string tool) => tool switch
@@ -31,6 +43,11 @@ public static class CoworkeeTools
         OpenWebUI => 8097,
         // SigNoz itself, or its sign-in proxy in front when the app has an auth server
         SigNoz or "signoz-signin" => 8098,
+        // the tools without a single sign-on of their own: only their sign-in proxy is published
+        "rediscommander-signin" => 8099,
+        "redisinsight-signin" => 8100,
+        "rabbitmq-signin" => 8101,
+        "prometheus-signin" => 8102,
         _ => 8095,
     };
 }

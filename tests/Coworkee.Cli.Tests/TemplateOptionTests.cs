@@ -110,9 +110,11 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
         Read(app, "README.md").ShouldContain("coworkee migrations add Initial");
         var appHost = Read(app, "src/Shop.AppHost/AppHost.cs");
-        appHost.ShouldContain("builder.AddRabbitMQ(\"rabbitmq\")");
+        appHost.ShouldContain("options.UseRabbitMq();");
+        appHost.ShouldNotContain("AddRabbitMQ");
         appHost.ShouldContain("AddAzureStorage(\"storage\").RunAsEmulator()");
-        Read(app, "src/Shop.AppHost/Shop.AppHost.csproj").ShouldContain("Aspire.Hosting.RabbitMQ");
+        // Coworkee.Aspire brings the RabbitMQ hosting along
+        Read(app, "src/Shop.AppHost/Shop.AppHost.csproj").ShouldNotContain("Aspire.Hosting.RabbitMQ");
         Read(app, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain("Coworkee.Client.Blazor.ClientEntities");
         Read(app, "src/Shop.Web.Client/Program.cs").ShouldContain("builder.Services.AddCoworkeeClientEntities();");
         Read(app, "src/Shop.Web.Client/Navigation/ShopNavigation.cs").ShouldNotContain("/chat");

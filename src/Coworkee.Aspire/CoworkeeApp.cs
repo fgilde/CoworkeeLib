@@ -28,6 +28,10 @@ public sealed partial class CoworkeeApp
 
         AddDeployTarget();
         AddTools();
+        if (options.RabbitMqServer is { } rabbitMq)
+        {
+            AddRabbitMq(rabbitMq);
+        }
     }
 
     public IDistributedApplicationBuilder Builder { get; }

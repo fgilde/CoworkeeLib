@@ -68,6 +68,7 @@ public sealed class PublishTests
         compose.ShouldContain("docker.io/library/kibana");
         compose.ShouldContain("127.0.0.1:8096:4180");
         compose.ShouldContain("OAUTH2_PROXY_PASS_HOST_HEADER: \"false\"");
+        compose.ShouldContain("Coworkee__Services__kibana__Url: \"${DEMO_KIBANA_URL}\"");
         System.Text.RegularExpressions.Regex.Match(compose, @"
   kibana-server:
 ((?:    .*
@@ -141,6 +142,78 @@ public sealed class PublishTests
         compose.ShouldContain("Coworkee__Services__signoz-signin__Url: \"${DEMO_SIGNOZ_SIGNIN_URL}\"");
         env.ShouldContain("DEMO_SIGNOZ_SIGNIN_URL=");
     }
+
+    private static readonly string[] SignInTools = ["rediscommander", "redisinsight", "rabbitmq", "prometheus"];
+
+    [Fact]
+    public async Task Redis_tools_rabbitmq_management_and_prometheus_go_along_behind_their_sign_in_proxies()
+    {
+        var (compose, env) = await PublishAsync("compose", o => o.UseGrafana().UseWebDataStudio().UseRedisCommander().UseRedisInsight().UseRabbitMq());
+
+        compose.ShouldContain("ghcr.io/joeferner/redis-commander:0.9.1");
+        compose.ShouldContain("docker.io/redis/redisinsight:3.8");
+        compose.ShouldContain("docker.io/library/rabbitmq:4.4-management");
+        // Aspire sets Redis Commander's hosts only when it starts the container
+        compose.ShouldContain("REDIS_HOST: \"redis\"");
+        compose.ShouldContain("REDIS_PASSWORD: \"${REDIS_PASSWORD}\"");
+        compose.ShouldContain("WDS_CONN_REDIS", Case.Sensitive);
+        foreach (var (tool, port) in SignInTools.Zip([8099, 8100, 8101, 8102]))
+        {
+            var url = $"DEMO_{tool.ToUpperInvariant()}_SIGNIN_URL";
+            compose.ShouldContain($"127.0.0.1:{port}:4180");
+            compose.ShouldContain($"OAUTH2_PROXY_REDIRECT_URL: \"${{{url}}}/oauth2/callback\"");
+            compose.ShouldContain($"Coworkee__Services__{tool}-signin__Url: \"${{{url}}}\"");
+            env.ShouldContain($"{url}=");
+            // only the proxy is published, the tool itself stays on the container network
+            System.Text.RegularExpressions.Regex.Match(compose, $@"
+  {tool}:
+((?:    .*
+|\s*
+)*)").Groups[1].Value.ShouldNotContain("ports:");
+        }
+    }
+
+    [Fact]
+    public async Task Without_an_auth_server_a_deployment_leaves_the_tools_without_their_own_sign_in_out()
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish").FullName;
+        var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output, $"--{CoworkeeApp.DeployTargetSetting}=compose"]);
+        var app = builder.AddCoworkeeApp("demo", o => o.UseGrafana().UseRedisCommander().UseRedisInsight().UseRabbitMq());
+        app.AddMigrations<FakeProjects.Migrations>();
+        app.AddWorker<FakeProjects.Api>("worker");
+        using (var host = builder.Build())
+        {
+            await host.RunAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
+        }
+
+        var compose = await File.ReadAllTextAsync(Path.Combine(output, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        compose.ShouldContain("redis:");
+        compose.ShouldNotContain("redis-commander");
+        compose.ShouldNotContain("redisinsight");
+        compose.ShouldNotContain("oauth2-proxy");
+        compose.ShouldNotContain("SIGNIN_URL");
+        foreach (var port in new[] { 8099, 8100, 8101, 8102 })
+        {
+            compose.ShouldNotContain($"127.0.0.1:{port}:");
+        }
+    }
+
+    [Fact]
+    public async Task On_azure_only_the_sign_in_proxies_of_the_tools_get_an_external_ingress_and_the_services_list_them()
+    {
+        var output = await PublishFolderAsync("azure", o => o.UseGrafana().UseRedisCommander().UseRedisInsight().UseRabbitMq());
+
+        var written = string.Join('\n', Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
+        foreach (var tool in SignInTools)
+        {
+            Bicep(output, $"{tool}-signin").ShouldMatch(@"external: true");
+            Bicep(output, tool).ShouldNotMatch(@"external: true");
+            written.ShouldContain($"Coworkee__Services__{tool}-signin__Url");
+        }
+    }
+
+    private static string Bicep(string output, string resource) =>
+        File.ReadAllText(Directory.EnumerateFiles(output, $"{resource}.bicep", SearchOption.AllDirectories).Single());
 
     [Fact]
     public async Task On_azure_signoz_gets_two_gigabytes_for_clickhouse_and_ports_of_its_own()

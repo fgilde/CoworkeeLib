@@ -73,7 +73,9 @@ public sealed partial class CoworkeeApp
     private IResourceBuilder<RedisResource> AddRedis()
     {
         var redis = Builder.AddRedis("redis");
-        return Configured(Persistent ? redis.WithDataVolume(DataVolume("redis")) : redis, Options.RedisServer);
+        Configured(Persistent ? redis.WithDataVolume(DataVolume("redis")) : redis, Options.RedisServer);
+        AddRedisTools(redis);
+        return redis;
     }
 
     private IResourceBuilder<MailPitContainerResource> AddMail()

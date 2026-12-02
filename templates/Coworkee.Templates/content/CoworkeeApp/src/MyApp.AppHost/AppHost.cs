@@ -88,6 +88,10 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #else
     options.UseTranslation("COWORKEE_TRANSLATION_PROVIDER", translation.GetValueOrDefault("key"), translation.GetValueOrDefault("region"), translation.GetValueOrDefault("email"));
 #endif
+#if (eventBus == "rabbitMq")
+    // the broker of the event bus; its management UI signs in at the auth server, then asks for the broker's login (user guest, parameter rabbitmq-password)
+    options.UseRabbitMq();
+#endif
 #if (keycloak)
     // the same users and passwords as the app's seed (LOGIN.md)
     options.UseKeycloak(keycloak => keycloak.Users.AddRange(DemoUsers.All.Select(u => new KeycloakUser(u.Email, u.FirstName, u.LastName ?? "COWORKEE_APP_TITLE") { Password = u.Password, Roles = u.IsAdmin ? ["Administrator", .. u.Roles ?? []] : u.Roles ?? [] })));
@@ -99,11 +103,6 @@ var blobs = builder.AddAzureStorage("storage").RunAsEmulator().AddBlobs("blobs")
 app.Modules[Coworkee.Aspire.Modules.CoworkeeModules.Storage] = (_, service) => service.WithReference(blobs).WaitFor(blobs)
     .WithSetting(s => s.Coworkee.Storage.Provider, "AzureBlob")
     .WithSetting(s => s.Coworkee.Storage.AzureBlob.ConnectionString, blobs.Resource.ConnectionStringExpression);
-#endif
-#if (eventBus == "rabbitMq")
-
-var rabbitMq = builder.AddRabbitMQ("rabbitmq");
-app.Modules.Add("Coworkee.EventBus.RabbitMq", (_, service) => service.WithReference(rabbitMq).WaitFor(rabbitMq));
 #endif
 #if (ai)
 

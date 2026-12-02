@@ -70,6 +70,7 @@ public sealed partial class CoworkeeApp
             JwksUrl = "https://auth/.well-known/jwks",
         });
         var proxy = Builder.CreateResourceBuilder(signoz.Resource.SignIn!);
+        _behindSignIn.Add(signoz.Resource);
         var url = ToolUrl(proxy);
         var (clientId, secret) = AddToolClient(CoworkeeTools.SigNoz, "SigNoz", ReferenceExpression.Create($"{url}/oauth2/callback"));
         var backchannel = PublicUrl(auth);

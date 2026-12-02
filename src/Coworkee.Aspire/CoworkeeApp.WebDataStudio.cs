@@ -43,6 +43,12 @@ public sealed partial class CoworkeeApp
             AddStudioConnection(WebDataStudio, connection);
         }
 
+        // the Redis container gets its connection when it is added (AddRedisTools)
+        if (Options.Redis is { } redis)
+        {
+            WebDataStudio.WithReference(redis, "REDIS", WebDataStudioEngine.Redis);
+        }
+
         configure(WebDataStudio);
     }
 

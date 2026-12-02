@@ -9,6 +9,9 @@ public sealed partial class CoworkeeApp
     private bool _keycloakHostname;
     private bool _toolIssuer;
 
+    // tools only their sign-in proxy leads to: left out of the services, which list the proxy instead
+    private readonly HashSet<IResource> _behindSignIn = [];
+
     private string AdminUser => Options.Administrator?.UserName ?? "admin";
 
     // a deployment never takes the development password of Options.Administrator
@@ -50,6 +53,72 @@ public sealed partial class CoworkeeApp
         {
             AddWebDataStudioSignIn(studio);
         }
+
+        if (Grafana is not null && Deploys(CoworkeeTools.Prometheus) && Builder.Resources.OfType<Nextended.Aspire.Hosting.Grafana.PrometheusResource>().FirstOrDefault() is { } prometheus)
+        {
+            AddSignInProxy(CoworkeeTools.Prometheus, "Prometheus", prometheus.HttpEndpoint);
+        }
+
+        if (RabbitMq is { } rabbitMq && Deploys(CoworkeeTools.RabbitMq))
+        {
+            AddRabbitMqSignIn(rabbitMq);
+        }
+
+        AddRedisToolsSignIn();
+    }
+
+    /// <summary>
+    /// oauth2-proxy <c>{tool}-signin</c> (Kibana's: <c>kibana</c>) in front of a tool without a single sign-on of its own: the browser signs in at the app's auth
+    /// server, administrators of the system organisation only. The proxy is the tool's way in: its address leaves the dashboard and the services, a deployment
+    /// publishes the proxy alone.
+    /// </summary>
+    private IResourceBuilder<ContainerResource> AddSignInProxy(string tool, string displayName, EndpointReference upstream, string? name = null)
+    {
+        var auth = AuthServer!;
+        var target = Builder.CreateResourceBuilder(upstream.Resource);
+        _behindSignIn.Add(upstream.Resource);
+        target.WithUrls(context => context.Urls.RemoveAll(u => u.Endpoint?.EndpointName == upstream.EndpointName));
+        // Aspire keeps the Redis tools out of a deployment; behind the proxy they may go along
+        upstream.Resource.Annotations.Remove(ManifestPublishingCallbackAnnotation.Ignore);
+
+        var proxy = Builder.AddContainer(name ?? $"{tool}-signin", KibanaProxyImage, KibanaProxyTag)
+            .WithImageRegistry("quay.io")
+            .WithHttpEndpoint(targetPort: 4180, name: "http")
+            .WithUrlForEndpoint("http", u => u.DisplayText = displayName)
+            .WaitFor(target)
+            .WaitFor(auth);
+        var url = ToolUrl(proxy);
+        var (clientId, secret) = AddToolClient(tool, displayName, ReferenceExpression.Create($"{url}/oauth2/callback"));
+        // the proxy redeems the code over the container network while running, at the public address deployed
+        var backchannel = PublicUrl(auth);
+        proxy.WithEnvironment("OAUTH2_PROXY_PROVIDER", "oidc")
+            .WithEnvironment("OAUTH2_PROXY_PROVIDER_DISPLAY_NAME", Title)
+            .WithEnvironment("OAUTH2_PROXY_CLIENT_ID", clientId)
+            .WithEnvironment("OAUTH2_PROXY_CLIENT_SECRET", secret)
+            .WithEnvironment("OAUTH2_PROXY_CODE_CHALLENGE_METHOD", "S256")
+            .WithEnvironment("OAUTH2_PROXY_SCOPE", "openid profile email")
+            .WithEnvironment("OAUTH2_PROXY_SKIP_OIDC_DISCOVERY", "true")
+            .WithEnvironment("OAUTH2_PROXY_REDEEM_URL", ReferenceExpression.Create($"{backchannel}/connect/token"))
+            .WithEnvironment("OAUTH2_PROXY_OIDC_JWKS_URL", ReferenceExpression.Create($"{backchannel}/.well-known/jwks"))
+            // the auth server issues no email_verified; it decides who gets in (SystemAdministratorsOnly)
+            .WithEnvironment("OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL", "true")
+            .WithEnvironment("OAUTH2_PROXY_EMAIL_DOMAINS", "*")
+            .WithEnvironment("OAUTH2_PROXY_SKIP_PROVIDER_BUTTON", "true")
+            .WithEnvironment("OAUTH2_PROXY_UPSTREAMS", upstream)
+            // the tool gets its own host name: Azure Container Apps routes by host and answers the proxy's public one with 404
+            .WithEnvironment("OAUTH2_PROXY_PASS_HOST_HEADER", "false")
+            .WithEnvironment("OAUTH2_PROXY_HTTP_ADDRESS", "0.0.0.0:4180")
+            .WithEnvironment("OAUTH2_PROXY_COOKIE_SECRET", GeneratedSecret($"{clientId}-cookie-secret", 32))
+            // browsers send cookies to every port of localhost
+            .WithEnvironment("OAUTH2_PROXY_COOKIE_NAME", $"_{Name}_{tool}")
+            .WithEnvironment("OAUTH2_PROXY_COOKIE_SECURE", Publishing ? "true" : "false")
+            .WithEnvironment("OAUTH2_PROXY_REVERSE_PROXY", Publishing ? "true" : "false");
+        // the browser's addresses: inside the container the endpoints would resolve to the container network (aspire.dev.internal, kibana.dev.internal);
+        // the issuer is the browser's address of the auth server as well (Coworkee:Auth:Issuer), with the slash OpenIddict puts into iss
+        WithAuthBrowserUrl(proxy, "OAUTH2_PROXY_OIDC_ISSUER_URL", "/");
+        WithAuthBrowserUrl(proxy, "OAUTH2_PROXY_LOGIN_URL", "/connect/authorize");
+        WithBrowserUrl(proxy, "OAUTH2_PROXY_REDIRECT_URL", "/oauth2/callback");
+        return proxy;
     }
 
     /// <summary>
@@ -76,7 +145,7 @@ public sealed partial class CoworkeeApp
     }
 
     /// <summary>
-    /// A client of the auth server for a tool with a sign-in of its own (Grafana, WebDataStudio, AspireUI, Kibana's proxy): confidential, not in the launcher,
+    /// A client of the auth server for a tool with a sign-in of its own (Grafana, WebDataStudio, AspireUI, the sign-in proxies of Kibana and others): confidential, not in the launcher,
     /// administrators of the system organisation only. While running, the auth server then names itself by the browser's address and gives containers
     /// the token endpoint by theirs (<see cref="Coworkee.Contracts.Configuration.AuthServerOptions.DynamicBackchannel"/>).
     /// </summary>

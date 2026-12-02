@@ -173,6 +173,9 @@ public sealed class DeployCommandTests
         credentials.ShouldContain("Pw1-x");
         credentials.ShouldContain("KEYCLOAK_PASSWORD");
         credentials.ShouldNotContain("setup token");
+        credentials.ShouldNotContain("RabbitMQ's management UI");
+        string.Join(' ', DeploySummary.Credentials(new Dictionary<string, string>(values) { ["RABBITMQ_PASSWORD"] = "r" }))
+            .ShouldContain("user guest, password RABBITMQ_PASSWORD");
         string.Join(' ', DeploySummary.Credentials(new Dictionary<string, string> { ["SHOP_ADMIN_EMAIL"] = "", ["SHOP_SETUP_TOKEN"] = "tok-1" }))
             .ShouldContain("setup token tok-1 (SHOP_SETUP_TOKEN");
     }
