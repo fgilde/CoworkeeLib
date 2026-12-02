@@ -137,6 +137,21 @@ public sealed class SdkGeneratorTests
     }
 
     [Fact]
+    public async Task A_held_failure_ends_when_the_app_stops()
+    {
+        await using var app = await StartAsync();
+        var generator = app.Generator();
+        generator.FailureHold = TimeSpan.FromHours(1);
+        generator.Generate = (_, _) => throw new InvalidOperationException("broken description");
+
+        await Should.ThrowAsync<InvalidOperationException>(() => PackageAsync(app, Ct));
+        generator.Generations.ShouldBe(1);
+
+        await app.StopAsync(Ct);
+        await WaitUntilAsync(() => generator.Generations == 0);
+    }
+
+    [Fact]
     public async Task The_document_of_a_version_is_read_once_for_every_download_and_guide()
     {
         await using var app = await StartAsync();

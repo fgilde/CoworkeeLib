@@ -6,12 +6,16 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Fixed
 
+<<<<<<< HEAD
 - Redoc: the dark mode toggle loads the page again in the other mode instead of starting a second Redoc over the first, which kept running unseen (Redoc cannot unmount); framed by the developer portal the address follows (`?theme=`). The chevron of *Authorizations* is light in dark mode.
 - API docs: behind a web host under a path base (`/app`) Swagger UI's *Try it out* calls `/app/api/...`; the OpenAPI document names the forwarded prefix (`X-Forwarded-Prefix`, a plain path only) as its server instead of the API's path base.
 - CMS pages: the role list names a chosen role the administrator cannot read *Unknown role* instead of showing its id; every message of a refused save is a library text in all languages (FluentValidation's own messages named the field in English); two saves of a page in the same instant answer `409` like a stale `ExpectedVersion` instead of `500` (`CmsPage.Version` is a concurrency token, no schema change).
 - CMS pages: an icon from the picker is saved; the column held 200 characters and most Material icons' SVG is longer, so the save answered `400`. `SaveCmsPageRequest.IconLength` is now 4,000: apps with `Coworkee.Cms` add a migration (`coworkee migrations add CmsIconLength`). Icons typed by administrators (navigation, app bar, page icons, `NavIcons.Safe`) draw the name of a Material icon (`HelpOutline`, `Filled.Help`, `Icons.Material.Rounded.Help`) as its SVG instead of a blank; a single word that names no Material icon now gets the fallback icon, font icon classes with a hyphen or a space (`fas fa-home`) stay. Search hits take the same names (`NavIcons.Material`).
 - App bar: the *Sign in* button of signed-out visitors keeps one line on a phone; the app name truncates instead (it shrank to its longest word and wrapped at 390 px).
 - Template: the app's own navigation group *Communication*, which held only *Chat* and repeated name and icon of *Administration > Communication*, is gone; *Chat* is the library's top-level entry with its own icon again. Existing apps may remove `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` and `IconForGroup(Communication, …)` from their `{App}Navigation.cs`.
+=======
+- SDK downloads: the minute a failed generation is held no longer outlives a stopping app (its timer ends with the app).
+>>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
 
 ## 0.1.20 (2026-12-02)
 

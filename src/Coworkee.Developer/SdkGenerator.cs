@@ -17,7 +17,7 @@ namespace Coworkee.Developer;
 /// version): concurrent requests wait for the same one, a failed one is tried again by the next request once its run has ended. Each generation is
 /// bounded in time (<see cref="Timeout"/>) and size (<see cref="MaxBytes"/>) and works in a temporary folder that goes when its run ends.
 /// </summary>
-internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory loggers)
+internal sealed class SdkGenerator(IHostEnvironment environment, IHostApplicationLifetime lifetime, ILoggerFactory loggers)
 {
     private static readonly HttpClient Http = new();
 
@@ -190,7 +190,8 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
 
         if (!result.Task.IsCompletedSuccessfully)
         {
-            await Task.Delay(FailureHold);
+            // the hold ends with the app: a stopping host does not wait for it
+            await Task.Delay(FailureHold, lifetime.ApplicationStopping).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             _cache.TryRemove(KeyValuePair.Create(key, result.Task));
         }
     }

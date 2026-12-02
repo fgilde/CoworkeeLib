@@ -6,12 +6,16 @@
 
 ### Behoben
 
+<<<<<<< HEAD
 - Redoc: der Dunkelmodus-Schalter lädt die Seite im anderen Modus neu, statt ein zweites Redoc über dem ersten zu starten, das unsichtbar weiterlief (Redoc lässt sich nicht abbauen); im Rahmen des Entwicklerportals folgt die Adresse (`?theme=`). Der Pfeil von *Authorizations* ist im Dunkelmodus hell.
 - API-Dokumentation: hinter einem Web-Host unter einer Path Base (`/app`) ruft *Try it out* von Swagger UI `/app/api/...` auf; das OpenAPI-Dokument nennt den weitergereichten Präfix (`X-Forwarded-Prefix`, nur ein einfacher Pfad) als Server statt der Path Base der API.
 - CMS-Seiten: die Rollenliste nennt eine gewählte Rolle, die der Administrator nicht lesen kann, *Unbekannte Rolle* statt ihre ID zu zeigen; jede Meldung eines abgelehnten Speicherns ist ein Text der Bibliothek in allen Sprachen (die eigenen Meldungen von FluentValidation nannten das Feld englisch); zwei Speichervorgänge einer Seite im selben Augenblick antworten mit `409` wie eine veraltete `ExpectedVersion` statt mit `500` (`CmsPage.Version` ist ein Concurrency-Token, ohne Schemaänderung).
 - CMS-Seiten: ein Symbol aus der Auswahl wird gespeichert; die Spalte fasste 200 Zeichen und das SVG der meisten Material-Symbole ist länger, das Speichern antwortete mit `400`. `SaveCmsPageRequest.IconLength` ist jetzt 4.000: Apps mit `Coworkee.Cms` fügen eine Migration hinzu (`coworkee migrations add CmsIconLength`). Von Administratoren getippte Symbole (Navigation, App-Leiste, Seitensymbole, `NavIcons.Safe`) zeichnen den Namen eines Material-Symbols (`HelpOutline`, `Filled.Help`, `Icons.Material.Rounded.Help`) als sein SVG statt einer Lücke; ein einzelnes Wort, das kein Material-Symbol benennt, bekommt jetzt das Ersatzsymbol, Klassen eines Schriftsymbols mit Bindestrich oder Leerzeichen (`fas fa-home`) bleiben. Suchtreffer nehmen dieselben Namen (`NavIcons.Material`).
 - App-Leiste: die Schaltfläche *Anmelden* für abgemeldete Besucher bleibt auf dem Telefon einzeilig; stattdessen wird der App-Name gekürzt (sie schrumpfte auf ihr längstes Wort und brach bei 390 px um).
 - Vorlage: die eigene Navigationsgruppe *Communication* der App, die nur *Chat* enthielt und Name und Symbol von *Administration > Kommunikation* wiederholte, ist entfernt; *Chat* ist wieder der Eintrag der Bibliothek auf oberster Ebene mit eigenem Symbol. Bestehende Apps können `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` und `IconForGroup(Communication, …)` aus ihrer `{App}Navigation.cs` entfernen.
+=======
+- SDK-Downloads: Die Minute, die eine fehlgeschlagene Erzeugung festgehalten wird, überdauert eine stoppende App nicht mehr (ihr Timer endet mit der App).
+>>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
 
 ## 0.1.20 (2026-12-02)
 
