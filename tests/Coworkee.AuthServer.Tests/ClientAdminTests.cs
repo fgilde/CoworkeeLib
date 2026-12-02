@@ -177,8 +177,8 @@ public sealed class ClientAdminTests(AuthApp app) : IAsyncLifetime
 
         await app.App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(Ct);
 
-        (await SendAsync(new GetClients())).Value.Select(c => c.ClientId).ShouldBe([AuthApp.ClientId, AuthApp.ToolClientId, AuthApp.SpaClientId, "partner"], ignoreOrder: true);
-        (await SendAsync(new GetScopes())).Value.Select(s => s.Name).ShouldBe(["reports", "Shop", "test_api"], ignoreOrder: true);
+        (await SendAsync(new GetClients())).Value.Select(c => c.ClientId).ShouldBe([AuthApp.ClientId, AuthApp.ToolClientId, AuthApp.SpaClientId, AuthApp.RabbitMqClientId, "partner"], ignoreOrder: true);
+        (await SendAsync(new GetScopes())).Value.Select(s => s.Name).ShouldBe(["rabbitmq-admin", "reports", "Shop", "test_api"], ignoreOrder: true);
     }
 
     [Fact]

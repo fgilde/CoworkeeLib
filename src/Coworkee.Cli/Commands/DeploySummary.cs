@@ -65,11 +65,6 @@ internal static partial class DeploySummary
         {
             yield return "Keycloak's own administration console: user admin, password KEYCLOAK_PASSWORD from .env.";
         }
-
-        if (values.ContainsKey("RABBITMQ_PASSWORD"))
-        {
-            yield return "RabbitMQ's management UI, after the sign-in of the app: user guest, password RABBITMQ_PASSWORD from .env.";
-        }
     }
 
     /// <summary>The address parameters (<c>shop_web_url</c>, <c>shop_grafana_url</c>, ...) of a Bicep or Helm output.</summary>

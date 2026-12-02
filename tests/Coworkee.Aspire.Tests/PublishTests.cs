@@ -69,11 +69,7 @@ public sealed class PublishTests
         compose.ShouldContain("127.0.0.1:8096:4180");
         compose.ShouldContain("OAUTH2_PROXY_PASS_HOST_HEADER: \"false\"");
         compose.ShouldContain("Coworkee__Services__kibana__Url: \"${DEMO_KIBANA_URL}\"");
-        System.Text.RegularExpressions.Regex.Match(compose, @"
-  kibana-server:
-((?:    .*
-|\s*
-)*)").Groups[1].Value.ShouldNotContain("ports:");
+        Service(compose, "kibana-server").ShouldNotContain("ports:");
         compose.ShouldContain("OAUTH2_PROXY_OIDC_ISSUER_URL: \"${DEMO_AUTH_URL}/\"");
         compose.ShouldContain("OAUTH2_PROXY_REDEEM_URL: \"${DEMO_AUTH_URL}/connect/token\"");
         compose.ShouldContain("OAUTH2_PROXY_REDIRECT_URL: \"${DEMO_KIBANA_URL}/oauth2/callback\"");
@@ -143,10 +139,11 @@ public sealed class PublishTests
         env.ShouldContain("DEMO_SIGNOZ_SIGNIN_URL=");
     }
 
-    private static readonly string[] SignInTools = ["rediscommander", "redisinsight", "rabbitmq", "prometheus"];
+    private static readonly (string Tool, int Port, string Upstream)[] SignInTools =
+        [("rediscommander", 8099, "http://rediscommander:8081"), ("redisinsight", 8100, "http://redisinsight:5540"), ("prometheus", 8102, "http://prometheus:9090")];
 
     [Fact]
-    public async Task Redis_tools_rabbitmq_management_and_prometheus_go_along_behind_their_sign_in_proxies()
+    public async Task Redis_tools_and_prometheus_go_along_behind_their_sign_in_proxies_and_rabbitmq_management_with_its_own_sign_on()
     {
         var (compose, env) = await PublishAsync("compose", o => o.UseGrafana().UseWebDataStudio().UseRedisCommander().UseRedisInsight().UseRabbitMq());
 
@@ -157,20 +154,40 @@ public sealed class PublishTests
         compose.ShouldContain("REDIS_HOST: \"redis\"");
         compose.ShouldContain("REDIS_PASSWORD: \"${REDIS_PASSWORD}\"");
         compose.ShouldContain("WDS_CONN_REDIS", Case.Sensitive);
-        foreach (var (tool, port) in SignInTools.Zip([8099, 8100, 8101, 8102]))
+        foreach (var (tool, port, upstream) in SignInTools)
         {
             var url = $"DEMO_{tool.ToUpperInvariant()}_SIGNIN_URL";
             compose.ShouldContain($"127.0.0.1:{port}:4180");
+            // what the proxy really calls: oauth2-proxy refuses tcp://, and RedisInsight serves plain http in its container
+            compose.ShouldContain($"OAUTH2_PROXY_UPSTREAMS: \"{upstream}\"");
             compose.ShouldContain($"OAUTH2_PROXY_REDIRECT_URL: \"${{{url}}}/oauth2/callback\"");
             compose.ShouldContain($"Coworkee__Services__{tool}-signin__Url: \"${{{url}}}\"");
             env.ShouldContain($"{url}=");
             // only the proxy is published, the tool itself stays on the container network
-            System.Text.RegularExpressions.Regex.Match(compose, $@"
-  {tool}:
-((?:    .*
-|\s*
-)*)").Groups[1].Value.ShouldNotContain("ports:");
+            Service(compose, tool).ShouldNotContain("ports:");
         }
+
+        compose.ShouldNotContain("RI_SERVER_TLS");
+        compose.ShouldNotContain("rabbitmq-signin");
+        var rabbitMq = Service(compose, "rabbitmq");
+        rabbitMq.ShouldContain("127.0.0.1:8101:15672");
+        rabbitMq.ShouldNotContain(":5672\"");
+        rabbitMq.ShouldContain("auth_oauth2.jwks_uri = ${DEMO_AUTH_URL}/.well-known/jwks");
+        rabbitMq.ShouldContain("management.oauth_provider_url = ${DEMO_AUTH_URL}");
+        rabbitMq.ShouldContain("auth_oauth2.https.peer_verification = verify_peer");
+        compose.ShouldContain("Coworkee__Auth__ApiScopes__rabbitmq-admin: \"rabbitmq\"");
+        compose.ShouldContain("\"${DEMO_RABBITMQ_URL}/js/oidc-oauth/login-callback.html\"");
+        compose.ShouldContain("Coworkee__Services__rabbitmq__Url: \"${DEMO_RABBITMQ_URL}\"");
+        env.ShouldContain("DEMO_RABBITMQ_URL=");
+    }
+
+    // the lines of one service of a compose file (the publisher writes the line ends of the platform)
+    private static string Service(string compose, string name)
+    {
+        var lines = compose.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var start = Array.IndexOf(lines, $"  {name}:");
+        start.ShouldBeGreaterThanOrEqualTo(0, $"service {name}");
+        return string.Join('\n', lines.Skip(start + 1).TakeWhile(l => l.Length == 0 || l.StartsWith("    ", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -204,12 +221,48 @@ public sealed class PublishTests
         var output = await PublishFolderAsync("azure", o => o.UseGrafana().UseRedisCommander().UseRedisInsight().UseRabbitMq());
 
         var written = string.Join('\n', Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
-        foreach (var tool in SignInTools)
+        foreach (var (tool, _, _) in SignInTools)
         {
             Bicep(output, $"{tool}-signin").ShouldMatch(@"external: true");
             Bicep(output, tool).ShouldNotMatch(@"external: true");
             written.ShouldContain($"Coworkee__Services__{tool}-signin__Url");
         }
+
+        Bicep(output, "prometheus-signin").ShouldContain("'http://prometheus:9090'");
+        Bicep(output, "redisinsight-signin").ShouldContain("value: 'https://redisinsight.internal.${aca_outputs_azure_container_apps_environment_default_domain}'");
+        Bicep(output, "rediscommander-signin").ShouldContain("value: 'https://rediscommander.internal.${aca_outputs_azure_container_apps_environment_default_domain}'");
+    }
+
+    [Theory]
+    [InlineData("compose")]
+    [InlineData("azure")]
+    public async Task Rabbitmq_management_goes_along_at_its_public_address_and_amqp_stays_inside(string target)
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish").FullName;
+        var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output, $"--{CoworkeeApp.DeployTargetSetting}={target}"]);
+        var app = builder.AddCoworkeeApp("demo", o => o.UseRabbitMq());
+        app.AddMigrations<FakeProjects.Migrations>();
+        app.AddAuthServer<FakeProjects.Auth>();
+        app.AddApi<RabbitMqTests.EventBusApi>();
+        using (var host = builder.Build())
+        {
+            await host.RunAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
+        }
+
+        if (target == "compose")
+        {
+            var compose = await File.ReadAllTextAsync(Path.Combine(output, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+            Service(compose, "demo-api").ShouldContain("ConnectionStrings__rabbitmq: \"amqp://guest:${RABBITMQ_PASSWORD}@rabbitmq:5672\"");
+            Service(compose, "rabbitmq").ShouldContain("source: \"demo-rabbitmq-data\"");
+            return;
+        }
+
+        // the management UI is the app's external ingress, AMQP an internal port of the same app
+        var rabbitMq = Bicep(output, "rabbitmq");
+        rabbitMq.ShouldMatch(@"external: true\s+targetPort: 15672");
+        rabbitMq.ShouldMatch(@"additionalPortMappings: \[\s+\{\s+external: false\s+targetPort: 5672");
+        rabbitMq.ShouldContain("auth_oauth2.jwks_uri = ${'https://demo-auth.${aca_outputs_azure_container_apps_environment_default_domain}'}/.well-known/jwks");
+        Bicep(output, "demo-api").ShouldContain("value: 'amqp://guest:${uriComponent(rabbitmq_password_value)}@rabbitmq:5672'");
     }
 
     private static string Bicep(string output, string resource) =>

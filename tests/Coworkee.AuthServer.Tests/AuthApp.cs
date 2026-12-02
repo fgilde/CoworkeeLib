@@ -32,6 +32,8 @@ public class AuthApp : DatabaseFixture
     public const string ToolRedirectUri = "https://tool.test/oauth2/callback";
     public const string SpaClientId = "test-spa";
     public const string SpaUrl = "http://spa.test";
+    public const string RabbitMqClientId = "test-rabbitmq";
+    public const string RabbitMqUrl = "http://rabbitmq.test";
 
     public WebApplication App { get; private set; } = null!;
 
@@ -90,6 +92,15 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Auth:Clients:2:AllowImpersonation"] = "true",
             ["Coworkee:Auth:ApiScopes:Shop"] = "test_api",
             ["Coworkee:Cors:Origins:0"] = SpaUrl,
+            // what UseRabbitMq configures with the auth server: the management UI as public client, alone allowed to ask for the scope RabbitMQ knows as administrator
+            ["Coworkee:Auth:Clients:3:ClientId"] = RabbitMqClientId,
+            ["Coworkee:Auth:Clients:3:RedirectUris:0"] = RabbitMqUrl + "/js/oidc-oauth/login-callback.html",
+            ["Coworkee:Auth:Clients:3:PostLogoutRedirectUris:0"] = RabbitMqUrl + "/",
+            ["Coworkee:Auth:Clients:3:Scopes:0"] = "rabbitmq-admin",
+            ["Coworkee:Auth:Clients:3:ShowInLauncher"] = "false",
+            ["Coworkee:Auth:Clients:3:SystemAdministratorsOnly"] = "true",
+            ["Coworkee:Auth:ApiScopes:rabbitmq-admin"] = "rabbitmq",
+            ["Coworkee:Cors:Origins:1"] = RabbitMqUrl,
             ["Coworkee:Jobs:ConnectionStringName"] = "test",
             ["Coworkee:Jobs:RunServer"] = "false",
             ["Coworkee:Account:PublicAuthUrl"] = "http://localhost",

@@ -61,7 +61,7 @@ public sealed partial class CoworkeeApp
 
         if (RabbitMq is { } rabbitMq && Deploys(CoworkeeTools.RabbitMq))
         {
-            AddRabbitMqSignIn(rabbitMq);
+            AddRabbitMqSingleSignOn(rabbitMq);
         }
 
         AddRedisToolsSignIn();
@@ -81,7 +81,7 @@ public sealed partial class CoworkeeApp
         // Aspire keeps the Redis tools out of a deployment; behind the proxy they may go along
         upstream.Resource.Annotations.Remove(ManifestPublishingCallbackAnnotation.Ignore);
 
-        var proxy = Builder.AddContainer(name ?? $"{tool}-signin", KibanaProxyImage, KibanaProxyTag)
+        var proxy = Builder.AddContainer(name ?? $"{tool}-signin", SignInProxyImage, SignInProxyTag)
             .WithImageRegistry("quay.io")
             .WithHttpEndpoint(targetPort: 4180, name: "http")
             .WithUrlForEndpoint("http", u => u.DisplayText = displayName)
@@ -104,7 +104,7 @@ public sealed partial class CoworkeeApp
             .WithEnvironment("OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL", "true")
             .WithEnvironment("OAUTH2_PROXY_EMAIL_DOMAINS", "*")
             .WithEnvironment("OAUTH2_PROXY_SKIP_PROVIDER_BUTTON", "true")
-            .WithEnvironment("OAUTH2_PROXY_UPSTREAMS", upstream)
+            .WithEnvironment("OAUTH2_PROXY_UPSTREAMS", Http(upstream))
             // the tool gets its own host name: Azure Container Apps routes by host and answers the proxy's public one with 404
             .WithEnvironment("OAUTH2_PROXY_PASS_HOST_HEADER", "false")
             .WithEnvironment("OAUTH2_PROXY_HTTP_ADDRESS", "0.0.0.0:4180")
@@ -120,6 +120,12 @@ public sealed partial class CoworkeeApp
         WithBrowserUrl(proxy, "OAUTH2_PROXY_REDIRECT_URL", "/oauth2/callback");
         return proxy;
     }
+
+    // oauth2-proxy takes http(s) upstreams only; Nextended's observability stack declares its endpoints as tcp when publishing (Prometheus at tcp://prometheus:9090)
+    private static ReferenceExpression Http(EndpointReference endpoint) =>
+        endpoint.EndpointAnnotation.UriScheme == "tcp"
+            ? ReferenceExpression.Create($"http://{endpoint.Property(EndpointProperty.Host)}:{endpoint.Property(EndpointProperty.Port)}")
+            : ReferenceExpression.Create($"{endpoint}");
 
     /// <summary>
     /// Keycloak names itself by the browser's address (KC_HOSTNAME), whoever asks, so tokens fetched over the container network
@@ -151,13 +157,20 @@ public sealed partial class CoworkeeApp
     /// </summary>
     private (string ClientId, IResourceBuilder<ParameterResource> Secret) AddToolClient(string tool, string displayName, ReferenceExpression redirectUri)
     {
+        var (clientId, index) = AddPublicToolClient(tool, displayName, redirectUri);
+        var secret = GeneratedSecret($"{clientId}-secret", 32);
+        AuthServer!.WithSetting(s => s.Coworkee.Auth.Clients[index].ClientSecret, secret);
+        return (clientId, secret);
+    }
+
+    /// <summary>The client of <see cref="AddToolClient"/> without a secret, for a tool that signs in in the browser (PKCE); its index among the clients.</summary>
+    private (string ClientId, int Index) AddPublicToolClient(string tool, string displayName, ReferenceExpression redirectUri)
+    {
         var auth = AuthServer!;
         var clientId = $"{Name}-{tool}";
-        var secret = GeneratedSecret($"{clientId}-secret", 32);
         var index = _bffClients++;
         auth.WithSetting(s => s.Coworkee.Auth.Clients[index].ClientId, clientId)
             .WithSetting(s => s.Coworkee.Auth.Clients[index].DisplayName, $"{Title} ({displayName})")
-            .WithSetting(s => s.Coworkee.Auth.Clients[index].ClientSecret, secret)
             .WithSetting(s => s.Coworkee.Auth.Clients[index].RedirectUris[0], redirectUri)
             .WithSetting(s => s.Coworkee.Auth.Clients[index].ShowInLauncher, false)
             .WithSetting(s => s.Coworkee.Auth.Clients[index].SystemAdministratorsOnly, true);
@@ -168,7 +181,7 @@ public sealed partial class CoworkeeApp
                 .WithSetting(s => s.Coworkee.Auth.DynamicBackchannel, true);
         }
 
-        return (clientId, secret);
+        return (clientId, index);
     }
 
     /// <summary>An address of the auth server as the browser knows it; in a container's environment <see cref="PublicUrl"/> names the container network while running.</summary>

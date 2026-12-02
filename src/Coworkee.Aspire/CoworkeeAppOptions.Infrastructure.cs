@@ -70,9 +70,9 @@ public sealed partial class CoworkeeAppOptions
 
     /// <summary>
     /// The RabbitMQ container <c>rabbitmq</c> with its management plugin; every service with Coworkee.EventBus.RabbitMq gets its connection string and waits for it.
-    /// With the auth server the management UI is reached through oauth2-proxy (<c>rabbitmq-signin</c>, administrators of the system organisation only) and asks
-    /// for the broker's own login there (user guest, the parameter <c>rabbitmq-password</c>); without it a deployment publishes no way to it. The UI is deployed
-    /// unless <see cref="CoworkeeTools.RabbitMq"/> is switched off.
+    /// With the auth server the management UI signs in there (RabbitMQ's OAuth 2 single sign-on, administrators of the system organisation only) and is published
+    /// like a tool; without it the UI keeps the broker's own login (user guest, the parameter <c>rabbitmq-password</c>) and a deployment publishes no way to it.
+    /// The UI is deployed unless <see cref="CoworkeeTools.RabbitMq"/> is switched off.
     /// </summary>
     public CoworkeeAppOptions UseRabbitMq(Action<IResourceBuilder<RabbitMQServerResource>>? configure = null) =>
         Set(() => RabbitMqServer = (RabbitMqServer ?? (_ => { })) + configure);

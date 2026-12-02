@@ -20,7 +20,7 @@ public static class CoworkeeTools
     /// <summary>RedisInsight of <see cref="CoworkeeAppOptions.UseRedisInsight"/>; the browser reaches it through <c>redisinsight-signin</c>.</summary>
     public const string RedisInsight = "redisinsight";
 
-    /// <summary>The management UI of the broker of <see cref="CoworkeeAppOptions.UseRabbitMq"/> (the broker itself is deployed anyway); through <c>rabbitmq-signin</c>.</summary>
+    /// <summary>The management UI of the broker of <see cref="CoworkeeAppOptions.UseRabbitMq"/> (the broker itself is deployed anyway), with the single sign-on of the auth server.</summary>
     public const string RabbitMq = "rabbitmq";
 
     /// <summary>The web interface of Grafana's Prometheus (Prometheus itself goes along with Grafana anyway); through <c>prometheus-signin</c>.</summary>
@@ -43,10 +43,10 @@ public static class CoworkeeTools
         OpenWebUI => 8097,
         // SigNoz itself, or its sign-in proxy in front when the app has an auth server
         SigNoz or "signoz-signin" => 8098,
-        // the tools without a single sign-on of their own: only their sign-in proxy is published
+        // the tools without a single sign-on of their own publish their sign-in proxy only; RabbitMQ signs in itself
         "rediscommander-signin" => 8099,
         "redisinsight-signin" => 8100,
-        "rabbitmq-signin" => 8101,
+        RabbitMq => 8101,
         "prometheus-signin" => 8102,
         _ => 8095,
     };

@@ -5,8 +5,12 @@ namespace Aspire.Hosting;
 public sealed partial class CoworkeeApp
 {
     /// <summary>oauth2-proxy, the sign-in in front of Kibana and the other tools without a single sign-on of their own.</summary>
-    public const string KibanaProxyImage = "oauth2-proxy/oauth2-proxy";
-    public const string KibanaProxyTag = "v7.8.1";
+    public const string SignInProxyImage = "oauth2-proxy/oauth2-proxy";
+    public const string SignInProxyTag = "v7.8.1";
+
+    /// <summary>The image of <see cref="SignInProxyImage"/>, named when Kibana was its only user.</summary>
+    public const string KibanaProxyImage = SignInProxyImage;
+    public const string KibanaProxyTag = SignInProxyTag;
 
     private IResourceBuilder<ElasticsearchResource>? _kibanaSearch;
     private IResourceBuilder<ParameterResource>? _kibanaPassword;

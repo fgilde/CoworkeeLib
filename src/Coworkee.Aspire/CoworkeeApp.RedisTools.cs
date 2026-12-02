@@ -37,7 +37,11 @@ public sealed partial class CoworkeeApp
         {
             redis.WithRedisInsight(i =>
             {
-                _redisInsight = i;
+                // Aspire switches its endpoint to https with the development certificate, which a published container does not get (the proxy answered 502);
+                // behind the sign-in proxy plain http is all it needs
+#pragma warning disable ASPIRECERTIFICATES001
+                _redisInsight = i.WithoutHttpsCertificate();
+#pragma warning restore ASPIRECERTIFICATES001
                 if (Publishing)
                 {
                     // Aspire hands the ports of the Redis servers over as numbers, which the publishers refuse
@@ -66,12 +70,12 @@ public sealed partial class CoworkeeApp
             return;
         }
 
-        if (_redisCommander is { } commander)
+        if (_redisCommander is { } commander && !_behindSignIn.Contains(commander.Resource))
         {
             AddSignInProxy(CoworkeeTools.RedisCommander, "Redis Commander", commander.GetEndpoint("http"));
         }
 
-        if (_redisInsight is { } insight)
+        if (_redisInsight is { } insight && !_behindSignIn.Contains(insight.Resource))
         {
             AddSignInProxy(CoworkeeTools.RedisInsight, "RedisInsight", insight.GetEndpoint("http"));
         }

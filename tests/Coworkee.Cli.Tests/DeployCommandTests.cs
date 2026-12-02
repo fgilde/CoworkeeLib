@@ -84,6 +84,11 @@ public sealed class DeployCommandTests
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["signoz"], []))[^1..]
             .ShouldBe(["--Coworkee:Deploy:Tools:signoz=false"]);
         DeployCommand.Tools.ShouldContain("signoz"); // --without signoz is accepted
+        // the tools of Coworkee.Aspire's CoworkeeTools.All
+        DeployCommand.Tools.ShouldBe(["keycloak", "mailpit", "libretranslate", "grafana", "signoz", "webdatastudio", "ollama", "aspireui", "kibana", "openwebui", "elsastudio",
+            "rediscommander", "redisinsight", "rabbitmq", "prometheus"]);
+        DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["rediscommander", "redisinsight", "rabbitmq", "prometheus"], []))[^4..]
+            .ShouldBe(["--Coworkee:Deploy:Tools:rediscommander=false", "--Coworkee:Deploy:Tools:redisinsight=false", "--Coworkee:Deploy:Tools:rabbitmq=false", "--Coworkee:Deploy:Tools:prometheus=false"]);
 
         var asked = new List<string>();
         var known = DeploySummary.Known(["SHOP_ADMIN_EMAIL", "SHOP_SMTP_HOST", "SHOP_SMTP_PORT", "POSTGRES_PASSWORD"], new Dictionary<string, string> { ["SHOP_SMTP_PORT"] = "587" },
@@ -173,9 +178,6 @@ public sealed class DeployCommandTests
         credentials.ShouldContain("Pw1-x");
         credentials.ShouldContain("KEYCLOAK_PASSWORD");
         credentials.ShouldNotContain("setup token");
-        credentials.ShouldNotContain("RabbitMQ's management UI");
-        string.Join(' ', DeploySummary.Credentials(new Dictionary<string, string>(values) { ["RABBITMQ_PASSWORD"] = "r" }))
-            .ShouldContain("user guest, password RABBITMQ_PASSWORD");
         string.Join(' ', DeploySummary.Credentials(new Dictionary<string, string> { ["SHOP_ADMIN_EMAIL"] = "", ["SHOP_SETUP_TOKEN"] = "tok-1" }))
             .ShouldContain("setup token tok-1 (SHOP_SETUP_TOKEN");
     }

@@ -89,7 +89,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     options.UseTranslation("COWORKEE_TRANSLATION_PROVIDER", translation.GetValueOrDefault("key"), translation.GetValueOrDefault("region"), translation.GetValueOrDefault("email"));
 #endif
 #if (eventBus == "rabbitMq")
-    // the broker of the event bus; its management UI signs in at the auth server, then asks for the broker's login (user guest, parameter rabbitmq-password)
+    // the broker of the event bus; administrators of the system tenant sign in to its management UI at the auth server
     options.UseRabbitMq();
 #endif
 #if (keycloak)
