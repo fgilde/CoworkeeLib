@@ -2,6 +2,23 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- Redis Commander and RedisInsight next to the Redis container: `options.UseRedisCommander()` and `options.UseRedisInsight()` (Aspire's `WithRedisCommander`/`WithRedisInsight`, images pinned). With an auth server each sits behind oauth2-proxy (`rediscommander-signin`, `redisinsight-signin`) for administrators of the system tenant; without one a deployment leaves them out. Template options `--redis-commander` and `--redis-insight` (off, with `--redis`), Studio cards, `coworkee add redisCommander`. See [Redis Commander and RedisInsight](../hosting/redis.md#redis-commander-and-redisinsight).
+- `options.UseRabbitMq()`: the broker of `Coworkee.EventBus.RabbitMq` with its management plugin and a data volume, wired to every service with the package. With an auth server the management UI signs in there with RabbitMQ's own OAuth 2.0 (public client `{app}-rabbitmq`, scope `rabbitmq-admin`, audience `rabbitmq`, administrators of the system tenant only) and is deployed like a tool (`coworkee deploy --without rabbitmq` leaves it out). See [RabbitMQ](../hosting/aspire.md#rabbitmq).
+- Prometheus' web interface behind a sign-in proxy (`prometheus-signin`) when the app host has Grafana and an auth server. WebDataStudio opens the Redis container too (connection `REDIS`).
+- System status: cards link the tools behind them (`SystemStatusSection.Links`, `StatusLink`; one link a button, several a menu with icon and title), only tools the app has (`CoworkeeServicesOptions.ToolLinks`). The database card links WebDataStudio, the cache card WebDataStudio, Redis Commander and RedisInsight. New cards *Message bus* (RabbitMQ connection, the app's queue, consumers, dead letters, link to the management UI) and *Antivirus* (clamd reachable, ClamAV version, signatures and their date; ClamAV has no web interface, so no link). See [System status](../features/blazor-ui.md#system-status).
+- Services page: icons for RabbitMQ, Prometheus, Grafana, WebDataStudio, Redis Commander, RedisInsight, SigNoz and Kibana; the app host passes the tools' names (`Coworkee:Services:{name}:Title`), so the tiles say *Redis Commander* instead of `rediscommander-signin`.
+- `coworkee deploy --without` knows `rediscommander`, `redisinsight`, `rabbitmq` and `prometheus`; Docker Compose binds them to `127.0.0.1:8099` to `8102`.
+
+### Changed
+
+- The template's app host takes the broker from `options.UseRabbitMq()` instead of `builder.AddRabbitMQ("rabbitmq")` and its `app.Modules` entry, and no longer references `Aspire.Hosting.RabbitMQ` (Coworkee.Aspire brings it). Existing app hosts with their own wiring keep working; `coworkee update` points at the lines to replace.
+- A tool behind a sign-in proxy is no longer linked around it: the Aspire dashboard's *Manage (Commander)* and *Manage (Insights)* links of the Redis container are removed while a proxy guards the tool.
+- `SystemStatusSection` has the new last parameter `Links`; code that deconstructs it positionally takes one value more.
+
 ## 0.1.19 (2026-12-01)
 
 ### Added

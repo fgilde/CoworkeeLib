@@ -102,6 +102,8 @@ Without the app host it is configuration of every host that takes uploads (api a
 
 With `ConnectionStrings:antivirus` the host has the health check `antivirus` (clamd's `VERSION`). The admin page **Services** shows it as the tile *antivirus*: *Healthy* with the ClamAV version and the date of its signatures, *Degraded* with the reason while clamd does not answer, also while it loads its signatures. It is never *Unhealthy*: `/health` of the api stays up, so neither Aspire nor Container Apps hold back or restart the api because of ClamAV. Health checks of your own show there too when they carry the tag `CoworkeeServicesOptions.HealthCheckTag`, see [Settings](settings.md#services).
 
+The [System status](../features/blazor-ui.md#system-status) has an *Antivirus* card with the same: reachable or not, version, signature database and its date. ClamAV has no web interface, so neither the card nor the Services page link to one.
+
 ### A scanner of your own
 
 Register your own `IVirusScanner`; it replaces the default, whether it is registered before or after the modules:

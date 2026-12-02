@@ -85,6 +85,21 @@ The same apps can also run in a web desktop: `coworkee new Shop --airworks` adds
 
 *Administration → Monitoring → System status* (`/cw/admin/system-status`, permission `Settings.Manage`, system tenant only) shows the installation at a glance: versions of the library, the app and .NET, the database with pending migrations and the outbox backlog, background jobs with the last failures and a link to the job dashboard, mail waiting or failed in the last seven days, realtime connections, Redis, file storage, machine translation and the AI assistant. Each module adds its own card through `ISystemStatusContributor` (`services.AddSystemStatus<T>()`), and so can your app.
 
+Cards lead to the tools behind them, only to those the app has (`Coworkee:Services:{tool}:Url`, a sign-in proxy `{tool}-signin` first): one link is an icon button, several open a small menu with icon and title per tool.
+
+| Card | Shows | Links |
+|---|---|---|
+| Database | provider, server version, pending migrations, outbox backlog and failing messages | WebDataStudio |
+| Cache | Redis connection and its latency | WebDataStudio, Redis Commander, RedisInsight |
+| Message bus (with `Coworkee.EventBus.RabbitMq`) | connected or not, server version, the app's queue with waiting messages, consumers and dead letters (`{Queue}.dead`) | RabbitMQ management |
+| Antivirus (with virus scanning, `ConnectionStrings:antivirus`) | whether clamd answers, ClamAV version, signature database and its date; while ClamAV loads its signatures after a start a warning | none: ClamAV has no web interface, this card is all there is |
+
+A card of your own sets `Links` (`StatusLink(Title, Url, Icon, External)`, the icon by a name such as `rabbitmq`); `services.ToolLinks(("rediscommander", "Redis Commander"), ...)` on `CoworkeeServicesOptions` leaves out the tools the app lacks. The older single `Link` (a page of the app, `ExternalLink` for one outside) keeps working; `Links` win when both are set.
+
+![System status with the tool menu of the cache card](../assets/screenshots/system-status-tools-light.webp)
+
+![Antivirus and message bus cards](../assets/screenshots/system-status-antivirus-messagebus-dark.webp)
+
 **Status:** the library's admin pages live under `/cw/admin/...` (see [Pages of the library](../ui/customizing.md#pages-of-the-library)). Grouped rows cannot be virtualized, so a grouped table falls back to the pager.
 
 Reference: [client and layout](../ui/client.md), [data tables](../ui/data-table.md), [phones, installable app and push](../ui/phones-and-pwa.md), [replacing components](../ui/customizing.md), [theming](../modules/theming.md), [sign-in pages](../security/sign-in-pages.md).

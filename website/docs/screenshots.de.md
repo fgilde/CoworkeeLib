@@ -170,6 +170,31 @@ Die Demo-App im Ocean-Theme, eine Template-App mit CMS-Seiten, Datenfiltern und 
 </figure>
 
 <figure markdown>
+![Dienste mit den Tools des AppHosts](assets/screenshots/services-tools-light.webp){ loading=lazy }
+<figcaption>Dienste mit den Tools des AppHosts</figcaption>
+</figure>
+
+<figure markdown>
+![Systemstatus mit dem Tool-Menü der Karte Cache](assets/screenshots/system-status-tools-light.webp){ loading=lazy }
+<figcaption>Systemstatus mit dem Tool-Menü der Karte Cache</figcaption>
+</figure>
+
+<figure markdown>
+![Karten Virenschutz und Nachrichtenbus](assets/screenshots/system-status-antivirus-messagebus-dark.webp){ loading=lazy }
+<figcaption>Karten Virenschutz und Nachrichtenbus</figcaption>
+</figure>
+
+<figure markdown>
+![RabbitMQ-Verwaltung nach der Coworkee-Anmeldung](assets/screenshots/rabbitmq-management-light.webp){ loading=lazy }
+<figcaption>RabbitMQ-Verwaltung nach der Coworkee-Anmeldung</figcaption>
+</figure>
+
+<figure markdown>
+![RedisInsight hinter dem Anmelde-Proxy](assets/screenshots/redisinsight-signed-in-light.webp){ loading=lazy }
+<figcaption>RedisInsight hinter dem Anmelde-Proxy</figcaption>
+</figure>
+
+<figure markdown>
 ![Übersetzungen](assets/screenshots/translations-light.webp){ loading=lazy }
 <figcaption>Übersetzungen</figcaption>
 </figure>

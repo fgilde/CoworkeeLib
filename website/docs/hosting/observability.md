@@ -23,6 +23,8 @@ Both sign in with the app's administrator (the same email and password as in the
 | `postgres-exporter` | Postgres server metrics (with Postgres only) |
 | `webdatastudio` | WebDataStudio with the connection `MYAPP` to the app database |
 
+With an auth server in the app host, Prometheus' own web interface is reachable too, behind a sign-in proxy (`prometheus-signin`, [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)) for the administrators of the system tenant: the Services page lists it as *Prometheus*, a deployment publishes the proxy (Docker Compose `127.0.0.1:8102`) unless `coworkee deploy --without prometheus`. WebDataStudio also gets a connection to the Redis container (`REDIS`) when the app has one; the database card of the [System status](../features/blazor-ui.md#system-status) links WebDataStudio, the cache card WebDataStudio, Redis Commander and RedisInsight ([Redis](redis.md#redis-commander-and-redisinsight)).
+
 The services keep sending to the Aspire dashboard; the generated service defaults send the same metrics, logs and traces to the collector as well (setting `GRAFANA_OTLP_ENDPOINT`, which the app host sets). They also record the meters of Entity Framework Core and Npgsql.
 
 ### Dashboards

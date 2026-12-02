@@ -85,6 +85,21 @@ Dieselben Apps laufen auf Wunsch auch in einem Web-Desktop: `coworkee new Shop -
 
 *Administration → Überwachung → Systemstatus* (`/cw/admin/system-status`, Berechtigung `Settings.Manage`, nur im System-Mandanten) zeigt die Installation auf einen Blick: Versionen von Bibliothek, App und .NET, die Datenbank mit ausstehenden Migrationen und dem Outbox-Rückstand, Hintergrundjobs mit den letzten Fehlern und einem Link aufs Job-Dashboard, wartende und in den letzten sieben Tagen fehlgeschlagene Mails, Echtzeit-Verbindungen, Redis, Dateispeicher, maschinelle Übersetzung und den KI-Assistenten. Jedes Modul steuert seine eigene Karte über `ISystemStatusContributor` bei (`services.AddSystemStatus<T>()`), deine App kann das auch.
 
+Karten führen zu den Tools dahinter, nur zu denen, die die App hat (`Coworkee:Services:{tool}:Url`, ein Anmelde-Proxy `{tool}-signin` zuerst): Ein Link ist ein Icon-Button, mehrere öffnen ein kleines Menü mit Icon und Titel je Tool.
+
+| Karte | Zeigt | Links |
+|---|---|---|
+| Datenbank | Provider, Server-Version, ausstehende Migrationen, Outbox-Rückstand und fehlerhafte Nachrichten | WebDataStudio |
+| Cache | Redis-Verbindung und ihre Latenz | WebDataStudio, Redis Commander, RedisInsight |
+| Nachrichtenbus (mit `Coworkee.EventBus.RabbitMq`) | verbunden oder nicht, Server-Version, die Queue der App mit wartenden Nachrichten, Consumern und Dead Letters (`{Queue}.dead`) | RabbitMQ-Verwaltung |
+| Virenschutz (mit Virenscan, `ConnectionStrings:antivirus`) | ob clamd antwortet, ClamAV-Version, Signaturdatenbank und ihr Datum; eine Warnung, solange ClamAV nach einem Start seine Signaturen lädt | keine: ClamAV hat keine Weboberfläche, diese Karte ist alles |
+
+Eine eigene Karte setzt `Links` (`StatusLink(Title, Url, Icon, External)`, das Icon über einen Namen wie `rabbitmq`); `services.ToolLinks(("rediscommander", "Redis Commander"), ...)` auf `CoworkeeServicesOptions` lässt die Tools weg, die die App nicht hat. Der ältere einzelne `Link` (eine Seite der App, `ExternalLink` für eine außerhalb) funktioniert weiter; `Links` gewinnen, wenn beide gesetzt sind.
+
+![Systemstatus mit dem Tool-Menü der Karte Cache](../assets/screenshots/system-status-tools-light.webp)
+
+![Karten Virenschutz und Nachrichtenbus](../assets/screenshots/system-status-antivirus-messagebus-dark.webp)
+
 **Stand:** Die Admin-Seiten der Bibliothek liegen unter `/cw/admin/...` (siehe [Seiten der Bibliothek](../ui/customizing.md#seiten-der-bibliothek)). Gruppierte Zeilen lassen sich nicht virtualisieren, eine gruppierte Tabelle fällt deshalb auf den Pager zurück.
 
 Referenz: [Client und Layout](../ui/client.md), [Datentabellen](../ui/data-table.md), [Smartphones, installierbare App und Push](../ui/phones-and-pwa.md), [Komponenten ersetzen](../ui/customizing.md), [Themes](../modules/theming.md), [Anmeldeseiten](../security/sign-in-pages.md).

@@ -138,8 +138,9 @@ Before wiring a service, Coworkee reads the service's `obj/project.assets.json` 
 | `Coworkee.Search.Elasticsearch` | Elasticsearch |
 | `Coworkee.Notifications` | links in digest mails point to the web app; with `options.UsePush()` the Web Push key pair (parameters `{name}-push-public-key` and `-private-key`, made at the first start, see [Phones and push](../ui/phones-and-pwa.md)) |
 | `Coworkee.Localization` | the translation service of `options.UseTranslation(...)` or `options.UseLibreTranslate([...])` (a LibreTranslate container) and `options.TranslationSource` as setting defaults, see [Localization](../modules/localization.md) |
+| `Coworkee.EventBus.RabbitMq` | with `options.UseRabbitMq()` the connection string `rabbitmq` of the broker, and it waits for the broker, see [RabbitMQ](#rabbitmq) |
 
-Grafana (with Prometheus, Loki, Tempo and a collector) and WebDataStudio come with `options.UseGrafana()` and `options.UseWebDataStudio()`, see [Grafana and WebDataStudio](observability.md). Kibana comes with `options.UseKibana()`, see [Kibana](#kibana). ClamAV, which scans every upload, comes with `options.UseAntivirus()` (a container `clamav`, also in a deployment) or `options.UseAntivirus(builder.AddConnectionString("antivirus"))` for a clamd of your own, see [Virus scan](../modules/storage.md#clamav-in-the-app-host).
+Grafana (with Prometheus, Loki, Tempo and a collector) and WebDataStudio come with `options.UseGrafana()` and `options.UseWebDataStudio()`, see [Grafana and WebDataStudio](observability.md). Kibana comes with `options.UseKibana()`, see [Kibana](#kibana). Redis Commander and RedisInsight come with `options.UseRedisCommander()` and `options.UseRedisInsight()`, see [Redis Commander and RedisInsight](redis.md#redis-commander-and-redisinsight); the broker of the event bus with its management UI with `options.UseRabbitMq()`, see [RabbitMQ](#rabbitmq). ClamAV, which scans every upload, comes with `options.UseAntivirus()` (a container `clamav`, also in a deployment) or `options.UseAntivirus(builder.AddConnectionString("antivirus"))` for a clamd of your own, see [Virus scan](../modules/storage.md#clamav-in-the-app-host).
 
 Containers are only created when a service needs them. Postgres, SQL Server, Redis, Elasticsearch and Keycloak keep their data in volumes; `--Coworkee:EphemeralInfrastructure=true` starts them empty, which the tests use.
 
@@ -153,6 +154,21 @@ Containers are only created when a service needs them. Postgres, SQL Server, Red
 - Kibana takes the image version of the Elasticsearch container. Its saved objects live in Elasticsearch, so they share its volume.
 
 Without an auth server Kibana keeps its own login: user `elastic` with the password of Elasticsearch (parameter `elasticsearch-password`). `coworkee new --elasticsearch --kibana` (template option `kibana`, off by default) adds the call.
+
+### RabbitMQ
+
+`options.UseRabbitMq()` adds the broker of [`Coworkee.EventBus.RabbitMq`](../fundamentals/events.md#rabbitmq): the container `rabbitmq` (image `rabbitmq:4.4-management`) with its management plugin and a data volume. Every service that references the package gets the connection string `rabbitmq` and waits for the broker; `options.UseRabbitMq(rabbitMq => ...)` configures the resource, `app.RabbitMq` is its builder afterwards. `coworkee new --event-bus rabbitMq` writes the call.
+
+With an auth server the management UI signs in there with RabbitMQ's own [OAuth 2.0 backend](https://www.rabbitmq.com/docs/oauth2), no proxy in between:
+
+- The UI is a public client of the auth server (`{app}-rabbitmq`, authorization code with PKCE in the browser), not shown in the launcher, administrators of the system tenant only (`SystemAdministratorsOnly`). With Keycloak on, the auth server sends you on to Keycloak as for the app.
+- Only this client may ask for the scope `rabbitmq-admin`; tokens with it carry the audience `rabbitmq`, which RabbitMQ maps to its administrator tag and full rights on every virtual host.
+- The UI offers the Coworkee sign-in only (`management.oauth_disable_basic_auth = true`). The services keep user and password over AMQP (`auth_backends` is `oauth2`, then `internal`).
+- RabbitMQ reads the keys of the auth server over the container network, the browser goes to the auth server's own address.
+
+Without an auth server the UI keeps the broker's login (user `guest`, the parameter `rabbitmq-password`) and a deployment publishes no address for it. With one, a deployment publishes the management UI like a tool (Docker Compose `127.0.0.1:8101`, Azure an external ingress); `coworkee deploy --without rabbitmq` leaves the UI out, the broker always goes along. The management UI is listed under Services as *RabbitMQ* and linked on the message bus card of the [System status](../features/blazor-ui.md#system-status).
+
+An app host made before `UseRabbitMq` wires the broker itself (`builder.AddRabbitMQ("rabbitmq")` and `app.Modules.Add("Coworkee.EventBus.RabbitMq", ...)`); that keeps working, without the sign-in. `coworkee update` to 0.1.20 points at it.
 
 ### Modules of your own
 
@@ -175,7 +191,7 @@ Every piece can be configured, replaced or switched off:
 builder.AddCoworkeeApp("myapp", options =>
 {
     options.ConfigurePostgres(postgres => postgres.WithPgAdmin())
-        .ConfigureRedis(redis => redis.WithRedisInsight())
+        .ConfigureRedis(redis => redis.WithLifetime(ContainerLifetime.Persistent))
         .ConfigureMail(mail => mail.WithLifetime(ContainerLifetime.Persistent))
         .ConfigureSearch(search => search.WithEnvironment("ES_JAVA_OPTS", "-Xmx1g"))
         .ConfigureKeycloak(keycloak => keycloak.WithLifetime(ContainerLifetime.Persistent));
@@ -216,7 +232,7 @@ The web resource links to **Swagger** (`/swagger`) and, when an API uses `Cowork
 
 ## Service addresses
 
-Every service of the app gets the addresses of the others under `Coworkee:Services:<resource>`: the Aspire dashboard (`dashboard`), the Hangfire dashboard (`jobs`), each project (`myapp-api`, `myapp-auth`, `myapp-web`, with `HealthPath` `/health`) and every container with an http endpoint (`mail`, `pgadmin`, `keycloak`, ...), also resources added after `AddCoworkeeApp`. Inject them as `IOptionsMonitor<CoworkeeServicesOptions>`; the admin page **Services** shows them with their live state (see [Settings](../modules/settings.md#services)). A deployment lists the public addresses of its tools there; further ones go into appsettings.
+Every service of the app gets the addresses of the others under `Coworkee:Services:<resource>`: the Aspire dashboard (`dashboard`), the Hangfire dashboard (`jobs`), each project (`myapp-api`, `myapp-auth`, `myapp-web`, with `HealthPath` `/health`) and every container with an http endpoint (`mail`, `pgadmin`, `keycloak`, ...), also resources added after `AddCoworkeeApp`. Inject them as `IOptionsMonitor<CoworkeeServicesOptions>`; the admin page **Services** shows them with their live state (see [Settings](../modules/settings.md#services)). A deployment lists the public addresses of its tools there; further ones go into appsettings. For its tools the app host also passes the name the page shows (`Title`: *Grafana*, *Redis Commander*, *RabbitMQ*, ...); a tool behind a sign-in proxy is listed by its proxy (`rediscommander-signin`), never by the address that goes around it. The Aspire dashboard follows the same rule: the Redis container shows no *Manage* link straight to Redis Commander or RedisInsight while a proxy guards them.
 
 ### The Aspire dashboard on the Services page
 
@@ -318,7 +334,7 @@ It registers the client `{app}-{resource}` at the auth server with the redirect 
 
 ### Tools sign in at the auth server
 
-Grafana, WebDataStudio, AspireUI, Open WebUI and Kibana's proxy sign in at the app's auth server, with or without Keycloak. Each gets a confidential client `{app}-{tool}` that is not in the launcher and lets only the administrators of the system tenant in (`SystemAdministratorsOnly`); they are admins of the tool. The local administrator login of each tool stays. While the app host runs, the auth server names itself by the browser's address (`Coworkee:Auth:Issuer`) and, with `Coworkee:Auth:DynamicBackchannel`, hands containers token, user info and keys at the address they asked by, so the containers reach it over the container network and the browser over the host. A deployment uses the public address for both.
+Grafana, WebDataStudio, AspireUI, Open WebUI and the sign-in proxies of Kibana, Redis Commander, RedisInsight and Prometheus (`{tool}-signin`, [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)) sign in at the app's auth server, with or without Keycloak. Each gets a confidential client `{app}-{tool}` that is not in the launcher and lets only the administrators of the system tenant in (`SystemAdministratorsOnly`); they are admins of the tool. RabbitMQ's management UI signs in itself with a public client (see [RabbitMQ](#rabbitmq)). A tool behind a proxy has no address of its own: the dashboard links the proxy and a deployment publishes only the proxy. The local administrator login of each tool stays. While the app host runs, the auth server names itself by the browser's address (`Coworkee:Auth:Issuer`) and, with `Coworkee:Auth:DynamicBackchannel`, hands containers token, user info and keys at the address they asked by, so the containers reach it over the container network and the browser over the host. A deployment uses the public address for both.
 
 ### Open WebUI
 

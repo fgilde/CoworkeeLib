@@ -23,6 +23,8 @@ Beide melden sich mit dem Administrator der App an (dieselbe E-Mail und dasselbe
 | `postgres-exporter` | Metriken des Postgres-Servers (nur mit Postgres) |
 | `webdatastudio` | WebDataStudio mit der Verbindung `MYAPP` zur App-Datenbank |
 
+Mit Auth-Server im AppHost ist auch die eigene Weboberfläche von Prometheus erreichbar, hinter einem Anmelde-Proxy (`prometheus-signin`, [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)) für die Administratoren des System-Mandanten: Die Seite Dienste führt sie als *Prometheus*, ein Deployment veröffentlicht den Proxy (Docker Compose `127.0.0.1:8102`), außer mit `coworkee deploy --without prometheus`. WebDataStudio bekommt außerdem eine Verbindung zum Redis-Container (`REDIS`), wenn die App einen hat; die Karte Datenbank des [Systemstatus](../features/blazor-ui.md#systemstatus) verlinkt WebDataStudio, die Karte Cache WebDataStudio, Redis Commander und RedisInsight ([Redis](redis.md#redis-commander-und-redisinsight)).
+
 Die Dienste senden weiter an das Aspire-Dashboard; die generierten Service-Defaults schicken dieselben Metriken, Logs und Traces zusätzlich an den Collector (Einstellung `GRAFANA_OTLP_ENDPOINT`, die der AppHost setzt). Außerdem erfassen sie die Meter von Entity Framework Core und Npgsql.
 
 ### Dashboards

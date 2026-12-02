@@ -368,6 +368,10 @@ public sealed class Links(IOptionsMonitor<CoworkeeServicesOptions> services)
 
 **Administration > System > Dienste** zeigt sie als Kacheln mit Symbol, Adresse und aktuellem Zustand, gruppiert nach Quelle (**App** für `Coworkee:Services`, **AspireUI** für die Apps eines AspireUI); ein Klick öffnet den Dienst in einem neuen Tab, Dienste mit mehreren Adressen listen alle als Links. Das Aspire-Dashboard (`dashboard`) ist keine Kachel: es steht oben als hervorgehobene Karte, solange es antwortet ([Das Aspire-Dashboard auf der Seite Dienste](../hosting/aspire.md#das-aspire-dashboard-auf-der-seite-dienste)). Eine Quelle, die nicht erreichbar war, zeigt einen Hinweis, die anderen Quellen erscheinen trotzdem. Der Browser fragt die API (`GET /api/v1/services`, Einstellungs-Berechtigung, System-Mandant, Antwort `{ services, unavailableSources }`), die jeden Dienst alle zehn Sekunden prüft: Mit `HealthPath` zählt ein Erfolgsstatus als läuft, ohne jede Antwort unter 500.
 
+Die Kacheln zeigen `Title`, sonst den Namen. Der AppHost gibt die Titel seiner Tools mit (*Redis Commander*, *RedisInsight*, *RabbitMQ*, *Prometheus*, *Grafana*, ...); Tools hinter einem Anmelde-Proxy sind Kacheln ihres Proxys, die eigene Adresse des Tools steht nie dort.
+
+![Dienste mit den Tools des AppHosts](../assets/screenshots/services-tools-light.webp)
+
 Health Checks der API mit dem Tag `CoworkeeServicesOptions.HealthCheckTag` (`coworkee-service`) sind ebenfalls Kacheln, ohne Adresse: ihr Zustand (*Läuft*, *Eingeschränkt* in der Warnfarbe, *Gestört*) und darunter, was der Check sagt. Der Virenscanner fügt so `antivirus` hinzu ([Virenscan](storage.md#auf-der-seite-dienste)); eigene Checks kommen mit dem Tag dazu:
 
 ```csharp

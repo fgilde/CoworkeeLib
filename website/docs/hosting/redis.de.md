@@ -29,6 +29,32 @@ builder.AddCoworkeeApp("shop", options =>
 
 `coworkee new --redis false` erzeugt den AppHost mit `WithoutRedis()`. Mit Redis (Standard) rufen die erzeugten Service-Defaults zusätzlich `AddRedisClient("redis")` aus `Aspire.StackExchange.Redis` auf: Health-Check und Traces für die Verbindung, die die Coworkee-Dienste mitbenutzen.
 
+## Redis Commander und RedisInsight
+
+Zwei Tools schauen in den Redis-Container, beide aus, bis man sie einschaltet:
+
+```csharp
+builder.AddCoworkeeApp("shop", options =>
+{
+    options.UseRedisCommander();  // Schlüssel, Werte und eine Konsole
+    options.UseRedisInsight();    // die Oberfläche von Redis: Schlüssel-Browser, Speicheranalyse, Profiler, Workbench
+});
+```
+
+Sie nutzen Aspires `WithRedisCommander` und `WithRedisInsight` (Images fest, kein `latest`) und kommen nur mit dem Redis-Container, nicht mit `UseRedis(...)` oder `WithoutRedis()`. Jedes nimmt einen Callback für seine Ressource, z. B. `options.UseRedisInsight(insight => insight.WithDataVolume())`; `WithoutRedisCommander()` und `WithoutRedisInsight()` schalten sie wieder aus.
+
+| | Mit Auth-Server | Ohne |
+|---|---|---|
+| Anmeldung | [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) davor (`rediscommander-signin`, `redisinsight-signin`) meldet am Auth-Server der App an; nur Administratoren des System-Mandanten | keine: die Tools haben kein eigenes Login |
+| Adresse | der Proxy; das Tool selbst hat keine im Dashboard (kein *Manage*-Link am Redis-Container) oder unter Dienste | das Tool, nur lokal |
+| Deployment | der Proxy wird veröffentlicht (Docker Compose `127.0.0.1:8099` und `8100`, Azure ein externer Ingress), das Tool bleibt im Container-Netz; `coworkee deploy --without rediscommander` (oder `redisinsight`) lässt es weg | bleibt weg (Aspires eigene Regel) |
+
+Beide stehen unter Dienste und sind auf der Karte Cache des [Systemstatus](../features/blazor-ui.md#systemstatus) verlinkt, neben WebDataStudio, das Redis ebenfalls öffnet, wenn beide im AppHost sind (Verbindung `REDIS`).
+
+`coworkee new --redis-commander --redis-insight` (Template-Optionen `redisCommander` und `redisInsight`, mit `redis`) oder `coworkee add redisCommander` in einer bestehenden App schreiben die Aufrufe. Wer Aspires `redis.WithRedisInsight()` selbst über `ConfigureRedis` aufruft, bekommt das nackte Tool ohne Anmeldung, nur für lokale Läufe geeignet.
+
+![RedisInsight nach der Anmeldung am Auth-Server](../assets/screenshots/redisinsight-signed-in-light.webp)
+
 ## Wie es funktioniert
 
 - **Caches.** HybridCache hält die Caches mit Tags (Berechtigungen, Einstellungen, Features, Texte, gecachte Abfragen) in jeder Instanz, weil ein Entfernen per Tag eine zweite Ebene, die andere Instanzen lesen, nicht erreicht. Jedes Entfernen per Schlüssel oder Tag geht zusätzlich auf den Kanal `coworkee:cache-invalidation`; die anderen Instanzen verwerfen dieselben Einträge aus ihrem lokalen Cache.

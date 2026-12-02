@@ -47,7 +47,9 @@ internal sealed class CreateInvoice(CoworkeeDbContext db) : IIntegrationEventHan
 
 ## RabbitMQ
 
-Add `Coworkee.EventBus.RabbitMq` and depend on `CoworkeeRabbitMqEventBusModule`. It connects with the `rabbitmq` connection string or `Coworkee:EventBus:RabbitMq:ConnectionString`.
+Add `Coworkee.EventBus.RabbitMq` and depend on `CoworkeeRabbitMqEventBusModule`. It connects with the `rabbitmq` connection string or `Coworkee:EventBus:RabbitMq:ConnectionString`. In the Aspire app host `options.UseRabbitMq()` starts the broker with its management UI, which administrators of the system tenant open with the Coworkee sign-in ([RabbitMQ in the app host](../hosting/aspire.md#rabbitmq)); `coworkee new --event-bus rabbitMq` writes it. The [System status](../features/blazor-ui.md#system-status) shows a message bus card: connection, the app's queue, consumers, dead letters and a link to the management UI.
+
+![RabbitMQ management after the Coworkee sign-in](../assets/screenshots/rabbitmq-management-light.webp)
 
 | Setting (`Coworkee:EventBus:RabbitMq`) | Default | Meaning |
 |---|---|---|

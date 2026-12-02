@@ -368,6 +368,10 @@ public sealed class Links(IOptionsMonitor<CoworkeeServicesOptions> services)
 
 **Administration > System > Services** shows them as tiles with icon, address and live state, grouped by source (**App** for `Coworkee:Services`, **AspireUI** for the apps of an AspireUI); a click opens the service in a new tab, services with several addresses list all of them as links. The Aspire dashboard (`dashboard`) is no tile: it stands on top as a highlighted card while it answers ([The Aspire dashboard on the Services page](../hosting/aspire.md#the-aspire-dashboard-on-the-services-page)). A source that could not be asked shows a hint, the other sources still appear. The browser asks the api (`GET /api/v1/services`, settings permission, system tenant, answers `{ services, unavailableSources }`), which probes every service every ten seconds: with `HealthPath` a success status counts as running, without it any answer below 500.
 
+The tiles show `Title` or else the name. The app host passes the titles of its tools (*Redis Commander*, *RedisInsight*, *RabbitMQ*, *Prometheus*, *Grafana*, ...); tools behind a sign-in proxy are tiles of their proxy, the tool's own address is never listed.
+
+![Services with the tools of the app host](../assets/screenshots/services-tools-light.webp)
+
 Health checks of the api tagged `CoworkeeServicesOptions.HealthCheckTag` (`coworkee-service`) are tiles too, without an address: their state (*Healthy*, *Degraded* in the warning color, *Unhealthy*) and what the check says below it. The virus scanner adds `antivirus` this way ([Virus scan](storage.md#on-the-services-page)); your own checks join with the tag:
 
 ```csharp
