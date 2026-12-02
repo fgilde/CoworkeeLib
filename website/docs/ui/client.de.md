@@ -220,7 +220,7 @@ Mit `public override bool AdminEditable => true;` bekommt die Navigation *Admini
 
 ### Lokale Kopien für Administratoren
 
-Apps mit [Client-Entities](client-entities.de.md) bekommen *Administration → System → Lokale Kopien* (`/admin/local-copies`, Seitenschlüssel `local-copies`, `Settings.Manage`, nur System-Mandant): jede Entitätsmenge, die eine Kopie im Browser haben könnte, mit Kopie (nur Server, Speicher, SQLite), Zeilenlimit, Paketgröße, parallelen Seiten, Aktualisierungsintervall und Standardmodus, jeweils mit dem, was sie entschieden hat, je Set bearbeitbar und auf den Code zurücksetzbar. Siehe [Zur Laufzeit ändern](client-entities.de.md#zur-laufzeit-andern-die-seite-lokale-kopien).
+Apps mit [Client-Entities](client-entities.de.md) bekommen *Administration → System → Datentypen* (`/admin/local-copies`, Seitenschlüssel `local-copies`, `Settings.Manage`, nur System-Mandant): jede Entitätsmenge, die eine Kopie im Browser haben könnte, mit Kopie (nur Server, Speicher, SQLite), Zeilenlimit, Paketgröße, parallelen Seiten, Aktualisierungsintervall und Standardmodus, jeweils mit dem, was sie entschieden hat, je Set bearbeitbar und auf den Code zurücksetzbar. Siehe [Zur Laufzeit ändern](client-entities.de.md#zur-laufzeit-andern-die-seite-lokale-kopien).
 
 ## Head-Skript
 

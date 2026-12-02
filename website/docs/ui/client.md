@@ -220,7 +220,7 @@ With `public override bool AdminEditable => true;` the navigation gets *Administ
 
 ### Local copies for administrators
 
-Apps with [client entities](client-entities.md) get *Administration → System → Local copies* (`/admin/local-copies`, page key `local-copies`, `Settings.Manage`, system tenant only): every entity set that could have a copy in the browser, with copy (server only, memory, SQLite), row limit, batch, parallel pages, refresh interval and default mode, each with what decided it, editable per set and reset to the code. See [Change it at runtime](client-entities.md#change-it-at-runtime-the-page-local-copies).
+Apps with [client entities](client-entities.md) get *Administration → System → Data types* (`/admin/local-copies`, page key `local-copies`, `Settings.Manage`, system tenant only): every entity set that could have a copy in the browser, with copy (server only, memory, SQLite), row limit, batch, parallel pages, refresh interval and default mode, each with what decided it, editable per set and reset to the code. See [Change it at runtime](client-entities.md#change-it-at-runtime-the-page-local-copies).
 
 ## Head script
 
