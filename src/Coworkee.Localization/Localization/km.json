@@ -2660,6 +2660,7 @@
   "Delete rule": "លុបច្បាប់",
   "Delete the rule {0}?": "លុបច្បាប់ {0}?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "ច្បាប់ដែលភ្ជាប់មកស្រាប់ទាំងអស់ទទួលបានតម្លៃពីបណ្ណាល័យ ឬការកំណត់រចនាសម្ព័ន្ធវិញ។ ច្បាប់ផ្ទាល់ខ្លួនរបស់អ្នកនៅដដែល។",
+  "The rule {0} gets its library or configuration values back.": "ច្បាប់ {0} ទទួលបានតម្លៃពីបណ្ណាល័យ ឬការកំណត់រចនាសម្ព័ន្ធវិញ។",
   "Raises the limit for the chosen roles and groups.": "ដំឡើងដែនកំណត់សម្រាប់តួនាទី និងក្រុមដែលបានជ្រើសរើស។",
   "The limit for everyone on this target.": "ដែនកំណត់សម្រាប់អ្នកទាំងអស់គ្នាលើគោលដៅនេះ។",
   "Applies to": "អនុវត្តចំពោះ",

@@ -2660,6 +2660,7 @@
   "Delete rule": "Odstranit pravidlo",
   "Delete the rule {0}?": "Odstranit pravidlo {0}?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Všechna vestavěná pravidla dostanou zpět hodnoty z knihovny nebo konfigurace; vaše vlastní pravidla zůstanou.",
+  "The rule {0} gets its library or configuration values back.": "Pravidlo {0} získá zpět hodnoty z knihovny nebo konfigurace.",
   "Raises the limit for the chosen roles and groups.": "Zvyšuje limit pro zvolené role a skupiny.",
   "The limit for everyone on this target.": "Limit pro všechny na tomto cíli.",
   "Applies to": "Platí pro",

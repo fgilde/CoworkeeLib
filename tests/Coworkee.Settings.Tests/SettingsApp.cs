@@ -148,6 +148,7 @@ public sealed class TestSettingsModule : CoworkeeModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddSingleton<ISettingDefinitionContributor, TestSettingDefinitions>();
+        context.Services.AddSingleton<Coworkee.Application.Authorization.IPermissionDefinitionContributor, RequestLogPermissionDefinition>();
         context.Services.AddCoworkeeHeadScript(perOrganisation: true);
         context.Services.AddCoworkeeAppConfiguration<TestAppConfig>(context.Configuration, "TestApp", "Test app");
         context.Services.AddCoworkeeAppConfiguration<MaskedConfig>(context.Configuration, "Masked", "Masked");
@@ -155,6 +156,13 @@ public sealed class TestSettingsModule : CoworkeeModule
         context.Services.AddCoworkeeDbContext<SettingsTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }
+}
+
+/// <summary>The request log's permission (Coworkee.Auditing is not part of this app); it reads the effective rate limits.</summary>
+internal sealed class RequestLogPermissionDefinition : Coworkee.Application.Authorization.IPermissionDefinitionContributor
+{
+    public void Define(Coworkee.Application.Authorization.PermissionDefinitionContext context) =>
+        context.Group(Coworkee.Contracts.Auditing.AuditPermissions.GroupName, "Audit").Add(Coworkee.Contracts.Auditing.AuditPermissions.Requests, "View request log");
 }
 
 public sealed class TestAppConfig

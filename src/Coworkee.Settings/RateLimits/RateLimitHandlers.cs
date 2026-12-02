@@ -20,6 +20,7 @@ internal sealed class RateLimitHandlers(CoworkeeDbContext db, ICurrentUser curre
       IHandler<UpdateBuiltInRateLimit, Result<RateLimitRuleDto>>,
       IHandler<ResetBuiltInRateLimit, Result>,
       IHandler<GetRateLimitRoutes, Result<IReadOnlyList<RateLimitRouteDto>>>,
+      IHandler<GetEffectiveRateLimits, Result<IReadOnlyList<RateLimitRouteDto>>>,
       IHandler<PreviewRateLimits, Result<IReadOnlyList<RateLimitRuleDto>>>
 {
     private static readonly Error SystemOnly =
@@ -118,13 +119,16 @@ internal sealed class RateLimitHandlers(CoworkeeDbContext db, ICurrentUser curre
         return Result.Success();
     }
 
-    public async Task<Result<IReadOnlyList<RateLimitRouteDto>>> HandleAsync(GetRateLimitRoutes query, CancellationToken cancellationToken)
-    {
-        if (!await IsSystemAsync(cancellationToken))
-        {
-            return SystemOnly;
-        }
+    public async Task<Result<IReadOnlyList<RateLimitRouteDto>>> HandleAsync(GetRateLimitRoutes query, CancellationToken cancellationToken) =>
+        !await IsSystemAsync(cancellationToken) ? SystemOnly : await RoutesAsync(cancellationToken);
 
+    public async Task<Result<IReadOnlyList<RateLimitRouteDto>>> HandleAsync(GetEffectiveRateLimits query, CancellationToken cancellationToken) =>
+        !await IsSystemAsync(cancellationToken)
+            ? SystemOnly
+            : (await RoutesAsync(cancellationToken)).Select(r => r with { Rules = [], Effective = [.. r.Effective.Select(e => e with { Note = null })] }).ToList();
+
+    private async Task<List<RateLimitRouteDto>> RoutesAsync(CancellationToken cancellationToken)
+    {
         var rules = await source.GetAsync(cancellationToken);
         return Endpoints()
             .SelectMany(e => (e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is { Count: > 0 } methods ? methods.Select(m => (string?)m) : [null]).Select(method => (Endpoint: e, Method: method)))
@@ -136,7 +140,7 @@ internal sealed class RateLimitHandlers(CoworkeeDbContext db, ICurrentUser curre
                     x.Method,
                     x.Endpoint.Metadata.GetMetadata<ITagsMetadata>()?.Tags.FirstOrDefault(),
                     x.Endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName,
-                    x.Endpoint.Metadata.GetMetadata<DisableRateLimitingAttribute>() is not null,
+                    RateLimitRuleSet.NeverLimited(x.Endpoint),
                     [.. limits.SelectMany(l => l)],
                     [.. limits.Select(l => RateLimitRuleSet.MostGenerous(l, null)).OfType<RateLimitRuleDto>()]);
             })

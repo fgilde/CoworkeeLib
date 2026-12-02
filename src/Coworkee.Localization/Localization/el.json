@@ -2660,6 +2660,7 @@
   "Delete rule": "Διαγραφή κανόνα",
   "Delete the rule {0}?": "Διαγραφή του κανόνα {0};",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Όλοι οι ενσωματωμένοι κανόνες παίρνουν πίσω τις τιμές της βιβλιοθήκης ή της διαμόρφωσης· οι δικοί σας κανόνες μένουν.",
+  "The rule {0} gets its library or configuration values back.": "Ο κανόνας {0} επανέρχεται στις τιμές της βιβλιοθήκης ή των ρυθμίσεων.",
   "Raises the limit for the chosen roles and groups.": "Αυξάνει το όριο για τους επιλεγμένους ρόλους και ομάδες.",
   "The limit for everyone on this target.": "Το όριο για όλους σε αυτόν τον στόχο.",
   "Applies to": "Ισχύει για",

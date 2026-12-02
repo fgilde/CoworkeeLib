@@ -35,6 +35,9 @@ public sealed class RateLimitRuleSet
     // the name MapHealthChecks gives its endpoints (it adds no metadata): health and liveness probes never count, a strict rule must not fail them
     private const string HealthChecksDisplayName = "Health checks";
 
+    // the probes of the template's MapDefaultEndpoints and a metrics scraper (often a middleware without endpoint): a strict rule must never fail them
+    private static readonly PathString[] Probes = ["/health", "/alive", "/metrics"];
+
     private readonly RateLimitRuleDto[] _allRoutes;
     private readonly Dictionary<string, RateLimitRuleDto[]> _byPolicy;
     private readonly Dictionary<string, RateLimitRuleDto[]> _byRoute;
@@ -57,7 +60,7 @@ public sealed class RateLimitRuleSet
 
     /// <summary>The limits of a request to <paramref name="endpoint"/> (null when no endpoint matched), each a set of candidate rules; a null <paramref name="method"/> matches rules of any method.</summary>
     public IReadOnlyList<RateLimitRuleDto[]> Match(Endpoint? endpoint, string? method) =>
-        endpoint?.Metadata.GetMetadata<DisableRateLimitingAttribute>() is not null || endpoint?.DisplayName == HealthChecksDisplayName
+        NeverLimited(endpoint)
             ? []
             : Match((endpoint as RouteEndpoint)?.RoutePattern.RawText, endpoint?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName, method,
                 allRoutes: endpoint?.Metadata.GetMetadata<HubMetadata>() is null);
@@ -96,5 +99,13 @@ public sealed class RateLimitRuleSet
             : null;
 
     /// <summary>"Account/Login" and "/Account/Login" are the same route.</summary>
-    public static string NormalizeRoute(string route) => route.Trim().TrimStart('/');
+    public static string NormalizeRoute(string route) => route.Trim().Trim('/');
+
+    /// <summary>Health, liveness and metrics probes (<c>/health</c>, <c>/alive</c>, <c>/metrics</c> and the paths below them): never limited.</summary>
+    public static bool IsProbe(PathString path) => Array.Exists(Probes, p => path.StartsWithSegments(p, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>An endpoint no rule limits: <c>DisableRateLimiting</c>, health checks, probes.</summary>
+    public static bool NeverLimited(Endpoint? endpoint) =>
+        endpoint?.Metadata.GetMetadata<DisableRateLimitingAttribute>() is not null || endpoint?.DisplayName == HealthChecksDisplayName
+        || (endpoint is RouteEndpoint { RoutePattern.RawText: { } route } && IsProbe("/" + NormalizeRoute(route)));
 }

@@ -165,7 +165,8 @@ public partial class RateLimits
         try
         {
             // only where audience rules can make a difference: routes with own or policy audience rules, and once the rules for all routes
-            var specific = _routes.Where(r => r.Rules.Any(x => x.HasAudience && x.Target != RateLimitTarget.AllRoutes)).ToList();
+            var specific = _routes.Where(r => r.Rules.Any(x => x.HasAudience && x.Target != RateLimitTarget.AllRoutes))
+                .DistinctBy(r => RateLimitText.Key(r.Route, r.Method)).ToList();
             var results = await Task.WhenAll(specific.Select(async r => (Key: RateLimitText.Key(r.Route, r.Method), Limits: await Api.PreviewAsync(id, r.Route, r.Method))));
             _preview = results.ToDictionary(r => r.Key, r => r.Limits);
             if (_rules.Any(r => r is { Enabled: true, Target: RateLimitTarget.AllRoutes, HasAudience: true })
@@ -212,7 +213,14 @@ public partial class RateLimits
         }
     }
 
-    private Task ResetAsync(RateLimitRuleDto rule) => RunAsync(() => Api.ResetBuiltInAsync(rule.BuiltIn));
+    private async Task ResetAsync(RateLimitRuleDto rule)
+    {
+        if (await Dialogs.ConfirmAsync(L["Reset to default"], L["The rule {0} gets its library or configuration values back.", RateLimitText.Target(rule, L)], L["Reset"], L["Cancel"],
+                Icons.Material.Outlined.SettingsBackupRestore))
+        {
+            await RunAsync(() => Api.ResetBuiltInAsync(rule.BuiltIn));
+        }
+    }
 
     private async Task ResetAllAsync()
     {

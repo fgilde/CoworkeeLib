@@ -112,7 +112,7 @@ public sealed record RateLimitRuleDto(
 /// <param name="Method">Null when the endpoint takes every method.</param>
 /// <param name="Tag">The first OpenAPI tag (the module, e.g. "Files").</param>
 /// <param name="Policy">The named policy of the endpoint.</param>
-/// <param name="Disabled">The endpoint opts out of rate limiting.</param>
+/// <param name="Disabled">Never limited: the endpoint opts out (<c>DisableRateLimiting</c>), or it is a health check or a probe (<c>/health</c>, <c>/alive</c>, <c>/metrics</c>).</param>
 /// <param name="Rules">Every enabled rule that applies to the route, audience rules included.</param>
 /// <param name="Effective">What a caller without audience gets: per limit (all routes, the route's own or its policy's) the most generous baseline.</param>
 public sealed record RateLimitRouteDto(

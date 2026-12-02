@@ -2660,6 +2660,7 @@
   "Delete rule": "Ta bort regel",
   "Delete the rule {0}?": "Ta bort regeln {0}?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Alla inbyggda regler får tillbaka värdena från biblioteket eller konfigurationen; dina egna regler finns kvar.",
+  "The rule {0} gets its library or configuration values back.": "Regeln {0} får tillbaka värdena från biblioteket eller konfigurationen.",
   "Raises the limit for the chosen roles and groups.": "Höjer gränsen för de valda rollerna och grupperna.",
   "The limit for everyone on this target.": "Gränsen för alla på det här målet.",
   "Applies to": "Gäller",

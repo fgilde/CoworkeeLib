@@ -2660,6 +2660,7 @@
   "Delete rule": "ルールを削除",
   "Delete the rule {0}?": "ルール {0} を削除しますか？",
   "All built-in rules get their library or configuration values back; your own rules stay.": "すべての組み込みルールがライブラリまたは構成の値に戻ります。独自のルールは残ります。",
+  "The rule {0} gets its library or configuration values back.": "ルール {0} はライブラリまたは構成の値に戻ります。",
   "Raises the limit for the chosen roles and groups.": "選択したロールとグループの制限を引き上げます。",
   "The limit for everyone on this target.": "この対象での全員向けの制限です。",
   "Applies to": "適用先",

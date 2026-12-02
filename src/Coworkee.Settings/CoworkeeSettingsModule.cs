@@ -113,6 +113,7 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
         limits.MapDelete("/built-in/{name}", (string name, IDispatcher d, CancellationToken ct) => d.SendAsync(new ResetBuiltInRateLimit(name), ct).ToHttpResult());
         limits.MapDelete("/built-in", (IDispatcher d, CancellationToken ct) => d.SendAsync(new ResetBuiltInRateLimit(null), ct).ToHttpResult());
         limits.MapGet("/routes", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetRateLimitRoutes(), ct).ToHttpResult());
+        limits.MapGet("/routes/effective", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetEffectiveRateLimits(), ct).ToHttpResult());
         limits.MapGet("/preview", (Guid? userId, Guid? tenantId, string? route, string? method, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new PreviewRateLimits(userId, tenantId, route ?? string.Empty, method), ct).ToHttpResult());
     }

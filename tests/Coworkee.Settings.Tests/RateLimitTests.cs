@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts;
+using Coworkee.Contracts.Auditing;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.RateLimiting;
 using Coworkee.Infrastructure.Auditing;
@@ -174,6 +175,26 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         (await RulesAsync()).ShouldAllBe(r => r.Source == RateLimitRuleSource.BuiltIn);
     }
 
+    [Fact]
+    public async Task Request_log_viewers_of_the_system_tenant_read_the_effective_limits_and_nothing_else()
+    {
+        await ReadAsync<RateLimitRuleDto>(await Admin.PutAsJsonAsync($"{Api}/built-in/upload",
+            Request(RateLimitTarget.Policy, limit: 50) with { Note = "for the admins only" }, CoworkeeJson.Web, Ct));
+        var viewer = await UserAsync(AuditPermissions.Requests);
+
+        var upload = (await ReadAsync<List<RateLimitRouteDto>>(await viewer.GetAsync($"{Api}/routes/effective", Ct))).Single(r => r.Route == "/limits/upload");
+
+        upload.Rules.ShouldBeEmpty();
+        upload.Effective.Single().ShouldSatisfyAllConditions(r => r.BuiltIn.ShouldBe("upload"), r => r.PermitLimit.ShouldBe(50), r => r.Note.ShouldBeNull());
+        (await viewer.GetAsync($"{Api}/routes", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await viewer.GetAsync(Api, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        // without the permission, and in another tenant (installation-wide limits are not the tenant's business)
+        var bob = await CreateUserAsync("bob@acme.test");
+        var (otherAdmin, otherTenant) = await app.CreateTenantAdminAsync();
+        (await app.As(bob.Id, _setup.TenantId).GetAsync($"{Api}/routes/effective", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await app.As(otherAdmin, otherTenant).GetAsync($"{Api}/routes/effective", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     private async Task<List<Guid?>> PreviewAsync(Guid userId) =>
         [.. (await ReadAsync<List<RateLimitRuleDto>>(await Admin.GetAsync($"{Api}/preview?userId={userId}&tenantId={_setup.TenantId}&route=/limits/probe&method=GET", Ct)))
             .Select(r => r.Id)];
@@ -270,6 +291,15 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         await ReadAsync<RateLimitRuleDto>(await Admin.PostAsJsonAsync(Api, request, CoworkeeJson.Web, Ct));
 
     private async Task<List<RateLimitRuleDto>> RulesAsync() => await ReadAsync<List<RateLimitRuleDto>>(await Admin.GetAsync(Api, Ct));
+
+    private async Task<HttpClient> UserAsync(string permission)
+    {
+        var user = await CreateUserAsync($"u-{Guid.NewGuid():N}@acme.test");
+        var role = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/roles", new RoleRequest("Role " + Guid.NewGuid().ToString("N")[..6], null), Ct));
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/permissions/grants/Role/{role}", new NameListRequest([permission]), Ct)).EnsureSuccessStatusCode();
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/users/{user.Id}/roles", new IdListRequest([role]), Ct)).EnsureSuccessStatusCode();
+        return app.As(user.Id, _setup.TenantId);
+    }
 
     private async Task<UserDto> CreateUserAsync(string email) =>
         await ReadAsync<UserDto>(await Admin.PostAsJsonAsync("/api/v1/identity/users", new CreateUserRequest(email, "Passw0rd!x", null, null), Ct));

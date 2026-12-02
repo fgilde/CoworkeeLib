@@ -9,6 +9,9 @@ public interface IRateLimitsApi
 
     Task<IReadOnlyList<RateLimitRouteDto>> GetRoutesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Read-only for the request log (permission <c>Audit.Requests</c>, system tenant): every route with the limits a caller without audience gets, no rules.</summary>
+    Task<IReadOnlyList<RateLimitRouteDto>> GetEffectiveAsync(CancellationToken cancellationToken = default);
+
     Task<RateLimitRuleDto> CreateAsync(RateLimitRuleRequest rule, CancellationToken cancellationToken = default);
 
     Task<RateLimitRuleDto> UpdateAsync(Guid id, RateLimitRuleRequest rule, CancellationToken cancellationToken = default);

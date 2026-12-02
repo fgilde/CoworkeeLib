@@ -4,172 +4,185 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + RateLimitPermissions.Manage)]
 
 <PageHeader Title="Rate limits" Description="How many requests callers may send, per route of the API. The most generous rule a caller gets wins; changes apply within seconds." />
+@* phones (where the grid stacks): one compact card per route, the expand toggle and the add button on the route's line, no module and no empty source *@
+<style>
+    @@media (max-width: 599.98px) {
+        .cw-rate-limit-routes.mud-xs-table tr:has(> td.cw-rl-route) { position: relative; }
+        .cw-rate-limit-routes.mud-xs-table tr:has(> td.cw-rl-route) > td:first-child { position: absolute; top: 6px; right: 16px; padding: 0 !important; border: 0 !important; }
+        .cw-rate-limit-routes.mud-xs-table td.cw-rl-actions { position: absolute; top: 2px; right: 52px; padding: 0 !important; border: 0 !important; }
+        .cw-rate-limit-routes.mud-xs-table td.cw-rl-route { padding-right: 100px !important; }
+        .cw-rate-limit-routes.mud-xs-table td.cw-rl-route::before, .cw-rate-limit-routes.mud-xs-table td.cw-rl-actions::before { display: none; }
+        .cw-rate-limit-routes.mud-xs-table td.cw-rl-module, .cw-rate-limit-routes.mud-xs-table td.cw-rl-source:not(:has(*)) { display: none; }
+    }
+</style>
 <RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.Type("RateLimit")" OnEvent="_ => LoadAsync()" />
 @if (_error is not null)
 {
     <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4" data-testid="rate-limits-error">@_error</MudAlert>
 }
-
-<MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-3" Spacing="2">
-    <MudText Typo="Typo.h6">@L["Rules for all routes and policies"]</MudText>
-    <MudSpacer />
-    @if (_rules.Any(r => r.BuiltIn is not null && r.Source == RateLimitRuleSource.Rule))
-    {
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetAllAsync" data-testid="rate-limits-reset-all">
-            @L["Reset built-in rules"]
-        </MudButton>
-    }
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => AddAsync(null)" Disabled="_error is not null"
-               data-testid="rate-limits-add">@L["Add rule"]</MudButton>
-</MudStack>
-@if (_rules.Any(r => RateLimitText.WithoutEffect(r, _rules, _routes)))
+else
 {
-    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-testid="rate-limits-no-effect">
-        @L["Some rules for roles or groups have no effect: their target has no limit for everyone (removed or disabled). Add one or delete the rule."]
-    </MudAlert>
-}
-<MudPaper Outlined="true" Class="mb-6" data-testid="rate-limits-general">
-    @if (_busy && _rules.Count == 0)
-    {
-        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
-    }
-    else if (GeneralRules.Count == 0)
-    {
-        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">@L["No rule for all routes or a policy."]</MudText>
-    }
-    @foreach (var rule in GeneralRules)
-    {
-        @RuleLine(rule)
-    }
-</MudPaper>
-
-<MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2" Spacing="2">
-    <MudText Typo="Typo.h6">@L["Routes"]</MudText>
-    <MudChip T="int" Size="Size.Small" Variant="Variant.Text" data-testid="rate-limits-count">@Visible.Count</MudChip>
-    <MudSpacer />
-    <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="200" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
-                  Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="max-width:260px" data-testid="rate-limits-search" />
-    <MudSelect T="string" @bind-Value="_module" Label="@L["Module"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="max-width:200px" data-testid="rate-limits-module">
-        @foreach (var module in Modules)
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-3" Spacing="2">
+        <MudText Typo="Typo.h6">@L["Rules for all routes and policies"]</MudText>
+        <MudSpacer />
+        @if (_rules.Any(r => r.BuiltIn is not null && r.Source == RateLimitRuleSource.Rule))
         {
-            <MudSelectItem T="string" Value="module">@module</MudSelectItem>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetAllAsync" data-testid="rate-limits-reset-all">
+                @L["Reset built-in rules"]
+            </MudButton>
         }
-    </MudSelect>
-    <MudSwitch T="bool" @bind-Value="_onlyLimited" Label="@L["Only limited"]" Color="Color.Primary" Class="ma-0" data-testid="rate-limits-only-limited" />
-    <MudSwitch T="bool" @bind-Value="_grouped" Label="@L["By module"]" Color="Color.Primary" Class="ma-0" data-testid="rate-limits-grouped" />
-</MudStack>
-
-<MudPaper Outlined="true" Class="pa-3 mb-3 d-flex flex-wrap align-center gap-3" data-testid="rate-limits-preview">
-    <MudIcon Icon="@Icons.Material.Outlined.PersonSearch" Color="Color.Primary" />
-    <div style="min-width:220px;flex:1 1 260px;max-width:420px">
-        <UserPickerField Value="_previewUser" ValueChanged="PreviewAsync" Label="@L["Who gets what"]" TestId="rate-limits-preview-user" />
-    </div>
-    <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="flex:2 1 260px">
-        @(_previewUser is null
-            ? L["Choose a user to see the limits on every route with the user's roles and groups."]
-            : L["The limits column shows what this user gets; raised limits are green."])
-    </MudText>
-    @if (_previewing)
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => AddAsync(null)"
+                   data-testid="rate-limits-add">@L["Add rule"]</MudButton>
+    </MudStack>
+    @if (_rules.Any(r => RateLimitText.WithoutEffect(r, _rules, _routes)))
     {
-        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-testid="rate-limits-no-effect">
+            @L["Some rules for roles or groups have no effect: their target has no limit for everyone (removed or disabled). Add one or delete the rule."]
+        </MudAlert>
     }
-</MudPaper>
+    <MudPaper Outlined="true" Class="mb-6" data-testid="rate-limits-general">
+        @if (_busy && _rules.Count == 0)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (GeneralRules.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">@L["No rule for all routes or a policy."]</MudText>
+        }
+        @foreach (var rule in GeneralRules)
+        {
+            @RuleLine(rule)
+        }
+    </MudPaper>
 
-<MudDataGrid T="RateLimitRouteDto" Items="Visible" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" Groupable="_grouped"
-             GroupExpanded="true" RowsPerPage="50" data-testid="rate-limits-routes">
-    <Columns>
-        <HierarchyColumn T="RateLimitRouteDto" />
-        <TemplateColumn T="RateLimitRouteDto" Title="@L["Route"]" Sortable="false">
-            <CellTemplate>
-                <div class="d-flex align-center gap-2" data-route="@RateLimitText.Key(context.Item.Route, context.Item.Method)">
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@RateLimitText.MethodColor(context.Item.Method)" Class="ma-0" Style="min-width:64px;font-weight:600">
-                        @(context.Item.Method ?? "ANY")
-                    </MudChip>
-                    <code style="overflow-wrap:anywhere">@context.Item.Route</code>
-                </div>
-            </CellTemplate>
-        </TemplateColumn>
-        <PropertyColumn T="RateLimitRouteDto" TProperty="string" Property="r => r.Tag ?? string.Empty" Title="@L["Module"]" Grouping="_grouped" GroupBy="r => r.Tag ?? string.Empty">
-            <GroupTemplate>
-                <strong>@(string.IsNullOrEmpty(context.Grouping.Key?.ToString()) ? L["(empty)"] : context.Grouping.Key)</strong>
-                <MudChip T="int" Size="Size.Small" Variant="Variant.Text">@context.Grouping.Count()</MudChip>
-            </GroupTemplate>
-        </PropertyColumn>
-        <TemplateColumn T="RateLimitRouteDto" Title="@L["Limits"]" Sortable="false">
-            <CellTemplate>
-                <div class="d-flex flex-wrap align-center gap-1" data-limits="@RateLimitText.Key(context.Item.Route, context.Item.Method)">
-                    @if (context.Item.Disabled)
-                    {
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0" Icon="@Icons.Material.Outlined.Block">@L["Never limited"]</MudChip>
-                    }
-                    else if (LimitsOf(context.Item) is { Count: > 0 } limits)
-                    {
-                        @foreach (var rule in limits)
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2" Spacing="2">
+        <MudText Typo="Typo.h6">@L["Routes"]</MudText>
+        <MudChip T="int" Size="Size.Small" Variant="Variant.Text" data-testid="rate-limits-count">@Visible.Count</MudChip>
+        <MudSpacer />
+        <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="200" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="max-width:260px" data-testid="rate-limits-search" />
+        <MudSelect T="string" @bind-Value="_module" Label="@L["Module"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="max-width:200px" data-testid="rate-limits-module">
+            @foreach (var module in Modules)
+            {
+                <MudSelectItem T="string" Value="module">@module</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSwitch T="bool" @bind-Value="_onlyLimited" Label="@L["Only limited"]" Color="Color.Primary" Class="ma-0" data-testid="rate-limits-only-limited" />
+        <MudSwitch T="bool" @bind-Value="_grouped" Label="@L["By module"]" Color="Color.Primary" Class="ma-0" data-testid="rate-limits-grouped" />
+    </MudStack>
+
+    <MudPaper Outlined="true" Class="pa-3 mb-3 d-flex flex-wrap align-center gap-3" data-testid="rate-limits-preview">
+        <MudIcon Icon="@Icons.Material.Outlined.PersonSearch" Color="Color.Primary" />
+        <div style="min-width:220px;flex:1 1 260px;max-width:420px">
+            <UserPickerField Value="_previewUser" ValueChanged="PreviewAsync" Label="@L["Who gets what"]" TestId="rate-limits-preview-user" />
+        </div>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="flex:2 1 260px">
+            @(_previewUser is null
+                ? L["Choose a user to see the limits on every route with the user's roles and groups."]
+                : L["The limits column shows what this user gets; raised limits are green."])
+        </MudText>
+        @if (_previewing)
+        {
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+        }
+    </MudPaper>
+
+    <MudDataGrid T="RateLimitRouteDto" Items="Visible" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" Groupable="_grouped"
+                 GroupExpanded="true" RowsPerPage="50" Class="cw-rate-limit-routes" data-testid="rate-limits-routes">
+        <Columns>
+            <HierarchyColumn T="RateLimitRouteDto" />
+            <TemplateColumn T="RateLimitRouteDto" Title="@L["Route"]" Sortable="false" CellClass="cw-rl-route">
+                <CellTemplate>
+                    <div class="d-flex align-center gap-2" data-route="@RateLimitText.Key(context.Item.Route, context.Item.Method)">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@RateLimitText.MethodColor(context.Item.Method)" Class="ma-0" Style="min-width:64px;font-weight:600">
+                            @(context.Item.Method ?? L["Any method"])
+                        </MudChip>
+                        <code style="overflow-wrap:anywhere">@context.Item.Route</code>
+                    </div>
+                </CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn T="RateLimitRouteDto" TProperty="string" Property="r => r.Tag ?? string.Empty" Title="@L["Module"]" CellClass="cw-rl-module" Grouping="_grouped" GroupBy="r => r.Tag ?? string.Empty">
+                <GroupTemplate>
+                    <strong>@(string.IsNullOrEmpty(context.Grouping.Key?.ToString()) ? L["(empty)"] : context.Grouping.Key)</strong>
+                    <MudChip T="int" Size="Size.Small" Variant="Variant.Text">@context.Grouping.Count()</MudChip>
+                </GroupTemplate>
+            </PropertyColumn>
+            <TemplateColumn T="RateLimitRouteDto" Title="@L["Limits"]" Sortable="false">
+                <CellTemplate>
+                    <div class="d-flex flex-wrap align-center gap-1" data-limits="@RateLimitText.Key(context.Item.Route, context.Item.Method)">
+                        @if (context.Item.Disabled)
                         {
-                            <MudTooltip Text="@Describe(rule)">
-                                <MudChip T="string" Size="Size.Small" Class="ma-0" Variant="Variant.Filled" data-limit="@rule.Name"
-                                         Color="@(rule.HasAudience ? Color.Success : Color.Primary)"
-                                         Icon="@(rule.Target == RateLimitTarget.AllRoutes ? Icons.Material.Outlined.Public : null)">@RateLimitText.Chip(rule, L)</MudChip>
-                            </MudTooltip>
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0" Icon="@Icons.Material.Outlined.Block">@L["Never limited"]</MudChip>
                         }
-                        @if (_previewUser is null)
+                        else if (LimitsOf(context.Item) is { Count: > 0 } limits)
                         {
-                            @foreach (var raise in context.Item.Rules.Where(r => r.HasAudience))
+                            @foreach (var rule in limits)
                             {
-                                <MudTooltip Text="@Describe(raise)">
-                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" Class="ma-0" Style="height:20px;font-size:0.72rem"
-                                             Icon="@Icons.Material.Outlined.ArrowUpward" data-raise="@raise.Name">@RateLimitText.Limit(raise) · @Audience(raise)</MudChip>
+                                <MudTooltip Text="@Describe(rule)">
+                                    <MudChip T="string" Size="Size.Small" Class="ma-0" Variant="Variant.Filled" data-limit="@rule.Name"
+                                             Color="@(rule.HasAudience ? Color.Success : Color.Primary)"
+                                             Icon="@(rule.Target == RateLimitTarget.AllRoutes ? Icons.Material.Outlined.Public : null)">@RateLimitText.Chip(rule, L)</MudChip>
                                 </MudTooltip>
                             }
+                            @if (_previewUser is null)
+                            {
+                                @foreach (var raise in context.Item.Rules.Where(r => r.HasAudience))
+                                {
+                                    <MudTooltip Text="@Describe(raise)">
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" Class="ma-0 cw-chip-xs"
+                                                 Icon="@Icons.Material.Outlined.ArrowUpward" data-raise="@raise.Name">@RateLimitText.Limit(raise) · @Audience(raise)</MudChip>
+                                    </MudTooltip>
+                                }
+                            }
                         }
-                    }
-                    else
+                        else
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["No limit"]</MudText>
+                        }
+                    </div>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn T="RateLimitRouteDto" Title="@L["Source"]" Sortable="false" CellClass="cw-rl-source">
+                <CellTemplate>
+                    @if (context.Item.Effective.FirstOrDefault(r => r.Target != RateLimitTarget.AllRoutes) is { } own)
                     {
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["No limit"]</MudText>
+                        var (text, color) = RateLimitText.Source(own, L);
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="color" Class="ma-0" data-source="@own.Source">@text</MudChip>
                     }
-                </div>
-            </CellTemplate>
-        </TemplateColumn>
-        <TemplateColumn T="RateLimitRouteDto" Title="@L["Source"]" Sortable="false">
-            <CellTemplate>
-                @if (context.Item.Effective.FirstOrDefault(r => r.Target != RateLimitTarget.AllRoutes) is { } own)
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn T="RateLimitRouteDto" Sortable="false" CellClass="cw-rl-actions" CellStyle="text-align:right;white-space:nowrap">
+                <CellTemplate>
+                    <MudTooltip Text="@L["Add a limit for this route"]">
+                        <MudIconButton Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Small" Color="Color.Primary" aria-label="@L["Add a limit for this route"]"
+                                       OnClick="() => AddAsync(context.Item)" data-add-route="@RateLimitText.Key(context.Item.Route, context.Item.Method)" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <ChildRowContent>
+            <div class="py-1" data-testid="rate-limits-route-rules">
+                @if (RulesOf(context.Item) is { Count: > 0 } rules)
                 {
-                    var (text, color) = RateLimitText.Source(own, L);
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="color" Class="ma-0" data-source="@own.Source">@text</MudChip>
+                    @foreach (var rule in rules)
+                    {
+                        @RuleLine(rule)
+                    }
                 }
-            </CellTemplate>
-        </TemplateColumn>
-        <TemplateColumn T="RateLimitRouteDto" Sortable="false" CellStyle="text-align:right;white-space:nowrap">
-            <CellTemplate>
-                <MudTooltip Text="@L["Add a limit for this route"]">
-                    <MudIconButton Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Small" Color="Color.Primary" aria-label="@L["Add a limit for this route"]"
-                                   OnClick="() => AddAsync(context.Item)" data-add-route="@RateLimitText.Key(context.Item.Route, context.Item.Method)" />
-                </MudTooltip>
-            </CellTemplate>
-        </TemplateColumn>
-    </Columns>
-    <ChildRowContent>
-        <div class="py-1" data-testid="rate-limits-route-rules">
-            @if (RulesOf(context.Item) is { Count: > 0 } rules)
-            {
-                @foreach (var rule in rules)
+                else
                 {
-                    @RuleLine(rule)
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L["No rule of its own; only the rules for all routes apply."]</MudText>
                 }
-            }
-            else
-            {
-                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L["No rule of its own; only the rules for all routes apply."]</MudText>
-            }
-        </div>
-    </ChildRowContent>
-    <NoRecordsContent>
-        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["No route matches."]</MudText>
-    </NoRecordsContent>
-    <PagerContent>
-        <MudDataGridPager T="RateLimitRouteDto" PageSizeOptions="[25, 50, 100, 500]" />
-    </PagerContent>
-</MudDataGrid>
+            </div>
+        </ChildRowContent>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["No route matches."]</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudDataGridPager T="RateLimitRouteDto" PageSizeOptions="[25, 50, 100, 500]" />
+        </PagerContent>
+    </MudDataGrid>
+}
 
 @code {
     private RenderFragment RuleLine(RateLimitRuleDto rule) => @<text>

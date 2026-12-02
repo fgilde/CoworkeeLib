@@ -2660,6 +2660,7 @@
   "Delete rule": "Удалить правило",
   "Delete the rule {0}?": "Удалить правило {0}?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Все встроенные правила получают обратно значения из библиотеки или конфигурации; ваши собственные правила остаются.",
+  "The rule {0} gets its library or configuration values back.": "Правило {0} получит обратно значения из библиотеки или конфигурации.",
   "Raises the limit for the chosen roles and groups.": "Повышает лимит для выбранных ролей и групп.",
   "The limit for everyone on this target.": "Лимит для всех на этой цели.",
   "Applies to": "Применяется к",

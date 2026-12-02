@@ -9,6 +9,8 @@
     <style>
         .cw-main { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }
         .cw-main > .cw-page { flex: 1 0 auto; }
+        /* a small chip beside other content, e.g. the limit chips of the request log and the rate limits page */
+        .cw-chip-xs.mud-chip { height: 20px; font-size: 0.72rem; }
     </style>
     @if (!Bare)
     {

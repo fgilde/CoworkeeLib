@@ -2660,6 +2660,7 @@
   "Delete rule": "Regel löschen",
   "Delete the rule {0}?": "Die Regel {0} löschen?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Alle eingebauten Regeln erhalten ihre Werte aus der Bibliothek oder der Konfiguration zurück; Ihre eigenen Regeln bleiben.",
+  "The rule {0} gets its library or configuration values back.": "Die Regel {0} erhält ihre Werte aus der Bibliothek oder der Konfiguration zurück.",
   "Raises the limit for the chosen roles and groups.": "Hebt das Limit für die gewählten Rollen und Gruppen an.",
   "The limit for everyone on this target.": "Das Limit für alle auf diesem Ziel.",
   "Applies to": "Gilt für",

@@ -2660,6 +2660,7 @@
   "Delete rule": "Kuralı sil",
   "Delete the rule {0}?": "{0} kuralı silinsin mi?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Tüm yerleşik kurallar kitaplık veya yapılandırma değerlerine geri döner; kendi kurallarınız kalır.",
+  "The rule {0} gets its library or configuration values back.": "{0} kuralı kitaplık veya yapılandırma değerlerine geri döner.",
   "Raises the limit for the chosen roles and groups.": "Seçilen roller ve gruplar için sınırı yükseltir.",
   "The limit for everyone on this target.": "Bu hedefte herkes için sınır.",
   "Applies to": "Uygulandığı yer",

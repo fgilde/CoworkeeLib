@@ -64,7 +64,7 @@ public static class RateLimitText
 
     public static string Key(string route, string? method) => $"{method ?? "*"} {Normalize(route)}";
 
-    public static string Normalize(string route) => route.Trim().TrimStart('/');
+    public static string Normalize(string route) => route.Trim().Trim('/');
 
     /// <summary>
     /// The server's rule (RateLimitBaseline): an audience rule only raises a limit, so its target needs an enabled rule without audience: for all routes, the

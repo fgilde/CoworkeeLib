@@ -2660,6 +2660,7 @@
   "Delete rule": "Izbriši pravilo",
   "Delete the rule {0}?": "Izbrisati pravilo {0}?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Sva ugrađena pravila dobivaju natrag vrijednosti iz biblioteke ili konfiguracije; vaša vlastita pravila ostaju.",
+  "The rule {0} gets its library or configuration values back.": "Pravilo {0} vraća vrijednosti iz biblioteke ili konfiguracije.",
   "Raises the limit for the chosen roles and groups.": "Povećava ograničenje za odabrane uloge i grupe.",
   "The limit for everyone on this target.": "Ograničenje za sve na ovom cilju.",
   "Applies to": "Vrijedi za",

@@ -29,14 +29,17 @@
                             @foreach (var limit in known?.Effective ?? [])
                             {
                                 <MudTooltip Text="@($"{RateLimitText.Target(limit, L)} · {RateLimitText.Algorithm(limit.Algorithm, L)}")">
-                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="ma-0" Style="height:20px;font-size:0.72rem" data-request-limit="@limit.Name"
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="ma-0 cw-chip-xs" data-request-limit="@limit.Name"
                                              Icon="@(limit.Target == RateLimitTarget.AllRoutes ? Icons.Material.Outlined.Public : Icons.Material.Outlined.Speed)">@RateLimitText.Chip(limit, L)</MudChip>
                                 </MudTooltip>
                             }
-                            <MudTooltip Text="@L["Create limit for this route"]">
-                                <MudIconButton Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Small" Color="Color.Primary" aria-label="@L["Create limit for this route"]"
-                                               OnClick="() => CreateLimitAsync(route, context.Item.Method, known)" data-testid="request-log-create-limit" />
-                            </MudTooltip>
+                            @if (_canManage)
+                            {
+                                <MudTooltip Text="@L["Create limit for this route"]">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Small" Color="Color.Primary" aria-label="@L["Create limit for this route"]"
+                                                   OnClick="() => CreateLimitAsync(route, context.Item.Method, known)" data-testid="request-log-create-limit" />
+                                </MudTooltip>
+                            }
                         }
                     </div>
                 }

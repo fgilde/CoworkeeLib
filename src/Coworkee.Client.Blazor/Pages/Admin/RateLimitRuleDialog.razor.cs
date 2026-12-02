@@ -146,7 +146,7 @@ public partial class RateLimitRuleDialog
         if (seconds == 0 && _preset > 0)
         {
             // the custom window starts at the preset it leaves
-            (_amount, _unit) = (1, Math.Min(_preset, 3600));
+            (_amount, _unit) = _preset == 86400 ? (24, 3600) : (1, _preset);
         }
 
         _preset = seconds;

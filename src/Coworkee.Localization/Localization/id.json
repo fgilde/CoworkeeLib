@@ -2660,6 +2660,7 @@
   "Delete rule": "Hapus aturan",
   "Delete the rule {0}?": "Hapus aturan {0}?",
   "All built-in rules get their library or configuration values back; your own rules stay.": "Semua aturan bawaan kembali ke nilai pustaka atau konfigurasi; aturan Anda sendiri tetap ada.",
+  "The rule {0} gets its library or configuration values back.": "Aturan {0} mendapatkan kembali nilai dari pustaka atau konfigurasi.",
   "Raises the limit for the chosen roles and groups.": "Menaikkan batas untuk peran dan grup yang dipilih.",
   "The limit for everyone on this target.": "Batas untuk semua orang pada target ini.",
   "Applies to": "Berlaku untuk",

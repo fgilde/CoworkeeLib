@@ -9,6 +9,7 @@ using Coworkee.Core.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -138,6 +139,21 @@ public sealed class RateLimitingTests
         new RateLimitRuleSet([policy, partners, forRole, routeBaseline]).Match("/api/chat", "ai", "GET").ShouldBe([[forRole, policy, partners]]);
         new RateLimitRuleSet([policy with { Enabled = false }]).Match("/api/chat", "ai", "GET").ShouldBeEmpty();
         new RateLimitRuleSet([global]).Match("/hubs/realtime", null, "POST", allRoutes: false).ShouldBeEmpty();
+        // a group's MapGet("/") has the pattern "/api/chat/": the same route as typed without the slash
+        new RateLimitRuleSet([routeBaseline]).Match("/api/chat/", null, "POST").ShouldBe([[routeBaseline]]);
+    }
+
+    [Fact]
+    public void Probes_are_never_limited_also_in_the_route_catalogue()
+    {
+        static RouteEndpoint Endpoint(string pattern) =>
+            new(_ => Task.CompletedTask, Microsoft.AspNetCore.Routing.Patterns.RoutePatternFactory.Parse(pattern), 0, EndpointMetadataCollection.Empty, pattern);
+
+        RateLimitRuleSet.NeverLimited(Endpoint("/alive")).ShouldBeTrue();
+        RateLimitRuleSet.NeverLimited(Endpoint("health/ready")).ShouldBeTrue();
+        RateLimitRuleSet.NeverLimited(Endpoint("/metrics/{name}")).ShouldBeTrue();
+        RateLimitRuleSet.NeverLimited(Endpoint("/healthcare")).ShouldBeFalse();
+        new RateLimitRuleSet([Rule(RateLimitTarget.AllRoutes, limit: 1)]).Match(Endpoint("/alive"), "GET").ShouldBeEmpty();
     }
 
     [Fact]

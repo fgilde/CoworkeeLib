@@ -1,4 +1,5 @@
 using Bunit;
+using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Auditing;
 using Coworkee.Client.Blazor.Components.Users;
 using Coworkee.Client.Blazor.Data;
@@ -11,6 +12,7 @@ using Coworkee.Contracts.Realtime;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Coworkee.Client.Blazor.Tests;
 
@@ -39,6 +41,7 @@ public sealed class RateLimitsPageTests : ClientTestBase
         Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([RateLimitPermissions.Manage, AuditPermissions.Requests]);
         _api.GetRulesAsync(Arg.Any<CancellationToken>()).Returns([Global, Upload, Ai, Chat, ChatPartners]);
         _api.GetRoutesAsync(Arg.Any<CancellationToken>()).Returns(Routes);
+        _api.GetEffectiveAsync(Arg.Any<CancellationToken>()).Returns(Routes);
     }
 
     private static IReadOnlyList<RateLimitRouteDto> Routes =>
@@ -138,7 +141,12 @@ public sealed class RateLimitsPageTests : ClientTestBase
         await page.Find($"[data-toggle-rule='upload']").ClickAsync(new());
         await _api.Received(1).UpdateBuiltInAsync("upload", Arg.Is<RateLimitRuleRequest>(r => !r.Enabled && r.PermitLimit == 120), Arg.Any<CancellationToken>());
 
-        await page.Find($"[data-reset-rule='ai']").ClickAsync(new());
+        // a reset discards the administrator's change: confirmed first
+        var resetting = page.Find($"[data-reset-rule='ai']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog").TextContent.ShouldContain("gets its library or configuration values back"));
+        await _api.DidNotReceive().ResetBuiltInAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Reset").ClickAsync(new());
+        await resetting;
         await _api.Received(1).ResetBuiltInAsync("ai", Arg.Any<CancellationToken>());
         page.FindAll("[data-reset-rule='upload']").ShouldBeEmpty("an unchanged built-in rule has nothing to reset");
         page.FindAll("[data-delete-rule='upload']").ShouldBeEmpty("a built-in rule is reset, not deleted");
@@ -198,29 +206,100 @@ public sealed class RateLimitsPageTests : ClientTestBase
             Api.GetMyPermissionsAsync(Arg.Any<CancellationToken>()).Returns([AuditPermissions.Requests]);
         }
 
-        _odata.With("RequestLog",
-            new RequestLogDto(Guid.CreateVersion7(), DateTimeOffset.UtcNow, null, null, null, null, null, "POST", "/api/v1/files", null, "/api/v1/files", "Upload", 429, 3,
-                null, null, null, null));
-        var dialogs = Render<MudDialogProvider>();
-        Render<MudPopoverProvider>();
-        var page = Render<RequestLog>();
+        var (page, dialogs) = RenderRequestLog();
 
-        page.WaitForAssertion(() => page.Find("[data-request-route='/api/v1/files']"));
         page.Find(".mud-table-body .mud-table-row").ClassList.ShouldContain("cw-row-error");
+        // request log viewers see the limits too (read-only list), only managers create one
+        page.WaitForAssertion(() => page.Find("[data-request-limit='upload']").TextContent.ShouldContain("120/min · per caller"));
+        await _api.DidNotReceive().GetRoutesAsync(Arg.Any<CancellationToken>());
         if (!manager)
         {
-            page.FindAll("[data-request-limit]").ShouldBeEmpty();
             page.FindAll("[data-testid='request-log-create-limit']").ShouldBeEmpty();
-            await _api.DidNotReceive().GetRoutesAsync(Arg.Any<CancellationToken>());
             return;
         }
 
-        page.WaitForAssertion(() => page.Find("[data-request-limit='upload']").TextContent.ShouldContain("120/min · per caller"));
         var creating = page.Find("[data-testid='request-log-create-limit']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("120/min"));
         await dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new());
         await creating;
         await _api.Received(1).CreateAsync(Arg.Is<RateLimitRuleRequest>(r => r.Route == "/api/v1/files" && r.Method == "POST" && r.PermitLimit == 120),
             Arg.Any<CancellationToken>());
+        await _api.Received(2).GetEffectiveAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void The_request_log_of_another_tenant_shows_no_limits()
+    {
+        _api.GetEffectiveAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(403, "rate_limits.system_only", null));
+
+        var (page, _) = RenderRequestLog();
+
+        page.FindAll("[data-request-limit]").ShouldBeEmpty();
+        page.FindAll("[data-testid='request-log-create-limit']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Create_limit_in_the_request_log_reports_a_failed_load_instead_of_opening_the_editor()
+    {
+        _api.GetRulesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(500, null, null, "The database is away."));
+        var (page, dialogs) = RenderRequestLog();
+        page.WaitForAssertion(() => page.Find("[data-testid='request-log-create-limit']"));
+
+        await page.Find("[data-testid='request-log-create-limit']").ClickAsync(new());
+
+        Services.GetRequiredService<ISnackbar>().ShownSnackbars.ShouldContain(s => s.Message == "The database is away.");
+        dialogs.FindAll("[data-testid='rate-limit-save']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_custom_window_after_the_one_day_preset_keeps_the_day()
+    {
+        var (page, dialogs) = RenderPage();
+        _ = page.Find("[data-add-route='POST api/chat']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-preset='86400']"));
+
+        await dialogs.Find("[data-preset='86400']").ClickAsync(new());
+        await dialogs.Find("[data-preset='custom']").ClickAsync(new());
+
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("20/d"));
+    }
+
+    [Fact]
+    public async Task Who_gets_what_copes_with_a_route_listed_twice()
+    {
+        _api.GetRoutesAsync(Arg.Any<CancellationToken>()).Returns([.. Routes, Routes[0]]);
+        _api.PreviewAsync(Ada, "/api/chat", "POST", Arg.Any<CancellationToken>()).Returns([Global, ChatPartners]);
+        var dialogs = Render<MudDialogProvider>();
+        Render<MudPopoverProvider>();
+        var page = Render<RateLimits>();
+        page.WaitForAssertion(() => page.FindAll("[data-limits]").Count.ShouldBe(5));
+
+        await page.InvokeAsync(() => page.FindComponent<UserPickerField>().Instance.ValueChanged.InvokeAsync(Ada));
+
+        page.WaitForAssertion(() => page.FindAll("[data-limits='POST api/chat']").ShouldAllBe(e => e.TextContent.Contains("200/min · per caller")));
+    }
+
+    [Fact]
+    public void Outside_the_system_tenant_the_page_shows_only_why()
+    {
+        _api.GetRulesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(403, "rate_limits.system_only", null));
+
+        var page = Render<RateLimits>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='rate-limits-error']").TextContent.ShouldContain("managed from the system tenant"));
+        page.FindAll("[data-testid='rate-limits-routes'], [data-testid='rate-limits-general'], [data-testid='rate-limits-preview']").ShouldBeEmpty();
+    }
+
+    private (IRenderedComponent<RequestLog> Page, IRenderedComponent<MudDialogProvider> Dialogs) RenderRequestLog()
+    {
+        _odata.With("RequestLog",
+            new RequestLogDto(Guid.CreateVersion7(), DateTimeOffset.UtcNow, null, null, null, null, null, "POST", "/api/v1/files", null, "/api/v1/files", "Upload", 429, 3,
+                null, null, null, null));
+        var dialogs = Render<MudDialogProvider>();
+        Render<MudPopoverProvider>();
+        Render<MudSnackbarProvider>();
+        var page = Render<RequestLog>();
+        page.WaitForAssertion(() => page.Find("[data-request-route='/api/v1/files']"));
+        return (page, dialogs);
     }
 }

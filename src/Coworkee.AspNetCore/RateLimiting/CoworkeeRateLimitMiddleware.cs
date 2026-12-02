@@ -13,12 +13,10 @@ namespace Coworkee.AspNetCore.RateLimiting;
 /// </summary>
 internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLimitRuleSource source, IRateLimitCounters counters)
 {
-    // the probes of the template's MapDefaultEndpoints and a metrics scraper (often a middleware without endpoint): a strict rule must never fail them
-    private static readonly PathString[] Probes = ["/health", "/alive", "/metrics"];
-
     public async Task InvokeAsync(HttpContext context)
     {
-        if (Array.Exists(Probes, p => context.Request.Path.StartsWithSegments(p, StringComparison.OrdinalIgnoreCase)))
+        // also without an endpoint: a metrics scraper is often a middleware
+        if (RateLimitRuleSet.IsProbe(context.Request.Path))
         {
             await next(context);
             return;

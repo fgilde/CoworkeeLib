@@ -2660,6 +2660,7 @@
   "Delete rule": "删除规则",
   "Delete the rule {0}?": "删除规则 {0}？",
   "All built-in rules get their library or configuration values back; your own rules stay.": "所有内置规则恢复为库或配置中的值；您自己的规则保留。",
+  "The rule {0} gets its library or configuration values back.": "规则 {0} 将恢复为库或配置中的值。",
   "Raises the limit for the chosen roles and groups.": "为所选角色和组提高限制。",
   "The limit for everyone on this target.": "此目标上面向所有人的限制。",
   "Applies to": "适用于",

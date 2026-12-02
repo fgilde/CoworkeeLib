@@ -2660,6 +2660,7 @@
   "Delete rule": "حذف القاعدة",
   "Delete the rule {0}?": "حذف القاعدة {0}؟",
   "All built-in rules get their library or configuration values back; your own rules stay.": "تستعيد جميع القواعد المضمّنة قيم المكتبة أو الإعدادات؛ تبقى قواعدك الخاصة.",
+  "The rule {0} gets its library or configuration values back.": "تستعيد القاعدة {0} قيمها من المكتبة أو الإعدادات.",
   "Raises the limit for the chosen roles and groups.": "يرفع الحد للأدوار والمجموعات المختارة.",
   "The limit for everyone on this target.": "الحد للجميع على هذا الهدف.",
   "Applies to": "تنطبق على",
