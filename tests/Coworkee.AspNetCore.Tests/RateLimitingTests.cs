@@ -166,6 +166,25 @@ public sealed class RateLimitingTests
     }
 
     [Fact]
+    public async Task Liveness_and_metrics_probes_are_never_counted_mapped_or_not()
+    {
+        var source = new SwappableRules { Rules = new([Rule(RateLimitTarget.AllRoutes, limit: 1, window: TimeSpan.FromHours(1))]) };
+        await using var app = await StartAsync([], services => services.AddSingleton<IRateLimitRuleSource>(source));
+        var client = app.GetTestClient();
+
+        // /alive mapped as a plain endpoint, /metrics answered by a middleware (no endpoint): the template's probes of MapDefaultEndpoints and a scraper
+        for (var i = 0; i < 3; i++)
+        {
+            (await client.GetAsync("/alive", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await client.GetAsync("/metrics", Ct)).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+            (await client.GetAsync("/health/ready", Ct)).StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        }
+
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
     public void The_most_generous_applicable_rule_wins_and_anonymous_callers_get_the_baseline()
     {
         var (role, group, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -281,6 +300,7 @@ public sealed class RateLimitingTests
         {
             app.MapGet("/limited", () => Results.Ok()).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Ai);
             app.MapGet("/free", () => Results.Ok());
+            app.MapGet("/alive", () => Results.Ok());
             // as MapHealthChecks and MapHub mark their endpoints
             app.MapGet("/health", () => Results.Ok()).WithDisplayName("Health checks");
             app.MapGet("/hub", () => Results.Ok()).WithMetadata(new Microsoft.AspNetCore.SignalR.HubMetadata(typeof(Microsoft.AspNetCore.SignalR.Hub)));
