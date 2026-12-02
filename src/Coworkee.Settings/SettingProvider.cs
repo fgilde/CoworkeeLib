@@ -18,6 +18,10 @@ internal sealed class SettingProvider(
 {
     internal const string CacheTag = ISettingProvider.CacheTag;
 
+    // a save clears this process's copy; other processes (the auth server, a second instance) hear of it through Redis (RedisHybridCache), without it
+    // they notice within this minute instead of HybridCache's default 5. Flags stay unset: the default keeps the settings out of the Redis second level
+    internal static readonly HybridCacheEntryOptions Entry = new() { Expiration = TimeSpan.FromMinutes(1), LocalCacheExpiration = TimeSpan.FromMinutes(1) };
+
     public async Task<string?> GetAsync(string name, CancellationToken cancellationToken = default)
     {
         var definition = definitions.Find(name) ?? throw new ArgumentException($"Setting '{name}' is not defined.", nameof(name));
@@ -67,6 +71,7 @@ internal sealed class SettingProvider(
                     || (s.Scope == SettingScope.User && s.ScopeKey == userId && userId != null))
                 .Select(s => new StoredSetting(s.Name, s.Scope, s.Value))
                 .ToListAsync(token),
+            Entry,
             tags: [CacheTag],
             cancellationToken: cancellationToken);
     }

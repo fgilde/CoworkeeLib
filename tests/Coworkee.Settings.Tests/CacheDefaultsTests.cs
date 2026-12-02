@@ -32,6 +32,15 @@ public sealed class CacheDefaultsTests(SettingsApp app) : IAsyncLifetime
         (await ReadAsync()).ShouldBe(new CacheDefaults(TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(2), false));
     }
 
+    [Fact]
+    public void Other_processes_see_a_saved_setting_within_a_minute_without_redis_and_redis_stays_out_of_the_settings()
+    {
+        SettingProvider.Entry.LocalCacheExpiration.ShouldBe(TimeSpan.FromMinutes(1));
+        SettingProvider.Entry.Expiration.ShouldBe(TimeSpan.FromMinutes(1));
+        // unset flags keep CoworkeeRedis' DisableDistributedCache default: invalidation reaches other processes as a tag relay, not through a shared copy
+        SettingProvider.Entry.Flags.ShouldBeNull();
+    }
+
     private async Task<CacheDefaults> ReadAsync()
     {
         await using var scope = app.App.Services.CreateAsyncScope();
