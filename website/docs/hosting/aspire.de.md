@@ -157,7 +157,7 @@ Ohne Auth-Server behält Kibana sein eigenes Login: Benutzer `elastic` mit dem P
 
 ### RabbitMQ
 
-`options.UseRabbitMq()` fügt den Broker von [`Coworkee.EventBus.RabbitMq`](../fundamentals/events.md#rabbitmq) hinzu: den Container `rabbitmq` (Image `rabbitmq:4.4-management`) mit seinem Management-Plugin und einem Daten-Volume. Jeder Dienst, der das Paket referenziert, bekommt den Connection-String `rabbitmq` und wartet auf den Broker; `options.UseRabbitMq(rabbitMq => ...)` konfiguriert die Ressource, danach ist `app.RabbitMq` ihr Builder. `coworkee new --event-bus rabbitMq` schreibt den Aufruf.
+`options.UseRabbitMq()` fügt den Broker von [`Coworkee.EventBus.RabbitMq`](../fundamentals/events.md#rabbitmq) hinzu: den Container `rabbitmq` (Image `rabbitmq:4.4-management`) mit seinem Management-Plugin und einem Daten-Volume (auf Azure keinem: Azure Files hält Erlang vom Start ab, siehe [Deployment](deployment.md#tools)). Jeder Dienst, der das Paket referenziert, bekommt den Connection-String `rabbitmq` und wartet auf den Broker; `options.UseRabbitMq(rabbitMq => ...)` konfiguriert die Ressource, danach ist `app.RabbitMq` ihr Builder. `coworkee new --event-bus rabbitMq` schreibt den Aufruf.
 
 Mit Auth-Server meldet sich die Management-Oberfläche dort an, mit RabbitMQs eigenem [OAuth-2.0-Backend](https://www.rabbitmq.com/docs/oauth2), ohne Proxy dazwischen:
 
@@ -166,7 +166,7 @@ Mit Auth-Server meldet sich die Management-Oberfläche dort an, mit RabbitMQs ei
 - Die Oberfläche bietet nur die Coworkee-Anmeldung an (`management.oauth_disable_basic_auth = true`). Die Dienste behalten Benutzer und Passwort über AMQP (`auth_backends` ist `oauth2`, dann `internal`).
 - RabbitMQ liest die Schlüssel des Auth-Servers über das Container-Netz, der Browser geht zur eigenen Adresse des Auth-Servers.
 
-Ohne Auth-Server behält die Oberfläche das Login des Brokers (Benutzer `guest`, Parameter `rabbitmq-password`), und ein Deployment veröffentlicht keine Adresse dafür. Mit Auth-Server veröffentlicht ein Deployment die Management-Oberfläche wie ein Tool (Docker Compose `127.0.0.1:8101`, Azure einen externen Ingress); `coworkee deploy --without rabbitmq` lässt die Oberfläche weg, der Broker kommt immer mit. Unter Dienste steht sie als *RabbitMQ*, verlinkt ist sie auf der Karte Nachrichtenbus des [Systemstatus](../features/blazor-ui.md#systemstatus).
+Ohne Auth-Server behält die Oberfläche das Login des Brokers (Benutzer `guest`, Parameter `rabbitmq-password`), und ein Deployment veröffentlicht keine Adresse dafür. Mit Auth-Server veröffentlicht ein Deployment die Management-Oberfläche wie ein Tool (Docker Compose `127.0.0.1:8101`, Azure einen externen Ingress); `coworkee deploy --without rabbitmq` lässt die Oberfläche weg, der Broker kommt immer mit. RabbitMQ holt die Schlüssel des Auth-Servers nur über https, ein Deployment braucht also eine https-Adresse für den Auth-Server (ein Docker-Compose-Deployment mit einer reinen http-Auth-Adresse kann sich nicht an der Management-Oberfläche anmelden). Unter Dienste steht sie als *RabbitMQ*, verlinkt ist sie auf der Karte Nachrichtenbus des [Systemstatus](../features/blazor-ui.md#systemstatus).
 
 Ein AppHost von vor `UseRabbitMq` verdrahtet den Broker selbst (`builder.AddRabbitMQ("rabbitmq")` und `app.Modules.Add("Coworkee.EventBus.RabbitMq", ...)`); das funktioniert weiter, ohne die Anmeldung. `coworkee update` auf 0.1.20 weist darauf hin.
 

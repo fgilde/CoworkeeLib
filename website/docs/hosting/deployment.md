@@ -1,6 +1,6 @@
 # Deployment
 
-The app host that runs the app on your machine also describes its deployment. `coworkee deploy` publishes it for a target: Docker Compose for a single Linux host, Azure Container Apps as Bicep, Kubernetes as a Helm chart. The tools your app host uses (Keycloak, Grafana, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI) go along, each with its own volume and, where it has a web interface, a public address.
+The app host that runs the app on your machine also describes its deployment. `coworkee deploy` publishes it for a target: Docker Compose for a single Linux host, Azure Container Apps as Bicep, Kubernetes as a Helm chart. The tools your app host uses (Keycloak, Grafana with Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, RabbitMQ's management UI) go along, with a volume where they keep data and, where they have a web interface, a public address.
 
 | Target | Command | Status |
 |---|---|---|
@@ -18,7 +18,7 @@ Publishing runs the app host in publish mode with the environment `Production`. 
 | Development certificates for the tokens | two certificates from the parameters `<app>-signing-certificate` and `<app>-encryption-certificate` (PKCS#12 as Base64), the issuer is the public auth address |
 | Demo users from `DemoUsers.cs` | one administrator from the parameters `<app>-admin-email` and `<app>-admin-password`, created by the migrations in an empty database (see [The first administrator](#the-first-administrator)) |
 | Mailpit | your mail server from the parameters `<app>-smtp-host`, `-smtp-port`, `-smtp-username`, `-smtp-password` and `-smtp-from`; Mailpit only when you ask for it (see [Mail](#mail)) |
-| Keycloak, Grafana, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI | deployed as well, unless you leave one out (see [Tools](#tools)) |
+| Keycloak, Grafana, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, RabbitMQ management, Prometheus | deployed as well, unless you leave one out (see [Tools](#tools)) |
 | Files in `.data/blobs` | a volume `<app>-files`, shared by the services (Docker Compose) |
 | Volumes named after the app host's folder | `<app>-postgres-data`, `<app>-redis-data`, ...: publishing again from another checkout finds the same data |
 
@@ -36,7 +36,7 @@ coworkee deploy compose --without grafana --without ollama
 var app = builder.AddCoworkeeApp("shop", options => options.UseGrafana().DeployTool(CoworkeeTools.Grafana, false));
 ```
 
-`--without` and `--with` set `Coworkee:Deploy:Tools:<tool>`, which wins over `DeployTool`. The tools are `keycloak`, `mailpit`, `libretranslate`, `grafana`, `signoz`, `webdatastudio`, `ollama`, `aspireui`, `kibana`, `openwebui` and `elsastudio` (the workflow designer, a project of the app). Your own app host code asks `app.Deploys(CoworkeeTools.Ollama)`, the way the template adds Ollama and AspireUI.
+`--without` and `--with` set `Coworkee:Deploy:Tools:<tool>`, which wins over `DeployTool`. The tools are `keycloak`, `mailpit`, `libretranslate`, `grafana`, `signoz`, `webdatastudio`, `ollama`, `aspireui`, `kibana`, `openwebui`, `elsastudio` (the workflow designer, a project of the app), `rediscommander`, `redisinsight`, `rabbitmq` and `prometheus`. `--without rabbitmq` leaves out only the public address of RabbitMQ's management UI and its sign-in: the broker of the event bus always goes along. `--without prometheus` leaves out Prometheus' sign-in proxy, not Prometheus itself, which Grafana needs. Your own app host code asks `app.Deploys(CoworkeeTools.Ollama)`, the way the template adds Ollama and AspireUI.
 
 | Tool | In the deployment |
 |---|---|
@@ -49,6 +49,9 @@ var app = builder.AddCoworkeeApp("shop", options => options.UseGrafana().DeployT
 | LibreTranslate | the translation service of the app, inside the network only; the models live in `<app>-libretranslate-models`, the first start downloads them |
 | Ollama | the model server of the app, inside the network only, models in `<app>-ollama-data`. It needs a host with enough memory |
 | AspireUI | with the administrator's sign-in and the auth server's, public address `<app>-aspireui-url`, data in `<app>-aspireui-data`. It drives the host's Docker through `/var/run/docker.sock`, so it goes along to Docker Compose only (`--with aspireui` forces it, which the Kubernetes publisher refuses) |
+| Redis Commander, RedisInsight | with an auth server only, each behind oauth2-proxy (administrators of the system tenant sign in at the auth server). Public addresses `<app>-rediscommander-signin-url` and `<app>-redisinsight-signin-url`; no data of their own (Redis Commander reads the app's Redis, RedisInsight keeps its settings in the container) |
+| Prometheus | with Grafana and an auth server: Prometheus' own web interface behind oauth2-proxy, public address `<app>-prometheus-signin-url` |
+| RabbitMQ | the broker of `UseRabbitMq()` always goes along (AMQP inside the network only), data in `<app>-rabbitmq-data`; on Azure no volume (Azure Files mounts with mode 0777, where Erlang refuses its cookie and the broker would not start), so a restart of the container loses the queues and the messages no service has taken yet (the services declare their queues again when they reconnect). With an auth server its management UI signs in there itself (RabbitMQ's OAuth 2.0 backend, no proxy), public address `<app>-rabbitmq-url`; the auth server's public address must be https, RabbitMQ fetches the keys over https only and checks the certificate against the image's CA bundle |
 | Mailpit | only with `--with mailpit`, for a test deployment: every mail lands there, its web interface (`<app>-mail-url`) asks for the administrator's email and password |
 
 Each tool with a web interface sits behind your reverse proxy like the services; its public address also shows on the admin page **Services** (`Coworkee:Services`).
@@ -89,7 +92,7 @@ SHOP_GRAFANA_URL=https://grafana.example.com
 SHOP_WEBDATASTUDIO_URL=https://data.example.com
 ```
 
-The services listen on the host's loopback in the order they were added: auth server `127.0.0.1:8080`, api `8081`, web app `8082` (AirWorks `8083`). The tools have fixed ports: Keycloak `8090`, Grafana `8091`, WebDataStudio `8092`, AspireUI `8093`, Mailpit `8094`, Kibana `8096`, Open WebUI `8097`, SigNoz `8098`. A reverse proxy terminates HTTPS in front of them, for example Caddy, which gets the certificates from Let's Encrypt:
+The services listen on the host's loopback in the order they were added: auth server `127.0.0.1:8080`, api `8081`, web app `8082` (AirWorks `8083`). The tools have fixed ports: Keycloak `8090`, Grafana `8091`, WebDataStudio `8092`, AspireUI `8093`, Mailpit `8094`, Kibana `8096`, Open WebUI `8097`, SigNoz `8098`, Redis Commander `8099`, RedisInsight `8100`, RabbitMQ management `8101`, Prometheus `8102` (the last four with an auth server only). A reverse proxy terminates HTTPS in front of them, for example Caddy, which gets the certificates from Let's Encrypt:
 
 ```caddyfile
 auth.example.com {

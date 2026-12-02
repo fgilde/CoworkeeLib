@@ -100,7 +100,7 @@ Ohne AppHost ist es Konfiguration jedes Hosts, der Uploads annimmt (API und Auth
 
 ### Auf der Seite Dienste
 
-Mit `ConnectionStrings:antivirus` hat der Host den Health Check `antivirus` (clamds `VERSION`). Die Admin-Seite **Dienste** zeigt ihn als Kachel *antivirus*: *Läuft* mit der ClamAV-Version und dem Datum seiner Signaturen, *Eingeschränkt* mit dem Grund, solange clamd nicht antwortet, auch während er seine Signaturen lädt. Er ist nie *Gestört*: `/health` der API bleibt oben, weder Aspire noch Container Apps halten die API wegen ClamAV zurück oder starten sie neu. Eigene Health Checks erscheinen dort ebenso, wenn sie das Tag `CoworkeeServicesOptions.HealthCheckTag` tragen, siehe [Einstellungen](settings.md#dienste).
+Mit `ConnectionStrings:antivirus` hat der Host den Health Check `antivirus` (clamds `VERSION`). Die Admin-Seite **Dienste** zeigt ihn als Kachel *ClamAV*: *Läuft* mit der ClamAV-Version und dem Datum seiner Signaturen, *Eingeschränkt* mit dem Grund, solange clamd nicht antwortet, auch während er seine Signaturen lädt. Er ist nie *Gestört*: `/health` der API bleibt oben, weder Aspire noch Container Apps halten die API wegen ClamAV zurück oder starten sie neu. Eigene Health Checks erscheinen dort ebenso, wenn sie das Tag `CoworkeeServicesOptions.HealthCheckTag` tragen, siehe [Einstellungen](settings.md#dienste).
 
 Der [Systemstatus](../features/blazor-ui.md#systemstatus) hat eine Karte *Virenschutz* mit demselben Inhalt: erreichbar oder nicht, Version, Signaturdatenbank und ihr Datum. ClamAV hat keine Weboberfläche, deshalb verlinken weder die Karte noch die Seite Dienste eine.
 
