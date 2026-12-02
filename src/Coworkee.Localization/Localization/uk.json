@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Цю сторінку змінив хтось інший. Завантажте найновішу версію, а потім збережіть знову.",
   "Load newest": "Завантажити найновішу",
   "Leave without saving? Your changes to this page are lost.": "Піти без збереження? Зміни цієї сторінки буде втрачено.",
-  "The server cannot be reached.": "Сервер недоступний."
+  "The server cannot be reached.": "Сервер недоступний.",
+  "Open a tool": "Відкрити інструмент",
+  "Antivirus": "Антивірус",
+  "Reachable": "Доступний",
+  "Not reachable": "Недоступний",
+  "Signatures": "Сигнатури",
+  "Signature date": "Дата сигнатур",
+  "Message bus": "Шина повідомлень",
+  "Queue": "Черга",
+  "Messages waiting": "Повідомлення в очікуванні",
+  "Consumers": "Споживачі",
+  "Dead letters": "Недоставлені повідомлення",
+  "RabbitMQ management": "Керування RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

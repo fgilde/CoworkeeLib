@@ -1,4 +1,5 @@
 using System.Reflection;
+using Coworkee.Application.Status;
 using Coworkee.Core.Modularity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,7 @@ public sealed class CoworkeeRabbitMqEventBusModule : CoworkeeModule
             Uri = new Uri(options.ConnectionString ?? throw new InvalidOperationException($"Connection string '{RabbitMqOptions.ConnectionStringName}' for the event bus is missing.")),
         }.CreateConnectionAsync().GetAwaiter().GetResult());
         services.Replace(ServiceDescriptor.Singleton<IEventTransport, RabbitMqTransport>());
+        services.AddSystemStatus<MessageBusStatus>();
 
         // read when the host starts, so handlers of modules configured after this one count too
         services.AddSingleton<IHostedService>(provider => new RabbitMqConsumer(

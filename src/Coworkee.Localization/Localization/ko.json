@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "다른 사람이 이 페이지를 변경했습니다. 최신 버전을 불러온 다음 다시 저장하세요.",
   "Load newest": "최신 버전 불러오기",
   "Leave without saving? Your changes to this page are lost.": "저장하지 않고 나갈까요? 이 페이지의 변경 내용이 사라집니다.",
-  "The server cannot be reached.": "서버에 연결할 수 없습니다."
+  "The server cannot be reached.": "서버에 연결할 수 없습니다.",
+  "Open a tool": "도구 열기",
+  "Antivirus": "바이러스 백신",
+  "Reachable": "연결 가능",
+  "Not reachable": "연결 불가",
+  "Signatures": "시그니처",
+  "Signature date": "시그니처 날짜",
+  "Message bus": "메시지 버스",
+  "Queue": "큐",
+  "Messages waiting": "대기 중인 메시지",
+  "Consumers": "소비자",
+  "Dead letters": "배달 못 한 메시지",
+  "RabbitMQ management": "RabbitMQ 관리",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

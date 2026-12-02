@@ -5,8 +5,16 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 /// <summary>An icon for a service by its name ("myapp-api", "mail", "pgadmin").</summary>
 public static class ServiceIcons
 {
+    // the first part found wins: tools before the shorter parts they contain ("webdatastudio" before "web", "rediscommander-signin" before "redis")
     private static readonly (string Part, string Icon)[] Known =
     [
+        ("webdatastudio", Icons.Material.Outlined.TableView),
+        ("rediscommander", Icons.Material.Outlined.Terminal),
+        ("redisinsight", Icons.Material.Outlined.Troubleshoot),
+        ("rabbitmq", Icons.Material.Outlined.Hub),
+        ("prometheus", Icons.Material.Outlined.QueryStats),
+        ("grafana", Icons.Material.Outlined.Insights),
+        ("signoz", Icons.Material.Outlined.Timeline),
         ("dashboard", Icons.Material.Outlined.Dashboard),
         ("jobs", Icons.Material.Outlined.Schedule),
         ("auth", Icons.Material.Outlined.Key),

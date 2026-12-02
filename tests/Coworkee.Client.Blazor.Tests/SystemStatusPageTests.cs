@@ -35,4 +35,42 @@ public sealed class SystemStatusPageTests : ClientTestBase
         await page.Find("[data-testid='refresh-status']").ClickAsync(new());
         await Api.Received(2).GetSystemStatusAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task One_tool_link_shows_as_a_button_and_several_as_a_menu_with_icon_and_title()
+    {
+        Services.AddSingleton(new CoworkeePages(LibraryPages.All, new CoworkeeClientOptions()));
+        Api.GetSystemStatusAsync(Arg.Any<CancellationToken>()).Returns(new SystemStatusDto(DateTimeOffset.UtcNow,
+        [
+            new SystemStatusSection("database", "Database", [], Links: [new StatusLink("WebDataStudio", "https://data.example.com", "webdatastudio")]),
+            new SystemStatusSection("cache", "Cache", [], Links:
+            [
+                new StatusLink("WebDataStudio", "https://data.example.com", "webdatastudio"), new StatusLink("Redis Commander", "https://commander.example.com", "rediscommander"),
+            ]),
+            new SystemStatusSection("antivirus", "Antivirus", []),
+        ]));
+        var auth = AddAuthorization();
+        auth.SetAuthorized("admin");
+        auth.SetPolicies("perm:" + SettingsPermissions.Manage);
+        var popovers = Render<MudBlazor.MudPopoverProvider>();
+
+        var page = Render<SystemStatus>();
+
+        page.WaitForAssertion(() => page.FindAll("[data-section]").Count.ShouldBe(3));
+        var database = page.Find("[data-section='database'] [data-link='database']");
+        (database.GetAttribute("href"), database.GetAttribute("target"), database.GetAttribute("aria-label")).ShouldBe(("https://data.example.com", "_blank", "WebDataStudio"));
+        page.FindAll("[data-section='database'] [data-link-menu]").ShouldBeEmpty();
+        page.FindAll("[data-section='antivirus'] [data-link], [data-section='antivirus'] [data-link-menu]").ShouldBeEmpty();
+
+        page.FindAll("[data-section='cache'] [data-link]").ShouldBeEmpty();
+        var menu = page.FindComponents<MudBlazor.MudMenu>().ShouldHaveSingleItem();
+        await page.InvokeAsync(() => menu.Instance.OpenMenuAsync(EventArgs.Empty));
+        popovers.WaitForAssertion(() => popovers.FindAll("[data-link='cache']").Count.ShouldBe(2));
+        var items = popovers.FindAll("[data-link='cache']");
+        items.Select(i => (i.GetAttribute("href"), i.GetAttribute("target"), i.TextContent.Trim()))
+            .ShouldBe([("https://data.example.com", "_blank", "WebDataStudio"), ("https://commander.example.com", "_blank", "Redis Commander")]);
+        // the icon of the tool by its name: the path of Redis Commander's icon (the renderer writes the svg's empty elements differently)
+        items[1].QuerySelector("svg.mud-menu-item-icon path")!.GetAttribute("d").ShouldNotBeNull().ShouldBe(
+            System.Text.RegularExpressions.Regex.Match(MudBlazor.Icons.Material.Outlined.Terminal, "<path d=\"([^\"]+)\"").Groups[1].Value);
+    }
 }

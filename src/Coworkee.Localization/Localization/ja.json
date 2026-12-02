@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "このページは他のユーザーによって変更されました。最新バージョンを読み込んでから、もう一度保存してください。",
   "Load newest": "最新を読み込む",
   "Leave without saving? Your changes to this page are lost.": "保存せずに移動しますか？このページへの変更は失われます。",
-  "The server cannot be reached.": "サーバーに接続できません。"
+  "The server cannot be reached.": "サーバーに接続できません。",
+  "Open a tool": "ツールを開く",
+  "Antivirus": "ウイルス対策",
+  "Reachable": "到達可能",
+  "Not reachable": "到達不可",
+  "Signatures": "シグネチャ",
+  "Signature date": "シグネチャの日付",
+  "Message bus": "メッセージバス",
+  "Queue": "キュー",
+  "Messages waiting": "待機中のメッセージ",
+  "Consumers": "コンシューマー",
+  "Dead letters": "デッドレター",
+  "RabbitMQ management": "RabbitMQ 管理",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

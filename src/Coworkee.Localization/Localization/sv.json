@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Den här sidan har ändrats av någon annan. Läs in den senaste versionen och spara sedan igen.",
   "Load newest": "Läs in senaste",
   "Leave without saving? Your changes to this page are lost.": "Lämna utan att spara? Dina ändringar på den här sidan går förlorade.",
-  "The server cannot be reached.": "Servern kan inte nås."
+  "The server cannot be reached.": "Servern kan inte nås.",
+  "Open a tool": "Öppna ett verktyg",
+  "Antivirus": "Antivirus",
+  "Reachable": "Nåbar",
+  "Not reachable": "Inte nåbar",
+  "Signatures": "Signaturer",
+  "Signature date": "Signaturernas datum",
+  "Message bus": "Meddelandebuss",
+  "Queue": "Kö",
+  "Messages waiting": "Väntande meddelanden",
+  "Consumers": "Konsumenter",
+  "Dead letters": "Döda meddelanden",
+  "RabbitMQ management": "RabbitMQ-administration",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

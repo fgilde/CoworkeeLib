@@ -21,6 +21,8 @@ public partial class SystemStatus
         ["translation"] = MudBlazor.Icons.Material.Outlined.Translate,
         ["ai"] = MudBlazor.Icons.Material.Outlined.AutoAwesome,
         ["retention"] = MudBlazor.Icons.Material.Outlined.AutoDelete,
+        ["antivirus"] = MudBlazor.Icons.Material.Outlined.GppGood,
+        ["messagebus"] = MudBlazor.Icons.Material.Outlined.Hub,
     };
 
     private SystemStatusDto? _status;
@@ -53,7 +55,11 @@ public partial class SystemStatus
         }
     }
 
-    private string? LinkOf(SystemStatusSection section) => section.Link is null ? null : section.ExternalLink ? section.Link : Links.Href(section.Link);
+    // the older single link of a section shows as one link "Details"; none to a turned off page
+    private IReadOnlyList<StatusLink> LinksOf(SystemStatusSection section) =>
+        section.Links is { Count: > 0 } links ? links
+        : (section.ExternalLink ? section.Link : section.Link is null ? null : Links.Href(section.Link)) is { } url ? [new StatusLink("Details", url, External: section.ExternalLink)]
+        : [];
 
     private static string IconOf(string key) => SectionIcons.GetValueOrDefault(key, MudBlazor.Icons.Material.Outlined.MonitorHeart);
 

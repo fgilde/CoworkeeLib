@@ -1,7 +1,13 @@
 using System.Collections.Concurrent;
+using Coworkee.Application.Status;
+using Coworkee.Contracts.Configuration;
+using Coworkee.Contracts.Settings;
+using Coworkee.Core.Modularity;
+using Microsoft.Extensions.Configuration;
 using Coworkee.Infrastructure.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
 namespace Coworkee.EventBus.RabbitMq.Tests;
@@ -75,6 +81,57 @@ public sealed class RabbitMqTests(RabbitMqFixture fixture) : IAsyncLifetime
         await PublishAsync(provider, new ShipmentArrived("S2"));
 
         provider.GetRequiredService<Recorder>().Received.ShouldHaveSingleItem().ShouldBe(new ShipmentArrived("S2"));
+    }
+
+    [Fact]
+    public async Task The_message_bus_card_shows_the_connection_the_queue_and_the_management_link()
+    {
+        var queue = "status-" + Guid.NewGuid().ToString("N");
+        await using var provider = await StartAsync(queue);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetServices<ISystemStatusContributor>().OfType<MessageBusStatus>().ShouldHaveSingleItem();
+        }
+
+        var tools = new CoworkeeServicesOptions { ["rabbitmq"] = new() { Url = "https://rabbitmq.example.com" } };
+        var section = await new MessageBusStatus(provider, provider.GetRequiredService<RabbitMqOptions>(), Options.Create(tools)).GetAsync(Ct);
+
+        (section.Key, section.Title).ShouldBe(("messagebus", "Message bus"));
+        var entries = section.Entries.ToDictionary(e => e.Label);
+        (entries["RabbitMQ"].Value, entries["RabbitMQ"].Level).ShouldBe(("Connected", SystemStatusLevel.Ok));
+        entries["Server version"].Value.ShouldStartWith("4.");
+        entries["Queue"].Value.ShouldBe(queue);
+        entries["Messages waiting"].Value.ShouldBe("0");
+        (entries["Consumers"].Value, entries["Consumers"].Level).ShouldBe(("1", SystemStatusLevel.Ok));
+        (entries["Dead letters"].Value, entries["Dead letters"].Level).ShouldBe(("0", SystemStatusLevel.Ok));
+        section.Links.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(new StatusLink("RabbitMQ management", "https://rabbitmq.example.com", "rabbitmq"));
+    }
+
+    [Fact]
+    public async Task The_message_bus_card_shows_disconnected_while_the_broker_cannot_be_reached()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [$"{RabbitMqOptions.Section}:ConnectionString"] = $"amqp://guest:guest@127.0.0.1:{FreePort()}",
+            [$"{RabbitMqOptions.Section}:Queue"] = "down",
+        }).Build();
+        var services = new ServiceCollection().AddLogging();
+        new CoworkeeRabbitMqEventBusModule().ConfigureServices(new ModuleServiceContext(services, configuration));
+        await using var provider = services.BuildServiceProvider();
+
+        var section = await new MessageBusStatus(provider, provider.GetRequiredService<RabbitMqOptions>(), Options.Create(new CoworkeeServicesOptions())).GetAsync(Ct);
+
+        var entry = section.Entries.ShouldHaveSingleItem();
+        (entry.Label, entry.Value, entry.Level).ShouldBe(("RabbitMQ", "Disconnected", SystemStatusLevel.Error));
+        section.Problems.ShouldNotBeNull().ShouldHaveSingleItem();
+        section.Links.ShouldBeNull();
+    }
+
+    private static int FreePort()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        return ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     private async Task<ServiceProvider> StartAsync(string queue)

@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Bu sayfa başka biri tarafından değiştirildi. En yeni sürümü yükleyin, ardından yeniden kaydedin.",
   "Load newest": "En yeniyi yükle",
   "Leave without saving? Your changes to this page are lost.": "Kaydetmeden çıkılsın mı? Bu sayfadaki değişiklikleriniz kaybolacak.",
-  "The server cannot be reached.": "Sunucuya ulaşılamıyor."
+  "The server cannot be reached.": "Sunucuya ulaşılamıyor.",
+  "Open a tool": "Bir araç aç",
+  "Antivirus": "Antivirüs",
+  "Reachable": "Erişilebilir",
+  "Not reachable": "Erişilemiyor",
+  "Signatures": "İmzalar",
+  "Signature date": "İmza tarihi",
+  "Message bus": "Mesaj veri yolu",
+  "Queue": "Kuyruk",
+  "Messages waiting": "Bekleyen mesajlar",
+  "Consumers": "Tüketiciler",
+  "Dead letters": "Teslim edilemeyen mesajlar",
+  "RabbitMQ management": "RabbitMQ yönetimi",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Эту страницу изменил кто-то другой. Загрузите новейшую версию, затем сохраните снова.",
   "Load newest": "Загрузить новейшую",
   "Leave without saving? Your changes to this page are lost.": "Уйти без сохранения? Изменения этой страницы будут потеряны.",
-  "The server cannot be reached.": "Сервер недоступен."
+  "The server cannot be reached.": "Сервер недоступен.",
+  "Open a tool": "Открыть инструмент",
+  "Antivirus": "Антивирус",
+  "Reachable": "Доступен",
+  "Not reachable": "Недоступен",
+  "Signatures": "Сигнатуры",
+  "Signature date": "Дата сигнатур",
+  "Message bus": "Шина сообщений",
+  "Queue": "Очередь",
+  "Messages waiting": "Ожидающие сообщения",
+  "Consumers": "Потребители",
+  "Dead letters": "Недоставленные сообщения",
+  "RabbitMQ management": "Управление RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

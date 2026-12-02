@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Questa pagina è stata modificata da qualcun altro. Carica la versione più recente, poi salva di nuovo.",
   "Load newest": "Carica la più recente",
   "Leave without saving? Your changes to this page are lost.": "Uscire senza salvare? Le modifiche a questa pagina andranno perse.",
-  "The server cannot be reached.": "Il server non è raggiungibile."
+  "The server cannot be reached.": "Il server non è raggiungibile.",
+  "Open a tool": "Apri uno strumento",
+  "Antivirus": "Antivirus",
+  "Reachable": "Raggiungibile",
+  "Not reachable": "Non raggiungibile",
+  "Signatures": "Firme",
+  "Signature date": "Data delle firme",
+  "Message bus": "Bus dei messaggi",
+  "Queue": "Coda",
+  "Messages waiting": "Messaggi in attesa",
+  "Consumers": "Consumatori",
+  "Dead letters": "Messaggi non recapitabili",
+  "RabbitMQ management": "Gestione di RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

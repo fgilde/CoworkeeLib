@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "此页面已被他人更改。请加载最新版本，然后再次保存。",
   "Load newest": "加载最新版本",
   "Leave without saving? Your changes to this page are lost.": "不保存就离开吗？您对此页面的更改将丢失。",
-  "The server cannot be reached.": "无法连接到服务器。"
+  "The server cannot be reached.": "无法连接到服务器。",
+  "Open a tool": "打开工具",
+  "Antivirus": "防病毒",
+  "Reachable": "可访问",
+  "Not reachable": "不可访问",
+  "Signatures": "特征库",
+  "Signature date": "特征库日期",
+  "Message bus": "消息总线",
+  "Queue": "队列",
+  "Messages waiting": "等待中的消息",
+  "Consumers": "消费者",
+  "Dead letters": "死信",
+  "RabbitMQ management": "RabbitMQ 管理",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

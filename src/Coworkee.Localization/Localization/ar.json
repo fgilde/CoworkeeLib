@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "غيّر شخص آخر هذه الصفحة. حمّل أحدث إصدار، ثم احفظ مرة أخرى.",
   "Load newest": "تحميل الأحدث",
   "Leave without saving? Your changes to this page are lost.": "هل تريد المغادرة دون حفظ؟ ستفقد تغييراتك على هذه الصفحة.",
-  "The server cannot be reached.": "لا يمكن الوصول إلى الخادم."
+  "The server cannot be reached.": "لا يمكن الوصول إلى الخادم.",
+  "Open a tool": "فتح أداة",
+  "Antivirus": "مكافحة الفيروسات",
+  "Reachable": "متاح",
+  "Not reachable": "غير متاح",
+  "Signatures": "التواقيع",
+  "Signature date": "تاريخ التواقيع",
+  "Message bus": "ناقل الرسائل",
+  "Queue": "قائمة الانتظار",
+  "Messages waiting": "رسائل في الانتظار",
+  "Consumers": "المستهلكون",
+  "Dead letters": "الرسائل غير المسلَّمة",
+  "RabbitMQ management": "إدارة RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

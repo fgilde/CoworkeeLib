@@ -144,6 +144,15 @@ public sealed class ServicesPageTests : ClientTestBase
     [InlineData("myapp-api", "Api")]
     [InlineData("pgadmin", "Storage")]
     [InlineData("something", "Cloud")]
+    [InlineData("webdatastudio", "TableView")]
+    [InlineData("rediscommander-signin", "Terminal")]
+    [InlineData("redisinsight", "Troubleshoot")]
+    [InlineData("redis", "Memory")]
+    [InlineData("rabbitmq", "Hub")]
+    [InlineData("prometheus-signin", "QueryStats")]
+    [InlineData("grafana", "Insights")]
+    [InlineData("signoz-signin", "Timeline")]
+    [InlineData("kibana", "ManageSearch")]
     public void Services_get_an_icon_by_name(string name, string icon) =>
         ServiceIcons.For(name).ShouldBe(typeof(Icons.Material.Outlined).GetField(icon)!.GetValue(null));
 }

@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Denne side er ændret af en anden. Indlæs den nyeste version, og gem derefter igen.",
   "Load newest": "Indlæs nyeste",
   "Leave without saving? Your changes to this page are lost.": "Forlad uden at gemme? Dine ændringer af denne side går tabt.",
-  "The server cannot be reached.": "Serveren kan ikke nås."
+  "The server cannot be reached.": "Serveren kan ikke nås.",
+  "Open a tool": "Åbn et værktøj",
+  "Antivirus": "Antivirus",
+  "Reachable": "Tilgængelig",
+  "Not reachable": "Ikke tilgængelig",
+  "Signatures": "Signaturer",
+  "Signature date": "Dato for signaturer",
+  "Message bus": "Meddelelsesbus",
+  "Queue": "Kø",
+  "Messages waiting": "Ventende meddelelser",
+  "Consumers": "Forbrugere",
+  "Dead letters": "Døde meddelelser",
+  "RabbitMQ management": "RabbitMQ-administration",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

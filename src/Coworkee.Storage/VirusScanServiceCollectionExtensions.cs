@@ -1,3 +1,4 @@
+using Coworkee.Application.Status;
 using Coworkee.Contracts.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ public static class VirusScanServiceCollectionExtensions
 {
     /// <summary>
     /// <see cref="ClamAvVirusScanner"/> as <see cref="IVirusScanner"/> unless one is registered already, and with <c>ConnectionStrings:antivirus</c>
-    /// its health check (Services page). <see cref="CoworkeeStorageModule"/> and the auth server call it; an own scanner registered later wins.
+    /// its health check (Services page) and the antivirus card of the System status page. <see cref="CoworkeeStorageModule"/> and the auth server call it; an own scanner registered later wins.
     /// </summary>
     public static IServiceCollection AddCoworkeeVirusScanner(this IServiceCollection services, IConfiguration configuration)
     {
@@ -22,6 +23,7 @@ public static class VirusScanServiceCollectionExtensions
         if (configuration.GetConnectionString(ClamAvVirusScanner.ConnectionStringName) is { Length: > 0 })
         {
             services.AddHealthChecks().AddCheck<ClamAvHealthCheck>(ClamAvHealthCheck.Name, tags: [CoworkeeServicesOptions.HealthCheckTag]);
+            services.AddSystemStatus<AntivirusStatus>();
         }
 
         return services;

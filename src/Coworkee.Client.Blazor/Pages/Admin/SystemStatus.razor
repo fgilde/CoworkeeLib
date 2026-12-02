@@ -27,10 +27,25 @@ else
                         <CardHeaderAvatar><MudIcon Icon="@IconOf(section.Key)" Color="@WorstColor(section)" /></CardHeaderAvatar>
                         <CardHeaderContent><MudText Typo="Typo.h6">@L[section.Title]</MudText></CardHeaderContent>
                         <CardHeaderActions>
-                            @if (LinkOf(section) is { } link)
+                            @switch (LinksOf(section))
                             {
-                                <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Href="@link" Target="@(section.ExternalLink ? "_blank" : null)"
-                                               aria-label="@L["Details"]" data-link="@section.Key" />
+                                case [var link]:
+                                    <MudTooltip Text="@L[link.Title]">
+                                        <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Href="@link.Url" Target="@(link.External ? "_blank" : null)"
+                                                       aria-label="@L[link.Title]" data-link="@section.Key" />
+                                    </MudTooltip>
+                                    break;
+                                case { Count: > 1 } links:
+                                    <MudTooltip Text="@L["Open a tool"]">
+                                        <MudMenu Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Dense="Density.Dense" aria-label="@L["Open a tool"]" data-link-menu="@section.Key">
+                                            @foreach (var link in links)
+                                            {
+                                                <MudMenuItem Icon="@ServiceIcons.For(link.Icon ?? link.Title)" IconColor="Color.Primary" Href="@link.Url" Target="@(link.External ? "_blank" : null)"
+                                                             data-link="@section.Key">@L[link.Title]</MudMenuItem>
+                                            }
+                                        </MudMenu>
+                                    </MudTooltip>
+                                    break;
                             }
                         </CardHeaderActions>
                     </MudCardHeader>

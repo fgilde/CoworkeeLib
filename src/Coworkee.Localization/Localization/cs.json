@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Tuto stránku změnil někdo jiný. Načtěte nejnovější verzi a pak uložte znovu.",
   "Load newest": "Načíst nejnovější",
   "Leave without saving? Your changes to this page are lost.": "Odejít bez uložení? Vaše změny této stránky budou ztraceny.",
-  "The server cannot be reached.": "Server není dostupný."
+  "The server cannot be reached.": "Server není dostupný.",
+  "Open a tool": "Otevřít nástroj",
+  "Antivirus": "Antivirus",
+  "Reachable": "Dostupný",
+  "Not reachable": "Nedostupný",
+  "Signatures": "Signatury",
+  "Signature date": "Datum signatur",
+  "Message bus": "Sběrnice zpráv",
+  "Queue": "Fronta",
+  "Messages waiting": "Čekající zprávy",
+  "Consumers": "Konzumenti",
+  "Dead letters": "Nedoručitelné zprávy",
+  "RabbitMQ management": "Správa RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

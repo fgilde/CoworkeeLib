@@ -1,12 +1,14 @@
 using Coworkee.Application.Status;
+using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Settings;
 using Coworkee.Infrastructure.Outbox;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.Settings;
 
-internal sealed class DatabaseStatus(CoworkeeDbContext db) : ISystemStatusContributor
+internal sealed class DatabaseStatus(CoworkeeDbContext db, IOptions<CoworkeeServicesOptions> tools) : ISystemStatusContributor
 {
     private const int OutboxWarning = 100;
 
@@ -25,7 +27,7 @@ internal sealed class DatabaseStatus(CoworkeeDbContext db) : ISystemStatusContri
             new("Outbox backlog", backlog.ToString(), backlog >= OutboxWarning ? SystemStatusLevel.Warning : SystemStatusLevel.Ok),
             new("Outbox messages with errors", failing.Count.ToString(), failing.Count == 0 ? SystemStatusLevel.Ok : SystemStatusLevel.Error),
         ],
-        [.. failing.Select(m => new SystemStatusProblem(m.Type, m.Error!, m.OccurredAt))], Order: 1);
+        [.. failing.Select(m => new SystemStatusProblem(m.Type, m.Error!, m.OccurredAt))], Order: 1, Links: tools.Value.ToolLinks(("webdatastudio", "WebDataStudio")));
     }
 
     private async Task<string> ServerVersionAsync(CancellationToken cancellationToken)

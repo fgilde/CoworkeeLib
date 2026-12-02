@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Coworkee.Application.Status;
 using Coworkee.Contracts.Configuration;
+using Coworkee.Contracts.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -102,16 +104,44 @@ public sealed class VirusScannerTests
     }
 
     [Fact]
+    public async Task The_antivirus_card_shows_the_version_and_the_date_of_the_signatures()
+    {
+        await using var clamd = FakeClamd.Start("ClamAV 1.4.2/27463/Wed Dec  2 08:00:00 2026");
+
+        var section = await new AntivirusStatus(Configuration(clamd.Address)).GetAsync(Ct);
+
+        (section.Key, section.Title, section.Links, section.Link).ShouldBe(("antivirus", "Antivirus", null, null));
+        section.Entries.Select(e => (e.Label, e.Value, e.Level)).ShouldBe(
+        [
+            ("ClamAV", "Reachable", SystemStatusLevel.Ok), ("Version", "1.4.2", SystemStatusLevel.Info), ("Signatures", "27463", SystemStatusLevel.Info),
+            ("Signature date", "2026-12-02 08:00", SystemStatusLevel.Info),
+        ]);
+        section.Problems.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task The_antivirus_card_shows_a_problem_while_clamd_does_not_answer()
+    {
+        var section = await new AntivirusStatus(Configuration($"tcp://127.0.0.1:{FreePort()}")).GetAsync(Ct);
+
+        var entry = section.Entries.ShouldHaveSingleItem();
+        (entry.Label, entry.Value, entry.Level).ShouldBe(("ClamAV", "Not reachable", SystemStatusLevel.Error));
+        section.Problems.ShouldNotBeNull().ShouldHaveSingleItem().Message.ShouldContain("does not answer");
+    }
+
+    [Fact]
     public void The_module_registers_the_scanner_and_with_an_address_its_health_check_for_the_services_page()
     {
         using var without = Module(null);
         without.GetRequiredService<IVirusScanner>().ShouldBeOfType<ClamAvVirusScanner>();
         without.GetService<HealthCheckService>().ShouldBeNull();
+        without.GetServices<ISystemStatusContributor>().ShouldBeEmpty();
 
         using var with = Module("tcp://clamav:3310");
         var registration = with.GetRequiredService<Microsoft.Extensions.Options.IOptions<HealthCheckServiceOptions>>().Value.Registrations.ShouldHaveSingleItem();
         registration.Name.ShouldBe("antivirus");
         registration.Tags.ShouldContain(CoworkeeServicesOptions.HealthCheckTag);
+        with.GetServices<ISystemStatusContributor>().ShouldHaveSingleItem().ShouldBeOfType<AntivirusStatus>();
     }
 
     [Fact]

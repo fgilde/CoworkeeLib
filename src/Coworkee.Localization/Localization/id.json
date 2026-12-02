@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Halaman ini diubah oleh orang lain. Muat versi terbaru, lalu simpan lagi.",
   "Load newest": "Muat terbaru",
   "Leave without saving? Your changes to this page are lost.": "Keluar tanpa menyimpan? Perubahan Anda pada halaman ini akan hilang.",
-  "The server cannot be reached.": "Server tidak dapat dijangkau."
+  "The server cannot be reached.": "Server tidak dapat dijangkau.",
+  "Open a tool": "Buka alat",
+  "Antivirus": "Antivirus",
+  "Reachable": "Dapat dijangkau",
+  "Not reachable": "Tidak dapat dijangkau",
+  "Signatures": "Tanda tangan",
+  "Signature date": "Tanggal tanda tangan",
+  "Message bus": "Bus pesan",
+  "Queue": "Antrean",
+  "Messages waiting": "Pesan menunggu",
+  "Consumers": "Konsumen",
+  "Dead letters": "Pesan gagal kirim",
+  "RabbitMQ management": "Manajemen RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

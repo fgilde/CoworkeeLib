@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Αυτή η σελίδα άλλαξε από κάποιον άλλον. Φορτώστε τη νεότερη έκδοση και μετά αποθηκεύστε ξανά.",
   "Load newest": "Φόρτωση νεότερης",
   "Leave without saving? Your changes to this page are lost.": "Έξοδος χωρίς αποθήκευση; Οι αλλαγές σας σε αυτή τη σελίδα θα χαθούν.",
-  "The server cannot be reached.": "Ο διακομιστής δεν είναι προσβάσιμος."
+  "The server cannot be reached.": "Ο διακομιστής δεν είναι προσβάσιμος.",
+  "Open a tool": "Άνοιγμα εργαλείου",
+  "Antivirus": "Προστασία από ιούς",
+  "Reachable": "Προσβάσιμο",
+  "Not reachable": "Μη προσβάσιμο",
+  "Signatures": "Υπογραφές",
+  "Signature date": "Ημερομηνία υπογραφών",
+  "Message bus": "Δίαυλος μηνυμάτων",
+  "Queue": "Ουρά",
+  "Messages waiting": "Μηνύματα σε αναμονή",
+  "Consumers": "Καταναλωτές",
+  "Dead letters": "Ανεπίδοτα μηνύματα",
+  "RabbitMQ management": "Διαχείριση RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

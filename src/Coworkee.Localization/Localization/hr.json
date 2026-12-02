@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Ovu je stranicu promijenio netko drugi. Učitajte najnoviju verziju, a zatim ponovno spremite.",
   "Load newest": "Učitaj najnoviju",
   "Leave without saving? Your changes to this page are lost.": "Izaći bez spremanja? Vaše promjene na ovoj stranici bit će izgubljene.",
-  "The server cannot be reached.": "Poslužitelj nije dostupan."
+  "The server cannot be reached.": "Poslužitelj nije dostupan.",
+  "Open a tool": "Otvori alat",
+  "Antivirus": "Antivirus",
+  "Reachable": "Dostupan",
+  "Not reachable": "Nedostupan",
+  "Signatures": "Potpisi",
+  "Signature date": "Datum potpisa",
+  "Message bus": "Sabirnica poruka",
+  "Queue": "Red čekanja",
+  "Messages waiting": "Poruke na čekanju",
+  "Consumers": "Potrošači",
+  "Dead letters": "Neisporučive poruke",
+  "RabbitMQ management": "Upravljanje RabbitMQ-om",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

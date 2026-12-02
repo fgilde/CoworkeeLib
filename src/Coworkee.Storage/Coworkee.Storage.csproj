@@ -3,6 +3,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Coworkee.Core\Coworkee.Core.csproj" />
     <ProjectReference Include="..\Coworkee.Contracts\Coworkee.Contracts.csproj" />
+    <!-- the antivirus card of the System status page -->
+    <ProjectReference Include="..\Coworkee.Application\Coworkee.Application.csproj" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Azure.Storage.Blobs" />
   </ItemGroup>

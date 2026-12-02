@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "Тази страница е променена от някой друг. Заредете най-новата версия и след това запишете отново.",
   "Load newest": "Зареждане на най-новата",
   "Leave without saving? Your changes to this page are lost.": "Излизане без записване? Промените ви по тази страница ще бъдат загубени.",
-  "The server cannot be reached.": "Сървърът не е достъпен."
+  "The server cannot be reached.": "Сървърът не е достъпен.",
+  "Open a tool": "Отваряне на инструмент",
+  "Antivirus": "Антивирусна защита",
+  "Reachable": "Достъпен",
+  "Not reachable": "Недостъпен",
+  "Signatures": "Сигнатури",
+  "Signature date": "Дата на сигнатурите",
+  "Message bus": "Шина за съобщения",
+  "Queue": "Опашка",
+  "Messages waiting": "Чакащи съобщения",
+  "Consumers": "Консуматори",
+  "Dead letters": "Недоставени съобщения",
+  "RabbitMQ management": "Управление на RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }

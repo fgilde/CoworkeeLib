@@ -2524,5 +2524,22 @@
   "This page was changed by someone else. Load the newest version, then save again.": "ទំព័រនេះត្រូវបានផ្លាស់ប្ដូរដោយអ្នកផ្សេង។ ផ្ទុកកំណែថ្មីបំផុត រួចរក្សាទុកម្ដងទៀត។",
   "Load newest": "ផ្ទុកថ្មីបំផុត",
   "Leave without saving? Your changes to this page are lost.": "ចាកចេញដោយមិនរក្សាទុកឬ? ការផ្លាស់ប្ដូររបស់អ្នកលើទំព័រនេះនឹងបាត់បង់។",
-  "The server cannot be reached.": "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។"
+  "The server cannot be reached.": "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។",
+  "Open a tool": "បើកឧបករណ៍",
+  "Antivirus": "កំចាត់មេរោគ",
+  "Reachable": "អាចភ្ជាប់បាន",
+  "Not reachable": "មិនអាចភ្ជាប់បាន",
+  "Signatures": "ហត្ថលេខា",
+  "Signature date": "កាលបរិច្ឆេទហត្ថលេខា",
+  "Message bus": "ខ្សែបញ្ជូនសារ",
+  "Queue": "ជួររង់ចាំ",
+  "Messages waiting": "សាររង់ចាំ",
+  "Consumers": "អ្នកប្រើប្រាស់សារ",
+  "Dead letters": "សារមិនអាចបញ្ជូនបាន",
+  "RabbitMQ management": "ការគ្រប់គ្រង RabbitMQ",
+  "ClamAV": "ClamAV",
+  "RabbitMQ": "RabbitMQ",
+  "WebDataStudio": "WebDataStudio",
+  "Redis Commander": "Redis Commander",
+  "RedisInsight": "RedisInsight"
 }
