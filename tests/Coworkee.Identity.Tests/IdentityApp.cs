@@ -34,6 +34,7 @@ public sealed class IdentityApp : DatabaseFixture
         builder.WebHost.UseTestServer();
         builder.Configuration["Coworkee:SetupToken"] = SetupToken;
         builder.Configuration[CoworkeeWebApplicationExtensions.OpenApiSetting] = "true";
+        builder.Configuration[$"{ApiDocsOptions.Section}:Uis"] = "swagger,scalar,redoc";
         builder.Configuration["ConnectionStrings:test"] = ConnectionString;
         builder.Configuration["Coworkee:Jobs:ConnectionStringName"] = "test";
         builder.Configuration["Coworkee:Jobs:RunServer"] = "false";

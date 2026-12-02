@@ -16,7 +16,7 @@ namespace Coworkee.Auditing.Requests;
 internal static class RequestLogMiddleware
 {
     // probes, telemetry, API docs and the realtime connection are no API calls anyone looks for
-    private static readonly string[] Skipped = ["/health", "/alive", "/metrics", "/openapi", "/swagger", "/hubs"];
+    private static readonly string[] Skipped = ["/health", "/alive", "/metrics", "/openapi", "/api-docs", "/swagger", "/scalar", "/redoc", "/hubs"];
 
     public static async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {

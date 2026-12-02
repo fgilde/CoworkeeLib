@@ -2587,5 +2587,7 @@
   "The password form; passkeys and external providers skip it.": "Parola formu; geçiş anahtarları ve harici sağlayıcılar onu atlar.",
   "Before the account is created; a sign-up with an external provider skips it.": "Hesap oluşturulmadan önce; harici bir sağlayıcıyla kayıt onu atlar.",
   "Let sign-ins pass while the captcha cannot be checked": "Captcha denetlenemezken oturum açmalara izin ver",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Kapalıyken, sağlayıcı 5 saniye içinde yanıt vermediği, yapılandırmayı reddettiği (yanlış gizli anahtar veya site anahtarı) ya da seçilen yapılandırma okunamadığı sürece oturum açmalar ve kayıtlar reddedilir."
+  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Kapalıyken, sağlayıcı 5 saniye içinde yanıt vermediği, yapılandırmayı reddettiği (yanlış gizli anahtar veya site anahtarı) ya da seçilen yapılandırma okunamadığı sürece oturum açmalar ve kayıtlar reddedilir.",
+  "Who may read the API documentation": "API belgelerini kimler okuyabilir",
+  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: API belgelerini görüntüleme iznine sahip kullanıcılar. Public: oturum açmadan da herkes; istekleri denemek için o zaman bir API anahtarı gerekir."
 }

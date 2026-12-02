@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Coworkee, CoworkeeApp } from '../src/coworkee.ts';
-import { embedApp, mailTemplateEditorApp, recordPage, themeEditorApp, workflowDesignerApp } from '../src/index.ts';
+import { apiDocsApp, embedApp, mailTemplateEditorApp, recordPage, themeEditorApp, workflowDesignerApp } from '../src/index.ts';
 
 const fake = (appUrl: string | null, hits: unknown[] = []) => {
   const requests: string[] = [];
@@ -49,4 +49,10 @@ test('the launcher heading is launcherGroup, Administration for the sections of 
   assert.equal('group' in launcherApp(base, t), false);
   const [page] = list(embedApp({ id: 'hr.time', title: 'My time', path: '/time', launcherGroup: 'Time', shortcut: false })(fake('https://app.test').coworkee));
   assert.deepEqual([page.launcherGroup, page.shortcut, launcherApp(page, t).group], ['Time', false, 'Time']);
+});
+
+test('the API documentation opens the default reference UI and shows only while the API lets this user read the docs', () => {
+  const app = apiDocsApp(fake(null).coworkee);
+
+  assert.deepEqual([app.url, app.probe, app.requiredPermissions], ['/api-docs', '/api/v1/api-docs', undefined]);
 });

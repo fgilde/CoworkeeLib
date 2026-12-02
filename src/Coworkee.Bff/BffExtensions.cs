@@ -26,7 +26,8 @@ public static class BffExtensions
 
     private const string CsrfHeader = "X-CSRF";
 
-    private const string SwaggerUi = "/swagger";
+    // the API docs: the API decides who may read them (signed in with the permission, or everyone); a visitor it refuses for want of a sign-in signs in
+    private static readonly string[] ApiDocsPaths = ["/api-docs", "/swagger", "/scalar", "/redoc"];
 
     private const string SessionCache = "coworkee:bff:sessions";
 
@@ -157,6 +158,10 @@ public static class BffExtensions
         return options;
     }
 
+    private static bool HasApiKey(HttpRequest request) =>
+        request.Headers[ApiKeyDefaults.Header].ToString().Trim().Length > 0
+        || request.Headers.Authorization.ToString().StartsWith("Bearer " + ApiKeyDefaults.Prefix, StringComparison.Ordinal);
+
     // Url.IsLocalUrl's rules for a path, stricter on backslashes: browsers read "/\host" and "/<tab>/host" as another site
     private static bool IsLocalPath([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? url) =>
         url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || url[1] != '/') && !url.Any(c => c == '\\' || char.IsControl(c));
@@ -280,12 +285,19 @@ public static class BffExtensions
 
         // the assistant may think and call tools for minutes before the first byte of its answer
         var longRequests = new Yarp.ReverseProxy.Forwarder.ForwarderRequestConfig { ActivityTimeout = TimeSpan.FromMinutes(10) };
-        foreach (var prefix in options.ForwardedPrefixes.Prepend("/openapi").Prepend(SwaggerUi).Prepend("/odata").Prepend("/api").Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var prefix in new[] { "/api", "/odata", "/openapi" }.Concat(ApiDocsPaths).Concat(options.ForwardedPrefixes).Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            var docs = ApiDocsPaths.Contains(prefix, StringComparer.OrdinalIgnoreCase);
             var forwarder = app.MapForwarder(prefix.TrimEnd('/') + "/{**catch-all}", options.ApiAddress, longRequests, transforms =>
             {
                 transforms.AddRequestTransform(async transform =>
                 {
+                    // a request with its own API key (e.g. tried out on the API docs) acts as that key, never as the session
+                    if (HasApiKey(transform.HttpContext.Request))
+                    {
+                        return;
+                    }
+
                     var token = await transform.HttpContext.GetTokenAsync("access_token");
                     if (token is not null)
                     {
@@ -293,12 +305,25 @@ public static class BffExtensions
                     }
                 });
 
-                // the API refused a token the session still held: an administrator signed the user out or locked the account
                 transforms.AddResponseTransform(async transform =>
                 {
-                    if (transform.ProxyResponse?.StatusCode == System.Net.HttpStatusCode.Unauthorized && transform.HttpContext.User.Identity?.IsAuthenticated == true)
+                    var context = transform.HttpContext;
+                    if (transform.ProxyResponse?.StatusCode != System.Net.HttpStatusCode.Unauthorized || HasApiKey(context.Request))
                     {
-                        await transform.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                        return;
+                    }
+
+                    if (context.User.Identity?.IsAuthenticated == true)
+                    {
+                        // the API refused a token the session still held: an administrator signed the user out or locked the account
+                        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                    else if (docs && HttpMethods.IsGet(context.Request.Method))
+                    {
+                        transform.SuppressResponseBody = true;
+                        context.Response.Headers.Clear();
+                        await context.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme,
+                            new AuthenticationProperties { RedirectUri = context.Request.PathBase + context.Request.Path + context.Request.QueryString });
                     }
                 });
             });
@@ -307,12 +332,6 @@ public static class BffExtensions
             forwarder.WithMetadata(options.MaxRequestBodySize is { } max
                 ? new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(max)
                 : new Microsoft.AspNetCore.Mvc.DisableRequestSizeLimitAttribute());
-
-            // signed-out visitors of the API docs go through the login first; the API checks the permission
-            if (prefix == SwaggerUi)
-            {
-                forwarder.RequireAuthorization();
-            }
         }
 
         McpForwarding.MapMcpForwarder(app, options.ApiAddress, longRequests);

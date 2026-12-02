@@ -2587,5 +2587,7 @@
   "The password form; passkeys and external providers skip it.": "パスワードフォームです。パスキーと外部プロバイダーはスキップします。",
   "Before the account is created; a sign-up with an external provider skips it.": "アカウント作成前です。外部プロバイダーでの登録はスキップします。",
   "Let sign-ins pass while the captcha cannot be checked": "CAPTCHA を確認できない間はサインインを通す",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "オフの場合、プロバイダーが 5 秒以内に応答しない、構成を拒否する (シークレットキーまたはサイトキーの誤り)、または選択した構成を読み取れない間は、サインインと登録を拒否します。"
+  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "オフの場合、プロバイダーが 5 秒以内に応答しない、構成を拒否する (シークレットキーまたはサイトキーの誤り)、または選択した構成を読み取れない間は、サインインと登録を拒否します。",
+  "Who may read the API documentation": "API ドキュメントを閲覧できるユーザー",
+  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: API ドキュメントの閲覧権限を持つユーザー。Public: ログインしていない人も含む全員。その場合、リクエストを試すには APIキーが必要です。"
 }

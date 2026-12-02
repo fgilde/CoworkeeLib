@@ -20,7 +20,7 @@ namespace Coworkee.AspNetCore;
 
 public static class CoworkeeWebApplicationExtensions
 {
-    /// <summary>OpenAPI document and Swagger UI outside Development (they describe every endpoint, so production keeps them off by default).</summary>
+    /// <summary>OpenAPI document and reference UIs outside Development (they describe every endpoint, so production keeps them off by default); see <see cref="ApiDocsOptions"/>.</summary>
     public const string OpenApiSetting = "Coworkee:OpenApi:Enabled";
 
     public static WebApplicationBuilder AddCoworkee<TRoot>(this WebApplicationBuilder builder)
@@ -56,6 +56,7 @@ public static class CoworkeeWebApplicationExtensions
         });
         builder.Services.AddCoworkeeApiVersion(1);
         builder.Services.AddSingleton<Application.Authorization.IPermissionDefinitionContributor, ApiDocsPermissionDefinitions>();
+        builder.Services.AddSingleton(services => ApiDocsOptions.From(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()));
         return builder;
     }
 
@@ -90,10 +91,10 @@ public static class CoworkeeWebApplicationExtensions
             app.UseRateLimiter();
         }
 
-        if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>(OpenApiSetting))
+        if (app.Services.GetRequiredService<ApiDocsOptions>() is { Enabled: true } docs)
         {
             app.MapOpenApi();
-            ApiDocs.UseSwaggerUi(app);
+            ApiDocs.Map(app, docs);
         }
 
         return app;

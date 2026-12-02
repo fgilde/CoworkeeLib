@@ -1,0 +1,172 @@
+using System.Net;
+using System.Net.Http.Json;
+using Coworkee.AspNetCore.Http;
+using Coworkee.Contracts.ApiDocs;
+using Coworkee.Core.Modularity;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Coworkee.AspNetCore.Tests;
+
+public sealed class ApiDocsPipelineTests
+{
+    private const string AllUis = "swagger,scalar,redoc";
+
+    private static readonly string[] Pages = ["/swagger/index.html", "/scalar/", "/redoc/index.html", "/api-docs", "/api/v1/api-docs"];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Docs_off_in_production_answer_404_for_every_ui_and_the_entry()
+    {
+        await using var app = await StartAsync("Production", new() { ["Uis"] = AllUis }, publicDocs: true);
+        var client = app.GetTestClient();
+
+        foreach (var path in Pages.Append("/openapi/v1.json").Append("/api-docs/docs.js"))
+        {
+            (await client.GetAsync(path, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
+        }
+    }
+
+    [Fact]
+    public async Task Without_configuration_an_app_keeps_swagger_only_and_signed_out_visitors_are_refused()
+    {
+        await using var app = await StartAsync("Development", []);
+        var client = app.GetTestClient();
+
+        (await client.GetAsync("/swagger/index.html", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/api-docs", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/api/v1/api-docs", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/scalar/", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await client.GetAsync("/redoc/index.html", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await client.GetAsync("/openapi/v1.json", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Public_docs_open_every_ui_to_visitors_who_are_not_signed_in_without_a_session()
+    {
+        await using var app = await StartAsync("Production", new() { ["Enabled"] = "true", ["Uis"] = AllUis }, publicDocs: true);
+        var client = app.GetTestClient();
+
+        foreach (var path in Pages.Where(p => p != "/api-docs"))
+        {
+            (await client.GetAsync(path, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        }
+
+        (await client.GetFromJsonAsync<ApiDocsDto>("/api/v1/api-docs", Ct))!.Url.ShouldBe("/swagger");
+        var script = await client.GetAsync("/api-docs/docs.js", Ct);
+        script.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await script.Content.ReadAsStringAsync(Ct)).ShouldStartWith("window.coworkeeSession = false;");
+        // the try-it of Swagger UI and Scalar sends cookies only for a signed-in visitor
+        Interceptor(await client.GetStringAsync("/swagger/index.js", Ct)).ShouldContain("if (!window.coworkeeSession) { request.credentials = 'omit'; }");
+        (await client.GetStringAsync("/api-docs/scalar.js", Ct)).ShouldContain("credentials: window.coworkeeSession ? 'same-origin' : 'omit'");
+    }
+
+    [Fact]
+    public async Task Scalar_brings_a_content_security_policy_with_the_nonce_of_its_inline_script()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis"] = "scalar" }, publicDocs: true);
+
+        var page = await app.GetTestClient().GetAsync("/scalar/", Ct);
+
+        var html = await page.Content.ReadAsStringAsync(Ct);
+        var nonce = System.Text.RegularExpressions.Regex.Match(html, "nonce=\"([^\"]+)\"").Groups[1].Value;
+        nonce.ShouldNotBeEmpty();
+        page.Headers.GetValues("Content-Security-Policy").Single().ShouldContain($"script-src 'self' 'nonce-{nonce}'");
+        html.ShouldContain("/api-docs/docs.js");
+        html.ShouldContain("/api-docs/scalar.js");
+        html.ShouldNotContain("proxy.scalar.com");
+    }
+
+    [Fact]
+    public async Task The_entry_leads_to_the_configured_default_ui()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis:0"] = "scalar", ["Uis:1"] = "redoc", ["DefaultUi"] = "Redoc" }, publicDocs: true);
+        var client = app.GetTestClient();
+
+        (await client.GetFromJsonAsync<ApiDocsDto>("/api/v1/api-docs", Ct))!.Url.ShouldBe("/redoc");
+        var entry = await client.GetAsync("/api-docs", Ct);
+        entry.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        entry.Headers.Location!.OriginalString.ShouldBe("/redoc");
+        (await client.GetAsync("/swagger/index.html", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Every_ui_lists_every_version_document()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis"] = AllUis }, publicDocs: true, version2: true);
+        var client = app.GetTestClient();
+
+        var swagger = await client.GetStringAsync("/swagger/index.js", Ct);
+        swagger.ShouldContain("/openapi/v1.json");
+        swagger.ShouldContain("/openapi/v2.json");
+        var scalar = await client.GetStringAsync("/scalar/", Ct);
+        scalar.ShouldContain("""{"title":"v1","url":"openapi/v1.json"},{"title":"v2","url":"openapi/v2.json"}""");
+        (await client.GetStringAsync("/redoc/index.js", Ct)).ShouldContain("/openapi/v1.json");
+        (await client.GetStringAsync("/redoc/v2/index.js", Ct)).ShouldContain("/openapi/v2.json");
+        var redoc = await client.GetStringAsync("/redoc/v2/index.html", Ct);
+        redoc.ShouldContain("data-versions=\"1,2\"");
+        redoc.ShouldNotContain("fonts.googleapis.com");
+    }
+
+    [Theory]
+    [InlineData("swagger,graphiql", null)]
+    [InlineData("swagger", "redoc")]
+    public async Task An_unknown_or_unlisted_ui_stops_the_start(string uis, string? defaultUi)
+    {
+        var start = () => StartAsync("Development", new() { ["Uis"] = uis, ["DefaultUi"] = defaultUi });
+
+        (await start.ShouldThrowAsync<InvalidOperationException>()).Message.ShouldContain(ApiDocsOptions.Section);
+    }
+
+    // the UI embeds the interceptors as a JSON object literal
+    private static string Interceptor(string script) => System.Text.Json.JsonDocument
+        .Parse(System.Text.RegularExpressions.Regex.Match(script, @"var interceptors = (\{.*\});").Groups[1].Value)
+        .RootElement.GetProperty("RequestInterceptorFunction").GetString()!;
+
+    private static async Task<WebApplication> StartAsync(string environment, Dictionary<string, string?> openApi, bool publicDocs = false, bool version2 = false)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.WebHost.UseTestServer();
+        foreach (var (key, value) in openApi)
+        {
+            builder.Configuration[$"{ApiDocsOptions.Section}:{key}"] = value;
+        }
+
+        builder.AddCoworkee<DocsModule>();
+        if (publicDocs)
+        {
+            builder.Services.AddSingleton<IApiDocsAccess>(new PublicDocs());
+        }
+
+        if (version2)
+        {
+            builder.Services.AddCoworkeeApiVersion(2);
+        }
+
+        var app = builder.Build();
+        try
+        {
+            app.UseCoworkee();
+            await app.StartAsync(Ct);
+            return app;
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
+    }
+
+    private sealed class PublicDocs : IApiDocsAccess
+    {
+        public Task<bool> IsPublicAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+    }
+
+    private sealed class DocsModule : CoworkeeModule, IWebModule
+    {
+        public void ConfigureApplication(WebApplication app) => app.MapCoworkeeApi("/api/v2/things").MapGet("/", () => "two");
+    }
+}

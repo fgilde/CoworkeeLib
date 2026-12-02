@@ -7,7 +7,7 @@ namespace Coworkee.AspNetCore.Http;
 public static class CoworkeeApiVersions
 {
     /// <summary>
-    /// Declares an API version: its OpenAPI document /openapi/v{version}.json and Swagger UI entry. Endpoints map to it with
+    /// Declares an API version: its OpenAPI document /openapi/v{version}.json, listed by every reference UI. Endpoints map to it with
     /// MapCoworkeeApi("/api/v{version}/…"); version 1 is declared by AddCoworkee and also holds every endpoint without a version.
     /// </summary>
     public static IServiceCollection AddCoworkeeApiVersion(this IServiceCollection services, int version)

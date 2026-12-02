@@ -28,7 +28,8 @@ public sealed partial class CoworkeeApp
 
     private void AddWebUrls(IResourceBuilder<ProjectResource> web)
     {
-        web.WithUrlForEndpoint("https", e => new ResourceUrlAnnotation { Url = $"{e.Url}/swagger", DisplayText = "Swagger" });
+        // the API forwards /api-docs to its default reference UI
+        web.WithUrlForEndpoint("https", e => new ResourceUrlAnnotation { Url = $"{e.Url}/api-docs", DisplayText = "API docs" });
         if (_apis.Any(a => CoworkeeModules.Of(a.Resource).Contains(CoworkeeModules.BackgroundJobs)))
         {
             web.WithUrlForEndpoint("https", e => new ResourceUrlAnnotation { Url = $"{e.Url}/admin/jobs", DisplayText = "Jobs" });

@@ -2587,5 +2587,7 @@
   "The password form; passkeys and external providers skip it.": "O formulário da palavra-passe; as passkeys e os fornecedores externos ignoram-no.",
   "Before the account is created; a sign-up with an external provider skips it.": "Antes de a conta ser criada; um registo com um fornecedor externo ignora-o.",
   "Let sign-ins pass while the captcha cannot be checked": "Deixar passar os inícios de sessão enquanto o captcha não puder ser verificado",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Desligado, recusa inícios de sessão e registos enquanto o fornecedor não responder em 5 segundos, recusar a configuração (chave secreta ou do site errada) ou a configuração escolhida não puder ser lida."
+  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Desligado, recusa inícios de sessão e registos enquanto o fornecedor não responder em 5 segundos, recusar a configuração (chave secreta ou do site errada) ou a configuração escolhida não puder ser lida.",
+  "Who may read the API documentation": "Quem pode ler a documentação da API",
+  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: usuários com a permissão para ver a documentação da API. Public: todos, também sem entrar; testar solicitações exige então uma chave de API."
 }

@@ -55,6 +55,8 @@ public sealed class SettingsApp : DatabaseFixture
         builder.Configuration["Coworkee:AspireUI:Url"] = "http://localhost/";
         builder.Configuration["Coworkee:ClientValues:MaxKeysPerUser"] = "2";
         builder.Configuration["Coworkee:ClientValues:MaxValueBytes"] = "1024";
+        builder.Configuration["Coworkee:OpenApi:Enabled"] = "true";
+        builder.Configuration["Coworkee:OpenApi:Uis"] = "scalar,redoc";
         builder.Configuration.AddCoworkeeAppConfigurationDefaults(
             new MemoryStream("""{ "Name": "FromFile", "Mode": "file" /* comments are fine */ }"""u8.ToArray()), "TestApp");
         builder.Configuration.AddCoworkeeDatabaseConfiguration("test", TimeSpan.FromHours(1));

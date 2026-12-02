@@ -271,6 +271,9 @@ public interface ICoworkeeApi
 
     Task<IReadOnlyDictionary<string, string?>> GetClientSettingsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The API docs this visitor may read; fails (404) while they are off, 401/403 while he may not.</summary>
+    Task<Contracts.ApiDocs.ApiDocsDto> GetApiDocsAsync(CancellationToken cancellationToken = default);
+
     Task<ThemeDto> GetCurrentThemeAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ThemeDto>> GetThemesAsync(CancellationToken cancellationToken = default);

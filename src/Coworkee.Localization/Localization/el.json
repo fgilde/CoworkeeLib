@@ -2587,5 +2587,7 @@
   "The password form; passkeys and external providers skip it.": "Η φόρμα κωδικού πρόσβασης· τα passkeys και οι εξωτερικοί πάροχοι την παρακάμπτουν.",
   "Before the account is created; a sign-up with an external provider skips it.": "Πριν δημιουργηθεί ο λογαριασμός· μια εγγραφή μέσω εξωτερικού παρόχου το παρακάμπτει.",
   "Let sign-ins pass while the captcha cannot be checked": "Να περνούν οι συνδέσεις όσο το captcha δεν μπορεί να ελεγχθεί",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Ανενεργό: απορρίπτει συνδέσεις και εγγραφές όσο ο πάροχος δεν απαντά μέσα σε 5 δευτερόλεπτα, απορρίπτει τη ρύθμιση (λάθος μυστικό κλειδί ή κλειδί ιστότοπου) ή η επιλεγμένη ρύθμιση δεν μπορεί να διαβαστεί."
+  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Ανενεργό: απορρίπτει συνδέσεις και εγγραφές όσο ο πάροχος δεν απαντά μέσα σε 5 δευτερόλεπτα, απορρίπτει τη ρύθμιση (λάθος μυστικό κλειδί ή κλειδί ιστότοπου) ή η επιλεγμένη ρύθμιση δεν μπορεί να διαβαστεί.",
+  "Who may read the API documentation": "Ποιος μπορεί να διαβάσει την τεκμηρίωση API",
+  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: χρήστες με το δικαίωμα προβολής της τεκμηρίωσης API. Public: όλοι, και χωρίς σύνδεση· η δοκιμή αιτημάτων απαιτεί τότε κλειδί API."
 }

@@ -1,8 +1,31 @@
-using Coworkee.Contracts.ApiDocs;
+using System.Text.Json;
+using Coworkee.Client.Blazor.Api;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Client.Blazor.Navigation;
 
+/// <summary>
+/// "API" leads to /api-docs, which the API forwards to the default reference UI. The entry shows while the API says this visitor may read the docs:
+/// they are on, and he holds the permission or they are public (then also without a sign-in).
+/// </summary>
 internal sealed class ApiDocsNavigation : INavigationContributor
 {
-    public IEnumerable<CoworkeeNavItem> Items => [new("API", "/swagger", MudBlazor.Icons.Material.Outlined.Api, ApiDocsPermissions.View, ForceLoad: true, Order: -20)];
+    public IEnumerable<CoworkeeNavItem> Items => [new("API", "/api-docs", MudBlazor.Icons.Material.Outlined.Api, ForceLoad: true, Order: -20, Visible: VisibleAsync)];
+
+    private static async Task<bool> VisibleAsync(IServiceProvider services)
+    {
+        if (services.GetService<ICoworkeeApi>() is not { } api)
+        {
+            return false;
+        }
+
+        try
+        {
+            return await api.GetApiDocsAsync() is { Url.Length: > 0 };
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or JsonException)
+        {
+            return false;
+        }
+    }
 }

@@ -45,7 +45,7 @@ public sealed class DashboardTests
     }
 
     [Fact]
-    public async Task Web_links_to_swagger_and_the_jobs_dashboard()
+    public async Task Web_links_to_the_api_docs_and_the_jobs_dashboard()
     {
         var builder = DistributedApplication.CreateBuilder();
         var app = builder.AddCoworkeeApp("demo").AddProjects();
@@ -60,7 +60,7 @@ public sealed class DashboardTests
             await callback.Callback(context);
         }
 
-        urls.Select(u => u.Url).ShouldBe(["https://localhost:7001/swagger", "https://localhost:7001/admin/jobs"], ignoreOrder: true);
+        urls.Select(u => u.Url).ShouldBe(["https://localhost:7001/api-docs", "https://localhost:7001/admin/jobs"], ignoreOrder: true);
     }
 
     [Fact]

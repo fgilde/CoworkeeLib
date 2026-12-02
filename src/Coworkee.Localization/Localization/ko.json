@@ -2587,5 +2587,7 @@
   "The password form; passkeys and external providers skip it.": "비밀번호 양식입니다. 패스키와 외부 제공자는 건너뜁니다.",
   "Before the account is created; a sign-up with an external provider skips it.": "계정을 만들기 전입니다. 외부 제공자를 통한 가입은 건너뜁니다.",
   "Let sign-ins pass while the captcha cannot be checked": "CAPTCHA를 확인할 수 없는 동안 로그인 허용",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "끄면 제공자가 5초 안에 응답하지 않거나, 구성을 거부하거나(잘못된 비밀 키 또는 사이트 키), 선택한 구성을 읽을 수 없는 동안 로그인과 가입이 거부됩니다."
+  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "끄면 제공자가 5초 안에 응답하지 않거나, 구성을 거부하거나(잘못된 비밀 키 또는 사이트 키), 선택한 구성을 읽을 수 없는 동안 로그인과 가입이 거부됩니다.",
+  "Who may read the API documentation": "API 문서를 볼 수 있는 사람",
+  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: API 문서 보기 권한이 있는 사용자. Public: 로그인하지 않은 사람을 포함한 모든 사람. 이때 요청을 시험해 보려면 API 키가 필요합니다."
 }

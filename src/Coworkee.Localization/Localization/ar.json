@@ -2587,5 +2587,7 @@
   "The password form; passkeys and external providers skip it.": "نموذج كلمة المرور؛ تتخطاه مفاتيح المرور والمزوّدون الخارجيون.",
   "Before the account is created; a sign-up with an external provider skips it.": "قبل إنشاء الحساب؛ يتخطاه التسجيل عبر مزوّد خارجي.",
   "Let sign-ins pass while the captcha cannot be checked": "السماح بتسجيل الدخول ما دام captcha لا يمكن التحقق منه",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "عند التعطيل تُرفض عمليات تسجيل الدخول والتسجيل ما دام المزوّد لا يردّ خلال 5 ثوانٍ، أو يرفض الإعداد (مفتاح سري أو مفتاح موقع خاطئ)، أو تعذّرت قراءة الإعداد المختار."
+  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "عند التعطيل تُرفض عمليات تسجيل الدخول والتسجيل ما دام المزوّد لا يردّ خلال 5 ثوانٍ، أو يرفض الإعداد (مفتاح سري أو مفتاح موقع خاطئ)، أو تعذّرت قراءة الإعداد المختار.",
+  "Who may read the API documentation": "من يمكنه قراءة وثائق API",
+  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: المستخدمون الذين لديهم صلاحية عرض وثائق API. Public: الجميع، حتى دون تسجيل الدخول؛ وتجربة الطلبات تتطلب حينئذٍ مفتاح API."
 }

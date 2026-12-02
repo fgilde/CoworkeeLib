@@ -33,6 +33,8 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
         services.AddSingleton<ISettingDefinitionContributor, DialogSettingDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, FilePickerSettingDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, CacheSettingDefinitions>();
+        services.AddSingleton<ISettingDefinitionContributor, DeveloperSettingDefinitions>();
+        services.AddScoped<IApiDocsAccess, DeveloperPortalSetting>();
         services.AddScoped<Application.Caching.ICacheDefaults, SettingCacheDefaults>();
         services.AddScoped<ISettingProvider, SettingProvider>();
         services.AddSingleton<SettingProtector>();
