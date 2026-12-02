@@ -42,7 +42,7 @@ The test checks the stored configuration, so save changes first. It shows the re
 
 ![The result Misconfigured for a wrong secret key](../assets/screenshots/captcha-test-misconfigured-light.webp){ .shot loading=lazy }
 
-The widget of the test comes from the auth server, not from the app: the dialog frames `/bff/captcha-test?type=&siteKey=&theme=&origin=`, which sends the frame on to the auth server's `/Account/CaptchaTest`. That page renders the widget with only the public site key and posts each solved token to the framing page (`postMessage` to `origin`), which hands it to `POST /api/v1/captcha/providers/{id}/test`. Like the [preview](sign-in-pages.md#on-the-page-sign-in) it answers only a frame load (`Sec-Fetch-Dest: iframe`) and only the origins of registered clients may frame it, so the app's own content security policy never needs a provider's origins.
+The widget of the test comes from the auth server, not from the app: the dialog frames `/bff/captcha-test?type=&siteKey=&theme=&origin=`, which sends the frame on to the auth server's `/Account/CaptchaTest`. That page renders the widget with only the public site key and posts each solved token to the framing page (`postMessage` to `origin`), which hands it to `POST /api/v1/captcha/providers/{id}/test`. Like the [preview](sign-in-pages.md#on-the-page-sign-in) it answers only a frame load (`Sec-Fetch-Dest: iframe`) and only the origins of registered clients may frame it; an `origin` that is no such origin gets 404, so the tokens go nowhere else, and the dialog hears only its own frame. The app's own content security policy never needs a provider's origins. A browser that sends no `Sec-Fetch-Dest` (Safari before 16.4) shows an empty frame: run the test in a current browser.
 
 The page follows changes of other administrators at once: a saved provider or choice reloads the tab, unless it holds unsaved changes.
 
@@ -53,6 +53,8 @@ The widget sits in the password form above *Sign in* and on the last step of the
 ![Sign-in in the Card layout with the Turnstile widget, light](../assets/screenshots/captcha-signin-card-light.webp){ .shot loading=lazy }
 
 ![Sign-in in the Split layout with the reCAPTCHA checkbox, dark](../assets/screenshots/captcha-signin-split-dark.webp){ .shot loading=lazy }
+
+![Sign-in in the Slide layout with the solved Turnstile widget, dark](../assets/screenshots/captcha-signin-slide-dark.webp){ .shot loading=lazy }
 
 ![The registration's last step with hCaptcha, dark](../assets/screenshots/captcha-register-dark.webp){ .shot loading=lazy }
 
@@ -75,7 +77,9 @@ While a widget is unsolved, the form is not sent: *Solve the security check firs
 
 ## When the provider cannot check
 
-A provider that does not answer within 5 seconds, answers something unexpected, or refuses the configuration (*Misconfigured*, logged as error), and a chosen configuration that cannot be found or read: all refuse sign-ins and registrations by default (fail closed). The switch **Let sign-ins pass while the captcha cannot be checked** (`Captcha.FailOpen`) lets them pass instead; the security log then records the pass with `Succeeded` true, the reason `CaptchaFailed` and `failOpen: true`. While it is on, bots pass with everyone else whenever the provider is down or the keys are wrong, so turn it on only to bridge an outage. Refused tokens stay refused either way.
+A provider that does not answer within 5 seconds, answers with rate limiting (429), a server error or something unexpected, or refuses the configuration (*Misconfigured*, logged as error: its error codes blame the secret, the API key or the site key), and a chosen configuration that cannot be found or read: all refuse sign-ins and registrations by default (fail closed). The switch **Let sign-ins pass while the captcha cannot be checked** (`Captcha.FailOpen`) lets them pass instead; the security log then records the pass with `Succeeded` true, the reason `CaptchaFailed` and `failOpen: true`. While it is on, bots pass with everyone else whenever the provider is down or the keys are wrong, so turn it on only to bridge an outage. Refused tokens stay refused either way, and so does every other client error of the provider (a 400 for a malformed or overlong token): a bot cannot pick a token that makes the check count as an outage.
+
+With Redis the auth server takes a saved change (the switch, another provider, *None*) at once, without Redis within a minute (see [Settings](../modules/settings.md#settings)).
 
 **Recovery switch.** When nobody can sign in any more because of a broken captcha (and so nobody can change the settings), set the configuration value `Coworkee:Captcha:Disabled` to `true` on the auth server (environment variable `Coworkee__Captcha__Disabled=true`) and restart it: every captcha is off, the pages show no widget and the policy names no provider, until the value is removed. The auth server logs a warning for every check it skips this way.
 

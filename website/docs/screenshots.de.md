@@ -30,6 +30,11 @@ Die Demo-App im Ocean-Theme, eine Template-App mit CMS-Seiten, Datenfiltern und 
 </figure>
 
 <figure markdown>
+![Anmeldung mit Turnstile, Slide, dunkel](assets/screenshots/captcha-signin-slide-dark.webp){ loading=lazy }
+<figcaption>Anmeldung mit Turnstile, Slide, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Captcha auf dem Telefon, dunkel](assets/screenshots/captcha-phone-dark.webp){ loading=lazy }
 <figcaption>Captcha auf dem Telefon, dunkel</figcaption>
 </figure>

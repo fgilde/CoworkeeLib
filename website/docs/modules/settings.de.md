@@ -35,6 +35,8 @@ Standardwerte können auch aus der Konfiguration kommen, `Coworkee:Settings:Defa
 
 Eine gespeicherte Einstellung erreicht jede offene Seite sofort: globale Einstellungen auf dem Realtime-Topic `global:settings` (`SettingTopics.Global`), Einstellungen des Mandanten auf `tenant:settings`, Benutzereinstellungen auf dem Topic des Benutzers; die Ereignisse nennen die Einstellung, nie ihren Wert. Der Blazor-Client (`SettingsLiveUpdates` in `CoworkeeLayout`) lädt seine Client-Einstellungen neu, und alles, was `ThemeService.Changed` folgt, ändert sich ohne Neuladen: der Assistant-Knopf, der Seitenmodus von Tabellen, das Theme. Eigene Komponenten tun dasselbe mit `ThemeService.Changed` oder folgen den Topics mit `<RealtimeSubscription>`.
 
+Auf dem Server hält `ISettingProvider` die Werte eine Minute je Prozess. Ein Speichern leert die Kopie des speichernden Prozesses sofort, mit Redis auch die der anderen Prozesse (Auth-Server, weitere Instanzen); ohne Redis lesen sie einen gespeicherten Wert innerhalb dieser Minute.
+
 Der Abschnitt **Cloud-Dateiauswahl** im Reiter System enthält die IDs von Google Drive, OneDrive und Dropbox für jedes Upload-Feld, siehe [Dateien](files.md#cloud-dateiauswahl).
 
 ### Eigene Einstellungen auf der Admin-Seite

@@ -42,7 +42,7 @@ Der Test prüft die gespeicherte Konfiguration; speichern Sie Änderungen also z
 
 ![Das Ergebnis Falsch konfiguriert bei einem falschen geheimen Schlüssel](../assets/screenshots/captcha-test-misconfigured-light.webp){ .shot loading=lazy }
 
-Das Widget des Tests kommt vom Auth-Server, nicht von der App: Der Dialog bettet `/bff/captcha-test?type=&siteKey=&theme=&origin=` ein, das den Frame an `/Account/CaptchaTest` des Auth-Servers weiterleitet. Diese Seite rendert das Widget nur mit dem öffentlichen Websiteschlüssel und schickt jedes gelöste Token an die einbettende Seite (`postMessage` an `origin`), die es an `POST /api/v1/captcha/providers/{id}/test` übergibt. Wie die [Vorschau](sign-in-pages.md#auf-der-seite-anmeldung) antwortet sie nur auf ein Laden im Frame (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einbetten; die Content Security Policy der App braucht so nie die Origins eines Anbieters.
+Das Widget des Tests kommt vom Auth-Server, nicht von der App: Der Dialog bettet `/bff/captcha-test?type=&siteKey=&theme=&origin=` ein, das den Frame an `/Account/CaptchaTest` des Auth-Servers weiterleitet. Diese Seite rendert das Widget nur mit dem öffentlichen Websiteschlüssel und schickt jedes gelöste Token an die einbettende Seite (`postMessage` an `origin`), die es an `POST /api/v1/captcha/providers/{id}/test` übergibt. Wie die [Vorschau](sign-in-pages.md#auf-der-seite-anmeldung) antwortet sie nur auf ein Laden im Frame (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einbetten; ein `origin`, das kein solches ist, bekommt 404, die Tokens gehen also nirgendwo sonst hin, und der Dialog hört nur auf seinen eigenen Frame. Die Content Security Policy der App braucht so nie die Origins eines Anbieters. Ein Browser, der kein `Sec-Fetch-Dest` sendet (Safari vor 16.4), zeigt einen leeren Frame: Testen Sie dann in einem aktuellen Browser.
 
 Die Seite folgt Änderungen anderer Administratoren sofort: ein gespeicherter Anbieter oder eine gespeicherte Wahl lädt den Tab neu, außer er hat ungespeicherte Änderungen.
 
@@ -53,6 +53,8 @@ Das Widget steht im Passwortformular über *Anmelden* und im letzten Schritt der
 ![Anmeldung im Layout Card mit dem Turnstile-Widget, hell](../assets/screenshots/captcha-signin-card-light.webp){ .shot loading=lazy }
 
 ![Anmeldung im Layout Split mit der reCAPTCHA-Checkbox auf Deutsch, dunkel](../assets/screenshots/captcha-signin-split-dark-de.webp){ .shot loading=lazy }
+
+![Anmeldung im Layout Slide mit dem gelösten Turnstile-Widget, dunkel](../assets/screenshots/captcha-signin-slide-dark.webp){ .shot loading=lazy }
 
 ![Der letzte Schritt der Registrierung mit hCaptcha, dunkel](../assets/screenshots/captcha-register-dark.webp){ .shot loading=lazy }
 
@@ -75,7 +77,9 @@ Solange ein Widget ungelöst ist, wird das Formular nicht abgeschickt: *Lösen S
 
 ## Wenn der Anbieter nicht prüfen kann
 
-Ein Anbieter, der nicht innerhalb von 5 Sekunden antwortet, etwas Unerwartetes antwortet oder die Konfiguration ablehnt (*Falsch konfiguriert*, als Fehler protokolliert), und eine gewählte Konfiguration, die nicht gefunden oder gelesen werden kann: Alle lehnen Anmeldungen und Registrierungen standardmäßig ab (fail closed). Der Schalter **Anmeldungen durchlassen, solange das Captcha nicht prüfbar ist** (`Captcha.FailOpen`) lässt sie stattdessen durch; das Sicherheitsprotokoll vermerkt den Durchlass mit `Succeeded` true, dem Grund `CaptchaFailed` und `failOpen: true`. Solange er an ist, kommen Bots mit allen anderen durch, wann immer der Anbieter ausfällt oder die Schlüssel falsch sind; schalten Sie ihn also nur ein, um einen Ausfall zu überbrücken. Abgelehnte Tokens bleiben in jedem Fall abgelehnt.
+Ein Anbieter, der nicht innerhalb von 5 Sekunden antwortet, mit Ratenbegrenzung (429), einem Serverfehler oder etwas Unerwartetem antwortet oder die Konfiguration ablehnt (*Falsch konfiguriert*, als Fehler protokolliert: seine Fehlercodes nennen den geheimen Schlüssel, den API-Schlüssel oder den Websiteschlüssel), und eine gewählte Konfiguration, die nicht gefunden oder gelesen werden kann: Alle lehnen Anmeldungen und Registrierungen standardmäßig ab (fail closed). Der Schalter **Anmeldungen durchlassen, solange das Captcha nicht prüfbar ist** (`Captcha.FailOpen`) lässt sie stattdessen durch; das Sicherheitsprotokoll vermerkt den Durchlass mit `Succeeded` true, dem Grund `CaptchaFailed` und `failOpen: true`. Solange er an ist, kommen Bots mit allen anderen durch, wann immer der Anbieter ausfällt oder die Schlüssel falsch sind; schalten Sie ihn also nur ein, um einen Ausfall zu überbrücken. Abgelehnte Tokens bleiben in jedem Fall abgelehnt, ebenso jeder andere Client-Fehler des Anbieters (ein 400 für ein kaputtes oder überlanges Token): Ein Bot kann kein Token wählen, das die Prüfung als Ausfall zählen lässt.
+
+Mit Redis übernimmt der Auth-Server eine gespeicherte Änderung (den Schalter, einen anderen Anbieter, *Keine*) sofort, ohne Redis innerhalb einer Minute (siehe [Einstellungen](../modules/settings.md#einstellungen)).
 
 **Notabschaltung.** Kann sich wegen eines kaputten Captchas niemand mehr anmelden (und damit auch niemand die Einstellungen ändern), setzen Sie den Konfigurationswert `Coworkee:Captcha:Disabled` auf dem Auth-Server auf `true` (Umgebungsvariable `Coworkee__Captcha__Disabled=true`) und starten ihn neu: Jedes Captcha ist aus, die Seiten zeigen kein Widget und die Policy nennt keinen Anbieter, bis der Wert entfernt ist. Der Auth-Server protokolliert für jede so übersprungene Prüfung eine Warnung.
 

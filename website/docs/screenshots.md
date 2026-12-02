@@ -30,6 +30,11 @@ The demo app in the Ocean theme, a template app with CMS pages, data filters and
 </figure>
 
 <figure markdown>
+![Sign-in with Turnstile, slide, dark](assets/screenshots/captcha-signin-slide-dark.webp){ loading=lazy }
+<figcaption>Sign-in with Turnstile, slide, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Captcha on a phone, dark](assets/screenshots/captcha-phone-dark.webp){ loading=lazy }
 <figcaption>Captcha on a phone, dark</figcaption>
 </figure>

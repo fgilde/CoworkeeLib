@@ -35,6 +35,8 @@ Defaults can also come from configuration, `Coworkee:Settings:Defaults:<name>`: 
 
 A saved setting reaches every open page at once: global settings on the realtime topic `global:settings` (`SettingTopics.Global`), settings of the tenant on `tenant:settings`, user settings on the user's topic; the events name the setting, never its value. The Blazor client (`SettingsLiveUpdates` in `CoworkeeLayout`) reloads its client settings, and everything that follows `ThemeService.Changed` changes without a reload: the assistant button, the page mode of tables, the theme. Own components do the same with `ThemeService.Changed`, or follow the topics with `<RealtimeSubscription>`.
 
+On the server `ISettingProvider` keeps the values one minute per process. A save clears the saving process's copy at once, and with Redis the other processes too (the auth server, further instances); without Redis they read a saved value within that minute.
+
 The section **Cloud file pickers** of the System tab holds the ids of Google Drive, OneDrive and Dropbox for every upload field, see [Files](files.md#cloud-file-pickers).
 
 ### Own settings in the admin page
