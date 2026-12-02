@@ -27,6 +27,9 @@ public sealed class AccountApp : DatabaseFixture
 
     public CapturingMailSender Mails { get; } = new();
 
+    /// <summary>Answers the captcha providers' verify calls.</summary>
+    public StubHttpHandler CaptchaHttp { get; } = new();
+
     protected override string[] SchemasToExclude => ["hangfire"];
 
     public override async ValueTask InitializeAsync()
@@ -47,6 +50,7 @@ public sealed class AccountApp : DatabaseFixture
         builder.Services.AddTestAuthentication();
         builder.Services.RemoveAll<IMailSender>();
         builder.Services.AddSingleton<IMailSender>(Mails);
+        builder.Services.AddHttpClient(Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -84,6 +88,21 @@ public sealed class AccountApp : DatabaseFixture
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
     }
 
+    /// <summary>An administrator (system role) of another organisation than the system one.</summary>
+    public Task<(Guid UserId, Guid TenantId)> CreateTenantAdminAsync() => InScopeAsync(null, null, async sp =>
+    {
+        var db = sp.GetRequiredService<AccountTestDbContext>();
+        var tenant = new Coworkee.Identity.Domain.Tenant { Name = "Other", Identifier = "other-" + Guid.NewGuid().ToString("N")[..8] };
+        var email = $"admin-{Guid.NewGuid():N}@other.test";
+        var user = new Coworkee.Identity.Domain.User { TenantId = tenant.Id, UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant() };
+        var adminRole = await db.Set<Coworkee.Identity.Domain.Role>().Where(r => r.IsSystem && r.Name == Coworkee.Identity.Domain.SystemRoles.Admin).Select(r => r.Id).SingleAsync();
+        db.Add(tenant);
+        db.Add(user);
+        db.Add(new Microsoft.AspNetCore.Identity.IdentityUserRole<Guid> { UserId = user.Id, RoleId = adminRole });
+        await db.SaveChangesAsync();
+        return (user.Id, tenant.Id);
+    });
+
     public HttpClient As(Guid userId, Guid tenantId) => App.GetTestClient().AsUser(userId, tenantId);
 
     public async Task<T> InScopeAsync<T>(Guid? userId, Guid? tenantId, Func<IServiceProvider, Task<T>> action)
@@ -91,6 +110,19 @@ public sealed class AccountApp : DatabaseFixture
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(userId, tenantId));
         await using var scope = App.Services.CreateAsyncScope();
         return await action(scope.ServiceProvider);
+    }
+}
+
+public sealed class StubHttpHandler : HttpMessageHandler
+{
+    public ConcurrentQueue<(HttpRequestMessage Request, string Body)> Requests { get; } = new();
+
+    public Func<HttpRequestMessage, HttpResponseMessage> Respond { get; set; } = _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = JsonContent.Create(new { success = true }) };
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Requests.Enqueue((request, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
+        return Respond(request);
     }
 }
 

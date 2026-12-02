@@ -26,6 +26,11 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         context.Services.AddScoped<Coworkee.Identity.Users.IUserActivationListener, RegistrationApprovedMail>();
         context.Services.AddSingleton<ISettingDefinitionContributor, AccountSettingDefinitions>();
         context.Services.AddSingleton<ISettingDefinitionContributor, SecuritySettingDefinitions>();
+        context.Services.AddSingleton<ISettingDefinitionContributor, Captcha.CaptchaSettingDefinitions>();
+        context.Services.AddScoped<Captcha.CaptchaProviders>();
+        context.Services.AddScoped<Captcha.CaptchaVerifier>();
+        // one try within 5 s: a token is single use, and a sign-in should not wait longer for the provider
+        context.Services.AddHttpClient(Captcha.CaptchaVerifier.HttpClientName, client => client.Timeout = Captcha.CaptchaVerifier.Timeout);
         context.Services.AddSingleton<ISettingDefinitionContributor, ActiveRoleSettingDefinitions>();
         context.Services.AddSingleton<ISettingDefinitionContributor, LoginModeSettingDefinitions>();
         context.Services.AddScoped<Coworkee.Identity.Roles.IActiveRoleSwitch, ActiveRoleSetting>();
@@ -40,5 +45,9 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         context.Services.AddScoped<IPasswordValidator<User>, PasswordHistoryValidator>();
     }
 
-    public void ConfigureApplication(WebApplication app) => AccountEndpoints.Map(app);
+    public void ConfigureApplication(WebApplication app)
+    {
+        AccountEndpoints.Map(app);
+        Captcha.CaptchaEndpoints.Map(app);
+    }
 }
