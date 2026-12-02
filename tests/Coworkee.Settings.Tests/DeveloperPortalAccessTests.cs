@@ -53,6 +53,8 @@ public sealed class DeveloperPortalAccessTests(SettingsApp app) : IAsyncLifetime
         var access = developer.Settings.Single(d => d.Name == DeveloperSettings.PortalAccess);
         access.DefaultValue.ShouldBe(DeveloperPortalAccess.SignedIn);
         access.Choices.ShouldBe([DeveloperPortalAccess.SignedIn, DeveloperPortalAccess.Public]);
+        // the stored value is no text to show: forms show (and translate) the label
+        access.ChoiceLabels![DeveloperPortalAccess.SignedIn].ShouldBe("Signed in");
         access.Scopes.ShouldBe([SettingScope.Global]);
     }
 

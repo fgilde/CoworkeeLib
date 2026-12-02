@@ -80,6 +80,20 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         api.Authorizations.ShouldBe(["Bearer session-token"]);
     }
 
+    [Theory]
+    [InlineData("/api-docs")]
+    [InlineData("/api-docs?reference")]
+    public async Task A_hard_load_of_the_api_docs_entry_reaches_the_api_before_the_client_pages(string path)
+    {
+        var api = new DocsApi(publicDocs: false);
+        // the web host's Blazor pages answer every other address (CoworkeePageHost is "/{*Path}"), a bookmark of /api-docs among them if it lost
+        var browser = await StartAsync(api, signedIn: true, app => app.MapGet("/{*path}", () => "client page"));
+
+        (await browser.GetStringAsync(path, Ct)).ShouldBe("docs");
+
+        api.Requests.ShouldBe([path]);
+    }
+
     [Fact]
     public async Task A_request_with_its_own_api_key_acts_as_that_key_and_its_refusal_keeps_the_session()
     {
@@ -148,7 +162,7 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         }
     }
 
-    private async Task<HttpClient> StartAsync(DocsApi api, bool signedIn)
+    private async Task<HttpClient> StartAsync(DocsApi api, bool signedIn, Action<WebApplication>? map = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -163,6 +177,7 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         builder.Services.AddSingleton<IForwarderHttpClientFactory>(new StubClients(api));
         _app = builder.Build();
         _app.MapCoworkeeBff();
+        map?.Invoke(_app);
         _app.MapGet("/test/signin", async (HttpContext context) =>
         {
             var properties = new AuthenticationProperties();
@@ -192,6 +207,8 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
     {
         public List<string?> Authorizations { get; } = [];
 
+        public List<string> Requests { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             if (request.RequestUri!.AbsolutePath.StartsWith("/openapi/", StringComparison.Ordinal))
@@ -201,6 +218,7 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
 
             var authorization = request.Headers.Authorization?.ToString();
             Authorizations.Add(authorization);
+            Requests.Add(request.RequestUri.PathAndQuery);
             var allowed = !request.Headers.Contains(ApiKeyDefaults.Header) && (publicDocs || authorization is not null);
             return Task.FromResult(new HttpResponseMessage(allowed ? HttpStatusCode.OK : HttpStatusCode.Unauthorized) { Content = new StringContent(allowed ? "docs" : "") });
         }

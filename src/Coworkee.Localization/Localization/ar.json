@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "السماح بتسجيل الدخول ما دام captcha لا يمكن التحقق منه",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "عند التعطيل تُرفض عمليات تسجيل الدخول والتسجيل ما دام المزوّد لا يردّ خلال 5 ثوانٍ، أو يرفض الإعداد (مفتاح سري أو مفتاح موقع خاطئ)، أو تعذّرت قراءة الإعداد المختار.",
   "Who may read the API documentation": "من يمكنه قراءة وثائق API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: المستخدمون الذين لديهم صلاحية عرض وثائق API. Public: الجميع، حتى دون تسجيل الدخول؛ وتجربة الطلبات تتطلب حينئذٍ مفتاح API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "المسجّلون: المستخدمون الذين لديهم صلاحية عرض وثائق API. عام: الجميع، حتى دون تسجيل الدخول؛ وتجربة الطلبات تتطلب حينئذٍ مفتاح API.",
   "Developer portal": "بوابة المطورين",
   "{0} API": "واجهة {0} البرمجية",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "ابنِ على {0}: استكشف مرجع واجهة البرمجة، وجرّب الطلبات، ونزّل حزمة SDK مُولَّدة للغتك.",
@@ -2619,5 +2619,8 @@
   "Install": "التثبيت",
   "First call": "أول استدعاء",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "الوصف المقروء آليًا لواجهة البرمجة، لمولّدات الشيفرة وPostman وInsomnia وأدوات أخرى.",
-  "SignedIn": "المسجّلون"
+  "Signed in": "المسجّلون",
+  "The API documentation cannot be loaded right now.": "تعذّر تحميل توثيق الواجهة البرمجية الآن.",
+  "Try again": "حاول مرة أخرى",
+  "The SDK could not be downloaded. Try again in a moment.": "تعذّر تنزيل حزمة SDK. حاول مرة أخرى بعد قليل."
 }

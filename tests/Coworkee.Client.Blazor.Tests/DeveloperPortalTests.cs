@@ -4,6 +4,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Pages;
+using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
@@ -25,14 +26,15 @@ public sealed class DeveloperPortalTests : ClientTestBase
         Api.GetDeveloperSdksAsync(default).ReturnsForAnyArgs(call => new DeveloperSdksDto(
         [
             new SdkLanguageDto("typescript", "TypeScript", "npm install && npm run build", $"const result = await client.api.v{call.Arg<int>()}.things.get();"),
-            new SdkLanguageDto("csharp", "C#", "dotnet add YourApp.csproj reference Shop.Sdk.csproj", $"var result = await client.Api.V{call.Arg<int>()}.Things.GetAsync();"),
+            new SdkLanguageDto("csharp", "C#", "dotnet add YourApp.csproj reference Shop.Sdk.csproj", $"var result = await client.Api.V{call.Arg<int>()}.Things.GetAsync();",
+                $"shop-sdk-csharp-v{call.Arg<int>()}.zip"),
         ], [1, 2]));
     }
 
     [Fact]
     public void The_portal_shows_the_address_authentication_reference_sdks_and_documents()
     {
-        AddAuthorization().SetAuthorized("Ada");
+        AddAuthorization().SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create));
         Api.GetApiDocsAsync(default).ReturnsForAnyArgs(Portal);
 
         var page = RenderPortal();
@@ -90,6 +92,52 @@ public sealed class DeveloperPortalTests : ClientTestBase
 
         snackbars.WaitForAssertion(() => snackbars.Markup.ShouldContain("The SDK could not be generated"));
         page.Find("[data-sdk='csharp'] [data-testid='sdk-download']").HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_user_who_may_not_create_api_keys_is_not_offered_to_create_one()
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(Portal);
+
+        var page = RenderPortal();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='dev-auth']"));
+        page.FindAll("[data-testid='dev-api-keys']").ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(502)]
+    [InlineData(0)]
+    public async Task A_failing_api_shows_an_error_with_a_retry_instead_of_not_found(int status)
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Exception failure = status == 0 ? new HttpRequestException("connection refused") : new ApiException(status, null, null);
+        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(_ => throw failure, _ => Portal);
+
+        var page = RenderPortal();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='dev-failed']"));
+        page.FindAll("[data-testid='not-found']").ShouldBeEmpty();
+        await page.Find("[data-testid='dev-retry']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-testid='dev-hero']"));
+        page.FindAll("[data-testid='dev-failed']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failed_sdk_list_can_be_tried_again()
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(Portal);
+        var listed = await Api.GetDeveloperSdksAsync(2);
+        Api.GetDeveloperSdksAsync(default).ReturnsForAnyArgs(_ => throw new ApiException(502, null, null), _ => listed);
+
+        var page = RenderPortal();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='sdks-failed']"));
+        await page.Find("[data-testid='sdks-retry']").ClickAsync(new());
+        page.WaitForAssertion(() => page.FindAll("[data-sdk]").Count.ShouldBe(2));
     }
 
     [Fact]

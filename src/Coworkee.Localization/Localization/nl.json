@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Aanmeldingen doorlaten zolang de captcha niet te controleren is",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Uit weigert aanmeldingen en registraties zolang de aanbieder niet binnen 5 seconden antwoordt, de configuratie weigert (verkeerde geheime of sitesleutel) of de gekozen configuratie niet te lezen is.",
   "Who may read the API documentation": "Wie de API-documentatie mag lezen",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: gebruikers met de machtiging om de API-documentatie te bekijken. Public: iedereen, ook zonder aan te melden; verzoeken uitproberen vraagt dan een API-sleutel.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Aangemeld: gebruikers met de machtiging om de API-documentatie te bekijken. Openbaar: iedereen, ook zonder aan te melden; verzoeken uitproberen vraagt dan een API-sleutel.",
   "Developer portal": "Ontwikkelaarsportaal",
   "{0} API": "{0}-API",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Bouw op {0}: verken de API-referentie, probeer verzoeken uit en download een gegenereerde SDK voor je taal.",
@@ -2619,5 +2619,8 @@
   "Install": "Installeren",
   "First call": "Eerste aanroep",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "De machineleesbare beschrijving van de API, voor codegeneratoren, Postman, Insomnia en andere tools.",
-  "SignedIn": "Aangemeld"
+  "Signed in": "Aangemeld",
+  "The API documentation cannot be loaded right now.": "De API-documentatie kan nu niet worden geladen.",
+  "Try again": "Opnieuw proberen",
+  "The SDK could not be downloaded. Try again in a moment.": "De SDK kon niet worden gedownload. Probeer het zo opnieuw."
 }

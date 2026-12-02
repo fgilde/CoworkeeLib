@@ -15,7 +15,8 @@ public sealed record SettingDefinition(
     IReadOnlyList<string>? Choices,
     SettingCondition? EnabledWhen = null,
     string? Permission = null,
-    string? FixedValue = null)
+    string? FixedValue = null,
+    IReadOnlyDictionary<string, string>? ChoiceLabels = null)
 {
     public bool IsEncrypted => Type == SettingType.Secret;
 

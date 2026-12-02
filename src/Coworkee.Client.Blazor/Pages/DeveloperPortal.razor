@@ -12,6 +12,17 @@
     <NotAllowed />
     return;
 }
+@if (_failed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="ma-4" data-testid="dev-failed"
+              ContentAlignment="HorizontalAlignment.Start">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
+            <span>@L["The API documentation cannot be loaded right now."]</span>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="RetryAsync" data-testid="dev-retry">@L["Try again"]</MudButton>
+        </MudStack>
+    </MudAlert>
+    return;
+}
 @if (_docs is null)
 {
     <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
@@ -25,7 +36,7 @@
         background: linear-gradient(135deg, color-mix(in srgb, var(--mud-palette-primary) 16%, var(--mud-palette-surface)) 0%,
             color-mix(in srgb, var(--mud-palette-secondary) 10%, var(--mud-palette-surface)) 100%);
         border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 22%, transparent); }
-    .cw-dev-hero h1 { font-weight: 700; letter-spacing: -.02em; }
+    .cw-dev-hero h1 { font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
     .cw-dev-facts { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-end; margin-top: 24px; }
     .cw-dev-facts > div { min-width: 0; }
     .cw-dev-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
@@ -36,7 +47,7 @@
     .cw-dev-frame { width: 100%; height: 78vh; min-height: 480px; border: 1px solid var(--mud-palette-lines-default); border-radius: 14px; background: var(--mud-palette-surface); }
     .cw-dev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
     .cw-dev-head p { flex-basis: 100%; }
-    @@media (max-width: 600px) { .cw-dev-hero { padding: 28px 20px; } .cw-dev-frame { height: 70vh; } }
+    @@media (max-width: 600px) { .cw-dev-hero { padding: 28px 20px; } .cw-dev-hero h1 { font-size: 2rem; line-height: 1.2; } .cw-dev-frame { height: 70vh; } }
 </style>
 
 <div class="cw-dev">
@@ -94,11 +105,24 @@
                 <CodeSnippet Label="@L["HTTP header"]" Text="@KeyHeader" TestId="dev-key-header" />
                 <CodeSnippet Label="@L["Or as a bearer token"]" Text="@BearerHeader" TestId="dev-key-bearer" />
                 <CodeSnippet Label="curl" Text="@Curl" TestId="dev-curl" />
-                <div>
-                    <MudButton Href="@ApiKeysHref" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" data-testid="dev-api-keys">
-                        @(_signedIn ? L["Create an API key"] : L["Sign in to create an API key"])
-                    </MudButton>
-                </div>
+                @if (!_signedIn)
+                {
+                    <div>
+                        <MudButton Href="@Options.SignInHref("profile/api-keys")" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Login" data-testid="dev-api-keys">
+                            @L["Sign in to create an API key"]
+                        </MudButton>
+                    </div>
+                }
+                else
+                {
+                    <PermissionView Permission="@ApiKeyPermissions.Create">
+                        <div>
+                            <MudButton Href="/profile/api-keys" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" data-testid="dev-api-keys">
+                                @L["Create an API key"]
+                            </MudButton>
+                        </div>
+                    </PermissionView>
+                }
             </MudPaper>
         </div>
     </section>
@@ -154,7 +178,12 @@
             </div>
             @if (_sdksFailed)
             {
-                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">@L["The SDKs cannot be listed right now. Try again in a moment."]</MudAlert>
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" data-testid="sdks-failed">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
+                        <span>@L["The SDKs cannot be listed right now. Try again in a moment."]</span>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Warning" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadSdksAsync" data-testid="sdks-retry">@L["Try again"]</MudButton>
+                    </MudStack>
+                </MudAlert>
             }
             else
             {

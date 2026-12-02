@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "无法检查验证码时允许登录",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "关闭时，只要提供商未在 5 秒内响应、拒绝配置（密钥或站点密钥错误）或无法读取所选配置，就会拒绝登录和注册。",
   "Who may read the API documentation": "谁可以阅读 API 文档",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn：拥有查看 API 文档权限的用户。Public：所有人，包括未登录的访客；此时试用请求需要 API 密钥。",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "已登录用户：拥有查看 API 文档权限的用户。公开：所有人，包括未登录的访客；此时试用请求需要 API 密钥。",
   "Developer portal": "开发者门户",
   "{0} API": "{0} API",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "基于 {0} 进行开发：浏览 API 参考，试用请求，并下载为您的语言生成的 SDK。",
@@ -2619,5 +2619,8 @@
   "Install": "安装",
   "First call": "首次调用",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "API 的机器可读描述，供代码生成器、Postman、Insomnia 及其他工具使用。",
-  "SignedIn": "已登录用户"
+  "Signed in": "已登录用户",
+  "The API documentation cannot be loaded right now.": "目前无法加载 API 文档。",
+  "Try again": "重试",
+  "The SDK could not be downloaded. Try again in a moment.": "无法下载 SDK。请稍后重试。"
 }

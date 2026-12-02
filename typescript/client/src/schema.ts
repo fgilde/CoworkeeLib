@@ -16655,6 +16655,9 @@ export interface components {
             choices: null | string[];
             enabledWhen?: null | components["schemas"]["SettingCondition"];
             fixedValue?: null | string;
+            choiceLabels?: null | {
+                [key: string]: string;
+            };
         };
         SettingGroupDto: {
             name: string;

@@ -24,6 +24,7 @@ internal sealed class DeveloperSettingDefinitions(ApiDocsOptions? docs = null) :
         context.Group("Developer", "API documentation")
             .Add(DeveloperSettings.PortalAccess, "Who may read the API documentation", SettingType.Choice, [SettingScope.Global], DeveloperPortalAccess.SignedIn,
                 choices: [.. DeveloperPortalAccess.All],
-                description: "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.");
+                choiceLabels: new Dictionary<string, string> { [DeveloperPortalAccess.SignedIn] = "Signed in", [DeveloperPortalAccess.Public] = "Public" },
+                description: "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.");
     }
 }

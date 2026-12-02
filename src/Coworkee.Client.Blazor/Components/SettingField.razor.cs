@@ -51,7 +51,8 @@ public partial class SettingField
         }
     }
 
-    private string ChoiceLabel(string? choice) => choice is null ? string.Empty : ChoiceLabels?.GetValueOrDefault(choice) ?? L.Find(choice) ?? choice;
+    private string ChoiceLabel(string? choice) => choice is null ? string.Empty
+        : ChoiceLabels?.GetValueOrDefault(choice) ?? (Setting is { } setting ? SettingsModel.ChoiceLabel(setting, choice, L) : L.Find(choice) ?? choice);
 
     private Task SetAsync(object? value)
     {

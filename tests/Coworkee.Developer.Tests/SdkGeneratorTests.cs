@@ -47,6 +47,34 @@ public sealed class SdkGeneratorTests
     }
 
     [Fact]
+    public async Task A_run_that_never_returns_gives_up_its_place_after_a_while()
+    {
+        await using var app = await StartAsync();
+        var generator = app.Generator();
+        generator.Timeout = TimeSpan.FromMilliseconds(100);
+        generator.Abandon = TimeSpan.FromMilliseconds(300);
+        var never = new TaskCompletionSource();
+        var runs = 0;
+        generator.Generate = async (configuration, _) =>
+        {
+            if (Interlocked.Increment(ref runs) == 1)
+            {
+                await never.Task;
+            }
+
+            await WriteAsync(configuration);
+        };
+
+        await Should.ThrowAsync<TimeoutException>(() => PackageAsync(app, Ct));
+        await WaitUntilAsync(() => generator.Generations == 0);
+
+        // the next request starts a fresh run instead of getting the stuck one's timeout for good
+        (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
+        runs.ShouldBe(2);
+        never.SetResult();
+    }
+
+    [Fact]
     public async Task A_failed_generation_nobody_waited_for_any_more_is_not_kept()
     {
         await using var app = await StartAsync();
@@ -114,7 +142,7 @@ public sealed class SdkGeneratorTests
     [InlineData("go", "client.Api().V1().ApiKeys().Twofa().Get(")]
     public void The_first_call_names_the_request_builders_as_kiota_does(string language, string call)
     {
-        var package = new SdkPackage(SdkLanguage.Find(language)!, new SdkNames("Shop"), 1, "https://shop.example.com", "shop_client.py", ["api", "v1", "api-keys", "2fa"]);
+        var package = new SdkPackage(SdkLanguage.Find(language)!, new SdkNames("Shop"), 1, "https://shop.example.com", ["api", "v1", "api-keys", "2fa"]);
 
         package.Language.Guide(package).FirstCall.ShouldContain(call);
     }

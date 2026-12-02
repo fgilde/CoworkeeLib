@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "CAPTCHA를 확인할 수 없는 동안 로그인 허용",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "끄면 제공자가 5초 안에 응답하지 않거나, 구성을 거부하거나(잘못된 비밀 키 또는 사이트 키), 선택한 구성을 읽을 수 없는 동안 로그인과 가입이 거부됩니다.",
   "Who may read the API documentation": "API 문서를 볼 수 있는 사람",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: API 문서 보기 권한이 있는 사용자. Public: 로그인하지 않은 사람을 포함한 모든 사람. 이때 요청을 시험해 보려면 API 키가 필요합니다.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "로그인한 사용자: API 문서 보기 권한이 있는 사용자. 공개: 로그인하지 않은 사람을 포함한 모든 사람. 이때 요청을 시험해 보려면 API 키가 필요합니다.",
   "Developer portal": "개발자 포털",
   "{0} API": "{0} API",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "{0} 위에서 개발하세요: API 레퍼런스를 살펴보고, 요청을 시험해 보고, 사용하는 언어용으로 생성된 SDK를 다운로드하세요.",
@@ -2619,5 +2619,8 @@
   "Install": "설치",
   "First call": "첫 호출",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "코드 생성기, Postman, Insomnia 및 기타 도구를 위한 기계 판독 가능한 API 설명입니다.",
-  "SignedIn": "로그인한 사용자"
+  "Signed in": "로그인한 사용자",
+  "The API documentation cannot be loaded right now.": "지금은 API 문서를 불러올 수 없습니다.",
+  "Try again": "다시 시도",
+  "The SDK could not be downloaded. Try again in a moment.": "SDK를 다운로드할 수 없습니다. 잠시 후 다시 시도하세요."
 }

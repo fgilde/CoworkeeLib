@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Propuštaj prijave dok se captcha ne može provjeriti",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Isključeno odbija prijave i registracije dok pružatelj ne odgovori unutar 5 sekundi, odbija konfiguraciju (pogrešan tajni ključ ili ključ stranice) ili se odabrana konfiguracija ne može pročitati.",
   "Who may read the API documentation": "Tko smije čitati API dokumentaciju",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: korisnici s dopuštenjem za pregled API dokumentacije. Public: svi, i bez prijave; isprobavanje zahtjeva tada traži API ključ.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Prijavljeni: korisnici s dopuštenjem za pregled API dokumentacije. Javno: svi, i bez prijave; isprobavanje zahtjeva tada traži API ključ.",
   "Developer portal": "Portal za razvojne programere",
   "{0} API": "API za {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Gradite na {0}: istražite referencu API-ja, isprobajte zahtjeve i preuzmite generirani SDK za svoj jezik.",
@@ -2619,5 +2619,8 @@
   "Install": "Instalacija",
   "First call": "Prvi poziv",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "Strojno čitljiv opis API-ja za generatore koda, Postman, Insomniju i druge alate.",
-  "SignedIn": "Prijavljeni"
+  "Signed in": "Prijavljeni",
+  "The API documentation cannot be loaded right now.": "Dokumentacija API-ja trenutno se ne može učitati.",
+  "Try again": "Pokušaj ponovno",
+  "The SDK could not be downloaded. Try again in a moment.": "SDK se nije mogao preuzeti. Pokušajte ponovno za trenutak."
 }

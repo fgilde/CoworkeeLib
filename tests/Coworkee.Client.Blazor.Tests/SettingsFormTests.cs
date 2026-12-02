@@ -345,6 +345,24 @@ public sealed class SettingsFormTests : ClientTestBase
     private static string SelectedText(IRenderedComponent<SettingsForm> form) => form.Find("div.mud-input-root.mud-ex-select-input").TextContent.Trim();
 
     [Fact]
+    public void A_choice_shows_the_label_of_its_definition()
+    {
+        Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
+        [
+            new SettingGroupDto("Developer", "Developer",
+            [
+                new SettingDefinitionDto("Developer.PortalAccess", "Access", null, SettingType.Choice, "SignedIn", Global, ["SignedIn", "Public"],
+                    ChoiceLabels: new Dictionary<string, string> { ["SignedIn"] = "Signed in" }),
+            ]),
+        ]);
+        Api.GetSettingsAsync(SettingScope.Global, Arg.Any<CancellationToken>()).Returns([new SettingValueDto("Developer.PortalAccess", "SignedIn", true)]);
+
+        var form = Render<SettingsForm>(p => p.Add(f => f.Scope, SettingScope.Global));
+
+        form.WaitForAssertion(() => SelectedText(form).ShouldBe("Signed in"));
+    }
+
+    [Fact]
     public void A_setting_name_becomes_a_property_name()
     {
         SettingsModel.PropertyName("Mail.Smtp.Host").ShouldBe("Mail_Smtp_Host");

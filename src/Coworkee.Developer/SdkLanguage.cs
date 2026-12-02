@@ -288,4 +288,8 @@ internal sealed record SdkNames(string App)
 }
 
 /// <summary>One download: the names, the API version, the address its README names and the generated client's entry file.</summary>
-internal sealed record SdkPackage(SdkLanguage Language, SdkNames Names, int Version, string BaseUrl, string ClientFile, IReadOnlyList<string>? Sample);
+internal sealed record SdkPackage(SdkLanguage Language, SdkNames Names, int Version, string BaseUrl, IReadOnlyList<string>? Sample)
+{
+    /// <summary>The client's file as Kiota names it: what the README imports, in the zip and in the portal alike.</summary>
+    public string ClientFile => Language.ClientFile(Names);
+}

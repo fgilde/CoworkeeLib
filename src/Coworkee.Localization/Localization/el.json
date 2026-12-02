@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Να περνούν οι συνδέσεις όσο το captcha δεν μπορεί να ελεγχθεί",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Ανενεργό: απορρίπτει συνδέσεις και εγγραφές όσο ο πάροχος δεν απαντά μέσα σε 5 δευτερόλεπτα, απορρίπτει τη ρύθμιση (λάθος μυστικό κλειδί ή κλειδί ιστότοπου) ή η επιλεγμένη ρύθμιση δεν μπορεί να διαβαστεί.",
   "Who may read the API documentation": "Ποιος μπορεί να διαβάσει την τεκμηρίωση API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: χρήστες με το δικαίωμα προβολής της τεκμηρίωσης API. Public: όλοι, και χωρίς σύνδεση· η δοκιμή αιτημάτων απαιτεί τότε κλειδί API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Συνδεδεμένοι: χρήστες με το δικαίωμα προβολής της τεκμηρίωσης API. Δημόσιο: όλοι, και χωρίς σύνδεση· η δοκιμή αιτημάτων απαιτεί τότε κλειδί API.",
   "Developer portal": "Πύλη προγραμματιστών",
   "{0} API": "API του {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Αναπτύξτε πάνω στο {0}: εξερευνήστε την αναφορά του API, δοκιμάστε αιτήματα και κατεβάστε ένα παραγόμενο SDK για τη γλώσσα σας.",
@@ -2619,5 +2619,8 @@
   "Install": "Εγκατάσταση",
   "First call": "Πρώτη κλήση",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "Η μηχαναγνώσιμη περιγραφή του API για γεννήτριες κώδικα, Postman, Insomnia και άλλα εργαλεία.",
-  "SignedIn": "Συνδεδεμένοι"
+  "Signed in": "Συνδεδεμένοι",
+  "The API documentation cannot be loaded right now.": "Η τεκμηρίωση του API δεν μπορεί να φορτωθεί αυτή τη στιγμή.",
+  "Try again": "Δοκιμάστε ξανά",
+  "The SDK could not be downloaded. Try again in a moment.": "Δεν ήταν δυνατή η λήψη του SDK. Δοκιμάστε ξανά σε λίγο."
 }

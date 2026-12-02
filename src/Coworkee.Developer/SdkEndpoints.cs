@@ -44,7 +44,7 @@ internal static class SdkEndpoints
         foreach (var language in SdkLanguage.All)
         {
             var guide = await generator.GuideAsync(language, version, documents, baseUrl, context.RequestAborted);
-            languages.Add(new SdkLanguageDto(language.Id, language.Name, guide.Install, guide.FirstCall));
+            languages.Add(new SdkLanguageDto(language.Id, language.Name, guide.Install, guide.FirstCall, generator.ZipName(language, version)));
         }
 
         return Results.Ok(new DeveloperSdksDto(languages, versions));
@@ -72,7 +72,7 @@ internal static class SdkEndpoints
         try
         {
             var zip = await generator.PackageAsync(language, version, documents, BaseUrl(context), context.RequestAborted);
-            return Results.File(zip, "application/zip", $"{generator.Names.Lower}-sdk-{language.Id}-v{version}.zip");
+            return Results.File(zip, "application/zip", generator.ZipName(language, version));
         }
         catch (TimeoutException e)
         {

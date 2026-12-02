@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "CAPTCHA を確認できない間はサインインを通す",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "オフの場合、プロバイダーが 5 秒以内に応答しない、構成を拒否する (シークレットキーまたはサイトキーの誤り)、または選択した構成を読み取れない間は、サインインと登録を拒否します。",
   "Who may read the API documentation": "API ドキュメントを閲覧できるユーザー",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: API ドキュメントの閲覧権限を持つユーザー。Public: ログインしていない人も含む全員。その場合、リクエストを試すには APIキーが必要です。",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "サインイン済み: API ドキュメントの閲覧権限を持つユーザー。公開: ログインしていない人も含む全員。その場合、リクエストを試すには APIキーが必要です。",
   "Developer portal": "開発者ポータル",
   "{0} API": "{0} API",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "{0} の上に構築しましょう: API リファレンスを調べ、リクエストを試し、お使いの言語向けに生成された SDK をダウンロードできます。",
@@ -2619,5 +2619,8 @@
   "Install": "インストール",
   "First call": "最初の呼び出し",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "コードジェネレーター、Postman、Insomnia などのツール向けの、機械可読な API の記述です。",
-  "SignedIn": "サインイン済み"
+  "Signed in": "サインイン済み",
+  "The API documentation cannot be loaded right now.": "API ドキュメントを今は読み込めません。",
+  "Try again": "再試行",
+  "The SDK could not be downloaded. Try again in a moment.": "SDK をダウンロードできませんでした。少し待ってからもう一度お試しください。"
 }

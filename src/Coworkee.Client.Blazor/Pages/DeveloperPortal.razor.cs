@@ -21,6 +21,7 @@ public partial class DeveloperPortal : IDisposable
     private ApiDocsDto? _docs;
     private bool _notFound;
     private bool _refused;
+    private bool _failed;
     private bool _signedIn;
     private DeveloperSdksDto? _sdks;
     private bool _sdksFailed;
@@ -58,8 +59,6 @@ public partial class DeveloperPortal : IDisposable
 
     private string Curl => $"curl -H \"{ApiKeyDefaults.Header}: $API_KEY\" {BaseUrl}/{Document(Versions[^1])}";
 
-    private string ApiKeysHref => _signedIn ? "/profile/api-keys" : Options.SignInHref("profile/api-keys");
-
     private string Slug => new string([.. Options.AppTitle.ToLowerInvariant().Where(char.IsLetterOrDigit)]) is { Length: > 0 } slug ? slug : "app";
 
     // Swagger UI and Redoc follow the app's colour mode (?theme), Scalar has its own switch
@@ -78,12 +77,18 @@ public partial class DeveloperPortal : IDisposable
             _refused = false;
             _notFound = !_docs.Portal && !AtEntry;
         }
-        catch (ApiException e)
+        catch (Exception e) when (e is ApiException or HttpRequestException)
         {
+            // 404: the docs are off; 401/403: not for this visitor; anything else (a 500, the API down behind the web host) passes, so it may be tried again
+            var status = (e as ApiException)?.Status;
             _docs = null;
-            _refused = e.Status is 401 or 403;
-            _notFound = !_refused;
+            _refused = status is 401 or 403;
+            _notFound = status is 404;
+            _failed = !_refused && !_notFound;
+            return;
         }
+
+        _failed = false;
 
         if (_docs is not null && AtEntry)
         {
@@ -114,11 +119,17 @@ public partial class DeveloperPortal : IDisposable
             _sdks = await Api.GetDeveloperSdksAsync(_version);
             _sdksFailed = false;
         }
-        catch (ApiException e)
+        catch (Exception e) when (e is ApiException or HttpRequestException)
         {
             _sdks = null;
-            _sdksFailed = e.Status != 404;
+            _sdksFailed = (e as ApiException)?.Status != 404;
         }
+    }
+
+    private async Task RetryAsync()
+    {
+        _failed = false;
+        await LoadAsync();
     }
 
     private async Task SelectVersionAsync(int version)
@@ -133,11 +144,16 @@ public partial class DeveloperPortal : IDisposable
         try
         {
             var zip = await Api.GetSdkAsync(sdk.Id, _version);
-            await Files.DownloadAsync($"{Slug}-sdk-{sdk.Id}-v{_version}.zip", "application/zip", zip);
+            // the server names the file, as it does for a direct download of the SDK address
+            await Files.DownloadAsync(sdk.FileName ?? $"{Slug}-sdk-{sdk.Id}-v{_version}.zip", "application/zip", zip);
         }
         catch (ApiException e)
         {
             Snackbar.Add(SnackbarApiExtensions.Describe(e), Severity.Error);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["The SDK could not be downloaded. Try again in a moment."], Severity.Error);
         }
         finally
         {

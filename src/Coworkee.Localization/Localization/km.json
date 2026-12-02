@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "អនុញ្ញាតការចូល ពេល captcha មិនអាចពិនិត្យបាន",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "ពេលបិទ ការចូល និងការចុះឈ្មោះត្រូវបានបដិសេធ ពេលអ្នកផ្តល់សេវាមិនឆ្លើយតបក្នុងរយៈពេល 5 វិនាទី បដិសេធការកំណត់រចនាសម្ព័ន្ធ (សោសម្ងាត់ ឬសោគេហទំព័រខុស) ឬមិនអាចអានការកំណត់រចនាសម្ព័ន្ធដែលបានជ្រើសរើស។",
   "Who may read the API documentation": "អ្នកណាអាចអានឯកសារ API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: អ្នកប្រើដែលមានសិទ្ធិមើលឯកសារ API។ Public: គ្រប់គ្នា ទោះមិនបានចូលក៏ដោយ; ពេលនោះការសាកល្បងសំណើត្រូវការសោ API។",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "អ្នកបានចូល: អ្នកប្រើដែលមានសិទ្ធិមើលឯកសារ API។ សាធារណៈ: គ្រប់គ្នា ទោះមិនបានចូលក៏ដោយ; ពេលនោះការសាកល្បងសំណើត្រូវការសោ API។",
   "Developer portal": "វិបផតថលអ្នកអភិវឌ្ឍន៍",
   "{0} API": "API របស់ {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "អភិវឌ្ឍលើ {0}៖ ស្វែងយល់ឯកសារយោង API សាកល្បងសំណើ និងទាញយក SDK ដែលបានបង្កើតសម្រាប់ភាសារបស់អ្នក។",
@@ -2619,5 +2619,8 @@
   "Install": "ដំឡើង",
   "First call": "ការហៅលើកដំបូង",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "ការពិពណ៌នា API ដែលម៉ាស៊ីនអាចអានបាន សម្រាប់កម្មវិធីបង្កើតកូដ Postman Insomnia និងឧបករណ៍ផ្សេងទៀត។",
-  "SignedIn": "អ្នកបានចូល"
+  "Signed in": "អ្នកបានចូល",
+  "The API documentation cannot be loaded right now.": "មិនអាចផ្ទុកឯកសារ API បានទេឥឡូវនេះ។",
+  "Try again": "ព្យាយាមម្តងទៀត",
+  "The SDK could not be downloaded. Try again in a moment.": "មិនអាចទាញយក SDK បានទេ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។"
 }

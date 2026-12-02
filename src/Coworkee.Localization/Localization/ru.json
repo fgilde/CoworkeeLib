@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Пропускать входы, пока captcha невозможно проверить",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Выключено отклоняет входы и регистрации, пока поставщик не отвечает в течение 5 секунд, отклоняет конфигурацию (неверный секретный ключ или ключ сайта) или выбранную конфигурацию невозможно прочитать.",
   "Who may read the API documentation": "Кто может читать документацию API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: пользователи с правом просматривать документацию API. Public: все, в том числе без входа; для пробных запросов тогда нужен ключ API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Вошедшие: пользователи с правом просматривать документацию API. Общедоступный: все, в том числе без входа; для пробных запросов тогда нужен ключ API.",
   "Developer portal": "Портал разработчика",
   "{0} API": "API {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Разрабатывайте на основе {0}: изучите справочник API, попробуйте запросы и скачайте сгенерированный SDK для своего языка.",
@@ -2619,5 +2619,8 @@
   "Install": "Установка",
   "First call": "Первый вызов",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "Машиночитаемое описание API для генераторов кода, Postman, Insomnia и других инструментов.",
-  "SignedIn": "Вошедшие"
+  "Signed in": "Вошедшие",
+  "The API documentation cannot be loaded right now.": "Сейчас не удаётся загрузить документацию API.",
+  "Try again": "Повторить",
+  "The SDK could not be downloaded. Try again in a moment.": "Не удалось скачать SDK. Попробуйте ещё раз чуть позже."
 }

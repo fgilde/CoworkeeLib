@@ -101,7 +101,7 @@ public sealed partial class SettingsModel
                         {
                             null => string.Empty,
                             "" => l["Inherited"],
-                            _ => l.Find(choice) ?? choice,
+                            _ => ChoiceLabel(setting, choice, l),
                         };
                     });
                     break;
@@ -110,7 +110,7 @@ public sealed partial class SettingsModel
                     {
                         s.MultiSelection = true;
                         s.ItemCollection = [.. setting.Choices ?? []];
-                        s.ToStringFunc = choice => choice is null ? string.Empty : l.Find(choice) ?? choice;
+                        s.ToStringFunc = choice => choice is null ? string.Empty : ChoiceLabel(setting, choice, l);
                     });
                     break;
                 case SettingType.Language:
@@ -200,6 +200,10 @@ public sealed partial class SettingsModel
     }
 
     /// <summary>"Mail.Smtp.Host" becomes "Mail_Smtp_Host": MudEx reads dots as a path.</summary>
+    /// <summary>How <paramref name="choice"/> shows: the definition's label (translated), else its translation, else the value itself.</summary>
+    public static string ChoiceLabel(SettingDefinitionDto setting, string choice, CoworkeeLocalizer l) =>
+        setting.ChoiceLabels?.GetValueOrDefault(choice) is { } label ? l[label] : l.Find(choice) ?? choice;
+
     public static string PropertyName(string setting) => NotIdentifier().Replace(setting, "_");
 
     private string? Initial(SettingDefinitionDto setting)

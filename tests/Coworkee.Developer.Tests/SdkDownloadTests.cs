@@ -62,6 +62,8 @@ public sealed class SdkDownloadTests
         sdks!.Languages.Select(l => l.Id).ShouldBe(["typescript", "csharp", "python", "go"]);
         sdks.Languages.Single(l => l.Id == "csharp").Name.ShouldBe("C#");
         sdks.Versions.ShouldBe([1, 2]);
+        // the portal saves the zip under the name a direct download gets
+        sdks.Languages.Single(l => l.Id == "csharp").FileName.ShouldBe("shop-sdk-csharp-v1.zip");
     }
 
     [Fact]

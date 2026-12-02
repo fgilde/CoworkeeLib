@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Lascia passare gli accessi finché il captcha non è verificabile",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Disattivato, accessi e registrazioni vengono rifiutati finché il provider non risponde entro 5 secondi, rifiuta la configurazione (chiave segreta o del sito errata) o la configurazione scelta non è leggibile.",
   "Who may read the API documentation": "Chi può leggere la documentazione API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: utenti con il permesso di visualizzare la documentazione API. Public: tutti, anche senza accedere; per provare le richieste serve allora una chiave API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Con accesso: utenti con il permesso di visualizzare la documentazione API. Pubblico: tutti, anche senza accedere; per provare le richieste serve allora una chiave API.",
   "Developer portal": "Portale sviluppatori",
   "{0} API": "API di {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Sviluppa su {0}: esplora il riferimento dell'API, prova le richieste e scarica un SDK generato per il tuo linguaggio.",
@@ -2619,5 +2619,8 @@
   "Install": "Installa",
   "First call": "Prima chiamata",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "La descrizione dell'API leggibile dalle macchine, per generatori di codice, Postman, Insomnia e altri strumenti.",
-  "SignedIn": "Con accesso"
+  "Signed in": "Con accesso",
+  "The API documentation cannot be loaded right now.": "Al momento la documentazione dell'API non può essere caricata.",
+  "Try again": "Riprova",
+  "The SDK could not be downloaded. Try again in a moment.": "Non è stato possibile scaricare l'SDK. Riprova tra un momento."
 }

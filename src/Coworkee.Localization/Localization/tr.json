@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Captcha denetlenemezken oturum açmalara izin ver",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Kapalıyken, sağlayıcı 5 saniye içinde yanıt vermediği, yapılandırmayı reddettiği (yanlış gizli anahtar veya site anahtarı) ya da seçilen yapılandırma okunamadığı sürece oturum açmalar ve kayıtlar reddedilir.",
   "Who may read the API documentation": "API belgelerini kimler okuyabilir",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: API belgelerini görüntüleme iznine sahip kullanıcılar. Public: oturum açmadan da herkes; istekleri denemek için o zaman bir API anahtarı gerekir.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Oturum açmış: API belgelerini görüntüleme iznine sahip kullanıcılar. Herkese açık: oturum açmadan da herkes; istekleri denemek için o zaman bir API anahtarı gerekir.",
   "Developer portal": "Geliştirici portalı",
   "{0} API": "{0} API'si",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "{0} üzerine geliştirin: API referansını keşfedin, istekleri deneyin ve diliniz için oluşturulmuş bir SDK indirin.",
@@ -2619,5 +2619,8 @@
   "Install": "Kurulum",
   "First call": "İlk çağrı",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "Kod oluşturucular, Postman, Insomnia ve diğer araçlar için API'nin makinece okunabilir açıklaması.",
-  "SignedIn": "Oturum açmış"
+  "Signed in": "Oturum açmış",
+  "The API documentation cannot be loaded right now.": "API belgeleri şu anda yüklenemiyor.",
+  "Try again": "Tekrar dene",
+  "The SDK could not be downloaded. Try again in a moment.": "SDK indirilemedi. Biraz sonra tekrar deneyin."
 }

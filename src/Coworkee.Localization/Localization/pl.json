@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Przepuszczaj logowania, dopóki captchy nie da się sprawdzić",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Wyłączone odrzuca logowania i rejestracje, dopóki dostawca nie odpowiada w ciągu 5 sekund, odrzuca konfigurację (zły klucz tajny lub klucz witryny) albo wybranej konfiguracji nie da się odczytać.",
   "Who may read the API documentation": "Kto może czytać dokumentację API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: użytkownicy z uprawnieniem do przeglądania dokumentacji API. Public: wszyscy, także bez logowania; wypróbowanie żądań wymaga wtedy klucza API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Zalogowani: użytkownicy z uprawnieniem do przeglądania dokumentacji API. Publiczny: wszyscy, także bez logowania; wypróbowanie żądań wymaga wtedy klucza API.",
   "Developer portal": "Portal deweloperski",
   "{0} API": "API {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Twórz na bazie {0}: przeglądaj dokumentację referencyjną API, wypróbuj żądania i pobierz wygenerowany SDK dla swojego języka.",
@@ -2619,5 +2619,8 @@
   "Install": "Instalacja",
   "First call": "Pierwsze wywołanie",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "Czytelny maszynowo opis API dla generatorów kodu, Postmana, Insomnii i innych narzędzi.",
-  "SignedIn": "Zalogowani"
+  "Signed in": "Zalogowani",
+  "The API documentation cannot be loaded right now.": "Nie można teraz wczytać dokumentacji API.",
+  "Try again": "Spróbuj ponownie",
+  "The SDK could not be downloaded. Try again in a moment.": "Nie udało się pobrać SDK. Spróbuj ponownie za chwilę."
 }

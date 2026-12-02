@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Loloskan proses masuk selama captcha tidak dapat diperiksa",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Saat mati, proses masuk dan pendaftaran ditolak selama penyedia tidak menjawab dalam 5 detik, menolak konfigurasi (kunci rahasia atau kunci situs salah), atau konfigurasi yang dipilih tidak dapat dibaca.",
   "Who may read the API documentation": "Siapa yang boleh membaca dokumentasi API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: pengguna dengan izin melihat dokumentasi API. Public: semua orang, juga tanpa masuk; mencoba permintaan lalu memerlukan kunci API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Sudah masuk: pengguna dengan izin melihat dokumentasi API. Publik: semua orang, juga tanpa masuk; mencoba permintaan lalu memerlukan kunci API.",
   "Developer portal": "Portal pengembang",
   "{0} API": "API {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Bangun di atas {0}: jelajahi referensi API, coba permintaan, dan unduh SDK yang dihasilkan untuk bahasa Anda.",
@@ -2619,5 +2619,8 @@
   "Install": "Instal",
   "First call": "Panggilan pertama",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "Deskripsi API yang dapat dibaca mesin, untuk generator kode, Postman, Insomnia, dan alat lainnya.",
-  "SignedIn": "Sudah masuk"
+  "Signed in": "Sudah masuk",
+  "The API documentation cannot be loaded right now.": "Dokumentasi API tidak dapat dimuat saat ini.",
+  "Try again": "Coba lagi",
+  "The SDK could not be downloaded. Try again in a moment.": "SDK tidak dapat diunduh. Coba lagi sebentar lagi."
 }

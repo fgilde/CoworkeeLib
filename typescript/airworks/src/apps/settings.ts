@@ -37,12 +37,12 @@ function field(coworkee: Coworkee, setting: SettingDefinition, value: string, la
       input = `<input id="${id}" type="password" autocomplete="new-password" data-setting="${name}" value="${esc(value)}"/>`;
       break;
     case 'Choice':
-      input = `<select id="${id}" data-setting="${name}">${(setting.choices ?? []).map((choice) => option(choice, t(choice))).join('')}</select>`;
+      input = `<select id="${id}" data-setting="${name}">${(setting.choices ?? []).map((choice) => option(choice, t(setting.choiceLabels?.[choice] ?? choice))).join('')}</select>`;
       break;
     case 'MultiChoice': {
       const chosen = value.split(',').map((v) => v.trim());
       input = `<select id="${id}" multiple data-setting="${name}">${(setting.choices ?? []).map((choice) =>
-        `<option value="${esc(choice)}" ${chosen.includes(choice) ? 'selected' : ''}>${esc(t(choice))}</option>`).join('')}</select>`;
+        `<option value="${esc(choice)}" ${chosen.includes(choice) ? 'selected' : ''}>${esc(t(setting.choiceLabels?.[choice] ?? choice))}</option>`).join('')}</select>`;
       break;
     }
     case 'Language':

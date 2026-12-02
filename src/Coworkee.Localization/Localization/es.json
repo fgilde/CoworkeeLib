@@ -2589,7 +2589,7 @@
   "Let sign-ins pass while the captcha cannot be checked": "Dejar pasar los inicios de sesión mientras el captcha no se pueda comprobar",
   "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Desactivado, se rechazan inicios de sesión y registros mientras el proveedor no responda en 5 segundos, rechace la configuración (clave secreta o del sitio errónea) o no se pueda leer la configuración elegida.",
   "Who may read the API documentation": "Quién puede leer la documentación de la API",
-  "SignedIn: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "SignedIn: usuarios con el permiso para ver la documentación de la API. Public: todos, también sin iniciar sesión; probar solicitudes requiere entonces una clave de API.",
+  "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Con sesión iniciada: usuarios con el permiso para ver la documentación de la API. Público: todos, también sin iniciar sesión; probar solicitudes requiere entonces una clave de API.",
   "Developer portal": "Portal para desarrolladores",
   "{0} API": "API de {0}",
   "Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.": "Desarrolla sobre {0}: explora la referencia de la API, prueba solicitudes y descarga un SDK generado para tu lenguaje.",
@@ -2619,5 +2619,8 @@
   "Install": "Instalar",
   "First call": "Primera llamada",
   "The machine-readable description of the API, for code generators, Postman, Insomnia and other tools.": "La descripción de la API legible por máquina, para generadores de código, Postman, Insomnia y otras herramientas.",
-  "SignedIn": "Con sesión iniciada"
+  "Signed in": "Con sesión iniciada",
+  "The API documentation cannot be loaded right now.": "La documentación de la API no se puede cargar ahora mismo.",
+  "Try again": "Reintentar",
+  "The SDK could not be downloaded. Try again in a moment.": "No se pudo descargar el SDK. Inténtalo de nuevo en un momento."
 }
