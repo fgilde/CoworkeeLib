@@ -19,6 +19,8 @@ internal static class ApiDocs
 {
     private const string Scheme = "Bearer";
 
+    private const string ApiKeyScheme = "ApiKey";
+
     /// <summary>Leads to the default reference UI; the address of the navigation entry.</summary>
     public const string Entry = "/api-docs";
 
@@ -26,11 +28,11 @@ internal static class ApiDocs
 
     private const string ScalarModule = Entry + "/scalar.js";
 
-    // through the BFF the document names the API host as server: requests are sent to the page origin, with the BFF's CSRF header; a visitor
-    // who is not signed in (public docs) sends no cookies, so a session of this browser never acts for the page: he brings an API key.
-    // a plain function on one line without backslashes: Swashbuckle puts it into a JSON string and splits it at the parentheses
+    // through the BFF the document names the API host as server: requests are sent to the page origin. A signed-in visitor acts with the session
+    // and its CSRF header; one who is not (public docs) sends neither cookies nor that header, so no session of this browser acts for the page: he
+    // brings an API key. A plain function on one line without backslashes: Swashbuckle puts it into a JSON string and splits it at the parentheses
     private const string RequestInterceptor =
-        "function (request) { const url = new URL(request.url, location.href); request.url = location.origin + url.pathname + url.search; request.headers['X-CSRF'] = '1'; if (!window.coworkeeSession) { request.credentials = 'omit'; } return request; }";
+        "function (request) { const url = new URL(request.url, location.href); request.url = location.origin + url.pathname + url.search; if (window.coworkeeSession) { request.headers['X-CSRF'] = '1'; } else { request.credentials = 'omit'; } return request; }";
 
     // inline styles pass the web host's content security policy, inline scripts do not: the script is served from Script
     private const string Style = """
@@ -39,30 +41,70 @@ internal static class ApiDocs
           html.dark img { filter: invert(100%) hue-rotate(180deg); }
           #theme-toggle { position: fixed; top: 14px; right: 16px; z-index: 10; width: 32px; height: 32px; border: 0; border-radius: 50%; font-size: 18px; cursor: pointer; background: #fff; }
           #api-version { position: fixed; top: 16px; right: 60px; z-index: 10; height: 28px; }
+          html.redoc-dark h5 { color: #a8abb0; }
         </style>
         """;
 
-    // window.coworkeeSession is prepended per request; data-theme adds the dark mode toggle, data-versions the version switch of Redoc
+    // window.coworkeeSession is prepended per request. data-theme adds the dark mode toggle: Swagger UI turns dark by a filter, Redoc (data-redoc,
+    // its document) is drawn again with a dark theme of its own. data-versions adds the version switch of Redoc. Addresses are relative to the
+    // app's base, which is where this script lives (base/api-docs/docs.js)
     private const string DocsScript = """
         (() => {
-          const script = document.currentScript, root = document.documentElement;
-          if (script.dataset.theme !== undefined) {
-            const key = 'swagger-dark';
-            const apply = dark => root.classList.toggle('dark', dark);
-            const stored = localStorage.getItem(key);
-            apply(stored ? stored === '1' : matchMedia('(prefers-color-scheme: dark)').matches);
+          const script = document.currentScript, data = script.dataset, root = document.documentElement;
+          const base = new URL('..', script.src).href;
+          const key = 'swagger-dark', stored = localStorage.getItem(key);
+          let dark = stored ? stored === '1' : matchMedia('(prefers-color-scheme: dark)').matches;
+          const redocDark = {
+            colors: {
+              primary: { main: '#8ab4f8' },
+              text: { primary: '#e3e3e3', secondary: '#a8abb0' },
+              border: { dark: '#3c4043', light: '#2d2f31' },
+              gray: { 50: '#26282b', 100: '#303236' },
+            },
+            schema: { nestedBackground: '#26282b', linesColor: '#5f6368', typeNameColor: '#a8abb0', typeTitleColor: '#e3e3e3' },
+            typography: { links: { color: '#8ab4f8', visited: '#8ab4f8', hover: '#aecbfa' }, code: { color: '#f6aea9', backgroundColor: '#303236' } },
+            sidebar: { backgroundColor: '#202124', textColor: '#e3e3e3', activeTextColor: '#8ab4f8' },
+            rightPanel: { backgroundColor: '#26282b', textColor: '#e3e3e3' },
+          };
+          const apply = () => {
+            if (data.redoc === undefined) {
+              root.classList.toggle('dark', dark);
+              return;
+            }
+
+            // Redoc colours its section labels (h5) itself, not from the theme
+            root.classList.toggle('redoc-dark', dark);
+            document.body.style.background = dark ? '#1b1c1e' : '';
+            const old = document.getElementById('redoc-container'), container = old.cloneNode(false);
+            old.replaceWith(container);
+            Redoc.init(new URL(data.redoc, location.href).href, { hideHostname: true, theme: dark ? redocDark : {} }, container);
+          };
+
+          if (data.theme !== undefined) {
+            if (data.redoc === undefined) {
+              apply();
+            }
+
             addEventListener('DOMContentLoaded', () => {
+              if (data.redoc !== undefined) {
+                apply();
+              }
+
               const button = Object.assign(document.createElement('button'), { id: 'theme-toggle', title: 'Dark mode', textContent: '◐' });
-              button.onclick = () => localStorage.setItem(key, apply(!root.classList.contains('dark')) ? '1' : '0');
+              button.onclick = () => {
+                dark = !dark;
+                localStorage.setItem(key, dark ? '1' : '0');
+                apply();
+              };
               document.body.append(button);
             });
           }
 
-          const versions = (script.dataset.versions ?? '').split(',').filter(v => v.length > 0);
+          const versions = (data.versions ?? '').split(',').filter(v => v.length > 0);
           if (versions.length > 1) {
             addEventListener('DOMContentLoaded', () => {
               const select = Object.assign(document.createElement('select'), { id: 'api-version', title: 'API version' });
-              select.append(...versions.map(v => new Option('v' + v, '/redoc/v' + v + '/', false, location.pathname.startsWith('/redoc/v' + v + '/'))));
+              select.append(...versions.map(v => new Option('v' + v, base + 'redoc/v' + v + '/', false, location.href.startsWith(base + 'redoc/v' + v + '/'))));
               select.onchange = () => location.assign(select.value);
               document.body.append(select);
             });
@@ -70,25 +112,29 @@ internal static class ApiDocs
         })();
         """;
 
-    // Scalar's fetch: the session's CSRF header for every request, cookies only for a signed-in visitor (as RequestInterceptor)
+    // Scalar's fetch: with a signed-in visitor's session and its CSRF header, else without cookies (as RequestInterceptor)
     private const string ScalarScript = """
         export default {
           async customFetch(input, init) {
             const request = new Request(input, init);
             const headers = new Headers(request.headers);
-            headers.set('X-CSRF', '1');
+            if (window.coworkeeSession) {
+              headers.set('X-CSRF', '1');
+            }
+
             const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer();
             return fetch(request.url, { method: request.method, headers, body, signal: request.signal, credentials: window.coworkeeSession ? 'same-origin' : 'omit' });
           },
         };
         """;
 
-    // Scalar's page starts with an inline module: the API answers with an own policy carrying its nonce (the web host keeps an answer's policy)
+    // Scalar's page starts with an inline module: the API answers with an own policy carrying its nonce; the web host keeps it and puts in its own
+    // frame-ancestors (Bff:FrameAncestors)
     private const string ScalarPolicy =
         "default-src 'self'; script-src 'self' 'nonce-{0}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; "
         + "connect-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
-    // Swashbuckle's page without the web fonts it loads from Google
+    // Swashbuckle's page without the web fonts it loads from Google; Script starts Redoc with the theme
     private const string RedocIndex = """
         <!DOCTYPE html>
         <html>
@@ -102,7 +148,6 @@ internal static class ApiDocs
         <body>
             <div id="redoc-container"></div>
             <script src="redoc.standalone.js"></script>
-            <script src="index.js"></script>
         </body>
         </html>
         """;
@@ -121,12 +166,22 @@ internal static class ApiDocs
         return Task.CompletedTask;
     });
 
-    public static void AddBearerScheme(OpenApiOptions options) => options.AddDocumentTransformer((document, _, _) =>
+    // either a token (signed in) or an API key: the reference UIs offer both, the key for visitors of public docs
+    public static void AddSecuritySchemes(OpenApiOptions options) => options.AddDocumentTransformer((document, _, _) =>
     {
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
         document.Components.SecuritySchemes[Scheme] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" };
-        document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(Scheme, document)] = [] }];
+        document.Components.SecuritySchemes[ApiKeyScheme] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Header, Name = Contracts.Identity.ApiKeyDefaults.Header,
+            Description = $"An API key ({Contracts.Identity.ApiKeyDefaults.Prefix}…).",
+        };
+        document.Security =
+        [
+            new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(Scheme, document)] = [] },
+            new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(ApiKeyScheme, document)] = [] },
+        ];
         return Task.CompletedTask;
     });
 
@@ -135,7 +190,7 @@ internal static class ApiDocs
         var versions = app.Services.GetServices<Http.CoworkeeApiVersion>().Select(v => v.Version).Order().ToList();
         string[] guarded = [Entry, .. docs.Uis.Select(ui => "/" + ui)];
         app.UseWhen(context => guarded.Any(path => context.Request.Path.StartsWithSegments(path)), branch => branch.Use(RequireAccessAsync));
-        app.MapGet(Entry, () => Results.Redirect(docs.DefaultPath)).AllowAnonymous().ExcludeFromDescription();
+        app.MapGet(Entry, (HttpContext context) => Results.Redirect(context.Request.PathBase + docs.DefaultPath)).AllowAnonymous().ExcludeFromDescription();
         app.MapGet(Script, (HttpContext context) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -164,15 +219,16 @@ internal static class ApiDocs
         }
     }
 
+    // addresses relative to the page (base/swagger/index.html): they hold under a path base
     private static void UseSwaggerUi(WebApplication app, IReadOnlyList<int> versions) => app.UseSwaggerUI(options =>
     {
         foreach (var version in versions)
         {
-            options.SwaggerEndpoint($"/openapi/v{version}.json", $"v{version}");
+            options.SwaggerEndpoint($"../openapi/v{version}.json", $"v{version}");
         }
 
         options.DocumentTitle = app.Environment.ApplicationName;
-        options.HeadContent = $"{Style}<script src=\"{Script}\" data-theme></script>";
+        options.HeadContent = $"{Style}<script src=\"..{Script}\" data-theme></script>";
         options.UseRequestInterceptor(RequestInterceptor);
     });
 
@@ -195,8 +251,9 @@ internal static class ApiDocs
         {
             options.WithTitle(app.Environment.ApplicationName)
                 .AddDocuments(versions.Select(v => $"v{v}"))
-                .AddHeadContent($"<script src=\"{Script}\"></script>")
-                .WithJavaScriptConfiguration(ScalarModule)
+                // the page is base/scalar/ or base/scalar/{document}; Scalar resolves its module from the base
+                .AddHeadContent($"<script src=\"..{Script}\"></script>")
+                .WithJavaScriptConfiguration(ScalarModule.TrimStart('/'))
                 .WithNonce();
             // the page's origin, not the API host the document names behind the BFF
             options.Servers = [new ScalarServer("/")];
@@ -206,6 +263,7 @@ internal static class ApiDocs
             options.DisableAgent();
             options.DisableMcp();
             options.HideDeveloperTools();
+            options.DisableDefaultFonts();
         }).AllowAnonymous();
     }
 
@@ -216,14 +274,14 @@ internal static class ApiDocs
         var pages = versions.Count > 1 ? versions.Select(v => ($"redoc/v{v}", v)).Prepend(("redoc", versions[0])) : [("redoc", versions[0])];
         foreach (var (prefix, version) in pages)
         {
+            // addresses relative to the page (base/redoc[/vN]/index.html): they hold under a path base
+            var up = string.Concat(Enumerable.Repeat("../", prefix.Count(c => c == '/') + 1));
             app.UseReDoc(options =>
             {
                 options.RoutePrefix = prefix;
-                options.SpecUrl = $"/openapi/v{version}.json";
                 options.DocumentTitle = app.Environment.ApplicationName;
-                options.HeadContent = $"{Style}<script src=\"{Script}\" data-theme data-versions=\"{list}\"></script>";
+                options.HeadContent = $"{Style}<script src=\"{up}{Script.TrimStart('/')}\" data-theme data-redoc=\"{up}openapi/v{version}.json\" data-versions=\"{list}\"></script>";
                 options.IndexStream = () => new MemoryStream(Encoding.UTF8.GetBytes(RedocIndex));
-                options.HideHostname();
             });
         }
     }

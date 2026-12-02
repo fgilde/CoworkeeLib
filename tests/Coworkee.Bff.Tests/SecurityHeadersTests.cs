@@ -85,6 +85,12 @@ public sealed class SecurityHeadersTests
             context.Response.Headers.ContentSecurityPolicy = "sandbox";
             return "own";
         });
+        // e.g. Scalar's page from the API: its scripts, but who frames it is this host's choice
+        app.MapGet("/framed", (HttpContext context) =>
+        {
+            context.Response.Headers.ContentSecurityPolicy = "script-src 'self' 'nonce-x'; frame-ancestors 'self'";
+            return "framed";
+        });
         await app.StartAsync(TestContext.Current.CancellationToken);
         var client = app.GetTestClient();
 
@@ -95,7 +101,43 @@ public sealed class SecurityHeadersTests
         response.Headers.GetValues("X-Content-Type-Options").ShouldBe(["nosniff"]);
         response.Headers.GetValues("Referrer-Policy").ShouldBe(["no-referrer"]);
         own.Headers.GetValues("Content-Security-Policy").ShouldBe(["sandbox"]);
+        (await client.GetAsync("/framed", TestContext.Current.CancellationToken)).Headers.GetValues("Content-Security-Policy")
+            .ShouldBe(["script-src 'self' 'nonce-x'; frame-ancestors 'self' https://desk.test"]);
     }
+
+    [Fact]
+    public async Task Without_the_security_headers_an_own_policy_still_gets_the_configured_frame_ancestors_once()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Coworkee:Bff:Authority"] = "https://auth.test",
+            ["Coworkee:Bff:ClientId"] = "web",
+            ["Coworkee:Bff:ApiAddress"] = "http://api.test",
+            ["Coworkee:Bff:FrameAncestors:0"] = "https://desk.test/",
+        });
+        builder.AddCoworkeeBff();
+        await using var app = builder.Build();
+        app.MapCoworkeeBff();
+        app.MapGet("/framed", (HttpContext context) =>
+        {
+            context.Response.Headers.ContentSecurityPolicy = "script-src 'self'; frame-ancestors 'self'";
+            return "framed";
+        });
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        var response = await app.GetTestClient().GetAsync("/framed", TestContext.Current.CancellationToken);
+
+        response.Headers.GetValues("Content-Security-Policy").ShouldBe(["script-src 'self'; frame-ancestors 'self' https://desk.test"]);
+    }
+
+    [Theory]
+    [InlineData("sandbox", null)]
+    [InlineData("default-src 'self'; frame-ancestors 'none'", "default-src 'self'; frame-ancestors 'self' https://desk.test")]
+    [InlineData("frame-ancestors 'self'; script-src 'self'", "frame-ancestors 'self' https://desk.test; script-src 'self'")]
+    public void Only_a_policy_naming_its_frame_ancestors_gets_them_replaced(string policy, string? expected) =>
+        SecurityHeaders.WithFrameAncestors(policy, "frame-ancestors 'self' https://desk.test").ShouldBe(expected);
 
     [Fact]
     public async Task An_answer_that_brings_its_own_nosniff_still_carries_it_once()

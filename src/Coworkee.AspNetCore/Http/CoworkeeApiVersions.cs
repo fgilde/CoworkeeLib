@@ -20,7 +20,7 @@ public static class CoworkeeApiVersions
         services.AddSingleton(new CoworkeeApiVersion(version));
         return services.AddOpenApi($"v{version}", options =>
         {
-            ApiDocs.AddBearerScheme(options);
+            ApiDocs.AddSecuritySchemes(options);
             ApiDocs.RequireNonNullableProperties(options);
             var byGroup = options.ShouldInclude;
             options.ShouldInclude = description => byGroup(description) && Belongs(description, version);

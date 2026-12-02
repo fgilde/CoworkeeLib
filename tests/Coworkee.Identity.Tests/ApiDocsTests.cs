@@ -34,7 +34,7 @@ public sealed class ApiDocsTests(IdentityApp app)
 
         (await admin.GetFromJsonAsync<ApiDocsDto>("/api/v1/api-docs", Ct))!.Url.ShouldBe("/swagger");
         (await admin.GetStringAsync("/api-docs/docs.js", Ct)).ShouldStartWith("window.coworkeeSession = true;");
-        (await admin.GetStringAsync("/swagger/index.html", Ct)).ShouldContain("<script src=\"/api-docs/docs.js\" data-theme></script>");
+        (await admin.GetStringAsync("/swagger/index.html", Ct)).ShouldContain("<script src=\"../api-docs/docs.js\" data-theme></script>");
 
         // the UI embeds the interceptors as a JSON object literal: parsed, it must still be the function we wrote
         var script = await admin.GetStringAsync("/swagger/index.js", Ct);

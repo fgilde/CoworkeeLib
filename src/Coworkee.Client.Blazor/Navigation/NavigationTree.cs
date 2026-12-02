@@ -21,7 +21,7 @@ public static class NavigationTree
     private static string Root(string group) => group.Split(NavigationEntry.GroupSeparator)[0];
 
     private static IEnumerable<CoworkeeNavItem> Visible(IEnumerable<CoworkeeNavItem> items, NavigationMenuOptions options, string? filter) =>
-        items.Where(i => !options.Hidden.Contains(i.Href)
+        items.Where(i => !options.IsHidden(i)
             && (string.IsNullOrWhiteSpace(filter)
                 || i.Title.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
                 || i.Group?.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase) == true));

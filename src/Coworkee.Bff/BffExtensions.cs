@@ -205,7 +205,16 @@ public static class BffExtensions
             {
                 context.Response.OnStarting(() =>
                 {
-                    context.Response.Headers.Append("Content-Security-Policy", ancestors);
+                    var headers = context.Response.Headers;
+                    if (SecurityHeaders.WithFrameAncestors(headers.ContentSecurityPolicy.ToString(), ancestors) is { } framed)
+                    {
+                        headers.ContentSecurityPolicy = framed;
+                    }
+                    else
+                    {
+                        headers.Append("Content-Security-Policy", ancestors);
+                    }
+
                     return Task.CompletedTask;
                 });
                 return next(context);
@@ -233,6 +242,8 @@ public static class BffExtensions
             if (unsafeMethod
                 && (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/bff/logout"))
                 && context.Request.Headers[CsrfHeader] != "1"
+                // an API call with its own API key does not act with the session: the forwarder leaves its token out
+                && !(HasApiKey(context.Request) && context.Request.Path.StartsWithSegments("/api"))
                 && !options.CsrfExemptPaths.Any(p => context.Request.Path.Equals(p, StringComparison.OrdinalIgnoreCase)))
             {
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;

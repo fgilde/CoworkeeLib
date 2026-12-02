@@ -41,6 +41,9 @@ public static class SecurityHeaders
         var options = app.Services.GetRequiredService<IOptions<BffOptions>>().Value;
         configure?.Invoke(options.SecurityHeaders);
         var policy = ContentSecurityPolicy(options, app.Environment.IsDevelopment());
+        // who may frame this host's pages, as its own policy says (Bff:FrameAncestors or the replaced policy)
+        var ancestors = policy.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault(d => d.StartsWith("frame-ancestors", StringComparison.OrdinalIgnoreCase)) ?? "frame-ancestors 'self'";
         var referrer = options.SecurityHeaders.ReferrerPolicy;
         ((IApplicationBuilder)app).Properties[Marker] = true;
         app.Use((context, next) =>
@@ -50,14 +53,37 @@ public static class SecurityHeaders
             context.Response.OnStarting(() =>
             {
                 headers.XContentTypeOptions = "nosniff";
-                // only for answers without an own policy: files from the API keep their sandbox, the loading screen logo its own
+                // only for answers without an own policy: files from the API keep their sandbox, the loading screen logo its own;
+                // an own policy that names who may frame it (Scalar's) gets this host's choice
                 headers.TryAdd("Referrer-Policy", referrer);
-                headers.TryAdd("Content-Security-Policy", policy);
+                if (WithFrameAncestors(headers.ContentSecurityPolicy.ToString(), ancestors) is { } framed)
+                {
+                    headers.ContentSecurityPolicy = framed;
+                }
+                else
+                {
+                    headers.TryAdd("Content-Security-Policy", policy);
+                }
+
                 return Task.CompletedTask;
             });
             return next(context);
         });
         return app;
+    }
+
+    /// <summary>The policy with its frame-ancestors directive replaced by <paramref name="ancestors"/>; null when it has none.</summary>
+    internal static string? WithFrameAncestors(string policy, string ancestors)
+    {
+        var directives = policy.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        var at = directives.FindIndex(d => d.Equals("frame-ancestors", StringComparison.OrdinalIgnoreCase) || d.StartsWith("frame-ancestors ", StringComparison.OrdinalIgnoreCase));
+        if (at < 0)
+        {
+            return null;
+        }
+
+        directives[at] = ancestors;
+        return string.Join("; ", directives);
     }
 
     internal static string ContentSecurityPolicy(BffOptions options, bool development)

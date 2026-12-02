@@ -20,7 +20,7 @@ internal sealed class PagesPaletteProvider(
         var user = (await authentication.GetAuthenticationStateAsync()).User;
         var allowed = NavigationAccess.Linked(await NavigationAccess.AllowedAsync(contributors.SelectMany(c => c.Items), user, authorization, features, services), pageLinks, options);
         var pages = allowed.Select(options.Arrange)
-            .Where(i => !options.Hidden.Contains(i.Href))
+            .Where(i => !options.IsHidden(i))
             .Select(i => new CommandPaletteItem(Group, l[i.Title])
             {
                 Icon = i.Icon,

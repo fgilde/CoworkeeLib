@@ -88,7 +88,6 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
 
         using var keyed = new HttpRequestMessage(HttpMethod.Post, "/api/v1/things") { Content = new StringContent("{}") };
         keyed.Headers.Add(ApiKeyDefaults.Header, "cwk_wrong");
-        keyed.Headers.Add("X-CSRF", "1");
         (await browser.SendAsync(keyed, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var bearer = new HttpRequestMessage(HttpMethod.Get, "/api/v1/things");
         bearer.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "cwk_key");
@@ -96,6 +95,26 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
 
         api.Authorizations.ShouldBe([null, "Bearer cwk_key"]);
         (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", Ct))!.IsAuthenticated.ShouldBeTrue();
+    }
+
+    // an API key is no cookie a foreign page could make the browser send: its calls need no CSRF header, the session's still do
+    [Fact]
+    public async Task An_api_key_call_needs_no_csrf_header_while_a_session_call_still_does()
+    {
+        var api = new DocsApi(publicDocs: true);
+        var browser = await StartAsync(api, signedIn: true);
+
+        using var keyed = new HttpRequestMessage(HttpMethod.Post, "/api/v1/things") { Content = new StringContent("{}") };
+        keyed.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "cwk_key");
+        (await browser.SendAsync(keyed, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var session = new HttpRequestMessage(HttpMethod.Post, "/api/v1/things") { Content = new StringContent("{}") };
+        (await browser.SendAsync(session, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // the logout is the session's: a key does not lift its rule
+        using var logout = new HttpRequestMessage(HttpMethod.Post, "/bff/logout");
+        logout.Headers.Add(ApiKeyDefaults.Header, "cwk_key");
+        (await browser.SendAsync(logout, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        api.Authorizations.ShouldBe(["Bearer cwk_key"]);
     }
 
     public async ValueTask DisposeAsync()

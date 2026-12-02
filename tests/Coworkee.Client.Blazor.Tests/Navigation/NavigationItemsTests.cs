@@ -244,4 +244,30 @@ public sealed class NavigationItemsTests
         item.Icon.ShouldBe(MudBlazor.Icons.Material.Outlined.Link);
         item.Link!.Icon.ShouldBe(MudBlazor.Icons.Material.Outlined.Link);
     }
+
+    [Fact]
+    public void A_row_saved_under_a_former_address_still_arranges_the_moved_link_and_saves_under_the_new_one()
+    {
+        CoworkeeNavItem[] items = [.. Sample, new("API", "/api-docs", "a", ForceLoad: true, FormerHrefs: ["/swagger"])];
+
+        var (_, entries) = NavigationItems.Arrange(items, new NavigationMenuOptions(),
+            [new NavItemSetting("/swagger", Sys, "Developer API", Hidden: true, Permissions: ["P"], NewTab: true)]);
+
+        var api = entries.Single(e => e.Contributed?.Href == "/api-docs");
+        api.Key.ShouldBe("/api-docs");
+        (api.Title, api.Section, api.Hidden, api.NewTab).ShouldBe(("Developer API", Sys, true, true));
+        api.Rule!.Permissions.ShouldBe(["P"]);
+        entries.Count(e => e.Contributed?.Href == "/api-docs").ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_link_hidden_or_placed_in_code_under_its_former_address_stays_hidden_or_placed()
+    {
+        var api = new CoworkeeNavItem("API", "/api-docs", "a", FormerHrefs: ["/swagger"]);
+
+        new NavigationMenuOptions().Hide("/swagger").IsHidden(api).ShouldBeTrue();
+        new NavigationMenuOptions().IsHidden(api).ShouldBeFalse();
+        new NavigationMenuOptions().Place("/swagger", Sys, "Docs").Arrange(api).ShouldBe(api with { Group = Sys, Title = "Docs" });
+        NavigationItems.Arrange([.. Sample, api], new NavigationMenuOptions().Hide("/swagger"), []).Entries.ShouldNotContain(e => e.Key == "/api-docs");
+    }
 }

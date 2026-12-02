@@ -60,8 +60,10 @@ public sealed class ApiDocsPipelineTests
         script.Headers.CacheControl!.NoStore.ShouldBeTrue();
         (await script.Content.ReadAsStringAsync(Ct)).ShouldStartWith("window.coworkeeSession = false;");
         // the try-it of Swagger UI and Scalar sends cookies only for a signed-in visitor
-        Interceptor(await client.GetStringAsync("/swagger/index.js", Ct)).ShouldContain("if (!window.coworkeeSession) { request.credentials = 'omit'; }");
-        (await client.GetStringAsync("/api-docs/scalar.js", Ct)).ShouldContain("credentials: window.coworkeeSession ? 'same-origin' : 'omit'");
+        Interceptor(await client.GetStringAsync("/swagger/index.js", Ct)).ShouldContain("if (window.coworkeeSession) { request.headers['X-CSRF'] = '1'; } else { request.credentials = 'omit'; }");
+        var scalar = await client.GetStringAsync("/api-docs/scalar.js", Ct);
+        scalar.ShouldContain("credentials: window.coworkeeSession ? 'same-origin' : 'omit'");
+        System.Text.RegularExpressions.Regex.IsMatch(scalar, @"if \(window\.coworkeeSession\) \{\s+headers\.set\('X-CSRF', '1'\);\s+\}").ShouldBeTrue();
     }
 
     [Fact]
@@ -76,7 +78,7 @@ public sealed class ApiDocsPipelineTests
         nonce.ShouldNotBeEmpty();
         page.Headers.GetValues("Content-Security-Policy").Single().ShouldContain($"script-src 'self' 'nonce-{nonce}'");
         html.ShouldContain("/api-docs/docs.js");
-        html.ShouldContain("/api-docs/scalar.js");
+        html.ShouldContain("'api-docs/scalar.js'");
         html.ShouldNotContain("proxy.scalar.com");
     }
 
@@ -104,11 +106,34 @@ public sealed class ApiDocsPipelineTests
         swagger.ShouldContain("/openapi/v2.json");
         var scalar = await client.GetStringAsync("/scalar/", Ct);
         scalar.ShouldContain("""{"title":"v1","url":"openapi/v1.json"},{"title":"v2","url":"openapi/v2.json"}""");
-        (await client.GetStringAsync("/redoc/index.js", Ct)).ShouldContain("/openapi/v1.json");
-        (await client.GetStringAsync("/redoc/v2/index.js", Ct)).ShouldContain("/openapi/v2.json");
+        (await client.GetStringAsync("/redoc/index.html", Ct)).ShouldContain("<script src=\"../api-docs/docs.js\" data-theme data-redoc=\"../openapi/v1.json\" data-versions=\"1,2\">");
         var redoc = await client.GetStringAsync("/redoc/v2/index.html", Ct);
-        redoc.ShouldContain("data-versions=\"1,2\"");
+        redoc.ShouldContain("<script src=\"../../api-docs/docs.js\" data-theme data-redoc=\"../../openapi/v2.json\" data-versions=\"1,2\">");
         redoc.ShouldNotContain("fonts.googleapis.com");
+    }
+
+    [Fact]
+    public async Task Under_a_path_base_the_entry_and_the_pages_stay_inside_it()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis"] = "swagger,scalar" }, publicDocs: true, pathBase: "/base");
+        var client = app.GetTestClient();
+
+        (await client.GetAsync("/base/api-docs", Ct)).Headers.Location!.OriginalString.ShouldBe("/base/swagger");
+        (await client.GetStringAsync("/base/swagger/index.html", Ct)).ShouldContain("<script src=\"../api-docs/docs.js\" data-theme>");
+        (await client.GetStringAsync("/base/swagger/index.js", Ct)).ShouldContain("\"../openapi/v1.json\"");
+        (await client.GetStringAsync("/base/scalar/", Ct)).ShouldContain("<script src=\"../api-docs/docs.js\"></script>");
+    }
+
+    [Fact]
+    public async Task The_document_offers_a_token_or_an_api_key()
+    {
+        await using var app = await StartAsync("Development", []);
+
+        var document = System.Text.Json.JsonDocument.Parse(await app.GetTestClient().GetStringAsync("/openapi/v1.json", Ct)).RootElement;
+
+        var key = document.GetProperty("components").GetProperty("securitySchemes").GetProperty("ApiKey");
+        (key.GetProperty("type").GetString(), key.GetProperty("in").GetString(), key.GetProperty("name").GetString()).ShouldBe(("apiKey", "header", "X-Api-Key"));
+        document.GetProperty("security").EnumerateArray().Select(r => r.EnumerateObject().Single().Name).ShouldBe(["Bearer", "ApiKey"]);
     }
 
     [Theory]
@@ -126,7 +151,7 @@ public sealed class ApiDocsPipelineTests
         .Parse(System.Text.RegularExpressions.Regex.Match(script, @"var interceptors = (\{.*\});").Groups[1].Value)
         .RootElement.GetProperty("RequestInterceptorFunction").GetString()!;
 
-    private static async Task<WebApplication> StartAsync(string environment, Dictionary<string, string?> openApi, bool publicDocs = false, bool version2 = false)
+    private static async Task<WebApplication> StartAsync(string environment, Dictionary<string, string?> openApi, bool publicDocs = false, bool version2 = false, string? pathBase = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
@@ -149,6 +174,12 @@ public sealed class ApiDocsPipelineTests
         var app = builder.Build();
         try
         {
+            if (pathBase is not null)
+            {
+                app.UsePathBase(pathBase);
+                app.UseRouting();
+            }
+
             app.UseCoworkee();
             await app.StartAsync(Ct);
             return app;

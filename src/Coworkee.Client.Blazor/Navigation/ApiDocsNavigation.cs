@@ -10,7 +10,8 @@ namespace Coworkee.Client.Blazor.Navigation;
 /// </summary>
 internal sealed class ApiDocsNavigation : INavigationContributor
 {
-    public IEnumerable<CoworkeeNavItem> Items => [new("API", "/api-docs", MudBlazor.Icons.Material.Outlined.Api, ForceLoad: true, Order: -20, Visible: VisibleAsync)];
+    public IEnumerable<CoworkeeNavItem> Items => [new("API", "/api-docs", MudBlazor.Icons.Material.Outlined.Api, ForceLoad: true, Order: -20, Visible: VisibleAsync,
+        FormerHrefs: ["/swagger"])];
 
     private static async Task<bool> VisibleAsync(IServiceProvider services)
     {

@@ -29,13 +29,18 @@ public static partial class NavigationItems
     public static (IReadOnlyList<NavSection> Sections, IReadOnlyList<NavEntry> Entries) Arrange(
         IReadOnlyList<CoworkeeNavItem> contributed, NavigationMenuOptions options, IReadOnlyList<NavItemSetting> configured)
     {
-        var arrangedItems = contributed.Select(options.Arrange).Where(i => !options.Hidden.Contains(i.Href)).ToList();
+        var arrangedItems = contributed.Select(options.Arrange).Where(i => !options.IsHidden(i)).ToList();
         var defaultItems = NavigationTree.Ungrouped(arrangedItems, options).Concat(NavigationTree.Groups(arrangedItems, options).SelectMany(g => g.Items)).ToList();
         // two contributed links on one address are one entry (the first wins)
         var defaults = defaultItems.Select(i => new NavEntry(i.Href, i.Title, i.Icon, i.Group, i.Href, i.ForceLoad, false, null, i, null)).DistinctBy(e => e.Key, StringComparer.OrdinalIgnoreCase).ToList();
         var byKey = defaults.ToDictionary(e => e.Key, StringComparer.OrdinalIgnoreCase);
 
-        var rows = configured.Where(c => !string.IsNullOrWhiteSpace(c.Key)).DistinctBy(c => c.Key, StringComparer.OrdinalIgnoreCase).ToList();
+        // a row saved under a link's former address applies to it; the editor's next save stores the current one
+        var renamed = contributed.SelectMany(i => (i.FormerHrefs ?? []).Select(former => (Former: former, i.Href)))
+            .DistinctBy(r => r.Former, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Former, r => r.Href, StringComparer.OrdinalIgnoreCase);
+        var rows = configured.Where(c => !string.IsNullOrWhiteSpace(c.Key))
+            .Select(c => renamed.TryGetValue(c.Key!, out var current) ? c with { Key = current } : c)
+            .DistinctBy(c => c.Key, StringComparer.OrdinalIgnoreCase).ToList();
         var entries = new List<NavEntry>();
         foreach (var row in rows)
         {

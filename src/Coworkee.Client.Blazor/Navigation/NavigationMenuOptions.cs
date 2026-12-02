@@ -43,10 +43,23 @@ public sealed class NavigationMenuOptions
         return this;
     }
 
-    public CoworkeeNavItem Arrange(CoworkeeNavItem item) =>
-        _placements.TryGetValue(item.Href, out var place)
-            ? item with { Group = place.Group, Title = place.Title ?? item.Title, Order = place.Order ?? item.Order }
-            : item;
+    /// <summary>Hidden by <see cref="Hide"/>, under its address or one it had before (<see cref="CoworkeeNavItem.FormerHrefs"/>).</summary>
+    public bool IsHidden(CoworkeeNavItem item) => Addresses(item).Any(_hidden.Contains);
+
+    public CoworkeeNavItem Arrange(CoworkeeNavItem item)
+    {
+        foreach (var href in Addresses(item))
+        {
+            if (_placements.TryGetValue(href, out var place))
+            {
+                return item with { Group = place.Group, Title = place.Title ?? item.Title, Order = place.Order ?? item.Order };
+            }
+        }
+
+        return item;
+    }
+
+    private static IEnumerable<string> Addresses(CoworkeeNavItem item) => item.FormerHrefs is { } former ? former.Prepend(item.Href) : [item.Href];
 
     public NavigationMenuOptions OrderGroup(string group, int order)
     {
