@@ -56,6 +56,31 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void Developer_portal_is_an_optional_module_with_its_package()
+    {
+        var option = OptionCatalog.Find("developerPortal")!;
+        option.Default.ShouldBe("false");
+        option.Package.ShouldBe("Coworkee.Developer");
+
+        SpecOptions.Resolve(OptionChanges.Apply(Shop(), ["developerPortal"], remove: false))["developerPortal"].ShouldBe("true");
+    }
+
+    [Fact]
+    public void Api_reference_uis_start_from_swagger_and_the_default_must_be_one_of_them()
+    {
+        // nothing listed offers Swagger UI: adding Scalar keeps it
+        var both = OptionChanges.Apply(Shop(), ["apiDocs", "scalar"], remove: false);
+        SpecOptions.Resolve(both)["apiDocs"].ShouldBe("swagger,scalar");
+        SpecValidator.Validate(both).ShouldBeEmpty();
+
+        var scalarOnly = OptionChanges.Apply(both, ["apiDocs", "swagger"], remove: true);
+        SpecOptions.Resolve(scalarOnly)["apiDocs"].ShouldBe("scalar");
+        SpecValidator.Validate(scalarOnly).ShouldContain(e => e.StartsWith("apiDocsDefault: 'swagger' is not one of the API reference UIs scalar", StringComparison.Ordinal));
+        SpecValidator.Validate(OptionChanges.Apply(scalarOnly, ["apiDocsDefault", "scalar"], remove: false)).ShouldBeEmpty();
+        SpecValidator.Validate(Shop(("apiDocsDefault", "redoc"))).ShouldNotBeEmpty();
+    }
+
+    [Fact]
     public void Remove_switches_off_resets_choices_and_shrinks_lists()
     {
         var current = Shop(("eventBus", "rabbitMq"), ("languages", new JsonArray("en", "de", "fr")));

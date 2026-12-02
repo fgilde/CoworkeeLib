@@ -70,6 +70,46 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Api_docs_options_go_into_the_api_settings_and_the_portal_brings_its_module_and_audit_lines()
+    {
+        var app = await template.CreateAsync("apidocs", "--samples", "false", "--apiDocs", "scalar,redoc", "--apiDocsDefault", "redoc", "--developerPortal", "true");
+        var uis = await template.CreateAsync("apidocs-uis", "--samples", "false", "--apiDocs", "swagger,scalar");
+        var plain = await template.CreateAsync("apidocs-plain", "--samples", "false");
+
+        OpenApi(app).ShouldBe(("scalar,redoc", "redoc", true));
+        OpenApi(uis).ShouldBe(("swagger,scalar", "swagger", (bool?)null));
+        OpenApi(plain).ShouldBe((null, null, null));
+        Read(app, "src/Shop.Api/Shop.Api.csproj").ShouldContain("\"Coworkee.Developer\"");
+        Read(app, "src/Shop.Api/ShopApiModule.cs").ShouldContain("typeof(Coworkee.Developer.CoworkeeDeveloperModule)");
+        Read(app, "Directory.Build.props").ShouldContain("GHSA-rm89-rhwj-9j92");
+        Read(app, "Directory.Build.props").ShouldContain("GHSA-6gw6-rv2g-25mg");
+        foreach (var file in new[] { "src/Shop.Api/Shop.Api.csproj", "src/Shop.Api/ShopApiModule.cs", "Directory.Build.props" })
+        {
+            Read(plain, file).ShouldNotContain("Developer");
+            Read(plain, file).ShouldNotContain("GHSA-rm89");
+        }
+
+        var inferred = SpecOptions.Resolve(ExistingApp.Infer(app));
+        (inferred["apiDocs"], inferred["apiDocsDefault"], inferred["developerPortal"]).ShouldBe(("scalar,redoc", "redoc", "true"));
+        SpecOptions.Resolve(ExistingApp.Infer(plain))["apiDocs"].ShouldBeNull();
+        TemplateTests.ShouldHaveNoLeftovers(app);
+        TemplateTests.ShouldHaveNoLeftovers(plain);
+    }
+
+    // Coworkee:OpenApi of the api's appsettings.json: Uis, DefaultUi, Portal
+    private static (string? Uis, string? DefaultUi, bool? Portal) OpenApi(string app)
+    {
+        using var settings = System.Text.Json.JsonDocument.Parse(Read(app, "src/Shop.Api/appsettings.json"));
+        if (!settings.RootElement.GetProperty("Coworkee").TryGetProperty("OpenApi", out var openApi))
+        {
+            return (null, null, null);
+        }
+
+        return (openApi.TryGetProperty("Uis", out var uis) ? uis.GetString() : null, openApi.TryGetProperty("DefaultUi", out var ui) ? ui.GetString() : null,
+            openApi.TryGetProperty("Portal", out var portal) ? portal.GetBoolean() : null);
+    }
+
+    [Fact]
     public async Task Social_opts_the_sample_products_in_and_shows_them_in_the_product_rows()
     {
         var app = await template.CreateAsync("social", "--social", "true");

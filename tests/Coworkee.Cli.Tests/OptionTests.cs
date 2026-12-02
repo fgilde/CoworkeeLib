@@ -85,7 +85,7 @@ public sealed class OptionTests
             OptionKind.Bool => (option.Default == "true" ? "false" : "true", option.Default == "true" ? "false" : "true"),
             OptionKind.Choice => (option.Choices!.First(c => c.Value != option.Default).Value, option.Choices!.First(c => c.Value != option.Default).Value),
             OptionKind.Color => ("#123abc", "#123abc"),
-            OptionKind.Multi => ("en", "en"),
+            OptionKind.Multi => (option.Choices![0].Value, option.Choices![0].Value),
             OptionKind.File when id == "logo" => (folder.File("brand/logo.png"), "logo.png"),
             OptionKind.File => (folder.File("brand/welcome.mp4"), "/media/welcome.mp4"),
             _ when id == "aiEndpoint" => ("https://llm.acme.test/v1", "https://llm.acme.test/v1"),
@@ -93,7 +93,9 @@ public sealed class OptionTests
             _ => ("Acme Shop", "Acme Shop"),
         };
 
-        var settings = NewCommand.Read(CliApp.Build().Parse(["new", "Shop", .. Needs(option), option.Flag, given]));
+        // the default reference UI must be one of the reference UIs
+        string[] uis = id == "apiDocsDefault" ? ["--api-docs", given] : [];
+        var settings = NewCommand.Read(CliApp.Build().Parse(["new", "Shop", .. Needs(option), .. uis, option.Flag, given]));
 
         NewCommand.TemplateArgs(settings).ShouldContain($"--{id}");
         var args = NewCommand.TemplateArgs(settings);

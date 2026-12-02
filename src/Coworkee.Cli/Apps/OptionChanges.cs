@@ -74,7 +74,7 @@ internal static class OptionChanges
                     throw new CliException($"{option.Id}: '{item}' is not one of {string.Join(", ", option.Choices!.Select(c => c.Value))}.");
                 }
 
-                var current = values[option.Id] is { } list ? SpecOptions.List(list) : option.Id == "languages" ? OptionCatalog.DefaultLanguages : [];
+                var current = values[option.Id] is { } list ? SpecOptions.List(list) : OptionCatalog.Unlisted(option.Id);
                 yield return (option.Id, string.Join(",", current.Union(items, StringComparer.OrdinalIgnoreCase)));
                 break;
             case OptionKind.Choice:
@@ -91,7 +91,7 @@ internal static class OptionChanges
         if (option is { Kind: OptionKind.Multi } && value is not null)
         {
             var items = SpecOptions.List(value);
-            var current = values[option.Id] is { } list ? SpecOptions.List(list) : option.Id == "languages" ? OptionCatalog.DefaultLanguages : [];
+            var current = values[option.Id] is { } list ? SpecOptions.List(list) : OptionCatalog.Unlisted(option.Id);
             yield return (option.Id, string.Join(",", current.Where(c => !items.Contains(c, StringComparer.OrdinalIgnoreCase))));
         }
         else

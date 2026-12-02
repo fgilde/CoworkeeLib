@@ -13,8 +13,12 @@ using MyApp.Infrastructure;
 
 namespace MyApp.Api;
 
-#if (withElsa)
+#if (withElsa && developerPortal)
+[DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Workflows.Elsa.CoworkeeWorkflowsElsaModule), typeof(Coworkee.Developer.CoworkeeDeveloperModule))]
+#elseif (withElsa)
 [DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Workflows.Elsa.CoworkeeWorkflowsElsaModule))]
+#elseif (developerPortal)
+[DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Developer.CoworkeeDeveloperModule))]
 #else
 [DependsOn(typeof(MyAppDatabaseModule))]
 #endif

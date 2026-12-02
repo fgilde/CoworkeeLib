@@ -41,6 +41,7 @@ public static class ExistingApp
         var appHost = Text(Path.Combine(src, $"{name}.AppHost", "AppHost.cs"));
         var infrastructure = Text(Path.Combine(src, $"{name}.Infrastructure", $"{name}InfrastructureModule.cs"));
         var seed = Text(Path.Combine(src, $"{name}.Migrations", "DemoSeed.cs"));
+        var apiSettings = Text(Path.Combine(src, $"{name}.Api", "appsettings.json"));
         var deployWorkflow = Text(Path.Combine(root, DeployWorkflowSettings.RelativePath));
         var projects = Directory.Exists(src)
             ? string.Concat(Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories).Select(File.ReadAllText))
@@ -87,6 +88,8 @@ public static class ExistingApp
             ["theme"] = Match(infrastructure, @"new Coworkee\.Theming\.AppTheme\(""[^""]*"", ""(\w+)""") ?? Match(infrastructure, @"themes\.DefaultTheme = ""(\w+)"";"),
             ["languages"] = Match(infrastructure, @"localization\.Languages = \[([^\]]*)\];")?.Replace("\"", string.Empty).Replace(" ", string.Empty),
             ["defaultLanguage"] = Match(infrastructure, @"localization\.DefaultLanguage = ""([^""]*)"";"),
+            ["apiDocs"] = Match(apiSettings, @"""Uis"": ""([^""]*)"""),
+            ["apiDocsDefault"] = Match(apiSettings, @"""DefaultUi"": ""(\w+)"""),
             ["colorMode"] = Match(seed, @"Settings\[""Theme\.Mode""\] = ""(\w+)"";"),
             ["registration"] = Flag(seed.Contains("Account.AllowRegistration", StringComparison.Ordinal)),
             ["repository"] = Match(Text(Path.Combine(root, "README.md")), @"quickrun\.org/run\?repo=([^)\s]+)\)"),

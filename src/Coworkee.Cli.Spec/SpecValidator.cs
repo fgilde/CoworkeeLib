@@ -81,6 +81,7 @@ public static partial class SpecValidator
         SignIn(errors, values);
         Repository(errors, values);
         Languages(errors, values);
+        ApiDocs(errors, values);
         Enums(errors, spec);
         Modules(errors, spec, values["samples"] == "true", index);
         UsersAndRoles(errors, spec);
@@ -190,6 +191,15 @@ public static partial class SpecValidator
         if (values["repository"] is { } repository && !GitHubRepository().IsMatch(repository))
         {
             errors.Add($"repository: '{repository}' is not a GitHub repository as owner/repo, e.g. acme/shop.");
+        }
+    }
+
+    private static void ApiDocs(List<string> errors, IReadOnlyDictionary<string, string?> values)
+    {
+        var uis = values["apiDocs"] is { Length: > 0 } list ? SpecOptions.List(list) : OptionCatalog.Unlisted("apiDocs");
+        if (values["apiDocsDefault"] is { } ui && !uis.Contains(ui))
+        {
+            errors.Add($"apiDocsDefault: '{ui}' is not one of the API reference UIs {string.Join(",", uis)}.");
         }
     }
 

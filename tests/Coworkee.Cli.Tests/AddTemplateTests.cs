@@ -82,6 +82,28 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_developer_portal_and_scalar_wire_the_module_the_audit_lines_and_the_api_settings()
+    {
+        var app = await template.CreateAsync("add-developer", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        var current = AppState.Read(solution).Spec;
+        string Read(string path) => File.ReadAllText(Path.Combine(app, path));
+
+        var exit = await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["developerPortal", "apiDocs=scalar"], remove: false), "AddDeveloperPortal",
+            new ApplyOptions(DryRun: false, RequireClean: false, Hive: template.Hive, Migration: false), Ct);
+
+        exit.ShouldBe(0);
+        Read("src/Shop.Api/Shop.Api.csproj").ShouldContain("\"Coworkee.Developer\"");
+        Read("src/Shop.Api/ShopApiModule.cs").ShouldContain("typeof(Coworkee.Developer.CoworkeeDeveloperModule)");
+        Read("Directory.Build.props").ShouldContain("GHSA-rm89-rhwj-9j92");
+        var settings = Read("src/Shop.Api/appsettings.json");
+        settings.ShouldContain("\"Uis\": \"swagger,scalar\"");
+        settings.ShouldContain("\"Portal\": true");
+        Directory.EnumerateFiles(app, "*.rej", SearchOption.AllDirectories).ShouldBeEmpty();
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task Add_and_remove_antivirus_switch_the_clamav_container_of_the_app_host()
     {
         var app = await template.CreateAsync("add-antivirus", "--samples", "false", "--tests", "false");

@@ -34,6 +34,14 @@ public static class OptionCatalog
     /// <summary>The options whose choices are <see cref="Languages"/>, named in their own language.</summary>
     public static readonly IReadOnlyList<string> LanguageOptions = ["languages", "defaultLanguage", "translationSource"];
 
+    /// <summary>The reference UIs of the API docs (Coworkee:OpenApi:Uis).</summary>
+    public static readonly IReadOnlyList<OptionChoice> ApiReferenceUis =
+    [
+        new("swagger", "Swagger UI: every endpoint with its schemas, tried out in the page.", "https://swagger.io/tools/swagger-ui/"),
+        new("scalar", "Scalar: a modern reference with search, code samples and a request client of its own.", "https://scalar.com/"),
+        new("redoc", "Redoc: a calm three-column view for reading the API from end to end.", "https://redocly.com/redoc"),
+    ];
+
     public static readonly IReadOnlyList<string> Themes = ["Ocean", "Coworkee", "Classic", "Forest", "Midnight", "Sunset", "HighContrast", "Octo", "Code", "Arctic", "Vampire", "Solar", "Atom", "Paper", "Aubergine", "GitHub", "LinkHub", "Terminal", "Slate", "Ember", "Mint"];
 
     public static IReadOnlyList<CliOption> All { get; } =
@@ -61,6 +69,11 @@ public static class OptionCatalog
         new("pwa", General, "Installable app", "Web manifest, service worker and offline page: the app installs on phones and desktops and opens without the browser bar. With notifications users switch on Web Push per device.", OptionKind.Bool, "true",
             "Almost always; off only when the app must not run as installed app.", ["Installs from the browser like a native app", "Push notifications on phones and desktops", "Asks to reload after each deployment"],
             ["A deployment needs its own VAPID key pair for push"], InfoUrl: "https://web.dev/explore/progressive-web-apps"),
+        new("apiDocs", General, "API reference UIs", "The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI.", OptionKind.Multi, null,
+            "When the people who call the API prefer another reference than Swagger UI, or several.", ["All of them read the same OpenAPI document", "Requests are tried out with the session or an API key"], ["Redoc only reads, it sends no requests"],
+            ApiReferenceUis),
+        new("apiDocsDefault", General, "Default API reference", "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs.", OptionKind.Choice, "swagger",
+            "When more than one reference UI is on.", ["One address for everyone: /api-docs"], ["Must be one of the API reference UIs"], ApiReferenceUis),
         new("repository", General, "GitHub repository", "GitHub repository of the app as owner/repo, e.g. acme/shop: the README gets a QuickRun badge that starts the app from there with one click.", OptionKind.Text, null,
             "When the app lives on GitHub and others should try it.", ["One click from the README to the running app"], ["GitHub only"], InfoUrl: "https://github.com/"),
 
@@ -96,6 +109,9 @@ public static class OptionCatalog
             "When other systems (an ERP, n8n, Zapier) should hear about changes without polling.", ["Signed like the Standard Webhooks spec", "Retries, delivery log and redelivery"], ["Entity sets have to be opted in", "Receivers must be reachable over https"], Package: "Coworkee.Webhooks"),
         new("cms", Modules, "CMS pages", "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer.", OptionKind.Bool, "false",
             "When the app needs pages of its own text, e.g. an imprint that signed-out visitors can open.", ["Administrators change pages without a deployment", "Rendered and sanitized on the server"], ["No drafts, media library or page builder"], Package: "Coworkee.Cms"),
+        new("developerPortal", Modules, "Developer portal", "A page /developer for the people who build on the app: its address, authentication with API keys, the reference UIs, SDK downloads generated with Kiota (TypeScript, C#, Python, Go) and the OpenAPI documents; the navigation entry API opens it (Coworkee:OpenApi:Portal of the api). With the setting Developer.PortalAccess administrators open it to visitors who are not signed in.", OptionKind.Bool, "false",
+            "When other teams or customers write clients for the app's API.", ["SDKs with the app's address and API key usage", "Readable without a sign-in when administrators allow it"],
+            ["The first download of a language waits a few seconds while the SDK is generated", "Only where the API docs are on"], Package: "Coworkee.Developer", InfoUrl: "https://learn.microsoft.com/openapi/kiota/"),
         new("extendedAttributes", Modules, "Extended attributes", "Free key/value attributes for any entity without schema changes (the Documents sample brings it anyway).", OptionKind.Bool, "false",
             "When users need fields you cannot foresee.", ["No migration per field"], ["Values are not typed columns"], Package: "Coworkee.ExtendedAttributes"),
         // not "search": dotnet new reads --search as its own command
@@ -264,6 +280,14 @@ public static class OptionCatalog
         new("devcontainer", Tooling, "Dev container", "A .devcontainer with the .NET SDK and Docker in Docker for GitHub Codespaces and VS Code.", OptionKind.Bool, "false",
             "When people should start without installing anything.", ["Same tools for everyone", "Runs in GitHub Codespaces"], ["The container image is large"], InfoUrl: "https://containers.dev/"),
     ];
+
+    /// <summary>What a <see cref="OptionKind.Multi"/> option offers while it lists nothing: English and German, Swagger UI.</summary>
+    public static IReadOnlyList<string> Unlisted(string id) => id switch
+    {
+        "languages" => DefaultLanguages,
+        "apiDocs" => ["swagger"],
+        _ => [],
+    };
 
     public static CliOption? Find(string id) => All.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
 

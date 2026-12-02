@@ -63,6 +63,25 @@
       "defaultValue": "true",
       "description": "Installable app (web manifest, service worker, offline page); with notifications also Web Push to the users' devices."
     },
+    "apiDocs": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Reference UIs of the API docs, comma separated (swagger,scalar,redoc; Coworkee:OpenApi:Uis of the api); empty offers Swagger UI.",
+      "replaces": "COWORKEE_API_UIS"
+    },
+    "apiDocsDefault": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "swagger",
+      "description": "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of --apiDocs.",
+      "choices": [
+        { "choice": "swagger", "description": "Swagger UI." },
+        { "choice": "scalar", "description": "Scalar." },
+        { "choice": "redoc", "description": "Redoc." }
+      ],
+      "replaces": "COWORKEE_DEFAULT_API_UI"
+    },
     "chat": {
       "type": "parameter",
       "datatype": "bool",
@@ -142,6 +161,12 @@
       "datatype": "bool",
       "defaultValue": "false",
       "description": "Pages administrators write in Markdown or HTML with versions and access rules, shown in navigation, header or footer (Coworkee.Cms)."
+    },
+    "developerPortal": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Developer portal at /developer with SDK downloads generated with Kiota (Coworkee.Developer, Coworkee:OpenApi:Portal of the api)."
     },
     "retention": {
       "type": "parameter",

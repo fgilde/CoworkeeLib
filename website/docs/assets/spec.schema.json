@@ -63,6 +63,30 @@
           "type": "boolean",
           "default": true
         },
+        "apiDocs": {
+          "description": "The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI. An array, or the values comma separated.",
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "enum": [
+              "swagger",
+              "scalar",
+              "redoc"
+            ]
+          }
+        },
+        "apiDocsDefault": {
+          "description": "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs.",
+          "type": "string",
+          "enum": [
+            "swagger",
+            "scalar",
+            "redoc"
+          ],
+          "default": "swagger"
+        },
         "repository": {
           "description": "GitHub repository of the app as owner/repo, e.g. acme/shop: the README gets a QuickRun badge that starts the app from there with one click.",
           "type": "string"
@@ -139,6 +163,11 @@
         },
         "cms": {
           "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer.",
+          "type": "boolean",
+          "default": false
+        },
+        "developerPortal": {
+          "description": "A page /developer for the people who build on the app: its address, authentication with API keys, the reference UIs, SDK downloads generated with Kiota (TypeScript, C#, Python, Go) and the OpenAPI documents; the navigation entry API opens it (Coworkee:OpenApi:Portal of the api). With the setting Developer.PortalAccess administrators open it to visitors who are not signed in.",
           "type": "boolean",
           "default": false
         },

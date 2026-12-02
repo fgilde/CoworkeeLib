@@ -249,5 +249,25 @@ public sealed class UpgradeTests
             .ShouldBe(["src/Shop.Auth/Pages/Account/Login.cshtml", "src/Shop.Auth/Pages/Account/Register.cshtml"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_20_points_at_the_api_docs_changes()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Program.cs"), "menu.Hide(\"/swagger\");");
+        File.WriteAllText(folder.File("tests/Shop.Tests/FakeApi.cs"), "internal sealed class FakeApi : IDisposable, ICoworkeeApi");
+        File.WriteAllText(folder.File("src/Shop.AirWorks/ClientApp/src/orders.ts"), "await fetch('/odata/Orders', { method: 'POST' });");
+        File.WriteAllText(folder.File("src/Shop.Api/Shop.Api.csproj"), "<CoworkeePackage Include=\"Coworkee.Developer\" />");
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Api/OwnApi.cs"), "public sealed class OwnApi(ICoworkeeApi api)");
+
+        var rule = UpgradeRules.Between("0.1.19", "0.1.20").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("/api-docs instead of /swagger"));
+        rule.Breaking!.ShouldContain(b => b.Contains("X-CSRF: 1") && b.Contains("/odata"));
+        rule.Breaking!.ShouldContain(b => b.Contains("GetApiDocsAsync"));
+        rule.Breaking!.ShouldContain(b => b.Contains("GHSA-rm89-rhwj-9j92"));
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Web.Client/Program.cs", "tests/Shop.Tests/FakeApi.cs", "src/Shop.AirWorks/ClientApp/src/orders.ts", "src/Shop.Api/Shop.Api.csproj"], ignoreOrder: true);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }

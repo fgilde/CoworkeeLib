@@ -1165,7 +1165,12 @@
         "The app host passes Coworkee:Services:{name}:Title for its tools (Grafana, SigNoz, WebDataStudio, Kibana, Redis Commander, RedisInsight, RabbitMQ, Prometheus, ...): the Services page shows these names, and the environment wins over a title of your own in appsettings",
         "SystemStatusSection has a new last parameter Links (StatusLink): code that deconstructs it positionally takes one value more. The database, cache, antivirus and message bus cards link the tools the app has by themselves",
         "Captcha for the password sign-in and the registration (Coworkee.Account, Coworkee.AuthServer): nothing changes until a system administrator chooses a provider on the tab Captcha of the page Sign-in. An auth host that replaces Pages/Account/Login.cshtml or Register.cshtml with its own view adds <partial name=\"_Captcha\" model=\"captcha\" /> inside the form (as the library's views do) before a provider is chosen, otherwise every password sign-in or registration there is refused for the missing token. The CSP of the web app needs nothing: the admin test frames the auth server's /Account/CaptchaTest (through /bff/captcha-test, like the sign-in preview). Coworkee:Captcha:Disabled = true turns every captcha off when nobody can sign in",
-        "New optional tools Redis Commander and RedisInsight next to the Redis container (behind oauth2-proxy, rediscommander-signin and redisinsight-signin): nothing changes until an app turns them on with coworkee add redisCommander or coworkee add redisInsight (options.UseRedisCommander(), options.UseRedisInsight())"
+        "New optional tools Redis Commander and RedisInsight next to the Redis container (behind oauth2-proxy, rediscommander-signin and redisinsight-signin): nothing changes until an app turns them on with coworkee add redisCommander or coworkee add redisInsight (options.UseRedisCommander(), options.UseRedisInsight())",
+        "The navigation entry API leads to /api-docs instead of /swagger and shows only while the API lets the visitor read the docs; it opens the developer portal or the default reference UI. Saved navigation layouts and code that hides or places /swagger (Hide(\"/swagger\"), Place(\"/swagger\", ...)) keep working: the entry still answers to its former address",
+        "Swagger UI, Scalar and Redoc are a set (Coworkee:OpenApi:Uis, default swagger) with a default (Coworkee:OpenApi:DefaultUi): without new configuration Swagger UI works as before; Coworkee:OpenApi:Portal turns on the developer portal (/developer) and the setting Developer.PortalAccess opens the docs to visitors who are not signed in",
+        "ICoworkeeApi has new members GetApiDocsAsync, GetDeveloperSdksAsync and GetSdkAsync: own implementations of the interface add them (substitutes and mocks need nothing)",
+        "The BFF wants the header X-CSRF: 1 on writes with the session (POST, PUT, PATCH, DELETE) through every forwarder of the API, now also /odata, /openapi and the API docs, not only /api: own clients that write through /odata with the session cookie send it, as the Coworkee clients do; requests with their own API key need none",
+        "New optional package Coworkee.Developer (SDK downloads of the developer portal, generated with Kiota): nothing changes until an app adds it with coworkee add developerPortal. The Kiota builder it brings has two advisories (GHSA-rm89-rhwj-9j92, GHSA-6gw6-rv2g-25mg, Java and PHP generators the downloads do not use): Directory.Build.props suppresses them, or NuGet audit fails a build that treats warnings as errors"
       ],
       "manual": [
         {
@@ -1197,6 +1202,38 @@
           "find": "new SystemStatusSection\\(",
           "files": [
             "src/**/*.cs"
+          ]
+        },
+        {
+          "text": "The API entry moved from /swagger to /api-docs, which opens the developer portal or the default reference UI. Hide(\"/swagger\") and placements of /swagger keep working; own links to /swagger keep working while swagger is one of Coworkee:OpenApi:Uis, or point them at /api-docs.",
+          "find": "\"/swagger",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.razor"
+          ]
+        },
+        {
+          "text": "Own implementations of ICoworkeeApi add GetApiDocsAsync (GET api/v1/api-docs), GetDeveloperSdksAsync (GET api/v1/developer/sdks?version=n) and GetSdkAsync (GET api/v1/developer/sdks/{language}?version=n, a zip); one that throws an ApiException with status 404 hides the API entry and the portal.",
+          "find": ":\\s*(\\w+,\\s*)*ICoworkeeApi\\b",
+          "files": [
+            "src/**/*.cs",
+            "tests/**/*.cs"
+          ]
+        },
+        {
+          "text": "Writes through /odata (and /openapi, /swagger, /scalar, /redoc) with the session cookie need the header X-CSRF: 1 now, as /api did already: clients of your own that post, put, patch or delete there send it; calls with an API key need none.",
+          "find": "[\"'`]/?odata/",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.ts",
+            "src/**/*.js"
+          ]
+        },
+        {
+          "text": "Coworkee.Developer brings the Kiota builder: add <NuGetAuditSuppress Include=\"https://github.com/advisories/GHSA-rm89-rhwj-9j92\" /> and <NuGetAuditSuppress Include=\"https://github.com/advisories/GHSA-6gw6-rv2g-25mg\" /> to Directory.Build.props (next to the ImageSharp ones), or NuGet audit fails the build; coworkee add developerPortal writes them.",
+          "find": "Include=\"Coworkee\\.Developer\"",
+          "files": [
+            "src/**/*.csproj"
           ]
         }
       ]
