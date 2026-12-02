@@ -74,10 +74,13 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     {
         var app = await template.CreateAsync("apidocs", "--samples", "false", "--apiDocs", "scalar,redoc", "--apiDocsDefault", "redoc", "--developerPortal", "true");
         var uis = await template.CreateAsync("apidocs-uis", "--samples", "false", "--apiDocs", "swagger,scalar");
+        var scalar = await template.CreateAsync("apidocs-scalar", "--samples", "false", "--apiDocs", "scalar");
         var plain = await template.CreateAsync("apidocs-plain", "--samples", "false");
 
         OpenApi(app).ShouldBe(("scalar,redoc", "redoc", true));
-        OpenApi(uis).ShouldBe(("swagger,scalar", "swagger", (bool?)null));
+        // without a default the API takes the first of the UIs (ApiDocsOptions): no DefaultUi is written
+        OpenApi(uis).ShouldBe(("swagger,scalar", null, false));
+        OpenApi(scalar).ShouldBe(("scalar", null, false));
         OpenApi(plain).ShouldBe((null, null, null));
         Read(app, "src/Shop.Api/Shop.Api.csproj").ShouldContain("\"Coworkee.Developer\"");
         Read(app, "src/Shop.Api/ShopApiModule.cs").ShouldContain("typeof(Coworkee.Developer.CoworkeeDeveloperModule)");

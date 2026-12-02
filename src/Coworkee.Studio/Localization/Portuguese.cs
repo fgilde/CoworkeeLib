@@ -524,7 +524,7 @@ public static class Portuguese
         ["Scalar: a modern reference with search, code samples and a request client of its own."] = "Scalar: uma referência moderna com pesquisa, exemplos de código e um cliente de pedidos próprio.",
         ["Redoc: a calm three-column view for reading the API from end to end."] = "Redoc: uma vista calma em três colunas para ler a API do princípio ao fim.",
         ["Default API reference"] = "Referência da API predefinida",
-        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs."] = "A interface de referência que a entrada de navegação API e /api-docs abrem (Coworkee:OpenApi:DefaultUi); uma das interfaces de referência da API.",
+        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs, empty takes the first of them."] = "A interface de referência que a entrada de navegação API e /api-docs abrem (Coworkee:OpenApi:DefaultUi); uma das interfaces de referência da API; vazio usa a primeira.",
         ["When more than one reference UI is on."] = "Quando está ativa mais de uma interface de referência.",
         ["One address for everyone: /api-docs"] = "Um só endereço para todos: /api-docs",
         ["Must be one of the API reference UIs"] = "Tem de ser uma das interfaces de referência da API",

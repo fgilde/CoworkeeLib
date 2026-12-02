@@ -141,6 +141,27 @@ public sealed class SdkGeneratorTests
     }
 
     [Fact]
+    public void Nullable_choices_and_type_arrays_lose_only_their_null()
+    {
+        var json = System.Text.Json.Nodes.JsonNode.Parse("""
+            { "three": { "anyOf": [ { "$ref": "#/components/schemas/A" }, { "type": "null" }, { "$ref": "#/components/schemas/B" } ] },
+              "typed": { "type": [ "string", "null" ], "format": "date-time" },
+              "several": { "type": [ "string", "integer", "null" ] },
+              "outer": { "description": "outer", "oneOf": [ { "type": "null" }, { "description": "inner", "$ref": "#/components/schemas/C" } ] },
+              "nested": { "items": { "oneOf": [ { "type": "null" }, { "$ref": "#/components/schemas/D" } ] } } }
+            """);
+
+        SdkGenerator.Unwrap(json);
+
+        json!["three"]!.ToJsonString().ShouldBe("""{"anyOf":[{"$ref":"#/components/schemas/A"},{"$ref":"#/components/schemas/B"}]}""");
+        json["typed"]!.ToJsonString().ShouldBe("""{"type":"string","format":"date-time"}""");
+        json["several"]!.ToJsonString().ShouldBe("""{"type":["string","integer"]}""");
+        // the outer description wins over the inner one
+        json["outer"]!.ToJsonString().ShouldBe("""{"description":"outer","$ref":"#/components/schemas/C"}""");
+        json["nested"]!.ToJsonString().ShouldBe("""{"items":{"$ref":"#/components/schemas/D"}}""");
+    }
+
+    [Fact]
     public void The_first_call_takes_the_shortest_path_every_language_spells_as_kiota_names_it()
     {
         var sample = SdkGenerator.Sample(Document("/api/v1/class", "/api/v1/import", "/api/v1/a$b/c", "/api/v1/things/{id}", "/api/v1/api-keys", "/api/v1/zebras"));

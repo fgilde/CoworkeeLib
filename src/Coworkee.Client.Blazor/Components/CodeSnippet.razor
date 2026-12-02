@@ -3,9 +3,10 @@
     {
         <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@Label</MudText>
     }
-    <div style="position:relative;border:1px solid var(--mud-palette-lines-default);border-radius:8px;background:color-mix(in srgb, var(--mud-palette-text-primary) 5%, var(--mud-palette-surface))">
-        <pre style="margin:0;padding:10px 44px 10px 12px;overflow-x:auto;font-size:.8125rem;line-height:1.5"><code>@Text</code></pre>
-        <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" Style="position:absolute;top:4px;right:4px;background:var(--mud-palette-surface)" aria-label="@L["Copy"]" title="@L["Copy"]"
+    @* the button has a column of its own: long lines scroll sideways inside the code, never under the button *@
+    <div class="cw-code-snippet" style="display:flex;align-items:flex-start;min-width:0;border:1px solid var(--mud-palette-lines-default);border-radius:8px;background:color-mix(in srgb, var(--mud-palette-text-primary) 5%, var(--mud-palette-surface))">
+        <pre style="flex:1 1 auto;min-width:0;margin:0;padding:10px 12px;overflow-x:auto;font-size:.8125rem;line-height:1.5"><code>@Text</code></pre>
+        <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" Style="flex:none;margin:4px" aria-label="@L["Copy"]" title="@L["Copy"]"
                        OnClick="CopyAsync" data-testid="copy" />
     </div>
 </div>

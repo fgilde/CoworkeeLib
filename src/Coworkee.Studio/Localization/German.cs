@@ -556,7 +556,7 @@ public static class German
         ["Scalar: a modern reference with search, code samples and a request client of its own."] = "Scalar: eine moderne Referenz mit Suche, Codebeispielen und einem eigenen Request-Client.",
         ["Redoc: a calm three-column view for reading the API from end to end."] = "Redoc: eine ruhige dreispaltige Ansicht, um die API von vorn bis hinten zu lesen.",
         ["Default API reference"] = "Standard-API-Referenz",
-        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs."] = "Die Referenz, die der Navigationseintrag API und /api-docs öffnen (Coworkee:OpenApi:DefaultUi); eine der API-Referenzen.",
+        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs, empty takes the first of them."] = "Die Referenz, die der Navigationseintrag API und /api-docs öffnen (Coworkee:OpenApi:DefaultUi); eine der API-Referenzen, leer nimmt die erste davon.",
         ["When more than one reference UI is on."] = "Wenn mehr als eine Referenz an ist.",
         ["One address for everyone: /api-docs"] = "Eine Adresse für alle: /api-docs",
         ["Must be one of the API reference UIs"] = "Muss eine der API-Referenzen sein",

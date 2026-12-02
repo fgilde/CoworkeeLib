@@ -95,6 +95,28 @@ public sealed class DeveloperPortalTests : ClientTestBase
     }
 
     [Fact]
+    public void Long_code_scrolls_inside_its_block_and_the_copy_button_keeps_a_column_of_its_own()
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(Portal);
+
+        var page = RenderPortal();
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid='sdk-first-call']").Count.ShouldBe(2));
+        foreach (var snippet in page.FindAll("[data-testid='sdk-first-call'], [data-testid='dev-curl']"))
+        {
+            var row = snippet.QuerySelector(".cw-code-snippet")!;
+            row.GetAttribute("style").ShouldContain("display:flex");
+            // the code may shrink and scrolls sideways; the button is its sibling, not laid over the code
+            row.QuerySelector("pre")!.GetAttribute("style").ShouldContain("min-width:0");
+            row.QuerySelector("pre")!.GetAttribute("style").ShouldContain("overflow-x:auto");
+            var copy = row.QuerySelector("[data-testid='copy']")!;
+            copy.ParentElement.ShouldBe(row);
+            (copy.GetAttribute("style") ?? string.Empty).ShouldNotContain("absolute");
+        }
+    }
+
+    [Fact]
     public void A_user_who_may_not_create_api_keys_is_not_offered_to_create_one()
     {
         AddAuthorization().SetAuthorized("Ada");

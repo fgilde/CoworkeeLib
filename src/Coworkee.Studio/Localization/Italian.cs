@@ -524,7 +524,7 @@ public static class Italian
         ["Scalar: a modern reference with search, code samples and a request client of its own."] = "Scalar: un riferimento moderno con ricerca, esempi di codice e un proprio client per le richieste.",
         ["Redoc: a calm three-column view for reading the API from end to end."] = "Redoc: una vista tranquilla a tre colonne per leggere l'API da cima a fondo.",
         ["Default API reference"] = "Riferimento API predefinito",
-        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs."] = "L'interfaccia di riferimento che aprono la voce di navigazione API e /api-docs (Coworkee:OpenApi:DefaultUi); una delle interfacce di riferimento dell'API.",
+        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs, empty takes the first of them."] = "L'interfaccia di riferimento che aprono la voce di navigazione API e /api-docs (Coworkee:OpenApi:DefaultUi); una delle interfacce di riferimento dell'API; vuoto prende la prima.",
         ["When more than one reference UI is on."] = "Quando è attiva più di un'interfaccia di riferimento.",
         ["One address for everyone: /api-docs"] = "Un solo indirizzo per tutti: /api-docs",
         ["Must be one of the API reference UIs"] = "Deve essere una delle interfacce di riferimento dell'API",

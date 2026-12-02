@@ -73,11 +73,16 @@ public sealed class AddTests
         SpecOptions.Resolve(both)["apiDocs"].ShouldBe("swagger,scalar");
         SpecValidator.Validate(both).ShouldBeEmpty();
 
+        // without a default the first of the UIs is the default, so any set of UIs is valid
         var scalarOnly = OptionChanges.Apply(both, ["apiDocs", "swagger"], remove: true);
         SpecOptions.Resolve(scalarOnly)["apiDocs"].ShouldBe("scalar");
-        SpecValidator.Validate(scalarOnly).ShouldContain(e => e.StartsWith("apiDocsDefault: 'swagger' is not one of the API reference UIs scalar", StringComparison.Ordinal));
-        SpecValidator.Validate(OptionChanges.Apply(scalarOnly, ["apiDocsDefault", "scalar"], remove: false)).ShouldBeEmpty();
+        SpecOptions.Resolve(scalarOnly)["apiDocsDefault"].ShouldBeNull();
+        SpecValidator.Validate(scalarOnly).ShouldBeEmpty();
+        // an explicit default must be one of them
+        SpecValidator.Validate(OptionChanges.Apply(scalarOnly, ["apiDocsDefault", "redoc"], remove: false))
+            .ShouldContain(e => e.StartsWith("apiDocsDefault: 'redoc' is not one of the API reference UIs scalar", StringComparison.Ordinal));
         SpecValidator.Validate(Shop(("apiDocsDefault", "redoc"))).ShouldNotBeEmpty();
+        SpecValidator.Validate(Shop(("apiDocsDefault", "swagger"))).ShouldBeEmpty();
     }
 
     [Fact]

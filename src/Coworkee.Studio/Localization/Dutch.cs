@@ -524,7 +524,7 @@ public static class Dutch
         ["Scalar: a modern reference with search, code samples and a request client of its own."] = "Scalar: een moderne referentie met zoeken, codevoorbeelden en een eigen client voor verzoeken.",
         ["Redoc: a calm three-column view for reading the API from end to end."] = "Redoc: een rustige weergave in drie kolommen om de API van begin tot eind te lezen.",
         ["Default API reference"] = "Standaard-API-referentie",
-        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs."] = "De referentie-UI die het navigatie-item API en /api-docs openen (Coworkee:OpenApi:DefaultUi); een van de API-referentie-UI's.",
+        ["The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs, empty takes the first of them."] = "De referentie-UI die het navigatie-item API en /api-docs openen (Coworkee:OpenApi:DefaultUi); een van de API-referentie-UI's; leeg neemt de eerste.",
         ["When more than one reference UI is on."] = "Als er meer dan één referentie-UI aan staat.",
         ["One address for everyone: /api-docs"] = "Eén adres voor iedereen: /api-docs",
         ["Must be one of the API reference UIs"] = "Moet een van de API-referentie-UI's zijn",

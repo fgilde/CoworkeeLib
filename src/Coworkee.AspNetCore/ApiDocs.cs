@@ -185,6 +185,13 @@ internal static class ApiDocs
             new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(Scheme, document)] = [] },
             new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(ApiKeyScheme, document)] = [] },
         ];
+
+        // read through the web host, a server names the API host: only its path stays, so the reference UIs show (and call) the page's origin
+        foreach (var server in document.Servers ?? [])
+        {
+            server.Url = Uri.TryCreate(server.Url, UriKind.Absolute, out var url) ? url.AbsolutePath : server.Url;
+        }
+
         return Task.CompletedTask;
     });
 

@@ -218,7 +218,9 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
     }
 
     // a nullable reference is "oneOf": [{ "type": "null" }, schema] in OpenAPI 3.1: Kiota makes a composed type of it, whose TypeScript writer
-    // fails on enums ("deserializeIntoX not found"). The schema alone says the same to a generated client, whose properties are nullable anyway
+    // fails on enums ("deserializeIntoX not found"). Without the null the schema says the same to a generated client, whose properties are
+    // nullable anyway. ponytail: handles the null alternative of oneOf/anyOf (two-way becomes the schema, more stay a smaller choice, the outer
+    // keys win over the inner ones) and "null" in a type array; OpenAPI 3.0's "nullable": true and nulls inside allOf are left as they are
     internal static void Unwrap(JsonNode? node)
     {
         switch (node)
@@ -226,7 +228,17 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
             case JsonObject schema:
                 foreach (var key in new[] { "oneOf", "anyOf" })
                 {
-                    if (schema[key] is JsonArray { Count: 2 } choices && choices.Count(IsNull) == 1 && choices.First(c => !IsNull(c)) is JsonObject other)
+                    if (schema[key] is not JsonArray choices || !choices.Any(IsNull))
+                    {
+                        continue;
+                    }
+
+                    foreach (var none in choices.Where(IsNull).ToList())
+                    {
+                        choices.Remove(none);
+                    }
+
+                    if (choices is [JsonObject other])
                     {
                         schema.Remove(key);
                         foreach (var (name, value) in other.ToList())
@@ -235,6 +247,12 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
                             schema[name] ??= value;
                         }
                     }
+                }
+
+                if (schema["type"] is JsonArray types && types.Any(t => t?.GetValueKind() == System.Text.Json.JsonValueKind.String && t.GetValue<string>() == "null"))
+                {
+                    var rest = types.Select(t => t!.GetValue<string>()).Where(t => t != "null").ToList();
+                    schema["type"] = rest.Count == 1 ? JsonValue.Create(rest[0]) : new JsonArray([.. rest.Select(t => (JsonNode)JsonValue.Create(t))]);
                 }
 
                 foreach (var (_, value) in schema.ToList())

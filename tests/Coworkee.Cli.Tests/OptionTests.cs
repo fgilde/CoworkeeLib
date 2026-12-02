@@ -53,10 +53,11 @@ public sealed class OptionTests
         {
             var option = OptionCatalog.Find(parameter.Name)!;
             var datatype = parameter.Value.GetProperty("datatype").GetString();
-            datatype.ShouldBe(option.Kind switch { OptionKind.Bool => "bool", OptionKind.Choice => "choice", _ => "string" }, option.Id);
+            // a choice without a default (apiDocsDefault) is a string of the template that may stay empty; the CLI checks its value
+            datatype.ShouldBe(option.Kind switch { OptionKind.Bool => "bool", OptionKind.Choice when option.Default is not null => "choice", _ => "string" }, option.Id);
             var templateDefault = parameter.Value.TryGetProperty("defaultValue", out var value) && value.GetString() is { Length: > 0 } text ? text : null;
             templateDefault.ShouldBe(option.Default, option.Id);
-            if (option is { Kind: OptionKind.Choice, Choices: { } choices })
+            if (option is { Kind: OptionKind.Choice, Default: not null, Choices: { } choices })
             {
                 parameter.Value.GetProperty("choices").EnumerateArray().Select(c => c.GetProperty("choice").GetString()).ShouldBe(choices.Select(c => c.Value), option.Id);
             }
@@ -67,7 +68,8 @@ public sealed class OptionTests
     public void Catalog_entries_explain_themselves()
     {
         OptionCatalog.All.ShouldAllBe(o => o.Title.Length > 0 && o.Description.Length > 0 && o.WhenToUse.Length > 0 && o.Pros.Count > 0 && o.Cons.Count > 0);
-        OptionCatalog.All.Where(o => o.Kind == OptionKind.Choice).ShouldAllBe(o => o.Choices!.Any(c => c.Value == o.Default));
+        // a choice without a default is derived where it is used (apiDocsDefault: the first of the reference UIs)
+        OptionCatalog.All.Where(o => o.Kind == OptionKind.Choice && o.Default is not null).ShouldAllBe(o => o.Choices!.Any(c => c.Value == o.Default));
         OptionCatalog.Find("eventBus")!.Flag.ShouldBe("--event-bus");
         OptionCatalog.Find("signInMediaSide")!.Flag.ShouldBe("--sign-in-media-side");
     }

@@ -53,7 +53,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--airworks-launcher` | `airworksLauncher` | `menu`, `overlay` | `menu` | Wie der Startknopf des AirWorks-Desktops die Apps zeigt: das Startmenü von der Seite oder ein Vollbild-Raster der Apps über dem unscharfen Desktop (`Coworkee:AirWorks:Launcher` des AirWorks-Hosts) |
 | `--pwa` | `pwa` | bool | `true` | [Installierbare App](../ui/phones-and-pwa.md) mit Service Worker und Offline-Seite; mit `--notifications` auch Web-Push pro Gerät (`options.UsePush()` im App-Host) |
 | `--api-docs` | `apiDocs` | `swagger`, `scalar`, `redoc`, durch Kommas getrennt (in einer Spec ein Array) | `swagger` | [Referenz-Oberflächen](../web/http-api.md#api-dokumentation) der API-Doku (`Coworkee:OpenApi:Uis` der API) |
-| `--api-docs-default` | `apiDocsDefault` | eine der Referenz-Oberflächen | `swagger` | Die Referenz, die der Navigationseintrag *API* und `/api-docs` öffnen (`Coworkee:OpenApi:DefaultUi`); muss in `apiDocs` stehen |
+| `--api-docs-default` | `apiDocsDefault` | eine der Referenz-Oberflächen | die erste aus `apiDocs` | Die Referenz, die der Navigationseintrag *API* und `/api-docs` öffnen (`Coworkee:OpenApi:DefaultUi`); muss in `apiDocs` stehen |
 | `--repository` | `repository` | Text | | GitHub-Repository als `owner/repo`: Die README bekommt ein [QuickRun](https://quickrun.org)-Badge. Jede App hat eine `quickrun.yml`, die den App-Host startet |
 | `--auditing` | `auditing` | bool | `true` | Seiten für Audit-Log, Verlauf und Wiederherstellen; das Protokoll selbst wird immer geschrieben |
 | `--notifications` | `notifications` | bool | `true` | Benachrichtigungen in der App mit Sammel-Mails |

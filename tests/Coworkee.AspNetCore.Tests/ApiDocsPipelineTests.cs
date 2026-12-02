@@ -149,6 +149,8 @@ public sealed class ApiDocsPipelineTests
         (await client.GetStringAsync("/base/swagger/index.html", Ct)).ShouldContain("<script src=\"../api-docs/docs.js\" data-theme>");
         (await client.GetStringAsync("/base/swagger/index.js", Ct)).ShouldContain("\"../openapi/v1.json\"");
         (await client.GetStringAsync("/base/scalar/", Ct)).ShouldContain("<script src=\"../api-docs/docs.js\"></script>");
+        var document = System.Text.Json.JsonDocument.Parse(await client.GetStringAsync("/base/openapi/v1.json", Ct)).RootElement;
+        document.GetProperty("servers").EnumerateArray().Select(s => s.GetProperty("url").GetString()).ShouldBe(["/base"]);
     }
 
     [Fact]
@@ -161,6 +163,8 @@ public sealed class ApiDocsPipelineTests
         var key = document.GetProperty("components").GetProperty("securitySchemes").GetProperty("ApiKey");
         (key.GetProperty("type").GetString(), key.GetProperty("in").GetString(), key.GetProperty("name").GetString()).ShouldBe(("apiKey", "header", "X-Api-Key"));
         document.GetProperty("security").EnumerateArray().Select(r => r.EnumerateObject().Single().Name).ShouldBe(["Bearer", "ApiKey"]);
+        // no API host in the servers: the reference UIs stay on the page's origin
+        document.GetProperty("servers").EnumerateArray().Select(s => s.GetProperty("url").GetString()).ShouldBe(["/"]);
     }
 
     [Theory]

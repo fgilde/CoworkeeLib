@@ -53,7 +53,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--airworks-launcher` | `airworksLauncher` | `menu`, `overlay` | `menu` | How the start button of the AirWorks desktop shows the apps: the start menu from the side or a full-screen app grid over the blurred desktop (`Coworkee:AirWorks:Launcher` of the AirWorks host) |
 | `--pwa` | `pwa` | bool | `true` | [Installable app](../ui/phones-and-pwa.md) with service worker and offline page; with `--notifications` also Web Push per device (`options.UsePush()` in the app host) |
 | `--api-docs` | `apiDocs` | `swagger`, `scalar`, `redoc`, comma separated (an array in a spec) | `swagger` | [Reference UIs](../web/http-api.md#api-docs) of the API docs (`Coworkee:OpenApi:Uis` of the API) |
-| `--api-docs-default` | `apiDocsDefault` | one of the reference UIs | `swagger` | The reference UI the navigation entry *API* and `/api-docs` open (`Coworkee:OpenApi:DefaultUi`); must be one of `apiDocs` |
+| `--api-docs-default` | `apiDocsDefault` | one of the reference UIs | the first of `apiDocs` | The reference UI the navigation entry *API* and `/api-docs` open (`Coworkee:OpenApi:DefaultUi`); must be one of `apiDocs` |
 | `--repository` | `repository` | text | | GitHub repository as `owner/repo`: the README gets a [QuickRun](https://quickrun.org) badge. Every app has a `quickrun.yml` that starts the app host |
 | `--auditing` | `auditing` | bool | `true` | Audit log pages, entity history and restore; the trail itself is always written |
 | `--notifications` | `notifications` | bool | `true` | In-app notifications with mail digests |

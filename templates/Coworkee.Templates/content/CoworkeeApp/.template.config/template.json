@@ -72,14 +72,9 @@
     },
     "apiDocsDefault": {
       "type": "parameter",
-      "datatype": "choice",
-      "defaultValue": "swagger",
-      "description": "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of --apiDocs.",
-      "choices": [
-        { "choice": "swagger", "description": "Swagger UI." },
-        { "choice": "scalar", "description": "Scalar." },
-        { "choice": "redoc", "description": "Redoc." }
-      ],
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi): swagger, scalar or redoc, one of --apiDocs; empty takes the first of them.",
       "replaces": "COWORKEE_DEFAULT_API_UI"
     },
     "chat": {

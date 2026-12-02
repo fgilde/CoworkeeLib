@@ -72,7 +72,7 @@ public static class OptionCatalog
         new("apiDocs", General, "API reference UIs", "The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI.", OptionKind.Multi, null,
             "When the people who call the API prefer another reference than Swagger UI, or several.", ["All of them read the same OpenAPI document", "Requests are tried out with the session or an API key"], ["Redoc only reads, it sends no requests"],
             ApiReferenceUis),
-        new("apiDocsDefault", General, "Default API reference", "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs.", OptionKind.Choice, "swagger",
+        new("apiDocsDefault", General, "Default API reference", "The reference UI the navigation entry API and /api-docs open (Coworkee:OpenApi:DefaultUi); one of the API reference UIs, empty takes the first of them.", OptionKind.Choice, null,
             "When more than one reference UI is on.", ["One address for everyone: /api-docs"], ["Must be one of the API reference UIs"], ApiReferenceUis),
         new("repository", General, "GitHub repository", "GitHub repository of the app as owner/repo, e.g. acme/shop: the README gets a QuickRun badge that starts the app from there with one click.", OptionKind.Text, null,
             "When the app lives on GitHub and others should try it.", ["One click from the README to the running app"], ["GitHub only"], InfoUrl: "https://github.com/"),
