@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -265,6 +266,14 @@ public sealed class PublishTests
         rabbitMq.ShouldMatch(@"external: true\s+targetPort: 15672");
         rabbitMq.ShouldMatch(@"additionalPortMappings: \[\s+\{\s+external: false\s+targetPort: 5672");
         rabbitMq.ShouldContain("auth_oauth2.jwks_uri = ${'https://demo-auth.${aca_outputs_azure_container_apps_environment_default_domain}'}/.well-known/jwks");
+        // Azure Files (SMB, mode 0777) would keep Erlang from starting: no volume, as with ClickHouse
+        rabbitMq.ShouldNotContain("volumeMounts");
+        rabbitMq.ShouldNotContain("AzureFile");
+        // the configuration is a single line (no escaped line break in the Bicep string) and RabbitMQ checks the auth server's certificate
+        var conf = Regex.Match(rabbitMq, @"name: 'COWORKEE_RABBITMQ_CONF'\s+value: '(.*)'").Groups[1].Value;
+        conf.ShouldNotBeEmpty();
+        conf.ShouldNotContain(@"\n");
+        conf.ShouldContain("auth_oauth2.https.peer_verification = verify_peer;auth_oauth2.https.cacertfile = /etc/ssl/certs/ca-certificates.crt;");
         Bicep(output, "demo-api").ShouldContain("value: 'amqp://guest:${uriComponent(rabbitmq_password_value)}@rabbitmq:5672'");
     }
 

@@ -9,6 +9,9 @@ public sealed partial class CoworkeeApp
 
     private readonly List<ReferenceExpression> _spaOrigins = [];
 
+    // origins only the auth server allows (a tool that signs in from the browser, e.g. RabbitMQ's management UI), not the apis
+    private readonly List<ReferenceExpression> _authOrigins = [];
+
     private readonly Dictionary<IResource, ReferenceExpression> _spaUrls = [];
 
     private readonly HashSet<string> _scopeAliases = new(StringComparer.Ordinal);
@@ -80,12 +83,13 @@ public sealed partial class CoworkeeApp
             : throw new InvalidOperationException($"{resource.Resource.Name} is no single-page app of {Name}; add it with {nameof(AddSpaClient)} first.");
 
     // read when the app host starts or publishes, so apis added after AddSpaClient get the origins too
-    private void WithSpaOrigins(IResourceBuilder<ProjectResource> service) =>
+    private void WithSpaOrigins(IResourceBuilder<ProjectResource> service, bool authServer = false) =>
         service.WithEnvironment(context =>
         {
-            for (var i = 0; i < _spaOrigins.Count; i++)
+            List<ReferenceExpression> origins = authServer ? [.. _spaOrigins, .. _authOrigins] : _spaOrigins;
+            for (var i = 0; i < origins.Count; i++)
             {
-                context.EnvironmentVariables[$"{SettingPath.Of(s => s.Coworkee.Cors.Origins)}__{i}"] = _spaOrigins[i];
+                context.EnvironmentVariables[$"{SettingPath.Of(s => s.Coworkee.Cors.Origins)}__{i}"] = origins[i];
             }
         });
 }

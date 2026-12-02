@@ -44,7 +44,8 @@ public sealed class RabbitMqTests
     public async Task The_management_ui_signs_in_at_the_auth_server_with_rabbitmqs_own_oauth2()
     {
         var builder = DistributedApplication.CreateBuilder();
-        var app = builder.AddCoworkeeApp("demo", o => o.UseRabbitMq());
+        // arguments of the configure callback do not reach the start script of the sign-on
+        var app = builder.AddCoworkeeApp("demo", o => o.UseRabbitMq(r => r.WithArgs("--mine")));
 
         AddProjects(app);
         Allocated(app.AuthServer!.Resource);
@@ -52,7 +53,10 @@ public sealed class RabbitMqTests
         builder.Resources.Select(r => r.Name).ShouldNotContain("rabbitmq-signin");
         var rabbitMq = Allocated(app.RabbitMq!.Resource);
         rabbitMq.Annotations.OfType<ContainerImageAnnotation>().Single().Tag.ShouldEndWith("-management");
-        var conf = (await Environment(rabbitMq))[CoworkeeApp.RabbitMqConfVariable]!.Split('\n');
+        // one line, safe in every deployment's environment; the start script makes the lines
+        var value = (await Environment(rabbitMq))[CoworkeeApp.RabbitMqConfVariable]!;
+        value.ShouldNotContain('\n');
+        var conf = value.Split(';');
         conf.ShouldContain("auth_backends.1 = rabbit_auth_backend_oauth2");
         // the services keep user and password over AMQP
         conf.ShouldContain("auth_backends.2 = internal");
@@ -68,8 +72,11 @@ public sealed class RabbitMqTests
         conf.ShouldContain("auth_oauth2.jwks_uri = {demo-auth.bindings.https.url}/.well-known/jwks");
         conf.ShouldContain("management.oauth_provider_url = https://localhost:8180");
         conf.ShouldContain("auth_oauth2.https.peer_verification = verify_none");
+        conf.ShouldContain("auth_oauth2.https.cacertfile = /etc/ssl/certs/ca-certificates.crt");
         var args = await rabbitMq.GetArgumentValuesAsync(DistributedApplicationOperation.Publish);
-        args.Last().ShouldContain($"printenv {CoworkeeApp.RabbitMqConfVariable} > /etc/rabbitmq/conf.d/");
+        args.Length.ShouldBe(2);
+        args[0].ShouldBe("-c");
+        args.Last().ShouldContain($"printenv {CoworkeeApp.RabbitMqConfVariable} | tr ';' '\\n' > /etc/rabbitmq/conf.d/");
         args.Last().ShouldContain("rabbitmq-plugins enable --offline rabbitmq_auth_backend_oauth2");
         args.Last().ShouldEndWith("exec docker-entrypoint.sh rabbitmq-server");
         args.Last().ShouldNotContain("$");
@@ -85,6 +92,8 @@ public sealed class RabbitMqTests
         auth[$"{client}__Scopes__0"].ShouldBe("rabbitmq-admin");
         auth["Coworkee__Auth__ApiScopes__rabbitmq-admin"].ShouldBe("rabbitmq");
         auth.Where(e => e.Key.StartsWith("Coworkee__Cors__Origins__", StringComparison.Ordinal)).Select(e => e.Value).ShouldContain("{rabbitmq.bindings.management.url}");
+        // only the auth server is called from the management UI, not the api
+        (await Environment(app.Apis[0].Resource)).Where(e => e.Key.StartsWith("Coworkee__Cors__Origins__", StringComparison.Ordinal)).Select(e => e.Value).ShouldNotContain("{rabbitmq.bindings.management.url}");
 
         var services = await Callbacks(builder, app.Apis[0].Resource);
         services.Keys.ShouldContain("Coworkee__Services__rabbitmq__Url");

@@ -163,6 +163,6 @@ public sealed partial class RabbitMqBrokerTests : IAsyncLifetime
     [GeneratedRegex(@"set_oauth_settings\((\{.*?\})\);")]
     private static partial Regex SettingsCall();
 
-    [GeneratedRegex("auth_oauth2.jwks_uri = .*")]
+    [GeneratedRegex("auth_oauth2.jwks_uri = [^;]*")]
     private static partial Regex JwksLine();
 }

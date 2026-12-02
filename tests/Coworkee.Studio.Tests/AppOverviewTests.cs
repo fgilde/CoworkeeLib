@@ -137,6 +137,9 @@ public sealed class AppOverviewTests
         wizard.ResourceGroup = "rg-new";
         wizard.Tools.Single(t => t.Name == "grafana").IsOn = false;
         wizard.Tools.Single(t => t.Name == "mailpit").IsOn = true;
+        // the switch leaves out the management UI, not the broker
+        wizard.Tools.Single(t => t.Name == "rabbitmq").Label.ShouldBe("rabbitmq management");
+        wizard.Tools.Single(t => t.Name == "grafana").Label.ShouldBe("grafana");
         await wizard.NextAsync();
 
         wizard.Step.ShouldBe(AzureStep.Summary);

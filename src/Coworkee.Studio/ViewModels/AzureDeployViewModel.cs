@@ -46,6 +46,9 @@ public sealed partial class ToolSwitch(string name, bool isOn) : ObservableObjec
 {
     public string Name { get; } = name;
 
+    // --without rabbitmq leaves out the management UI only, the broker always goes along
+    public string Label => Name == "rabbitmq" ? "rabbitmq management" : Name;
+
     public bool Default { get; } = Deployments.DeployedByDefault(name);
 
     [ObservableProperty]

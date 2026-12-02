@@ -1183,7 +1183,7 @@
           ]
         },
         {
-          "text": "Status sections of your own may lead to several tools: Links: [new StatusLink(title, url, icon)] shows a menu (one link a button); services.ToolLinks((\"rediscommander\", \"Redis Commander\"), ...) (Coworkee.Application.Status, with CoworkeeServicesOptions) lists only the tools of the app host this app has. Link keeps working for one page.",
+          "text": "Optional, nothing breaks unless you deconstruct SystemStatusSection positionally (it has a new last parameter): status sections of your own may lead to several tools: Links: [new StatusLink(title, url, icon)] shows a menu (one link a button); services.ToolLinks((\"rediscommander\", \"Redis Commander\"), ...) (Coworkee.Application.Status, with CoworkeeServicesOptions) lists only the tools of the app host this app has. Link keeps working for one page.",
           "find": "new SystemStatusSection\\(",
           "files": [
             "src/**/*.cs"

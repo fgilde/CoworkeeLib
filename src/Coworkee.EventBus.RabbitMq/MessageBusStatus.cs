@@ -12,7 +12,7 @@ namespace Coworkee.EventBus.RabbitMq;
 internal sealed class MessageBusStatus(IServiceProvider services, RabbitMqOptions options, IOptions<CoworkeeServicesOptions> tools) : ISystemStatusContributor
 {
     /// <summary>
-    /// The queue probes wait at most this long: on a half-open connection (IsOpen until the heartbeat notices) each call would wait for the client's
+    /// The first connection and the queue probes wait at most this long: on a half-open connection (IsOpen until the heartbeat notices) each call would wait for the client's
     /// continuation timeout, and the status sections run one after the other.
     /// </summary>
     internal TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(5);
@@ -23,8 +23,12 @@ internal sealed class MessageBusStatus(IServiceProvider services, RabbitMqOption
         IConnection connection;
         try
         {
-            // the connection is made on first use and throws while the broker cannot be reached
-            connection = services.GetRequiredService<IConnection>();
+            // the connection is made on first use (synchronously, up to the client's connect timeout) and throws while the broker cannot be reached
+            connection = await Task.Run(() => services.GetRequiredService<IConnection>(), cancellationToken).WaitAsync(Timeout, cancellationToken);
+        }
+        catch (TimeoutException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Disconnected(links, $"RabbitMQ could not be reached within {Timeout.TotalSeconds:0.#} s.");
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

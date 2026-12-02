@@ -203,7 +203,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ToolSwitch">
-                  <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Name}" />
+                  <CheckBox IsChecked="{Binding IsOn}" Content="{Binding Label}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

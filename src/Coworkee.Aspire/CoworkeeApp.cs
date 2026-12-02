@@ -89,7 +89,7 @@ public sealed partial class CoworkeeApp
     {
         var auth = Exposed(Service<TProject>(suffix));
         AuthServer = auth;
-        WithSpaOrigins(auth);
+        WithSpaOrigins(auth, authServer: true);
         auth.WithSetting(s => s.Coworkee.Jobs.RunServer, false)
             .WithSetting(s => s.Coworkee.Account.PublicAuthUrl, PublicUrl(auth))
             .WithSetting(s => s.Coworkee.Auth.DisplayName, Options.DisplayName ?? Name);

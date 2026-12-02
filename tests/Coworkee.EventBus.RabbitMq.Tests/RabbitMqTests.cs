@@ -174,6 +174,26 @@ public sealed class RabbitMqTests(RabbitMqFixture fixture) : IAsyncLifetime
         section.Entries.ShouldHaveSingleItem().Value.ShouldBe("Disconnected");
     }
 
+    [Fact]
+    public async Task Making_the_first_connection_waits_at_most_the_time_limit()
+    {
+        // the module's factory connects synchronously, up to the client's connect timeout while the broker is down
+        using var release = new ManualResetEventSlim();
+        await using var provider = new ServiceCollection().AddSingleton<IConnection>(_ =>
+        {
+            release.Wait(TimeSpan.FromSeconds(30));
+            throw new InvalidOperationException("unreachable");
+        }).BuildServiceProvider();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var section = await new MessageBusStatus(provider, new RabbitMqOptions { Queue = "q" }, Options.Create(new CoworkeeServicesOptions())) { Timeout = TimeSpan.FromMilliseconds(200) }.GetAsync(Ct);
+        release.Set();
+
+        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+        section.Entries.ShouldHaveSingleItem().Value.ShouldBe("Disconnected");
+        section.Problems.ShouldNotBeNull().ShouldHaveSingleItem().Message.ShouldContain("could not be reached");
+    }
+
     private static MessageBusStatus Status(IConnection connection, TimeSpan? timeout = null) =>
         new(new ServiceCollection().AddSingleton(connection).BuildServiceProvider(), new RabbitMqOptions { Queue = "q" }, Options.Create(new CoworkeeServicesOptions()))
         {
