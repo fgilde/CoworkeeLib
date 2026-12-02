@@ -148,31 +148,4 @@ Each version gets its own document, `/openapi/v2.json`, and an entry in the vers
 
 ## Rate limiting
 
-`AddCoworkee` registers the ASP.NET Core rate limiter and `UseCoworkee` runs it after authentication. Limits are fixed windows per signed-in user, or per IP address for anonymous callers; a rejected request gets `429` problem details with code `rate_limited` and a `Retry-After` header.
-
-| Policy | Default | Applied to |
-|---|---|---|
-| `auth` | 60 per minute | sign-in, registration and password pages of the auth server, `POST /api/v1/identity/me/email`, `PUT /api/v1/identity/me/password` |
-| `ai` | 30 per minute | assistant sessions (`/api/v1/ai/sessions`), listing models and testing an AI connection, `/mcp` |
-| `apiKeys` | 10 per minute | creating API keys (`POST /api/v1/identity/api-keys`) |
-| `upload` | 120 per minute | nothing built in; for your upload endpoints |
-| `tokens` | 120 per minute | anonymous token links: temporary file and attachment links, export downloads |
-| global | off | every request, once configured |
-
-```csharp
-uploads.MapPost("/", ...).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload);
-```
-
-```json title="appsettings.json"
-{
-  "Coworkee": {
-    "RateLimiting": {
-      "Enabled": true,
-      "Global": { "PermitLimit": 1000, "Window": "00:01:00" },
-      "Policies": { "ai": { "PermitLimit": 10 }, "reports": { "PermitLimit": 5, "Window": "00:10:00" } }
-    }
-  }
-}
-```
-
-Configuration changes the built-in policies or adds new ones. `Enabled: false` leaves the middleware out. Behind a proxy, forward the client address (`UseForwardedHeaders`), otherwise all anonymous callers share one window. The token endpoint is not limited: behind the BFF all refreshes come from one address.
+`AddCoworkee` and `UseCoworkee` limit requests after authentication: built-in rules for the named policies (`auth`, `ai`, `apiKeys`, `upload`, `tokens`, optional `global`), rules administrators add at runtime for a route, a policy or all routes, more for chosen roles and groups, a `429` with `Retry-After` and the `RateLimit` headers. An endpoint takes a policy with `.RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload)`. Everything else, the configuration keys and the admin page included: [Rate limiting](../security/rate-limiting.md).

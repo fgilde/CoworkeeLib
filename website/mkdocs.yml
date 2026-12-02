@@ -117,6 +117,7 @@ plugins:
             Registration and sign-in rules: Registrierung und Anmelderegeln
             Sign-in pages and designs: Anmeldeseiten und Designs
             Privacy and personal data: Datenschutz und personenbezogene Daten
+            Rate limiting: Rate Limiting
             Blazor UI: Blazor-UI
             Client and layout: Client und Layout
             Data tables: Datentabellen
@@ -245,6 +246,7 @@ nav:
       - Sign-in pages and designs: security/sign-in-pages.md
       - Captcha: security/captcha.md
       - API keys: security/api-keys.md
+      - Rate limiting: security/rate-limiting.md
       - Privacy and personal data: security/privacy.md
   - Blazor UI:
       - Client and layout: ui/client.md

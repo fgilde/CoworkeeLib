@@ -148,31 +148,4 @@ Jede Version bekommt ein eigenes Dokument, `/openapi/v2.json`, und einen Eintrag
 
 ## Rate Limiting
 
-`AddCoworkee` registriert den Rate Limiter von ASP.NET Core, `UseCoworkee` führt ihn nach der Authentifizierung aus. Die Grenzen sind feste Zeitfenster pro angemeldetem Benutzer, für anonyme Aufrufer pro IP-Adresse; eine abgewiesene Anfrage bekommt `429` als Problem Details mit dem Code `rate_limited` und einem `Retry-After`-Header.
-
-| Policy | Standard | Gilt für |
-|---|---|---|
-| `auth` | 60 pro Minute | Anmelde-, Registrierungs- und Passwortseiten des Auth-Servers, `POST /api/v1/identity/me/email`, `PUT /api/v1/identity/me/password` |
-| `ai` | 30 pro Minute | Assistenten-Sitzungen (`/api/v1/ai/sessions`), Modelle auflisten und eine KI-Verbindung testen, `/mcp` |
-| `apiKeys` | 10 pro Minute | API-Schlüssel anlegen (`POST /api/v1/identity/api-keys`) |
-| `upload` | 120 pro Minute | nichts Eingebautes; für eigene Upload-Endpunkte |
-| `tokens` | 120 pro Minute | anonyme Token-Links: temporäre Datei- und Anhang-Links, Export-Downloads |
-| global | aus | jede Anfrage, sobald konfiguriert |
-
-```csharp
-uploads.MapPost("/", ...).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload);
-```
-
-```json title="appsettings.json"
-{
-  "Coworkee": {
-    "RateLimiting": {
-      "Enabled": true,
-      "Global": { "PermitLimit": 1000, "Window": "00:01:00" },
-      "Policies": { "ai": { "PermitLimit": 10 }, "reports": { "PermitLimit": 5, "Window": "00:10:00" } }
-    }
-  }
-}
-```
-
-Die Konfiguration ändert die eingebauten Policies oder fügt neue hinzu. `Enabled: false` lässt die Middleware weg. Hinter einem Proxy die Client-Adresse weiterreichen (`UseForwardedHeaders`), sonst teilen sich alle anonymen Aufrufer ein Zeitfenster. Der Token-Endpunkt ist nicht begrenzt: Hinter dem BFF kommen alle Refreshes von einer Adresse.
+`AddCoworkee` und `UseCoworkee` begrenzen Anfragen nach der Authentifizierung: eingebaute Regeln für die benannten Policies (`auth`, `ai`, `apiKeys`, `upload`, `tokens`, optional `global`), Regeln, die Administratoren zur Laufzeit für eine Route, eine Policy oder alle Routen anlegen, mehr für ausgewählte Rollen und Gruppen, ein `429` mit `Retry-After` und den `RateLimit`-Headern. Ein Endpunkt bekommt eine Policy mit `.RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload)`. Alles Weitere, auch die Konfigurationsschlüssel und die Admin-Seite: [Rate Limiting](../security/rate-limiting.md).

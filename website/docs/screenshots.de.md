@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Datenfiltern, lokalen Kopien, der API-Doku und dem Entwicklerportal in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku und dem Entwicklerportal in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -47,6 +47,36 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Datenfiltern, lokalen
 <figure markdown>
 ![Einen Captcha-Anbieter testen, dunkel](assets/screenshots/captcha-test-dark.webp){ loading=lazy }
 <figcaption>Einen Captcha-Anbieter testen, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ratenlimits: Regeln und Routen mit ihren Limits](assets/screenshots/rate-limits-light.webp){ loading=lazy }
+<figcaption>Ratenlimits: Regeln und Routen mit ihren Limits</figcaption>
+</figure>
+
+<figure markdown>
+![Regel-Editor mit Zielgruppe, dunkel](assets/screenshots/rate-limit-editor-dark.webp){ loading=lazy }
+<figcaption>Regel-Editor mit Zielgruppe, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ratenlimits: wer bekommt was für einen Benutzer (Forest)](assets/screenshots/rate-limits-preview-light.webp){ loading=lazy }
+<figcaption>Ratenlimits: wer bekommt was für einen Benutzer (Forest)</figcaption>
+</figure>
+
+<figure markdown>
+![Ratenlimits auf dem Smartphone (Aubergine)](assets/screenshots/rate-limits-phone-light.webp){ loading=lazy }
+<figcaption>Ratenlimits auf dem Smartphone (Aubergine)</figcaption>
+</figure>
+
+<figure markdown>
+![Ratenlimits auf dem Smartphone (Slate), dunkel](assets/screenshots/rate-limits-phone-dark.webp){ loading=lazy }
+<figcaption>Ratenlimits auf dem Smartphone (Slate), dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Request-Log mit Limits und 429-Zeilen (Ember), dunkel](assets/screenshots/request-log-limits-dark.webp){ loading=lazy }
+<figcaption>Request-Log mit Limits und 429-Zeilen (Ember), dunkel</figcaption>
 </figure>
 
 <figure markdown>

@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, data filters, local copies, the API docs and the developer portal in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs and the developer portal in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -47,6 +47,36 @@ The demo app in the Ocean theme, template apps with CMS pages, data filters, loc
 <figure markdown>
 ![Testing a captcha provider, dark](assets/screenshots/captcha-test-dark.webp){ loading=lazy }
 <figcaption>Testing a captcha provider, dark</figcaption>
+</figure>
+
+<figure markdown>
+![Rate limits: rules and routes with their limits](assets/screenshots/rate-limits-light.webp){ loading=lazy }
+<figcaption>Rate limits: rules and routes with their limits</figcaption>
+</figure>
+
+<figure markdown>
+![Rate limit editor with an audience, dark](assets/screenshots/rate-limit-editor-dark.webp){ loading=lazy }
+<figcaption>Rate limit editor with an audience, dark</figcaption>
+</figure>
+
+<figure markdown>
+![Rate limits: who gets what for a user (Forest)](assets/screenshots/rate-limits-preview-light.webp){ loading=lazy }
+<figcaption>Rate limits: who gets what for a user (Forest)</figcaption>
+</figure>
+
+<figure markdown>
+![Rate limits on a phone (Aubergine)](assets/screenshots/rate-limits-phone-light.webp){ loading=lazy }
+<figcaption>Rate limits on a phone (Aubergine)</figcaption>
+</figure>
+
+<figure markdown>
+![Rate limits on a phone (Slate), dark](assets/screenshots/rate-limits-phone-dark.webp){ loading=lazy }
+<figcaption>Rate limits on a phone (Slate), dark</figcaption>
+</figure>
+
+<figure markdown>
+![Request log with limits and 429 rows (Ember), dark](assets/screenshots/request-log-limits-dark.webp){ loading=lazy }
+<figcaption>Request log with limits and 429 rows (Ember), dark</figcaption>
 </figure>
 
 <figure markdown>

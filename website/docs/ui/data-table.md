@@ -49,6 +49,7 @@
 | `QueryFields` | the fields of the query builder; by default the property columns and the reference facets |
 | `SavedViews`, `ColumnChooser`, `UrlState`, `StateKey` | the views menu, the column menu, the state in the address bar (all `true`) and the name of its parameter (default the set name in lower case), see [columns, grouping and views](#columns-grouping-and-views) |
 | `RowHref`, `OnRowClick` | open a row by clicking it, see [row links](#row-links) |
+| `RowClassFunc` | extra CSS classes per row, e.g. `cw-row-error`, see [row classes](#row-classes) |
 | `RowActions` | `false` drops the action column (open, edit, delete, history); rows still open by a click, see [row links](#row-links) |
 | `Toolbar`, `ColumnChooserContent`, `ViewMenuContent`, `SearchText`, `Sort`, `FacetsLoaded`, `TotalCountChanged`, `ColumnFilterSort`, `ItemTemplate`, `View` | for a list look of the page's own, see [a list look of your own](#a-list-look-of-your-own) |
 | `ChildRowContent` | content under a row, opened by a toggle in front of it |
@@ -392,6 +393,16 @@ Grouped, each open group scrolls on its own (see [groups of the whole result](#c
 ```
 
 When a row has both, `RowHref` wins where it returns a link; rows for which it returns `null` call `OnRowClick`.
+
+## Row classes
+
+`RowClassFunc` gives a row extra CSS classes; `null` gives none. The library brings `cw-row-error`: a tint and a bar at the start in the theme's error colour, readable in light and dark. The request log marks rejected requests with it:
+
+```razor
+<CoworkeeDataTable T="RequestLogDto" EntitySet="RequestLog" RowClassFunc="@(e => e.StatusCode == 429 ? "cw-row-error" : null)">
+```
+
+Classes of your own work the same way; style them on `tr.your-class > td`. Clickable rows keep their `cw-clickable` class next to them.
 
 ## Export
 

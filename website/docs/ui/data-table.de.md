@@ -49,6 +49,7 @@
 | `QueryFields` | die Felder des Query-Builders; standardmäßig die Eigenschaftsspalten und die Referenz-Facetten |
 | `SavedViews`, `ColumnChooser`, `UrlState`, `StateKey` | das Ansichtenmenü, das Spaltenmenü, der Zustand in der Adressleiste (alle `true`) und der Name seines Parameters (standardmäßig der Set-Name in Kleinbuchstaben), siehe [Spalten, Gruppierung und Ansichten](#spalten-gruppierung-und-ansichten) |
 | `RowHref`, `OnRowClick` | eine Zeile per Klick öffnen, siehe [Zeilen-Links](#zeilen-links) |
+| `RowClassFunc` | zusätzliche CSS-Klassen pro Zeile, z. B. `cw-row-error`, siehe [Zeilenklassen](#zeilenklassen) |
 | `RowActions` | `false` lässt die Aktionsspalte weg (Öffnen, Bearbeiten, Löschen, Verlauf); Zeilen öffnen weiter per Klick, siehe [Zeilen-Links](#zeilen-links) |
 | `Toolbar`, `ColumnChooserContent`, `ViewMenuContent`, `SearchText`, `Sort`, `FacetsLoaded`, `TotalCountChanged`, `ColumnFilterSort`, `ItemTemplate`, `View` | für einen eigenen Listen-Look der Seite, siehe [Ein eigener Listen-Look](#ein-eigener-listen-look) |
 | `ChildRowContent` | Inhalt unter einer Zeile, den ein Umschalter davor öffnet |
@@ -392,6 +393,16 @@ Gruppiert scrollt jede offene Gruppe für sich (siehe [Gruppen des ganzen Ergebn
 ```
 
 Hat eine Tabelle beides, gewinnt `RowHref`, wo es einen Link liefert; Zeilen, für die es `null` liefert, rufen `OnRowClick` auf.
+
+## Zeilenklassen
+
+`RowClassFunc` gibt einer Zeile zusätzliche CSS-Klassen; `null` gibt keine. Die Bibliothek bringt `cw-row-error` mit: eine Tönung und einen Balken am Anfang in der Fehlerfarbe des Themes, lesbar in hell und dunkel. Das Request-Log markiert damit abgewiesene Anfragen:
+
+```razor
+<CoworkeeDataTable T="RequestLogDto" EntitySet="RequestLog" RowClassFunc="@(e => e.StatusCode == 429 ? "cw-row-error" : null)">
+```
+
+Eigene Klassen funktionieren genauso; gestylt werden sie über `tr.eigene-klasse > td`. Klickbare Zeilen behalten daneben ihre Klasse `cw-clickable`.
 
 ## Export
 

@@ -61,7 +61,7 @@ Fields the user may not read stay out of `indexed` like out of the fields.
 
 The window talks to `/api/v1/ai`: `GET status`, `GET tools` (the user's tools), `GET|POST sessions` (`?search=`), `GET|PUT|DELETE sessions/{id}`, and `POST sessions/{id}/messages` and `POST sessions/{id}/confirm`, which answer with `application/x-ndjson`: one `AiStreamEvent` per line, `delta` (text), `tool` (a tool call), `client_action` (`Action`: call id, name and JSON arguments for the client), `client_query` (a read the client may answer from its [local copy](#answers-from-the-browsers-local-data), answered with `POST sessions/{id}/client-results`), then `done` (the saved message) or `error`. The answer runs to its end and is saved even when the browser goes away. The AI page uses `GET connection`, `POST connection/models` and `POST connection/test`; the audit `GET tool-calls?channel=` (`Ai.Audit`).
 
-Messages, confirmations, model lists and connection tests go through the rate limit policy `ai` (30 requests a minute per user by default, `Coworkee:RateLimiting:Policies:ai`), like the MCP server.
+Messages, confirmations, model lists and connection tests go through the rate limit policy `ai` (30 requests a minute per caller by default, `Coworkee:RateLimiting:Policies:ai` or the page [Rate limits](../security/rate-limiting.md)), like the MCP server.
 
 ![Assistant window with conversations](../assets/screenshots/mcp-ai-window-dark.png){ .shot }
 
