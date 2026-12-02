@@ -142,6 +142,7 @@ public sealed class VirusScannerTests
         registration.Name.ShouldBe("antivirus");
         registration.Tags.ShouldContain(CoworkeeServicesOptions.HealthCheckTag);
         with.GetServices<ISystemStatusContributor>().ShouldHaveSingleItem().ShouldBeOfType<AntivirusStatus>();
+        with.GetRequiredService<Microsoft.Extensions.Options.IOptions<CoworkeeServicesOptions>>().Value["antivirus"].Title.ShouldBe("ClamAV");
     }
 
     [Fact]

@@ -31,7 +31,7 @@ public static class CoworkeeTools
 
     public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus];
 
-    /// <summary>The name the Services page shows for a tool or its sign-in proxy (<c>Coworkee:Services:{name}:Title</c>); null for the app's own resources.</summary>
+    /// <summary>The name the Services page shows for a tool, its sign-in proxy or another resource of the app host (<c>Coworkee:Services:{name}:Title</c>); null for the app's own projects.</summary>
     internal static string? Title(string resource) => (resource.EndsWith("-signin", StringComparison.Ordinal) ? resource[..^"-signin".Length] : resource) switch
     {
         Keycloak => "Keycloak",
@@ -48,6 +48,12 @@ public static class CoworkeeTools
         RedisInsight => "RedisInsight",
         RabbitMq => "RabbitMQ",
         Prometheus => "Prometheus",
+        // the Hangfire dashboard and the parts of Grafana's stack
+        "jobs" => "Hangfire",
+        "loki" => "Loki",
+        "tempo" => "Tempo",
+        "otel-collector" => "OpenTelemetry Collector",
+        "postgres-exporter" => "postgres_exporter",
         _ => null,
     };
 

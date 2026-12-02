@@ -1,14 +1,15 @@
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Settings;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.Settings;
 
 /// <summary>
 /// The health checks tagged <see cref="CoworkeeServicesOptions.HealthCheckTag"/> (e.g. the virus scanner's "antivirus") as services without an address:
-/// their state, degraded included, and the description of the check.
+/// their state, degraded included, and the description of the check; the title of <c>Coworkee:Services:{check}:Title</c> when there is one.
 /// </summary>
-internal sealed class HealthCheckServiceSource(IServiceProvider services) : IServiceSource
+internal sealed class HealthCheckServiceSource(IServiceProvider services, IOptionsMonitor<CoworkeeServicesOptions> options) : IServiceSource
 {
     public string Name => "app";
 
@@ -22,7 +23,7 @@ internal sealed class HealthCheckServiceSource(IServiceProvider services) : ISer
         var report = await health.CheckHealthAsync(r => r.Tags.Contains(CoworkeeServicesOptions.HealthCheckTag), cancellationToken);
         return
         [
-            .. report.Entries.OrderBy(e => e.Key, StringComparer.OrdinalIgnoreCase).Select(e => new ServiceDto(e.Key, e.Key, string.Empty, e.Value.Status switch
+            .. report.Entries.OrderBy(e => e.Key, StringComparer.OrdinalIgnoreCase).Select(e => new ServiceDto(e.Key, options.CurrentValue.GetValueOrDefault(e.Key)?.Title ?? e.Key, string.Empty, e.Value.Status switch
             {
                 HealthStatus.Healthy => ServiceHealth.Healthy,
                 HealthStatus.Degraded => ServiceHealth.Degraded,

@@ -80,6 +80,7 @@ public sealed class DashboardTests
         // Aspire generates the browser token of a local run into the configuration: the link signs in
         env["Coworkee__Services__dashboard__Url"].ShouldBeOfType<string>().ShouldStartWith("https://localhost:17000/login?t=");
         env["Coworkee__Services__jobs__Url"].ShouldBeOfType<ReferenceExpression>();
+        (env["Coworkee__Services__jobs__Title"], env["Coworkee__Services__mail__Title"]).ShouldBe(("Hangfire", "Mailpit"));
         env["Coworkee__Services__demo-web__Url"].ShouldBeOfType<EndpointReference>().EndpointName.ShouldBe("https");
         env["Coworkee__Services__demo-api__HealthPath"].ShouldBe("/health");
         env["Coworkee__Services__mail__Url"].ShouldBeOfType<EndpointReference>().EndpointName.ShouldBe("http");

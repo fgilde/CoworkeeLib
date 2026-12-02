@@ -24,6 +24,8 @@ public static class VirusScanServiceCollectionExtensions
         {
             services.AddHealthChecks().AddCheck<ClamAvHealthCheck>(ClamAvHealthCheck.Name, tags: [CoworkeeServicesOptions.HealthCheckTag]);
             services.AddSystemStatus<AntivirusStatus>();
+            // the tile's name on the Services page
+            services.PostConfigure<CoworkeeServicesOptions>(o => (o.TryGetValue(ClamAvHealthCheck.Name, out var tile) ? tile : o[ClamAvHealthCheck.Name] = new()).Title ??= "ClamAV");
         }
 
         return services;

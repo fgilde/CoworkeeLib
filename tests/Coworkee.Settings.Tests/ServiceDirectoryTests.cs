@@ -39,6 +39,7 @@ public sealed class ServiceDirectoryTests
         using var provider = Build(new FakeHandler(_ => Json("[]")), configure: services =>
         {
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, HealthCheckServiceSource>());
+            services.Configure<CoworkeeServicesOptions>(o => o["antivirus"] = new() { Title = "ClamAV" });
             services.AddHealthChecks()
                 .AddCheck("antivirus", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Degraded("loading its signatures"), [CoworkeeServicesOptions.HealthCheckTag])
                 .AddCheck("queue", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("down"), [CoworkeeServicesOptions.HealthCheckTag])
@@ -48,10 +49,10 @@ public sealed class ServiceDirectoryTests
         var directory = Dir(provider);
         var services = (await directory.GetAllAsync(Ct)).Services;
 
-        services.Select(s => (s.Name, s.Url, s.Health, s.Source, s.Description)).ShouldBe(
+        services.Select(s => (s.Name, s.Title, s.Url, s.Health, s.Source, s.Description)).ShouldBe(
         [
-            ("antivirus", "", ServiceHealth.Degraded, "app", "loading its signatures"),
-            ("queue", "", ServiceHealth.Unhealthy, "app", "down"),
+            ("antivirus", "ClamAV", "", ServiceHealth.Degraded, "app", "loading its signatures"),
+            ("queue", "queue", "", ServiceHealth.Unhealthy, "app", "down"),
         ]);
         (await directory.ResolveAsync("antivirus", Ct)).ShouldBeNull(); // nothing to open
     }
