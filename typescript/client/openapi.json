@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost/"
+      "url": "/"
     }
   ],
   "paths": {
@@ -23367,12 +23367,21 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "An API key (cwk_…).",
+        "name": "X-Api-Key",
+        "in": "header"
       }
     }
   },
   "security": [
     {
       "Bearer": []
+    },
+    {
+      "ApiKey": []
     }
   ],
   "tags": [

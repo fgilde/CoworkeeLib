@@ -54,7 +54,7 @@ public static class SecurityHeaders
             {
                 headers.XContentTypeOptions = "nosniff";
                 // only for answers without an own policy: files from the API keep their sandbox, the loading screen logo its own;
-                // an own policy that names who may frame it (Scalar's) gets this host's choice
+                // an own policy whose frame-ancestors is 'self' (Scalar's) gets this host's choice, a stricter one stays
                 headers.TryAdd("Referrer-Policy", referrer);
                 if (WithFrameAncestors(headers.ContentSecurityPolicy.ToString(), ancestors) is { } framed)
                 {
@@ -72,7 +72,10 @@ public static class SecurityHeaders
         return app;
     }
 
-    /// <summary>The policy with its frame-ancestors directive replaced by <paramref name="ancestors"/>; null when it has none.</summary>
+    /// <summary>
+    /// The policy with its frame-ancestors directive replaced by <paramref name="ancestors"/>; null when it has none.
+    /// Only the default <c>'self'</c> (Scalar's) is widened: any other own value stays, unless <paramref name="ancestors"/> allows no more than it.
+    /// </summary>
     internal static string? WithFrameAncestors(string policy, string ancestors)
     {
         var directives = policy.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
@@ -82,8 +85,17 @@ public static class SecurityHeaders
             return null;
         }
 
-        directives[at] = ancestors;
+        var own = Sources(directives[at]);
+        var host = Sources(ancestors);
+        if (own.SetEquals(["'self'"]) || host.SetEquals(["'none'"]) || host.IsSubsetOf(own))
+        {
+            directives[at] = ancestors;
+        }
+
         return string.Join("; ", directives);
+
+        static HashSet<string> Sources(string directive) =>
+            new(directive.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1), StringComparer.OrdinalIgnoreCase);
     }
 
     internal static string ContentSecurityPolicy(BffOptions options, bool development)

@@ -66,7 +66,7 @@ Ist die API nicht erreichbar (ein 500, die API hinter dem Web-Host ausgefallen),
 | Python | `requirements.txt`, Paket `myapp_sdk` | `microsoft-kiota-bundle` |
 | Go | `go.mod` | die Go-Bibliotheken von Kiota |
 
-Die App erzeugt ein SDK, wenn es zum ersten Mal verlangt wird, aus ihrem eigenen OpenAPI-Dokument dieser Version, und behält es im Speicher pro Dokument-Hash, Sprache und Version: Gleichzeitige Downloads derselben Sprache warten auf eine Erzeugung, ein neues Deployment mit geänderter API erzeugt neu. Eine Erzeugung ist auf 60 Sekunden (danach `503` mit Problem-Antwort) und 64 MB begrenzt; ein Fehler antwortet `500` mit Problem-Antwort und wird bei der nächsten Anfrage erneut versucht. Die README eines C#-Downloads ist ein lauffähiges Programm:
+Die App erzeugt ein SDK, wenn es zum ersten Mal verlangt wird, aus ihrem eigenen OpenAPI-Dokument dieser Version, und behält es im Speicher pro Dokument-Hash, Sprache und Version: Gleichzeitige Downloads derselben Sprache warten auf eine Erzeugung, ein neues Deployment mit geänderter API erzeugt neu. Eine Erzeugung ist auf 60 Sekunden (danach `503` mit Problem-Antwort) und 64 MB begrenzt; ein Fehler antwortet `500` mit Problem-Antwort und wird von einer Anfrage nach einer Minute erneut versucht (bis dahin dieselbe Antwort, damit eine Sprache, die jedes Mal scheitert, Kiota nicht dauernd beschäftigt). Die README eines C#-Downloads ist ein lauffähiges Programm:
 
 ```csharp
 var auth = new ApiKeyAuthenticationProvider(Environment.GetEnvironmentVariable("MYAPP_API_KEY")!, "X-Api-Key", ApiKeyAuthenticationProvider.KeyLocation.Header);

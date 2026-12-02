@@ -19,6 +19,7 @@ public sealed class SdkGeneratorTests
         await using var app = await StartAsync();
         var generator = app.Generator();
         generator.Timeout = TimeSpan.FromMilliseconds(200);
+        generator.FailureHold = TimeSpan.Zero;
         var orphan = new TaskCompletionSource();
         var folders = new List<string>();
         generator.Generate = async (configuration, _) =>
@@ -53,6 +54,7 @@ public sealed class SdkGeneratorTests
         var generator = app.Generator();
         generator.Timeout = TimeSpan.FromMilliseconds(100);
         generator.Abandon = TimeSpan.FromMilliseconds(300);
+        generator.FailureHold = TimeSpan.Zero;
         var never = new TaskCompletionSource();
         var runs = 0;
         generator.Generate = async (configuration, _) =>
@@ -79,6 +81,7 @@ public sealed class SdkGeneratorTests
     {
         await using var app = await StartAsync();
         var generator = app.Generator();
+        generator.FailureHold = TimeSpan.Zero;
         var gate = new TaskCompletionSource();
         var runs = 0;
         generator.Generate = async (configuration, _) =>
@@ -101,6 +104,33 @@ public sealed class SdkGeneratorTests
         }
 
         gate.SetResult();
+        await WaitUntilAsync(() => generator.Generations == 0);
+        (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
+        runs.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_failing_language_is_not_generated_again_back_to_back()
+    {
+        await using var app = await StartAsync();
+        var generator = app.Generator();
+        generator.FailureHold = TimeSpan.FromMilliseconds(500);
+        var runs = 0;
+        generator.Generate = async (configuration, _) =>
+        {
+            if (Interlocked.Increment(ref runs) == 1)
+            {
+                throw new InvalidOperationException("broken description");
+            }
+
+            await WriteAsync(configuration);
+        };
+
+        await Should.ThrowAsync<InvalidOperationException>(() => PackageAsync(app, Ct));
+        // the next visitor gets the same failure instead of a second Kiota run
+        await Should.ThrowAsync<InvalidOperationException>(() => PackageAsync(app, Ct));
+        runs.ShouldBe(1);
+
         await WaitUntilAsync(() => generator.Generations == 0);
         (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
         runs.ShouldBe(2);
@@ -159,6 +189,26 @@ public sealed class SdkGeneratorTests
         // the outer description wins over the inner one
         json["outer"]!.ToJsonString().ShouldBe("""{"description":"outer","$ref":"#/components/schemas/C"}""");
         json["nested"]!.ToJsonString().ShouldBe("""{"items":{"$ref":"#/components/schemas/D"}}""");
+    }
+
+    [Fact]
+    public void Odd_type_arrays_and_literal_values_survive_the_unwrap()
+    {
+        var json = System.Text.Json.Nodes.JsonNode.Parse("""
+            { "onlyNull": { "type": [ "null" ], "description": "d" },
+              "odd": { "type": [ "string", 1, "null" ] },
+              "literal": { "type": "object", "example": { "type": [ "string", "null" ] }, "default": { "oneOf": [ { "type": "null" }, { "type": "string" } ] },
+                "properties": { "example": { "oneOf": [ { "type": "null" }, { "type": "string" } ] } } } }
+            """);
+
+        SdkGenerator.Unwrap(json);
+
+        json!["onlyNull"]!.ToJsonString().ShouldBe("""{"description":"d"}""");
+        json["odd"]!.ToJsonString().ShouldBe("""{"type":["string",1]}""");
+        // example payloads stay as written; a property named example is a schema
+        json["literal"]!.ToJsonString().ShouldBe("""
+            {"type":"object","example":{"type":["string","null"]},"default":{"oneOf":[{"type":"null"},{"type":"string"}]},"properties":{"example":{"type":"string"}}}
+            """);
     }
 
     [Fact]

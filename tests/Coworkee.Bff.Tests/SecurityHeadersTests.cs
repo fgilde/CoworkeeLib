@@ -134,10 +134,16 @@ public sealed class SecurityHeadersTests
 
     [Theory]
     [InlineData("sandbox", null)]
-    [InlineData("default-src 'self'; frame-ancestors 'none'", "default-src 'self'; frame-ancestors 'self' https://desk.test")]
+    [InlineData("default-src 'self'; frame-ancestors 'none'", "default-src 'self'; frame-ancestors 'none'")]
+    [InlineData("frame-ancestors https://other.test", "frame-ancestors https://other.test")]
     [InlineData("frame-ancestors 'self'; script-src 'self'", "frame-ancestors 'self' https://desk.test; script-src 'self'")]
-    public void Only_a_policy_naming_its_frame_ancestors_gets_them_replaced(string policy, string? expected) =>
+    [InlineData("frame-ancestors 'self' https://desk.test https://other.test", "frame-ancestors 'self' https://desk.test")]
+    public void Only_a_policy_naming_its_frame_ancestors_gets_them_replaced_and_never_widened(string policy, string? expected) =>
         SecurityHeaders.WithFrameAncestors(policy, "frame-ancestors 'self' https://desk.test").ShouldBe(expected);
+
+    [Fact]
+    public void A_host_that_allows_no_framing_narrows_every_policy() =>
+        SecurityHeaders.WithFrameAncestors("frame-ancestors https://other.test", "frame-ancestors 'none'").ShouldBe("frame-ancestors 'none'");
 
     [Fact]
     public async Task An_answer_that_brings_its_own_nosniff_still_carries_it_once()

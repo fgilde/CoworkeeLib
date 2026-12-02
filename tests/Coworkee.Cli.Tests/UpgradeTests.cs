@@ -263,6 +263,7 @@ public sealed class UpgradeTests
 
         rule.Breaking!.ShouldContain(b => b.Contains("/api-docs instead of /swagger"));
         rule.Breaking!.ShouldContain(b => b.Contains("X-CSRF: 1") && b.Contains("/odata"));
+        rule.Breaking!.ShouldContain(b => b.Contains("names only a path in servers"));
         rule.Breaking!.ShouldContain(b => b.Contains("GetApiDocsAsync"));
         rule.Breaking!.ShouldContain(b => b.Contains("GHSA-rm89-rhwj-9j92"));
         rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)

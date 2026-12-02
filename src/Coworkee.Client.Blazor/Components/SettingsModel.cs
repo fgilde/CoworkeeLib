@@ -199,11 +199,11 @@ public sealed partial class SettingsModel
         return changes;
     }
 
-    /// <summary>"Mail.Smtp.Host" becomes "Mail_Smtp_Host": MudEx reads dots as a path.</summary>
     /// <summary>How <paramref name="choice"/> shows: the definition's label (translated), else its translation, else the value itself.</summary>
     public static string ChoiceLabel(SettingDefinitionDto setting, string choice, CoworkeeLocalizer l) =>
         setting.ChoiceLabels?.GetValueOrDefault(choice) is { } label ? l[label] : l.Find(choice) ?? choice;
 
+    /// <summary>"Mail.Smtp.Host" becomes "Mail_Smtp_Host": MudEx reads dots as a path.</summary>
     public static string PropertyName(string setting) => NotIdentifier().Replace(setting, "_");
 
     private string? Initial(SettingDefinitionDto setting)

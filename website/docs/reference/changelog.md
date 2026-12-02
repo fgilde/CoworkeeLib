@@ -20,6 +20,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Changed
 
 - The navigation entry *API* leads to `/api-docs` instead of `/swagger` and shows only while the API lets the visitor read the docs (`GET /api/v1/api-docs`), so a host with the docs off no longer shows a dead link; the AirWorks client asks the same. Saved navigation layouts and `Hide("/swagger")` keep working (`CoworkeeNavItem.FormerHrefs`). The Aspire dashboard links *API docs* (`/api-docs`).
+- The OpenAPI document's `servers` name only a path (`/` or the path base), no longer the absolute API URL: generated clients and Postman imports take the base URL from their own configuration, and a snapshot of the document changes once. An own document transformer can set an absolute one again, see [OpenAPI](../web/http-api.md#openapi).
 - The web host wants `X-CSRF: 1` on writes with the session through every forwarder of the API, now also `/odata`, `/openapi` and the API docs, not only `/api`; a request with its own API key goes through without the session's token and needs no header. Own clients that write through `/odata` with the session cookie send the header.
 - `ICoworkeeApi` has the new members `GetApiDocsAsync`, `GetDeveloperSdksAsync` and `GetSdkAsync`: own implementations add them.
 - Apps that add `Coworkee.Developer` suppress two advisories of the Kiota builder in `Directory.Build.props` (`GHSA-rm89-rhwj-9j92`, `GHSA-6gw6-rv2g-25mg`, Java and PHP generators the downloads do not use); `coworkee add developerPortal` writes them.

@@ -66,7 +66,7 @@ When the API cannot be reached (a 500, the API down behind the web host), the pa
 | Python | `requirements.txt`, package `myapp_sdk` | `microsoft-kiota-bundle` |
 | Go | `go.mod` | Kiota's Go libraries |
 
-The app generates an SDK the first time someone asks for it, from its own OpenAPI document of that version, and keeps it in memory per document hash, language and version: concurrent downloads of the same language wait for one generation, a new deployment with a changed API generates anew. A generation is bounded to 60 seconds (`503` with a problem response after that) and 64 MB; a failure answers `500` with a problem response and is tried again by the next request. The README of a C# download is a working program:
+The app generates an SDK the first time someone asks for it, from its own OpenAPI document of that version, and keeps it in memory per document hash, language and version: concurrent downloads of the same language wait for one generation, a new deployment with a changed API generates anew. A generation is bounded to 60 seconds (`503` with a problem response after that) and 64 MB; a failure answers `500` with a problem response and is tried again by a request after one minute (until then the same answer, so a language that fails every time does not keep Kiota busy). The README of a C# download is a working program:
 
 ```csharp
 var auth = new ApiKeyAuthenticationProvider(Environment.GetEnvironmentVariable("MYAPP_API_KEY")!, "X-Api-Key", ApiKeyAuthenticationProvider.KeyLocation.Header);

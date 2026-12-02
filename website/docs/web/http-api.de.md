@@ -73,7 +73,16 @@ Authority und Audience kommen aus `Coworkee:ApiAuth`; der [AppHost](../hosting/a
 
 `UseCoworkee` liefert in der Umgebung Development das OpenAPI-Dokument (`/openapi/v1.json`) und die [API-Dokumentation](#api-dokumentation) aus, sonst nur mit `Coworkee:OpenApi:Enabled=true`. Tags und Namen kommen aus den Endpunktdefinitionen (`WithTags`, `WithName`).
 
-Das Dokument bleibt anonym lesbar (SDK-Generatoren und Snapshot-Tests lesen es) und deklariert zwei Schemata, ein Bearer-Token und einen API-Schlüssel (`X-Api-Key`), sodass *Authorize* mit beidem funktioniert. Seine `servers` nennen nur einen Pfad (`/` oder die Path Base), nie den API-Host: Über den Web-Host gelesen, rufen die Referenzen die Adresse der Seite selbst auf.
+Das Dokument bleibt anonym lesbar (SDK-Generatoren und Snapshot-Tests lesen es) und deklariert zwei Schemata, ein Bearer-Token und einen API-Schlüssel (`X-Api-Key`), sodass *Authorize* mit beidem funktioniert. Seine `servers` nennen nur einen Pfad (`/` oder die Path Base), nie den API-Host: Über den Web-Host gelesen, rufen die Referenzen die Adresse der Seite selbst auf. Generierte Clients nehmen ihre Basisadresse aus ihrer eigenen Konfiguration; braucht ein Generator oder ein Import eine absolute im Dokument, setzt ein eigener Dokument-Transformer sie:
+
+```csharp
+// nach AddCoworkee: eine absolute Basisadresse für Generatoren, die eine brauchen
+builder.Services.Configure<OpenApiOptions>("v1", o => o.AddDocumentTransformer((document, _, _) =>
+{
+    document.Servers = [new() { Url = "https://api.example.com" }];
+    return Task.CompletedTask;
+}));
+```
 
 ## API-Dokumentation
 

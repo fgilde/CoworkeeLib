@@ -159,6 +159,8 @@ public sealed class SdkDownloadTests
     public async Task A_generator_failure_is_a_problem_response_and_the_next_request_tries_again()
     {
         await using var app = await StartAsync();
+        // the failure would otherwise be kept a minute (SdkGeneratorTests)
+        app.Generator().FailureHold = TimeSpan.Zero;
         var runs = 0;
         app.Generator().Generate = async (configuration, _) =>
         {

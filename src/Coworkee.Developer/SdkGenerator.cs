@@ -36,6 +36,9 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
 
     internal long MaxBytes { get; set; } = 64 * 1024 * 1024;
 
+    // a language that fails every time would otherwise run again for the very next visitor (with public docs, anyone): its failure stays this long
+    internal TimeSpan FailureHold { get; set; } = TimeSpan.FromMinutes(1);
+
     /// <summary>Generations in the cache, finished or running.</summary>
     internal int Generations => _cache.Count;
 
@@ -187,6 +190,7 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
 
         if (!result.Task.IsCompletedSuccessfully)
         {
+            await Task.Delay(FailureHold);
             _cache.TryRemove(KeyValuePair.Create(key, result.Task));
         }
     }
@@ -220,8 +224,9 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
     // a nullable reference is "oneOf": [{ "type": "null" }, schema] in OpenAPI 3.1: Kiota makes a composed type of it, whose TypeScript writer
     // fails on enums ("deserializeIntoX not found"). Without the null the schema says the same to a generated client, whose properties are
     // nullable anyway. ponytail: handles the null alternative of oneOf/anyOf (two-way becomes the schema, more stay a smaller choice, the outer
-    // keys win over the inner ones) and "null" in a type array; OpenAPI 3.0's "nullable": true and nulls inside allOf are left as they are
-    internal static void Unwrap(JsonNode? node)
+    // keys win over the inner ones) and "null" in a type array; OpenAPI 3.0's "nullable": true and nulls inside allOf are left as they are.
+    // Literal values (example, default, enum, ...) are data, not schemas: they stay as written, except under a map of schemas named that way
+    internal static void Unwrap(JsonNode? node, string? parent = null)
     {
         switch (node)
         {
@@ -249,15 +254,30 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
                     }
                 }
 
-                if (schema["type"] is JsonArray types && types.Any(t => t?.GetValueKind() == System.Text.Json.JsonValueKind.String && t.GetValue<string>() == "null"))
+                if (schema["type"] is JsonArray types && types.Any(IsNullType))
                 {
-                    var rest = types.Select(t => t!.GetValue<string>()).Where(t => t != "null").ToList();
-                    schema["type"] = rest.Count == 1 ? JsonValue.Create(rest[0]) : new JsonArray([.. rest.Select(t => (JsonNode)JsonValue.Create(t))]);
+                    var rest = types.Where(t => !IsNullType(t)).Select(t => t?.DeepClone()).ToList();
+                    switch (rest)
+                    {
+                        case []:
+                            schema.Remove("type");
+                            break;
+                        case [var single]:
+                            schema["type"] = single;
+                            break;
+                        default:
+                            schema["type"] = new JsonArray([.. rest]);
+                            break;
+                    }
                 }
 
-                foreach (var (_, value) in schema.ToList())
+                var map = parent is "properties" or "patternProperties" or "$defs" or "definitions" or "schemas";
+                foreach (var (name, value) in schema.ToList())
                 {
-                    Unwrap(value);
+                    if (map || name is not ("example" or "examples" or "default" or "enum" or "const"))
+                    {
+                        Unwrap(value, name);
+                    }
                 }
 
                 break;
@@ -270,6 +290,8 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
                 break;
         }
     }
+
+    private static bool IsNullType(JsonNode? type) => type is JsonValue value && value.TryGetValue<string>(out var name) && name == "null";
 
     private static bool IsNull(JsonNode? schema) => schema is JsonObject { Count: 1 } only && only["type"]?.GetValueKind() == System.Text.Json.JsonValueKind.String
         && only["type"]!.GetValue<string>() == "null";
