@@ -1,0 +1,157 @@
+using System.Text;
+using Kiota.Builder.Configuration;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi;
+using static Coworkee.Developer.Tests.SdkApp;
+
+namespace Coworkee.Developer.Tests;
+
+/// <summary>The generator's cache and cleanup when runs go wrong, its document reads, and the path its READMEs call first.</summary>
+public sealed class SdkGeneratorTests
+{
+    private static readonly SdkLanguage CSharp = SdkLanguage.Find("csharp")!;
+
+    [Fact]
+    public async Task A_run_that_ignores_the_timeout_keeps_its_folder_and_its_place_until_it_ends()
+    {
+        await using var app = await StartAsync();
+        var generator = app.Generator();
+        generator.Timeout = TimeSpan.FromMilliseconds(200);
+        var orphan = new TaskCompletionSource();
+        var folders = new List<string>();
+        generator.Generate = async (configuration, _) =>
+        {
+            folders.Add(Path.GetDirectoryName(configuration.OutputPath)!);
+            if (folders.Count == 1)
+            {
+                // Kiota stuck in a stage that does not watch the token
+                await orphan.Task;
+            }
+
+            await WriteAsync(configuration);
+        };
+
+        await Should.ThrowAsync<TimeoutException>(() => PackageAsync(app, Ct));
+        // the next request gets the same answer instead of starting a second run beside the stuck one, whose folder stays
+        await Should.ThrowAsync<TimeoutException>(() => PackageAsync(app, Ct));
+        folders.Count.ShouldBe(1);
+        Directory.Exists(folders[0]).ShouldBeTrue();
+
+        orphan.SetResult();
+        await WaitUntilAsync(() => generator.Generations == 0);
+        Directory.Exists(folders[0]).ShouldBeFalse();
+        (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
+        folders.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_failed_generation_nobody_waited_for_any_more_is_not_kept()
+    {
+        await using var app = await StartAsync();
+        var generator = app.Generator();
+        var gate = new TaskCompletionSource();
+        var runs = 0;
+        generator.Generate = async (configuration, _) =>
+        {
+            if (Interlocked.Increment(ref runs) == 1)
+            {
+                await gate.Task;
+                throw new InvalidOperationException("broken description");
+            }
+
+            await WriteAsync(configuration);
+        };
+
+        using (var aborted = new CancellationTokenSource())
+        {
+            var waiting = PackageAsync(app, aborted.Token);
+            await WaitUntilAsync(() => runs == 1);
+            await aborted.CancelAsync();
+            await Should.ThrowAsync<OperationCanceledException>(() => waiting);
+        }
+
+        gate.SetResult();
+        await WaitUntilAsync(() => generator.Generations == 0);
+        (await PackageAsync(app, Ct)).ShouldNotBeEmpty();
+        runs.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task The_document_of_a_version_is_read_once_for_every_download_and_guide()
+    {
+        await using var app = await StartAsync();
+        var generator = app.Generator();
+        generator.Generate = (configuration, _) => WriteAsync(configuration);
+        var v1 = new CountingDocuments(app, 1);
+
+        await generator.PackageAsync(CSharp, 1, v1, "https://shop.example.com", Ct);
+        await generator.PackageAsync(CSharp, 1, v1, "https://shop.example.com", Ct);
+        await generator.PackageAsync(SdkLanguage.Find("go")!, 1, v1, "https://shop.example.com", Ct);
+        await generator.GuideAsync(CSharp, 1, v1, "https://shop.example.com", Ct);
+
+        v1.Reads.ShouldBe(1);
+        var v2 = new CountingDocuments(app, 2);
+        (await generator.GuideAsync(CSharp, 2, v2, "https://shop.example.com", Ct)).FirstCall.ShouldContain("client.Api.V2.Parcels.GetAsync()");
+        v2.Reads.ShouldBe(1);
+    }
+
+    [Fact]
+    public void The_first_call_takes_the_shortest_path_every_language_spells_as_kiota_names_it()
+    {
+        var sample = SdkGenerator.Sample(Document("/api/v1/class", "/api/v1/import", "/api/v1/a$b/c", "/api/v1/things/{id}", "/api/v1/api-keys", "/api/v1/zebras"));
+
+        // reserved words (class in TypeScript, import in Python) are escaped by Kiota: such paths are left out
+        sample.ShouldBe(["api", "v1", "api-keys"]);
+        SdkGenerator.Sample(Document("/api/v1/class")).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("csharp", "client.Api.V1.ApiKeys.Twofa.GetAsync()")]
+    [InlineData("typescript", "client.api.v1.apiKeys.twofa.get()")]
+    [InlineData("python", "client.api.v1.api_keys.twofa.get()")]
+    [InlineData("go", "client.Api().V1().ApiKeys().Twofa().Get(")]
+    public void The_first_call_names_the_request_builders_as_kiota_does(string language, string call)
+    {
+        var package = new SdkPackage(SdkLanguage.Find(language)!, new SdkNames("Shop"), 1, "https://shop.example.com", "shop_client.py", ["api", "v1", "api-keys", "2fa"]);
+
+        package.Language.Guide(package).FirstCall.ShouldContain(call);
+    }
+
+    private static Task<byte[]> PackageAsync(WebApplication app, CancellationToken cancellationToken) =>
+        app.Generator().PackageAsync(CSharp, 1, app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>("v1"), "https://shop.example.com",
+            cancellationToken);
+
+    private static byte[] Document(params string[] paths) => Encoding.UTF8.GetBytes(
+        $$"""{ "openapi": "3.1.1", "paths": { {{string.Join(", ", paths.Select(p => $"\"{p}\": {{ \"get\": {{}} }}"))}} } }""");
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        condition().ShouldBeTrue();
+    }
+
+    private static async Task WriteAsync(GenerationConfiguration configuration)
+    {
+        Directory.CreateDirectory(configuration.OutputPath);
+        await File.WriteAllTextAsync(Path.Combine(configuration.OutputPath, configuration.ClientClassName + ".cs"), "// client", Ct);
+    }
+
+    private sealed class CountingDocuments(WebApplication app, int version) : IOpenApiDocumentProvider
+    {
+        private readonly IOpenApiDocumentProvider _inner = app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>($"v{version}");
+
+        public int Reads { get; private set; }
+
+        public Task<OpenApiDocument> GetOpenApiDocumentAsync(CancellationToken cancellationToken = default)
+        {
+            Reads++;
+            return _inner.GetOpenApiDocumentAsync(cancellationToken);
+        }
+    }
+}

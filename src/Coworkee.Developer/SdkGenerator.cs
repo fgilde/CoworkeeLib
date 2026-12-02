@@ -14,8 +14,8 @@ namespace Coworkee.Developer;
 
 /// <summary>
 /// Generates the SDK downloads with Kiota in this process from the app's own OpenAPI document. One generation per (document hash, language,
-/// version): concurrent requests wait for the same one, a failed one is tried again by the next request. Each generation is bounded in time
-/// (<see cref="Timeout"/>) and size (<see cref="MaxBytes"/>) and works in a temporary folder that is removed afterwards.
+/// version): concurrent requests wait for the same one, a failed one is tried again by the next request once its run has ended. Each generation is
+/// bounded in time (<see cref="Timeout"/>) and size (<see cref="MaxBytes"/>) and works in a temporary folder that goes when its run ends.
 /// </summary>
 internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory loggers)
 {
@@ -23,11 +23,17 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
 
     private readonly ConcurrentDictionary<SdkKey, Task<GeneratedSdk>> _cache = new();
 
+    // a version's document changes only with a new deployment: it is read, cleaned and hashed once
+    private readonly ConcurrentDictionary<int, Task<SdkDocument>> _documents = new();
+
     public SdkNames Names { get; } = SdkNames.From(environment.ApplicationName);
 
     internal TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 
     internal long MaxBytes { get; set; } = 64 * 1024 * 1024;
+
+    /// <summary>Generations in the cache, finished or running.</summary>
+    internal int Generations => _cache.Count;
 
     /// <summary>Runs the generator; Kiota unless a test replaces it.</summary>
     internal Func<GenerationConfiguration, CancellationToken, Task> Generate { get; set; } = async (configuration, cancellationToken) =>
@@ -43,9 +49,9 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
     /// <exception cref="TimeoutException">The generation took longer than <see cref="Timeout"/>.</exception>
     public async Task<byte[]> PackageAsync(SdkLanguage language, int version, IOpenApiDocumentProvider documents, string baseUrl, CancellationToken cancellationToken)
     {
-        var document = await DocumentAsync(documents, cancellationToken);
-        var sdk = await GetAsync(new SdkKey(Convert.ToHexString(SHA256.HashData(document)), language.Id, version), language, document, cancellationToken);
-        var package = new SdkPackage(language, Names, version, baseUrl, sdk.ClientFile, sdk.Sample);
+        var document = await DocumentAsync(version, documents, cancellationToken);
+        var sdk = await GetAsync(new SdkKey(document.Hash, language.Id, version), language, document.Json).WaitAsync(cancellationToken);
+        var package = new SdkPackage(language, Names, version, baseUrl, sdk.ClientFile, document.Sample);
         using var output = new MemoryStream();
         output.Write(sdk.Zip);
         using (var zip = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true))
@@ -60,48 +66,58 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
         return output.ToArray();
     }
 
-    // the document without its servers: behind the BFF they name the API host, which the client must not call by default (the README sets the base URL)
-    private static async Task<byte[]> DocumentAsync(IOpenApiDocumentProvider documents, CancellationToken cancellationToken)
+    /// <summary>How to install and call the SDK of <paramref name="language"/> for API version <paramref name="version"/>, as its README says.</summary>
+    public async Task<SdkGuide> GuideAsync(SdkLanguage language, int version, IOpenApiDocumentProvider documents, string baseUrl, CancellationToken cancellationToken)
     {
-        var document = await documents.GetOpenApiDocumentAsync(cancellationToken);
-        using var stream = new MemoryStream();
-        await document.SerializeAsJsonAsync(stream, OpenApiSpecVersion.OpenApi3_1, cancellationToken);
-        var json = JsonNode.Parse(stream.ToArray())!.AsObject();
-        json.Remove("servers");
-        return Encoding.UTF8.GetBytes(json.ToJsonString());
+        var document = await DocumentAsync(version, documents, cancellationToken);
+        return language.Guide(new SdkPackage(language, Names, version, baseUrl, language.ClientFile(Names), document.Sample));
     }
 
-    private async Task<GeneratedSdk> GetAsync(SdkKey key, SdkLanguage language, byte[] document, CancellationToken cancellationToken)
+    private async Task<SdkDocument> DocumentAsync(int version, IOpenApiDocumentProvider documents, CancellationToken cancellationToken)
     {
-        // a version's document changes only with a new deployment: generations of its earlier one are not asked for again
-        foreach (var stale in _cache.Keys.Where(k => k.Version == key.Version && k.Hash != key.Hash))
-        {
-            _cache.TryRemove(stale, out _);
-        }
-
-        // single flight: only the request whose task went into the cache starts it, the others wait for that one
-        var start = new Task<Task<GeneratedSdk>>(() => GenerateAsync(language, document));
-        var proxy = start.Unwrap();
-        var generation = _cache.GetOrAdd(key, proxy);
-        if (ReferenceEquals(generation, proxy))
-        {
-            start.Start(TaskScheduler.Default);
-        }
-
+        var read = _documents.GetOrAdd(version, _ => ReadAsync(documents));
         try
         {
-            return await generation.WaitAsync(cancellationToken);
+            return await read.WaitAsync(cancellationToken);
         }
-        catch when (generation.IsFaulted || generation.IsCanceled)
+        catch when (read.IsFaulted)
         {
-            _cache.TryRemove(KeyValuePair.Create(key, generation));
+            _documents.TryRemove(KeyValuePair.Create(version, read));
             throw;
         }
     }
 
-    private async Task<GeneratedSdk> GenerateAsync(SdkLanguage language, byte[] document)
+    // the document without its servers: behind the BFF they name the API host, which the client must not call by default (the README sets the base URL)
+    private static async Task<SdkDocument> ReadAsync(IOpenApiDocumentProvider documents)
+    {
+        var document = await documents.GetOpenApiDocumentAsync(CancellationToken.None);
+        using var stream = new MemoryStream();
+        await document.SerializeAsJsonAsync(stream, OpenApiSpecVersion.OpenApi3_1, CancellationToken.None);
+        var json = JsonNode.Parse(stream.ToArray())!.AsObject();
+        json.Remove("servers");
+        var bytes = Encoding.UTF8.GetBytes(json.ToJsonString());
+        return new SdkDocument(bytes, Convert.ToHexString(SHA256.HashData(bytes)), Sample(bytes));
+    }
+
+    // single flight: only the request whose task went into the cache starts the run, the others wait for that one
+    private Task<GeneratedSdk> GetAsync(SdkKey key, SdkLanguage language, byte[] document)
+    {
+        var result = new TaskCompletionSource<GeneratedSdk>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var generation = _cache.GetOrAdd(key, result.Task);
+        if (ReferenceEquals(generation, result.Task))
+        {
+            _ = Task.Run(() => RunAsync(key, result, language, document));
+        }
+
+        return generation;
+    }
+
+    // waiters learn the outcome at once; the folder goes, and a failure leaves the cache, only when the run has ended, also one that ignored the
+    // timeout: until then the next request gets the same failure instead of starting a second run beside it. No waiter is needed for either
+    private async Task RunAsync(SdkKey key, TaskCompletionSource<GeneratedSdk> result, SdkLanguage language, byte[] document)
     {
         var directory = Path.Combine(Path.GetTempPath(), "coworkee-sdk-" + Guid.NewGuid().ToString("N"));
+        var run = Task.CompletedTask;
         try
         {
             Directory.CreateDirectory(directory);
@@ -121,63 +137,88 @@ internal sealed class SdkGenerator(IHostEnvironment environment, ILoggerFactory 
                 NoWorkspace = true,
             };
             using var timeout = new CancellationTokenSource(Timeout);
+            run = Generate(configuration, timeout.Token);
             try
             {
-                await Generate(configuration, timeout.Token).WaitAsync(timeout.Token);
+                await run.WaitAsync(timeout.Token);
             }
             catch (OperationCanceledException) when (timeout.IsCancellationRequested)
             {
                 throw new TimeoutException($"Generating the {language.Name} SDK took longer than {Timeout.TotalSeconds:0} seconds.");
             }
 
-            var files = Directory.Exists(output) ? Directory.GetFiles(output, "*", SearchOption.AllDirectories) : [];
-            if (files.Length == 0)
-            {
-                throw new InvalidOperationException($"Kiota generated no {language.Name} files.");
-            }
-
-            if (files.Sum(f => new FileInfo(f).Length) > MaxBytes)
-            {
-                throw new InvalidOperationException($"The {language.Name} SDK is larger than {MaxBytes / 1024 / 1024} MB.");
-            }
-
-            var folder = language.Folder(Names);
-            using var zipped = new MemoryStream();
-            using (var zip = new ZipArchive(zipped, ZipArchiveMode.Create, leaveOpen: true))
-            {
-                foreach (var file in files)
-                {
-                    zip.CreateEntryFromFile(file, folder + Path.GetRelativePath(output, file).Replace('\\', '/'), CompressionLevel.Optimal);
-                }
-            }
-
-            // the entry file of the client is the one file Kiota writes at the top
-            var client = files.Select(f => Path.GetRelativePath(output, f)).Where(f => !f.Contains(Path.DirectorySeparatorChar)).Order().FirstOrDefault() ?? Names.Client;
-            return new GeneratedSdk(zipped.ToArray(), client, Sample(document));
+            result.SetResult(Package(language, output));
         }
-        finally
+        catch (Exception e)
         {
-            try
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                loggers.CreateLogger<SdkGenerator>().LogWarning(e, "The SDK generation folder {Directory} could not be removed", directory);
-            }
+            result.SetException(e);
+        }
+
+        try
+        {
+            await run;
+        }
+        catch (Exception e)
+        {
+            // already reported to the waiters (the failure itself, or the timeout of a run that went on)
+            loggers.CreateLogger<SdkGenerator>().LogDebug(e, "An SDK generation run ended with an error");
+        }
+
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            loggers.CreateLogger<SdkGenerator>().LogWarning(e, "The SDK generation folder {Directory} could not be removed", directory);
+        }
+
+        if (!result.Task.IsCompletedSuccessfully)
+        {
+            _cache.TryRemove(KeyValuePair.Create(key, result.Task));
         }
     }
 
-    // the README's first call: the shortest GET without path parameters
-    private static IReadOnlyList<string>? Sample(byte[] document) =>
+    private GeneratedSdk Package(SdkLanguage language, string output)
+    {
+        var files = Directory.Exists(output) ? Directory.GetFiles(output, "*", SearchOption.AllDirectories) : [];
+        if (files.Length == 0)
+        {
+            throw new InvalidOperationException($"Kiota generated no {language.Name} files.");
+        }
+
+        if (files.Sum(f => new FileInfo(f).Length) > MaxBytes)
+        {
+            throw new InvalidOperationException($"The {language.Name} SDK is larger than {MaxBytes / 1024 / 1024} MB.");
+        }
+
+        var folder = language.Folder(Names);
+        using var zipped = new MemoryStream();
+        using (var zip = new ZipArchive(zipped, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var file in files)
+            {
+                zip.CreateEntryFromFile(file, folder + Path.GetRelativePath(output, file).Replace('\\', '/'), CompressionLevel.Optimal);
+            }
+        }
+
+        // the entry file of the client is the one file Kiota writes at the top
+        var client = files.Select(f => Path.GetRelativePath(output, f)).Where(f => !f.Contains(Path.DirectorySeparatorChar)).Order().FirstOrDefault() ?? Names.Client;
+        return new GeneratedSdk(zipped.ToArray(), client);
+    }
+
+    // the README's first call: the shortest GET without path parameters whose segments every language spells by Kiota's rules alone
+    internal static IReadOnlyList<string>? Sample(byte[] document) =>
         JsonNode.Parse(document)?["paths"]?.AsObject()
             .Where(p => !p.Key.Contains('{') && p.Value?["get"] is not null)
             .Select(p => p.Key.Split('/', StringSplitOptions.RemoveEmptyEntries))
-            .Where(s => s.Length > 0)
+            .Where(s => s.Length > 0 && s.All(SdkLanguage.Spells))
             .OrderBy(s => s.Length).ThenBy(s => string.Join('/', s), StringComparer.Ordinal)
             .FirstOrDefault();
 
     private sealed record SdkKey(string Hash, string Language, int Version);
 
-    private sealed record GeneratedSdk(byte[] Zip, string ClientFile, IReadOnlyList<string>? Sample);
+    private sealed record GeneratedSdk(byte[] Zip, string ClientFile);
+
+    private sealed record SdkDocument(byte[] Json, string Hash, IReadOnlyList<string>? Sample);
 }

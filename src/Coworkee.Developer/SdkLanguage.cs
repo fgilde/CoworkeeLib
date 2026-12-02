@@ -2,20 +2,32 @@ using System.Reflection;
 using System.Text;
 using Coworkee.Contracts.Identity;
 using Kiota.Builder;
+using Kiota.Builder.Extensions;
+using Kiota.Builder.Refiners;
 
 namespace Coworkee.Developer;
 
-/// <summary>What an SDK download is made of: the generated client (in the zip folder <see cref="Folder"/>) and the files <see cref="Files"/> adds.</summary>
-internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Kiota, Func<SdkNames, string> Folder, Func<SdkNames, string> Namespace, Func<SdkPackage, IEnumerable<(string Path, string Content)>> Files)
+/// <summary>
+/// What an SDK download is made of: the generated client (in the zip folder <see cref="Folder"/>), the project files of <see cref="Project"/> and a
+/// README around <see cref="Guide"/>, which the developer portal shows as well. <see cref="ClientFile"/> is the name Kiota gives the client's file.
+/// </summary>
+internal sealed record SdkLanguage(
+    string Id, string Name, GenerationLanguage Kiota, Func<SdkNames, string> Folder, Func<SdkNames, string> Namespace, Func<SdkNames, string> ClientFile,
+    Func<SdkPackage, IEnumerable<(string Path, string Content)>> Project, Func<SdkPackage, SdkGuide> Guide)
 {
     // Java and PHP are left out: the Kiota builder line that runs on Microsoft.OpenApi 2 has an open advisory for their generators (GHSA-rm89-rhwj-9j92)
     public static readonly IReadOnlyList<SdkLanguage> All =
     [
-        new("typescript", "TypeScript", GenerationLanguage.TypeScript, _ => "src/", n => n.App + ".Sdk", TypeScript),
-        new("csharp", "C#", GenerationLanguage.CSharp, _ => "", n => n.App + ".Sdk", CSharp),
-        new("python", "Python", GenerationLanguage.Python, n => n.Lower + "_sdk/", n => n.Lower + "_sdk", Python),
-        new("go", "Go", GenerationLanguage.Go, _ => "", n => n.Lower + ".local/sdk", Go),
+        new("typescript", "TypeScript", GenerationLanguage.TypeScript, _ => "src/", n => n.App + ".Sdk", n => n.Client.ToFirstCharacterLowerCase() + ".ts",
+            TypeScript, TypeScriptGuide),
+        new("csharp", "C#", GenerationLanguage.CSharp, _ => "", n => n.App + ".Sdk", n => n.Client + ".cs", CSharp, CSharpGuide),
+        new("python", "Python", GenerationLanguage.Python, n => n.Lower + "_sdk/", n => n.Lower + "_sdk", n => n.Client.ToSnakeCase() + ".py", Python, PythonGuide),
+        new("go", "Go", GenerationLanguage.Go, _ => "", n => n.Lower + ".local/sdk", n => n.Client.ToSnakeCase() + ".go", Go, GoGuide),
     ];
+
+    private static readonly HashSet<string> TypeScriptReserved = new TypeScriptReservedNamesProvider().ReservedNames;
+
+    private static readonly HashSet<string> PythonReserved = new PythonReservedNamesProvider().ReservedNames;
 
     // the generated code relies on these packages; the C# version is the runtime the builder runs on (Microsoft.Kiota.Bundle)
     private const string TypeScriptRuntime = "^1.0.0-preview.115";
@@ -26,6 +38,16 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
 
     public static SdkLanguage? Find(string id) => All.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The project files and the README of <paramref name="package"/>.</summary>
+    public IEnumerable<(string Path, string Content)> Files(SdkPackage package) => Project(package).Append(("README.md", Readme(package, Guide(package))));
+
+    /// <summary>
+    /// Whether every language names the request builder of <paramref name="segment"/> by Kiota's rules alone, without escaping it as a reserved word
+    /// (<c>class</c>, <c>import</c>): the README's first call takes only such paths.
+    /// </summary>
+    public static bool Spells(string segment) =>
+        segment.CleanupSymbolName() is { Length: > 0 } name && !TypeScriptReserved.Contains(name.ToFirstCharacterLowerCase()) && !PythonReserved.Contains(name.ToSnakeCase());
 
     private static IEnumerable<(string, string)> TypeScript(SdkPackage p)
     {
@@ -64,17 +86,12 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
             }
 
             """);
-        yield return ("README.md", Readme(p, "TypeScript", $"""
-            ## Install
+    }
 
-            Build the package in this folder, then add it to your app from there:
-
-            ```bash
-            npm install && npm run build
-            cd path/to/your-app && npm install path/to/this-folder
-            ```
-            """, $$"""
-            ```ts
+    private static SdkGuide TypeScriptGuide(SdkPackage p) => new("ts", "Build the package in this folder, then add it to your app from there:", """
+        npm install && npm run build
+        cd path/to/your-app && npm install path/to/this-folder
+        """, $$"""
             import { ApiKeyAuthenticationProvider, ApiKeyLocation } from '@microsoft/kiota-abstractions';
             import { DefaultRequestAdapter } from '@microsoft/kiota-bundle';
             import { create{{p.Names.Client}} } from '{{p.Names.Lower}}-sdk';
@@ -84,9 +101,7 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
             adapter.baseUrl = '{{p.BaseUrl}}';
             const client = create{{p.Names.Client}}(adapter);
             {{(p.Sample is { } s ? $"const result = await client.{string.Join('.', s.Select(Camel))}.get();" : "// e.g. const result = await client.api.v1.<resource>.get();")}}
-            ```
-            """));
-    }
+            """);
 
     private static IEnumerable<(string, string)> CSharp(SdkPackage p)
     {
@@ -110,17 +125,13 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
             </Project>
 
             """);
-        yield return ("README.md", Readme(p, "C#", $"""
-            ## Install
+    }
 
-            Add the project to your solution and reference it (it targets .NET 8 and references Microsoft.Kiota.Bundle {CSharpRuntime}):
-
-            ```bash
-            dotnet sln add {p.Names.App}.Sdk.csproj
-            dotnet add YourApp.csproj reference {p.Names.App}.Sdk.csproj
-            ```
-            """, $$"""
-            ```csharp
+    private static SdkGuide CSharpGuide(SdkPackage p) => new("csharp",
+        $"Add the project to your solution and reference it (it targets .NET 8 and references Microsoft.Kiota.Bundle {CSharpRuntime}):", $"""
+        dotnet sln add {p.Names.App}.Sdk.csproj
+        dotnet add YourApp.csproj reference {p.Names.App}.Sdk.csproj
+        """, $$"""
             using Microsoft.Kiota.Abstractions.Authentication;
             using Microsoft.Kiota.Bundle;
             using {{p.Names.App}}.Sdk;
@@ -129,24 +140,19 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
             var adapter = new DefaultRequestAdapter(auth) { BaseUrl = "{{p.BaseUrl}}" };
             var client = new {{p.Names.Client}}(adapter);
             {{(p.Sample is { } s ? $"var result = await client.{string.Join('.', s.Select(Pascal))}.GetAsync();" : "// e.g. var result = await client.Api.V1.<Resource>.GetAsync();")}}
-            ```
-            """));
-    }
+            """);
 
     private static IEnumerable<(string, string)> Python(SdkPackage p)
     {
-        var package = p.Language.Namespace(p.Names);
         yield return ("requirements.txt", $"microsoft-kiota-bundle{PythonRuntime}\n");
-        yield return ("README.md", Readme(p, "Python", $"""
-            ## Install
+    }
 
-            Copy the folder `{package}` into your project and install the Kiota runtime:
-
-            ```bash
+    private static SdkGuide PythonGuide(SdkPackage p)
+    {
+        var package = p.Language.Namespace(p.Names);
+        return new("python", $"Copy the folder `{package}` into your project and install the Kiota runtime:", """
             pip install -r requirements.txt
-            ```
             """, $"""
-            ```python
             import asyncio
             import os
 
@@ -165,25 +171,21 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
 
 
             asyncio.run(main())
-            ```
-            """));
+            """);
     }
 
     private static IEnumerable<(string, string)> Go(SdkPackage p)
     {
+        yield return ("go.mod", $"module {p.Language.Namespace(p.Names)}\n\ngo 1.22\n");
+    }
+
+    private static SdkGuide GoGuide(SdkPackage p)
+    {
         var module = p.Language.Namespace(p.Names);
-        yield return ("go.mod", $"module {module}\n\ngo 1.22\n");
-        yield return ("README.md", Readme(p, "Go", $"""
-            ## Install
-
-            In your module, point the import at this folder and let Go fetch the Kiota runtime:
-
-            ```bash
+        return new("go", "In your module, point the import at this folder and let Go fetch the Kiota runtime:", $"""
             go mod edit -require {module}@v0.0.0 -replace {module}=path/to/this-folder
             go mod tidy
-            ```
             """, $$"""
-            ```go
             package main
 
             import (
@@ -210,17 +212,22 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
                 {{(p.Sample is { } s ? $"result, err := client.{string.Join('.', s.Select(x => Pascal(x) + "()"))}.Get(context.Background(), nil)" : "// e.g. result, err := client.Api().V1().<Resource>().Get(context.Background(), nil)")}}
                 fmt.Println(result, err)
             }
-            ```
-            """));
+            """);
     }
 
-    private static string Readme(SdkPackage p, string language, string install, string firstCall) => $"""
-        # {p.Names.App} SDK for {language}
+    private static string Readme(SdkPackage p, SdkGuide guide) => $"""
+        # {p.Names.App} SDK for {p.Language.Name}
 
         A client for version {p.Version} of the {p.Names.App} API at {p.BaseUrl}, generated with [Kiota](https://learn.microsoft.com/openapi/kiota/)
         from its OpenAPI document ({p.BaseUrl}/openapi/v{p.Version}.json). Download it again after the API changed.
 
-        {install}
+        ## Install
+
+        {guide.InstallText}
+
+        ```bash
+        {guide.Install}
+        ```
 
         ## Authentication
 
@@ -230,19 +237,22 @@ internal sealed record SdkLanguage(string Id, string Name, GenerationLanguage Ki
 
         ## First call
 
-        {firstCall}
+        ```{guide.Fence}
+        {guide.FirstCall}
+        ```
 
         """;
 
-    // Kiota's names of a path segment: words split at characters that are not letters or digits
-    private static string[] Words(string segment) => [.. System.Text.RegularExpressions.Regex.Split(segment, "[^A-Za-z0-9]+").Where(w => w.Length > 0)];
+    // the names Kiota gives the request builder of a path segment ("api-keys": ApiKeys, apiKeys, api_keys; "2fa": Twofa)
+    private static string Pascal(string segment) => segment.CleanupSymbolName().ToFirstCharacterUpperCase();
 
-    private static string Pascal(string segment) => string.Concat(Words(segment).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+    private static string Camel(string segment) => segment.CleanupSymbolName().ToFirstCharacterLowerCase();
 
-    private static string Camel(string segment) => Pascal(segment) is { Length: > 0 } pascal ? char.ToLowerInvariant(pascal[0]) + pascal[1..] : "";
-
-    private static string Snake(string segment) => string.Join('_', Words(segment).Select(w => w.ToLowerInvariant()));
+    private static string Snake(string segment) => segment.CleanupSymbolName().ToSnakeCase();
 }
+
+/// <summary>How to use an SDK: <see cref="Install"/> commands (after <see cref="InstallText"/>) and a first call in the code fence language <see cref="Fence"/>.</summary>
+internal sealed record SdkGuide(string Fence, string InstallText, string Install, string FirstCall);
 
 /// <summary>The names of the generated client, derived from the app (host application name without a trailing <c>.Api</c>, <c>.Host</c> or <c>.Web</c>).</summary>
 internal sealed record SdkNames(string App)

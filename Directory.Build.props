@@ -16,8 +16,10 @@
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
-    <!-- Kiota builder 1.29.x (Coworkee.Developer; later ones need Microsoft.OpenApi 3): its open advisories concern the Java and PHP generators and
-         Copilot plugin manifests, neither of which the SDK downloads use -->
+  </ItemGroup>
+  <!-- Kiota builder 1.29.x (later ones need Microsoft.OpenApi 3): its open advisories concern the Java and PHP generators and Copilot plugin manifests,
+       neither of which the SDK downloads use; only for the projects that bring it (Coworkee.Developer and its tests) -->
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('Coworkee.Developer'))">
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-rm89-rhwj-9j92" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-6gw6-rv2g-25mg" />
   </ItemGroup>
