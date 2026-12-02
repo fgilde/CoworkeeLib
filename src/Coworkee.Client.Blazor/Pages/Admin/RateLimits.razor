@@ -7,12 +7,13 @@
 @* phones (where the grid stacks): one compact card per route, the expand toggle and the add button on the route's line, no module and no empty source *@
 <style>
     @@media (max-width: 599.98px) {
-        .cw-rate-limit-routes.mud-xs-table tr:has(> td.cw-rl-route) { position: relative; }
+        .cw-rate-limit-routes.mud-xs-table tr { position: relative; }
         .cw-rate-limit-routes.mud-xs-table tr:has(> td.cw-rl-route) > td:first-child { position: absolute; top: 6px; right: 16px; padding: 0 !important; border: 0 !important; }
         .cw-rate-limit-routes.mud-xs-table td.cw-rl-actions { position: absolute; top: 2px; right: 52px; padding: 0 !important; border: 0 !important; }
         .cw-rate-limit-routes.mud-xs-table td.cw-rl-route { padding-right: 100px !important; }
         .cw-rate-limit-routes.mud-xs-table td.cw-rl-route::before, .cw-rate-limit-routes.mud-xs-table td.cw-rl-actions::before { display: none; }
-        .cw-rate-limit-routes.mud-xs-table td.cw-rl-module, .cw-rate-limit-routes.mud-xs-table td.cw-rl-source:not(:has(*)) { display: none; }
+        .cw-rate-limit-routes.mud-xs-table td.cw-rl-module { display: none; }
+        .cw-rate-limit-routes.mud-xs-table td.cw-rl-source:not(:has(*)) { display: none; }
     }
 </style>
 <RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.Type("RateLimit")" OnEvent="_ => LoadAsync()" />
@@ -22,6 +23,12 @@
 }
 else
 {
+    @if (_disabled)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4" data-testid="rate-limits-disabled">
+            @L["Rate limiting is switched off (Coworkee:RateLimiting:Enabled is false): the rules are kept, but no request is limited."]
+        </MudAlert>
+    }
     <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-3" Spacing="2">
         <MudText Typo="Typo.h6">@L["Rules for all routes and policies"]</MudText>
         <MudSpacer />
@@ -97,7 +104,7 @@ else
                         <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@RateLimitText.MethodColor(context.Item.Method)" Class="ma-0" Style="min-width:64px;font-weight:600">
                             @(context.Item.Method ?? L["Any method"])
                         </MudChip>
-                        <code style="overflow-wrap:anywhere">@context.Item.Route</code>
+                        <code style="overflow-wrap:break-word">@foreach (var part in RateLimitText.Segments(context.Item.Route)){@part<wbr />}</code>
                     </div>
                 </CellTemplate>
             </TemplateColumn>

@@ -201,6 +201,19 @@ public sealed class RateLimitingTests
     }
 
     [Fact]
+    public async Task A_catch_all_route_on_a_probe_path_is_counted_like_any_other_route()
+    {
+        var source = new SwappableRules { Rules = new([Rule(RateLimitTarget.AllRoutes, limit: 1, window: TimeSpan.FromHours(1))]) };
+        await using var app = await StartAsync(new() { ["Test:Fallback"] = "true" }, services => services.AddSingleton<IRateLimitRuleSource>(source));
+        var client = app.GetTestClient();
+
+        (await client.GetAsync("/alive", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/alive", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/health/anything", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/health/anything", Ct)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
     public void The_most_generous_applicable_rule_wins_and_anonymous_callers_get_the_baseline()
     {
         var (role, group, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -233,6 +246,37 @@ public sealed class RateLimitingTests
         (await counters.AcquireAsync("other", rule, Ct)).Allowed.ShouldBeTrue();
         clock.Advance(TimeSpan.FromSeconds(10));
         (await counters.AcquireAsync("k", rule, Ct)).ShouldBe(new RateLimitLease(true, 1, TimeSpan.FromMinutes(1)));
+    }
+
+    [Fact]
+    public async Task Full_in_memory_counters_let_new_callers_through_uncounted_and_take_them_again_once_windows_end()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-02T10:00:00Z", CultureInfo.InvariantCulture));
+        var counters = new MemoryRateLimitCounters(clock, maxCounters: 3);
+        var rule = Rule(RateLimitTarget.AllRoutes, limit: 1);
+
+        // a flood of distinct callers (changing IP addresses) stays at the cap
+        for (var i = 0; i < 1_000; i++)
+        {
+            (await counters.AcquireAsync($"ip:{i}", rule, Ct)).Allowed.ShouldBeTrue();
+        }
+
+        counters.Count.ShouldBe(3);
+        (await counters.AcquireAsync("ip:0", rule, Ct)).Allowed.ShouldBeFalse(); // counted callers keep their budget
+        (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeTrue(); // uncounted
+        (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeTrue();
+
+        // the windows end: the sweep (thread pool) frees the counters and new callers are counted again
+        clock.Advance(TimeSpan.FromMinutes(2));
+        await counters.AcquireAsync("ip:trigger", rule, Ct);
+        for (var i = 0; i < 100 && counters.Count > 0; i++)
+        {
+            await Task.Delay(20, Ct);
+        }
+
+        counters.Count.ShouldBe(0);
+        (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeTrue();
+        (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeFalse();
     }
 
     [Fact]
@@ -320,6 +364,10 @@ public sealed class RateLimitingTests
             // as MapHealthChecks and MapHub mark their endpoints
             app.MapGet("/health", () => Results.Ok()).WithDisplayName("Health checks");
             app.MapGet("/hub", () => Results.Ok()).WithMetadata(new Microsoft.AspNetCore.SignalR.HubMetadata(typeof(Microsoft.AspNetCore.SignalR.Hub)));
+            if (app.Configuration["Test:Fallback"] == "true")
+            {
+                app.MapFallback(() => Results.Ok());
+            }
         }
     }
 }

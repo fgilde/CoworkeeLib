@@ -1,6 +1,7 @@
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.RateLimiting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace Coworkee.Realtime;
@@ -10,7 +11,8 @@ namespace Coworkee.Realtime;
 /// key expires one window after the first request. Sliding window: one key per clock-aligned window, the previous window weighted by its share still
 /// inside (Redis time, so the instances' clocks do not matter). While Redis fails, each instance counts on its own for a while (logged), never a 500.
 /// </summary>
-internal sealed partial class RedisRateLimitCounters(IConnectionMultiplexer redis, TimeProvider clock, ILogger<RedisRateLimitCounters> logger) : IRateLimitCounters
+internal sealed partial class RedisRateLimitCounters(
+    IConnectionMultiplexer redis, TimeProvider clock, IOptions<CoworkeeRateLimitOptions> options, ILogger<RedisRateLimitCounters> logger) : IRateLimitCounters
 {
     private static readonly TimeSpan Pause = TimeSpan.FromSeconds(30);
 
@@ -46,7 +48,7 @@ internal sealed partial class RedisRateLimitCounters(IConnectionMultiplexer redi
         return {allowed, current, previous, elapsed}
         """;
 
-    private readonly MemoryRateLimitCounters _fallback = new(clock);
+    private readonly MemoryRateLimitCounters _fallback = new(clock, options.Value.MaxMemoryCounters, logger);
     // 0 while Redis answers; else until when this instance counts on its own. Once it is over, one request asks Redis again (it moves the time on
     // first, so the others keep counting here meanwhile)
     private long _pausedUntil;

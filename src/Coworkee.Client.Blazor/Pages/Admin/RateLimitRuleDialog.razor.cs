@@ -18,7 +18,7 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 /// </summary>
 public partial class RateLimitRuleDialog
 {
-    private static readonly string[] Methods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+    private static readonly string[] Methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
     private static readonly (long Seconds, string Text)[] Presets = [(1, "1 s"), (60, "1 min"), (3600, "1 h"), (86400, "1 d")];
 
     private RateLimitTarget _target = RateLimitTarget.Route;

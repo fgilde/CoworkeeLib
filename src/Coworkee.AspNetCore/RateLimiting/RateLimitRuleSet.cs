@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using Coworkee.Contracts.RateLimiting;
 using Microsoft.AspNetCore.Http;
@@ -41,6 +42,10 @@ public sealed class RateLimitRuleSet
     private readonly RateLimitRuleDto[] _allRoutes;
     private readonly Dictionary<string, RateLimitRuleDto[]> _byPolicy;
     private readonly Dictionary<string, RateLimitRuleDto[]> _byRoute;
+    private readonly ConcurrentDictionary<(Endpoint? Endpoint, string? Method), IReadOnlyList<RateLimitRuleDto[]>> _matches = new();
+
+    private static readonly string[] StandardMethods =
+        [HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Patch, HttpMethods.Delete, HttpMethods.Head, HttpMethods.Options, HttpMethods.Connect, HttpMethods.Trace];
 
     public RateLimitRuleSet(IEnumerable<RateLimitRuleDto> rules)
     {
@@ -60,6 +65,13 @@ public sealed class RateLimitRuleSet
 
     /// <summary>The limits of a request to <paramref name="endpoint"/> (null when no endpoint matched), each a set of candidate rules; a null <paramref name="method"/> matches rules of any method.</summary>
     public IReadOnlyList<RateLimitRuleDto[]> Match(Endpoint? endpoint, string? method) =>
+        // remembered per endpoint and standard method for the life of this set (it is replaced when the rules change); other methods are not, a client
+        // could send any number of them
+        method is null || Array.IndexOf(StandardMethods, method) >= 0
+            ? _matches.GetOrAdd((endpoint, method), static (key, set) => set.MatchUncached(key.Endpoint, key.Method), this)
+            : MatchUncached(endpoint, method);
+
+    private IReadOnlyList<RateLimitRuleDto[]> MatchUncached(Endpoint? endpoint, string? method) =>
         NeverLimited(endpoint)
             ? []
             : Match((endpoint as RouteEndpoint)?.RoutePattern.RawText, endpoint?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName, method,
@@ -92,11 +104,23 @@ public sealed class RateLimitRuleSet
     /// The most generous of <paramref name="candidates"/> that applies to a caller with <paramref name="audience"/> (his role and group ids; null when
     /// anonymous); null (no limit) when the candidates have no baseline, as audience rules only raise a baseline.
     /// </summary>
-    public static RateLimitRuleDto? MostGenerous(IReadOnlyCollection<RateLimitRuleDto> candidates, IReadOnlySet<Guid>? audience) =>
-        candidates.Any(r => !r.HasAudience)
-            ? candidates.Where(r => !r.HasAudience || (audience is not null && (r.RoleIds.Any(audience.Contains) || r.GroupIds.Any(audience.Contains))))
-                .MaxBy(r => r.PermitLimit / r.Window.TotalSeconds)
-            : null;
+    public static RateLimitRuleDto? MostGenerous(IReadOnlyCollection<RateLimitRuleDto> candidates, IReadOnlySet<Guid>? audience)
+    {
+        // a loop, not LINQ: runs on every limited request
+        RateLimitRuleDto? best = null;
+        var hasBaseline = false;
+        foreach (var rule in candidates)
+        {
+            hasBaseline |= !rule.HasAudience;
+            if ((!rule.HasAudience || (audience is not null && (rule.RoleIds.Any(audience.Contains) || rule.GroupIds.Any(audience.Contains))))
+                && (best is null || rule.PermitLimit / rule.Window.TotalSeconds > best.PermitLimit / best.Window.TotalSeconds))
+            {
+                best = rule;
+            }
+        }
+
+        return hasBaseline ? best : null;
+    }
 
     /// <summary>"Account/Login" and "/Account/Login" are the same route.</summary>
     public static string NormalizeRoute(string route) => route.Trim().Trim('/');

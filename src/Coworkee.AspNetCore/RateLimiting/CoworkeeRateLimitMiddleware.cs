@@ -15,15 +15,17 @@ internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLim
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        // also without an endpoint: a metrics scraper is often a middleware
-        if (RateLimitRuleSet.IsProbe(context.Request.Path))
+        // a probe without endpoint (a metrics scraper is often a middleware); probe endpoints are never limited by Match, a catch-all route
+        // ({*path}) on a probe path is
+        var endpoint = context.GetEndpoint();
+        if (endpoint is null && RateLimitRuleSet.IsProbe(context.Request.Path))
         {
             await next(context);
             return;
         }
 
         var rules = await source.GetAsync(context.RequestAborted);
-        var limits = rules.IsEmpty ? [] : rules.Match(context.GetEndpoint(), context.Request.Method);
+        var limits = rules.IsEmpty ? [] : rules.Match(endpoint, context.Request.Method);
         if (limits.Count == 0)
         {
             await next(context);

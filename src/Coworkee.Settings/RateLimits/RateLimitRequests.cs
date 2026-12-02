@@ -35,6 +35,10 @@ public sealed record ResetBuiltInRateLimit(string? Name) : ICommand<Result>;
 [Description("Lists every route of the API host (method, pattern, module, policy) with the rate limit rules that apply to it and the limits a caller without audience gets.")]
 public sealed record GetRateLimitRoutes : IQuery<Result<IReadOnlyList<RateLimitRouteDto>>>;
 
+[RequiresPermission(RateLimitPermissions.Manage)]
+[Description("Whether rate limiting is on (Coworkee:RateLimiting:Enabled); when it is off, the rules are kept but no request is limited.")]
+public sealed record GetRateLimitingStatus : IQuery<Result<RateLimitingStatusDto>>;
+
 [RequiresPermission(AuditPermissions.Requests)]
 [Description("Read-only for the request log: every route of the API host with the limits a caller without audience gets on it (no rules, no notes); system tenant only, since the limits hold for the whole installation.")]
 public sealed record GetEffectiveRateLimits : IQuery<Result<IReadOnlyList<RateLimitRouteDto>>>;

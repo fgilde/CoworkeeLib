@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using Coworkee.Contracts.RateLimiting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Coworkee.AspNetCore.RateLimiting;
 
@@ -46,44 +48,92 @@ public static class RateLimitWindows
     }
 }
 
-/// <summary>Counters of this instance; with several instances each one has the full budget.</summary>
-// ponytail: a counter lives until its window ends (up to a day), so many distinct IP addresses under a long per-IP rule grow the dictionary meanwhile;
-// cap the entries (oldest first) if that ever matters, or use Redis
-
-public sealed class MemoryRateLimitCounters(TimeProvider clock) : IRateLimitCounters
+/// <summary>
+/// Counters of this instance; with several instances each one has the full budget. At most <c>maxCounters</c> callers and rules are counted at once
+/// (<see cref="CoworkeeRateLimitOptions.MaxMemoryCounters"/>): while that many have a running window, requests of new callers pass uncounted (logged
+/// once a minute) rather than letting the memory grow, for example under a per-IP rule with a long window and changing addresses.
+/// </summary>
+public sealed partial class MemoryRateLimitCounters(TimeProvider clock, int maxCounters = CoworkeeRateLimitOptions.DefaultMaxMemoryCounters, ILogger? logger = null)
+    : IRateLimitCounters
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);
+
+    // while full, expired counters are swept more often, so new callers are counted again soon
+    private static readonly TimeSpan FullSweepInterval = TimeSpan.FromSeconds(1);
+
     private readonly ConcurrentDictionary<string, Counter> _counters = new(StringComparer.Ordinal);
-    private long _sweepAt;
+    private readonly ILogger _logger = logger ?? NullLogger.Instance;
+    private int _count; // ConcurrentDictionary.Count takes every lock
+    private long _sweptAt;
+    private long _fullLoggedAt = long.MinValue;
+
+    /// <summary>The counters held now.</summary>
+    public int Count => Volatile.Read(ref _count);
 
     public ValueTask<RateLimitLease> AcquireAsync(string key, RateLimitRuleDto rule, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        Sweep(now);
-        var counter = _counters.GetOrAdd(key, _ => new Counter());
+        SweepIfDue(now, SweepInterval);
+        if (!_counters.TryGetValue(key, out var counter))
+        {
+            if (Count >= maxCounters)
+            {
+                SweepIfDue(now, FullSweepInterval);
+                LogFullOncePerMinute(now);
+                return ValueTask.FromResult(new RateLimitLease(true, rule.PermitLimit, rule.Window));
+            }
+
+            var added = new Counter();
+            if (_counters.TryAdd(key, added))
+            {
+                Interlocked.Increment(ref _count);
+                counter = added;
+            }
+            else
+            {
+                counter = _counters.GetOrAdd(key, added);
+            }
+        }
+
         lock (counter)
         {
             return ValueTask.FromResult(rule.Algorithm == RateLimitAlgorithm.SlidingWindow ? counter.Sliding(rule, now) : counter.Fixed(rule, now));
         }
     }
 
+    // on the thread pool, not on the request that finds it due: O(counters)
+    private void SweepIfDue(DateTimeOffset now, TimeSpan interval)
+    {
+        var last = Interlocked.Read(ref _sweptAt);
+        if (now.UtcTicks - last >= interval.Ticks && Interlocked.CompareExchange(ref _sweptAt, now.UtcTicks, last) == last)
+        {
+            ThreadPool.UnsafeQueueUserWorkItem(static state => state.Self.Sweep(state.Now), (Self: this, Now: now), preferLocal: false);
+        }
+    }
+
     // ponytail: a sweep may drop a counter another request is just using (that request's count is lost); harmless next to a per-entry lifetime
     private void Sweep(DateTimeOffset now)
     {
-        var due = Interlocked.Read(ref _sweepAt);
-        if (now.UtcTicks < due || Interlocked.CompareExchange(ref _sweepAt, now.Add(SweepInterval).UtcTicks, due) != due)
-        {
-            return;
-        }
-
         foreach (var (key, counter) in _counters)
         {
-            if (counter.Expires <= now)
+            if (counter.ExpiresTicks <= now.UtcTicks && _counters.TryRemove(key, out _))
             {
-                _counters.TryRemove(key, out _);
+                Interlocked.Decrement(ref _count);
             }
         }
     }
+
+    private void LogFullOncePerMinute(DateTimeOffset now)
+    {
+        var last = Interlocked.Read(ref _fullLoggedAt);
+        if ((last == long.MinValue || now.UtcTicks - last >= SweepInterval.Ticks) && Interlocked.CompareExchange(ref _fullLoggedAt, now.UtcTicks, last) == last)
+        {
+            LogFull(_logger, maxCounters);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The in-memory rate limit counters are full ({Max} callers with a running window); requests of new callers pass uncounted until windows end. Raise Coworkee:RateLimiting:MaxMemoryCounters or use Redis.")]
+    private static partial void LogFull(ILogger logger, int max);
 
     private sealed class Counter
     {
@@ -92,7 +142,10 @@ public sealed class MemoryRateLimitCounters(TimeProvider clock) : IRateLimitCoun
         private long _previous;
         private DateTimeOffset _resetAt;
 
-        public DateTimeOffset Expires { get; private set; }
+        // read by the sweep without the lock: ticks, so it never reads half a value; a new counter does not expire before its first request
+        private long _expires = long.MaxValue;
+
+        public long ExpiresTicks => Volatile.Read(ref _expires);
 
         public RateLimitLease Fixed(RateLimitRuleDto rule, DateTimeOffset now)
         {
@@ -102,7 +155,7 @@ public sealed class MemoryRateLimitCounters(TimeProvider clock) : IRateLimitCoun
                 _resetAt = now + rule.Window;
             }
 
-            Expires = _resetAt;
+            Volatile.Write(ref _expires, _resetAt.UtcTicks);
             return RateLimitWindows.Fixed(rule.PermitLimit, ++_current, _resetAt - now);
         }
 
@@ -126,7 +179,7 @@ public sealed class MemoryRateLimitCounters(TimeProvider clock) : IRateLimitCoun
                 _current++;
             }
 
-            Expires = DateTimeOffset.FromUnixTimeMilliseconds((window + 2) * size);
+            Volatile.Write(ref _expires, DateTimeOffset.FromUnixTimeMilliseconds((window + 2) * size).UtcTicks);
             return RateLimitWindows.Sliding(rule.PermitLimit, rule.Window, _previous, _current, elapsed, allowed);
         }
     }

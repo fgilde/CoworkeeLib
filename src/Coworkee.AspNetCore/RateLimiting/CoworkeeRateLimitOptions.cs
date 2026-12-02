@@ -28,7 +28,16 @@ public sealed class CoworkeeRateLimitOptions
     /// <summary>The name of the built-in rule <see cref="Global"/>.</summary>
     public const string GlobalRule = "global";
 
+    /// <summary>The default of <see cref="MaxMemoryCounters"/>.</summary>
+    public const int DefaultMaxMemoryCounters = 100_000;
+
     public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// How many callers and rules the in-memory counters (no Redis, or while Redis does not answer) count at once; requests of further callers pass
+    /// uncounted until windows end, so many changing IP addresses cannot fill the memory.
+    /// </summary>
+    public int MaxMemoryCounters { get; set; } = DefaultMaxMemoryCounters;
 
     /// <summary>A limit for every request; off unless configured.</summary>
     public RateLimitRule? Global { get; set; }

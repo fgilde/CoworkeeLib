@@ -16,6 +16,22 @@ public static class RateLimitText
         return size == 1 ? unit : string.Create(CultureInfo.CurrentCulture, $"{size} {unit}");
     }
 
+    /// <summary>A route cut after each slash ("/api/", "v1/", "files"), so it wraps at segment boundaries (a <c>&lt;wbr&gt;</c> after each part).</summary>
+    public static IEnumerable<string> Segments(string route)
+    {
+        var start = 0;
+        for (var slash = route.IndexOf('/'); slash >= 0; slash = route.IndexOf('/', start))
+        {
+            yield return route[start..(slash + 1)];
+            start = slash + 1;
+        }
+
+        if (start < route.Length)
+        {
+            yield return route[start..];
+        }
+    }
+
     public static string Limit(RateLimitRuleDto rule) => Limit(rule.PermitLimit, rule.Window);
 
     public static string Limit(int permits, TimeSpan window) => string.Create(CultureInfo.CurrentCulture, $"{permits:N0}/{Window(window)}");

@@ -6,6 +6,7 @@ using Coworkee.Contracts.Auditing;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.RateLimiting;
 using Coworkee.Infrastructure.Auditing;
+using Coworkee.Settings.RateLimits;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -173,6 +174,35 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         }
 
         (await RulesAsync()).ShouldAllBe(r => r.Source == RateLimitRuleSource.BuiltIn);
+    }
+
+    [Fact]
+    public async Task Concurrent_first_changes_of_a_built_in_rule_all_succeed_and_store_one_row()
+    {
+        var responses = await Task.WhenAll(Enumerable.Range(1, 6).Select(i =>
+            Admin.PutAsJsonAsync($"{Api}/built-in/upload", Request(RateLimitTarget.Route, limit: i) with { Route = "/elsewhere", RoleIds = null }, CoworkeeJson.Web, Ct)));
+
+        responses.ShouldAllBe(r => r.IsSuccessStatusCode);
+        (await app.InDbAsync(db => db.Set<RateLimit>().CountAsync(r => r.BuiltIn == "upload", Ct))).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Before_the_migration_the_rules_answer_a_clear_problem_and_the_status_tells_whether_limiting_is_on()
+    {
+        (await ReadAsync<RateLimitingStatusDto>(await Admin.GetAsync($"{Api}/status", Ct))).Enabled.ShouldBeTrue();
+        (await app.As((await CreateUserAsync("carl@acme.test")).Id, _setup.TenantId).GetAsync($"{Api}/status", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        await app.InDbAsync(db => db.Database.ExecuteSqlRawAsync("""ALTER TABLE cw."RateLimits" RENAME TO "RateLimitsAway" """, Ct));
+        try
+        {
+            var response = await Admin.GetAsync(Api, Ct);
+            response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+            (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("rate_limits.table_missing");
+        }
+        finally
+        {
+            await app.InDbAsync(db => db.Database.ExecuteSqlRawAsync("""ALTER TABLE cw."RateLimitsAway" RENAME TO "RateLimits" """, Ct));
+        }
     }
 
     [Fact]

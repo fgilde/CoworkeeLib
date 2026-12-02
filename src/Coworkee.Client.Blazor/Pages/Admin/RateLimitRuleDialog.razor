@@ -109,6 +109,9 @@
                 <MudDivider />
                 <MudText Typo="Typo.subtitle2">@L["Audience"]</MudText>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2">@L["Empty: the limit for everyone. With roles or groups it raises the limit for their members; the most generous rule a caller gets wins."]</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2" data-testid="rate-limit-audience-tenant">
+                    @L["Roles and groups of the system tenant; users of other tenants get the limit for everyone."]
+                </MudText>
                 <MudSelect T="Guid" MultiSelection="true" SelectedValues="_roles" SelectedValuesChanged="values => _roles = [.. values]" ToStringFunc="RoleName" Label="@L["Roles"]"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" data-testid="rate-limit-roles">
                     @foreach (var role in Roles)

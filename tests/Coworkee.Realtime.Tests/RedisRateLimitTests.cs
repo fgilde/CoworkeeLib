@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using StackExchange.Redis;
@@ -89,7 +90,7 @@ public sealed class RedisRateLimitTests(RealtimeApp fixture) : IAsyncLifetime
         redis.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(database);
         var logs = new CapturedLogs();
         using var loggers = LoggerFactory.Create(b => b.AddProvider(logs));
-        var counters = new RedisRateLimitCounters(redis, clock, loggers.CreateLogger<RedisRateLimitCounters>());
+        var counters = new RedisRateLimitCounters(redis, clock, Options.Create(new CoworkeeRateLimitOptions()), loggers.CreateLogger<RedisRateLimitCounters>());
         var rule = Sliding with { Algorithm = RateLimitAlgorithm.FixedWindow, PermitLimit = 100 };
 
         for (var i = 0; i < 4; i++)

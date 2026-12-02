@@ -22,7 +22,7 @@
                 @if (context.Item.Route is { } route)
                 {
                     <div class="d-flex flex-wrap align-center gap-1" data-request-route="@route">
-                        <code style="overflow-wrap:anywhere">@route</code>
+                        <code style="overflow-wrap:break-word">@foreach (var part in RateLimitText.Segments(route)){@part<wbr />}</code>
                         @if (_catalogue is not null)
                         {
                             var known = RateLimitText.Find(_catalogue, route, context.Item.Method);

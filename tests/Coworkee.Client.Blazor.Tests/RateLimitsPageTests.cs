@@ -280,6 +280,40 @@ public sealed class RateLimitsPageTests : ClientTestBase
     }
 
     [Fact]
+    public void Switched_off_rate_limiting_is_noted_and_routes_wrap_after_their_slashes()
+    {
+        _api.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new RateLimitingStatusDto(false));
+
+        var (page, _) = RenderPage();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='rate-limits-disabled']").TextContent.ShouldContain("Coworkee:RateLimiting:Enabled"));
+        page.Find("[data-route='POST api/v1/files'] code").InnerHtml.ShouldBe("/<wbr>api/<wbr>v1/<wbr>files<wbr>");
+    }
+
+    [Fact]
+    public void The_editor_says_whose_roles_and_groups_count()
+    {
+        var (page, dialogs) = RenderPage();
+        page.FindAll("[data-testid='rate-limits-disabled']").ShouldBeEmpty();
+
+        _ = page.Find("[data-testid='rate-limits-add']").ClickAsync(new());
+
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-audience-tenant']").TextContent.ShouldContain("system tenant"));
+        RateLimitText.Segments("/api/v1/x").ShouldBe(["/", "api/", "v1/", "x"]);
+    }
+
+    [Fact]
+    public void Before_the_migration_the_page_says_what_to_do()
+    {
+        _api.GetRulesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(409, "rate_limits.table_missing", null,
+            "The table of the rate limit rules is missing: add a migration and apply it (coworkee migrations add RateLimits)."));
+
+        var page = Render<RateLimits>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='rate-limits-error']").TextContent.ShouldContain("add a migration"));
+    }
+
+    [Fact]
     public void Outside_the_system_tenant_the_page_shows_only_why()
     {
         _api.GetRulesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(403, "rate_limits.system_only", null));

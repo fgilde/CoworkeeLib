@@ -15,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.AspNetCore;
@@ -43,7 +44,8 @@ public static class CoworkeeWebApplicationExtensions
         // modules replace these: Coworkee.Settings with the stored rules, Coworkee.Realtime with Redis counters
         builder.Services.AddHybridCache();
         builder.Services.TryAddSingleton<IRateLimitRuleSource, ConfiguredRateLimitRules>();
-        builder.Services.TryAddSingleton<IRateLimitCounters>(provider => new MemoryRateLimitCounters(provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        builder.Services.TryAddSingleton<IRateLimitCounters>(provider => new MemoryRateLimitCounters(provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IOptions<CoworkeeRateLimitOptions>>().Value.MaxMemoryCounters, provider.GetRequiredService<ILogger<MemoryRateLimitCounters>>()));
         builder.Services.AddCoworkeeApplicationServices(modules.Select(m => m.GetType().Assembly));
         builder.Services.AddControllers().ConfigureApplicationPartManager(parts =>
         {

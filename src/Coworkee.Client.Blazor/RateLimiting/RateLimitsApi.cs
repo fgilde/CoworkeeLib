@@ -10,6 +10,9 @@ internal sealed class RateLimitsApi(HttpClient http) : ApiClientBase(http), IRat
     public async Task<IReadOnlyList<RateLimitRuleDto>> GetRulesAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<RateLimitRuleDto[]>(Root, cancellationToken);
 
+    public Task<RateLimitingStatusDto> GetStatusAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<RateLimitingStatusDto>($"{Root}/status", cancellationToken);
+
     public async Task<IReadOnlyList<RateLimitRouteDto>> GetRoutesAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<RateLimitRouteDto[]>($"{Root}/routes", cancellationToken);
 

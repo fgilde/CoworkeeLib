@@ -22,6 +22,7 @@ public partial class RateLimits
     private Dictionary<Guid, string> _groupNames = [];
     private string? _error;
     private bool _busy = true;
+    private bool _disabled;
     private string? _search;
     private string? _module;
     private bool _onlyLimited;
@@ -81,7 +82,9 @@ public partial class RateLimits
         {
             var rules = Api.GetRulesAsync();
             var routes = Api.GetRoutesAsync();
+            var disabled = DisabledAsync();
             (_rules, _routes) = (await rules, await routes);
+            _disabled = await disabled;
             _error = null;
             await LoadGroupNamesAsync();
         }
@@ -100,6 +103,19 @@ public partial class RateLimits
         }
 
         await InvokeAsync(StateHasChanged);
+    }
+
+    // the notice is a hint: without an answer the page works as usual
+    private async Task<bool> DisabledAsync()
+    {
+        try
+        {
+            return await Api.GetStatusAsync() is { Enabled: false };
+        }
+        catch (ApiException)
+        {
+            return false;
+        }
     }
 
     private async Task LoadGroupNamesAsync()
@@ -167,7 +183,20 @@ public partial class RateLimits
             // only where audience rules can make a difference: routes with own or policy audience rules, and once the rules for all routes
             var specific = _routes.Where(r => r.Rules.Any(x => x.HasAudience && x.Target != RateLimitTarget.AllRoutes))
                 .DistinctBy(r => RateLimitText.Key(r.Route, r.Method)).ToList();
-            var results = await Task.WhenAll(specific.Select(async r => (Key: RateLimitText.Key(r.Route, r.Method), Limits: await Api.PreviewAsync(id, r.Route, r.Method))));
+            // a few at a time: a policy audience rule over many routes must not run into a strict limit for all routes itself
+            using var slots = new SemaphoreSlim(4);
+            var results = await Task.WhenAll(specific.Select(async r =>
+            {
+                await slots.WaitAsync();
+                try
+                {
+                    return (Key: RateLimitText.Key(r.Route, r.Method), Limits: await Api.PreviewAsync(id, r.Route, r.Method));
+                }
+                finally
+                {
+                    slots.Release();
+                }
+            }));
             _preview = results.ToDictionary(r => r.Key, r => r.Limits);
             if (_rules.Any(r => r is { Enabled: true, Target: RateLimitTarget.AllRoutes, HasAudience: true })
                 && _routes.FirstOrDefault(r => !specific.Contains(r) && r.Effective.Any(e => e.Target == RateLimitTarget.AllRoutes)) is { } probe)

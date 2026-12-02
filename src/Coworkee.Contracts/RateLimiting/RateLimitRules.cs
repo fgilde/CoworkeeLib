@@ -117,3 +117,6 @@ public sealed record RateLimitRuleDto(
 /// <param name="Effective">What a caller without audience gets: per limit (all routes, the route's own or its policy's) the most generous baseline.</param>
 public sealed record RateLimitRouteDto(
     string Route, string? Method, string? Tag, string? Policy, bool Disabled, IReadOnlyList<RateLimitRuleDto> Rules, IReadOnlyList<RateLimitRuleDto> Effective);
+
+/// <param name="Enabled">False when <c>Coworkee:RateLimiting:Enabled</c> is off: the rules are kept, but no request is limited.</param>
+public sealed record RateLimitingStatusDto(bool Enabled);
