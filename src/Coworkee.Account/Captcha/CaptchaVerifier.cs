@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Coworkee.Contracts.Captcha;
@@ -50,8 +49,13 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
 
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-    // a wrong secret or site key: the admin's mistake, not the visitor's (Google, Turnstile and hCaptcha error codes)
-    private static readonly HashSet<string> ConfigurationErrors = ["missing-input-secret", "invalid-input-secret", "sitekey-secret-mismatch"];
+    // a wrong secret or site key: the admin's mistake, not the visitor's. reCAPTCHA, Turnstile and hCaptcha codes, then Friendly Captcha's
+    // (https://developer.friendlycaptcha.com/docs/v2/api/siteverify: missing or wrong API key, wrong site key; bad_request and response_* are the request's)
+    private static readonly HashSet<string> ConfigurationErrors =
+    [
+        "missing-input-secret", "invalid-input-secret", "sitekey-secret-mismatch", "invalid-parsed-secret", "invalid-widget-id",
+        "auth_required", "auth_invalid", "sitekey_invalid",
+    ];
 
     /// <summary>The verify client: 5 s, no retries and no circuit breaker of an app's default handlers (a token is single use; a retry is refused as a duplicate).</summary>
     internal static void AddHttpClient(IServiceCollection services)
@@ -95,30 +99,26 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
         }
 
         JsonElement answer;
+        int status;
         try
         {
             using var request = Request(provider, token, remoteIp);
             using var response = await http.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
-            // Friendly Captcha answers a missing or wrong API key or site key with 400/401/403
-            if (provider.Type == CaptchaProviderType.FriendlyCaptcha && response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            {
-                logger.LogError("Captcha provider {Provider} ({Type}) refused the configuration with {Status}", provider.Name, provider.Type, (int)response.StatusCode);
-                return await ProviderFailureAsync(CaptchaFailures.Misconfigured, cancellationToken);
-            }
-
-            // Turnstile answers a wrong secret key with 400 and its error codes in the body (seen in a real call): a client error that carries an answer is read
-            // like any answer; other statuses, and client errors without one, are outages
-            var clientError = (int)response.StatusCode is >= 400 and < 500;
+            status = (int)response.StatusCode;
+            // rate limiting (429) and server errors are outages. Other client errors are about the request, which carries the visitor's token: refused,
+            // unless their codes blame the keys (Turnstile answers a wrong secret with 400 and its codes, Friendly Captcha a wrong API or site key with
+            // 400/401). Never an outage: FailOpen would then let a bot through with any token the provider answers with 400
+            var clientError = status is >= 400 and < 500 and not 429;
             if (!response.IsSuccessStatusCode && !clientError)
             {
-                logger.LogWarning("Captcha provider {Provider} ({Type}) answered {Status}", provider.Name, provider.Type, (int)response.StatusCode);
+                logger.LogWarning("Captcha provider {Provider} ({Type}) answered {Status}", provider.Name, provider.Type, status);
                 return await ProviderFailureAsync(CaptchaFailures.Unavailable, cancellationToken);
             }
 
-            answer = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            if (answer.ValueKind != JsonValueKind.Object || (clientError && !answer.TryGetProperty("success", out _)))
+            answer = clientError ? await ReadOrNothingAsync(response.Content, cancellationToken) : await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+            if (!clientError && answer.ValueKind != JsonValueKind.Object)
             {
-                throw new JsonException($"The answer ({(int)response.StatusCode}) is no verify answer.");
+                throw new JsonException($"The answer ({status}) is no verify answer.");
             }
         }
         // anything but the caller's own cancellation is the provider's (or the pipeline's) failure: timeouts, network, circuit breakers, odd answers, a bad stored key
@@ -128,17 +128,18 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
             return await ProviderFailureAsync(CaptchaFailures.Unavailable, cancellationToken);
         }
 
-        var score = answer.TryGetProperty("score", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetDouble() : (double?)null;
-        if (!answer.TryGetProperty("success", out var success) || success.ValueKind != JsonValueKind.True)
+        var readable = answer.ValueKind == JsonValueKind.Object;
+        var score = readable && answer.TryGetProperty("score", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetDouble() : (double?)null;
+        if (status >= 400 || !readable || !answer.TryGetProperty("success", out var success) || success.ValueKind != JsonValueKind.True)
         {
-            var codes = ErrorCodes(answer);
+            var codes = readable ? ErrorCodes(answer) : [];
             if (codes.Any(ConfigurationErrors.Contains))
             {
                 logger.LogError("Captcha provider {Provider} ({Type}) refused the configuration: {Codes}", provider.Name, provider.Type, string.Join(", ", codes));
                 return await ProviderFailureAsync(CaptchaFailures.Misconfigured, cancellationToken);
             }
 
-            logger.LogInformation("Captcha provider {Provider} ({Type}) refused a token: {Codes}", provider.Name, provider.Type, string.Join(", ", codes));
+            logger.LogInformation("Captcha provider {Provider} ({Type}) refused a token ({Status}): {Codes}", provider.Name, provider.Type, status, string.Join(", ", codes));
             return new CaptchaResult(false, CaptchaFailures.Rejected, score);
         }
 
@@ -225,6 +226,19 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
         }
 
         return new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(fields) };
+    }
+
+    // a client error's body, if it is JSON at all
+    private static async Task<JsonElement> ReadOrNothingAsync(HttpContent content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
+        {
+            return default;
+        }
     }
 
     // the error codes only, never the token

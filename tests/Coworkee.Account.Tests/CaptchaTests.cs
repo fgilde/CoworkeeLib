@@ -124,7 +124,7 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         (await VerifyAsync(CaptchaUse.Registration, "v3", null)).Succeeded.ShouldBeTrue();
     }
 
-    public static TheoryData<string> Outages => ["timeout", "network", "status", "client-error", "garbage", "unexpected"];
+    public static TheoryData<string> Outages => ["timeout", "network", "status", "garbage", "unexpected"];
 
     [Theory]
     [MemberData(nameof(Outages))]
@@ -137,8 +137,6 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
             "timeout" => throw new TaskCanceledException("timed out", new TimeoutException()),
             "network" => throw new HttpRequestException("no route"),
             "status" => new HttpResponseMessage(HttpStatusCode.BadGateway),
-            // a client error without a verify answer
-            "client-error" => new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("<html>", System.Text.Encoding.UTF8, "text/html") },
             // e.g. a circuit breaker's own exception or a stored key that is no valid header value
             "unexpected" => throw new InvalidOperationException("circuit open"),
             _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>", System.Text.Encoding.UTF8, "text/html") },
@@ -243,9 +241,12 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         { CaptchaProviderType.Turnstile, "invalid-input-secret" },
         // Turnstile sends a wrong secret key's answer with status 400
         { CaptchaProviderType.Turnstile, "400:invalid-input-secret" },
+        { CaptchaProviderType.Turnstile, "400:invalid-parsed-secret" },
         { CaptchaProviderType.HCaptcha, "sitekey-secret-mismatch" },
-        { CaptchaProviderType.FriendlyCaptcha, "401" },
-        { CaptchaProviderType.FriendlyCaptcha, "400" },
+        // https://developer.friendlycaptcha.com/docs/v2/api/siteverify
+        { CaptchaProviderType.FriendlyCaptcha, "401:auth_invalid" },
+        { CaptchaProviderType.FriendlyCaptcha, "401:auth_required" },
+        { CaptchaProviderType.FriendlyCaptcha, "400:sitekey_invalid" },
     };
 
     [Theory]
@@ -254,11 +255,8 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
     {
         var id = await CreateAsync(type);
         await UseAsync(CaptchaSettings.SignIn, id);
-        app.CaptchaHttp.Respond = _ => type == CaptchaProviderType.FriendlyCaptcha
-            ? new HttpResponseMessage((HttpStatusCode)int.Parse(error)) { Content = JsonContent.Create(new { success = false, error = new { error_code = "auth_invalid" } }) }
-            : error.StartsWith("400:", StringComparison.Ordinal)
-                ? new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new Dictionary<string, object> { ["success"] = false, ["error-codes"] = new[] { error[4..] } }) }
-                : Json(new Dictionary<string, object> { ["success"] = false, ["error-codes"] = new[] { error } });
+        var (status, code) = error.Split(':') is [var s, var c] ? ((HttpStatusCode)int.Parse(s), c) : (HttpStatusCode.OK, error);
+        app.CaptchaHttp.Respond = _ => Answer(type, status, code);
 
         (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Misconfigured));
         (await TestAsync(id)).ShouldBe(new CaptchaTestResultDto(false, CaptchaFailures.Misconfigured, null));
@@ -267,6 +265,47 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(true, CaptchaFailures.Misconfigured));
         // the test shows the real answer, fail-open or not
         (await TestAsync(id)).ShouldBe(new CaptchaTestResultDto(false, CaptchaFailures.Misconfigured, null));
+    }
+
+    public static TheoryData<CaptchaProviderType> Types => [.. Enum.GetValues<CaptchaProviderType>()];
+
+    [Theory]
+    [MemberData(nameof(Types))]
+    public async Task Rate_limiting_is_an_outage_even_with_a_refusal_in_the_body(CaptchaProviderType type)
+    {
+        await UseAsync(CaptchaSettings.SignIn, await CreateAsync(type));
+        app.CaptchaHttp.Respond = _ => Answer(type, HttpStatusCode.TooManyRequests, type == CaptchaProviderType.FriendlyCaptcha ? "rate_limited" : "rate-limited");
+
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Unavailable));
+        await app.SetSettingAsync(CaptchaSettings.FailOpen, "true");
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(true, CaptchaFailures.Unavailable));
+    }
+
+    public static TheoryData<CaptchaProviderType, string> TokenClientErrors => new()
+    {
+        { CaptchaProviderType.ReCaptchaV2, "bad-request" },
+        { CaptchaProviderType.ReCaptchaV3, "invalid-input-response" },
+        { CaptchaProviderType.Turnstile, "bad-request" },
+        { CaptchaProviderType.HCaptcha, "invalid-input-response" },
+        { CaptchaProviderType.FriendlyCaptcha, "bad_request" },
+        { CaptchaProviderType.FriendlyCaptcha, "response_missing" },
+        // no readable body at all
+        { CaptchaProviderType.Turnstile, "" },
+        { CaptchaProviderType.FriendlyCaptcha, "" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TokenClientErrors))]
+    public async Task A_client_error_about_the_token_is_refused_even_with_fail_open_on(CaptchaProviderType type, string code)
+    {
+        await UseAsync(CaptchaSettings.SignIn, await CreateAsync(type));
+        await app.SetSettingAsync(CaptchaSettings.FailOpen, "true");
+        // e.g. an overlong or odd token a bot chose so that the provider answers 400: fail-open must not let it through
+        app.CaptchaHttp.Respond = _ => code.Length == 0
+            ? new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("<html>", System.Text.Encoding.UTF8, "text/html") }
+            : Answer(type, HttpStatusCode.BadRequest, code);
+
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Rejected));
     }
 
     [Fact]
@@ -460,4 +499,12 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
     });
 
     private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+
+    // a refusal in the provider's own shape: Friendly Captcha's error object, else the error-codes list
+    private static HttpResponseMessage Answer(CaptchaProviderType type, HttpStatusCode status, string code) => new(status)
+    {
+        Content = type == CaptchaProviderType.FriendlyCaptcha
+            ? JsonContent.Create(new { success = false, error = new { error_code = code } })
+            : JsonContent.Create(new Dictionary<string, object> { ["success"] = false, ["error-codes"] = new[] { code } }),
+    };
 }

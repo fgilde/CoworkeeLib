@@ -233,5 +233,21 @@ public sealed class UpgradeTests
             .ShouldBe(["src/Shop.AppHost/AppHost.cs", "src/Shop.AppHost/Shop.AppHost.csproj", "src/Shop.Catalog/StockStatus.cs"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_20_points_at_own_sign_in_and_registration_views_without_the_captcha()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Login.cshtml"), "<form method=\"post\"><input asp-for=\"Input.Password\" /></form>");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Register.cshtml"), "<form method=\"post\" asp-page=\"Register\"></form>");
+        File.WriteAllText(folder.File("src/Other.Auth/Pages/Account/Login.cshtml"), "<input asp-for=\"Input.Password\" /><partial name=\"_Captcha\" model=\"captcha\" />");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/ResetPassword.cshtml"), "<input asp-for=\"Input.Password\" />");
+
+        var rule = UpgradeRules.Between("0.1.19", "0.1.20").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("Coworkee:Captcha:Disabled"));
+        rule.Manual!.Where(m => m.Text.Contains("_Captcha")).SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Auth/Pages/Account/Login.cshtml", "src/Shop.Auth/Pages/Account/Register.cshtml"], ignoreOrder: true);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }
