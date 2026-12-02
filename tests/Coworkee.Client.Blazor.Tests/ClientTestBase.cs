@@ -50,6 +50,8 @@ public abstract class ClientTestBase : BunitContext
         Services.AddSingleton(Substitute.For<Files.IFilesApi>());
         Services.AddSingleton(Substitute.For<Security.ISessionsApi>());
         Services.AddSingleton(Substitute.For<History.IEntityHistoryApi>());
+        Captchas.GetProvidersAsync(default).ReturnsForAnyArgs([]);
+        Services.AddSingleton(Captchas);
         Services.AddSingleton(new CoworkeeClientOptions());
         Services.AddSingleton<Navigation.CoworkeePages>();
         Services.AddScoped<Navigation.LinkNavigation>();
@@ -79,6 +81,8 @@ public abstract class ClientTestBase : BunitContext
     protected ICoworkeeApi Api { get; } = Substitute.For<ICoworkeeApi>();
 
     protected Chat.IChatApi ChatApi { get; } = Substitute.For<Chat.IChatApi>();
+
+    protected Captcha.ICaptchaApi Captchas { get; } = Substitute.For<Captcha.ICaptchaApi>();
 
     protected Data.IDataTransferApi Transfer { get; } = Substitute.For<Data.IDataTransferApi>();
 

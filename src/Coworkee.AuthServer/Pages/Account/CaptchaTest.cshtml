@@ -1,0 +1,25 @@
+@page
+@model Coworkee.AuthServer.Pages.Account.CaptchaTestModel
+@{ Layout = null; }
+<!doctype html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>@T("Security check")</title>
+  <style>
+    @* no color-scheme of its own: a frame whose scheme differs from the framing page gets an opaque background *@
+    html, body { margin: 0; background: transparent; }
+    body { display: flex; justify-content: center; font: 14px system-ui, sans-serif; }
+    .captcha > div { margin: 4px; }
+    .captcha p { margin: 8px; }
+  </style>
+  <script src="@Coworkee.AuthServer.AuthAssets.Url("auth.js")" defer></script>
+</head>
+<body>
+  <main data-captcha-test data-origin="@Model.Origin">
+    <partial name="_Captcha" model="Model.Captcha" view-data="ViewData" />
+  </main>
+</body>
+</html>

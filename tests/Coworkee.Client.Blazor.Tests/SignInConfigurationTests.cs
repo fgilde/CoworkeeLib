@@ -25,7 +25,7 @@ using static Coworkee.Client.Blazor.Tests.SettingsFormTests;
 namespace Coworkee.Client.Blazor.Tests;
 
 [Collection(nameof(LocalizationTests))]
-public sealed class SignInConfigurationTests : ClientTestBase
+public sealed partial class SignInConfigurationTests : ClientTestBase
 {
     private static readonly SettingScope[] Global = [SettingScope.Global];
     private static readonly SettingScope[] Both = [SettingScope.Global, SettingScope.Tenant];

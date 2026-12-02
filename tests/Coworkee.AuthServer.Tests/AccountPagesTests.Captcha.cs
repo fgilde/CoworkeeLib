@@ -186,6 +186,46 @@ public sealed partial class AccountPagesTests
         context.Response.Headers.ContentSecurityPolicy.ToString().ShouldBe("default-src 'self'");
     }
 
+    [Fact]
+    public async Task The_admin_test_page_renders_the_widget_with_the_test_action_only_inside_a_frame_of_a_client()
+    {
+        const string siteKey = "10000000-ffff-ffff-ffff-000000000001";
+        var path = Pages.Account.CaptchaTestModel.Path + $"?type=HCaptcha&siteKey={siteKey}&theme=dark&origin=" + Uri.EscapeDataString("https://client.test/admin/sign-in");
+
+        using var link = await app.Browser().GetAsync(path, Ct);
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+        using var framed = await app.Browser().SendAsync(request, Ct);
+        var html = await framed.Content.ReadAsStringAsync(Ct);
+
+        link.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        framed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        html.ShouldContain("data-captcha-test data-origin=\"https://client.test\"");
+        html.ShouldContain($"class=\"h-captcha\" data-sitekey=\"{siteKey}\" data-action=\"test\" data-theme=\"dark\"");
+        framed.Headers.Contains("X-Frame-Options").ShouldBeFalse();
+        var policy = framed.Headers.GetValues("Content-Security-Policy").Single();
+        policy.ShouldContain("frame-ancestors https://client.test");
+        policy.ShouldContain($"frame-src 'self' {string.Join(' ', CaptchaProviderInfo.For(CaptchaProviderType.HCaptcha).FrameSources)}");
+        // the sign-in page itself stays unframeable
+        (await app.Browser().GetAsync("/Account/Login", Ct)).Headers.GetValues("Content-Security-Policy").Single().ShouldContain("frame-ancestors 'none'");
+    }
+
+    [Theory]
+    [InlineData("type=Nope&siteKey=k&origin=https%3A%2F%2Fclient.test")]
+    [InlineData("type=Turnstile&origin=https%3A%2F%2Fclient.test")]
+    [InlineData("type=Turnstile&siteKey=k%0Ax&origin=https%3A%2F%2Fclient.test")]
+    [InlineData("type=Turnstile&siteKey=k&origin=javascript%3Aalert(1)")]
+    [InlineData("type=Turnstile&siteKey=k")]
+    public async Task The_admin_test_page_answers_nothing_to_broken_requests(string query)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, Pages.Account.CaptchaTestModel.Path + "?" + query);
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+
+        using var response = await app.Browser().SendAsync(request, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private sealed class StartedResponse(IHeaderDictionary headers) : IHttpResponseFeature
     {
         public int StatusCode { get; set; } = 200;

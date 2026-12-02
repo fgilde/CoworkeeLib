@@ -254,6 +254,8 @@ public static class BffExtensions
         app.MapGet("/bff/sign-in-preview", (string? design) => design is { Length: > 0 }
             ? Results.Redirect(options.Authority.TrimEnd('/') + "/Account/Preview" + QueryString.Create("design", design))
             : Results.BadRequest());
+        // the captcha test of the sign-in page's admin section frames the provider's widget on the auth server (only inside a frame of a client's origin)
+        app.MapGet("/bff/captcha-test", (HttpContext context) => Results.Redirect(options.Authority.TrimEnd('/') + "/Account/CaptchaTest" + context.Request.QueryString));
         app.MapGet(LoadingScreenLogo.Path, LoadingScreenLogo.ServeAsync);
         app.MapGet(LoadingScreenScript.Path, LoadingScreenScript.Serve);
         Pwa.PwaEndpoints.Map(app);

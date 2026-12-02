@@ -398,3 +398,19 @@ export function gradientTrack(track, dotnet) {
     track.addEventListener('pointerdown', down);
     return { dispose: () => { cancelAnimationFrame(frame); track.removeEventListener('pointerdown', down); } };
 }
+
+// the captcha test of the sign-in page: the auth server's widget page in the frame posts every solved token (or that reCAPTCHA v3 failed); only that frame counts
+export function onCaptchaToken(frame, dotnet) {
+    const handler = e => {
+        if (e.source !== frame.contentWindow || e.data?.type !== 'coworkee-captcha') return;
+        if (typeof e.data.height === 'number') {
+            // a challenge below the widget: the frame grows with it (up to the dialog's room)
+            frame.style.height = `${Math.min(Math.max(e.data.height, 90), 640)}px`;
+            return;
+        }
+
+        dotnet.invokeMethodAsync('CaptchaAnswered', typeof e.data.token === 'string' ? e.data.token : null);
+    };
+    window.addEventListener('message', handler);
+    return { dispose: () => window.removeEventListener('message', handler) };
+}

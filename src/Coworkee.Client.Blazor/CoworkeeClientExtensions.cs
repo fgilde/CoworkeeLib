@@ -87,6 +87,7 @@ public static class CoworkeeClientExtensions
             client.BaseAddress = baseAddress;
             client.Timeout = TimeSpan.FromMinutes(2);
         });
+        services.AddHttpClient<Captcha.ICaptchaApi, Captcha.CaptchaApi>(client => client.BaseAddress = baseAddress);
         ServiceProxies.ServiceProxyRegistry.AddTo(services, baseAddress, options.ServiceProxies);
         services.AddSingleton<Localization.CoworkeeLocalizer>();
         services.AddSingleton(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>), typeof(Localization.CoworkeeStringLocalizer<>));

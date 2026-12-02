@@ -1,0 +1,71 @@
+@using Coworkee.Contracts.Captcha
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="captcha-provider-dialog">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-1">
+            <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Required="true" MaxLength="100" Immediate="true"
+                          HelperText="@L["Only for you, e.g. Production or Registration."]" data-testid="captcha-name" />
+            <MudSelect T="CaptchaProviderType" @bind-Value="_type" Label="@L["Provider"]" Variant="Variant.Outlined" ToStringFunc="@(t => CaptchaProviderInfo.For(t).DisplayName)"
+                       data-testid="captcha-type">
+                @foreach (var info in CaptchaProviderInfo.All)
+                {
+                    <MudSelectItem T="CaptchaProviderType" Value="info.Type">@info.DisplayName</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" @bind-Value="_siteKey" Label="@L["Site key"]" Variant="Variant.Outlined" Required="true" MaxLength="500" Immediate="true"
+                          HelperText="@L["Public; the page shows it to every visitor."]" Class="cw-captcha-key" data-testid="captcha-site-key" />
+            <SecretField @key="Provider" Label="@L["Secret key"]" Stored="KeepsSecret" @bind-Value="_secret" Removed="() => _secretRemoved = true" Required="true"
+                         Help="@SecretHelp" TestId="captcha-secret" />
+            @if (_type == CaptchaProviderType.ReCaptchaV3)
+            {
+                <MudNumericField T="double?" @bind-Value="_threshold" Label="@L["Minimum score"]" Variant="Variant.Outlined" Min="0" Max="1" Step="0.1" Clearable="true"
+                                 Placeholder="@CaptchaSettings.DefaultScoreThreshold.ToString(System.Globalization.CultureInfo.CurrentCulture)" data-testid="captcha-threshold"
+                                 HelperText="@L["reCAPTCHA v3 scores each visitor from 0 (a bot) to 1 (a person); a lower score is refused. The actions are login, register and test."]" />
+            }
+            <MudSwitch T="bool" @bind-Value="_enabled" Label="@L["Enabled"]" Color="Color.Primary" Class="ma-0" data-testid="captcha-enabled" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2">@L["Off: the sign-in and the registration show no captcha while they use this provider."]</MudText>
+
+            <MudDivider />
+            <div data-testid="captcha-test">
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    <MudIcon Icon="@Icons.Material.Outlined.FactCheck" Color="Color.Primary" />
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">@L["Test"]</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.PlayArrow" OnClick="StartTest" Disabled="@(!CanTest)"
+                               data-testid="captcha-test-start">@L[_testing ? "Test again" : "Test"]</MudButton>
+                </div>
+                @if (!CanTest)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1" data-testid="captcha-test-save-first">
+                        @L[Provider is null ? "Save the provider first; then open it again to test it." : "Save the changes to test them."]
+                    </MudText>
+                }
+                else if (!_testing)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1">@L["Shows the widget as visitors see it; once solved, the server checks the token with the provider and the stored secret key."]</MudText>
+                }
+                @if (_testing)
+                {
+                    @* the auth server renders the widget, so the app's own content security policy never needs the provider's origins *@
+                    <iframe @ref="_frame" src="@FrameSource" title="@L["Security check"]" style="width:100%;height:90px;border:0;display:block;margin-top:8px"
+                            data-testid="captcha-test-frame"></iframe>
+                    @if (_checking)
+                    {
+                        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+                    }
+                    @if (_outcome is { } outcome)
+                    {
+                        <MudAlert Severity="@outcome.Severity" Class="mt-2" data-testid="captcha-test-result" data-result="@outcome.Kind">
+                            <MudText Typo="Typo.subtitle2">@outcome.Title</MudText>
+                            <MudText Typo="Typo.body2">@outcome.Detail</MudText>
+                        </MudAlert>
+                    }
+                }
+            </div>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="captcha-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="@(!CanSave)"
+                   data-testid="captcha-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

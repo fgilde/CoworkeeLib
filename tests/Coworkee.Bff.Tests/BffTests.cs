@@ -167,6 +167,14 @@ public sealed class BffTests : IAsyncLifetime
         (await _client.GetAsync("/bff/sign-in-preview", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task The_captcha_test_frame_goes_to_the_auth_servers_widget_page_with_its_query()
+    {
+        var test = await _client.GetAsync("/bff/captcha-test?type=Turnstile&siteKey=1x00000000000000000000AA&theme=dark", TestContext.Current.CancellationToken);
+
+        test.Headers.Location!.OriginalString.ShouldBe("https://auth.test/Account/CaptchaTest?type=Turnstile&siteKey=1x00000000000000000000AA&theme=dark");
+    }
+
     [Theory]
     [InlineData("/\\evil.test")]
     [InlineData("/\t/evil.test")]

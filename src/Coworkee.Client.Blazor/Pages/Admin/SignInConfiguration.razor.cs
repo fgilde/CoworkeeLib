@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Captcha;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Captcha;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Files;
 using Coworkee.Contracts.Realtime;
@@ -20,7 +22,8 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 /// <summary>
 /// The sign-in and registration configuration in one place, arranged by topic (methods, security, registration, appearance, texts) with one save bar. Nothing is stored
 /// differently than under Settings: the setting groups Security and Account stay settings, the registration stays the part Registration of the app settings and the
-/// design stays the section <see cref="SignInDesign.Section"/>; saving sends only what changed, in the same form the generic pages do.
+/// design stays the section <see cref="SignInDesign.Section"/>; saving sends only what changed, in the same form the generic pages do. The captcha choices are
+/// settings of the group Captcha as well; its provider configurations are saved one by one in their dialog through the captcha API (system administrators).
 /// </summary>
 public partial class SignInConfiguration
 {
@@ -33,7 +36,16 @@ public partial class SignInConfiguration
     private const string RegistrationRequiresActivation = "Account.RegistrationRequiresActivation";
     private const string RegistrationRequiresEmailConfirmation = "Account.RegistrationRequiresEmailConfirmation";
 
-    private static readonly IReadOnlySet<string> SettingGroups = new HashSet<string>(StringComparer.Ordinal) { "Security", "Account" };
+    private static readonly IReadOnlySet<string> SettingGroups = new HashSet<string>(StringComparer.Ordinal) { "Security", "Account", "Captcha" };
+
+    // the provider configurations are a setting of the group as well, but only their dialog changes them
+    private static readonly IReadOnlySet<string> HiddenSettings = new HashSet<string>(StringComparer.Ordinal) { CaptchaSettings.Providers };
+
+    private static readonly (string Setting, string Label, string Help, string TestId)[] CaptchaUses =
+    [
+        (CaptchaSettings.SignIn, "Captcha on the sign-in", "The password form; passkeys and external providers skip it.", "captcha-choice-sign-in"),
+        (CaptchaSettings.Registration, "Captcha on the registration", "Before the account is created; a sign-up with an external provider skips it.", "captcha-choice-registration"),
+    ];
 
     private static readonly string[] PasswordRules =
     [
@@ -49,7 +61,8 @@ public partial class SignInConfiguration
 
     // what the page arranges itself; any other setting of the two groups (an app's own, the active role) shows under More settings
     private static readonly HashSet<string> Arranged =
-        [AuthSettings.LoginMode, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings];
+        [AuthSettings.LoginMode, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
+            CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.FailOpen];
 
     private static readonly (string Value, string Label, string Icon)[] LoginModes =
     [
@@ -90,6 +103,9 @@ public partial class SignInConfiguration
     private SignInDesign? _design;
     private string? _designSaved;
 
+    // null while the API refuses them (outside the system tenant)
+    private IReadOnlyList<CaptchaProviderDto>? _providers;
+
     private enum TextPart
     {
         Title,
@@ -98,6 +114,8 @@ public partial class SignInConfiguration
     }
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
+
+    [Inject] private ICaptchaApi Captchas { get; set; } = null!;
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
@@ -134,6 +152,10 @@ public partial class SignInConfiguration
 
     private bool HasRegistration => Any(RegistrationSettings) || _registration is not null;
 
+    private bool HasCaptcha => _system && _providers is not null && Any([CaptchaSettings.SignIn, CaptchaSettings.Registration]);
+
+    private bool FailOpen => _settings?.Definition(CaptchaSettings.FailOpen) is not null && _settings.Get(CaptchaSettings.FailOpen) is true;
+
     private IReadOnlyList<SettingDefinitionDto> Others => _settings is null ? [] : [.. _settings.Definitions.Where(d => !Arranged.Contains(d.Name))];
 
     private string? LoginMode => _settings?.Definition(AuthSettings.LoginMode) is { } mode ? mode.FixedValue ?? _settings.Get(mode.Name) as string : null;
@@ -147,6 +169,7 @@ public partial class SignInConfiguration
         await LoadSettingsAsync();
         await LoadRegistrationAsync();
         await LoadDesignAsync();
+        await LoadProvidersAsync();
         _documentsAvailable = _registration is not null && await FilesAvailableAsync();
     }
 
@@ -161,8 +184,67 @@ public partial class SignInConfiguration
     {
         var definitions = await Api.GetSettingDefinitionsAsync(false);
         _stored = (await Api.GetSettingsAsync(Scope)).ToDictionary(v => v.Name, StringComparer.Ordinal);
-        _groups = SettingsModel.Select(definitions, Scope, SettingGroups);
+        _groups = SettingsModel.Select(definitions, Scope, SettingGroups, HiddenSettings);
         _settings = new SettingsModel(_groups, _stored, Scope);
+    }
+
+    private async Task LoadProvidersAsync()
+    {
+        if (!_system)
+        {
+            return;
+        }
+
+        try
+        {
+            _providers = await Captchas.GetProvidersAsync();
+        }
+        catch (ApiException)
+        {
+            _providers = null;
+        }
+    }
+
+    private string CaptchaChoice(string setting) => _settings!.Get(setting) as string ?? string.Empty;
+
+    private void SetCaptchaChoice(string setting, string? id) => _settings!.Set(setting, id ?? string.Empty);
+
+    // a stored id whose configuration is gone still shows, so the admin sees why sign-ins are refused
+    private string ProviderName(string? id) => string.IsNullOrEmpty(id) ? L["None"]
+        : _providers?.FirstOrDefault(p => p.Id.ToString() == id) is { } provider ? provider.Enabled ? provider.Name : $"{provider.Name} ({L["Off"]})"
+        : L["Deleted provider"];
+
+    private IEnumerable<string> Uses(CaptchaProviderDto provider) =>
+        CaptchaUses.Where(u => CaptchaChoice(u.Setting) == provider.Id.ToString()).Select(u => u.Setting == CaptchaSettings.SignIn ? L["Sign-in"] : L["Registration"]);
+
+    private async Task EditProviderAsync(CaptchaProviderDto? provider, bool test = false)
+    {
+        if (await CaptchaProviderDialog.ShowAsync(Dialogs, L, provider, test))
+        {
+            await LoadProvidersAsync();
+        }
+    }
+
+    private async Task DeleteProviderAsync(CaptchaProviderDto provider)
+    {
+        if (!await Dialogs.ConfirmAsync(L["Delete captcha provider"], L["Delete {0}? This cannot be undone.", provider.Name], L["Delete"], L["Cancel"], Icons.Material.Outlined.Delete))
+        {
+            return;
+        }
+
+        try
+        {
+            await Captchas.DeleteAsync(provider.Id);
+            await LoadProvidersAsync();
+        }
+        catch (ApiException exception) when (exception.Status == 409)
+        {
+            Snackbar.Add(L["The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.", provider.Name], Severity.Warning);
+        }
+        catch (ApiException exception)
+        {
+            Snackbar.Add(exception.Message, Severity.Error);
+        }
     }
 
     private async Task LoadRegistrationAsync()
@@ -399,13 +481,15 @@ public partial class SignInConfiguration
         }
     }
 
-    // someone saved a setting of this scope: show what applies now, unless the page holds changes of its own
+    // someone saved a setting of this scope: show what applies now, unless the page holds changes of its own; the captcha providers are such a setting too
     private async Task SettingsChangedAsync()
     {
         if (!_saving && _settings?.Changes() is not { Count: > 0 })
         {
             await LoadSettingsAsync();
         }
+
+        await LoadProvidersAsync();
     }
 
     // another administrator saved the app settings or the design: reload the part that has no changes here

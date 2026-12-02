@@ -2,6 +2,7 @@
 @using MudBlazor.Extensions.Components
 @using MudBlazor.Extensions.Components.ObjectEdit
 @using Coworkee.Client.Blazor.Components.Editors
+@using Coworkee.Contracts.Captcha
 @using Coworkee.Contracts.Configuration
 
 <RealtimeSubscription Topic="@(_system ? SettingTopics.Global : SettingTopics.Tenant)" OnEvent="_ => SettingsChangedAsync()" />
@@ -18,6 +19,9 @@
     .cw-signin-actions { display: flex; align-items: center; gap: 8px; padding-inline: 12px; }
     .cw-signin-slot { padding: 12px 16px; }
     .cw-setting-field .mud-input-adornment-text { font-size: .875rem; color: var(--mud-palette-text-secondary); }
+    .cw-captcha-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .cw-captcha-head > div { flex: 1 1 260px; min-width: 0; }
+    .cw-captcha-providers code { font-size: .8125rem; overflow-wrap: anywhere; }
     @@media (max-width: 599.98px) {
         .cw-signin-section { padding: 8px; gap: 12px; }
         .cw-signin-card { padding: 12px; }
@@ -275,6 +279,103 @@ else
                                     </MudPaper>
                                 }
                             }
+                        </div>
+                    </MudTabPanel>
+                }
+                @if (HasCaptcha)
+                {
+                    <MudTabPanel Text="@L["Captcha"]" Icon="@Icons.Material.Outlined.VerifiedUser" data-testid="sign-in-tab-captcha">
+                        <div class="cw-signin-section" data-testid="sign-in-captcha">
+                            <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-captcha-choice">
+                                <div class="cw-signin-card-head">
+                                    <MudIcon Icon="@Icons.Material.Outlined.VerifiedUser" />
+                                    <div>
+                                        <MudText Typo="Typo.h6">@L["Where a captcha is asked"]</MudText>
+                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none."]</MudText>
+                                    </div>
+                                </div>
+                                <div class="cw-signin-grid">
+                                    @foreach (var (setting, label, help, testId) in CaptchaUses)
+                                    {
+                                        <div class="cw-setting-field" data-setting="@setting">
+                                            <MudSelect T="string" Value="CaptchaChoice(setting)" ValueChanged="v => SetCaptchaChoice(setting, v)" ToStringFunc="ProviderName" Label="@L[label]"
+                                                       HelperText="@L[help]" Variant="Variant.Outlined" Margin="Density.Margin" Disabled="@(!_settings.Editable(setting))" data-testid="@testId">
+                                                <MudSelectItem T="string" Value="@string.Empty">@L["None"]</MudSelectItem>
+                                                @foreach (var provider in _providers!)
+                                                {
+                                                    <MudSelectItem T="string" Value="@provider.Id.ToString()">@ProviderName(provider.Id.ToString())</MudSelectItem>
+                                                }
+                                            </MudSelect>
+                                        </div>
+                                    }
+                                </div>
+                                @if (_settings.Definition(CaptchaSettings.FailOpen) is not null)
+                                {
+                                    <MudDivider Class="my-4" />
+                                    <SettingField Model="_settings" Name="@CaptchaSettings.FailOpen" Changed="Changed" />
+                                    @if (FailOpen)
+                                    {
+                                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="captcha-fail-open-warning">
+                                            @L["While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage."]
+                                        </MudAlert>
+                                    }
+                                }
+                                <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Build" Class="mt-3 px-0" data-testid="captcha-recovery">
+                                    @L["Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed."]
+                                </MudAlert>
+                            </MudPaper>
+                            <MudPaper Outlined="true" Class="cw-signin-card cw-captcha-providers" data-testid="sign-in-captcha-providers">
+                                <div class="cw-captcha-head mb-3">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Key" Color="Color.Primary" Class="mt-1" />
+                                    <div>
+                                        <MudText Typo="Typo.h6">@L["Providers"]</MudText>
+                                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again."]</MudText>
+                                    </div>
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditProviderAsync(null)" data-testid="captcha-add">@L["Add provider"]</MudButton>
+                                </div>
+                                @if (_providers!.Count == 0)
+                                {
+                                    <MudAlert Severity="Severity.Info" Dense="true" data-testid="captcha-no-providers">@L["No provider yet. Add one with the site key and secret key from the provider's admin console."]</MudAlert>
+                                }
+                                else
+                                {
+                                    <MudTable T="CaptchaProviderDto" Items="_providers" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm" OnRowClick="r => EditProviderAsync(r.Item)"
+                                              RowClass="cursor-pointer" data-testid="captcha-providers">
+                                        <HeaderContent>
+                                            <MudTh>@L["Name"]</MudTh>
+                                            <MudTh>@L["Provider"]</MudTh>
+                                            <MudTh>@L["Site key"]</MudTh>
+                                            <MudTh>@L["Status"]</MudTh>
+                                            <MudTh Style="text-align:end">@L["Actions"]</MudTh>
+                                        </HeaderContent>
+                                        <RowTemplate>
+                                            <MudTd DataLabel="@L["Name"]" data-testid="captcha-provider-name">@context.Name</MudTd>
+                                            <MudTd DataLabel="@L["Provider"]">@CaptchaProviderInfo.For(context.Type).DisplayName</MudTd>
+                                            <MudTd DataLabel="@L["Site key"]"><code>@context.SiteKey</code></MudTd>
+                                            <MudTd DataLabel="@L["Status"]">
+                                                <div class="d-flex flex-wrap gap-1" data-testid="captcha-provider-status">
+                                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.Enabled ? Color.Success : Color.Default)"
+                                                             Icon="@(context.Enabled ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.PauseCircle)">@L[context.Enabled ? "Enabled" : "Off"]</MudChip>
+                                                    @foreach (var use in Uses(context))
+                                                    {
+                                                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">@use</MudChip>
+                                                    }
+                                                </div>
+                                            </MudTd>
+                                            <MudTd DataLabel="@L["Actions"]" Style="text-align:end;white-space:nowrap">
+                                                <MudTooltip Text="@L["Test"]">
+                                                    <MudIconButton Icon="@Icons.Material.Outlined.FactCheck" Size="Size.Small" aria-label="@L["Test"]" OnClick="() => EditProviderAsync(context, test: true)"
+                                                                   data-testid="captcha-provider-test" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="@L["Delete"]">
+                                                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]" OnClick="() => DeleteProviderAsync(context)"
+                                                                   data-testid="captcha-provider-delete" />
+                                                </MudTooltip>
+                                            </MudTd>
+                                        </RowTemplate>
+                                    </MudTable>
+                                }
+                            </MudPaper>
                         </div>
                     </MudTabPanel>
                 }

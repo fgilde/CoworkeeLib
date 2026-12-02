@@ -204,6 +204,32 @@
     });
   }
 
+  // the admin page's test (/Account/CaptchaTest in a frame): every solved token goes to the framing page, which has the server verify it
+  const test = document.querySelector('[data-captcha-test]');
+  if (test) {
+    const box = test.querySelector('[data-captcha]');
+    const post = message => parent.postMessage({ type: 'coworkee-captcha', ...message }, test.dataset.origin);
+    const v3 = box.querySelector('input[data-sitekey]');
+    if (v3) {
+      const run = () => window.grecaptcha ? executeV3(v3, token => post({ token }), () => post({ failed: true })) : setTimeout(run, 200);
+      run();
+    } else {
+      let last = '';
+      setInterval(() => {
+        const token = captchaToken(box);
+        if (token && token !== last) post({ token });
+        last = token;
+      }, 300);
+    }
+
+    // a challenge (images to pick) opens below the widget: the framing page grows the frame with it
+    let height = 0;
+    setInterval(() => {
+      const now = document.documentElement.scrollHeight;
+      if (now !== height) post({ height: height = now });
+    }, 300);
+  }
+
   for (const form of document.forms) {
     form.addEventListener('submit', e => {
       if (e.defaultPrevented) return;

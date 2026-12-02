@@ -179,9 +179,9 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
     /// <summary>
     /// The account pages load their scripts from the own origin only (passkeys included) and style inline; after sign-in the browser follows redirects to the clients, which
     /// browsers check against form-action, so the clients' origins are allowed there. Logos and the design's image or video from elsewhere
-    /// add their origins to img-src and media-src. The <see cref="SignInPreview"/> may be framed by the clients' origins as well.
+    /// add their origins to img-src and media-src. The <see cref="SignInPreview"/> and the captcha test may be framed by the clients' origins as well.
     /// </summary>
-    internal static string ContentSecurityPolicy(AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string?>? mediaUrls = null, bool preview = false)
+    internal static string ContentSecurityPolicy(AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string?>? mediaUrls = null, bool framed = false)
     {
         var clientOrigins = options.Clients.SelectMany(c => c.RedirectUris.Concat(c.PostLogoutRedirectUris)).Concat(stored.Uris)
             .Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null).OfType<string>().ToList();
@@ -191,7 +191,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
             .Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
         var media = mediaUrls.Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
         var ancestors = options.FrameAncestors.Select(o => Uri.TryCreate(o, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null)
-            .OfType<string>().Concat(preview ? clientOrigins : []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            .OfType<string>().Concat(framed ? clientOrigins : []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return $"default-src 'self'; script-src 'self' {FormPostScriptHash}; style-src 'self' 'unsafe-inline'; img-src {string.Join(' ', ["'self'", "data:", .. logos])}; media-src {string.Join(' ', ["'self'", .. media])}; "
             + "object-src 'none'; base-uri 'self'; "
             + $"frame-ancestors {(ancestors.Count == 0 ? "'none'" : string.Join(' ', ancestors))}; form-action {string.Join(' ', ["'self'", .. clients])}";
@@ -277,7 +277,9 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
                 return;
             }
 
-            if (preview)
+            // the admin page's captcha test frames its widget page like the Themes page frames the preview
+            var framed = preview || context.Request.Path.Equals(Pages.Account.CaptchaTestModel.Path, StringComparison.OrdinalIgnoreCase);
+            if (framed)
             {
                 // the sign-in form's antiforgery token adds X-Frame-Options: SAMEORIGIN, which no frame of the app's origin passes; frame-ancestors decides instead
                 context.Response.OnStarting(() =>
@@ -287,7 +289,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
                 });
             }
 
-            headers.ContentSecurityPolicy = ContentSecurityPolicy(options, await StoredClientsAsync(context), await MediaUrlsAsync(context, options), preview);
+            headers.ContentSecurityPolicy = ContentSecurityPolicy(options, await StoredClientsAsync(context), await MediaUrlsAsync(context, options), framed);
             if (context.Request.Path.StartsWithSegments("/Account"))
             {
                 await context.RequestServices.GetRequiredService<Coworkee.Account.PasswordPolicy>()
