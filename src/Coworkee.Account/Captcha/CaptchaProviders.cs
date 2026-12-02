@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Coworkee.Account.Captcha;
 
 /// <summary>A stored provider configuration, with its secret key: never send it to a client or into a log (ToString leaves the key out).</summary>
-public sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProviderType Type, string SiteKey, string? SecretKey, double? ScoreThreshold, bool Enabled)
+internal sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProviderType Type, string SiteKey, string? SecretKey, double? ScoreThreshold, bool Enabled)
 {
     [JsonIgnore]
     public CaptchaProviderInfo Info => CaptchaProviderInfo.For(Type);
@@ -29,11 +29,12 @@ public sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProvider
 
 /// <summary>
 /// The provider configurations, kept as one encrypted setting (<see cref="CaptchaSettings.Providers"/>): encrypted at rest with the settings' data protector,
-/// cached and dropped on change like every setting, and the generic settings API answers it only with "is set".
+/// cached and dropped on change like every setting, and the generic settings API answers it only with "is set". The stored shape (with the secret key) stays
+/// inside this assembly.
 /// </summary>
 public sealed class CaptchaProviders(ISettingProvider settings, SettingWriter writer, ILogger<CaptchaProviders> logger)
 {
-    public async Task<IReadOnlyList<CaptchaProviderConfig>> GetAllAsync(CancellationToken cancellationToken = default)
+    internal async Task<IReadOnlyList<CaptchaProviderConfig>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         if (await settings.GetAsync(CaptchaSettings.Providers, cancellationToken) is not { Length: > 0 } json)
         {
@@ -42,16 +43,16 @@ public sealed class CaptchaProviders(ISettingProvider settings, SettingWriter wr
 
         try
         {
-            return JsonSerializer.Deserialize<List<CaptchaProviderConfig>>(json, JsonSerializerOptions.Web) ?? [];
+            return [.. (JsonSerializer.Deserialize<List<CaptchaProviderConfig?>>(json, JsonSerializerOptions.Web) ?? []).OfType<CaptchaProviderConfig>()];
         }
         catch (JsonException exception)
         {
-            logger.LogWarning(exception, "The stored captcha providers cannot be read; captchas are off until they are saved again");
+            logger.LogError(exception, "The stored captcha providers cannot be read; forms with a captcha refuse sign-ins until they are saved again");
             return [];
         }
     }
 
-    public async Task<CaptchaProviderConfig?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
+    internal async Task<CaptchaProviderConfig?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
         (await GetAllAsync(cancellationToken)).FirstOrDefault(p => p.Id == id);
 
     // ponytail: read, change, write the whole list; two admins saving at the same moment may lose one change, a table with rows if that matters

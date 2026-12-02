@@ -37,10 +37,15 @@ internal sealed class SaveCaptchaProviderValidator : AbstractValidator<SaveCaptc
         RuleFor(c => c.Provider.SiteKey).Must(k => !string.IsNullOrWhiteSpace(k)).WithMessage("The site key is required.").MaximumLength(500)
             .When(c => c.Provider is not null);
         RuleFor(c => c.Provider.SecretKey).MaximumLength(500).When(c => c.Provider is not null);
+        // keys go into headers and form fields: no line breaks or other control characters
+        RuleFor(c => c.Provider.SiteKey).Must(NoControlCharacters).WithMessage("The site key contains control characters.").When(c => c.Provider is not null);
+        RuleFor(c => c.Provider.SecretKey).Must(NoControlCharacters).WithMessage("The secret key contains control characters.").When(c => c.Provider is not null);
         RuleFor(c => c.Provider.SecretKey).Must(k => !string.IsNullOrWhiteSpace(k)).WithMessage("A new configuration needs the secret key.")
             .When(c => c.Id is null && c.Provider is not null);
         RuleFor(c => c.Provider.ScoreThreshold).InclusiveBetween(0, 1).When(c => c.Provider is not null);
     }
+
+    private static bool NoControlCharacters(string? value) => value is null || !value.Any(char.IsControl);
 }
 
 internal sealed class TestCaptchaProviderValidator : AbstractValidator<TestCaptchaProvider>

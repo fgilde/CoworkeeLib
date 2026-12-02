@@ -29,8 +29,7 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         context.Services.AddSingleton<ISettingDefinitionContributor, Captcha.CaptchaSettingDefinitions>();
         context.Services.AddScoped<Captcha.CaptchaProviders>();
         context.Services.AddScoped<Captcha.CaptchaVerifier>();
-        // one try within 5 s: a token is single use, and a sign-in should not wait longer for the provider
-        context.Services.AddHttpClient(Captcha.CaptchaVerifier.HttpClientName, client => client.Timeout = Captcha.CaptchaVerifier.Timeout);
+        Captcha.CaptchaVerifier.AddHttpClient(context.Services);
         context.Services.AddSingleton<ISettingDefinitionContributor, ActiveRoleSettingDefinitions>();
         context.Services.AddSingleton<ISettingDefinitionContributor, LoginModeSettingDefinitions>();
         context.Services.AddScoped<Coworkee.Identity.Roles.IActiveRoleSwitch, ActiveRoleSetting>();

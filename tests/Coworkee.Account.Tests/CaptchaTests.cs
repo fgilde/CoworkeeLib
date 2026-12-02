@@ -53,6 +53,11 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         form["secret"].ToString().ShouldBe(Secret);
         form["response"].ToString().ShouldBe("tok-1");
         form["remoteip"].ToString().ShouldBe("203.0.113.7");
+        form.ContainsKey("sitekey").ShouldBe(type == CaptchaProviderType.HCaptcha);
+        if (type == CaptchaProviderType.HCaptcha)
+        {
+            form["sitekey"].ToString().ShouldBe("site-key");
+        }
     }
 
     [Fact]
@@ -119,7 +124,7 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         (await VerifyAsync(CaptchaUse.Registration, "v3", null)).Succeeded.ShouldBeTrue();
     }
 
-    public static TheoryData<string> Outages => ["timeout", "network", "status", "garbage"];
+    public static TheoryData<string> Outages => ["timeout", "network", "status", "garbage", "unexpected"];
 
     [Theory]
     [MemberData(nameof(Outages))]
@@ -132,6 +137,8 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
             "timeout" => throw new TaskCanceledException("timed out", new TimeoutException()),
             "network" => throw new HttpRequestException("no route"),
             "status" => new HttpResponseMessage(HttpStatusCode.BadGateway),
+            // e.g. a circuit breaker's own exception or a stored key that is no valid header value
+            "unexpected" => throw new InvalidOperationException("circuit open"),
             _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>", System.Text.Encoding.UTF8, "text/html") },
         };
 
@@ -154,10 +161,132 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         var id = await CreateAsync(CaptchaProviderType.HCaptcha, enabled: false);
         await UseAsync(CaptchaSettings.SignIn, id);
         (await ChallengeAsync(CaptchaUse.SignIn)).ShouldBeNull();
-        await UseAsync(CaptchaSettings.SignIn, Guid.NewGuid());
-        (await ChallengeAsync(CaptchaUse.SignIn)).ShouldBeNull();
+        (await VerifyAsync(CaptchaUse.SignIn, null, null)).Succeeded.ShouldBeTrue();
         (await ChallengeAsync(CaptchaUse.Registration)).ShouldBeNull();
         app.CaptchaHttp.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("not-a-guid")]
+    [InlineData("lost-key-ring")]
+    [InlineData("damaged-json")]
+    public async Task A_chosen_configuration_that_cannot_be_found_or_read_refuses_unless_fail_open_is_on(string damage)
+    {
+        await app.SetSettingAsync(CaptchaSettings.SignIn, damage == "not-a-guid" ? "nonsense" : Guid.NewGuid().ToString());
+        if (damage == "lost-key-ring")
+        {
+            // what a value encrypted under another key ring reads as
+            await app.SetSettingAsync(CaptchaSettings.Providers, "CfDJ8-encrypted-elsewhere");
+        }
+        else if (damage == "damaged-json")
+        {
+            await app.SetSettingAsync(CaptchaSettings.Providers, app.App.Services.GetRequiredService<SettingProtector>().Protect("[{\"id\": "));
+        }
+
+        (await ChallengeAsync(CaptchaUse.SignIn)).ShouldBeNull();
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Unavailable));
+        (await VerifyAsync(CaptchaUse.Registration, null, null)).ShouldBe(CaptchaResult.NotRequired);
+
+        await app.SetSettingAsync(CaptchaSettings.FailOpen, "true");
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(true, CaptchaFailures.Unavailable));
+        app.CaptchaHttp.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_organisations_own_choice_wins_and_its_empty_value_inherits_the_global_one()
+    {
+        var global = await CreateAsync(CaptchaProviderType.Turnstile);
+        var own = await CreateAsync(CaptchaProviderType.HCaptcha);
+        await UseAsync(CaptchaSettings.SignIn, global);
+        var (otherAdmin, otherTenant) = await app.CreateTenantAdminAsync();
+
+        await app.SetSettingAsync(CaptchaSettings.SignIn, string.Empty, otherTenant);
+        (await ChallengeAsync(CaptchaUse.SignIn, otherAdmin, otherTenant))!.Type.ShouldBe(CaptchaProviderType.Turnstile);
+
+        await app.InScopeAsync(null, null, async sp =>
+        {
+            var db = sp.GetRequiredService<AccountTestDbContext>();
+            (await db.Set<SettingValue>().SingleAsync(v => v.Name == CaptchaSettings.SignIn && v.ScopeKey == otherTenant, Ct)).Value = own.ToString();
+            return await db.SaveChangesAsync(Ct);
+        });
+        (await ChallengeAsync(CaptchaUse.SignIn, otherAdmin, otherTenant))!.Type.ShouldBe(CaptchaProviderType.HCaptcha);
+        (await ChallengeAsync(CaptchaUse.SignIn))!.Type.ShouldBe(CaptchaProviderType.Turnstile);
+        (await Admin.DeleteAsync($"{Url}/{own}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task The_configuration_switch_turns_every_captcha_off_for_recovery()
+    {
+        await UseAsync(CaptchaSettings.SignIn, await CreateAsync(CaptchaProviderType.Turnstile));
+        app.CaptchaHttp.Respond = _ => throw new HttpRequestException("down");
+        app.App.Configuration[CaptchaVerifier.DisabledKey] = "true";
+        try
+        {
+            (await ChallengeAsync(CaptchaUse.SignIn)).ShouldBeNull();
+            (await VerifyAsync(CaptchaUse.SignIn, null, null)).ShouldBe(CaptchaResult.NotRequired);
+        }
+        finally
+        {
+            app.App.Configuration[CaptchaVerifier.DisabledKey] = null;
+        }
+
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Unavailable));
+    }
+
+    public static TheoryData<CaptchaProviderType, string> ConfigurationErrors => new()
+    {
+        { CaptchaProviderType.ReCaptchaV2, "invalid-input-secret" },
+        { CaptchaProviderType.ReCaptchaV3, "missing-input-secret" },
+        { CaptchaProviderType.Turnstile, "invalid-input-secret" },
+        { CaptchaProviderType.HCaptcha, "sitekey-secret-mismatch" },
+        { CaptchaProviderType.FriendlyCaptcha, "401" },
+        { CaptchaProviderType.FriendlyCaptcha, "400" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ConfigurationErrors))]
+    public async Task A_refused_configuration_is_misconfigured_for_every_provider_and_fail_open_decides(CaptchaProviderType type, string error)
+    {
+        var id = await CreateAsync(type);
+        await UseAsync(CaptchaSettings.SignIn, id);
+        app.CaptchaHttp.Respond = _ => type == CaptchaProviderType.FriendlyCaptcha
+            ? new HttpResponseMessage((HttpStatusCode)int.Parse(error)) { Content = JsonContent.Create(new { success = false, error = new { error_code = "auth_invalid" } }) }
+            : Json(new Dictionary<string, object> { ["success"] = false, ["error-codes"] = new[] { error } });
+
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Misconfigured));
+        (await TestAsync(id)).ShouldBe(new CaptchaTestResultDto(false, CaptchaFailures.Misconfigured, null));
+
+        await app.SetSettingAsync(CaptchaSettings.FailOpen, "true");
+        (await VerifyAsync(CaptchaUse.SignIn, "tok", null)).ShouldBe(new CaptchaResult(true, CaptchaFailures.Misconfigured));
+        // the test shows the real answer, fail-open or not
+        (await TestAsync(id)).ShouldBe(new CaptchaTestResultDto(false, CaptchaFailures.Misconfigured, null));
+    }
+
+    [Fact]
+    public async Task The_verify_client_runs_without_the_apps_default_handlers()
+    {
+        var services = new ServiceCollection().AddLogging();
+        // an app's defaults (the template adds retries and a circuit breaker to every client)
+        services.ConfigureHttpClientDefaults(client => client.AddHttpMessageHandler(() => new ThrowingHandler()));
+        CaptchaVerifier.AddHttpClient(services);
+        var stub = new StubHttpHandler();
+        services.AddHttpClient(CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => stub);
+        await using var provider = services.BuildServiceProvider();
+
+        var response = await provider.GetRequiredService<IHttpClientFactory>().CreateClient(CaptchaVerifier.HttpClientName).GetAsync("https://verify.test/", Ct);
+
+        response.IsSuccessStatusCode.ShouldBeTrue();
+        stub.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Keys_with_line_breaks_are_refused()
+    {
+        (await Admin.PostAsJsonAsync(Url, new CaptchaProviderRequest("Header", CaptchaProviderType.FriendlyCaptcha, "site", "key\r\nX-Evil: 1"), Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync(Url, new CaptchaProviderRequest("Header", CaptchaProviderType.Turnstile, "site\n", Secret), Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -302,8 +431,17 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
     private Task<CaptchaResult> VerifyAsync(CaptchaUse use, string? token, string? remoteIp) =>
         app.InScopeAsync(null, null, sp => sp.GetRequiredService<CaptchaVerifier>().VerifyAsync(use, token, remoteIp, Ct));
 
-    private Task<CaptchaChallenge?> ChallengeAsync(CaptchaUse use) =>
-        app.InScopeAsync(null, null, sp => sp.GetRequiredService<CaptchaVerifier>().GetChallengeAsync(use, Ct));
+    private Task<CaptchaChallenge?> ChallengeAsync(CaptchaUse use, Guid? userId = null, Guid? tenantId = null) =>
+        app.InScopeAsync(userId, tenantId, sp => sp.GetRequiredService<CaptchaVerifier>().GetChallengeAsync(use, Ct));
+
+    private async Task<CaptchaTestResultDto?> TestAsync(Guid id) =>
+        await (await Admin.PostAsJsonAsync($"{Url}/{id}/test", new CaptchaTestRequest("tok"), Ct)).Content.ReadFromJsonAsync<CaptchaTestResultDto>(Ct);
+
+    private sealed class ThrowingHandler : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("an app default handler ran");
+    }
 
     private Task<Guid> PlainUserAsync() => app.InScopeAsync(null, null, async sp =>
     {

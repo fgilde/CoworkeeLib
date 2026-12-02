@@ -78,12 +78,12 @@ public sealed class AccountApp : DatabaseFixture
         return (await response.Content.ReadFromJsonAsync<SetupResultDto>())!;
     }
 
-    public async Task SetSettingAsync(string name, string value)
+    public async Task SetSettingAsync(string name, string value, Guid? tenantId = null)
     {
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
         await using var scope = App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountTestDbContext>();
-        db.Add(new Coworkee.Settings.SettingValue { Name = name, Scope = Coworkee.Contracts.Settings.SettingScope.Global, Value = value });
+        db.Add(new Coworkee.Settings.SettingValue { Name = name, Scope = tenantId is null ? Coworkee.Contracts.Settings.SettingScope.Global : Coworkee.Contracts.Settings.SettingScope.Tenant, ScopeKey = tenantId, Value = value });
         await db.SaveChangesAsync();
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
     }

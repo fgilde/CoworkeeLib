@@ -2,13 +2,16 @@ namespace Coworkee.Contracts.Captcha;
 
 public static class CaptchaSettings
 {
-    /// <summary>The provider configuration (its id) on the password sign-in form; empty: none. Global, an organisation's own value wins where the page knows the organisation.</summary>
+    /// <summary>
+    /// The provider configuration (its id) on the password sign-in form; empty: none. Global; an organisation's own value wins where the page knows the
+    /// organisation, an empty one inherits the global choice.
+    /// </summary>
     public const string SignIn = "Captcha.SignIn";
 
     /// <summary>The provider configuration (its id) on the registration's submit; empty: none. Global and per organisation like <see cref="SignIn"/>.</summary>
     public const string Registration = "Captcha.Registration";
 
-    /// <summary>True lets a sign-in or registration pass while the provider cannot be reached; false (default) refuses it.</summary>
+    /// <summary>True lets a sign-in or registration pass while the provider cannot be reached or refuses the configuration; false (default) refuses it.</summary>
     public const string FailOpen = "Captcha.FailOpen";
 
     /// <summary>The provider configurations, encrypted as a whole; read and written only through the captcha API, which never returns a secret key.</summary>
@@ -40,6 +43,12 @@ public static class CaptchaFailures
     /// <summary>reCAPTCHA v3 solved for another action.</summary>
     public const string WrongAction = "wrong-action";
 
-    /// <summary>The provider did not answer in time or not as expected; refused unless <see cref="CaptchaSettings.FailOpen"/> is on.</summary>
+    /// <summary>
+    /// The provider did not answer in time or not as expected, or the chosen configuration cannot be found or read; refused unless
+    /// <see cref="CaptchaSettings.FailOpen"/> is on.
+    /// </summary>
     public const string Unavailable = "unavailable";
+
+    /// <summary>The provider refused the configuration (wrong secret key or site key); refused unless <see cref="CaptchaSettings.FailOpen"/> is on, logged as error.</summary>
+    public const string Misconfigured = "misconfigured";
 }

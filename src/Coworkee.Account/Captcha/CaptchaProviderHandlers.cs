@@ -1,14 +1,15 @@
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Captcha;
-using Coworkee.Contracts.Settings;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Account.Captcha;
 
-internal sealed class CaptchaProviderHandlers(CaptchaProviders providers, CaptchaVerifier verifier, ISettingProvider settings, ICurrentUser currentUser, IServiceProvider services)
+internal sealed class CaptchaProviderHandlers(CaptchaProviders providers, CaptchaVerifier verifier, CoworkeeDbContext db, ICurrentUser currentUser, IServiceProvider services)
     : IHandler<GetCaptchaProviders, Result<IReadOnlyList<CaptchaProviderDto>>>,
       IHandler<SaveCaptchaProvider, Result<Guid>>,
       IHandler<DeleteCaptchaProvider, Result>,
@@ -72,13 +73,14 @@ internal sealed class CaptchaProviderHandlers(CaptchaProviders providers, Captch
             return NotFound;
         }
 
-        // deleting the chosen one would switch the captcha off without anyone deciding so; an organisation's own choice of it just shows none
-        foreach (var setting in new[] { CaptchaSettings.SignIn, CaptchaSettings.Registration })
+        // a chosen configuration that is gone refuses sign-ins (fail closed): the global choice and every organisation's own must name another one first
+        var chosen = await db.Set<SettingValue>().AsNoTracking()
+            .Where(s => s.Name == CaptchaSettings.SignIn || s.Name == CaptchaSettings.Registration)
+            .Select(s => s.Value)
+            .ToListAsync(cancellationToken);
+        if (chosen.Any(value => Guid.TryParse(value, out var id) && id == command.Id))
         {
-            if (Guid.TryParse(await settings.GetForScopeAsync(setting, SettingScope.Global, storedOnly: true, cancellationToken), out var chosen) && chosen == command.Id)
-            {
-                return Error.Conflict("captcha.provider_in_use", "The sign-in or the registration uses this captcha provider; choose another one first.");
-            }
+            return Error.Conflict("captcha.provider_in_use", "The sign-in or the registration uses this captcha provider; choose another one first.");
         }
 
         return await providers.SaveAsync(all, cancellationToken) is { } invalid ? invalid : Result.Success();
