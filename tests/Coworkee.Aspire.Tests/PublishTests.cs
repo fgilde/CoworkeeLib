@@ -179,6 +179,9 @@ public sealed class PublishTests
         compose.ShouldContain("\"${DEMO_RABBITMQ_URL}/js/oidc-oauth/login-callback.html\"");
         compose.ShouldContain("Coworkee__Services__rabbitmq__Url: \"${DEMO_RABBITMQ_URL}\"");
         env.ShouldContain("DEMO_RABBITMQ_URL=");
+        compose.ShouldContain("Coworkee__Services__rabbitmq__Title: \"RabbitMQ\"");
+        compose.ShouldContain("Coworkee__Services__rediscommander-signin__Title: \"Redis Commander\"");
+        compose.ShouldContain("Coworkee__Services__grafana__Title: \"Grafana\"");
     }
 
     // the lines of one service of a compose file (the publisher writes the line ends of the platform)

@@ -78,6 +78,17 @@ public sealed partial class CoworkeeApp
         var target = Builder.CreateResourceBuilder(upstream.Resource);
         _behindSignIn.Add(upstream.Resource);
         target.WithUrls(context => context.Urls.RemoveAll(u => u.Endpoint?.EndpointName == upstream.EndpointName));
+        // other resources link the tool too: Aspire's Redis tools add "Manage (Commander)" and "Manage (Insights)" to the Redis container before the start; this
+        // subscriber comes after theirs, so its callback runs after the one that adds the link
+        Builder.Eventing.Subscribe<BeforeStartEvent>((e, _) =>
+        {
+            foreach (var resource in e.Model.Resources.Where(r => r != upstream.Resource && r.Annotations.OfType<ResourceUrlsCallbackAnnotation>().Any()))
+            {
+                Builder.CreateResourceBuilder(resource).WithUrls(context => context.Urls.RemoveAll(u => u.Endpoint?.Resource == upstream.Resource));
+            }
+
+            return Task.CompletedTask;
+        });
         // Aspire keeps the Redis tools out of a deployment; behind the proxy they may go along
         upstream.Resource.Annotations.Remove(ManifestPublishingCallbackAnnotation.Ignore);
 

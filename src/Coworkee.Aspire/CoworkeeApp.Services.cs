@@ -26,6 +26,7 @@ public sealed partial class CoworkeeApp
                 foreach (var (tool, url) in _toolUrls)
                 {
                     context.EnvironmentVariables[SettingPath.Of(s => s.Coworkee.Services[tool.Name].Url)] = url;
+                    WithTitle(context, tool.Name);
                 }
 
                 if (DeployedDashboard() is { } dashboard)
@@ -42,6 +43,7 @@ public sealed partial class CoworkeeApp
             foreach (var (name, url, health) in ServiceUrls())
             {
                 context.EnvironmentVariables[SettingPath.Of(s => s.Coworkee.Services[name].Url)] = url;
+                WithTitle(context, name);
                 if (health is not null)
                 {
                     context.EnvironmentVariables[SettingPath.Of(s => s.Coworkee.Services[name].HealthPath)] = health;
@@ -50,6 +52,14 @@ public sealed partial class CoworkeeApp
 
             await AddAspireUIAsync(context);
         });
+    }
+
+    private static void WithTitle(EnvironmentCallbackContext context, string name)
+    {
+        if (CoworkeeTools.Title(name) is { } title)
+        {
+            context.EnvironmentVariables[SettingPath.Of(s => s.Coworkee.Services[name].Title)] = title;
+        }
     }
 
     // ponytail: the first AspireUI with the retrieve API wins

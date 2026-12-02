@@ -60,6 +60,8 @@ public sealed class RabbitMqTests
         conf.ShouldContain("auth_oauth2.scope_aliases.1.alias = rabbitmq-admin");
         conf.ShouldContain("auth_oauth2.scope_aliases.1.scope = rabbitmq.tag:administrator rabbitmq.read:*/* rabbitmq.write:*/* rabbitmq.configure:*/*");
         conf.ShouldContain("management.oauth_enabled = true");
+        // the UI offers the Coworkee sign-in only, no user and password form next to it
+        conf.ShouldContain("management.oauth_disable_basic_auth = true");
         conf.ShouldContain("management.oauth_client_id = demo-rabbitmq");
         conf.ShouldContain("management.oauth_scopes = openid profile email rabbitmq-admin");
         // keys over the container network, the browser at the auth server's address on the host
@@ -86,6 +88,7 @@ public sealed class RabbitMqTests
 
         var services = await Callbacks(builder, app.Apis[0].Resource);
         services.Keys.ShouldContain("Coworkee__Services__rabbitmq__Url");
+        services["Coworkee__Services__rabbitmq__Title"].ShouldBe("RabbitMQ");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Redis;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Aspire.Tests;
 
@@ -100,6 +101,38 @@ public sealed class RedisToolsTests
         env.Keys.ShouldContain("Coworkee__Services__redisinsight-signin__Url");
         env.Keys.ShouldNotContain("Coworkee__Services__rediscommander__Url");
         env.Keys.ShouldNotContain("Coworkee__Services__redisinsight__Url");
+        // the Services page shows names, not resource names
+        env["Coworkee__Services__rediscommander-signin__Title"].ShouldBe("Redis Commander");
+        env["Coworkee__Services__redisinsight-signin__Title"].ShouldBe("RedisInsight");
+        env.Keys.ShouldNotContain("Coworkee__Services__demo-api__Title");
+    }
+
+    [Fact]
+    public async Task The_redis_container_links_its_tools_through_the_sign_in_only()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseRedisCommander().UseRedisInsight()).AddProjects();
+        var redis = app.Redis!.Resource;
+        foreach (var resource in builder.Resources.OfType<IResourceWithEndpoints>())
+        {
+            Allocated(resource);
+        }
+
+        // Aspire adds its "Manage (Commander)" and "Manage (Insights)" links to the Redis container before the start
+        // the subscribers of the event want the orchestrator's options, which nothing here starts
+        builder.Configuration["DcpPublisher:CliPath"] = "dcp";
+        builder.Configuration["DcpPublisher:DashboardPath"] = "dashboard";
+        await using var host = builder.Build();
+        await builder.Eventing.PublishAsync(new BeforeStartEvent(host.Services, host.Services.GetRequiredService<DistributedApplicationModel>()), TestContext.Current.CancellationToken);
+
+        var urls = new List<ResourceUrlAnnotation>();
+        var context = new ResourceUrlsCallbackContext(builder.ExecutionContext, redis, urls, TestContext.Current.CancellationToken);
+        foreach (var callback in redis.Annotations.OfType<ResourceUrlsCallbackAnnotation>())
+        {
+            await callback.Callback(context);
+        }
+
+        urls.ShouldNotContain(u => u.Endpoint != null && (u.Endpoint.Resource.Name == "rediscommander" || u.Endpoint.Resource.Name == "redisinsight"));
     }
 
     [Fact]

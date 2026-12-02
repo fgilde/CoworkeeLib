@@ -31,6 +31,26 @@ public static class CoworkeeTools
 
     public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus];
 
+    /// <summary>The name the Services page shows for a tool or its sign-in proxy (<c>Coworkee:Services:{name}:Title</c>); null for the app's own resources.</summary>
+    internal static string? Title(string resource) => (resource.EndsWith("-signin", StringComparison.Ordinal) ? resource[..^"-signin".Length] : resource) switch
+    {
+        Keycloak => "Keycloak",
+        Mailpit or "mail" => "Mailpit",
+        LibreTranslate => "LibreTranslate",
+        Grafana => "Grafana",
+        SigNoz => "SigNoz",
+        WebDataStudio => "WebDataStudio",
+        Ollama => "Ollama",
+        AspireUI => "AspireUI",
+        Kibana => "Kibana",
+        OpenWebUI => "Open WebUI",
+        RedisCommander => "Redis Commander",
+        RedisInsight => "RedisInsight",
+        RabbitMq => "RabbitMQ",
+        Prometheus => "Prometheus",
+        _ => null,
+    };
+
     /// <summary>The loopback port Docker Compose binds a tool's web interface to, next to the services' 8080 and up.</summary>
     internal static int ComposePort(string tool) => tool switch
     {
