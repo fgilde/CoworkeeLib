@@ -1,6 +1,11 @@
+using Coworkee.Contracts.RateLimiting;
+
 namespace Coworkee.AspNetCore.RateLimiting;
 
-/// <summary>Fixed window limits per signed-in user, or per IP address for anonymous callers. Section <see cref="Section"/>.</summary>
+/// <summary>
+/// The built-in rules: fixed window limits per caller (API key, user, service client, else IP address). Section <see cref="Section"/>. Administrators change
+/// them and add rules at runtime (Coworkee.Settings stores them); without that module these are the rules.
+/// </summary>
 public sealed class CoworkeeRateLimitOptions
 {
     public const string Section = "Coworkee:RateLimiting";
@@ -20,6 +25,9 @@ public sealed class CoworkeeRateLimitOptions
     /// <summary>Not applied by the built-in modules; for application endpoints that take files.</summary>
     public const string Upload = "upload";
 
+    /// <summary>The name of the built-in rule <see cref="Global"/>.</summary>
+    public const string GlobalRule = "global";
+
     public bool Enabled { get; set; } = true;
 
     /// <summary>A limit for every request; off unless configured.</summary>
@@ -34,4 +42,25 @@ public sealed class CoworkeeRateLimitOptions
         [Upload] = new() { PermitLimit = 120 },
         [Tokens] = new() { PermitLimit = 120 },
     };
+
+    /// <summary>The policies and <see cref="Global"/> as rules; <see cref="RateLimitRuleSource.Configured"/> where the configuration changed the library's values.</summary>
+    public IEnumerable<RateLimitRuleDto> BuiltInRules()
+    {
+        var defaults = new CoworkeeRateLimitOptions().Policies;
+        foreach (var (name, rule) in Policies)
+        {
+            var source = defaults.TryGetValue(name, out var original) && original.PermitLimit == rule.PermitLimit && original.Window == rule.Window
+                ? RateLimitRuleSource.BuiltIn
+                : RateLimitRuleSource.Configured;
+            yield return BuiltIn(name, source, RateLimitTarget.Policy, name, rule);
+        }
+
+        if (Global is { } global)
+        {
+            yield return BuiltIn(GlobalRule, RateLimitRuleSource.Configured, RateLimitTarget.AllRoutes, null, global);
+        }
+    }
+
+    private static RateLimitRuleDto BuiltIn(string name, RateLimitRuleSource source, RateLimitTarget target, string? policy, RateLimitRule rule) =>
+        new(null, name, source, target, policy, null, null, rule.PermitLimit, rule.Window, RateLimitAlgorithm.FixedWindow, RateLimitPartition.Caller, [], [], true, null);
 }

@@ -4,9 +4,11 @@ using Coworkee.Application.Messaging;
 using Coworkee.Application.Status;
 using Coworkee.AspNetCore;
 using Coworkee.AspNetCore.Http;
+using Coworkee.Contracts.RateLimiting;
 using Coworkee.Contracts.Settings;
 using Coworkee.Core.Modularity;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.Settings.RateLimits;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -44,6 +46,8 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
         services.Configure<ClientValueOptions>(context.Configuration.GetSection(ClientValueOptions.Section));
         services.AddScoped<Coworkee.Application.Setup.ISetupStep, SettingsSetupStep>();
         services.AddScoped<IInterceptor, SettingCacheInterceptor>();
+        services.AddSingleton<StoredRateLimitRules>();
+        services.AddSingleton<AspNetCore.RateLimiting.IRateLimitRuleSource>(provider => provider.GetRequiredService<StoredRateLimitRules>());
         services.AddHybridCache();
         services.AddHttpClient(ConfiguredServiceSource.Client).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, ConfiguredServiceSource>());
@@ -88,11 +92,28 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
             .MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetServices(), ct).ToHttpResult());
         app.MapCoworkeeApi("/api/v1/system").WithTags("System").RequireAuthorization()
             .MapGet("/status", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetSystemStatus(), ct).ToHttpResult());
+        MapRateLimits(app);
         foreach (var scope in new[] { SettingScope.Global, SettingScope.Tenant })
         {
             var path = "/" + scope.ToString().ToLowerInvariant();
             api.MapGet(path, (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetManagedSettings(scope), ct).ToHttpResult());
             api.MapPut(path, (SetSettingsRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new SetManagedSettings(scope, body.Values), ct).ToHttpResult());
         }
+    }
+
+    private static void MapRateLimits(WebApplication app)
+    {
+        var limits = app.MapCoworkeeApi("/api/v1/rate-limits").WithTags("Rate limits").RequireAuthorization();
+        limits.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetRateLimitRules(), ct).ToHttpResult());
+        limits.MapPost("/", (RateLimitRuleRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateRateLimitRule(body), ct).ToHttpResult());
+        limits.MapPut("/{id:guid}", (Guid id, RateLimitRuleRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new UpdateRateLimitRule(id, body), ct).ToHttpResult());
+        limits.MapDelete("/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteRateLimitRule(id), ct).ToHttpResult());
+        limits.MapPut("/built-in/{name}", (string name, RateLimitRuleRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new UpdateBuiltInRateLimit(name, body), ct).ToHttpResult());
+        limits.MapDelete("/built-in/{name}", (string name, IDispatcher d, CancellationToken ct) => d.SendAsync(new ResetBuiltInRateLimit(name), ct).ToHttpResult());
+        limits.MapDelete("/built-in", (IDispatcher d, CancellationToken ct) => d.SendAsync(new ResetBuiltInRateLimit(null), ct).ToHttpResult());
+        limits.MapGet("/routes", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetRateLimitRoutes(), ct).ToHttpResult());
+        limits.MapGet("/preview", (Guid? userId, Guid? tenantId, string? route, string? method, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new PreviewRateLimits(userId, tenantId, route ?? string.Empty, method), ct).ToHttpResult());
     }
 }

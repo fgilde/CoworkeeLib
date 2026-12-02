@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -39,6 +40,10 @@ public static class CoworkeeWebApplicationExtensions
         builder.Services.AddRateLimiter(_ => { });
         builder.Services.AddOptions<RateLimiterOptions>().Configure<IOptions<CoworkeeRateLimitOptions>>(CoworkeeRateLimiter.Configure);
         var modules = builder.Services.AddCoworkeeModules<TRoot>(builder.Configuration);
+        // modules replace these: Coworkee.Settings with the stored rules, Coworkee.Realtime with Redis counters
+        builder.Services.AddHybridCache();
+        builder.Services.TryAddSingleton<IRateLimitRuleSource, ConfiguredRateLimitRules>();
+        builder.Services.TryAddSingleton<IRateLimitCounters>(provider => new MemoryRateLimitCounters(provider.GetService<TimeProvider>() ?? TimeProvider.System));
         builder.Services.AddCoworkeeApplicationServices(modules.Select(m => m.GetType().Assembly));
         builder.Services.AddControllers().ConfigureApplicationPartManager(parts =>
         {
@@ -89,6 +94,7 @@ public static class CoworkeeWebApplicationExtensions
         if (app.Services.GetRequiredService<IOptions<CoworkeeRateLimitOptions>>().Value.Enabled)
         {
             app.UseRateLimiter();
+            app.UseMiddleware<CoworkeeRateLimitMiddleware>();
         }
 
         if (app.Services.GetRequiredService<ApiDocsOptions>() is { Enabled: true } docs)

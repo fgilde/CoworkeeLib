@@ -1,0 +1,87 @@
+using System.ComponentModel;
+using Coworkee.Contracts.RateLimiting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
+
+namespace Coworkee.AspNetCore.RateLimiting;
+
+/// <summary>The rules in force, read on every request; cache them.</summary>
+public interface IRateLimitRuleSource
+{
+    ValueTask<RateLimitRuleSet> GetAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>The built-in rules of the configuration; Coworkee.Settings replaces it with the stored rules.</summary>
+internal sealed class ConfiguredRateLimitRules(IOptions<CoworkeeRateLimitOptions> options) : IRateLimitRuleSource
+{
+    private readonly RateLimitRuleSet _rules = new(options.Value.BuiltInRules());
+
+    public ValueTask<RateLimitRuleSet> GetAsync(CancellationToken cancellationToken) => ValueTask.FromResult(_rules);
+}
+
+/// <summary>
+/// Rules indexed for matching. A request passes every limit that matches it: the rules for all routes, and the route's own rules or else its policy's.
+/// A route rule without audience replaces the policy; route rules with an audience only join the policy's rules. Within a limit the caller gets the most
+/// generous rule that applies to him: the baseline (no audience) and the rules of his roles and groups; anonymous callers the baseline only.
+/// </summary>
+[ImmutableObject(true)] // HybridCache hands out this instance instead of a copy per read
+public sealed class RateLimitRuleSet
+{
+    private readonly RateLimitRuleDto[] _allRoutes;
+    private readonly Dictionary<string, RateLimitRuleDto[]> _byPolicy;
+    private readonly Dictionary<string, RateLimitRuleDto[]> _byRoute;
+
+    public RateLimitRuleSet(IEnumerable<RateLimitRuleDto> rules)
+    {
+        Rules = [.. rules];
+        var enabled = Rules.Where(r => r.Enabled).ToList();
+        _allRoutes = [.. enabled.Where(r => r.Target == RateLimitTarget.AllRoutes)];
+        _byPolicy = enabled.Where(r => r.Target == RateLimitTarget.Policy && r.Policy is not null)
+            .GroupBy(r => r.Policy!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.OrdinalIgnoreCase);
+        _byRoute = enabled.Where(r => r.Target == RateLimitTarget.Route && r.Route is not null)
+            .GroupBy(r => NormalizeRoute(r.Route!), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>All rules, disabled ones included.</summary>
+    public IReadOnlyList<RateLimitRuleDto> Rules { get; }
+
+    public bool IsEmpty => _allRoutes.Length == 0 && _byPolicy.Count == 0 && _byRoute.Count == 0;
+
+    /// <summary>The limits of a request to <paramref name="endpoint"/> (null when no endpoint matched), each a set of candidate rules; a null <paramref name="method"/> matches rules of any method.</summary>
+    public IReadOnlyList<RateLimitRuleDto[]> Match(Endpoint? endpoint, string? method) =>
+        endpoint?.Metadata.GetMetadata<DisableRateLimitingAttribute>() is not null
+            ? []
+            : Match((endpoint as RouteEndpoint)?.RoutePattern.RawText, endpoint?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName, method);
+
+    /// <inheritdoc cref="Match(Endpoint?, string?)"/>
+    public IReadOnlyList<RateLimitRuleDto[]> Match(string? route, string? policy, string? method)
+    {
+        var limits = new List<RateLimitRuleDto[]>(2);
+        if (_allRoutes.Length > 0)
+        {
+            limits.Add(_allRoutes);
+        }
+
+        RateLimitRuleDto[] own = route is not null && _byRoute.TryGetValue(NormalizeRoute(route), out var routeRules)
+            ? [.. routeRules.Where(r => r.Method is null || method is null || string.Equals(r.Method, method, StringComparison.OrdinalIgnoreCase))]
+            : [];
+        var ofPolicy = policy is not null && _byPolicy.TryGetValue(policy, out var policyRules) ? policyRules : [];
+        RateLimitRuleDto[] specific = own.Any(r => !r.HasAudience) ? own : [.. own, .. ofPolicy];
+        if (specific.Length > 0)
+        {
+            limits.Add(specific);
+        }
+
+        return limits;
+    }
+
+    /// <summary>The most generous of <paramref name="candidates"/> that applies to a caller with <paramref name="audience"/> (his role and group ids; null when anonymous).</summary>
+    public static RateLimitRuleDto? MostGenerous(IEnumerable<RateLimitRuleDto> candidates, IReadOnlySet<Guid>? audience) =>
+        candidates.Where(r => !r.HasAudience || (audience is not null && (r.RoleIds.Any(audience.Contains) || r.GroupIds.Any(audience.Contains))))
+            .MaxBy(r => r.PermitLimit / r.Window.TotalSeconds);
+
+    /// <summary>"Account/Login" and "/Account/Login" are the same route.</summary>
+    public static string NormalizeRoute(string route) => route.Trim().TrimStart('/');
+}

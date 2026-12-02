@@ -31,6 +31,8 @@ public static class CoworkeeRedis
         }
 
         services.TryAddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(Reconnecting(redis)));
+        // one rate limit budget across the instances
+        services.TryAddSingleton<AspNetCore.RateLimiting.IRateLimitCounters, RedisRateLimitCounters>();
         DecorateHybridCache(services);
         if (!services.Any(d => d.ServiceType == typeof(IDistributedCache)))
         {

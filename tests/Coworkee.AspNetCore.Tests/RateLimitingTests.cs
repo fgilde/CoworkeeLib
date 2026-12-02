@@ -1,13 +1,18 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Coworkee.AspNetCore.RateLimiting;
+using Coworkee.Contracts.RateLimiting;
 using Coworkee.Core.Modularity;
+using Coworkee.Core.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Coworkee.AspNetCore.Tests;
 
@@ -47,16 +52,199 @@ public sealed class RateLimitingTests
         }
     }
 
-    private static async Task<WebApplication> StartAsync(Dictionary<string, string?> settings)
+    [Fact]
+    public async Task The_built_in_rules_are_the_policies_of_before_with_the_configured_values()
+    {
+        await using var app = await StartAsync(new() { ["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = "2", ["Coworkee:RateLimiting:Policies:mine:PermitLimit"] = "5" });
+
+        var rules = (await app.Services.GetRequiredService<IRateLimitRuleSource>().GetAsync(Ct)).Rules;
+
+        rules.Select(r => (r.BuiltIn, r.Source, r.PermitLimit, r.Window)).ShouldBe(
+        [
+            ("auth", RateLimitRuleSource.BuiltIn, 60, TimeSpan.FromMinutes(1)),
+            ("ai", RateLimitRuleSource.Configured, 2, TimeSpan.FromMinutes(1)),
+            ("apiKeys", RateLimitRuleSource.BuiltIn, 10, TimeSpan.FromMinutes(1)),
+            ("upload", RateLimitRuleSource.BuiltIn, 120, TimeSpan.FromMinutes(1)),
+            ("tokens", RateLimitRuleSource.BuiltIn, 120, TimeSpan.FromMinutes(1)),
+            ("mine", RateLimitRuleSource.Configured, 5, TimeSpan.FromMinutes(1)),
+        ], ignoreOrder: true);
+        rules.ShouldAllBe(r => r.Target == RateLimitTarget.Policy && r.Policy == r.BuiltIn && r.Algorithm == RateLimitAlgorithm.FixedWindow && !r.HasAudience);
+    }
+
+    [Fact]
+    public async Task Limited_routes_send_the_RateLimit_headers_and_free_routes_none()
+    {
+        await using var app = await StartAsync(new() { ["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = "2" });
+        var client = app.GetTestClient();
+
+        var first = await client.GetAsync("/limited", Ct);
+        first.Headers.GetValues("RateLimit-Policy").Single().ShouldBe("\"ai\";q=2;w=60");
+        first.Headers.GetValues("RateLimit").Single().ShouldBe("\"ai\";r=1;t=60");
+        await client.GetAsync("/limited", Ct);
+        var rejected = await client.GetAsync("/limited", Ct);
+        rejected.Headers.GetValues("RateLimit").Single().ShouldStartWith("\"ai\";r=0;t=");
+        rejected.Headers.RetryAfter!.Delta!.Value.TotalSeconds.ShouldBeInRange(1, 60);
+
+        var free = await client.GetAsync("/free", Ct);
+        free.Headers.Contains("RateLimit").ShouldBeFalse();
+        free.Headers.Contains("RateLimit-Policy").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Users_and_API_keys_have_budgets_of_their_own_and_anonymous_callers_one_per_IP_address()
+    {
+        await using var app = await StartAsync(new() { ["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = "1" });
+        var client = app.GetTestClient();
+        var user = Guid.NewGuid();
+
+        (await SendAsync(client, null, null)).ShouldBe(HttpStatusCode.OK);
+        (await SendAsync(client, null, null)).ShouldBe(HttpStatusCode.TooManyRequests);
+        (await SendAsync(client, user, null)).ShouldBe(HttpStatusCode.OK);
+        (await SendAsync(client, user, null)).ShouldBe(HttpStatusCode.TooManyRequests);
+        // a key of the same user counts on its own, as does a second key
+        (await SendAsync(client, user, Guid.NewGuid())).ShouldBe(HttpStatusCode.OK);
+        (await SendAsync(client, user, Guid.NewGuid())).ShouldBe(HttpStatusCode.OK);
+        (await SendAsync(client, Guid.NewGuid(), null)).ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Rules_apply_from_the_next_request_on_without_a_restart()
+    {
+        var source = new SwappableRules();
+        await using var app = await StartAsync([], services => services.AddSingleton<IRateLimitRuleSource>(source));
+        var client = app.GetTestClient();
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        source.Rules = new([Rule(RateLimitTarget.Route, route: "/free", limit: 1)]);
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await client.GetAsync("/limited", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        source.Rules = new([]);
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public void A_route_rule_without_audience_replaces_the_policy_and_audience_rules_join_it()
+    {
+        var policy = Rule(RateLimitTarget.Policy, policy: "ai", limit: 30);
+        var global = Rule(RateLimitTarget.AllRoutes, limit: 1000);
+        var forRole = Rule(RateLimitTarget.Route, route: "api/chat", limit: 100, roles: [Guid.NewGuid()]);
+        var routeBaseline = Rule(RateLimitTarget.Route, route: "/api/chat", method: "POST", limit: 5);
+
+        new RateLimitRuleSet([policy, global, forRole]).Match("/api/chat", "ai", "POST").ShouldBe([[global], [forRole, policy]]);
+        new RateLimitRuleSet([policy, forRole, routeBaseline]).Match("/api/chat", "ai", "POST").ShouldBe([[forRole, routeBaseline]]);
+        new RateLimitRuleSet([policy, forRole, routeBaseline]).Match("/api/chat", "ai", "GET").ShouldBe([[forRole, policy]]);
+        new RateLimitRuleSet([policy with { Enabled = false }]).Match("/api/chat", "ai", "GET").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_most_generous_applicable_rule_wins_and_anonymous_callers_get_the_baseline()
+    {
+        var (role, group, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var baseline = Rule(RateLimitTarget.Policy, policy: "ai", limit: 10);
+        var forRole = Rule(RateLimitTarget.Policy, policy: "ai", limit: 100, roles: [role]);
+        var forGroup = Rule(RateLimitTarget.Policy, policy: "ai", limit: 60, window: TimeSpan.FromSeconds(10), groups: [group]);
+        var stricter = Rule(RateLimitTarget.Policy, policy: "ai", limit: 1, roles: [other]);
+        RateLimitRuleDto[] rules = [baseline, forRole, forGroup, stricter];
+
+        RateLimitRuleSet.MostGenerous(rules, null).ShouldBe(baseline);
+        RateLimitRuleSet.MostGenerous(rules, new HashSet<Guid>()).ShouldBe(baseline);
+        RateLimitRuleSet.MostGenerous(rules, new HashSet<Guid> { role }).ShouldBe(forRole);
+        RateLimitRuleSet.MostGenerous(rules, new HashSet<Guid> { role, group }).ShouldBe(forGroup); // 6/s beats 100/min
+        RateLimitRuleSet.MostGenerous(rules, new HashSet<Guid> { other }).ShouldBe(baseline);
+        RateLimitRuleSet.MostGenerous([forRole], null).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_fixed_window_renews_all_at_once_one_window_after_the_first_request()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-02T10:00:00.500Z", CultureInfo.InvariantCulture));
+        var counters = new MemoryRateLimitCounters(clock);
+        var rule = Rule(RateLimitTarget.AllRoutes, limit: 2);
+
+        (await counters.AcquireAsync("k", rule, Ct)).ShouldBe(new RateLimitLease(true, 1, TimeSpan.FromMinutes(1)));
+        clock.Advance(TimeSpan.FromSeconds(50));
+        (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
+        (await counters.AcquireAsync("k", rule, Ct)).ShouldBe(new RateLimitLease(false, 0, TimeSpan.FromSeconds(10)));
+        (await counters.AcquireAsync("other", rule, Ct)).Allowed.ShouldBeTrue();
+        clock.Advance(TimeSpan.FromSeconds(10));
+        (await counters.AcquireAsync("k", rule, Ct)).ShouldBe(new RateLimitLease(true, 1, TimeSpan.FromMinutes(1)));
+    }
+
+    [Fact]
+    public async Task A_sliding_window_still_counts_the_share_of_the_previous_window_inside_it()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-02T10:00:30Z", CultureInfo.InvariantCulture));
+        var counters = new MemoryRateLimitCounters(clock);
+        var rule = Rule(RateLimitTarget.AllRoutes, limit: 4) with { Algorithm = RateLimitAlgorithm.SlidingWindow };
+        for (var i = 0; i < 4; i++)
+        {
+            (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
+        }
+
+        (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeFalse();
+
+        // 10:01:15: a quarter into the next window three quarters of the previous four requests still count (a fixed window would allow four again)
+        clock.Advance(TimeSpan.FromSeconds(45));
+        (await counters.AcquireAsync("k", rule, Ct)).ShouldBe(new RateLimitLease(true, 0, TimeSpan.FromSeconds(45)));
+        var refused = await counters.AcquireAsync("k", rule, Ct);
+        refused.Allowed.ShouldBeFalse();
+        // the next one fits once the previous window's share is down to two: at 10:01:30
+        refused.Reset.ShouldBe(TimeSpan.FromSeconds(15));
+        clock.Advance(TimeSpan.FromSeconds(15));
+        (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
+    }
+
+    private static RateLimitRuleDto Rule(
+        RateLimitTarget target, string? policy = null, string? route = null, string? method = null, int limit = 10, TimeSpan? window = null,
+        IReadOnlyList<Guid>? roles = null, IReadOnlyList<Guid>? groups = null) =>
+        new(Guid.NewGuid(), null, RateLimitRuleSource.Rule, target, policy, route, method, limit, window ?? TimeSpan.FromMinutes(1), RateLimitAlgorithm.FixedWindow,
+            RateLimitPartition.Caller, roles ?? [], groups ?? [], true, null);
+
+    private static async Task<HttpStatusCode> SendAsync(HttpClient client, Guid? user, Guid? key)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/limited");
+        request.Headers.Add("X-User", user?.ToString());
+        request.Headers.Add("X-Key", key?.ToString());
+        return (await client.SendAsync(request, Ct)).StatusCode;
+    }
+
+    private static async Task<WebApplication> StartAsync(Dictionary<string, string?> settings, Action<IServiceCollection>? services = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(settings);
         builder.AddCoworkee<LimitedModule>();
+        builder.Services.AddScoped<ICurrentUser, HeaderUser>();
+        services?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseCoworkee();
         await app.StartAsync(Ct);
         return app;
+    }
+
+    private sealed class SwappableRules : IRateLimitRuleSource
+    {
+        public RateLimitRuleSet Rules { get; set; } = new([]);
+
+        public ValueTask<RateLimitRuleSet> GetAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Rules);
+    }
+
+    /// <summary>X-User and X-Key headers stand for a signed-in user and his API key.</summary>
+    private sealed class HeaderUser(IHttpContextAccessor accessor) : ICurrentUser
+    {
+        public Guid? UserId => Read("X-User");
+
+        public Guid? ApiKeyId => Read("X-Key");
+
+        public Guid? TenantId => null;
+
+        public bool IsAuthenticated => UserId is not null;
+
+        public IReadOnlyCollection<string> Roles => [];
+
+        private Guid? Read(string header) => Guid.TryParse(accessor.HttpContext?.Request.Headers[header].ToString(), out var id) ? id : null;
     }
 
     private sealed class LimitedModule : CoworkeeModule, IWebModule

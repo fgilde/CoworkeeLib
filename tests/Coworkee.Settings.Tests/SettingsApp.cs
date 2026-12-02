@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Coworkee.AspNetCore;
+using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Settings;
 using Coworkee.Core.Modularity;
@@ -67,6 +68,8 @@ public sealed class SettingsApp : DatabaseFixture
         App.UseCoworkee();
         App.MapGet("/probe", () => "ok");
         App.MapGet("/sick", () => Results.StatusCode(503));
+        App.MapGet("/limits/probe", () => "ok");
+        App.MapGet("/limits/upload", () => "ok").RequireCoworkeeRateLimit(Coworkee.AspNetCore.RateLimiting.CoworkeeRateLimitOptions.Upload);
         App.MapGet("/api/retrieve/apps", () => new[] { new { name = "billing", kind = "hosted", healthy = true, urls = new[] { "http://localhost:5001" } } });
         await using (var scope = App.Services.CreateAsyncScope())
         {
