@@ -34,7 +34,11 @@ curl -H "Authorization: Bearer cwk_..." https://api.myapp.example/api/v1/identit
 curl -H "X-Api-Key: cwk_..." https://api.myapp.example/odata/Products?$top=5
 ```
 
-Beide Header funktionieren gegen den API-Host; ein leerer `X-Api-Key`-Header wird ignoriert. Der Web-Host leitet `/api` nur mit der Browser-Sitzung (und deren CSRF-Header) weiter, Skripte rufen also direkt die API-Adresse auf; der MCP-Server ist unter beiden Adressen erreichbar.
+Beide Header funktionieren gegen den API-Host und über den Web-Host; ein leerer `X-Api-Key`-Header wird ignoriert. Der Web-Host leitet eine Anfrage mit Schlüssel (`/api`, `/odata`, `/openapi`, die API-Doku) ohne die Browser-Sitzung weiter und verlangt dafür keinen CSRF-Header: Sie handelt allein als der Schlüssel, auch in einem angemeldeten Browser. Skripte und die SDKs des [Entwicklerportals](../web/developer-portal.md) rufen also die Adresse der App auf; der MCP-Server ist unter beiden Adressen erreichbar.
+
+### In der API-Doku
+
+Swagger UI, Scalar und Redoc führen neben dem Bearer-Token das Schema *ApiKey* (Header `X-Api-Key`). Angemeldet laufen ausprobierte Anfragen mit deiner Sitzung und brauchen nichts. Hat ein Administrator die Doku öffentlich gemacht (Einstellung `Developer.PortalAccess`), geben nicht angemeldete Besucher unter *Authorize* (Swagger UI) oder *Authentication* (Scalar) einen Schlüssel ein; der Web-Host sendet für sie nie die Sitzung von jemandem. Gib nur Schlüssel mit den Berechtigungen ein, die du ausprobieren willst, und widerrufe einen Schlüssel, der an einem fremden Rechner eingetippt wurde.
 
 `AddCoworkeeApiAuthentication` richtet die Schlüssel im API-Host ein. Hosts mit eigener Authentifizierung und Tests fügen sie mit `services.AddCoworkeeApiKeys()` hinzu: Anfragen mit Schlüssel gehen an den Schlüssel-Handler, alle anderen behalten das Standardschema.
 

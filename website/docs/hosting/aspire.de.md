@@ -72,7 +72,7 @@ Explizite Aufrufe funktionieren weiter und haben Vorrang: Ein Projekt, das vor `
 | `AddAuthServer<T>()` | `{name}-auth` | externe Endpunkte, kein Job-Server, öffentliche Auth-URL, Entwicklungszertifikate in Development, Keycloak-Anbieter |
 | `AddApi<T>()` | `{name}-api` | Token-Authority und Audience `{name}_api`, API-Scope am Auth-Server, Setup-Token (lokal: dasselbe für alle Dienste, in Konsole und Dashboard sichtbar, solange das System nicht eingerichtet ist, siehe [Setup-Assistent](../security/authentication.md#setup-assistent-oder-seed)) |
 | `AddWorker<T>(suffix)` | `{name}-{suffix}` | nur Infrastruktur, keine öffentlichen Endpunkte |
-| `AddWeb<T>()` | `{name}-web` | BFF-Einstellungen, OIDC-Client am Auth-Server mit Redirect-URIs, Referenz auf die API, Links zu Swagger und zum Job-Dashboard |
+| `AddWeb<T>()` | `{name}-web` | BFF-Einstellungen, OIDC-Client am Auth-Server mit Redirect-URIs, Referenz auf die API, Links zur API-Doku und zum Job-Dashboard |
 | `AddAirWorks<T>()` | `{name}-airworks` | wie `AddWeb`: BFF-Einstellungen, der nächste OIDC-Client am Auth-Server, ein eigener Name des Sitzungs-Cookies; für den [AirWorks-Client](../web/airworks.md) |
 | `AddBffClient<T>(suffix)` | `{name}-{suffix}` | ein weiterer Blazor-Client mit eigenem Host (Coworkee.Bff), etwa ein Kunden-Frontend neben der Web-App: der nächste OIDC-Client am Auth-Server (dieselben Benutzer, Gruppen, Berechtigungen), ein eigenes Sitzungscookie `{name}-{suffix}`, die erste API dahinter, `/hubs` weitergeleitet (oder die übergebenen `forwardedPrefixes`), mit `allowImpersonation: true` funktionieren übernommene Sitzungen dort und `/bff/stop-impersonation` beendet sie; im Deployment ein eigener Container, siehe [Ein weiterer Blazor-Client](#ein-weiterer-blazor-client) |
 | `AddElsaStudio<T>()` | `{name}-elsastudio` | der nächste OIDC-Client am Auth-Server, ein eigenes Sitzungscookie, die Elsa-API der ersten API, `Coworkee:Workflows:Elsa:StudioUrl` der APIs; für den [Workflow-Designer](../modules/workflows-elsa.md#elsa-studio) |
@@ -228,7 +228,7 @@ Läuft der AppHost lokal in Development, hat die Migrations-Ressource zwei Befeh
 - **Re-run migrations** startet das Migrationsprojekt erneut: neue Migrationen und das Seeding der Demodaten.
 - **Reset database** löscht nach einer Rückfrage die App-Datenbank und führt die Migrationen erneut aus. Den Befehl gibt es nur für den eingebauten Postgres-Container, nie für SQL Server, SQLite oder eine eigene Datenbank und nie außerhalb von Development.
 
-Die Web-Ressource verlinkt **Swagger** (`/swagger`) und, wenn eine API `Coworkee.BackgroundJobs` nutzt, das Hangfire-Dashboard (**Jobs**, `/admin/jobs`). Mailpit zeigt seinen Posteingang als **Mailpit UI**.
+Die Web-Ressource verlinkt die **API-Doku** (`/api-docs`, das Entwicklerportal oder die Standardreferenz) und, wenn eine API `Coworkee.BackgroundJobs` nutzt, das Hangfire-Dashboard (**Jobs**, `/admin/jobs`). Mailpit zeigt seinen Posteingang als **Mailpit UI**.
 
 ## Dienstadressen
 

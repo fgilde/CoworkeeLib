@@ -52,6 +52,8 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--airworks-packages` | `airworksPackages` | `bundled`, `npm` | `bundled` | Woher der AirWorks-Client `@coworkee/client` und `@coworkee/airworks` nimmt: aus den Tarballs im Template oder von npm in der Version des Templates |
 | `--airworks-launcher` | `airworksLauncher` | `menu`, `overlay` | `menu` | Wie der Startknopf des AirWorks-Desktops die Apps zeigt: das Startmenü von der Seite oder ein Vollbild-Raster der Apps über dem unscharfen Desktop (`Coworkee:AirWorks:Launcher` des AirWorks-Hosts) |
 | `--pwa` | `pwa` | bool | `true` | [Installierbare App](../ui/phones-and-pwa.md) mit Service Worker und Offline-Seite; mit `--notifications` auch Web-Push pro Gerät (`options.UsePush()` im App-Host) |
+| `--api-docs` | `apiDocs` | `swagger`, `scalar`, `redoc`, durch Kommas getrennt (in einer Spec ein Array) | `swagger` | [Referenz-Oberflächen](../web/http-api.md#api-dokumentation) der API-Doku (`Coworkee:OpenApi:Uis` der API) |
+| `--api-docs-default` | `apiDocsDefault` | eine der Referenz-Oberflächen | `swagger` | Die Referenz, die der Navigationseintrag *API* und `/api-docs` öffnen (`Coworkee:OpenApi:DefaultUi`); muss in `apiDocs` stehen |
 | `--repository` | `repository` | Text | | GitHub-Repository als `owner/repo`: Die README bekommt ein [QuickRun](https://quickrun.org)-Badge. Jede App hat eine `quickrun.yml`, die den App-Host startet |
 | `--auditing` | `auditing` | bool | `true` | Seiten für Audit-Log, Verlauf und Wiederherstellen; das Protokoll selbst wird immer geschrieben |
 | `--notifications` | `notifications` | bool | `true` | Benachrichtigungen in der App mit Sammel-Mails |
@@ -68,6 +70,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--elsa-studio` | `elsaStudio` | bool | `false` | [Workflow-Designer](../modules/workflows-elsa.md#elsa-studio): Elsa Studio als Projekt `MyApp.ElsaStudio` im App-Host, angemeldet am Auth-Server (braucht `--elsa`) |
 | `--webhooks` | `webhooks` | bool | `false` | Ausgehende Webhooks mit signierter Zustellung, Wiederholungen und Zustellprotokoll; mit den Beispielen senden Produkte Ereignisse |
 | `--cms` | `cms` | bool | `false` | [CMS-Seiten](../modules/cms.md) in Markdown oder HTML mit Versionen und Zugriffsregeln, in Navigation, Kopfzeile und Fußzeile |
+| `--developer-portal` | `developerPortal` | bool | `false` | [Entwicklerportal](../web/developer-portal.md) unter `/developer` mit SDK-Downloads, die Kiota erzeugt (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Schlüssel/Wert-Attribute für beliebige Entities (das Documents-Beispiel bringt sie ohnehin mit) |
 | `--elasticsearch` | `elasticsearch` | bool | `false` | Elasticsearch-Index; der App-Host ergänzt den Container |
 | `--event-bus` | `eventBus` | `none`, `inProcess`, `rabbitMq` | `none` | Integrationsereignisse über die Outbox; `rabbitMq` ergänzt den Transport und einen RabbitMQ-Container |

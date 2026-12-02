@@ -72,7 +72,7 @@ Explicit calls still work and win: a project added before `AddProjects()` is not
 | `AddAuthServer<T>()` | `{name}-auth` | external endpoints, no job server, public auth URL, development certificates in Development, Keycloak provider |
 | `AddApi<T>()` | `{name}-api` | token authority and audience `{name}_api`, API scope at the auth server, setup token (local run: the same for every service, shown on the console and in the dashboard while the system is not set up, see [Setup wizard](../security/authentication.md#setup-wizard-or-seed)) |
 | `AddWorker<T>(suffix)` | `{name}-{suffix}` | infrastructure only, no public endpoints |
-| `AddWeb<T>()` | `{name}-web` | BFF settings, OIDC client at the auth server with redirect URIs, reference to the API, links to Swagger and the jobs dashboard |
+| `AddWeb<T>()` | `{name}-web` | BFF settings, OIDC client at the auth server with redirect URIs, reference to the API, links to the API docs and the jobs dashboard |
 | `AddAirWorks<T>()` | `{name}-airworks` | like `AddWeb`: BFF settings, the next OIDC client at the auth server, its own session cookie name; for the [AirWorks client](../web/airworks.md) |
 | `AddBffClient<T>(suffix)` | `{name}-{suffix}` | another Blazor client with its own host (Coworkee.Bff), e.g. a customer frontend next to the web app: the next OIDC client at the auth server (same users, groups, permissions), its own session cookie `{name}-{suffix}`, the first api behind it, `/hubs` forwarded (or the `forwardedPrefixes` you pass), with `allowImpersonation: true` impersonated sessions work there and `/bff/stop-impersonation` ends them; its own container in a deployment, see [Another Blazor client](#another-blazor-client) |
 | `AddElsaStudio<T>()` | `{name}-elsastudio` | the next OIDC client at the auth server, its own session cookie, the Elsa API of the first api, `Coworkee:Workflows:Elsa:StudioUrl` of the apis; for the [workflow designer](../modules/workflows-elsa.md#elsa-studio) |
@@ -228,7 +228,7 @@ When the app host runs locally in Development, the migrations resource has two c
 - **Re-run migrations** starts the migrations project again: new migrations and the demo data seed.
 - **Reset database** drops the app database after a confirmation and runs the migrations again. It is only offered for the built-in Postgres container, never for SQL Server, SQLite or a supplied database and never outside Development.
 
-The web resource links to **Swagger** (`/swagger`) and, when an API uses `Coworkee.BackgroundJobs`, to the Hangfire dashboard (**Jobs**, `/admin/jobs`). Mailpit shows its inbox as **Mailpit UI**.
+The web resource links to the **API docs** (`/api-docs`, the developer portal or the default reference UI) and, when an API uses `Coworkee.BackgroundJobs`, to the Hangfire dashboard (**Jobs**, `/admin/jobs`). Mailpit shows its inbox as **Mailpit UI**.
 
 ## Service addresses
 

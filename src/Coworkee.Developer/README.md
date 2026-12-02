@@ -17,7 +17,8 @@ dotnet add package Coworkee.Developer
 
 ## Documentation
 
-- [Coworkee.Developer](https://framework.coworkee.de/web/sdk/)
+- [Developer portal](https://framework.coworkee.de/web/developer-portal/)
+- [SDKs](https://framework.coworkee.de/web/sdk/)
 - [All packages](https://framework.coworkee.de/reference/packages/)
 - [Getting started](https://framework.coworkee.de/getting-started/installation/)
 

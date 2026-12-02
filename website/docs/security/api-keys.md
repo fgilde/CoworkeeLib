@@ -34,7 +34,11 @@ curl -H "Authorization: Bearer cwk_..." https://api.myapp.example/api/v1/identit
 curl -H "X-Api-Key: cwk_..." https://api.myapp.example/odata/Products?$top=5
 ```
 
-Both headers work against the API host; an empty `X-Api-Key` header is ignored. The web host forwards `/api` only with the browser session (and its CSRF header), so scripts call the API address directly; the MCP server is reachable under both addresses.
+Both headers work against the API host and through the web host; an empty `X-Api-Key` header is ignored. The web host forwards a request with a key (`/api`, `/odata`, `/openapi`, the API docs) without the browser session and needs no CSRF header for it: it acts as the key alone, also in a browser that is signed in. So scripts and the SDKs of the [developer portal](../web/developer-portal.md) call the app's own address; the MCP server is reachable under both addresses.
+
+### In the API docs
+
+Swagger UI, Scalar and Redoc list the scheme *ApiKey* (header `X-Api-Key`) next to the bearer token. Signed in, requests you try out run with your session and need nothing. Where an administrator made the docs public (setting `Developer.PortalAccess`), visitors who are not signed in enter a key under *Authorize* (Swagger UI) or *Authentication* (Scalar); the web host never sends anyone's session for them. Enter only keys with the permissions you mean to try out, and revoke a key that was typed on a shared machine.
 
 `AddCoworkeeApiAuthentication` sets the keys up in the API host. Hosts with their own authentication, and tests, add them with `services.AddCoworkeeApiKeys()`: requests with a key go to the key handler, all others keep the default scheme.
 

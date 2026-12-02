@@ -71,9 +71,55 @@ Authority and audience come from `Coworkee:ApiAuth`; the [app host](../hosting/a
 
 ## OpenAPI
 
-`UseCoworkee` serves the OpenAPI document (`/openapi/v1.json`) and Swagger UI in Development; elsewhere only with `Coworkee:OpenApi:Enabled=true`. Tags and names come from the endpoint definitions (`WithTags`, `WithName`).
+`UseCoworkee` serves the OpenAPI document (`/openapi/v1.json`) and the [API docs](#api-docs) in Development; elsewhere only with `Coworkee:OpenApi:Enabled=true`. Tags and names come from the endpoint definitions (`WithTags`, `WithName`).
 
-The document stays anonymous (SDK generators and snapshot tests read it) and declares a bearer scheme, so the Authorize button works against the API directly. Swagger UI (`/swagger`) needs a signed-in user with `ApiDocs.View`. The BFF forwards `/swagger` and `/openapi`: open `/swagger` on the web app origin (menu entry "API") and it signs you in first, then every request runs as you, with token and CSRF header added for you. A dark-mode toggle follows the system setting.
+The document stays anonymous (SDK generators and snapshot tests read it) and declares two schemes, a bearer token and an API key (`X-Api-Key`), so *Authorize* works with either.
+
+## API docs
+
+Up to three reference UIs read the same documents, each with every API version:
+
+| UI | Address | |
+|---|---|---|
+| [Swagger UI](https://swagger.io/tools/swagger-ui/) | `/swagger` | every endpoint with its schemas, tried out in the page |
+| [Scalar](https://scalar.com/) | `/scalar` | search, code samples for many languages, a request client of its own |
+| [Redoc](https://redocly.com/redoc) | `/redoc` | a calm three-column view for reading; it sends no requests |
+
+![Swagger UI in the light mode: GET /api/v1/system/info tried out with the session, its curl with the X-CSRF header and the answer](../assets/screenshots/api-swagger-light.webp){ .shot loading=lazy }
+
+![Scalar with the Products operations, the request sample and the example answer](../assets/screenshots/api-scalar-light.webp){ .shot loading=lazy }
+
+![Redoc in its dark theme with GET /api/v1/products/{id}](../assets/screenshots/api-redoc-dark.webp){ .shot loading=lazy }
+
+They are configured in the API (`Coworkee:OpenApi`):
+
+```json title="MyApp.Api/appsettings.json"
+"Coworkee": {
+  "OpenApi": { "Enabled": true, "Uis": "swagger,scalar,redoc", "DefaultUi": "scalar", "Portal": false }
+}
+```
+
+| Key | Default | |
+|---|---|---|
+| `Enabled` | on in Development | Master switch. Off, `/openapi`, every reference UI, `/api-docs` and the SDK endpoints answer `404` and the navigation entry is gone |
+| `Uis` | `swagger` | The reference UIs, a list or comma separated; an unknown name stops the API at start |
+| `DefaultUi` | the first of `Uis` | The one `/api-docs` and the navigation entry open; it must be one of `Uis` |
+| `Portal` | `false` | The [developer portal](developer-portal.md) at `/developer`, with SDK downloads when the API has `Coworkee.Developer` |
+
+An app without this section keeps Swagger UI exactly as before. The CLI writes it: `coworkee new MyApp --api-docs swagger,scalar --api-docs-default scalar`, later `coworkee add apiDocs redoc` or `coworkee add apiDocsDefault redoc`; in Coworkee Studio they are the cards *API reference UIs* and *Default API reference*. Swagger UI and Redoc follow the colour mode of the system and have a switch of their own (`?theme=dark` or `?theme=light` sets it, as the developer portal does when it frames them); Scalar brings its own.
+
+### Who may read them
+
+| Setting `Developer.PortalAccess` | Who reads the UIs, the portal and the SDKs |
+|---|---|
+| `SignedIn` (default, shown as *Signed in*) | signed-in users with the permission `ApiDocs.View`; a visitor who is not signed in is sent through the sign-in and back, a user without the permission gets `403` |
+| `Public` | everyone, also without signing in |
+
+The setting is global (*Administration → Settings → System*, group *API documentation*) and exists only on hosts whose docs are on. Open the UIs on the web app's address: the web host forwards `/api-docs`, `/swagger`, `/scalar`, `/redoc` and `/openapi` to the API. Signed in, every request you try out runs as you: the UIs send the session's cookie and the `X-CSRF: 1` header, the web host adds the token. In public mode a visitor who is not signed in tries requests out with an [API key](../security/api-keys.md#in-the-api-docs) he enters; requests without a session go out without cookies, and a request that carries its own key acts as that key, never as anyone's session. Public mode shows nothing more than the anonymous OpenAPI document already does.
+
+### The navigation entry
+
+The entry **API** leads to `/api-docs` and shows only while the API lets the visitor read the docs (`GET /api/v1/api-docs` answers; `404` while the docs are off, `401`/`403` while he may not). It opens the developer portal when `Portal` is on, else the default reference UI. A bookmark or a hard load of `/api-docs` goes through the web host to the API, which redirects the same way; `/api-docs?reference` always leads to the default reference UI (the AirWorks client uses it). The entry used to point at `/swagger`: saved navigation layouts, `Hide("/swagger")` and placements of `/swagger` keep working, since the entry still answers to its former address (`CoworkeeNavItem.FormerHrefs`). The page key `developer` covers the entry as well: `options.Pages.Disable("developer")` removes it.
 
 ## Versions
 
@@ -89,7 +135,7 @@ public void ConfigureApplication(WebApplication app)
 }
 ```
 
-Each version gets its own document, `/openapi/v2.json`, and an entry in the Swagger UI version picker. `/openapi/v1.json` also keeps every endpoint without a version (plain `MapGroup`, `MapGet`), so it does not change when versioning is in use; v2 lists only v2 endpoints. Paths stay literal, so neither document has a `{version}` parameter.
+Each version gets its own document, `/openapi/v2.json`, and an entry in the version picker of every reference UI. `/openapi/v1.json` also keeps every endpoint without a version (plain `MapGroup`, `MapGet`), so it does not change when versioning is in use; v2 lists only v2 endpoints. Paths stay literal, so neither document has a `{version}` parameter.
 
 ## Rate limiting
 

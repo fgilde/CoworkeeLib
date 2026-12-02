@@ -22,10 +22,10 @@ sequenceDiagram
 | Host | Package | Job |
 |---|---|---|
 | Auth | `Coworkee.AuthServer` | OpenIddict server, sign-in, registration, password reset, two factor, account page, external providers |
-| Web | `Coworkee.Bff` | keeps tokens on the server, gives the browser a cookie, forwards `/api`, `/odata`, `/openapi`, `/swagger`, `/mcp` and the prefixes of `Coworkee:Bff:ForwardedPrefixes` (`AddWeb` adds `/hubs` and `/admin/jobs`) |
+| Web | `Coworkee.Bff` | keeps tokens on the server, gives the browser a cookie, forwards `/api`, `/odata`, `/openapi`, the API docs (`/api-docs`, `/swagger`, `/scalar`, `/redoc`), `/mcp` and the prefixes of `Coworkee:Bff:ForwardedPrefixes` (`AddWeb` adds `/hubs` and `/admin/jobs`) |
 | API | `Coworkee.AspNetCore` | validates bearer tokens (`AddCoworkeeApiAuthentication`) |
 
-The browser never sees an access token. The sign-in with its tokens lives in a server-side session store (Redis when a `redis` connection string is set, otherwise memory), so the cookie only holds a session key. Requests from the client carry the `X-CSRF: 1` header, which `ApiClientBase` adds.
+The browser never sees an access token. The sign-in with its tokens lives in a server-side session store (Redis when a `redis` connection string is set, otherwise memory), so the cookie only holds a session key. Requests from the client carry the `X-CSRF: 1` header, which `ApiClientBase` adds. The web host refuses a write (POST, PUT, PATCH, DELETE) with the session through any forwarder of the API (`/api`, `/odata`, `/openapi`, the API docs) without it (`400`); clients of your own that write with the session cookie send it too. A request with its own [API key](api-keys.md) (`X-Api-Key`, or `Authorization: Bearer cwk_…`) needs no header: the web host forwards it without the session's token, so it acts as that key alone. The paths of `Coworkee:Bff:CsrfExemptPaths` (unsubscribe links) and of `Coworkee:Bff:ForwardedPrefixes` (`/hubs`, `/admin/jobs`, whose clients cannot send the header; the cookie's `SameSite=Strict` keeps other sites out) are exempt.
 
 ## Clients and scopes
 

@@ -109,6 +109,7 @@ plugins:
             Calendar feeds: Kalender-Feeds
             Import and export: Import und Export
             AirWorks client: AirWorks-Client
+            Developer portal: Entwicklerportal
             Security: Sicherheit
             Permissions: Berechtigungen
             Authentication and Keycloak: Anmeldung und Keycloak
@@ -233,6 +234,7 @@ nav:
       - Global search: web/global-search.md
       - Calendar feeds: web/calendar-feeds.md
       - SDKs: web/sdk.md
+      - Developer portal: web/developer-portal.md
       - AirWorks client: web/airworks.md
   - Security:
       - Permissions: security/permissions.md

@@ -22,10 +22,10 @@ sequenceDiagram
 | Host | Paket | Aufgabe |
 |---|---|---|
 | Auth | `Coworkee.AuthServer` | OpenIddict-Server, Anmeldung, Registrierung, Passwort zurücksetzen, Bestätigung in zwei Schritten (2FA), Kontoseite, externe Anbieter |
-| Web | `Coworkee.Bff` | hält die Tokens auf dem Server, gibt dem Browser ein Cookie, leitet `/api`, `/odata`, `/openapi`, `/swagger`, `/mcp` und die Präfixe aus `Coworkee:Bff:ForwardedPrefixes` weiter (`AddWeb` ergänzt `/hubs` und `/admin/jobs`) |
+| Web | `Coworkee.Bff` | hält die Tokens auf dem Server, gibt dem Browser ein Cookie, leitet `/api`, `/odata`, `/openapi`, die API-Doku (`/api-docs`, `/swagger`, `/scalar`, `/redoc`), `/mcp` und die Präfixe aus `Coworkee:Bff:ForwardedPrefixes` weiter (`AddWeb` ergänzt `/hubs` und `/admin/jobs`) |
 | API | `Coworkee.AspNetCore` | prüft Bearer-Tokens (`AddCoworkeeApiAuthentication`) |
 
-Der Browser sieht nie ein Access-Token. Die Anmeldung samt Tokens liegt in einem Sitzungsspeicher auf dem Server (Redis, wenn ein Connection String `redis` gesetzt ist, sonst im Speicher), das Cookie enthält nur einen Sitzungsschlüssel. Anfragen des Clients tragen den Header `X-CSRF: 1`, den `ApiClientBase` setzt.
+Der Browser sieht nie ein Access-Token. Die Anmeldung samt Tokens liegt in einem Sitzungsspeicher auf dem Server (Redis, wenn ein Connection String `redis` gesetzt ist, sonst im Speicher), das Cookie enthält nur einen Sitzungsschlüssel. Anfragen des Clients tragen den Header `X-CSRF: 1`, den `ApiClientBase` setzt. Der Web-Host lehnt einen Schreibzugriff (POST, PUT, PATCH, DELETE) mit der Sitzung über jede Weiterleitung der API (`/api`, `/odata`, `/openapi`, die API-Doku) ohne ihn ab (`400`); eigene Clients, die mit dem Sitzungs-Cookie schreiben, senden ihn ebenfalls. Eine Anfrage mit eigenem [API-Schlüssel](api-keys.md) (`X-Api-Key` oder `Authorization: Bearer cwk_…`) braucht keinen Header: Der Web-Host leitet sie ohne das Token der Sitzung weiter, sie handelt allein als dieser Schlüssel. Ausgenommen sind die Pfade aus `Coworkee:Bff:CsrfExemptPaths` (Abmeldelinks) und aus `Coworkee:Bff:ForwardedPrefixes` (`/hubs`, `/admin/jobs`, deren Clients den Header nicht senden können; `SameSite=Strict` des Cookies hält andere Seiten fern).
 
 ## Clients und Scopes
 

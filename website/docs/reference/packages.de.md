@@ -33,6 +33,7 @@ Welches Paket wohin gehört und was in den `using`-Block kommt.
 | `Coworkee.Chat` | API | `Coworkee.Chat` | `CoworkeeChatModule`, `ChatEvents` |
 | `Coworkee.Reporting` | API | `Coworkee.Reporting` | `CoworkeeReportingModule`, `RunReportQuery` |
 | `Coworkee.Cms` | API | `Coworkee.Cms` | `CoworkeeCmsModule`, `CmsRenderer`, `CmsAccessService` |
+| `Coworkee.Developer` | API | `Coworkee.Developer` | `CoworkeeDeveloperModule` (SDK-Downloads des Entwicklerportals, mit Kiota erzeugt) |
 | `Coworkee.ExtendedAttributes` | API | `Coworkee.ExtendedAttributes` | `CoworkeeExtendedAttributesModule`, `AddExtendedAttributes<T>` |
 | `Coworkee.Social` | API | `Coworkee.Social` | `CoworkeeSocialModule`, `AddCoworkeeSocial` |
 | `Coworkee.Workflows` | API | `Coworkee.Workflows` | `CoworkeeWorkflowsModule`, `AddCoworkeeWorkflows`, `WorkflowTransitioned`, `ApprovalDecided` |

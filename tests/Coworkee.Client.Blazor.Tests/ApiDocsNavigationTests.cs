@@ -51,4 +51,14 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
         layout.WaitForAssertion(() => layout.FindAll("[data-nav='/notes']").ShouldNotBeEmpty());
         layout.FindAll("[data-nav='/api-docs']").Count.ShouldBe(readable ? 1 : 0);
     }
+
+    [Fact]
+    public void Turning_off_the_developer_page_takes_the_entry_away()
+    {
+        var options = new CoworkeeClientOptions();
+        options.Pages.Disable("developer");
+
+        NavigationAccess.Linked(new ApiDocsNavigation().Items, new CoworkeePages(LibraryPages.All, options), new NavigationMenuOptions()).ShouldBeEmpty();
+        NavigationAccess.Linked(new ApiDocsNavigation().Items, new CoworkeePages(LibraryPages.All, new CoworkeeClientOptions()), new NavigationMenuOptions()).ShouldHaveSingleItem();
+    }
 }

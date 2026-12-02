@@ -52,6 +52,8 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--airworks-packages` | `airworksPackages` | `bundled`, `npm` | `bundled` | Where the AirWorks client takes `@coworkee/client` and `@coworkee/airworks` from: the tarballs inside the template or npm in the version of the template |
 | `--airworks-launcher` | `airworksLauncher` | `menu`, `overlay` | `menu` | How the start button of the AirWorks desktop shows the apps: the start menu from the side or a full-screen app grid over the blurred desktop (`Coworkee:AirWorks:Launcher` of the AirWorks host) |
 | `--pwa` | `pwa` | bool | `true` | [Installable app](../ui/phones-and-pwa.md) with service worker and offline page; with `--notifications` also Web Push per device (`options.UsePush()` in the app host) |
+| `--api-docs` | `apiDocs` | `swagger`, `scalar`, `redoc`, comma separated (an array in a spec) | `swagger` | [Reference UIs](../web/http-api.md#api-docs) of the API docs (`Coworkee:OpenApi:Uis` of the API) |
+| `--api-docs-default` | `apiDocsDefault` | one of the reference UIs | `swagger` | The reference UI the navigation entry *API* and `/api-docs` open (`Coworkee:OpenApi:DefaultUi`); must be one of `apiDocs` |
 | `--repository` | `repository` | text | | GitHub repository as `owner/repo`: the README gets a [QuickRun](https://quickrun.org) badge. Every app has a `quickrun.yml` that starts the app host |
 | `--auditing` | `auditing` | bool | `true` | Audit log pages, entity history and restore; the trail itself is always written |
 | `--notifications` | `notifications` | bool | `true` | In-app notifications with mail digests |
@@ -68,6 +70,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--elsa-studio` | `elsaStudio` | bool | `false` | [Workflow designer](../modules/workflows-elsa.md#elsa-studio): Elsa Studio as project `MyApp.ElsaStudio` in the app host, signed in at the auth server (needs `--elsa`) |
 | `--webhooks` | `webhooks` | bool | `false` | Outgoing webhooks with signed deliveries, retries and a delivery log; with the samples, products send events |
 | `--cms` | `cms` | bool | `false` | [CMS pages](../modules/cms.md) in Markdown or HTML with versions and access rules, in navigation, header and footer |
+| `--developer-portal` | `developerPortal` | bool | `false` | [Developer portal](../web/developer-portal.md) at `/developer` with SDK downloads generated with Kiota (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Key/value attributes for any entity (the Documents sample brings it anyway) |
 | `--elasticsearch` | `elasticsearch` | bool | `false` | Elasticsearch index; the app host adds the container |
 | `--event-bus` | `eventBus` | `none`, `inProcess`, `rabbitMq` | `none` | Integration events through the outbox; `rabbitMq` adds the transport and a RabbitMQ container |

@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, a template app with CMS pages, data filters and local copies in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, data filters, local copies, the API docs and the developer portal in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -240,8 +240,38 @@ The demo app in the Ocean theme, a template app with CMS pages, data filters and
 </figure>
 
 <figure markdown>
-![Swagger](assets/screenshots/swagger-light.webp){ loading=lazy }
-<figcaption>Swagger</figcaption>
+![Swagger UI, a request tried out](assets/screenshots/api-swagger-light.webp){ loading=lazy }
+<figcaption>Swagger UI, a request tried out</figcaption>
+</figure>
+
+<figure markdown>
+![Scalar](assets/screenshots/api-scalar-light.webp){ loading=lazy }
+<figcaption>Scalar</figcaption>
+</figure>
+
+<figure markdown>
+![Redoc, dark](assets/screenshots/api-redoc-dark.webp){ loading=lazy }
+<figcaption>Redoc, dark</figcaption>
+</figure>
+
+<figure markdown>
+![Developer portal](assets/screenshots/dev-portal-light.webp){ loading=lazy }
+<figcaption>Developer portal</figcaption>
+</figure>
+
+<figure markdown>
+![SDK downloads, Midnight](assets/screenshots/dev-portal-sdks-dark.webp){ loading=lazy }
+<figcaption>SDK downloads, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![Developer portal on a phone, Forest](assets/screenshots/dev-portal-phone-light.webp){ loading=lazy }
+<figcaption>Developer portal on a phone, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![A downloaded TypeScript SDK](assets/screenshots/sdk-readme-light.webp){ loading=lazy }
+<figcaption>A downloaded TypeScript SDK</figcaption>
 </figure>
 
 <figure markdown>

@@ -2,6 +2,14 @@
 
 Andere Systeme rufen eine App auf Coworkee über ihre HTTP-API auf. Die API beschreibt sich mit OpenAPI; daraus schreibst du einen typisierten .NET-Client auf `Coworkee.Client` oder generierst einen TypeScript-Client. Das Template bringt weder einen Client noch eine Kopie der Beschreibung mit: Leg sie an, wenn ein anderes System sie braucht.
 
+## SDK-Downloads mit Kiota
+
+Mit dem [Entwicklerportal](developer-portal.md) (`coworkee add developerPortal`, Modul `Coworkee.Developer`) erzeugt die App SDKs für TypeScript, C#, Python und Go mit [Kiota](https://learn.microsoft.com/openapi/kiota/) aus ihrem eigenen OpenAPI-Dokument, im Prozess, ohne Java oder Node.js. Das Portal zeigt eine Karte pro Sprache; `GET /api/v1/developer/sdks/{language}?version=n` liefert das Zip direkt. Jedes Zip enthält den generierten Client, eine Projektdatei (`package.json`, eine `.csproj` auf `Microsoft.Kiota.Bundle`, `requirements.txt`, `go.mod`) und eine README mit den Installationsbefehlen und einem ersten Aufruf mit der Adresse der App und einem API-Schlüssel:
+
+![Ein heruntergeladenes TypeScript-SDK: die Dateien des Zips neben seiner README mit Installation, Authentifizierung und erstem Aufruf](../assets/screenshots/sdk-readme-light.webp){ .shot loading=lazy }
+
+Erzeugung, Cache, Grenzen und Zugriff beschreibt die Seite [Entwicklerportal](developer-portal.md#sdk-downloads). Lade das SDK nach einer Änderung der API neu herunter; für einen Client, der in deinem Repository liegt und in der CI gegen die API geprüft wird, behalte die Beschreibung wie unten im Repository.
+
 ## Die API-Beschreibung
 
 Die API liefert ihre OpenAPI-Beschreibung unter `/openapi/v1.json` (in Development oder mit `Coworkee:OpenApi:Enabled`). Die API-Tests des Templates lesen sie (`OpenApi_documents_system_info` in `tests/MyApp.Api.Tests/ApiTests.cs`). Sobald andere Systeme von der API abhängen, legst du eine Kopie ins Repository, etwa `sdk/openapi.json`, und einen Test, der fehlschlägt, wenn sich die API ohne die Kopie ändert:

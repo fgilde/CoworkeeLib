@@ -53,6 +53,7 @@ internal static partial class DocsSearch
         ("Global search", "web/global-search/"),
         ("Calendar feeds", "web/calendar-feeds/"),
         ("SDKs", "web/sdk/"),
+        ("Developer portal", "web/developer-portal/"),
         ("AirWorks client", "web/airworks/"),
         ("Permissions", "security/permissions/"),
         ("Authentication and Keycloak", "security/authentication/"),

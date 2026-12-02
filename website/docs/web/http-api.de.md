@@ -71,9 +71,55 @@ Authority und Audience kommen aus `Coworkee:ApiAuth`; der [AppHost](../hosting/a
 
 ## OpenAPI
 
-`UseCoworkee` liefert in der Umgebung Development das OpenAPI-Dokument (`/openapi/v1.json`) und die Swagger-Oberfläche aus, sonst nur mit `Coworkee:OpenApi:Enabled=true`. Tags und Namen kommen aus den Endpunktdefinitionen (`WithTags`, `WithName`).
+`UseCoworkee` liefert in der Umgebung Development das OpenAPI-Dokument (`/openapi/v1.json`) und die [API-Dokumentation](#api-dokumentation) aus, sonst nur mit `Coworkee:OpenApi:Enabled=true`. Tags und Namen kommen aus den Endpunktdefinitionen (`WithTags`, `WithName`).
 
-Das Dokument bleibt anonym lesbar (SDK-Generatoren und Snapshot-Tests lesen es) und deklariert ein Bearer-Schema, sodass der Authorize-Knopf direkt gegen die API funktioniert. Die Swagger-Oberfläche (`/swagger`) braucht einen angemeldeten Benutzer mit `ApiDocs.View`. Das BFF leitet `/swagger` und `/openapi` weiter: `/swagger` auf der Adresse der Web-App öffnen (Menüeintrag „API“) meldet zuerst an, danach läuft jede Anfrage in deinem Namen, Token und CSRF-Header kommen automatisch dazu. Ein Dunkelmodus-Schalter folgt der Systemeinstellung.
+Das Dokument bleibt anonym lesbar (SDK-Generatoren und Snapshot-Tests lesen es) und deklariert zwei Schemata, ein Bearer-Token und einen API-Schlüssel (`X-Api-Key`), sodass *Authorize* mit beidem funktioniert.
+
+## API-Dokumentation
+
+Bis zu drei Referenz-Oberflächen lesen dieselben Dokumente, jede mit allen API-Versionen:
+
+| Oberfläche | Adresse | |
+|---|---|---|
+| [Swagger UI](https://swagger.io/tools/swagger-ui/) | `/swagger` | jeder Endpunkt mit seinen Schemas, direkt in der Seite ausprobiert |
+| [Scalar](https://scalar.com/) | `/scalar` | Suche, Codebeispiele für viele Sprachen, ein eigener Request-Client |
+| [Redoc](https://redocly.com/redoc) | `/redoc` | eine ruhige dreispaltige Ansicht zum Lesen; sie sendet keine Anfragen |
+
+![Swagger UI im hellen Modus: GET /api/v1/system/info mit der Sitzung ausprobiert, sein curl mit dem Header X-CSRF und die Antwort](../assets/screenshots/api-swagger-light.webp){ .shot loading=lazy }
+
+![Scalar mit den Operationen von Products, dem Beispiel-Request und der Beispielantwort](../assets/screenshots/api-scalar-light.webp){ .shot loading=lazy }
+
+![Redoc in seinem dunklen Theme mit GET /api/v1/products/{id}](../assets/screenshots/api-redoc-dark.webp){ .shot loading=lazy }
+
+Sie werden in der API eingestellt (`Coworkee:OpenApi`):
+
+```json title="MyApp.Api/appsettings.json"
+"Coworkee": {
+  "OpenApi": { "Enabled": true, "Uis": "swagger,scalar,redoc", "DefaultUi": "scalar", "Portal": false }
+}
+```
+
+| Schlüssel | Standard | |
+|---|---|---|
+| `Enabled` | in Development an | Hauptschalter. Aus, antworten `/openapi`, jede Referenz, `/api-docs` und die SDK-Endpunkte mit `404`, und der Navigationseintrag ist weg |
+| `Uis` | `swagger` | Die Referenz-Oberflächen, als Liste oder durch Kommas getrennt; ein unbekannter Name hält die API beim Start an |
+| `DefaultUi` | die erste aus `Uis` | Die Referenz, die `/api-docs` und der Navigationseintrag öffnen; muss in `Uis` stehen |
+| `Portal` | `false` | Das [Entwicklerportal](developer-portal.md) unter `/developer`, mit SDK-Downloads, wenn die API `Coworkee.Developer` hat |
+
+Eine App ohne diesen Abschnitt behält Swagger UI genau wie bisher. Die CLI schreibt ihn: `coworkee new MyApp --api-docs swagger,scalar --api-docs-default scalar`, später `coworkee add apiDocs redoc` oder `coworkee add apiDocsDefault redoc`; in Coworkee Studio sind es die Karten *API-Referenzen* und *Standard-API-Referenz*. Swagger UI und Redoc folgen dem Farbmodus des Systems und haben einen eigenen Schalter (`?theme=dark` oder `?theme=light` setzt ihn, so wie das Entwicklerportal, wenn es sie einbettet); Scalar bringt seinen eigenen mit.
+
+### Wer sie lesen darf
+
+| Einstellung `Developer.PortalAccess` | Wer die Referenzen, das Portal und die SDKs liest |
+|---|---|
+| `SignedIn` (Standard, angezeigt als *Angemeldet*) | angemeldete Benutzer mit der Berechtigung `ApiDocs.View`; ein nicht angemeldeter Besucher geht durch die Anmeldung und zurück, ein Benutzer ohne die Berechtigung bekommt `403` |
+| `Public` | alle, auch ohne Anmeldung |
+
+Die Einstellung ist global (*Administration → Einstellungen → System*, Gruppe *API-Dokumentation*) und gibt es nur auf Hosts mit eingeschalteter Doku. Öffne die Oberflächen unter der Adresse der Web-App: Der Web-Host leitet `/api-docs`, `/swagger`, `/scalar`, `/redoc` und `/openapi` an die API weiter. Angemeldet läuft jede ausprobierte Anfrage in deinem Namen: Die Oberflächen senden das Cookie der Sitzung und den Header `X-CSRF: 1`, der Web-Host ergänzt das Token. Im öffentlichen Modus probiert ein nicht angemeldeter Besucher Anfragen mit einem [API-Schlüssel](../security/api-keys.md#in-der-api-doku) aus, den er eingibt; Anfragen ohne Sitzung gehen ohne Cookies hinaus, und eine Anfrage mit eigenem Schlüssel handelt als dieser Schlüssel, nie mit der Sitzung von jemandem. Der öffentliche Modus zeigt nicht mehr, als das anonyme OpenAPI-Dokument ohnehin zeigt.
+
+### Der Navigationseintrag
+
+Der Eintrag **API** führt zu `/api-docs` und erscheint nur, solange die API den Besucher die Doku lesen lässt (`GET /api/v1/api-docs` antwortet; `404`, solange die Doku aus ist, `401`/`403`, solange er nicht darf). Er öffnet das Entwicklerportal, wenn `Portal` an ist, sonst die Standardreferenz. Ein Lesezeichen oder ein harter Aufruf von `/api-docs` geht über den Web-Host an die API, die genauso weiterleitet; `/api-docs?reference` führt immer zur Standardreferenz (der AirWorks-Client nutzt das). Früher zeigte der Eintrag auf `/swagger`: Gespeicherte Navigations-Layouts, `Hide("/swagger")` und Platzierungen von `/swagger` funktionieren weiter, weil der Eintrag auch auf seine frühere Adresse hört (`CoworkeeNavItem.FormerHrefs`). Der Seitenschlüssel `developer` gilt auch für den Eintrag: `options.Pages.Disable("developer")` entfernt ihn.
 
 ## Versionen
 
@@ -89,7 +135,7 @@ public void ConfigureApplication(WebApplication app)
 }
 ```
 
-Jede Version bekommt ein eigenes Dokument, `/openapi/v2.json`, und einen Eintrag in der Versionsauswahl der Swagger-Oberfläche. `/openapi/v1.json` enthält weiterhin alle Endpunkte ohne Version (einfaches `MapGroup`, `MapGet`) und ändert sich durch die Versionierung nicht; v2 listet nur v2-Endpunkte. Die Pfade bleiben wörtlich, kein Dokument hat einen Parameter `{version}`.
+Jede Version bekommt ein eigenes Dokument, `/openapi/v2.json`, und einen Eintrag in der Versionsauswahl jeder Referenz-Oberfläche. `/openapi/v1.json` enthält weiterhin alle Endpunkte ohne Version (einfaches `MapGroup`, `MapGet`) und ändert sich durch die Versionierung nicht; v2 listet nur v2-Endpunkte. Die Pfade bleiben wörtlich, kein Dokument hat einen Parameter `{version}`.
 
 ## Rate Limiting
 

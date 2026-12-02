@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, eine Template-App mit CMS-Seiten, Datenfiltern und lokalen Kopien in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Datenfiltern, lokalen Kopien, der API-Doku und dem Entwicklerportal in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -240,8 +240,38 @@ Die Demo-App im Ocean-Theme, eine Template-App mit CMS-Seiten, Datenfiltern und 
 </figure>
 
 <figure markdown>
-![Swagger](assets/screenshots/swagger-light.webp){ loading=lazy }
-<figcaption>Swagger</figcaption>
+![Swagger UI, eine Anfrage ausprobiert](assets/screenshots/api-swagger-light.webp){ loading=lazy }
+<figcaption>Swagger UI, eine Anfrage ausprobiert</figcaption>
+</figure>
+
+<figure markdown>
+![Scalar](assets/screenshots/api-scalar-light.webp){ loading=lazy }
+<figcaption>Scalar</figcaption>
+</figure>
+
+<figure markdown>
+![Redoc, dunkel](assets/screenshots/api-redoc-dark.webp){ loading=lazy }
+<figcaption>Redoc, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Entwicklerportal](assets/screenshots/dev-portal-light.webp){ loading=lazy }
+<figcaption>Entwicklerportal</figcaption>
+</figure>
+
+<figure markdown>
+![SDK-Downloads, Midnight](assets/screenshots/dev-portal-sdks-dark.webp){ loading=lazy }
+<figcaption>SDK-Downloads, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![Entwicklerportal auf dem Handy, Forest](assets/screenshots/dev-portal-phone-light.webp){ loading=lazy }
+<figcaption>Entwicklerportal auf dem Handy, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Ein heruntergeladenes TypeScript-SDK](assets/screenshots/sdk-readme-light.webp){ loading=lazy }
+<figcaption>Ein heruntergeladenes TypeScript-SDK</figcaption>
 </figure>
 
 <figure markdown>

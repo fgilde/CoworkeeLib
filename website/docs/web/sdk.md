@@ -1,6 +1,14 @@
 # SDKs
 
-Other systems call an app built on Coworkee over its HTTP API. The API describes itself with OpenAPI; from there you write a typed .NET client on `Coworkee.Client` or generate a TypeScript client. The template ships neither a client nor a snapshot of the description: add them when another system needs them.
+Other systems call an app built on Coworkee over its HTTP API. The API describes itself with OpenAPI; from there the app generates SDKs itself, or you write a typed .NET client on `Coworkee.Client` or generate a TypeScript client. The template ships neither a client nor a snapshot of the description: add them when another system needs them.
+
+## SDK downloads with Kiota
+
+With the [developer portal](developer-portal.md) (`coworkee add developerPortal`, module `Coworkee.Developer`) the app generates SDKs for TypeScript, C#, Python and Go with [Kiota](https://learn.microsoft.com/openapi/kiota/) from its own OpenAPI document, in the process, without Java or Node.js. The portal shows a card per language; `GET /api/v1/developer/sdks/{language}?version=n` returns the zip directly. Each zip holds the generated client, a project file (`package.json`, a `.csproj` on `Microsoft.Kiota.Bundle`, `requirements.txt`, `go.mod`) and a README with the install commands and a first call with the app's address and an API key:
+
+![A downloaded TypeScript SDK: the files of the zip next to its README with install, authentication and first call](../assets/screenshots/sdk-readme-light.webp){ .shot loading=lazy }
+
+Generation, caching, limits and access are described on the [developer portal](developer-portal.md#sdk-downloads) page. Download the SDK again after the API changed; for a client that lives in your repository and is checked against the API in CI, keep the description in the repository as below.
 
 ## The API description
 

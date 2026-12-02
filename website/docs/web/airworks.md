@@ -28,7 +28,7 @@ The [demo app](https://github.com/fgilde/Coworkee/tree/master) has such a client
 - `AddAirWorks` registers it as a second client of the auth server (`shop-airworks`, redirect `/signin-oidc`, scope `shop_api`) and points its BFF at the first API.
 - Signing in goes to the auth server, which offers its own form and Keycloak as the [sign-in mode](../security/authentication.md) says. The users, roles and permissions are those of the Blazor app.
 - The tokens stay on the server. The browser holds a session cookie named `shop-airworks` (browsers send cookies to every port of `localhost`, so the two clients need different names) and sends `X-CSRF: 1` with every change.
-- `/api`, `/odata`, `/hubs`, `/openapi` and `/swagger` are forwarded to the API with the access token, so the realtime hub works through the same session.
+- `/api`, `/odata`, `/hubs`, `/openapi` and the API docs (`/api-docs`, `/swagger`, `/scalar`, `/redoc`) are forwarded to the API with the access token, so the realtime hub works through the same session.
 
 ## The client app
 
