@@ -63,6 +63,7 @@ public sealed class SystemStatusPageTests : ClientTestBase
         page.FindAll("[data-section='antivirus'] [data-link], [data-section='antivirus'] [data-link-menu]").ShouldBeEmpty();
 
         page.FindAll("[data-section='cache'] [data-link]").ShouldBeEmpty();
+        page.Find("[data-section='cache'] button").GetAttribute("aria-label").ShouldBe("Open a tool");
         var menu = page.FindComponents<MudBlazor.MudMenu>().ShouldHaveSingleItem();
         await page.InvokeAsync(() => menu.Instance.OpenMenuAsync(EventArgs.Empty));
         popovers.WaitForAssertion(() => popovers.FindAll("[data-link='cache']").Count.ShouldBe(2));

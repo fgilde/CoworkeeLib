@@ -8,6 +8,7 @@ using Coworkee.Infrastructure.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using RabbitMQ.Client;
 
 namespace Coworkee.EventBus.RabbitMq.Tests;
@@ -126,6 +127,58 @@ public sealed class RabbitMqTests(RabbitMqFixture fixture) : IAsyncLifetime
         section.Problems.ShouldNotBeNull().ShouldHaveSingleItem();
         section.Links.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task The_message_bus_card_shows_disconnected_when_the_connection_is_closed()
+    {
+        var connection = Substitute.For<IConnection>();
+        connection.IsOpen.Returns(false);
+
+        var section = await Status(connection).GetAsync(Ct);
+
+        var entry = section.Entries.ShouldHaveSingleItem();
+        (entry.Label, entry.Value, entry.Level).ShouldBe(("RabbitMQ", "Disconnected", SystemStatusLevel.Error));
+        await connection.DidNotReceiveWithAnyArgs().CreateChannelAsync();
+    }
+
+    [Fact]
+    public async Task A_broker_that_does_not_answer_on_an_open_connection_shows_disconnected_within_the_time_limit()
+    {
+        // a half-open connection: open until the heartbeat notices, every call waits
+        var connection = Substitute.For<IConnection>();
+        connection.IsOpen.Returns(true);
+        connection.CreateChannelAsync(Arg.Any<CreateChannelOptions?>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            await Task.Delay(System.Threading.Timeout.Infinite, call.ArgAt<CancellationToken>(1));
+            return (IChannel)null!;
+        });
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var section = await Status(connection, TimeSpan.FromMilliseconds(200)).GetAsync(Ct);
+
+        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+        var entry = section.Entries.ShouldHaveSingleItem();
+        (entry.Value, entry.Level).ShouldBe(("Disconnected", SystemStatusLevel.Error));
+        section.Problems.ShouldNotBeNull().ShouldHaveSingleItem().Message.ShouldContain("did not answer");
+    }
+
+    [Fact]
+    public async Task The_client_timing_out_shows_disconnected_instead_of_an_unavailable_card()
+    {
+        var connection = Substitute.For<IConnection>();
+        connection.IsOpen.Returns(true);
+        connection.CreateChannelAsync(Arg.Any<CreateChannelOptions?>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<IChannel>(new TimeoutException()));
+
+        var section = await Status(connection).GetAsync(Ct);
+
+        section.Entries.ShouldHaveSingleItem().Value.ShouldBe("Disconnected");
+    }
+
+    private static MessageBusStatus Status(IConnection connection, TimeSpan? timeout = null) =>
+        new(new ServiceCollection().AddSingleton(connection).BuildServiceProvider(), new RabbitMqOptions { Queue = "q" }, Options.Create(new CoworkeeServicesOptions()))
+        {
+            Timeout = timeout ?? TimeSpan.FromSeconds(5),
+        };
 
     private static int FreePort()
     {

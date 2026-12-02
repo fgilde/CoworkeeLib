@@ -12,9 +12,10 @@ internal sealed class AntivirusStatus(IConfiguration configuration) : ISystemSta
     public async Task<SystemStatusSection> GetAsync(CancellationToken cancellationToken)
     {
         var health = await new ClamAvHealthCheck(configuration).CheckHealthAsync(new HealthCheckContext(), cancellationToken);
+        // a warning like on the Services page: clamd answers nothing while it loads its signatures after a start
         if (health.Status != HealthStatus.Healthy)
         {
-            return new SystemStatusSection("antivirus", "Antivirus", [SystemStatusEntry.Text("ClamAV", "Not reachable", SystemStatusLevel.Error)],
+            return new SystemStatusSection("antivirus", "Antivirus", [SystemStatusEntry.Text("ClamAV", "Not reachable", SystemStatusLevel.Warning)],
                 [new SystemStatusProblem("ClamAV", health.Description ?? string.Empty)], Order: 6);
         }
 

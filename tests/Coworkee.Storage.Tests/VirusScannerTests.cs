@@ -125,7 +125,7 @@ public sealed class VirusScannerTests
         var section = await new AntivirusStatus(Configuration($"tcp://127.0.0.1:{FreePort()}")).GetAsync(Ct);
 
         var entry = section.Entries.ShouldHaveSingleItem();
-        (entry.Label, entry.Value, entry.Level).ShouldBe(("ClamAV", "Not reachable", SystemStatusLevel.Error));
+        (entry.Label, entry.Value, entry.Level).ShouldBe(("ClamAV", "Not reachable", SystemStatusLevel.Warning));
         section.Problems.ShouldNotBeNull().ShouldHaveSingleItem().Message.ShouldContain("does not answer");
     }
 

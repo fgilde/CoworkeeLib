@@ -24,7 +24,7 @@ internal sealed partial class RabbitMqConsumer(
         }
 
         await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), stoppingToken);
-        var (queue, deadLetters) = (options.Queue!, options.Queue + ".dead");
+        var (queue, deadLetters) = (options.Queue!, options.Queue + RabbitMqOptions.DeadLetterSuffix);
         await channel.ExchangeDeclareAsync(options.Exchange, ExchangeType.Direct, durable: true, cancellationToken: stoppingToken);
         await channel.QueueDeclareAsync(deadLetters, durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
 

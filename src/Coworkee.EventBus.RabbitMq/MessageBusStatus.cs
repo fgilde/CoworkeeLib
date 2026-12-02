@@ -11,6 +11,12 @@ namespace Coworkee.EventBus.RabbitMq;
 /// <summary>The message bus card of the System status page: the connection to RabbitMQ, the queue of this app and a link to the management UI.</summary>
 internal sealed class MessageBusStatus(IServiceProvider services, RabbitMqOptions options, IOptions<CoworkeeServicesOptions> tools) : ISystemStatusContributor
 {
+    /// <summary>
+    /// The queue probes wait at most this long: on a half-open connection (IsOpen until the heartbeat notices) each call would wait for the client's
+    /// continuation timeout, and the status sections run one after the other.
+    /// </summary>
+    internal TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(5);
+
     public async Task<SystemStatusSection> GetAsync(CancellationToken cancellationToken)
     {
         var links = tools.Value.ToolLinks(("rabbitmq", "RabbitMQ management"));
@@ -34,14 +40,24 @@ internal sealed class MessageBusStatus(IServiceProvider services, RabbitMqOption
         [
             SystemStatusEntry.Text("RabbitMQ", "Connected", SystemStatusLevel.Ok),
             new("Server version", connection.ServerProperties is { } server && server.TryGetValue("version", out var value) && value is byte[] version ? Encoding.UTF8.GetString(version) : "-"),
-            new("Queue", options.Queue ?? "-"),
         ];
-        if (options.Queue is { } queue && await QueueAsync(connection, queue, cancellationToken) is { } own)
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(Timeout);
+        try
         {
-            entries.Add(new("Messages waiting", own.MessageCount.ToString()));
-            entries.Add(new("Consumers", own.ConsumerCount.ToString(), own.ConsumerCount == 0 ? SystemStatusLevel.Warning : SystemStatusLevel.Ok));
-            var dead = await QueueAsync(connection, queue + ".dead", cancellationToken);
-            entries.Add(new("Dead letters", (dead?.MessageCount ?? 0).ToString(), dead?.MessageCount > 0 ? SystemStatusLevel.Warning : SystemStatusLevel.Ok));
+            // an app without handlers has no queue of its own
+            if (options.Queue is { } queue && await QueueAsync(connection, queue, timeout.Token) is { } own)
+            {
+                var dead = await QueueAsync(connection, queue + RabbitMqOptions.DeadLetterSuffix, timeout.Token);
+                entries.Add(new("Queue", queue));
+                entries.Add(new("Messages waiting", own.MessageCount.ToString()));
+                entries.Add(new("Consumers", own.ConsumerCount.ToString(), own.ConsumerCount == 0 ? SystemStatusLevel.Warning : SystemStatusLevel.Ok));
+                entries.Add(new("Dead letters", (dead?.MessageCount ?? 0).ToString(), dead?.MessageCount > 0 ? SystemStatusLevel.Warning : SystemStatusLevel.Ok));
+            }
+        }
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return Disconnected(links, $"RabbitMQ did not answer within {Timeout.TotalSeconds:0.#} s: the connection is open but the broker does not respond.");
         }
 
         return new SystemStatusSection("messagebus", "Message bus", entries, Order: 5, Links: links);
