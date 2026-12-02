@@ -119,9 +119,21 @@ Jede Änderung lädt offene Tabellen neu und gleicht lokale Kopien ab; die Parti
 
 Lesen und Schreiben braucht die Berechtigung der Ebene; die Seite und der Navigationseintrag erscheinen für jeden mit einer der `DataFilters.Manage*`-Berechtigungen.
 
+![Datentypen, eingegrenzt auf Sets mit Datenfiltern, der Filter von Products für alle Mandanten unter seiner Zeile geöffnet](../assets/screenshots/data-filters-light.webp){ .shot loading=lazy }
+
+*Datentypen* mit dem Chip *Nur mit Datenfiltern*: der Filter von *Products* für alle Mandanten, unter seiner Zeile geöffnet, mit der Regel als Text unter dem Builder.
+
 ## Gruppen- und Rollenfilter
 
 Der Gruppenbaum und die Rollentabelle zeigen, welche Gruppen und Rollen Datenfilter haben, man muss sie nicht einzeln öffnen. Eine Gruppe oder Rolle mit Filtern hat ein eingefärbtes Filter-Symbol mit Marke (Anzahl der Filter); die anderen zeigen nichts, ein Baum mit Tausenden Gruppen bleibt also ruhig. Das Symbol öffnet den Reiter **Datenfilter** der Gruppe oder Rolle (der Link `?group={id}&tab=data-filters` auf der Gruppenseite, `/admin/roles/{id}?tab=data-filters` auf der Rollenseite). Der Chip **Nur mit Datenfiltern** über dem Baum listet nur die gefilterten Gruppen, flach und mit ihrem Pfad benannt („Kunde A / Hamburg“); über der Rollentabelle grenzt er die Tabelle auf die gefilterten Rollen ein. Die Seite lädt die Filter einmal (`GetDataFiltersAsync(layer: Group)` oder `Role`, gezählt nach `LayerKey`), nicht einmal pro Knoten, und lädt sie neu, wenn das Echtzeit-Thema `DataFilterTopics.TenantChanged` feuert; geöffnete Baumknoten bleiben offen. Symbol und Chip brauchen `DataFilters.ManageGroups` oder `DataFilters.ManageRoles`.
+
+![Der Gruppenbaum mit Filtermarken an Europe und Germany und der Reiter Datenfilter von Germany](../assets/screenshots/data-filters-group-dark.webp){ .shot loading=lazy }
+
+Die Gruppe *Germany* unter *Europe*: Beide tragen im Baum eine Filtermarke, der Reiter zeigt den Filter von Germany.
+
+![Der Reiter Datenfilter der Rolle Product Manager mit einer Regel und einer verschachtelten ODER-Gruppe](../assets/screenshots/data-filters-role-light.webp){ .shot loading=lazy }
+
+Die Rolle *Product Manager*: ein Preisbereich UND eine verschachtelte ODER-Gruppe aus zwei Bedingungen.
 
 Filter gehen mit ihrer Gruppe oder Rolle: Das Löschen einer Gruppe (samt der Gruppen darunter) oder einer Rolle löscht ihre Gruppen- oder Rollenfilter im selben Speichern, und alle bekommen das Signal `TenantChanged`. Der Seed-Contributor `DataFilterOrphansSeed` entfernt die Waisen, die ältere Versionen hinterlassen haben (Filter, deren Gruppe oder Rolle nicht mehr existiert); er läuft bei jedem Seed-Lauf und ändert nichts mehr, sobald sie weg sind.
 

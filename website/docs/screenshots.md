@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, a template app with CMS pages, data filters and local copies in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -187,6 +187,76 @@ The demo app in the Ocean theme, the tools of its app host and Coworkee Studio. 
 <figure markdown>
 ![Swagger](assets/screenshots/swagger-light.webp){ loading=lazy }
 <figcaption>Swagger</figcaption>
+</figure>
+
+<figure markdown>
+![CMS pages](assets/screenshots/cms-pages-light.webp){ loading=lazy }
+<figcaption>CMS pages</figcaption>
+</figure>
+
+<figure markdown>
+![Page editor with live preview, Midnight](assets/screenshots/cms-editor-dark.webp){ loading=lazy }
+<figcaption>Page editor with live preview, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![Page versions with preview, Forest](assets/screenshots/cms-versions-light.webp){ loading=lazy }
+<figcaption>Page versions with preview, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Page access for selected groups](assets/screenshots/cms-editor-access-light.webp){ loading=lazy }
+<figcaption>Page access for selected groups</figcaption>
+</figure>
+
+<figure markdown>
+![Pages in the navigation editor, Aubergine](assets/screenshots/cms-nav-add-entry-dark.webp){ loading=lazy }
+<figcaption>Pages in the navigation editor, Aubergine</figcaption>
+</figure>
+
+<figure markdown>
+![A public page signed out, with the footer](assets/screenshots/cms-public-page-light.webp){ loading=lazy }
+<figcaption>A public page signed out, with the footer</figcaption>
+</figure>
+
+<figure markdown>
+![A page without layout, Ember](assets/screenshots/cms-without-layout-dark.webp){ loading=lazy }
+<figcaption>A page without layout, Ember</figcaption>
+</figure>
+
+<figure markdown>
+![A page on a phone, Vampire](assets/screenshots/cms-phone-dark.webp){ loading=lazy }
+<figcaption>A page on a phone, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Data types with a data filter for all tenants](assets/screenshots/data-filters-light.webp){ loading=lazy }
+<figcaption>Data types with a data filter for all tenants</figcaption>
+</figure>
+
+<figure markdown>
+![Data filter of a group, Slate](assets/screenshots/data-filters-group-dark.webp){ loading=lazy }
+<figcaption>Data filter of a group, Slate</figcaption>
+</figure>
+
+<figure markdown>
+![Data filter of a role, Forest](assets/screenshots/data-filters-role-light.webp){ loading=lazy }
+<figcaption>Data filter of a role, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Local copy switched on at runtime, Code](assets/screenshots/local-copies-dark.webp){ loading=lazy }
+<figcaption>Local copy switched on at runtime, Code</figcaption>
+</figure>
+
+<figure markdown>
+![Local copy settings of a set](assets/screenshots/local-copy-edit-dark.webp){ loading=lazy }
+<figcaption>Local copy settings of a set</figcaption>
+</figure>
+
+<figure markdown>
+![A table on its local copy, Sunset](assets/screenshots/products-local-copy-light.webp){ loading=lazy }
+<figcaption>A table on its local copy, Sunset</figcaption>
 </figure>
 
 <figure markdown>

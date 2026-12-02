@@ -119,9 +119,21 @@ Every change reloads open tables and resynchronises local copies; the partition 
 
 Reading and writing needs the permission of the layer; the page and the navigation entry show for anyone with one of the `DataFilters.Manage*` permissions.
 
+![Data types narrowed to sets with data filters, the filter of Products for all tenants opened below its row](../assets/screenshots/data-filters-light.webp){ .shot loading=lazy }
+
+*Data types* with the chip *With data filters only*: the filter of *Products* for all tenants, opened below its row, with the rule as text under the builder.
+
 ## Group and role filters
 
 The group tree and the roles table show which groups and roles have data filters, so you do not have to open them one by one. A group or role with filters has a coloured filter icon with a badge (the number of filters); the others show nothing, so a tree of thousands of groups stays calm. The icon opens the group's or role's **Data filters** tab (the link `?group={id}&tab=data-filters` on the groups page, `/admin/roles/{id}?tab=data-filters` on the role page). The chip **With data filters only** above the tree lists just the filtered groups, flat and named by their path ("Customer A / Hamburg"); above the roles table it narrows the table to the filtered roles. The page loads the filters once (`GetDataFiltersAsync(layer: Group)` or `Role`, counted by `LayerKey`), not once per node, and reloads them when the realtime topic `DataFilterTopics.TenantChanged` fires; open tree nodes stay open. Icon and chip need `DataFilters.ManageGroups` or `DataFilters.ManageRoles`.
+
+![The group tree with filter badges on Europe and Germany and the Data filters tab of Germany](../assets/screenshots/data-filters-group-dark.webp){ .shot loading=lazy }
+
+The group *Germany* below *Europe*: both carry a filter badge in the tree, the tab shows the filter of Germany.
+
+![The Data filters tab of the role Product Manager with a rule and a nested OR group](../assets/screenshots/data-filters-role-light.webp){ .shot loading=lazy }
+
+The role *Product Manager*: a rate range AND a nested OR group of two conditions.
 
 Filters go with their group or role: deleting a group (and the groups below it) or a role deletes its Group or Role filters in the same save, and everyone gets the `TenantChanged` signal. The seed contributor `DataFilterOrphansSeed` removes the orphans older versions left behind (filters whose group or role no longer exists); it runs on every seed run and changes nothing once they are gone.
 

@@ -33,6 +33,8 @@ Die Seitenansicht ist eine Bibliotheksseite mit einer Catch-all-Route (`{*Slug}`
 
 *Administration → Benutzeroberfläche → Seiten* (`Cms.Manage`) listet die Seiten des Mandanten in einer Datentabelle (Suche, Filter, Sortierung, Export) mit Titel, Adresse, Zugriff, Format, Fußzeile, Version und letzter Änderung; sie aktualisiert sich live, wenn ein anderer Administrator speichert.
 
+![Die Admin-Liste Seiten mit den Spalten Titel, Adresse, Zugriff, Format und Fußzeile](../assets/screenshots/cms-pages-light.webp){ .shot loading=lazy }
+
 Der Editor hat:
 
 - **Titel** und **Adresse** (den Slug): Kleinbuchstaben, Ziffern und Bindestriche, ein Schrägstrich zwischen Teilen, z. B. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, höchstens 200 Zeichen). Eine neue Seite schlägt die Adresse aus dem Titel vor. Die Adresse ist pro Mandant eindeutig.
@@ -42,6 +44,8 @@ Der Editor hat:
 - **Versionen**: neueste zuerst mit Autor und Zeit; ein Klick zeigt eine in der Vorschau, *Wiederherstellen* speichert ihren Titel, ihr Format und ihren Quelltext als neue Version (Zugriff und Platzierung bleiben). Alle Versionen bleiben erhalten.
 
 Jedes Speichern schreibt eine Version und das bereinigte HTML. Hat jemand anderes die Seite inzwischen gespeichert, sagt der Editor *Diese Seite wurde von jemand anderem geändert.* mit *Neueste laden*; das Speichern selbst antwortet mit `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so überschreibt niemand ungesehen eine neuere Version. Wer mit ungespeicherten Änderungen geht, wird vorher gefragt, und das Wiederherstellen einer Version sagt dann, dass sie verloren gehen. Das Löschen einer Seite löscht ihre Versionen mit.
+
+![Die Versionsliste mit Autor und Zeit und der Vorschau einer älteren Version](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
 
 ## Zugriffsregeln
 
@@ -65,6 +69,8 @@ Ist *Mit App-Leiste, Navigation und Fußzeile anzeigen* aus (`WithLayout = false
 ## Navigation, Kopfzeile und Fußzeile
 
 `CmsNavigationTargets` ist ein `INavigationTargetProvider` der Art `page`: Der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite bieten jede Seite als Eintrag an (`page:<id>`), beschriftet mit ihrem Zugriffstext. Ein Eintrag zeigt sich nur Benutzern, die die Seite öffnen dürfen, und seine Adresse folgt dem Slug. Titel und Symbol folgen nicht: Der Eintrag zeigt das feste Seiten-Symbol und den Titel, den die Seite beim Hinzufügen des Eintrags hatte; der Administrator ändert beides am Eintrag selbst, das Umbenennen der Seite nicht.
+
+![Das Menü Eintrag hinzufügen des Navigationseditors mit den Seiten und ihrem Zugriffstext](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
 
 `CmsFooterContributor` ist ein `IFooterContributor`: die Seiten mit *Link in der Fußzeile*, die der Besucher öffnen darf, nach Position in der Fußzeile, dann nach Titel sortiert. Abgemeldet listet die Fußzeile die `Anonymous`-Seiten. Die Fußzeile gehört zum Layout der Bibliothek, siehe [Client und Layout](../ui/client.md#fuzeile).
 

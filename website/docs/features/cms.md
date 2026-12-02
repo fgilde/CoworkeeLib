@@ -14,9 +14,19 @@ builder.Services.AddCoworkeeCms(baseAddress);
 
 That is the setup (plus one migration for the tables `cw.CmsPages` and `cw.CmsPageVersions`). In a new app it is the template option `--cms` (off by default), in an existing one `coworkee add cms`, which also adds the migration. Administrators with `Cms.Manage` then write pages under *Administration → User interface → Pages*: the imprint, a privacy page, help, a landing page. No deployment for a changed sentence.
 
+![The Pages admin list: imprint, privacy policy, help, a page for selected roles, a page without layout and one for selected groups](../assets/screenshots/cms-pages-light.webp){ .shot loading=lazy }
+
 ## Write, version, restore
 
 A page has a title, an address (`imprint`, `help/getting-started`) and its source in **Markdown** or **HTML**. The editor shows a live preview next to the source, rendered by the server exactly as visitors will get it. Every save is a new version; the version list shows who saved when, previews any version and restores it, which saves its content as the newest version, so the history stays complete. Two administrators on the same page do not overwrite each other: the second save gets *This page was changed by someone else* and loads the newest version first.
+
+![The editor of the imprint: Markdown source on the left, the preview rendered by the server on the right](../assets/screenshots/cms-editor-dark.webp){ .shot loading=lazy }
+
+The imprint in the editor: the Markdown source on the left, the preview the server rendered on the right.
+
+![The versions of the imprint, version 2 selected and shown in the preview next to the list](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
+
+Five versions with author and time; version 2 is shown in the preview, the arrow next to a version restores it.
 
 ## Who may open a page
 
@@ -29,13 +39,33 @@ A page has a title, an address (`imprint`, `help/getting-started`) and its sourc
 
 The API checks the rule on every read. A page the visitor may not open is *not found*, never *forbidden*, so nobody learns that it exists. A signed-out visitor who opens such a page is sent to the sign-in and lands on the page afterwards if he may see it.
 
+![Access set to Selected groups with Europe and North America chosen, next to the placement switches](../assets/screenshots/cms-editor-access-light.webp){ .shot loading=lazy }
+
+A page for two groups: the group picker under *Access*, the layout and footer switches under *Placement*.
+
 ## With or without layout
 
 By default a page opens at `/pages/{address}` inside the app: app bar, navigation, footer. Switched off, only the content shows, nothing around it, for a page opened from another site.
 
+![A warehouse board written in HTML, shown without app bar, navigation or footer](../assets/screenshots/cms-without-layout-dark.webp){ .shot loading=lazy }
+
+A warehouse board in HTML with the layout switched off, for the screen at the loading dock.
+
 ## Navigation, header and footer
 
 Pages are entries the [navigation editor](../ui/client.md#navigation-editor) and the header page offer next to reports and links, and each entry shows only to the users who may open the page. Marked *Link in the footer*, a page appears in a footer below every page of the layout, ordered by its position; signed-out visitors see the footer links of the pages open to everyone. The footer and open pages follow a rename at once for every signed-in user; navigation and header entries keep the fixed page icon and the title the page had when the entry was added (the administrator edits the entry). Deleting a page or narrowing its access removes it at once from open pages, navigation, header and footer.
+
+![The Add entry menu of the navigation editor: a report and five pages, each with who may open it](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
+
+*Add entry* in the navigation editor offers reports and pages, each with who may open it.
+
+![The privacy policy opened signed out, with the footer links Imprint and Privacy policy](../assets/screenshots/cms-public-page-light.webp){ .shot loading=lazy }
+
+The privacy policy signed out: the footer at the bottom lists the pages open to everyone.
+
+![A help page on a phone](../assets/screenshots/cms-phone-dark.webp){ .shot loading=lazy width=300 }
+
+A help page on a phone.
 
 ## Safe by construction
 

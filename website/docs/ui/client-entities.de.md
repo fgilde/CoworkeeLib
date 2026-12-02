@@ -128,6 +128,12 @@ Alles oben entscheidet der Code. Ein Administrator kann es danach ohne Deploymen
 
 *Bearbeiten* öffnet ein Sheet mit denselben Feldern; ein leeres Feld behält, was der Code sagt (der Hilfetext zeigt den aktuellen Wert). *Zurück zu dem, was der Code sagt* entfernt die Überschreibung des Sets. Steht ein Set auf SQLite, die App hat aber keine [SQLite-Engine](#sqlite-im-browser-optional) (kein `AddCoworkeeClientEntitiesSqlite` oder ein Client ohne natives SQLite), zeigt die Seite *SQLite ist in dieser App nicht verfügbar* und die Clients halten diese Kopie im Speicher.
 
+![Datentypen: Products auf Speicher mit einem Aktualisierungsintervall von einer Minute, beides als Überschrieben markiert](../assets/screenshots/local-copies-dark.webp){ .shot loading=lazy }
+
+*Products* auf *Speicher* umgestellt, mit Aktualisierung jede Minute; die Abzeichen sagen, dass eine Überschreibung das entschieden hat.
+
+![Das Sheet Lokale Kopie von Products mit lokaler Kopie Speicher und Aktualisierung 60 Sekunden](../assets/screenshots/local-copy-edit-dark.webp){ .shot loading=lazy }
+
 Die Überschreibungen sind der App-Konfigurationsabschnitt `Coworkee:ClientEntities:Sets`, ein Eintrag je Entitätsmenge, gespeichert in `cw.ConfigurationEntries` wie bei den anderen [Einstellungsseiten](../modules/settings.md) (gespeichert wird nur, was von appsettings abweicht). Derselbe Abschnitt funktioniert in `appsettings.json`:
 
 ```json
@@ -184,6 +190,10 @@ Jede Tabelle über einem gespiegelten Set bekommt ein Bedienelement in ihrer Wer
 - **Ring** darum: der Fortschritt des Downloads, drehend, während die Kopie sich aktualisiert oder als eine Datei ankommt (SQLite holt die ganze Kopie als einen Snapshot, ohne Zeilen zum Zählen, bis er da ist), grün, wenn die Kopie aktuell ist, orange für ein Set, das zu groß zum Spiegeln ist, rot, wenn der Abgleich fehlschlug. Der Tooltip sagt dasselbe in Worten.
 - **Menü**: *Im Browser suchen* (sobald die Kopie vollständig ist), *Auf dem Server suchen* und *Vergleichen und das Schnellere wählen*: Die aktuelle Abfrage der Tabelle (Filter, Suche, Facetten, Sortierung, eine Seite) läuft auf jeder Seite dreimal; eine Meldung zeigt die Medianzeiten und ob beide gleich viele Zeilen fanden, danach wird die schnellere Seite gewählt. Eine Abfrage, die die Kopie nicht beantworten kann (eine Eigenschaft, die dem Zeilentyp fehlt, eine Funktion, die sie nicht kennt), wird nicht verglichen: Die Meldung sagt das, und die Tabelle sucht auf dem Server, wohin solche Abfragen ohnehin gingen; mit der Eigenschaft im Zeilentyp beantwortet der Browser sie selbst.
 - **Häkchen**: auf der Seite, wohin die Abfragen der Tabelle gerade gehen. Solange der Browser gewählt, die Kopie aber noch nicht lokal ist (der erste Download, eine wiederhergestellte Kopie bis zu ihrer ersten Aktualisierung), trägt es *Auf dem Server suchen*, und der andere Eintrag heißt *Im Browser suchen (wird geladen…)*. Ein Set, das zu groß zum Spiegeln ist, ein fehlgeschlagener Download oder eine pausierte Synchronisierung ohne Kopie suchen ebenfalls auf dem Server.
+
+![Die Produkttabelle mit geöffnetem Menü des Schalters: Searching locally, Search in the browser angehakt](../assets/screenshots/products-local-copy-light.webp){ .shot loading=lazy }
+
+Die Produkte der Template-App mit lokaler Kopie: Der grüne Ring sagt, dass die Kopie aktuell ist, das Menü zeigt, wo die Tabelle sucht.
 
 Die Wahl bleibt je Set in der Benutzereinstellung `Table.ClientEntityModes` und folgt dem Benutzer so auf jedes Gerät. Auch bei der Suche auf dem Server gleicht die Kopie weiter ab, der Wechsel zurück geht also sofort. Ändern sich die lokalen Zeilen, lädt der Schalter seine Tabelle neu. Auch Code kann wählen: `ClientEntities.SetModeAsync("SalesOrders", ClientEntityMode.Server)`.
 

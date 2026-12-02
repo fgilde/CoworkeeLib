@@ -14,9 +14,19 @@ builder.Services.AddCoworkeeCms(baseAddress);
 
 Das ist die Einrichtung (dazu eine Migration für die Tabellen `cw.CmsPages` und `cw.CmsPageVersions`). In einer neuen App ist es die Template-Option `--cms` (standardmäßig aus), in einer bestehenden `coworkee add cms`, das auch die Migration anlegt. Administratoren mit `Cms.Manage` schreiben dann Seiten unter *Administration → Benutzeroberfläche → Seiten*: das Impressum, eine Datenschutzseite, Hilfe, eine Startseite. Kein Deployment für einen geänderten Satz.
 
+![Die Admin-Liste Seiten: Impressum, Datenschutz, Hilfe, eine Seite für ausgewählte Rollen, eine ohne Layout und eine für ausgewählte Gruppen](../assets/screenshots/cms-pages-light.webp){ .shot loading=lazy }
+
 ## Schreiben, versionieren, wiederherstellen
 
 Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und ihren Quelltext in **Markdown** oder **HTML**. Der Editor zeigt neben dem Quelltext eine Live-Vorschau, vom Server genau so gerendert, wie Besucher sie bekommen. Jedes Speichern ist eine neue Version; die Versionsliste zeigt, wer wann gespeichert hat, zeigt jede Version in der Vorschau und stellt sie wieder her, indem ihr Inhalt als neueste Version gespeichert wird, so bleibt die Historie vollständig. Zwei Administratoren an derselben Seite überschreiben sich nicht: Das zweite Speichern bekommt *Diese Seite wurde von jemand anderem geändert.* und lädt zuerst die neueste Version.
+
+![Der Editor des Impressums: links der Markdown-Quelltext, rechts die vom Server gerenderte Vorschau](../assets/screenshots/cms-editor-dark.webp){ .shot loading=lazy }
+
+Das Impressum im Editor: links der Markdown-Quelltext, rechts die Vorschau, wie der Server sie gerendert hat.
+
+![Die Versionen des Impressums, Version 2 ausgewählt und neben der Liste in der Vorschau](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
+
+Fünf Versionen mit Autor und Zeit; Version 2 steht in der Vorschau, der Pfeil neben einer Version stellt sie wieder her.
 
 ## Wer eine Seite öffnen darf
 
@@ -29,13 +39,33 @@ Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und
 
 Die API prüft die Regel bei jedem Lesen. Eine Seite, die der Besucher nicht öffnen darf, ist *nicht gefunden*, nie *verboten*, so erfährt niemand, dass es sie gibt. Ein abgemeldeter Besucher, der eine solche Seite öffnet, kommt zur Anmeldung und landet danach auf der Seite, wenn er sie sehen darf.
 
+![Zugriff auf Ausgewählte Gruppen mit Europe und North America, daneben die Schalter der Platzierung](../assets/screenshots/cms-editor-access-light.webp){ .shot loading=lazy }
+
+Eine Seite für zwei Gruppen: die Gruppenauswahl unter *Zugriff*, die Schalter für Layout und Fußzeile unter *Platzierung*.
+
 ## Mit oder ohne Layout
 
 Standardmäßig öffnet eine Seite unter `/pages/{adresse}` in der App: App-Leiste, Navigation, Fußzeile. Ausgeschaltet zeigt sich nur der Inhalt, nichts drumherum, für eine Seite, die von einer anderen Website aus geöffnet wird.
 
+![Eine Lagertafel in HTML, ohne App-Leiste, Navigation und Fußzeile angezeigt](../assets/screenshots/cms-without-layout-dark.webp){ .shot loading=lazy }
+
+Eine Lagertafel in HTML mit ausgeschaltetem Layout, für den Bildschirm an der Laderampe.
+
 ## Navigation, Kopfzeile und Fußzeile
 
 Seiten sind Einträge, die der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite neben Berichten und Links anbieten, und jeder Eintrag zeigt sich nur den Benutzern, die die Seite öffnen dürfen. Mit *Link in der Fußzeile* erscheint eine Seite in einer Fußzeile unter jeder Seite des Layouts, nach ihrer Position sortiert; abgemeldete Besucher sehen die Fußzeilen-Links der Seiten, die für alle offen sind. Fußzeile und offene Seiten folgen einer Umbenennung sofort bei allen angemeldeten Benutzern; Einträge in Navigation und Kopfzeile behalten das feste Seiten-Symbol und den Titel, den die Seite beim Hinzufügen des Eintrags hatte (der Administrator bearbeitet den Eintrag). Löschen oder ein eingeschränkter Zugriff entfernt sie sofort aus offenen Seiten, Navigation, Kopfzeile und Fußzeile.
+
+![Das Menü Eintrag hinzufügen des Navigationseditors: ein Bericht und fünf Seiten, jeweils mit dem Zugriff](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
+
+*Eintrag hinzufügen* im Navigationseditor bietet Berichte und Seiten an, jeweils mit dem, wer sie öffnen darf.
+
+![Die Datenschutzseite abgemeldet geöffnet, mit den Fußzeilen-Links Imprint und Privacy policy](../assets/screenshots/cms-public-page-light.webp){ .shot loading=lazy }
+
+Die Datenschutzseite abgemeldet: Die Fußzeile unten listet die Seiten, die für alle offen sind.
+
+![Eine Hilfeseite auf dem Smartphone](../assets/screenshots/cms-phone-dark.webp){ .shot loading=lazy width=300 }
+
+Eine Hilfeseite auf dem Smartphone.
 
 ## Sicher von Grund auf
 

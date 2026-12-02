@@ -128,6 +128,12 @@ Everything above is decided in code. An administrator can change it afterwards w
 
 *Edit* opens a sheet with the same fields; an empty field keeps what the code says (the helper text shows the current value). *Back to what the code says* removes the override of the set. When a set is set to SQLite but the app has no [SQLite engine](#sqlite-in-the-browser-optional) (no `AddCoworkeeClientEntitiesSqlite`, or a client built without native SQLite), the page says *SQLite not available in this app* and the clients keep that copy in memory.
 
+![Data types: Products set to Memory with a refresh interval of one minute, both marked Override](../assets/screenshots/local-copies-dark.webp){ .shot loading=lazy }
+
+*Products* switched to *Memory* with a refresh every minute; the badges say that an override decided it.
+
+![The sheet Local copy of Products with the local copy set to Memory and refresh 60 seconds](../assets/screenshots/local-copy-edit-dark.webp){ .shot loading=lazy }
+
 The overrides are the app configuration section `Coworkee:ClientEntities:Sets`, one entry per entity set, saved in `cw.ConfigurationEntries` like the other [settings pages](../modules/settings.md) (only what differs from appsettings is stored). The same section works in `appsettings.json`:
 
 ```json
@@ -184,6 +190,10 @@ Every table over a mirrored set gets one control in its tool bar (`ClientEntityS
 - **Ring** around it: the download progress, turning while the copy updates or arrives as one file (SQLite takes the whole copy as one snapshot, with no rows to count until it is there), green when the copy is current, orange for a set too large to mirror, red when syncing failed. The tooltip says the same in words.
 - **Menu**: *Search in the browser* (once the copy is complete), *Search on the server*, and *Compare and choose the faster*: the current query of the table (filter, search, facets, order, one page) runs three times on each side; a message shows the median times and whether both found the same number of rows, then the faster side is chosen. A query the copy cannot answer (a property the row type lacks, a function it does not know) is not compared: the message says so and the table searches on the server, where such queries went anyway; give the row type the property to answer them in the browser.
 - **Check mark**: on the side the table's queries go to now. While the browser is chosen but the copy is not local yet (the first download, a restored copy until its first update), *Search on the server* carries it and the other item reads *Search in the browser (loading…)*. A set too large to mirror, a failed download or a paused sync without a copy search on the server as well.
+
+![The products table with its switch menu open: searching locally, Search in the browser checked](../assets/screenshots/products-local-copy-light.webp){ .shot loading=lazy }
+
+The products of the template app with a local copy: the green ring says the copy is current, the menu shows where the table searches.
 
 The choice is kept per set in the user setting `Table.ClientEntityModes`, so it follows the user to every device. On the server side the copy keeps syncing, so switching back is instant. When the local rows change, the switch reloads its table. Code can choose as well: `ClientEntities.SetModeAsync("SalesOrders", ClientEntityMode.Server)`.
 

@@ -33,6 +33,8 @@ The page view is a library page with a catch-all route (`{*Slug}`), registered u
 
 *Administration → User interface → Pages* (`Cms.Manage`) lists the pages of the tenant in a data table (search, filters, sorting, export) with title, address, access, format, footer, version and last change; it updates live when another administrator saves.
 
+![The Pages admin list with title, address, access, format and footer columns](../assets/screenshots/cms-pages-light.webp){ .shot loading=lazy }
+
 The editor has:
 
 - **Title** and **Address** (the slug): lower-case letters, digits and hyphens, a slash between parts, e.g. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, at most 200 characters). A new page suggests the address from the title. The address is unique per tenant.
@@ -42,6 +44,8 @@ The editor has:
 - **Versions**: newest first with author and time; a click previews one, *Restore* saves its title, format and source as a new version (access and placement stay). All versions stay.
 
 Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen. Leaving with unsaved changes asks first, and restoring a version then says that they are lost. Deleting a page deletes its versions.
+
+![The versions list with author and time and the preview of an older version](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
 
 ## Access rules
 
@@ -65,6 +69,8 @@ With *Show with app bar, navigation and footer* off (`WithLayout = false`) the p
 ## Navigation, header and footer
 
 `CmsNavigationTargets` is an `INavigationTargetProvider` of kind `page`: the [navigation editor](../ui/client.md#navigation-editor) and the header page offer every page as an entry (`page:<id>`), labelled with its access text. An entry shows only to users who may open the page, and its address follows the slug. Its title and icon do not: the entry shows the fixed page icon and the title the page had when the entry was added; the administrator changes both on the entry itself, renaming the page does not.
+
+![The Add entry menu of the navigation editor listing pages with their access text](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
 
 `CmsFooterContributor` is an `IFooterContributor`: the pages marked *Link in the footer* that the visitor may open, ordered by footer position, then title. Signed out, the footer lists the `Anonymous` pages. The footer belongs to the layout of the library, see [Client and layout](../ui/client.md#footer).
 

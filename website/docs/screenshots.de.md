@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, eine Template-App mit CMS-Seiten, Datenfiltern und lokalen Kopien in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -187,6 +187,76 @@ Die Demo-App im Ocean-Theme, die Werkzeuge ihres AppHosts und Coworkee Studio. E
 <figure markdown>
 ![Swagger](assets/screenshots/swagger-light.webp){ loading=lazy }
 <figcaption>Swagger</figcaption>
+</figure>
+
+<figure markdown>
+![CMS-Seiten](assets/screenshots/cms-pages-light.webp){ loading=lazy }
+<figcaption>CMS-Seiten</figcaption>
+</figure>
+
+<figure markdown>
+![Seiteneditor mit Live-Vorschau, Midnight](assets/screenshots/cms-editor-dark.webp){ loading=lazy }
+<figcaption>Seiteneditor mit Live-Vorschau, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![Versionen einer Seite mit Vorschau, Forest](assets/screenshots/cms-versions-light.webp){ loading=lazy }
+<figcaption>Versionen einer Seite mit Vorschau, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Zugriff einer Seite für ausgewählte Gruppen](assets/screenshots/cms-editor-access-light.webp){ loading=lazy }
+<figcaption>Zugriff einer Seite für ausgewählte Gruppen</figcaption>
+</figure>
+
+<figure markdown>
+![Seiten im Navigationseditor, Aubergine](assets/screenshots/cms-nav-add-entry-dark.webp){ loading=lazy }
+<figcaption>Seiten im Navigationseditor, Aubergine</figcaption>
+</figure>
+
+<figure markdown>
+![Eine öffentliche Seite abgemeldet, mit Fußzeile](assets/screenshots/cms-public-page-light.webp){ loading=lazy }
+<figcaption>Eine öffentliche Seite abgemeldet, mit Fußzeile</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Seite ohne Layout, Ember](assets/screenshots/cms-without-layout-dark.webp){ loading=lazy }
+<figcaption>Eine Seite ohne Layout, Ember</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Seite auf dem Smartphone, Vampire](assets/screenshots/cms-phone-dark.webp){ loading=lazy }
+<figcaption>Eine Seite auf dem Smartphone, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Datentypen mit einem Datenfilter für alle Mandanten](assets/screenshots/data-filters-light.webp){ loading=lazy }
+<figcaption>Datentypen mit einem Datenfilter für alle Mandanten</figcaption>
+</figure>
+
+<figure markdown>
+![Datenfilter einer Gruppe, Slate](assets/screenshots/data-filters-group-dark.webp){ loading=lazy }
+<figcaption>Datenfilter einer Gruppe, Slate</figcaption>
+</figure>
+
+<figure markdown>
+![Datenfilter einer Rolle, Forest](assets/screenshots/data-filters-role-light.webp){ loading=lazy }
+<figcaption>Datenfilter einer Rolle, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Lokale Kopie zur Laufzeit eingeschaltet, Code](assets/screenshots/local-copies-dark.webp){ loading=lazy }
+<figcaption>Lokale Kopie zur Laufzeit eingeschaltet, Code</figcaption>
+</figure>
+
+<figure markdown>
+![Einstellungen der lokalen Kopie eines Sets](assets/screenshots/local-copy-edit-dark.webp){ loading=lazy }
+<figcaption>Einstellungen der lokalen Kopie eines Sets</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Tabelle auf ihrer lokalen Kopie, Sunset](assets/screenshots/products-local-copy-light.webp){ loading=lazy }
+<figcaption>Eine Tabelle auf ihrer lokalen Kopie, Sunset</figcaption>
 </figure>
 
 <figure markdown>
