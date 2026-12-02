@@ -1,8 +1,10 @@
+@using Coworkee.Client.Blazor.RateLimiting
+@using Coworkee.Contracts.RateLimiting
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + AuditPermissions.Requests)]
 
 <PageHeader Title="Request log" Description="Every API request with user, answer and duration. Open a row for headers and bodies." />
 <CoworkeeDataTable @ref="_table" T="RequestLogDto" EntitySet="RequestLog" SearchFields="SearchFields" Filter="@Filter" ExportFileName="request-log"
-                   NoRecordsText="No requests in this period.">
+                   NoRecordsText="No requests in this period." RowClassFunc="@(e => e.StatusCode == 429 ? "cw-row-error" : null)">
     <ToolBarContent>
         <MudDateRangePicker DateRange="_range" DateRangeChanged="RangeAsync" Label="@L["Period"]" Clearable="true" Variant="Variant.Outlined" Margin="Density.Margin"
                             Class="mb-2 mr-2" Style="max-width:260px" data-testid="request-log-period" />
@@ -15,9 +17,35 @@
         <PropertyColumn Property="e => e.Path" Title="@L["Path"]">
             <CellTemplate><code style="overflow-wrap:anywhere">@context.Item.Path@context.Item.QueryString</code></CellTemplate>
         </PropertyColumn>
+        <PropertyColumn Property="e => e.Route" Title="@L["Route"]">
+            <CellTemplate>
+                @if (context.Item.Route is { } route)
+                {
+                    <div class="d-flex flex-wrap align-center gap-1" data-request-route="@route">
+                        <code style="overflow-wrap:anywhere">@route</code>
+                        @if (_catalogue is not null)
+                        {
+                            var known = RateLimitText.Find(_catalogue, route, context.Item.Method);
+                            @foreach (var limit in known?.Effective ?? [])
+                            {
+                                <MudTooltip Text="@($"{RateLimitText.Target(limit, L)} · {RateLimitText.Algorithm(limit.Algorithm, L)}")">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="ma-0" Style="height:20px;font-size:0.72rem" data-request-limit="@limit.Name"
+                                             Icon="@(limit.Target == RateLimitTarget.AllRoutes ? Icons.Material.Outlined.Public : Icons.Material.Outlined.Speed)">@RateLimitText.Chip(limit, L)</MudChip>
+                                </MudTooltip>
+                            }
+                            <MudTooltip Text="@L["Create limit for this route"]">
+                                <MudIconButton Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Small" Color="Color.Primary" aria-label="@L["Create limit for this route"]"
+                                               OnClick="() => CreateLimitAsync(route, context.Item.Method, known)" data-testid="request-log-create-limit" />
+                            </MudTooltip>
+                        }
+                    </div>
+                }
+            </CellTemplate>
+        </PropertyColumn>
         <PropertyColumn Property="e => e.StatusCode" Title="@L["Status"]">
             <CellTemplate>
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@StatusColor(context.Item.StatusCode)">@context.Item.StatusCode</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="@(context.Item.StatusCode == 429 ? Variant.Filled : Variant.Text)" Color="@StatusColor(context.Item.StatusCode)"
+                         Icon="@(context.Item.StatusCode == 429 ? Icons.Material.Outlined.Speed : null)">@context.Item.StatusCode</MudChip>
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn Property="e => e.DurationMs" Title="ms" />

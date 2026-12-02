@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace Coworkee.Contracts.RateLimiting;
 
 /// <summary>What a rule limits.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RateLimitTarget>))] // by name also in the audit log and stored versions
 public enum RateLimitTarget
 {
     /// <summary>Every request, on top of the route's own limit; not the SignalR hubs.</summary>
@@ -13,6 +16,7 @@ public enum RateLimitTarget
     Route,
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<RateLimitAlgorithm>))] // by name also in the audit log and stored versions
 public enum RateLimitAlgorithm
 {
     /// <summary>The permits renew all at once, one window after the first request.</summary>
@@ -23,6 +27,7 @@ public enum RateLimitAlgorithm
 }
 
 /// <summary>Whose budget a request uses.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RateLimitPartition>))] // by name also in the audit log and stored versions
 public enum RateLimitPartition
 {
     /// <summary>The API key, else the signed-in user, else the service client, else the IP address.</summary>
@@ -32,6 +37,7 @@ public enum RateLimitPartition
     IpAddress,
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<RateLimitRuleSource>))] // by name also in the audit log and stored versions
 public enum RateLimitRuleSource
 {
     /// <summary>A built-in rule with the library's values.</summary>

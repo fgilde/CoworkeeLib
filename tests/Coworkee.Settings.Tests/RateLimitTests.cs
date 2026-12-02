@@ -4,6 +4,7 @@ using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.RateLimiting;
+using Coworkee.Infrastructure.Auditing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -235,6 +236,18 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         (await Admin.DeleteAsync($"{Api}/{changed.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound); // a built-in rule is reset, not deleted
         (await Admin.DeleteAsync($"{Api}/{orphan}", Ct)).EnsureSuccessStatusCode();
         (await RulesAsync()).ShouldNotContain(r => r.Id == orphan);
+    }
+
+    [Fact]
+    public async Task A_rule_change_reads_well_in_the_audit_log()
+    {
+        var rule = await CreateAsync(Request(RateLimitTarget.Route, limit: 5) with { Partition = RateLimitPartition.IpAddress });
+
+        var audited = await app.InDbAsync(db => db.Set<AuditEntry>().SingleAsync(e => e.EntityType == "RateLimit" && e.EntityId == rule.Id!.ToString(), Ct));
+
+        audited.Changes.ShouldContain(c => c.Property == "Target" && c.NewValue == "\"Route\"");
+        audited.Changes.ShouldContain(c => c.Property == "Partition" && c.NewValue == "\"IpAddress\"");
+        audited.Changes.ShouldContain(c => c.Property == "Route" && c.NewValue == "\"/limits/probe\"");
     }
 
     private static RateLimitRuleRequest Request(RateLimitTarget target, int limit) =>

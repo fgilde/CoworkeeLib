@@ -1,0 +1,139 @@
+@using Coworkee.Client.Blazor.Components.Groups
+@using Coworkee.Client.Blazor.RateLimiting
+@using Coworkee.Contracts.RateLimiting
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="rate-limit-dialog">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-1">
+            <MudPaper Outlined="true" Class="pa-3 d-flex align-center flex-wrap gap-2" data-testid="rate-limit-summary">
+                <MudIcon Icon="@Icons.Material.Outlined.Speed" Color="Color.Primary" />
+                <MudChip T="string" Color="@(HasAudience ? Color.Success : Color.Primary)" Variant="Variant.Filled" Size="Size.Small" Class="ma-0">
+                    @(_permits is > 0 && Seconds is > 0 ? $"{RateLimitText.Limit(_permits.Value, TimeSpan.FromSeconds(Seconds.Value))} · {RateLimitText.Partition(_partition, L)}" : "–")
+                </MudChip>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    @(HasAudience ? L["Raises the limit for the chosen roles and groups."] : L["The limit for everyone on this target."])
+                </MudText>
+            </MudPaper>
+
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Applies to"]</MudText>
+                <MudToggleGroup T="RateLimitTarget" @bind-Value="_target" Disabled="IsBuiltIn" Size="Size.Small" Outlined="true" Delimiters="true" data-testid="rate-limit-target">
+                    <MudToggleItem Value="RateLimitTarget.Route" Text="@L["Route"]" />
+                    <MudToggleItem Value="RateLimitTarget.Policy" Text="@L["Policy"]" />
+                    <MudToggleItem Value="RateLimitTarget.AllRoutes" Text="@L["All API routes"]" />
+                </MudToggleGroup>
+                @if (IsBuiltIn)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">@L["A built-in rule keeps its target and is the limit for everyone."]</MudText>
+                }
+            </div>
+            @if (_target == RateLimitTarget.Route)
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    <MudSelect T="string" @bind-Value="_method" Label="@L["Method"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:140px" Disabled="IsBuiltIn"
+                               ToStringFunc="@(m => m ?? L["Any method"])" data-testid="rate-limit-method">
+                        <MudSelectItem T="string" Value="@null">@L["Any method"]</MudSelectItem>
+                        @foreach (var method in Methods)
+                        {
+                            <MudSelectItem T="string" Value="method">@method</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudAutocomplete T="string" @bind-Value="_route" SearchFunc="SearchRoutesAsync" CoerceValue="true" CoerceText="false" MaxItems="50" Label="@L["Route"]"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" Class="flex-grow-1" Style="min-width:220px" Disabled="IsBuiltIn" Immediate="true"
+                                     MaxLength="RateLimitRuleRequest.RouteLength" HelperText="@L["As the route list shows it, e.g. /api/v1/files/{id:guid}."]"
+                                     AdornmentIcon="@Icons.Material.Outlined.AltRoute" data-testid="rate-limit-route" />
+                </div>
+            }
+            else if (_target == RateLimitTarget.Policy)
+            {
+                <MudSelect T="string" @bind-Value="_policy" Label="@L["Policy"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="IsBuiltIn" data-testid="rate-limit-policy">
+                    @foreach (var policy in Policies)
+                    {
+                        <MudSelectItem T="string" Value="policy">@policy</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+
+            <div class="d-flex flex-wrap align-start gap-3">
+                <MudNumericField T="int?" @bind-Value="_permits" Label="@L["Requests"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Max="RateLimitRuleRequest.MaxPermitLimit"
+                                 Immediate="true" Style="max-width:160px" data-testid="rate-limit-permits" />
+                <div>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@L["per window of"]</MudText>
+                    <MudChipSet T="long" SelectedValue="_preset" SelectedValueChanged="PresetChanged" SelectionMode="SelectionMode.SingleSelection" CheckMark="false" Size="Size.Small"
+                                data-testid="rate-limit-presets">
+                        @foreach (var (seconds, text) in Presets)
+                        {
+                            <MudChip T="long" Value="seconds" Variant="Variant.Outlined" SelectedColor="Color.Primary" data-preset="@seconds">@text</MudChip>
+                        }
+                        <MudChip T="long" Value="0L" Variant="Variant.Outlined" SelectedColor="Color.Primary" data-preset="custom">@L["Custom"]</MudChip>
+                    </MudChipSet>
+                </div>
+                @if (_preset == 0)
+                {
+                    <div class="d-flex gap-2">
+                        <MudNumericField T="int?" @bind-Value="_amount" Label="@L["Window"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Immediate="true" Style="max-width:110px"
+                                         data-testid="rate-limit-window" />
+                        <MudSelect T="long" @bind-Value="_unit" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:110px" data-testid="rate-limit-unit">
+                            <MudSelectItem T="long" Value="1L">s</MudSelectItem>
+                            <MudSelectItem T="long" Value="60L">min</MudSelectItem>
+                            <MudSelectItem T="long" Value="3600L">h</MudSelectItem>
+                        </MudSelect>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap gap-4">
+                <div>
+                    <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Algorithm"]</MudText>
+                    <MudToggleGroup T="RateLimitAlgorithm" @bind-Value="_algorithm" Size="Size.Small" Outlined="true" Delimiters="true" data-testid="rate-limit-algorithm">
+                        <MudToggleItem Value="RateLimitAlgorithm.FixedWindow" Text="@L["Fixed window"]" />
+                        <MudToggleItem Value="RateLimitAlgorithm.SlidingWindow" Text="@L["Sliding window"]" />
+                    </MudToggleGroup>
+                </div>
+                <div>
+                    <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Counted"]</MudText>
+                    <MudToggleGroup T="RateLimitPartition" @bind-Value="_partition" Size="Size.Small" Outlined="true" Delimiters="true" data-testid="rate-limit-partition">
+                        <MudToggleItem Value="RateLimitPartition.Caller" Text="@L["per caller"]" />
+                        <MudToggleItem Value="RateLimitPartition.IpAddress" Text="@L["per IP address"]" />
+                    </MudToggleGroup>
+                </div>
+            </div>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2">
+                @(_partition == RateLimitPartition.Caller
+                    ? L["Each API key, user and application has its own budget; anonymous callers one per IP address."]
+                    : L["Everyone behind one IP address shares the budget, signed in or not."])
+            </MudText>
+
+            @if (!IsBuiltIn)
+            {
+                <MudDivider />
+                <MudText Typo="Typo.subtitle2">@L["Audience"]</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2">@L["Empty: the limit for everyone. With roles or groups it raises the limit for their members; the most generous rule a caller gets wins."]</MudText>
+                <MudSelect T="Guid" MultiSelection="true" SelectedValues="_roles" SelectedValuesChanged="values => _roles = [.. values]" ToStringFunc="RoleName" Label="@L["Roles"]"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" data-testid="rate-limit-roles">
+                    @foreach (var role in Roles)
+                    {
+                        <MudSelectItem T="Guid" Value="role.Id">@role.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <GroupPickerField Value="_groups" ValueChanged="values => _groups = [.. values]" Label="@L["Groups"]" KnownNames="GroupNames" Max="RateLimitRuleRequest.MaxAudience"
+                                  TestId="rate-limit" />
+            }
+
+            <MudDivider />
+            <MudSwitch T="bool" @bind-Value="_enabled" Label="@L["Enabled"]" Color="Color.Primary" Class="ma-0" data-testid="rate-limit-enabled" />
+            <MudTextField T="string" @bind-Value="_note" Label="@L["Note"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" MaxLength="RateLimitRuleRequest.NoteLength"
+                          HelperText="@L["Why the limit is as it is, for the next administrator."]" data-testid="rate-limit-note" />
+
+            @foreach (var error in Errors)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" data-testid="rate-limit-error">@error</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="rate-limit-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="@(Errors.Count > 0 || _saving)"
+                   data-testid="rate-limit-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

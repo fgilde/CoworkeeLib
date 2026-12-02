@@ -38,6 +38,7 @@ internal static class LibraryPages
         new("mail-log", typeof(MailLog), "admin/mail/log"),
         new("send-notification", typeof(SendNotification), "admin/notifications/send"),
         new("retention", typeof(Pages.Admin.Retention), "admin/retention"),
+        new("rate-limits", typeof(Pages.Admin.RateLimits), "admin/rate-limits"),
         new("services", typeof(Services), "admin/services"),
         new("system-status", typeof(SystemStatus), "admin/system-status"),
         new("tenants", typeof(Tenants), "admin/tenants"),

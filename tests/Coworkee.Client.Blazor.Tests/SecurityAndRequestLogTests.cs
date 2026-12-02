@@ -21,6 +21,7 @@ public sealed class SecurityAndRequestLogTests : ClientTestBase
     {
         Services.AddSingleton<IODataClient>(_odata);
         Services.AddSingleton(_audit);
+        Services.AddSingleton(Substitute.For<RateLimiting.IRateLimitsApi>());
         Services.AddScoped<TraceViewer>();
         AddAuthorization().SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("sub", AdaId.ToString())).SetPolicies(
             Security.PermissionPolicy.For(AuditPermissions.SecurityLog), Security.PermissionPolicy.For(AuditPermissions.Requests));
