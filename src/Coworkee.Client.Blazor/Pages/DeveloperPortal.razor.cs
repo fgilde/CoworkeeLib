@@ -1,0 +1,200 @@
+using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Data;
+using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Theming;
+using Coworkee.Contracts.ApiDocs;
+using Coworkee.Contracts.Identity;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using MudBlazor;
+
+namespace Coworkee.Client.Blazor.Pages;
+
+/// <summary>
+/// The developer portal at <c>/developer</c> (on with <c>Coworkee:OpenApi:Portal</c>): the API's address and versions, how to authenticate, the
+/// reference UIs (the default one framed in the page), SDK downloads and the OpenAPI documents. The page is open to everyone; the API decides
+/// (setting Developer.PortalAccess) whether this visitor may read it. At <c>/api-docs</c>, the address of the navigation entry, it stays the portal
+/// while that is on and else moves on to the default reference UI.
+/// </summary>
+public partial class DeveloperPortal : IDisposable
+{
+    private ApiDocsDto? _docs;
+    private bool _notFound;
+    private bool _refused;
+    private bool _signedIn;
+    private DeveloperSdksDto? _sdks;
+    private bool _sdksFailed;
+    private int _version;
+    private string? _downloading;
+
+    [Inject] private ICoworkeeApi Api { get; set; } = null!;
+
+    [Inject] private NavigationManager Nav { get; set; } = null!;
+
+    [Inject] private CoworkeeClientOptions Options { get; set; } = null!;
+
+    [Inject] private CoworkeeLocalizer L { get; set; } = null!;
+
+    [Inject] private ISnackbar Snackbar { get; set; } = null!;
+
+    [Inject] private FileDownloader Files { get; set; } = null!;
+
+    [Inject] private ThemeService Themes { get; set; } = null!;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // the web host forwards the API, so clients call the address of the app
+    private string BaseUrl => Nav.BaseUri.TrimEnd('/');
+
+    private IReadOnlyList<int> Versions => _docs?.Versions is { Count: > 0 } versions ? versions : [1];
+
+    private string DefaultUi => _docs!.Url.Trim('/');
+
+    private IReadOnlyList<string> Uis => _docs?.Uis is { Count: > 0 } uis ? uis : [DefaultUi];
+
+    private static string KeyHeader => $"{ApiKeyDefaults.Header}: {ApiKeyDefaults.Prefix}…";
+
+    private static string BearerHeader => $"Authorization: Bearer {ApiKeyDefaults.Prefix}…";
+
+    private string Curl => $"curl -H \"{ApiKeyDefaults.Header}: $API_KEY\" {BaseUrl}/{Document(Versions[^1])}";
+
+    private string ApiKeysHref => _signedIn ? "/profile/api-keys" : Options.SignInHref("profile/api-keys");
+
+    private string Slug => new string([.. Options.AppTitle.ToLowerInvariant().Where(char.IsLetterOrDigit)]) is { Length: > 0 } slug ? slug : "app";
+
+    // Swagger UI and Redoc follow the app's colour mode (?theme), Scalar has its own switch
+    private string Frame => ReferencePage(DefaultUi) + (DefaultUi != "scalar" && Themes.Mode is "dark" or "light" ? $"?theme={Themes.Mode}" : string.Empty);
+
+    protected override void OnInitialized() => Themes.Changed += Changed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _signedIn = AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true;
+        try
+        {
+            _docs = await Api.GetApiDocsAsync();
+            _refused = false;
+            _notFound = !_docs.Portal && !AtEntry;
+        }
+        catch (ApiException e)
+        {
+            _docs = null;
+            _refused = e.Status is 401 or 403;
+            _notFound = !_refused;
+        }
+
+        if (_docs is not null && AtEntry)
+        {
+            // the API's address of the default UI is relative to the app (base address); a reference UI is a page of the server
+            Nav.NavigateTo(_docs.Portal ? "developer" : _docs.Url.TrimStart('/'), forceLoad: !_docs.Portal, replace: true);
+            if (!_docs.Portal)
+            {
+                // the progress shows until the reference UI has loaded
+                _docs = null;
+                return;
+            }
+        }
+
+        if (_docs is { Portal: true } && !_refused)
+        {
+            _version = _version == 0 || !Versions.Contains(_version) ? Versions[^1] : _version;
+            await LoadSdksAsync();
+        }
+    }
+
+    private bool AtEntry => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/') == "api-docs";
+
+    // without the developer module the API has no SDK addresses (404): the section stays away
+    private async Task LoadSdksAsync()
+    {
+        try
+        {
+            _sdks = await Api.GetDeveloperSdksAsync(_version);
+            _sdksFailed = false;
+        }
+        catch (ApiException e)
+        {
+            _sdks = null;
+            _sdksFailed = e.Status != 404;
+        }
+    }
+
+    private async Task SelectVersionAsync(int version)
+    {
+        _version = version;
+        await LoadSdksAsync();
+    }
+
+    private async Task DownloadAsync(SdkLanguageDto sdk)
+    {
+        _downloading = sdk.Id;
+        try
+        {
+            var zip = await Api.GetSdkAsync(sdk.Id, _version);
+            await Files.DownloadAsync($"{Slug}-sdk-{sdk.Id}-v{_version}.zip", "application/zip", zip);
+        }
+        catch (ApiException e)
+        {
+            Snackbar.Add(SnackbarApiExtensions.Describe(e), Severity.Error);
+        }
+        finally
+        {
+            _downloading = null;
+        }
+    }
+
+    // a setting reached this user (e.g. Developer.PortalAccess, or the colour mode the frame follows)
+    private void Changed() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private string Anchor(string id) => $"{Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0]}#{id}";
+
+    private static string Document(int version) => $"openapi/v{version}.json";
+
+    private string DocumentFile(int version) => $"{Slug}-openapi-v{version}.json";
+
+    // addresses relative to the app: they hold under a path base
+    private static string ReferencePage(string ui) => ui switch
+    {
+        "scalar" => "scalar/",
+        _ => $"{ui}/index.html",
+    };
+
+    // the API knows only these three (Coworkee:OpenApi:Uis)
+    private static string ReferenceName(string ui) => ui switch
+    {
+        "scalar" => "Scalar",
+        "redoc" => "Redoc",
+        _ => "Swagger UI",
+    };
+
+    private static string ReferenceIcon(string ui) => ui switch
+    {
+        "scalar" => Icons.Material.Outlined.Bolt,
+        "redoc" => Icons.Material.Outlined.ChromeReaderMode,
+        _ => Icons.Material.Outlined.Api,
+    };
+
+    private static string ReferenceDescription(string ui) => ui switch
+    {
+        "scalar" => "A modern reference with search, code samples for many languages and a request client of its own.",
+        "redoc" => "A calm three-column reading view, made for reading the API from end to end.",
+        _ => "The classic reference: every endpoint with its schemas, tried out right in the page.",
+    };
+
+    private static (string Text, string Color) Badge(string language) => language switch
+    {
+        "typescript" => ("TS", "#3178c6"),
+        "csharp" => ("C#", "#68217a"),
+        "python" => ("Py", "#3776ab"),
+        "go" => ("Go", "#00a7d0"),
+        _ => (language.Length > 1 ? language[..2].ToUpperInvariant() : language.ToUpperInvariant(), "#5f6368"),
+    };
+
+    public void Dispose() => Themes.Changed -= Changed;
+}

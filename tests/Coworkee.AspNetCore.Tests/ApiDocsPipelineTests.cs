@@ -88,11 +88,38 @@ public sealed class ApiDocsPipelineTests
         await using var app = await StartAsync("Development", new() { ["Uis:0"] = "scalar", ["Uis:1"] = "redoc", ["DefaultUi"] = "Redoc" }, publicDocs: true);
         var client = app.GetTestClient();
 
-        (await client.GetFromJsonAsync<ApiDocsDto>("/api/v1/api-docs", Ct))!.Url.ShouldBe("/redoc");
+        var docs = await client.GetFromJsonAsync<ApiDocsDto>("/api/v1/api-docs", Ct);
+        (docs!.Url, docs.Portal).ShouldBe(("/redoc", false));
         var entry = await client.GetAsync("/api-docs", Ct);
         entry.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         entry.Headers.Location!.OriginalString.ShouldBe("/redoc");
         (await client.GetAsync("/swagger/index.html", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task With_the_portal_the_entry_leads_to_it_and_the_client_learns_the_uis_and_versions()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis"] = "scalar,swagger", ["Portal"] = "true" }, publicDocs: true, version2: true, pathBase: "/base");
+        var client = app.GetTestClient();
+
+        (await client.GetAsync("/base/api-docs", Ct)).Headers.Location!.OriginalString.ShouldBe("/base/developer");
+        // AirWorks has no portal page: it asks for the reference itself
+        (await client.GetAsync("/base/api-docs?reference", Ct)).Headers.Location!.OriginalString.ShouldBe("/base/scalar");
+        var docs = await client.GetFromJsonAsync<ApiDocsDto>("/base/api/v1/api-docs", Ct);
+        docs.ShouldBe(new ApiDocsDto("/scalar", docs!.Uis, docs.Versions, Portal: true));
+        docs.Uis.ShouldBe(["scalar", "swagger"]);
+        docs.Versions.ShouldBe([1, 2]);
+    }
+
+    [Fact]
+    public async Task The_portal_frames_swagger_ui_and_redoc_in_its_colour_mode()
+    {
+        await using var app = await StartAsync("Development", [], publicDocs: true);
+
+        var script = await app.GetTestClient().GetStringAsync("/api-docs/docs.js", Ct);
+
+        script.ShouldContain("asked = new URLSearchParams(location.search).get('theme')");
+        script.ShouldContain("let dark = asked ? asked === 'dark' :");
     }
 
     [Fact]

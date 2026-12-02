@@ -55,5 +55,6 @@ internal static class LibraryPages
         new("profile", typeof(Profile), "profile", "profile/{Tab}"),
         new("search", typeof(SearchResults), "search"),
         new("user-settings", typeof(UserSettings), "settings"),
+        new("developer", typeof(DeveloperPortal), "developer", "api-docs"),
     ];
 }

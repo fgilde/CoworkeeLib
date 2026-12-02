@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using static Coworkee.Developer.Tests.SdkApp;
@@ -169,6 +170,25 @@ public sealed partial class SdkContentTests
 
         readme.ShouldContain("https://shop.example.org/profile/api-keys");
         readme.ShouldNotContain("shop.example.com");
+    }
+
+    [Theory]
+    [InlineData("python", "python")]
+    [InlineData("csharp", "csharp")]
+    public async Task The_portal_shows_the_install_and_first_call_of_the_readme(string language, string fence)
+    {
+        await using var app = await StartAsync();
+
+        var readme = (await (await DownloadAsync(app, language)).ZipAsync())["README.md"];
+        var client = app.SignedIn();
+        client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        client.DefaultRequestHeaders.Add("X-Forwarded-Host", "shop.example.com");
+        client.DefaultRequestHeaders.Add("X-Forwarded-Prefix", "/app");
+        var listed = (await client.GetFromJsonAsync<Contracts.ApiDocs.DeveloperSdksDto>("/api/v1/developer/sdks", Ct))!.Languages.Single(l => l.Id == language);
+
+        // the listed client file is Kiota's name for it, the one the README of the generated zip imports
+        (listed.FirstCall!.ReplaceLineEndings("\n") + "\n").ShouldBe(Block(readme, fence));
+        (listed.Install!.ReplaceLineEndings("\n") + "\n").ShouldBe(Block(readme, "bash"));
     }
 
     private static async Task<HttpResponseMessage> DownloadAsync(Microsoft.AspNetCore.Builder.WebApplication app, string language, string query = "")

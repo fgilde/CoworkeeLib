@@ -20,8 +20,11 @@ internal static class ApiDocs
 
     private const string ApiKeyScheme = "ApiKey";
 
-    /// <summary>Leads to the default reference UI; the address of the navigation entry.</summary>
+    /// <summary>Leads to the developer portal while it is on, else (and with <c>?reference</c>) to the default reference UI.</summary>
     public const string Entry = "/api-docs";
+
+    /// <summary>The developer portal, a page of the Blazor client.</summary>
+    public const string Portal = "/developer";
 
     private const string Script = Entry + "/docs.js";
 
@@ -51,8 +54,9 @@ internal static class ApiDocs
         (() => {
           const script = document.currentScript, data = script.dataset, root = document.documentElement;
           const base = new URL('..', script.src).href;
-          const key = 'swagger-dark', stored = localStorage.getItem(key);
-          let dark = stored ? stored === '1' : matchMedia('(prefers-color-scheme: dark)').matches;
+          // ?theme=dark|light: the developer portal frames the page in its own colour mode
+          const key = 'swagger-dark', stored = localStorage.getItem(key), asked = new URLSearchParams(location.search).get('theme');
+          let dark = asked ? asked === 'dark' : stored ? stored === '1' : matchMedia('(prefers-color-scheme: dark)').matches;
           const redocDark = {
             colors: {
               primary: { main: '#8ab4f8' },
@@ -189,7 +193,9 @@ internal static class ApiDocs
         var versions = app.Services.GetServices<Http.CoworkeeApiVersion>().Select(v => v.Version).Order().ToList();
         string[] guarded = [Entry, .. docs.Uis.Select(ui => "/" + ui)];
         app.UseWhen(context => guarded.Any(path => context.Request.Path.StartsWithSegments(path)), branch => branch.Use(RequireAccessAsync));
-        app.MapGet(Entry, (HttpContext context) => Results.Redirect(context.Request.PathBase + docs.DefaultPath)).AllowAnonymous().ExcludeFromDescription();
+        // ?reference: a client without the portal page (AirWorks) wants the reference itself
+        app.MapGet(Entry, (HttpContext context) => Results.Redirect(context.Request.PathBase
+            + (docs.Portal && !context.Request.Query.ContainsKey("reference") ? Portal : docs.DefaultPath))).AllowAnonymous().ExcludeFromDescription();
         app.MapGet(Script, (HttpContext context) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -200,7 +206,7 @@ internal static class ApiDocs
         // the client asks before it shows its navigation entry: 404 while the docs are off, 401/403 while this visitor may not read them
         app.MapGet("/api/v1/api-docs", async (HttpContext context) => await ApiDocsAccess.RefusedAsync(context) is { } status
             ? Results.StatusCode(status)
-            : Results.Ok(new ApiDocsDto(docs.DefaultPath))).AllowAnonymous().ExcludeFromDescription();
+            : Results.Ok(new ApiDocsDto(docs.DefaultPath, docs.Uis, versions, docs.Portal))).AllowAnonymous().ExcludeFromDescription();
 
         if (docs.Uis.Contains("swagger"))
         {

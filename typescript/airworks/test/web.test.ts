@@ -54,5 +54,5 @@ test('the launcher heading is launcherGroup, Administration for the sections of 
 test('the API documentation opens the default reference UI and shows only while the API lets this user read the docs', () => {
   const app = apiDocsApp(fake(null).coworkee);
 
-  assert.deepEqual([app.url, app.probe, app.requiredPermissions], ['/api-docs', '/api/v1/api-docs', undefined]);
+  assert.deepEqual([app.url, app.probe, app.requiredPermissions], ['/api-docs?reference', '/api/v1/api-docs', undefined]);
 });

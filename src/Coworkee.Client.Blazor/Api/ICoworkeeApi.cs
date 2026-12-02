@@ -274,6 +274,12 @@ public interface ICoworkeeApi
     /// <summary>The API docs this visitor may read; fails (404) while they are off, 401/403 while he may not.</summary>
     Task<Contracts.ApiDocs.ApiDocsDto> GetApiDocsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The SDK languages of the developer portal with how to install and call them for API <paramref name="version"/>; fails (404) without the portal.</summary>
+    Task<Contracts.ApiDocs.DeveloperSdksDto> GetDeveloperSdksAsync(int version, CancellationToken cancellationToken = default);
+
+    /// <summary>The SDK zip of <paramref name="language"/> for API <paramref name="version"/>, generated on the server (may take a while the first time).</summary>
+    Task<byte[]> GetSdkAsync(string language, int version, CancellationToken cancellationToken = default);
+
     Task<ThemeDto> GetCurrentThemeAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ThemeDto>> GetThemesAsync(CancellationToken cancellationToken = default);

@@ -360,6 +360,15 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public Task<Contracts.ApiDocs.ApiDocsDto> GetApiDocsAsync(CancellationToken cancellationToken = default) =>
         GetAsync<Contracts.ApiDocs.ApiDocsDto>("api/v1/api-docs", cancellationToken);
 
+    public Task<Contracts.ApiDocs.DeveloperSdksDto> GetDeveloperSdksAsync(int version, CancellationToken cancellationToken = default) =>
+        GetAsync<Contracts.ApiDocs.DeveloperSdksDto>($"api/v1/developer/sdks?version={version}", cancellationToken);
+
+    public async Task<byte[]> GetSdkAsync(string language, int version, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendContentAsync(HttpMethod.Get, $"api/v1/developer/sdks/{Uri.EscapeDataString(language)}?version={version}", null, cancellationToken);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+    }
+
     public Task<ThemeDto> GetCurrentThemeAsync(CancellationToken cancellationToken = default) => GetAsync<ThemeDto>($"{Themes}/current", cancellationToken);
 
     public async Task<IReadOnlyList<ThemeDto>> GetThemesAsync(CancellationToken cancellationToken = default) => await GetAsync<ThemeDto[]>(Themes, cancellationToken);

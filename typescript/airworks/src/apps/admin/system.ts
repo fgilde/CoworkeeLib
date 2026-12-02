@@ -305,12 +305,13 @@ export const aiToolCallsApp = crudApp<Schemas['AiToolCallDto']>({
 });
 
 /**
- * The API documentation of the app in a window: /api-docs leads to its default reference UI (Swagger UI, Scalar or Redoc). The probe asks the API
- * whether this user may read the docs (they are on, and he holds the permission or they are public), so no window opens a dead page.
+ * The API documentation of the app in a window: /api-docs?reference leads to its default reference UI (Swagger UI, Scalar or Redoc; without
+ * ?reference to the Blazor client's developer portal while that is on). The probe asks the API whether this user may read the docs (they are on,
+ * and he holds the permission or they are public), so no window opens a dead page.
  */
 export const apiDocsApp = (coworkee: Coworkee): CoworkeeApp => ({
   id: 'coworkee.api-docs', group: 'Monitoring', title: coworkee.t('API documentation'), icon: icons.dataObject, accent: '#447d1c', width: 1000, height: 680,
-  probe: '/api/v1/api-docs', url: '/api-docs',
+  probe: '/api/v1/api-docs', url: '/api-docs?reference',
 });
 
 /** Elsa Studio is a host of its own that other origins may not frame: the app only leads into a browser tab. No one holds the permission without Coworkee.Workflows.Elsa. */

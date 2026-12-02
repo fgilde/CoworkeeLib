@@ -1,0 +1,222 @@
+@attribute [AllowAnonymous]
+
+<PageTitle>@L["Developer portal"] · @Options.AppTitle</PageTitle>
+
+@if (_notFound)
+{
+    <MudText Class="pa-4" data-testid="not-found">@L["Not found."]</MudText>
+    return;
+}
+@if (_refused)
+{
+    <NotAllowed />
+    return;
+}
+@if (_docs is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    return;
+}
+
+<style>
+    .cw-dev { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; padding-bottom: 32px; }
+    .cw-dev section { scroll-margin-top: 72px; }
+    .cw-dev-hero { position: relative; overflow: hidden; border-radius: 20px; padding: 40px 36px;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--mud-palette-primary) 16%, var(--mud-palette-surface)) 0%,
+            color-mix(in srgb, var(--mud-palette-secondary) 10%, var(--mud-palette-surface)) 100%);
+        border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 22%, transparent); }
+    .cw-dev-hero h1 { font-weight: 700; letter-spacing: -.02em; }
+    .cw-dev-facts { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-end; margin-top: 24px; }
+    .cw-dev-facts > div { min-width: 0; }
+    .cw-dev-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .cw-dev-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+    .cw-dev-grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); }
+    .cw-dev-card { height: 100%; padding: 20px; border-radius: 14px !important; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .cw-dev-badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .95rem; flex: none; }
+    .cw-dev-frame { width: 100%; height: 78vh; min-height: 480px; border: 1px solid var(--mud-palette-lines-default); border-radius: 14px; background: var(--mud-palette-surface); }
+    .cw-dev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .cw-dev-head p { flex-basis: 100%; }
+    @@media (max-width: 600px) { .cw-dev-hero { padding: 28px 20px; } .cw-dev-frame { height: 70vh; } }
+</style>
+
+<div class="cw-dev">
+    <section class="cw-dev-hero" data-testid="dev-hero">
+        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Code" Class="ma-0 mb-3">@L["Developer portal"]</MudChip>
+        <MudText Typo="Typo.h3" HtmlTag="h1">@L["{0} API", Options.AppTitle]</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mud-text-secondary mt-2" Style="max-width:720px">
+            @L["Build on {0}: explore the API reference, try requests out and download a generated SDK for your language.", Options.AppTitle]
+        </MudText>
+        <div class="cw-dev-facts">
+            <div style="flex:1 1 320px;max-width:520px" data-testid="dev-base-url"><CodeSnippet Label="@L["Base URL"]" Text="@BaseUrl" /></div>
+            <div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">@L["Versions"]</MudText>
+                @foreach (var version in Versions)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Class="ma-0 me-1" data-version="@version">v@(version)</MudChip>
+                }
+            </div>
+        </div>
+        <nav class="cw-dev-jump" aria-label="@L["Sections"]">
+            <MudButton Href="@Anchor("authentication")" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Key" Size="Size.Small">@L["Authentication"]</MudButton>
+            <MudButton Href="@Anchor("reference")" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.MenuBook" Size="Size.Small">@L["API reference"]</MudButton>
+            @if (_sdks is not null)
+            {
+                <MudButton Href="@Anchor("sdks")" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Inventory2" Size="Size.Small">@L["SDKs"]</MudButton>
+            }
+            <MudButton Href="@Anchor("openapi")" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.DataObject" Size="Size.Small">OpenAPI</MudButton>
+        </nav>
+    </section>
+
+    <section id="authentication" data-testid="dev-auth">
+        <div class="cw-dev-head">
+            <MudText Typo="Typo.h5" HtmlTag="h2">@L["Authentication"]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary" HtmlTag="p">@L["Every request acts as a user and is limited to that user's permissions."]</MudText>
+        </div>
+        <div class="cw-dev-grid wide">
+            <MudPaper Outlined="true" Class="cw-dev-card">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudIcon Icon="@Icons.Material.Outlined.Language" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6" HtmlTag="h3">@L["In the browser"]</MudText>
+                </MudStack>
+                <MudText Typo="Typo.body2">
+                    @L["Signed in, the app and the API reference send your session along: requests you try out act as you. There is nothing to set up."]
+                </MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Without a sign-in, trying requests out needs an API key."]</MudText>
+            </MudPaper>
+            <MudPaper Outlined="true" Class="cw-dev-card">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudIcon Icon="@Icons.Material.Outlined.Key" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6" HtmlTag="h3">@L["API key"]</MudText>
+                </MudStack>
+                <MudText Typo="Typo.body2">
+                    @L["Scripts, servers and SDKs send a personal API key. It acts as you, limited to the permissions you chose for it, and can be revoked at any time."]
+                </MudText>
+                <CodeSnippet Label="@L["HTTP header"]" Text="@KeyHeader" TestId="dev-key-header" />
+                <CodeSnippet Label="@L["Or as a bearer token"]" Text="@BearerHeader" TestId="dev-key-bearer" />
+                <CodeSnippet Label="curl" Text="@Curl" TestId="dev-curl" />
+                <div>
+                    <MudButton Href="@ApiKeysHref" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" data-testid="dev-api-keys">
+                        @(_signedIn ? L["Create an API key"] : L["Sign in to create an API key"])
+                    </MudButton>
+                </div>
+            </MudPaper>
+        </div>
+    </section>
+
+    <section id="reference" data-testid="dev-reference">
+        <div class="cw-dev-head">
+            <MudText Typo="Typo.h5" HtmlTag="h2">@L["API reference"]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary" HtmlTag="p">@L["Every endpoint with its parameters, bodies and answers, generated from the API itself."]</MudText>
+        </div>
+        <div class="cw-dev-grid mb-4">
+            @foreach (var ui in Uis)
+            {
+                <MudPaper Outlined="true" Class="cw-dev-card" data-ui="@ui">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudIcon Icon="@ReferenceIcon(ui)" Color="Color.Primary" />
+                        <MudText Typo="Typo.h6" HtmlTag="h3" Class="flex-grow-1">@ReferenceName(ui)</MudText>
+                        @if (ui == DefaultUi)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0">@L["Default"]</MudChip>
+                        }
+                    </MudStack>
+                    <MudText Typo="Typo.body2" Class="flex-grow-1">@L[ReferenceDescription(ui)]</MudText>
+                    <div>
+                        <MudButton Href="@ReferencePage(ui)" Target="_blank" Rel="noopener" Variant="Variant.Outlined" Color="Color.Primary" EndIcon="@Icons.Material.Outlined.OpenInNew">
+                            @L["Open"]
+                        </MudButton>
+                    </div>
+                </MudPaper>
+            }
+        </div>
+        <iframe class="cw-dev-frame" src="@Frame" title="@L["API reference"]" loading="lazy" data-testid="dev-frame"></iframe>
+    </section>
+
+    @if (_sdks is not null || _sdksFailed)
+    {
+        <section id="sdks" data-testid="dev-sdks">
+            <div class="cw-dev-head">
+                <MudText Typo="Typo.h5" HtmlTag="h2" Class="flex-grow-1">@L["SDKs"]</MudText>
+                @if (Versions.Count > 1)
+                {
+                    <div style="width:140px">
+                        <MudSelect T="int" Value="_version" ValueChanged="SelectVersionAsync" Label="@L["API version"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var version in Versions)
+                            {
+                                <MudSelectItem T="int" Value="version">v@(version)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                }
+                <MudText Typo="Typo.body2" Class="mud-text-secondary" HtmlTag="p">
+                    @L["Clients generated with Kiota from this API's OpenAPI document, with the app's address already filled in. Download them again after the API changed."]
+                </MudText>
+            </div>
+            @if (_sdksFailed)
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">@L["The SDKs cannot be listed right now. Try again in a moment."]</MudAlert>
+            }
+            else
+            {
+                <div class="cw-dev-grid wide">
+                    @foreach (var sdk in _sdks!.Languages)
+                    {
+                        <MudPaper Outlined="true" Class="cw-dev-card" data-sdk="@sdk.Id">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                                <div class="cw-dev-badge" style="background:@Badge(sdk.Id).Color" aria-hidden="true">@Badge(sdk.Id).Text</div>
+                                <div class="flex-grow-1">
+                                    <MudText Typo="Typo.h6" HtmlTag="h3">@sdk.Name</MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["API version {0}", _version]</MudText>
+                                </div>
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => DownloadAsync(sdk)" Disabled="_downloading is not null" data-testid="sdk-download"
+                                           StartIcon="@(_downloading == sdk.Id ? null : Icons.Material.Outlined.Download)">
+                                    @if (_downloading == sdk.Id)
+                                    {
+                                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                                        @L["Generating…"]
+                                    }
+                                    else
+                                    {
+                                        @L["Download"]
+                                    }
+                                </MudButton>
+                            </MudStack>
+                            @if (sdk.Install is { Length: > 0 } install)
+                            {
+                                <CodeSnippet Label="@L["Install"]" Text="@install" TestId="sdk-install" />
+                            }
+                            @if (sdk.FirstCall is { Length: > 0 } firstCall)
+                            {
+                                <CodeSnippet Label="@L["First call"]" Text="@firstCall" TestId="sdk-first-call" />
+                            }
+                        </MudPaper>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <section id="openapi" data-testid="dev-openapi">
+        <div class="cw-dev-head">
+            <MudText Typo="Typo.h5" HtmlTag="h2">OpenAPI</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary" HtmlTag="p">
+                @L["The machine-readable description of the API, for code generators, Postman, Insomnia and other tools."]
+            </MudText>
+        </div>
+        <div class="cw-dev-grid">
+            @foreach (var version in Versions)
+            {
+                <MudPaper Outlined="true" Class="cw-dev-card" data-document="@version">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap">
+                        <MudIcon Icon="@Icons.Material.Outlined.DataObject" Color="Color.Primary" />
+                        <MudText Typo="Typo.h6" HtmlTag="h3" Class="flex-grow-1" Style="white-space:nowrap">@L["API version {0}", version]</MudText>
+                        <MudButton Href="@Document(version)" download="@DocumentFile(version)" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Download">
+                            openapi.json
+                        </MudButton>
+                    </MudStack>
+                    <CodeSnippet Text="@($"{BaseUrl}/{Document(version)}")" />
+                </MudPaper>
+            }
+        </div>
+    </section>
+</div>

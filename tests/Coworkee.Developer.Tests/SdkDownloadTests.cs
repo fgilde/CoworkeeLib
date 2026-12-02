@@ -64,6 +64,28 @@ public sealed class SdkDownloadTests
         sdks.Versions.ShouldBe([1, 2]);
     }
 
+    [Fact]
+    public async Task The_list_says_how_to_install_and_call_each_sdk_of_the_asked_version_at_the_apps_address()
+    {
+        await using var app = await StartAsync();
+        var client = app.SignedIn();
+        client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        client.DefaultRequestHeaders.Add("X-Forwarded-Host", "shop.example.com");
+
+        var v1 = (await client.GetFromJsonAsync<DeveloperSdksDto>("/api/v1/developer/sdks", Ct))!.Languages.ToDictionary(l => l.Id);
+        var v2 = (await client.GetFromJsonAsync<DeveloperSdksDto>("/api/v1/developer/sdks?version=2", Ct))!.Languages.ToDictionary(l => l.Id);
+
+        v1["csharp"].Install!.ShouldContain("dotnet add YourApp.csproj reference Shop.Sdk.csproj");
+        v1["csharp"].FirstCall!.ShouldContain("BaseUrl = \"https://shop.example.com\"");
+        v1["csharp"].FirstCall!.ShouldContain("await client.Api.V1.Things.GetAsync();");
+        v1["typescript"].FirstCall!.ShouldContain("'X-Api-Key'");
+        v1["python"].FirstCall!.ShouldContain("from shop_sdk.shop_client import ShopClient");
+        v1["go"].Install!.ShouldContain("go mod tidy");
+        v2["csharp"].FirstCall!.ShouldContain("await client.Api.V2.Parcels.GetAsync();");
+        (await client.GetAsync("/api/v1/developer/sdks?version=3", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await app.GetTestClient().GetAsync("/api/v1/developer/sdks?version=2", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     [Theory]
     [InlineData("/api/v1/developer/sdks/cobol", "Unknown SDK language", "typescript, csharp, python, go")]
     [InlineData("/api/v1/developer/sdks/csharp?version=3", "Unknown API version", "it has 1, 2")]
