@@ -2622,5 +2622,17 @@
   "Signed in": "Prijavljeni",
   "The API documentation cannot be loaded right now.": "Dokumentacija API-ja trenutno se ne može učitati.",
   "Try again": "Pokušaj ponovno",
-  "The SDK could not be downloaded. Try again in a moment.": "SDK se nije mogao preuzeti. Pokušajte ponovno za trenutak."
+  "The SDK could not be downloaded. Try again in a moment.": "SDK se nije mogao preuzeti. Pokušajte ponovno za trenutak.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Pravilo za publiku podiže ograničenje; najprije dodajte ograničenje za sve na ovom cilju.",
+  "The window is a whole number of seconds, from one second to one day.": "Prozor je cijeli broj sekundi, od jedne sekunde do jednog dana.",
+  "Choose the policy.": "Odaberite pravilo pristupa.",
+  "There is no such policy.": "Takvo pravilo pristupa ne postoji.",
+  "Enter the route.": "Unesite rutu.",
+  "Choose an HTTP method or none.": "Odaberite HTTP metodu ili nijednu.",
+  "At most 100 roles.": "Najviše 100 uloga.",
+  "At most 100 groups.": "Najviše 100 grupa.",
+  "There is no such built-in rule.": "Takvo ugrađeno pravilo ne postoji.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Ugrađeno pravilo osnova je za sve; za uloge ili grupe dodajte vlastito pravilo.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Ograničenja učestalosti vrijede za svakog zakupca; njima se upravlja iz sustavnog zakupca.",
+  "There is no such rate limit rule.": "Takvo pravilo ograničenja učestalosti ne postoji."
 }

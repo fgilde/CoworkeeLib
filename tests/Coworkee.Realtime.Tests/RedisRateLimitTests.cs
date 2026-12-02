@@ -11,6 +11,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
+using StackExchange.Redis;
 using Testcontainers.Redis;
 
 namespace Coworkee.Realtime.Tests;
@@ -47,7 +50,8 @@ public sealed class RedisRateLimitTests(RealtimeApp fixture) : IAsyncLifetime
             {
                 var refused = await client.GetAsync(path, Ct);
                 refused.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
-                refused.Headers.RetryAfter!.Delta!.Value.TotalSeconds.ShouldBeInRange(1, 60);
+                // a sliding window may ask for more than its length: after it turns, the previous window still has to fade
+                refused.Headers.RetryAfter!.Delta!.Value.TotalSeconds.ShouldBeInRange(1, 120);
                 refused.Headers.GetValues("RateLimit").Single().ShouldContain(";r=0;");
             }
         }
@@ -67,6 +71,45 @@ public sealed class RedisRateLimitTests(RealtimeApp fixture) : IAsyncLifetime
 
         (await client.GetAsync("/limited", Ct)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         logs.Lines.Count(l => l.Contains("Redis does not answer the rate limit counters", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task After_the_pause_one_request_asks_Redis_again_while_the_others_count_on_this_instance()
+    {
+        var clock = new FakeTimeProvider();
+        var calls = 0;
+        TaskCompletionSource<RedisResult>? answer = null;
+        var database = Substitute.For<IDatabase>();
+        database.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]>(), Arg.Any<RedisValue[]>(), Arg.Any<CommandFlags>()).Returns(_ =>
+        {
+            calls++;
+            return answer?.Task ?? Task.FromException<RedisResult>(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+        });
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        redis.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(database);
+        var logs = new CapturedLogs();
+        using var loggers = LoggerFactory.Create(b => b.AddProvider(logs));
+        var counters = new RedisRateLimitCounters(redis, clock, loggers.CreateLogger<RedisRateLimitCounters>());
+        var rule = Sliding with { Algorithm = RateLimitAlgorithm.FixedWindow, PermitLimit = 100 };
+
+        for (var i = 0; i < 4; i++)
+        {
+            (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
+        }
+
+        calls.ShouldBe(1);
+        clock.Advance(TimeSpan.FromSeconds(31));
+        answer = new TaskCompletionSource<RedisResult>();
+        var probe = counters.AcquireAsync("k", rule, Ct);
+        (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
+        calls.ShouldBe(2);
+
+        answer.SetResult(RedisResult.Create([RedisResult.Create(1), RedisResult.Create(60_000)]));
+        (await probe).ShouldBe(new RateLimitLease(true, 99, TimeSpan.FromMinutes(1)));
+        await counters.AcquireAsync("k", rule, Ct);
+        calls.ShouldBe(3);
+        logs.Lines.Count(l => l.Contains("Redis does not answer", StringComparison.Ordinal)).ShouldBe(1);
+        logs.Lines.Count(l => l.Contains("Redis answers the rate limit counters again", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     private async Task<WebApplication> StartAsync(string redis, CapturedLogs? logs = null)

@@ -2622,5 +2622,17 @@
   "Signed in": "Connecté",
   "The API documentation cannot be loaded right now.": "La documentation de l'API ne peut pas être chargée pour le moment.",
   "Try again": "Réessayer",
-  "The SDK could not be downloaded. Try again in a moment.": "Le SDK n'a pas pu être téléchargé. Réessayez dans un instant."
+  "The SDK could not be downloaded. Try again in a moment.": "Le SDK n'a pas pu être téléchargé. Réessayez dans un instant.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Une règle d’audience relève une limite ; ajoutez d’abord une limite pour tous sur cette cible.",
+  "The window is a whole number of seconds, from one second to one day.": "La fenêtre est un nombre entier de secondes, d’une seconde à un jour.",
+  "Choose the policy.": "Choisissez la stratégie.",
+  "There is no such policy.": "Cette stratégie n’existe pas.",
+  "Enter the route.": "Saisissez la route.",
+  "Choose an HTTP method or none.": "Choisissez une méthode HTTP ou aucune.",
+  "At most 100 roles.": "100 rôles au maximum.",
+  "At most 100 groups.": "100 groupes au maximum.",
+  "There is no such built-in rule.": "Cette règle intégrée n’existe pas.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Une règle intégrée est la base pour tous ; ajoutez une règle propre pour des rôles ou des groupes.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Les limites de débit valent pour chaque locataire ; elles sont gérées depuis le locataire système.",
+  "There is no such rate limit rule.": "Cette règle de limite de débit n’existe pas."
 }

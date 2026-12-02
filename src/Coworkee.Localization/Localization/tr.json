@@ -2622,5 +2622,17 @@
   "Signed in": "Oturum açmış",
   "The API documentation cannot be loaded right now.": "API belgeleri şu anda yüklenemiyor.",
   "Try again": "Tekrar dene",
-  "The SDK could not be downloaded. Try again in a moment.": "SDK indirilemedi. Biraz sonra tekrar deneyin."
+  "The SDK could not be downloaded. Try again in a moment.": "SDK indirilemedi. Biraz sonra tekrar deneyin.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Hedef kitle kuralı bir sınırı yükseltir; önce bu hedefte herkes için bir sınır ekleyin.",
+  "The window is a whole number of seconds, from one second to one day.": "Pencere, bir saniyeden bir güne kadar tam sayıda saniyedir.",
+  "Choose the policy.": "İlkeyi seçin.",
+  "There is no such policy.": "Böyle bir ilke yok.",
+  "Enter the route.": "Rotayı girin.",
+  "Choose an HTTP method or none.": "Bir HTTP yöntemi seçin veya hiçbirini seçmeyin.",
+  "At most 100 roles.": "En fazla 100 rol.",
+  "At most 100 groups.": "En fazla 100 grup.",
+  "There is no such built-in rule.": "Böyle bir yerleşik kural yok.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Yerleşik kural herkes için temeldir; roller veya gruplar için kendi kuralınızı ekleyin.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Hız sınırları her kiracı için geçerlidir; sistem kiracısından yönetilir.",
+  "There is no such rate limit rule.": "Böyle bir hız sınırı kuralı yok."
 }

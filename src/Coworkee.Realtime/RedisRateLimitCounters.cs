@@ -47,16 +47,21 @@ internal sealed partial class RedisRateLimitCounters(IConnectionMultiplexer redi
         """;
 
     private readonly MemoryRateLimitCounters _fallback = new(clock);
+    // 0 while Redis answers; else until when this instance counts on its own. Once it is over, one request asks Redis again (it moves the time on
+    // first, so the others keep counting here meanwhile)
     private long _pausedUntil;
 
     public async ValueTask<RateLimitLease> AcquireAsync(string key, RateLimitRuleDto rule, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        if (now.UtcTicks < Interlocked.Read(ref _pausedUntil))
+        var paused = Interlocked.Read(ref _pausedUntil);
+        var probing = paused != 0;
+        if (probing && (now.UtcTicks < paused || Interlocked.CompareExchange(ref _pausedUntil, now.Add(Pause).UtcTicks, paused) != paused))
         {
             return await _fallback.AcquireAsync(key, rule, cancellationToken);
         }
 
+        RateLimitLease lease;
         try
         {
             // the hash tag keeps a sliding window's keys in one cluster slot
@@ -65,22 +70,38 @@ internal sealed partial class RedisRateLimitCounters(IConnectionMultiplexer redi
             var database = redis.GetDatabase();
             if (rule.Algorithm == RateLimitAlgorithm.SlidingWindow)
             {
-                var sliding = (RedisResult[])(await database.ScriptEvaluateAsync(SlidingScript, [redisKey], [size, rule.PermitLimit]).WaitAsync(Timeout, cancellationToken))!;
-                return RateLimitWindows.Sliding(rule.PermitLimit, rule.Window, (long)sliding[2], (long)sliding[1], TimeSpan.FromMilliseconds((long)sliding[3]),
+                var sliding = (RedisResult[])(await database.ScriptEvaluateAsync(SlidingScript, [redisKey], [size, rule.PermitLimit]).WaitAsync(Timeout, clock, cancellationToken))!;
+                lease = RateLimitWindows.Sliding(rule.PermitLimit, rule.Window, (long)sliding[2], (long)sliding[1], TimeSpan.FromMilliseconds((long)sliding[3]),
                     (long)sliding[0] == 1);
             }
-
-            var fixedWindow = (RedisResult[])(await database.ScriptEvaluateAsync(FixedScript, [redisKey], [size]).WaitAsync(Timeout, cancellationToken))!;
-            return RateLimitWindows.Fixed(rule.PermitLimit, (long)fixedWindow[0], TimeSpan.FromMilliseconds((long)fixedWindow[1]));
+            else
+            {
+                var fixedWindow = (RedisResult[])(await database.ScriptEvaluateAsync(FixedScript, [redisKey], [size]).WaitAsync(Timeout, clock, cancellationToken))!;
+                lease = RateLimitWindows.Fixed(rule.PermitLimit, (long)fixedWindow[0], TimeSpan.FromMilliseconds((long)fixedWindow[1]));
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            Interlocked.Exchange(ref _pausedUntil, now.Add(Pause).UtcTicks);
-            LogUnavailable(logger, exception, Pause.TotalSeconds);
+            // one warning per outage: the first failure; a failed probe only moves the time on
+            if (Interlocked.Exchange(ref _pausedUntil, clock.GetUtcNow().Add(Pause).UtcTicks) == 0)
+            {
+                LogUnavailable(logger, exception, Pause.TotalSeconds);
+            }
+
             return await _fallback.AcquireAsync(key, rule, cancellationToken);
         }
+
+        if (probing && Interlocked.Exchange(ref _pausedUntil, 0) != 0)
+        {
+            LogAvailable(logger);
+        }
+
+        return lease;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Redis does not answer the rate limit counters; this instance counts on its own for {Seconds} s (limits per instance meanwhile).")]
     private static partial void LogUnavailable(ILogger logger, Exception exception, double seconds);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Redis answers the rate limit counters again; the instances share their budgets.")]
+    private static partial void LogAvailable(ILogger logger);
 }

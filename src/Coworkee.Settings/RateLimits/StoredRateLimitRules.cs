@@ -24,18 +24,31 @@ internal sealed partial class StoredRateLimitRules(
     public ValueTask<RateLimitRuleSet> GetAsync(CancellationToken cancellationToken) =>
         cache.GetOrCreateAsync(CacheTag, this, static (self, ct) => self.LoadAsync(ct), Entry, [CacheTag], cancellationToken);
 
-    /// <summary>The built-in rules (changed ones as stored) followed by the own rules.</summary>
-    public IEnumerable<RateLimitRuleDto> Merge(IReadOnlyList<RateLimit> rows)
+    /// <summary>
+    /// The built-in rules (changed ones as stored) followed by the own rules; with <paramref name="orphaned"/> also the stored changes of built-in rules the
+    /// configuration no longer has (never applied, listed so they can be deleted). Not removed by themselves: another host (the auth server) may still have
+    /// the policy.
+    /// </summary>
+    public IEnumerable<RateLimitRuleDto> Merge(IReadOnlyList<RateLimit> rows, bool orphaned = false)
     {
         var changed = rows.Where(r => r.BuiltIn is not null).ToDictionary(r => r.BuiltIn!, StringComparer.OrdinalIgnoreCase);
-        foreach (var builtIn in options.Value.BuiltInRules())
+        var builtIns = options.Value.BuiltInRules().ToList();
+        foreach (var builtIn in builtIns)
         {
-            yield return changed.TryGetValue(builtIn.BuiltIn!, out var row) ? row.ToDto() with { Target = builtIn.Target, Policy = builtIn.Policy } : builtIn;
+            yield return changed.Remove(builtIn.BuiltIn!, out var row) ? row.ToDto() with { Target = builtIn.Target, Policy = builtIn.Policy } : builtIn;
         }
 
         foreach (var row in rows.Where(r => r.BuiltIn is null).OrderBy(r => r.CreatedAt))
         {
             yield return row.ToDto();
+        }
+
+        if (orphaned)
+        {
+            foreach (var row in changed.Values.OrderBy(r => r.BuiltIn, StringComparer.OrdinalIgnoreCase))
+            {
+                yield return row.ToDto() with { Source = RateLimitRuleSource.Orphaned };
+            }
         }
     }
 

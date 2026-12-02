@@ -2622,5 +2622,17 @@
   "Signed in": "អ្នកបានចូល",
   "The API documentation cannot be loaded right now.": "មិនអាចផ្ទុកឯកសារ API បានទេឥឡូវនេះ។",
   "Try again": "ព្យាយាមម្តងទៀត",
-  "The SDK could not be downloaded. Try again in a moment.": "មិនអាចទាញយក SDK បានទេ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។"
+  "The SDK could not be downloaded. Try again in a moment.": "មិនអាចទាញយក SDK បានទេ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "ច្បាប់សម្រាប់ក្រុមអ្នកប្រើបង្កើនដែនកំណត់ សូមបន្ថែមដែនកំណត់សម្រាប់អ្នកទាំងអស់គ្នាលើគោលដៅនេះជាមុនសិន។",
+  "The window is a whole number of seconds, from one second to one day.": "បង្អួចពេលវេលាជាចំនួនវិនាទីគត់ ពីមួយវិនាទីដល់មួយថ្ងៃ។",
+  "Choose the policy.": "សូមជ្រើសរើសគោលការណ៍។",
+  "There is no such policy.": "គ្មានគោលការណ៍បែបនេះទេ។",
+  "Enter the route.": "សូមបញ្ចូលផ្លូវ។",
+  "Choose an HTTP method or none.": "សូមជ្រើសរើសវិធីសាស្ត្រ HTTP ឬគ្មាន។",
+  "At most 100 roles.": "តួនាទីច្រើនបំផុត 100។",
+  "At most 100 groups.": "ក្រុមច្រើនបំផុត 100។",
+  "There is no such built-in rule.": "គ្មានច្បាប់ដែលភ្ជាប់មកជាមួយបែបនេះទេ។",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "ច្បាប់ដែលភ្ជាប់មកជាមួយគឺជាមូលដ្ឋានសម្រាប់អ្នកទាំងអស់គ្នា សូមបន្ថែមច្បាប់ផ្ទាល់ខ្លួនសម្រាប់តួនាទី ឬក្រុម។",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "ដែនកំណត់អត្រាអនុវត្តចំពោះអ្នកជួលគ្រប់រូប ហើយត្រូវបានគ្រប់គ្រងពីអ្នកជួលប្រព័ន្ធ។",
+  "There is no such rate limit rule.": "គ្មានច្បាប់ដែនកំណត់អត្រាបែបនេះទេ។"
 }

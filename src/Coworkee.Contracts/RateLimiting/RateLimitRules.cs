@@ -3,13 +3,13 @@ namespace Coworkee.Contracts.RateLimiting;
 /// <summary>What a rule limits.</summary>
 public enum RateLimitTarget
 {
-    /// <summary>Every request, on top of the route's own limit.</summary>
+    /// <summary>Every request, on top of the route's own limit; not the SignalR hubs.</summary>
     AllRoutes,
 
     /// <summary>The endpoints of a named policy (<c>RequireCoworkeeRateLimit</c>).</summary>
     Policy,
 
-    /// <summary>One route pattern, optionally one method; a rule without audience replaces the route's policy.</summary>
+    /// <summary>One route pattern, optionally one method; a rule without audience replaces the baseline of the route's policy.</summary>
     Route,
 }
 
@@ -42,13 +42,17 @@ public enum RateLimitRuleSource
 
     /// <summary>Stored by an administrator: an own rule, or a built-in one changed (then <see cref="RateLimitRuleDto.BuiltIn"/> is set).</summary>
     Rule,
+
+    /// <summary>A changed built-in rule the configuration no longer has (a removed policy, <c>Global</c> unset): not applied; delete it.</summary>
+    Orphaned,
 }
 
 /// <param name="Policy">The policy of <see cref="RateLimitTarget.Policy"/>.</param>
 /// <param name="Route">The route pattern of <see cref="RateLimitTarget.Route"/> as the route catalogue lists it, e.g. <c>/api/v1/files/{id:guid}</c>.</param>
 /// <param name="Method">Limits a route rule to one HTTP method; null for all.</param>
 /// <param name="RoleIds">With <paramref name="GroupIds"/> the audience: the rule applies to users with one of the roles or in one of the groups or their sub-groups.
-/// Without audience it is the baseline for everyone. The most generous rule a caller gets wins; anonymous callers get the baseline only.</param>
+/// Without audience it is the baseline for everyone. The most generous rule a caller gets wins; anonymous callers get the baseline only. An audience rule
+/// raises a baseline, so its target needs one (a rule without audience for all routes, the policy, or the route or its policy).</param>
 public sealed record RateLimitRuleRequest(
     RateLimitTarget Target,
     string? Policy,

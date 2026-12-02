@@ -2622,5 +2622,17 @@
   "Signed in": "Inloggade",
   "The API documentation cannot be loaded right now.": "API-dokumentationen kan inte läsas in just nu.",
   "Try again": "Försök igen",
-  "The SDK could not be downloaded. Try again in a moment.": "SDK:t kunde inte laddas ned. Försök igen om en stund."
+  "The SDK could not be downloaded. Try again in a moment.": "SDK:t kunde inte laddas ned. Försök igen om en stund.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "En regel för en målgrupp höjer en gräns; lägg först till en gräns för alla på detta mål.",
+  "The window is a whole number of seconds, from one second to one day.": "Fönstret är ett helt antal sekunder, från en sekund till en dag.",
+  "Choose the policy.": "Välj principen.",
+  "There is no such policy.": "Det finns ingen sådan princip.",
+  "Enter the route.": "Ange rutten.",
+  "Choose an HTTP method or none.": "Välj en HTTP-metod eller ingen.",
+  "At most 100 roles.": "Högst 100 roller.",
+  "At most 100 groups.": "Högst 100 grupper.",
+  "There is no such built-in rule.": "Det finns ingen sådan inbyggd regel.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "En inbyggd regel är grunden för alla; lägg till en egen regel för roller eller grupper.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Hastighetsgränser gäller för varje hyresgäst; de hanteras från systemhyresgästen.",
+  "There is no such rate limit rule.": "Det finns ingen sådan regel för hastighetsgränser."
 }

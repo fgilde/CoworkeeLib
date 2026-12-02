@@ -7,7 +7,7 @@ using Coworkee.Core.Results;
 namespace Coworkee.Settings.RateLimits;
 
 [RequiresPermission(RateLimitPermissions.Manage)]
-[Description("Lists the rate limit rules: the built-in ones (library or configuration values, or as changed) and the own ones.")]
+[Description("Lists the rate limit rules: the built-in ones (library or configuration values, or as changed), the own ones, and changes of built-in rules the configuration no longer has (Orphaned, not applied).")]
 public sealed record GetRateLimitRules : IQuery<Result<IReadOnlyList<RateLimitRuleDto>>>;
 
 [RequiresPermission(RateLimitPermissions.Manage)]
@@ -19,7 +19,7 @@ public sealed record CreateRateLimitRule(RateLimitRuleRequest Rule) : ICommand<R
 public sealed record UpdateRateLimitRule(Guid Id, RateLimitRuleRequest Rule) : ICommand<Result<RateLimitRuleDto>>;
 
 [RequiresPermission(RateLimitPermissions.Manage)]
-[Description("Deletes an own rate limit rule.")]
+[Description("Deletes an own rate limit rule, or the stored change of a built-in rule the configuration no longer has (source Orphaned).")]
 public sealed record DeleteRateLimitRule(Guid Id) : ICommand<Result>;
 
 [RequiresPermission(RateLimitPermissions.Manage)]

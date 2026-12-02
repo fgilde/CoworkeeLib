@@ -2622,5 +2622,17 @@
   "Signed in": "Com sessão iniciada",
   "The API documentation cannot be loaded right now.": "Não é possível carregar a documentação da API neste momento.",
   "Try again": "Tentar novamente",
-  "The SDK could not be downloaded. Try again in a moment.": "Não foi possível transferir o SDK. Tente novamente daqui a pouco."
+  "The SDK could not be downloaded. Try again in a moment.": "Não foi possível transferir o SDK. Tente novamente daqui a pouco.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Uma regra de público eleva um limite; adicione primeiro um limite para todos neste destino.",
+  "The window is a whole number of seconds, from one second to one day.": "A janela é um número inteiro de segundos, de um segundo a um dia.",
+  "Choose the policy.": "Escolha a política.",
+  "There is no such policy.": "Essa política não existe.",
+  "Enter the route.": "Informe a rota.",
+  "Choose an HTTP method or none.": "Escolha um método HTTP ou nenhum.",
+  "At most 100 roles.": "No máximo 100 funções.",
+  "At most 100 groups.": "No máximo 100 grupos.",
+  "There is no such built-in rule.": "Essa regra integrada não existe.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Uma regra integrada é a base para todos; adicione uma regra própria para funções ou grupos.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Os limites de taxa valem para todos os inquilinos; eles são gerenciados no inquilino do sistema.",
+  "There is no such rate limit rule.": "Essa regra de limite de taxa não existe."
 }

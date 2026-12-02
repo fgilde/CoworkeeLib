@@ -5,6 +5,7 @@ using Coworkee.Contracts;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -56,7 +57,7 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         var parent = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest("Sales", null), Ct));
         var child = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest("Sales north", null, parent), Ct));
         var baseline = await CreateAsync(Request(RateLimitTarget.Route, limit: 1));
-        await CreateAsync(Request(RateLimitTarget.Route, limit: 2) with { RoleIds = [role] });
+        var forRole = await CreateAsync(Request(RateLimitTarget.Route, limit: 2) with { RoleIds = [role] });
         var forGroup = await CreateAsync(Request(RateLimitTarget.Route, limit: 3) with { GroupIds = [parent] });
         var asBob = app.As(bob.Id, _setup.TenantId);
         var anonymous = app.App.GetTestClient();
@@ -72,14 +73,26 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         (await CountAllowedAsync(asBob)).ShouldBe(3);
         (await CountAllowedAsync(anonymous)).ShouldBe(0);
 
-        var preview = await ReadAsync<List<RateLimitRuleDto>>(await Admin.GetAsync($"{Api}/preview?userId={bob.Id}&tenantId={_setup.TenantId}&route=/limits/probe&method=GET", Ct));
-        preview.Select(r => r.Id).ShouldBe([forGroup.Id]);
+        // the group's place in the tree counts (the cached roles and groups are dropped on every change): out of the parent the role rule is the most
+        // generous left, back under it the group rule, with the parent deleted (and the sub-group with it) the role rule again
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/groups/{child}/parent", new MoveGroupRequest(null), Ct)).EnsureSuccessStatusCode();
+        (await PreviewAsync(bob.Id)).ShouldBe([forRole.Id]);
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/groups/{child}/parent", new MoveGroupRequest(parent), Ct)).EnsureSuccessStatusCode();
+        (await PreviewAsync(bob.Id)).ShouldBe([forGroup.Id]);
+        // deleted as DeleteGroup does (this host lacks the data filter tables its handler also clears): the sub-group, then the parent
+        await app.InDbAsync(async db =>
+        {
+            db.RemoveRange(await db.Set<Coworkee.Identity.Domain.UserGroup>().IgnoreQueryFilters().Where(g => g.Id == child || g.Id == parent).OrderBy(g => g.Id == parent).ToListAsync(Ct));
+            return await db.SaveChangesAsync(Ct);
+        });
+        (await PreviewAsync(bob.Id)).ShouldBe([forRole.Id]);
+
         (await ReadAsync<List<RateLimitRuleDto>>(await Admin.GetAsync($"{Api}/preview?route=limits/probe", Ct))).Select(r => r.Id).ShouldBe([baseline.Id]);
         // cached per user: no query per request
         await app.AsActorAsync(bob.Id, _setup.TenantId, async services =>
         {
             var audience = await RateLimitAudience.GetAsync(services, _setup.TenantId, bob.Id, Ct);
-            audience.ShouldBe([role, parent, child], ignoreOrder: true);
+            audience.ShouldBe([role]);
             (await RateLimitAudience.GetAsync(services, _setup.TenantId, bob.Id, Ct)).ShouldBeSameAs(audience);
             return true;
         });
@@ -160,14 +173,78 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         (await RulesAsync()).ShouldAllBe(r => r.Source == RateLimitRuleSource.BuiltIn);
     }
 
+    private async Task<List<Guid?>> PreviewAsync(Guid userId) =>
+        [.. (await ReadAsync<List<RateLimitRuleDto>>(await Admin.GetAsync($"{Api}/preview?userId={userId}&tenantId={_setup.TenantId}&route=/limits/probe&method=GET", Ct)))
+            .Select(r => r.Id)];
+
+    [Fact]
+    public async Task An_audience_rule_needs_a_limit_for_everyone_on_its_target()
+    {
+        var partners = new[] { Guid.NewGuid() };
+        async Task<HttpResponseMessage> CreateRawAsync(RateLimitRuleRequest request) => await Admin.PostAsJsonAsync(Api, request, CoworkeeJson.Web, Ct);
+
+        var refused = await CreateRawAsync(Request(RateLimitTarget.AllRoutes, limit: 10_000) with { RoleIds = partners });
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("add a limit for everyone on this target first");
+        (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 10) with { RoleIds = partners })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // a disabled audience rule waits for its baseline
+        (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 10) with { RoleIds = partners, Enabled = false })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // the built-in policy and a route of the policy have their baseline
+        (await CreateRawAsync(Request(RateLimitTarget.Policy, limit: 500) with { Policy = "upload", GroupIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 500) with { Route = "/limits/upload", RoleIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var baseline = await CreateAsync(Request(RateLimitTarget.Route, limit: 1));
+        (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 10) with { RoleIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // the baseline cannot become an audience rule of its own target: it would leave the others without one
+        (await Admin.PutAsJsonAsync($"{Api}/{baseline.Id}", Request(RateLimitTarget.Route, limit: 1) with { RoleIds = partners }, CoworkeeJson.Web, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task A_route_limit_for_everyone_replaces_the_policy_baseline_and_partners_keep_their_policy_rule()
+    {
+        var bob = await CreateUserAsync("bob@acme.test");
+        var role = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/roles", new RoleRequest("Partners", null), Ct));
+        (await Admin.PutAsJsonAsync($"{Api}/built-in/upload", Request(RateLimitTarget.Policy, limit: 1), CoworkeeJson.Web, Ct)).EnsureSuccessStatusCode();
+        await CreateAsync(Request(RateLimitTarget.Policy, limit: 4) with { Policy = "upload", RoleIds = [role] });
+        var asBob = app.As(bob.Id, _setup.TenantId);
+
+        (await CountAllowedAsync(asBob, "/limits/upload")).ShouldBe(1);
+        await CreateAsync(Request(RateLimitTarget.Route, limit: 2) with { Route = "/limits/upload" });
+        (await CountAllowedAsync(app.App.GetTestClient(), "/limits/upload")).ShouldBe(2);
+
+        (await Admin.PostAsync($"/api/v1/identity/users/{bob.Id}/roles/{role}", null, Ct)).EnsureSuccessStatusCode();
+        (await CountAllowedAsync(asBob, "/limits/upload")).ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task A_change_of_a_built_in_rule_the_configuration_no_longer_has_is_listed_as_orphaned_and_can_be_deleted()
+    {
+        var orphan = await app.InDbAsync(async db =>
+        {
+            var row = new Coworkee.Settings.RateLimits.RateLimit { BuiltIn = "gone", Target = RateLimitTarget.Policy, Policy = "gone", PermitLimit = 1, Window = TimeSpan.FromMinutes(1) };
+            db.Add(row);
+            await db.SaveChangesAsync(Ct);
+            return row.Id;
+        });
+        var changed = await ReadAsync<RateLimitRuleDto>(await Admin.PutAsJsonAsync($"{Api}/built-in/ai", Request(RateLimitTarget.Policy, limit: 5), CoworkeeJson.Web, Ct));
+
+        (await RulesAsync()).Single(r => r.Id == orphan).Source.ShouldBe(RateLimitRuleSource.Orphaned);
+        (await app.App.Services.GetRequiredService<IRateLimitRuleSource>().GetAsync(Ct)).Rules.ShouldNotContain(r => r.Id == orphan);
+        (await Admin.DeleteAsync($"{Api}/{changed.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound); // a built-in rule is reset, not deleted
+        (await Admin.DeleteAsync($"{Api}/{orphan}", Ct)).EnsureSuccessStatusCode();
+        (await RulesAsync()).ShouldNotContain(r => r.Id == orphan);
+    }
+
     private static RateLimitRuleRequest Request(RateLimitTarget target, int limit) =>
         new(target, null, target == RateLimitTarget.Route ? "/limits/probe" : null, null, limit, TimeSpan.FromMinutes(1));
 
-    private async Task<int> CountAllowedAsync(HttpClient client)
+    private async Task<int> CountAllowedAsync(HttpClient client, string path = "/limits/probe")
     {
         for (var allowed = 0; allowed < 10; allowed++)
         {
-            if ((await client.GetAsync("/limits/probe", Ct)).StatusCode == HttpStatusCode.TooManyRequests)
+            if ((await client.GetAsync(path, Ct)).StatusCode == HttpStatusCode.TooManyRequests)
             {
                 return allowed;
             }

@@ -2622,5 +2622,17 @@
   "Signed in": "Přihlášení",
   "The API documentation cannot be loaded right now.": "Dokumentaci API teď nelze načíst.",
   "Try again": "Zkusit znovu",
-  "The SDK could not be downloaded. Try again in a moment.": "SDK se nepodařilo stáhnout. Zkuste to za chvíli znovu."
+  "The SDK could not be downloaded. Try again in a moment.": "SDK se nepodařilo stáhnout. Zkuste to za chvíli znovu.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Pravidlo pro publikum limit zvyšuje; nejprve přidejte limit pro všechny na tomto cíli.",
+  "The window is a whole number of seconds, from one second to one day.": "Okno je celý počet sekund, od jedné sekundy do jednoho dne.",
+  "Choose the policy.": "Vyberte zásadu.",
+  "There is no such policy.": "Taková zásada neexistuje.",
+  "Enter the route.": "Zadejte trasu.",
+  "Choose an HTTP method or none.": "Vyberte metodu HTTP, nebo žádnou.",
+  "At most 100 roles.": "Nejvýše 100 rolí.",
+  "At most 100 groups.": "Nejvýše 100 skupin.",
+  "There is no such built-in rule.": "Takové vestavěné pravidlo neexistuje.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Vestavěné pravidlo je základem pro všechny; pro role nebo skupiny přidejte vlastní pravidlo.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Limity četnosti platí pro každého tenanta; spravují se ze systémového tenanta.",
+  "There is no such rate limit rule.": "Takové pravidlo limitu četnosti neexistuje."
 }

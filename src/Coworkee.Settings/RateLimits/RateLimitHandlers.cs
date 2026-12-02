@@ -30,7 +30,7 @@ internal sealed class RateLimitHandlers(CoworkeeDbContext db, ICurrentUser curre
     private DbSet<RateLimit> Rules => db.Set<RateLimit>();
 
     public async Task<Result<IReadOnlyList<RateLimitRuleDto>>> HandleAsync(GetRateLimitRules query, CancellationToken cancellationToken) =>
-        !await IsSystemAsync(cancellationToken) ? SystemOnly : stored.Merge(await Rules.AsNoTracking().ToListAsync(cancellationToken)).ToList();
+        !await IsSystemAsync(cancellationToken) ? SystemOnly : stored.Merge(await Rules.AsNoTracking().ToListAsync(cancellationToken), orphaned: true).ToList();
 
     public async Task<Result<RateLimitRuleDto>> HandleAsync(CreateRateLimitRule command, CancellationToken cancellationToken)
     {
@@ -68,7 +68,8 @@ internal sealed class RateLimitHandlers(CoworkeeDbContext db, ICurrentUser curre
             return SystemOnly;
         }
 
-        if (await Rules.FirstOrDefaultAsync(r => r.Id == command.Id && r.BuiltIn == null, cancellationToken) is not { } rule)
+        // an own rule, or the stored change of a built-in rule the configuration no longer has
+        if (await Rules.FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken) is not { } rule || (rule.BuiltIn is { } name && stored.FindBuiltIn(name) is not null))
         {
             return NotFound;
         }

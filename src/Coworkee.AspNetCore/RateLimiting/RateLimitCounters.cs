@@ -47,6 +47,9 @@ public static class RateLimitWindows
 }
 
 /// <summary>Counters of this instance; with several instances each one has the full budget.</summary>
+// ponytail: a counter lives until its window ends (up to a day), so many distinct IP addresses under a long per-IP rule grow the dictionary meanwhile;
+// cap the entries (oldest first) if that ever matters, or use Redis
+
 public sealed class MemoryRateLimitCounters(TimeProvider clock) : IRateLimitCounters
 {
     private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);

@@ -2622,5 +2622,17 @@
   "Signed in": "已登录用户",
   "The API documentation cannot be loaded right now.": "目前无法加载 API 文档。",
   "Try again": "重试",
-  "The SDK could not be downloaded. Try again in a moment.": "无法下载 SDK。请稍后重试。"
+  "The SDK could not be downloaded. Try again in a moment.": "无法下载 SDK。请稍后重试。",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "受众规则会提高限制；请先为此目标添加适用于所有人的限制。",
+  "The window is a whole number of seconds, from one second to one day.": "时间窗口是整数秒，从一秒到一天。",
+  "Choose the policy.": "请选择策略。",
+  "There is no such policy.": "没有此策略。",
+  "Enter the route.": "请输入路由。",
+  "Choose an HTTP method or none.": "请选择一个 HTTP 方法，或不选。",
+  "At most 100 roles.": "最多 100 个角色。",
+  "At most 100 groups.": "最多 100 个组。",
+  "There is no such built-in rule.": "没有此内置规则。",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "内置规则是所有人的基准；请为角色或组添加自己的规则。",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "速率限制适用于每个租户；它们在系统租户中管理。",
+  "There is no such rate limit rule.": "没有此速率限制规则。"
 }

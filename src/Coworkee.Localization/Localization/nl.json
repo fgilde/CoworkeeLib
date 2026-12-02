@@ -2622,5 +2622,17 @@
   "Signed in": "Aangemeld",
   "The API documentation cannot be loaded right now.": "De API-documentatie kan nu niet worden geladen.",
   "Try again": "Opnieuw proberen",
-  "The SDK could not be downloaded. Try again in a moment.": "De SDK kon niet worden gedownload. Probeer het zo opnieuw."
+  "The SDK could not be downloaded. Try again in a moment.": "De SDK kon niet worden gedownload. Probeer het zo opnieuw.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Een regel voor een doelgroep verhoogt een limiet; voeg eerst een limiet voor iedereen op dit doel toe.",
+  "The window is a whole number of seconds, from one second to one day.": "Het venster is een heel aantal seconden, van één seconde tot één dag.",
+  "Choose the policy.": "Kies het beleid.",
+  "There is no such policy.": "Dit beleid bestaat niet.",
+  "Enter the route.": "Voer de route in.",
+  "Choose an HTTP method or none.": "Kies een HTTP-methode of geen.",
+  "At most 100 roles.": "Maximaal 100 rollen.",
+  "At most 100 groups.": "Maximaal 100 groepen.",
+  "There is no such built-in rule.": "Deze ingebouwde regel bestaat niet.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Een ingebouwde regel is de basis voor iedereen; voeg een eigen regel toe voor rollen of groepen.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Snelheidslimieten gelden voor elke tenant; ze worden beheerd vanuit de systeem-tenant.",
+  "There is no such rate limit rule.": "Deze snelheidslimietregel bestaat niet."
 }

@@ -2622,5 +2622,17 @@
   "Signed in": "サインイン済み",
   "The API documentation cannot be loaded right now.": "API ドキュメントを今は読み込めません。",
   "Try again": "再試行",
-  "The SDK could not be downloaded. Try again in a moment.": "SDK をダウンロードできませんでした。少し待ってからもう一度お試しください。"
+  "The SDK could not be downloaded. Try again in a moment.": "SDK をダウンロードできませんでした。少し待ってからもう一度お試しください。",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "対象者向けのルールは制限を引き上げます。先にこの対象に全員向けの制限を追加してください。",
+  "The window is a whole number of seconds, from one second to one day.": "時間枠は 1 秒から 1 日までの整数秒です。",
+  "Choose the policy.": "ポリシーを選択してください。",
+  "There is no such policy.": "そのポリシーはありません。",
+  "Enter the route.": "ルートを入力してください。",
+  "Choose an HTTP method or none.": "HTTP メソッドを選択するか、なしにしてください。",
+  "At most 100 roles.": "ロールは最大 100 個です。",
+  "At most 100 groups.": "グループは最大 100 個です。",
+  "There is no such built-in rule.": "その組み込みルールはありません。",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "組み込みルールは全員の基準です。ロールやグループには独自のルールを追加してください。",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "レート制限はすべてのテナントに適用され、システムテナントで管理されます。",
+  "There is no such rate limit rule.": "そのレート制限ルールはありません。"
 }

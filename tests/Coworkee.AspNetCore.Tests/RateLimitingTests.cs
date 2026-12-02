@@ -125,17 +125,44 @@ public sealed class RateLimitingTests
     }
 
     [Fact]
-    public void A_route_rule_without_audience_replaces_the_policy_and_audience_rules_join_it()
+    public void A_route_rule_without_audience_replaces_the_policy_baseline_and_audience_rules_of_both_apply()
     {
         var policy = Rule(RateLimitTarget.Policy, policy: "ai", limit: 30);
+        var partners = Rule(RateLimitTarget.Policy, policy: "ai", limit: 300, roles: [Guid.NewGuid()]);
         var global = Rule(RateLimitTarget.AllRoutes, limit: 1000);
         var forRole = Rule(RateLimitTarget.Route, route: "api/chat", limit: 100, roles: [Guid.NewGuid()]);
-        var routeBaseline = Rule(RateLimitTarget.Route, route: "/api/chat", method: "POST", limit: 5);
+        var routeBaseline = Rule(RateLimitTarget.Route, route: "/api/chat", method: "POST", limit: 60);
 
         new RateLimitRuleSet([policy, global, forRole]).Match("/api/chat", "ai", "POST").ShouldBe([[global], [forRole, policy]]);
-        new RateLimitRuleSet([policy, forRole, routeBaseline]).Match("/api/chat", "ai", "POST").ShouldBe([[forRole, routeBaseline]]);
-        new RateLimitRuleSet([policy, forRole, routeBaseline]).Match("/api/chat", "ai", "GET").ShouldBe([[forRole, policy]]);
+        new RateLimitRuleSet([policy, partners, forRole, routeBaseline]).Match("/api/chat", "ai", "POST").ShouldBe([[forRole, routeBaseline, partners]]);
+        new RateLimitRuleSet([policy, partners, forRole, routeBaseline]).Match("/api/chat", "ai", "GET").ShouldBe([[forRole, policy, partners]]);
         new RateLimitRuleSet([policy with { Enabled = false }]).Match("/api/chat", "ai", "GET").ShouldBeEmpty();
+        new RateLimitRuleSet([global]).Match("/hubs/realtime", null, "POST", allRoutes: false).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Audience_rules_only_raise_a_baseline_and_hubs_and_health_checks_are_left_out()
+    {
+        var partner = Guid.NewGuid();
+        var source = new SwappableRules { Rules = new([Rule(RateLimitTarget.AllRoutes, limit: 1, roles: [partner])]) };
+        await using var app = await StartAsync([], services => services.AddSingleton<IRateLimitRuleSource>(source));
+        var client = app.GetTestClient();
+
+        // no limit for everyone on the target: the audience rule limits nobody
+        for (var i = 0; i < 3; i++)
+        {
+            (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        source.Rules = new([Rule(RateLimitTarget.AllRoutes, limit: 1), Rule(RateLimitTarget.Route, route: "/health", limit: 1)]);
+        for (var i = 0; i < 3; i++)
+        {
+            (await client.GetAsync("/health", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await client.GetAsync("/hub", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/free", Ct)).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]
@@ -154,6 +181,7 @@ public sealed class RateLimitingTests
         RateLimitRuleSet.MostGenerous(rules, new HashSet<Guid> { role, group }).ShouldBe(forGroup); // 6/s beats 100/min
         RateLimitRuleSet.MostGenerous(rules, new HashSet<Guid> { other }).ShouldBe(baseline);
         RateLimitRuleSet.MostGenerous([forRole], null).ShouldBeNull();
+        RateLimitRuleSet.MostGenerous([forRole], new HashSet<Guid> { role }).ShouldBeNull(); // no baseline: nobody is limited
     }
 
     [Fact]
@@ -253,6 +281,9 @@ public sealed class RateLimitingTests
         {
             app.MapGet("/limited", () => Results.Ok()).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Ai);
             app.MapGet("/free", () => Results.Ok());
+            // as MapHealthChecks and MapHub mark their endpoints
+            app.MapGet("/health", () => Results.Ok()).WithDisplayName("Health checks");
+            app.MapGet("/hub", () => Results.Ok()).WithMetadata(new Microsoft.AspNetCore.SignalR.HubMetadata(typeof(Microsoft.AspNetCore.SignalR.Hub)));
         }
     }
 }

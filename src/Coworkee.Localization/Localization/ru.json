@@ -2622,5 +2622,17 @@
   "Signed in": "Вошедшие",
   "The API documentation cannot be loaded right now.": "Сейчас не удаётся загрузить документацию API.",
   "Try again": "Повторить",
-  "The SDK could not be downloaded. Try again in a moment.": "Не удалось скачать SDK. Попробуйте ещё раз чуть позже."
+  "The SDK could not be downloaded. Try again in a moment.": "Не удалось скачать SDK. Попробуйте ещё раз чуть позже.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Правило для аудитории повышает лимит; сначала добавьте лимит для всех для этой цели.",
+  "The window is a whole number of seconds, from one second to one day.": "Окно — целое число секунд, от одной секунды до одних суток.",
+  "Choose the policy.": "Выберите политику.",
+  "There is no such policy.": "Такой политики нет.",
+  "Enter the route.": "Введите маршрут.",
+  "Choose an HTTP method or none.": "Выберите метод HTTP или никакой.",
+  "At most 100 roles.": "Не более 100 ролей.",
+  "At most 100 groups.": "Не более 100 групп.",
+  "There is no such built-in rule.": "Такого встроенного правила нет.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Встроенное правило — основа для всех; для ролей или групп добавьте собственное правило.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Ограничения частоты действуют для каждого тенанта; ими управляют из системного тенанта.",
+  "There is no such rate limit rule.": "Такого правила ограничения частоты нет."
 }

@@ -2622,5 +2622,17 @@
   "Signed in": "المسجّلون",
   "The API documentation cannot be loaded right now.": "تعذّر تحميل توثيق الواجهة البرمجية الآن.",
   "Try again": "حاول مرة أخرى",
-  "The SDK could not be downloaded. Try again in a moment.": "تعذّر تنزيل حزمة SDK. حاول مرة أخرى بعد قليل."
+  "The SDK could not be downloaded. Try again in a moment.": "تعذّر تنزيل حزمة SDK. حاول مرة أخرى بعد قليل.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "قاعدة الجمهور ترفع الحد؛ أضف أولاً حدًا للجميع على هذا الهدف.",
+  "The window is a whole number of seconds, from one second to one day.": "النافذة عدد صحيح من الثواني، من ثانية واحدة إلى يوم واحد.",
+  "Choose the policy.": "اختر السياسة.",
+  "There is no such policy.": "لا توجد سياسة كهذه.",
+  "Enter the route.": "أدخل المسار.",
+  "Choose an HTTP method or none.": "اختر طريقة HTTP أو لا شيء.",
+  "At most 100 roles.": "100 دور على الأكثر.",
+  "At most 100 groups.": "100 مجموعة على الأكثر.",
+  "There is no such built-in rule.": "لا توجد قاعدة مضمنة كهذه.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "القاعدة المضمنة هي الأساس للجميع؛ أضف قاعدة خاصة للأدوار أو المجموعات.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "تسري حدود المعدل على كل مستأجر؛ وتتم إدارتها من مستأجر النظام.",
+  "There is no such rate limit rule.": "لا توجد قاعدة حد معدل كهذه."
 }

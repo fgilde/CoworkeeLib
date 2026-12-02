@@ -2622,5 +2622,17 @@
   "Signed in": "Angemeldet",
   "The API documentation cannot be loaded right now.": "Die API-Dokumentation lässt sich gerade nicht laden.",
   "Try again": "Erneut versuchen",
-  "The SDK could not be downloaded. Try again in a moment.": "Das SDK ließ sich nicht herunterladen. Bitte gleich noch einmal versuchen."
+  "The SDK could not be downloaded. Try again in a moment.": "Das SDK ließ sich nicht herunterladen. Bitte gleich noch einmal versuchen.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Eine Regel für Rollen oder Gruppen hebt ein Limit an; legen Sie zuerst ein Limit für alle auf diesem Ziel an.",
+  "The window is a whole number of seconds, from one second to one day.": "Das Zeitfenster ist eine ganze Zahl von Sekunden, von einer Sekunde bis zu einem Tag.",
+  "Choose the policy.": "Wählen Sie die Richtlinie.",
+  "There is no such policy.": "Diese Richtlinie gibt es nicht.",
+  "Enter the route.": "Geben Sie die Route ein.",
+  "Choose an HTTP method or none.": "Wählen Sie eine HTTP-Methode oder keine.",
+  "At most 100 roles.": "Höchstens 100 Rollen.",
+  "At most 100 groups.": "Höchstens 100 Gruppen.",
+  "There is no such built-in rule.": "Diese eingebaute Regel gibt es nicht.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Eine eingebaute Regel ist die Grundlage für alle; legen Sie für Rollen oder Gruppen eine eigene Regel an.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Ratenlimits gelten für jeden Mandanten; sie werden im System-Mandanten verwaltet.",
+  "There is no such rate limit rule.": "Diese Ratenlimit-Regel gibt es nicht."
 }

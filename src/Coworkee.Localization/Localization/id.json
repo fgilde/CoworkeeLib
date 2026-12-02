@@ -2622,5 +2622,17 @@
   "Signed in": "Sudah masuk",
   "The API documentation cannot be loaded right now.": "Dokumentasi API tidak dapat dimuat saat ini.",
   "Try again": "Coba lagi",
-  "The SDK could not be downloaded. Try again in a moment.": "SDK tidak dapat diunduh. Coba lagi sebentar lagi."
+  "The SDK could not be downloaded. Try again in a moment.": "SDK tidak dapat diunduh. Coba lagi sebentar lagi.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Aturan audiens menaikkan batas; tambahkan dulu batas untuk semua orang pada target ini.",
+  "The window is a whole number of seconds, from one second to one day.": "Jendela adalah bilangan bulat detik, dari satu detik hingga satu hari.",
+  "Choose the policy.": "Pilih kebijakan.",
+  "There is no such policy.": "Kebijakan itu tidak ada.",
+  "Enter the route.": "Masukkan rute.",
+  "Choose an HTTP method or none.": "Pilih metode HTTP atau tidak sama sekali.",
+  "At most 100 roles.": "Paling banyak 100 peran.",
+  "At most 100 groups.": "Paling banyak 100 grup.",
+  "There is no such built-in rule.": "Aturan bawaan itu tidak ada.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Aturan bawaan adalah dasar untuk semua orang; tambahkan aturan sendiri untuk peran atau grup.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Batas laju berlaku untuk setiap tenant; batas itu dikelola dari tenant sistem.",
+  "There is no such rate limit rule.": "Aturan batas laju itu tidak ada."
 }

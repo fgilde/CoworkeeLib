@@ -2622,5 +2622,17 @@
   "Signed in": "Zalogowani",
   "The API documentation cannot be loaded right now.": "Nie można teraz wczytać dokumentacji API.",
   "Try again": "Spróbuj ponownie",
-  "The SDK could not be downloaded. Try again in a moment.": "Nie udało się pobrać SDK. Spróbuj ponownie za chwilę."
+  "The SDK could not be downloaded. Try again in a moment.": "Nie udało się pobrać SDK. Spróbuj ponownie za chwilę.",
+  "An audience rule raises a limit; add a limit for everyone on this target first.": "Reguła dla odbiorców podnosi limit; najpierw dodaj limit dla wszystkich dla tego celu.",
+  "The window is a whole number of seconds, from one second to one day.": "Okno to całkowita liczba sekund, od jednej sekundy do jednego dnia.",
+  "Choose the policy.": "Wybierz zasadę.",
+  "There is no such policy.": "Taka zasada nie istnieje.",
+  "Enter the route.": "Wpisz trasę.",
+  "Choose an HTTP method or none.": "Wybierz metodę HTTP lub żadną.",
+  "At most 100 roles.": "Najwyżej 100 ról.",
+  "At most 100 groups.": "Najwyżej 100 grup.",
+  "There is no such built-in rule.": "Taka wbudowana reguła nie istnieje.",
+  "A built-in rule is the baseline for everyone; add an own rule for roles or groups.": "Wbudowana reguła jest podstawą dla wszystkich; dla ról lub grup dodaj własną regułę.",
+  "Rate limits hold for every tenant; they are managed from the system tenant.": "Limity częstotliwości obowiązują każdego najemcę; zarządza się nimi z poziomu najemcy systemowego.",
+  "There is no such rate limit rule.": "Taka reguła limitu częstotliwości nie istnieje."
 }
