@@ -56,6 +56,10 @@ public sealed class TemplateTests(TemplateFixture template)
         File.ReadAllText(Path.Combine(app, "AGENTS.md")).ShouldContain("`src/Shop.Catalog` (brands, products) is the reference module");
         File.ReadAllText(Path.Combine(app, "AGENTS.md")).ShouldContain("dotnet test --project tests/Shop.Api.Tests");
         File.ReadAllText(Path.Combine(app, "README.md")).ShouldContain("[![QuickRun](https://quickrun.org/badge.svg)](https://quickrun.org/run?repo=acme/shop)");
+        // Chat stays the library's own top-level entry, no group of the app that collides with Administration/Communication
+        var navigation = File.ReadAllText(Path.Combine(app, "src", "Shop.Web.Client", "Navigation", "ShopNavigation.cs"));
+        navigation.ShouldNotContain("Communication");
+        navigation.ShouldNotContain("/chat");
         ShouldHaveNoLeftovers(app);
     }
 

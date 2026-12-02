@@ -12,15 +12,13 @@ internal sealed class MyAppNavigation : INavigationContributor
 {
     private const string Personal = "Personal";
     private const string DocumentManagement = "Document Management";
-    private const string Communication = "Communication";
     private const string CatalogManagement = "Catalog Management";
 
     public static void Order(NavigationMenuOptions menu) => menu
         .OrderGroup(Personal, 0)
         .OrderGroup(DocumentManagement, 1)
         .OrderGroup(NavigationGroups.Administration, 2)
-        .OrderGroup(Communication, 3)
-        .OrderGroup(CatalogManagement, 4)
+        .OrderGroup(CatalogManagement, 3)
 #if (auditing)
         .Place("/admin/audit", Personal, "Audit Trails", 3)
 #endif
@@ -28,13 +26,9 @@ internal sealed class MyAppNavigation : INavigationContributor
 #if (withBackup)
         .Place("/admin/backups", NavigationGroups.System, "Database Backups", 5)
 #endif
-#if (chat)
-        .Place("/chat", Communication)
-#endif
 #if (reports)
         .Place("/reports", Personal, order: 1)
 #endif
-        .IconForGroup(Communication, MudBlazor.Icons.Material.Outlined.Forum)
         .IconForGroup(Personal, MudBlazor.Icons.Material.Outlined.Person)
         .IconForGroup(DocumentManagement, MudBlazor.Icons.Material.Outlined.Description)
         .IconForGroup(CatalogManagement, MudBlazor.Icons.Material.Outlined.Inventory2);

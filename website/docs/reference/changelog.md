@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- Template: the app's own navigation group *Communication*, which held only *Chat* and repeated name and icon of *Administration > Communication*, is gone; *Chat* is the library's top-level entry with its own icon again. Existing apps may remove `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` and `IconForGroup(Communication, …)` from their `{App}Navigation.cs`.
+
 ## 0.1.20 (2026-12-02)
 
 ### Added
