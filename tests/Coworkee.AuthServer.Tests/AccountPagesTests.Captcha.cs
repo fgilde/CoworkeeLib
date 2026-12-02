@@ -216,6 +216,8 @@ public sealed partial class AccountPagesTests
     [InlineData("type=Turnstile&siteKey=k%0Ax&origin=https%3A%2F%2Fclient.test")]
     [InlineData("type=Turnstile&siteKey=k&origin=javascript%3Aalert(1)")]
     [InlineData("type=Turnstile&siteKey=k")]
+    // tokens never go to an origin that is no client
+    [InlineData("type=Turnstile&siteKey=k&origin=https%3A%2F%2Fevil.test")]
     public async Task The_admin_test_page_answers_nothing_to_broken_requests(string query)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, Pages.Account.CaptchaTestModel.Path + "?" + query);

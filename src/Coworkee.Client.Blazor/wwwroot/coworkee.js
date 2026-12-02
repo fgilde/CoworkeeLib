@@ -399,10 +399,13 @@ export function gradientTrack(track, dotnet) {
     return { dispose: () => { cancelAnimationFrame(frame); track.removeEventListener('pointerdown', down); } };
 }
 
-// the captcha test of the sign-in page: the auth server's widget page in the frame posts every solved token (or that reCAPTCHA v3 failed); only that frame counts
+// the captcha test of the sign-in page: the auth server's widget page in the frame posts every solved token (or that reCAPTCHA v3 failed); only that frame counts.
+// The frame reaches the auth server through a redirect, so its origin is not known up front: the first message pins it (the page posts its height at once),
+// and a frame navigated elsewhere afterwards, or an opaque origin, is not heard
 export function onCaptchaToken(frame, dotnet) {
+    let origin = null;
     const handler = e => {
-        if (e.source !== frame.contentWindow || e.data?.type !== 'coworkee-captcha') return;
+        if (e.source !== frame.contentWindow || e.data?.type !== 'coworkee-captcha' || e.origin === 'null' || (origin ??= e.origin) !== e.origin) return;
         if (typeof e.data.height === 'number') {
             // a challenge below the widget: the frame grows with it (up to the dialog's room)
             frame.style.height = `${Math.min(Math.max(e.data.height, 90), 640)}px`;

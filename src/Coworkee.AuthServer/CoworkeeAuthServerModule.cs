@@ -183,19 +183,26 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
     /// </summary>
     internal static string ContentSecurityPolicy(AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string?>? mediaUrls = null, bool framed = false)
     {
-        var clientOrigins = options.Clients.SelectMany(c => c.RedirectUris.Concat(c.PostLogoutRedirectUris)).Concat(stored.Uris)
-            .Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null).OfType<string>().ToList();
+        var clientOrigins = ClientOrigins(options, stored);
         var clients = clientOrigins.Concat(ExternalProviders.Origins(options.External)).Distinct(StringComparer.OrdinalIgnoreCase);
         mediaUrls ??= [];
         var logos = mediaUrls.Prepend(options.LogoUrl).Concat(options.Clients.Select(c => c.LogoUrl)).Concat(stored.Logos)
             .Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
         var media = mediaUrls.Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
-        var ancestors = options.FrameAncestors.Select(o => Uri.TryCreate(o, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null)
-            .OfType<string>().Concat(framed ? clientOrigins : []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var ancestors = FrameAncestors(options, stored, framed);
         return $"default-src 'self'; script-src 'self' {FormPostScriptHash}; style-src 'self' 'unsafe-inline'; img-src {string.Join(' ', ["'self'", "data:", .. logos])}; media-src {string.Join(' ', ["'self'", .. media])}; "
             + "object-src 'none'; base-uri 'self'; "
             + $"frame-ancestors {(ancestors.Count == 0 ? "'none'" : string.Join(' ', ancestors))}; form-action {string.Join(' ', ["'self'", .. clients])}";
     }
+
+    private static List<string> ClientOrigins(AuthServerOptions options, StoredClients stored) =>
+        options.Clients.SelectMany(c => c.RedirectUris.Concat(c.PostLogoutRedirectUris)).Concat(stored.Uris)
+            .Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null).OfType<string>().ToList();
+
+    /// <summary>The origins that may frame a page: the configured ones, and the clients' for the preview and the captcha test (<paramref name="framed"/>).</summary>
+    internal static List<string> FrameAncestors(AuthServerOptions options, StoredClients stored, bool framed) =>
+        options.FrameAncestors.Select(o => Uri.TryCreate(o, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null)
+            .OfType<string>().Concat(framed ? ClientOrigins(options, stored) : []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     // clients added in the admin pages redirect to their origins as well; the auth server learns about them within a minute
     internal static async Task<StoredClients> StoredClientsAsync(Microsoft.AspNetCore.Http.HttpContext context)
