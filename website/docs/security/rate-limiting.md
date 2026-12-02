@@ -23,9 +23,11 @@ Within a limit, the caller gets **the most generous rule that applies to him**:
 - **Anonymous callers** get the baseline only.
 - A route rule without audience **replaces** the baseline of the route's policy; the policy's audience rules still apply to the route.
 
+Audiences are **roles and groups of the system tenant**. Role and group ids belong to one tenant, and the rules hold for the whole installation, so in a multi-tenant app a rule for the role *Partners* reaches the system tenant's partners only: users of other tenants get the baseline, even with a role of the same name. The editor says so next to the pickers.
+
 A raise on a route does not lift the limit for all routes. Partners who may send 600 product reads a minute also need an all-routes rule for them if the limit for all routes is lower.
 
-**Never limited**: endpoints with `DisableRateLimiting()`, health checks, and the probes `/health`, `/alive` and `/metrics` with every path below them, also when they have no endpoint (a metrics middleware). Application routes under these paths are never limited either, so keep API routes under `/api`.
+**Never limited**: endpoints with `DisableRateLimiting()`, health checks, and the probes `/health`, `/alive` and `/metrics` with every path below them, also when they have no endpoint (a metrics middleware). Application routes under these paths are never limited either, so keep API routes under `/api`. A catch-all route (`MapFallback`, `{*path}`) that answers such a path is counted like any other route.
 
 ### Partitions and algorithms
 
@@ -46,6 +48,8 @@ Behind a proxy the IP address is the proxy's unless the host applies forwarded h
 With Redis (Coworkee.Realtime and a `redis` connection string, as in the template) the counters live in Redis, counted with one script per request and Redis' clock, so all instances of the API share one budget per caller. Without Redis every instance counts on its own: with three instances a caller gets up to three times the limit.
 
 When Redis does not answer, requests are not refused: each instance counts on its own for a short while, logs one warning per outage and tries Redis again. A rate limit never turns into a `500`.
+
+The in-memory counters (no Redis, or during an outage) hold at most `MaxMemoryCounters` callers and rules with a running window at once, 100,000 by default. Many changing IP addresses under a per-IP rule with a long window therefore cannot fill the memory: while the counters are full, requests of new callers pass uncounted, callers already counted keep their budget, and a warning goes to the log once a minute. Expired counters are swept in the background.
 
 ### Answer and headers
 
@@ -84,6 +88,7 @@ The configuration keys are still honoured; they change the built-in rules or add
   "Coworkee": {
     "RateLimiting": {
       "Enabled": true,
+      "MaxMemoryCounters": 100000,
       "Global": { "PermitLimit": 1000, "Window": "00:01:00" },
       "Policies": { "ai": { "PermitLimit": 10 }, "reports": { "PermitLimit": 5, "Window": "00:10:00" } }
     }
@@ -91,7 +96,7 @@ The configuration keys are still honoured; they change the built-in rules or add
 }
 ```
 
-`Enabled: false` leaves the middleware out. On the page a built-in rule shows *Built-in* (the library's values), *Configured* (values from the configuration), *Built-in, changed* (an administrator changed it; *Reset to default* brings back the library or configuration values, *Reset built-in rules* all of them, both ask first) or *Orphaned* (a change of a policy the configuration no longer has, or of `global` once it is unset: not applied, delete it). Administrators change a built-in rule's limit, window, algorithm, partition, switch and note; its target stays, and it has no audience: more for chosen roles is an own rule on the same policy. A built-in rule cannot be deleted.
+`Enabled: false` leaves the middleware out; the page keeps the rules and says that nothing is limited. On the page a built-in rule shows *Built-in* (the library's values), *Configured* (values from the configuration), *Built-in, changed* (an administrator changed it; *Reset to default* brings back the library or configuration values, *Reset built-in rules* all of them, both ask first) or *Orphaned* (a change of a policy the configuration no longer has, or of `global` once it is unset: not applied, delete it). Administrators change a built-in rule's limit, window, algorithm, partition, switch and note; its target stays, and it has no audience: more for chosen roles is an own rule on the same policy. A built-in rule cannot be deleted.
 
 The token endpoint is not limited: behind the backend for frontend all refreshes come from one address.
 
@@ -102,6 +107,8 @@ The token endpoint is not limited: behind the backend for frontend all refreshes
 - **Rules for all routes and policies** on top, each with its limit chip (`60/min · per caller`), audience, algorithm, source and note; buttons to switch it off and on, edit, reset (built-in) or delete (own).
 - **Routes**: every route of the API host with method, pattern, module (the first OpenAPI tag), the limits a caller without audience gets (the all-routes limit marked with a globe), the raises for roles and groups in green, *Never limited*, and the source of the route's own limit. Search, module filter, *Only limited* and *By module* narrow and group the list; a row opens its own rules, the plus adds a rule for the route, prefilled with its current limit. On a phone each route is a compact card.
 - **Who gets what**: pick a user, and the limits column shows what this user gets with his roles and groups; raised limits are green.
+
+After an upgrade, before the app added the migration of `cw.RateLimits`, the built-in rules keep working, and the page and `GET /api/v1/rate-limits` say that the migration is missing (`409`, code `rate_limits.table_missing`).
 
 The route list shows the routes of the API host. The auth server's sign-in pages are not in it; they are limited by the built-in rule `auth`, and changes to it apply there too.
 
@@ -135,6 +142,7 @@ The highlight comes from `RowClassFunc` of [`CoworkeeDataTable`](../ui/data-tabl
 | `POST /`, `PUT /{id}`, `DELETE /{id}` | add, change, delete an own rule (`RateLimitRuleRequest`); `DELETE` also removes an orphaned change |
 | `PUT /built-in/{name}` | change a built-in rule (target and audience stay) |
 | `DELETE /built-in/{name}`, `DELETE /built-in` | reset one built-in rule, all of them |
+| `GET /status` | whether rate limiting is on (`Coworkee:RateLimiting:Enabled`, `RateLimitingStatusDto`) |
 | `GET /routes` | every route with the rules that apply and the effective limits (`RateLimitRouteDto`) |
 | `GET /routes/effective` | read-only for the request log: routes with their effective limits, no rules and no notes; permission `Audit.Requests` instead |
 | `GET /preview?userId=&tenantId=&route=&method=` | per limit the rule a user (none: anonymous) gets on a route |

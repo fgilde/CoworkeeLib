@@ -39,7 +39,7 @@ Lesen (Liste, Öffnen, Herunterladen) folgt dem Datensatz: Hat der Typ ein [ODat
 | `POST /api/v1/attachments/{type}/{id}/{slot}?name=cv.pdf` | Upload: der Body ist die Datei, sein `Content-Type` der Typ der Datei |
 | `DELETE /api/v1/attachments/{type}/{id}/{slot}/{attachmentId}` | Datei samt Blob löschen |
 | `POST /api/v1/attachments/{type}/{id}/{slot}/{attachmentId}/token` | ein temporärer Link, siehe unten |
-| `GET /api/v1/attachments/token/{token}/{name}` | die Datei eines temporären Links, ohne Anmeldung (Rate-Limit `tokens`) |
+| `GET /api/v1/attachments/token/{token}/{name}` | die Datei eines temporären Links, ohne Anmeldung (Ratenlimit `tokens`) |
 
 Eine Datei über der Grenze des Slots, eines Typs, den der Slot nicht nimmt, mit leerem oder pfadartigem Namen oder von einem Scanner abgelehnt, ergibt 400.
 

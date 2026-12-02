@@ -56,7 +56,7 @@ Keys cannot create or revoke keys, also not with `ApiKeys.Create` among their pe
 
 ## Overview and audit
 
-The list shows when and from which IP address each key was last used (updated at most once a minute). Creating and revoking keys is recorded in the audit trail; the hash of the secret never is. MCP tool calls record the key in the AI tool call audit. Rate limits count per user, whatever key is used.
+The list shows when and from which IP address each key was last used (updated at most once a minute). Creating and revoking keys is recorded in the audit trail; the hash of the secret never is. MCP tool calls record the key in the AI tool call audit. Rate limits count calls with a key per key, so each key has a budget of its own (see [Rate limiting](rate-limiting.md#partitions-and-algorithms)).
 
 Administrators with `ApiKeys.Manage` (which includes `ApiKeys.Create`) see the keys of all users of their tenant under *Administration › Identity › API keys* (`/cw/admin/api-keys`, the OData set `ApiKeys` without the hash): owner, permissions, created, expiry, last use and status, with search, filters, export and live updates, and revoke them. Keys of other tenants stay invisible.
 

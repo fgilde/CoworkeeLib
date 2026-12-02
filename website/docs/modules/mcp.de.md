@@ -5,7 +5,7 @@ Jede Coworkee-App ist ein [MCP](https://modelcontextprotocol.io)-Server: Claude 
 - **Transport**: Streamable HTTP, zustandslos, jede Anfrage wird für sich angemeldet.
 - **Adresse**: die API stellt ihn unter `/mcp` bereit. Der Web-Host leitet ihn ebenfalls weiter, Clients nutzen also die Adresse der App (`https://myapp.example/mcp`). Der Web-Host gibt nur den API-Schlüssel (`Authorization: Bearer cwk_…` oder `X-Api-Key`) und die MCP-Header weiter: nie die Browser-Sitzung, ihre Cookies oder ihr Token, und keinen Pfad mit Punkt-Segmenten oder kodierten Schrägstrichen.
 - **Wer**: Benutzer mit der Berechtigung `Ai.Chat`. Mit einem [API-Schlüssel](../security/api-keys.md) muss `Ai.Chat` unter den Berechtigungen des Schlüssels sein. Über den Web-Host funktionieren nur API-Schlüssel; die API selbst nimmt auch das Access Token einer Anmeldung.
-- **Rate-Limit**: die Policy `ai` (standardmäßig 30 Anfragen pro Minute und Benutzer, `Coworkee:RateLimiting:Policies:ai`), gemeinsam mit dem Assistenten.
+- **Ratenlimit**: die Policy `ai` (standardmäßig 30 Anfragen pro Minute und Benutzer, `Coworkee:RateLimiting:Policies:ai`), gemeinsam mit dem Assistenten.
 
 ```json
 {

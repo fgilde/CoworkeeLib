@@ -28,7 +28,7 @@ Ein Host nennt genau ein Root-Modul, der Rest ergibt sich aus den Abhängigkeite
 ```csharp
 builder.AddCoworkee<MyAppApiModule>();   // registriert jedes Modul im Graphen
 var app = builder.Build();
-app.UseCoworkee();                       // Exception-Handler, CORS, Request-Sprachen, jedes IWebModule, dann Authentifizierung, Autorisierung, Rate-Limits
+app.UseCoworkee();                       // Exception-Handler, CORS, Request-Sprachen, jedes IWebModule, dann Authentifizierung, Autorisierung, Ratenlimits
 ```
 
 Hosts ohne HTTP, etwa der Migrations-Dienst, rufen stattdessen `services.AddCoworkeeModules<TRoot>(configuration)` auf. Ein Worker-Host, der nur Hintergrundjobs ausführt, ruft `AddCoworkee<TRoot>()` und `app.UseCoworkeeWorker()` auf: Die Dienste der Module laufen, aber Endpunkte, Dashboards und OpenAPI werden nicht eingehängt.

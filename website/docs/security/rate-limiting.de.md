@@ -23,9 +23,11 @@ Innerhalb eines Limits bekommt der Aufrufer **die großzügigste Regel, die für
 - **Anonyme Aufrufer** bekommen nur die Grundregel.
 - Eine Routen-Regel ohne Zielgruppe **ersetzt** die Grundregel der Policy der Route; die Zielgruppen-Regeln der Policy gelten weiter für die Route.
 
+Zielgruppen sind **Rollen und Gruppen des System-Mandanten**. Rollen- und Gruppen-Ids gehören zu einem Mandanten, und die Regeln gelten für die ganze Installation: In einer App mit mehreren Mandanten erreicht eine Regel für die Rolle *Partner* nur die Partner des System-Mandanten, Benutzer anderer Mandanten bekommen die Grundregel, auch mit einer gleichnamigen Rolle. Der Editor sagt das neben den Auswahlfeldern.
+
 Eine Anhebung auf einer Route hebt nicht das Limit für alle Routen an. Partner, die 600 Produktabfragen pro Minute senden dürfen, brauchen auch eine Regel für alle Routen, wenn das Limit für alle Routen niedriger ist.
 
-**Nie begrenzt**: Endpunkte mit `DisableRateLimiting()`, Health Checks und die Probes `/health`, `/alive` und `/metrics` mit allen Pfaden darunter, auch ohne Endpunkt (eine Metrics-Middleware). Routen der App unter diesen Pfaden werden ebenfalls nie begrenzt, API-Routen gehören also unter `/api`.
+**Nie begrenzt**: Endpunkte mit `DisableRateLimiting()`, Health Checks und die Probes `/health`, `/alive` und `/metrics` mit allen Pfaden darunter, auch ohne Endpunkt (eine Metrics-Middleware). Routen der App unter diesen Pfaden werden ebenfalls nie begrenzt, API-Routen gehören also unter `/api`. Eine Catch-all-Route (`MapFallback`, `{*path}`), die einen solchen Pfad beantwortet, zählt wie jede andere Route.
 
 ### Partitionen und Algorithmen
 
@@ -45,7 +47,9 @@ Hinter einem Proxy ist die IP-Adresse die des Proxys, solange der Host keine For
 
 Mit Redis (Coworkee.Realtime und ein Connection String `redis`, wie in der Vorlage) liegen die Zähler in Redis, gezählt mit einem Skript pro Anfrage und der Uhr von Redis, sodass sich alle Instanzen der API ein Budget pro Aufrufer teilen. Ohne Redis zählt jede Instanz für sich: Mit drei Instanzen bekommt ein Aufrufer bis zum Dreifachen des Limits.
 
-Antwortet Redis nicht, werden Anfragen nicht abgewiesen: Jede Instanz zählt für kurze Zeit selbst, schreibt eine Warnung pro Ausfall ins Log und versucht es dann wieder mit Redis. Ein Rate Limit wird nie zu einem `500`.
+Antwortet Redis nicht, werden Anfragen nicht abgewiesen: Jede Instanz zählt für kurze Zeit selbst, schreibt eine Warnung pro Ausfall ins Log und versucht es dann wieder mit Redis. Ein Ratenlimit wird nie zu einem `500`.
+
+Die Zähler im Speicher (ohne Redis oder während eines Ausfalls) halten höchstens `MaxMemoryCounters` Aufrufer und Regeln mit laufendem Zeitfenster gleichzeitig, standardmäßig 100.000. Viele wechselnde IP-Adressen unter einer Regel je IP-Adresse mit langem Zeitfenster füllen den Speicher also nicht: Solange die Zähler voll sind, passieren Anfragen neuer Aufrufer ungezählt, bereits gezählte Aufrufer behalten ihr Budget, und einmal pro Minute geht eine Warnung ins Log. Abgelaufene Zähler räumt ein Hintergrundlauf weg.
 
 ### Antwort und Header
 
@@ -84,6 +88,7 @@ Die Konfigurationsschlüssel gelten weiter; sie ändern die eingebauten Regeln o
   "Coworkee": {
     "RateLimiting": {
       "Enabled": true,
+      "MaxMemoryCounters": 100000,
       "Global": { "PermitLimit": 1000, "Window": "00:01:00" },
       "Policies": { "ai": { "PermitLimit": 10 }, "reports": { "PermitLimit": 5, "Window": "00:10:00" } }
     }
@@ -91,7 +96,7 @@ Die Konfigurationsschlüssel gelten weiter; sie ändern die eingebauten Regeln o
 }
 ```
 
-`Enabled: false` lässt die Middleware weg. Auf der Seite zeigt eine eingebaute Regel *Eingebaut* (die Werte der Bibliothek), *Eingerichtet* (Werte aus der Konfiguration), *Eingebaut, geändert* (ein Administrator hat sie geändert; *Auf Standard zurücksetzen* holt die Werte der Bibliothek oder der Konfiguration zurück, *Eingebaute Regeln zurücksetzen* alle, beide fragen vorher) oder *Verwaist* (eine Änderung einer Policy, die die Konfiguration nicht mehr hat, oder von `global`, nachdem es entfernt wurde: wird nicht angewendet, löschen). Administratoren ändern Limit, Zeitfenster, Algorithmus, Partition, Schalter und Notiz einer eingebauten Regel; ihr Ziel bleibt, und sie hat keine Zielgruppe: Mehr für ausgewählte Rollen ist eine eigene Regel auf derselben Policy. Eine eingebaute Regel lässt sich nicht löschen.
+`Enabled: false` lässt die Middleware weg; die Seite behält die Regeln und sagt, dass nichts begrenzt wird. Auf der Seite zeigt eine eingebaute Regel *Eingebaut* (die Werte der Bibliothek), *Eingerichtet* (Werte aus der Konfiguration), *Eingebaut, geändert* (ein Administrator hat sie geändert; *Auf Standard zurücksetzen* holt die Werte der Bibliothek oder der Konfiguration zurück, *Eingebaute Regeln zurücksetzen* alle, beide fragen vorher) oder *Verwaist* (eine Änderung einer Policy, die die Konfiguration nicht mehr hat, oder von `global`, nachdem es entfernt wurde: wird nicht angewendet, löschen). Administratoren ändern Limit, Zeitfenster, Algorithmus, Partition, Schalter und Notiz einer eingebauten Regel; ihr Ziel bleibt, und sie hat keine Zielgruppe: Mehr für ausgewählte Rollen ist eine eigene Regel auf derselben Policy. Eine eingebaute Regel lässt sich nicht löschen.
 
 Der Token-Endpunkt ist nicht begrenzt: Hinter dem Backend for Frontend kommen alle Refreshes von einer Adresse.
 
@@ -102,6 +107,8 @@ Der Token-Endpunkt ist nicht begrenzt: Hinter dem Backend for Frontend kommen al
 - **Regeln für alle Routen und Richtlinien** oben, jede mit ihrem Limit-Chip (`60/min · je Aufrufer`), Zielgruppe, Algorithmus, Herkunft und Notiz; Knöpfe zum Ab- und Anschalten, Bearbeiten, Zurücksetzen (eingebaut) oder Löschen (eigene).
 - **Routen**: jede Route des API-Hosts mit Methode, Muster, Modul (dem ersten OpenAPI-Tag), den Limits, die ein Aufrufer ohne Zielgruppe bekommt (das Limit für alle Routen mit einem Globus markiert), den Anhebungen für Rollen und Gruppen in Grün, *Nie begrenzt* und der Herkunft des eigenen Limits der Route. Suche, Modulfilter, *Nur begrenzte* und *Nach Modul* grenzen die Liste ein und gruppieren sie; eine Zeile öffnet ihre eigenen Regeln, das Plus legt eine Regel für die Route an, vorbelegt mit ihrem aktuellen Limit. Auf dem Smartphone ist jede Route eine kompakte Karte.
 - **Wer bekommt was**: einen Benutzer wählen, und die Spalte Limits zeigt, was dieser Benutzer mit seinen Rollen und Gruppen bekommt; angehobene Limits sind grün.
+
+Nach einem Update, bevor die App die Migration von `cw.RateLimits` angelegt hat, wirken die eingebauten Regeln weiter, und die Seite und `GET /api/v1/rate-limits` sagen, dass die Migration fehlt (`409`, Code `rate_limits.table_missing`).
 
 Die Routenliste zeigt die Routen des API-Hosts. Die Anmeldeseiten des Auth-Servers stehen nicht darin; sie begrenzt die eingebaute Regel `auth`, und Änderungen daran gelten auch dort.
 
@@ -135,6 +142,7 @@ Die Hervorhebung kommt aus `RowClassFunc` von [`CoworkeeDataTable`](../ui/data-t
 | `POST /`, `PUT /{id}`, `DELETE /{id}` | eine eigene Regel anlegen, ändern, löschen (`RateLimitRuleRequest`); `DELETE` entfernt auch eine verwaiste Änderung |
 | `PUT /built-in/{name}` | eine eingebaute Regel ändern (Ziel und Zielgruppe bleiben) |
 | `DELETE /built-in/{name}`, `DELETE /built-in` | eine eingebaute Regel zurücksetzen, alle |
+| `GET /status` | ob Ratenlimits eingeschaltet sind (`Coworkee:RateLimiting:Enabled`, `RateLimitingStatusDto`) |
 | `GET /routes` | jede Route mit den Regeln, die gelten, und den wirksamen Limits (`RateLimitRouteDto`) |
 | `GET /routes/effective` | nur lesend für das Request-Log: Routen mit ihren wirksamen Limits, ohne Regeln und Notizen; stattdessen Berechtigung `Audit.Requests` |
 | `GET /preview?userId=&tenantId=&route=&method=` | pro Limit die Regel, die ein Benutzer (keiner: anonym) auf einer Route bekommt |
