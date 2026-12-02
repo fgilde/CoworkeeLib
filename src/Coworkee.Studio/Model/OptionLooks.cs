@@ -39,6 +39,8 @@ public static class OptionLooks
         ["aiModel"] = "Icon.Brain",
         ["aiEndpoint"] = "Icon.Link",
         ["redis"] = "Icon.Memory",
+        ["redisCommander"] = "Icon.Console",
+        ["redisInsight"] = "Icon.Search",
         ["antivirus"] = "Icon.Shield",
         ["grafana"] = "Icon.ChartLine",
         ["signoz"] = "Icon.ChartBox",

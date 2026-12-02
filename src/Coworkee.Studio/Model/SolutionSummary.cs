@@ -83,6 +83,12 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.AddRange(["Kibana", "oauth2-proxy"]);
         }
 
+        // each behind a sign-in proxy of its own
+        foreach (var (id, tool) in new[] { ("redisCommander", "Redis Commander"), ("redisInsight", "RedisInsight") }.Where(t => On("redis") && On(t.Item1)))
+        {
+            containers.AddRange([tool, "oauth2-proxy"]);
+        }
+
         if (On("aspireUI"))
         {
             containers.Add("AspireUI");

@@ -295,6 +295,28 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Redis_tools_come_with_redis_only_and_sign_in_at_the_auth_server()
+    {
+        var on = await template.CreateAsync("redistools-on", "--samples", "false", "--redisCommander", "true", "--redisInsight", "true", "--eventBus", "rabbitMq");
+        var appHost = Read(on, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldContain("options.UseRedisCommander();");
+        appHost.ShouldContain("options.UseRedisInsight();");
+        var login = Read(on, "LOGIN.md");
+        login.ShouldContain("*rediscommander-signin*");
+        login.ShouldContain("*redisinsight-signin*");
+        login.ShouldContain("*rabbitmq*");
+        SignInInfo.Read(on)!.Tools.ShouldBe(["Grafana", "WebDataStudio", "Redis Commander", "RedisInsight", "RabbitMQ"], ignoreOrder: true);
+        var inferred = SpecOptions.Resolve(ExistingApp.Infer(on));
+        (inferred["redisCommander"], inferred["redisInsight"]).ShouldBe(("true", "true"));
+        TemplateTests.ShouldHaveNoLeftovers(on);
+
+        var noRedis = await template.CreateAsync("redistools-noredis", "--samples", "false", "--redis", "false", "--redisCommander", "true");
+        Read(noRedis, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("UseRedisCommander");
+        Read(noRedis, "LOGIN.md").ShouldNotContain("rediscommander");
+        SpecOptions.Resolve(ExistingApp.Infer(noRedis))["redisCommander"].ShouldBe("false");
+    }
+
+    [Fact]
     public async Task Open_webui_comes_with_ollama_only()
     {
         var on = await template.CreateAsync("openwebui-on", "--samples", "false", "--aiProvider", "ollama", "--openWebUI", "true");

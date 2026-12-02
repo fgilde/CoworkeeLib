@@ -215,5 +215,23 @@ public sealed class UpgradeTests
             .ShouldBe(["tests/Shop.Tests/FakeQueries.cs", "src/Shop/Seed.cs", "tests/Shop.Tests/FakeApi.cs"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_20_points_at_the_hand_wired_rabbitmq_and_own_status_sections()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.AppHost/AppHost.cs"), "var rabbitMq = builder.AddRabbitMQ(\"rabbitmq\");");
+        File.WriteAllText(folder.File("src/Shop.AppHost/Shop.AppHost.csproj"), "<PackageReference Include=\"Aspire.Hosting.RabbitMQ\" />");
+        File.WriteAllText(folder.File("src/Other.AppHost/AppHost.cs"), "options.UseRabbitMq(); // was builder.AddRabbitMQ(\"rabbitmq\")");
+        File.WriteAllText(folder.File("src/Shop.Catalog/StockStatus.cs"), "return new SystemStatusSection(\"stock\", \"Stock\", entries);");
+
+        var rule = UpgradeRules.Between("0.1.19", "0.1.20").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("options.UseRabbitMq()"));
+        rule.Breaking!.ShouldContain(b => b.Contains("Coworkee:Services:{name}:Title"));
+        rule.Breaking!.ShouldContain(b => b.Contains("coworkee add redisCommander"));
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.AppHost/AppHost.cs", "src/Shop.AppHost/Shop.AppHost.csproj", "src/Shop.Catalog/StockStatus.cs"], ignoreOrder: true);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }

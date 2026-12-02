@@ -22,7 +22,7 @@ The workflow designer *myapp-elsastudio* (Elsa Studio, *Workflow designer* in th
 Visitors can also create an account on the sign-in page (setting `Account.AllowRegistration`).
 
 <!--#endif -->
-<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI) -->
+<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq") -->
 ## Development tools
 
 The administrator signs in with the same email and password to the tools the app host starts next to the app (open them from the Aspire dashboard):
@@ -35,6 +35,15 @@ The administrator signs in with the same email and password to the tools the app
 <!--#endif -->
 <!--#if (webDataStudio) -->
 - *webdatastudio*: the app database in the browser.
+<!--#endif -->
+<!--#if (redis && redisCommander) -->
+- *rediscommander-signin*: Redis Commander, the keys and values in Redis. It signs in at the auth server of the app through oauth2-proxy: only administrators of the system tenant get in.
+<!--#endif -->
+<!--#if (redis && redisInsight) -->
+- *redisinsight-signin*: RedisInsight, Redis' own UI with memory analysis and a profiler. It signs in at the auth server of the app through oauth2-proxy: only administrators of the system tenant get in.
+<!--#endif -->
+<!--#if (eventBus == "rabbitMq") -->
+- *rabbitmq*: the management UI of RabbitMQ (its *management* link). It signs in at the auth server of the app with RabbitMQ's own OAuth 2.0 sign-on: only administrators of the system tenant get in.
 <!--#endif -->
 <!--#if (elasticsearch && kibana) -->
 - *kibana*: the search indexes in Kibana. It signs in at the auth server of the app: only administrators of the system tenant get in (with Keycloak when it is on).

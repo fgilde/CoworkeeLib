@@ -31,7 +31,7 @@ public sealed class OptionTests
         var main = Studio.Create(folder);
         main.Architecture.ApplyPreset(main.Architecture.Presets.Single(p => p.Preset.Name == "Everything"));
 
-        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "WebDataStudio", "Kibana", "oauth2-proxy", "AspireUI"]);
+        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI"]);
         main.Architecture.Summary.Packages.ShouldContain("Coworkee.EventBus.RabbitMq");
         main.Architecture.Summary.Projects.ShouldContain("MyApp.Catalog");
         var modules = main.Architecture.Groups.Single(g => g.Name == OptionCatalog.Modules).Options.Select(o => o.Id).ToList();
@@ -120,6 +120,28 @@ public sealed class OptionTests
 
         main.Architecture.Summary.Containers.ShouldContain("ClamAV");
         main.ToSpec().Options["antivirus"]!.GetValue<bool>().ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Redis_tools_are_cards_of_the_infrastructure_that_come_with_redis_only()
+    {
+        using var folder = new TempFolder();
+        var main = Studio.Create(folder);
+
+        main.Architecture.InfrastructureGroup.Options.Select(o => o.Id).ShouldContain("redisCommander");
+        (OptionLooks.Icon("redisCommander"), OptionLooks.Icon("redisInsight")).ShouldBe(("Icon.Console", "Icon.Search"));
+        main.Option("redisCommander").IsOn.ShouldBeFalse();
+
+        main.Option("redisCommander").IsOn = true;
+        main.Option("redisInsight").IsOn = true;
+        main.Architecture.Summary.Containers.ShouldContain("Redis Commander");
+        main.Architecture.Summary.Containers.ShouldContain("RedisInsight");
+        main.ToSpec().Options["redisInsight"]!.GetValue<bool>().ShouldBeTrue();
+
+        main.Option("redis").IsOn = false;
+        main.Option("redisCommander").IsRelevant.ShouldBeFalse();
+        main.Architecture.Summary.Containers.ShouldNotContain("Redis Commander");
+        main.Architecture.Summary.Containers.ShouldNotContain("RedisInsight");
     }
 
     [Fact]

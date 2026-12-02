@@ -66,6 +66,8 @@ public static class ExistingApp
             ["grafana"] = Flag(appHost.Contains("options.UseGrafana();", StringComparison.Ordinal)),
             ["signoz"] = Flag(appHost.Contains("options.UseSigNoz();", StringComparison.Ordinal)),
             ["webDataStudio"] = Flag(appHost.Contains("options.UseWebDataStudio();", StringComparison.Ordinal)),
+            ["redisCommander"] = Flag(appHost.Contains("options.UseRedisCommander(", StringComparison.Ordinal)),
+            ["redisInsight"] = Flag(appHost.Contains("options.UseRedisInsight(", StringComparison.Ordinal)),
             ["kibana"] = Flag(appHost.Contains("options.UseKibana();", StringComparison.Ordinal)),
             ["aspireUI"] = Flag(appHost.Contains("AddAspireUI()", StringComparison.Ordinal)),
             ["database"] = appHost.Contains("options.UseSqlServer();", StringComparison.Ordinal) ? "sqlServer" : appHost.Contains("options.UseSqlite();", StringComparison.Ordinal) ? "sqlite" : "postgres",

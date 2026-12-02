@@ -215,6 +215,16 @@
           "type": "boolean",
           "default": true
         },
+        "redisCommander": {
+          "description": "Redis Commander next to the Redis container: keys, values and a console in the browser. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status. Only used with redis.",
+          "type": "boolean",
+          "default": false
+        },
+        "redisInsight": {
+          "description": "RedisInsight next to the Redis container: Redis' own UI with a key browser, memory analysis, a profiler and a workbench. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status. Only used with redis.",
+          "type": "boolean",
+          "default": false
+        },
         "antivirus": {
           "description": "A ClamAV container in the app host and in a deployment: every upload (files, attachments, chat files, registration documents) is scanned before it is stored, an infected file is refused with the name of the finding. Without it uploads are stored unscanned.",
           "type": "boolean",

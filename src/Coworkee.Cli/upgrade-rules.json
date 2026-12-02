@@ -1156,6 +1156,40 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.20",
+      "breaking": [
+        "Coworkee.Aspire brings Aspire.Hosting.RabbitMQ and adds the broker of Coworkee.EventBus.RabbitMq itself with options.UseRabbitMq(): the template no longer writes builder.AddRabbitMQ(\"rabbitmq\") and its app.Modules entry. An app host that keeps its own wiring still works (without the management UI's sign-in); with options.UseRabbitMq() it drops its own, app.Modules.Add(\"Coworkee.EventBus.RabbitMq\", ...) would throw",
+        "With options.UseRabbitMq() and the auth server the management UI signs in at the auth server only (RabbitMQ's OAuth 2.0, administrators of the system tenant, management.oauth_disable_basic_auth = true); the services keep user and password over AMQP",
+        "The app host passes Coworkee:Services:{name}:Title for its tools (Grafana, SigNoz, WebDataStudio, Kibana, Redis Commander, RedisInsight, RabbitMQ, Prometheus, ...): the Services page shows these names, and the environment wins over a title of your own in appsettings",
+        "SystemStatusSection has a new last parameter Links (StatusLink): code that deconstructs it positionally takes one value more. The database, cache, antivirus and message bus cards link the tools the app has by themselves",
+        "New optional tools Redis Commander and RedisInsight next to the Redis container (behind oauth2-proxy, rediscommander-signin and redisinsight-signin): nothing changes until an app turns them on with coworkee add redisCommander or coworkee add redisInsight (options.UseRedisCommander(), options.UseRedisInsight())"
+      ],
+      "manual": [
+        {
+          "text": "Let Coworkee.Aspire add the RabbitMQ broker: replace var rabbitMq = builder.AddRabbitMQ(\"rabbitmq\"); and app.Modules.Add(\"Coworkee.EventBus.RabbitMq\", ...) with options.UseRabbitMq(); inside AddCoworkeeApp (see the template AppHost.cs). It adds the management plugin, a data volume, the management UI's sign-in at the auth server, the RabbitMQ entry of the Services page and the link on the message bus card; coworkee deploy --without rabbitmq leaves the management UI out of a deployment.",
+          "find": "AddRabbitMQ\\(",
+          "files": [
+            "src/*.AppHost/*.cs"
+          ],
+          "unless": "UseRabbitMq"
+        },
+        {
+          "text": "The app host needs no PackageReference to Aspire.Hosting.RabbitMQ of its own any more: Coworkee.Aspire brings it (remove it together with builder.AddRabbitMQ).",
+          "find": "Include=\"Aspire\\.Hosting\\.RabbitMQ\"",
+          "files": [
+            "src/*.AppHost/*.csproj"
+          ]
+        },
+        {
+          "text": "Status sections of your own may lead to several tools: Links: [new StatusLink(title, url, icon)] shows a menu (one link a button); services.ToolLinks((\"rediscommander\", \"Redis Commander\"), ...) (Coworkee.Application.Status, with CoworkeeServicesOptions) lists only the tools of the app host this app has. Link keeps working for one page.",
+          "find": "new SystemStatusSection\\(",
+          "files": [
+            "src/**/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }

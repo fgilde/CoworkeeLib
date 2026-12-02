@@ -312,6 +312,18 @@
       "defaultValue": "true",
       "description": "WebDataStudio, a database studio in the browser connected to the app database (development)."
     },
+    "redisCommander": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Redis Commander next to the Redis container (with redis), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
+    },
+    "redisInsight": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "RedisInsight next to the Redis container (with redis), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
+    },
     "kibana": {
       "type": "parameter",
       "datatype": "bool",

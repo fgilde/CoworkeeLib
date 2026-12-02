@@ -69,6 +69,14 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (webDataStudio)
     options.UseWebDataStudio();
 #endif
+#if (redis && redisCommander)
+    // Redis Commander next to the Redis container; administrators of the system tenant sign in at the auth server (LOGIN.md)
+    options.UseRedisCommander();
+#endif
+#if (redis && redisInsight)
+    // RedisInsight next to the Redis container; administrators of the system tenant sign in at the auth server (LOGIN.md)
+    options.UseRedisInsight();
+#endif
 #if (elasticsearch && kibana)
     // Kibana next to the search container; administrators of the system tenant sign in at the auth server (LOGIN.md)
     options.UseKibana();
