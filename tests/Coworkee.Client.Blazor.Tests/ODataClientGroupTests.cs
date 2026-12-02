@@ -31,6 +31,20 @@ public sealed class ODataClientGroupTests
         handler.Uri.ShouldBe("http://app/odata/Orders?$apply=" + Uri.EscapeDataString("groupby((Total),aggregate($count as Count))"));
     }
 
+    // the BFF refuses unsafe OData requests of the session without it; the client sends it on every request
+    [Fact]
+    public async Task Queries_and_groups_carry_the_csrf_header_of_the_bff()
+    {
+        var handler = new Answer("""{"value":[]}""");
+        var client = new ODataClient(new HttpClient(handler) { BaseAddress = new Uri("http://app/") });
+
+        await client.QueryAsync<Order>("Orders", new ODataQuery(), Ct);
+        handler.Csrf.ShouldBe("1");
+        handler.Csrf = null;
+        await client.GroupAsync<Order>("Orders", null, ["Total"], Ct);
+        handler.Csrf.ShouldBe("1");
+    }
+
     [Fact]
     public async Task A_client_that_cannot_group_says_so()
     {
@@ -58,9 +72,12 @@ public sealed class ODataClientGroupTests
     {
         public string? Uri { get; private set; }
 
+        public string? Csrf { get; set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uri = request.RequestUri!.AbsoluteUri;
+            Csrf = request.Headers.TryGetValues("X-CSRF", out var values) ? values.Single() : null;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
         }
     }

@@ -1,0 +1,85 @@
+using Coworkee.AspNetCore;
+using Coworkee.AspNetCore.Http;
+using Coworkee.Contracts.ApiDocs;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Coworkee.Developer;
+
+/// <summary>
+/// <c>GET /api/v1/developer/sdks</c> lists the SDK languages and API versions, <c>GET /api/v1/developer/sdks/{language}?version=n</c> downloads one
+/// as a zip. Both follow the rule of the reference UIs (<see cref="ApiDocsAccess"/>).
+/// </summary>
+internal static class SdkEndpoints
+{
+    public const string Path = "/api/v1/developer/sdks";
+
+    public static void Map(WebApplication app)
+    {
+        var versions = app.Services.GetServices<CoworkeeApiVersion>().Select(v => v.Version).Order().ToList();
+        app.MapGet(Path, async (HttpContext context) => await ApiDocsAccess.RefusedAsync(context) is { } status
+            ? Results.Problem(statusCode: status)
+            : Results.Ok(new DeveloperSdksDto([.. SdkLanguage.All.Select(l => new SdkLanguageDto(l.Id, l.Name))], versions)))
+            .AllowAnonymous().ExcludeFromDescription();
+        app.MapGet(Path + "/{language}", (string language, int? version, HttpContext context) => DownloadAsync(language, version ?? 1, versions, context))
+            .AllowAnonymous().ExcludeFromDescription();
+    }
+
+    private static async Task<IResult> DownloadAsync(string id, int version, IReadOnlyList<int> versions, HttpContext context)
+    {
+        if (await ApiDocsAccess.RefusedAsync(context) is { } status)
+        {
+            return Results.Problem(statusCode: status);
+        }
+
+        if (SdkLanguage.Find(id) is not { } language)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown SDK language",
+                detail: $"'{id}' is not an SDK language; supported are {string.Join(", ", SdkLanguage.All.Select(l => l.Id))}.");
+        }
+
+        if (!versions.Contains(version) || context.RequestServices.GetKeyedService<IOpenApiDocumentProvider>($"v{version}") is not { } documents)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown API version",
+                detail: $"The API has no version {version}; it has {string.Join(", ", versions)}.");
+        }
+
+        var generator = context.RequestServices.GetRequiredService<SdkGenerator>();
+        try
+        {
+            var zip = await generator.PackageAsync(language, version, documents, BaseUrl(context), context.RequestAborted);
+            return Results.File(zip, "application/zip", $"{generator.Names.Lower}-sdk-{language.Id}-v{version}.zip");
+        }
+        catch (TimeoutException e)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The SDK could not be generated", detail: e.Message);
+        }
+        catch (Exception e) when (!context.RequestAborted.IsCancellationRequested)
+        {
+            context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(SdkEndpoints)).LogError(e, "Generating the {Language} SDK failed", language.Id);
+            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError, title: "The SDK could not be generated",
+                detail: $"Kiota could not generate the {language.Name} SDK; the server log has the details.");
+        }
+    }
+
+    // the app's address: Coworkee:Notifications:PublicAppUrl, else the one the request came in at (through the BFF its forwarded host)
+    private static string BaseUrl(HttpContext context)
+    {
+        var request = context.Request;
+        var configured = context.RequestServices.GetRequiredService<IConfiguration>()["Coworkee:Notifications:PublicAppUrl"];
+        var url = configured is { Length: > 0 }
+            ? configured
+            : $"{First(request.Headers["X-Forwarded-Proto"]) ?? request.Scheme}://{First(request.Headers["X-Forwarded-Host"]) ?? request.Host.Value}"
+                + (First(request.Headers["X-Forwarded-Prefix"]) ?? request.PathBase.Value);
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri.GetLeftPart(UriPartial.Authority) + uri.AbsolutePath.TrimEnd('/')
+            : $"{request.Scheme}://{request.Host.Value}";
+    }
+
+    private static string? First(Microsoft.Extensions.Primitives.StringValues values) =>
+        values.ToString().Split(',')[0].Trim() is { Length: > 0 } first ? first : null;
+}

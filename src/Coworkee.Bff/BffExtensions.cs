@@ -236,14 +236,20 @@ public static class BffExtensions
             return next(context);
         });
 
+        // the forwarders below send the session's token along: through the API's own ones (API, OData, OpenAPI, docs) a cookie alone changes
+        // nothing. The configured ones (Bff:ForwardedPrefixes, e.g. /hubs, /admin/jobs) serve clients that cannot send the header (SignalR's
+        // negotiation, the Hangfire dashboard); the session cookie's SameSite=Strict keeps other sites out of them
+        string[] guarded = ["/api", "/odata", "/openapi", .. ApiDocsPaths];
+        var forwarded = guarded.Concat(options.ForwardedPrefixes).Select(p => p.TrimEnd('/')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         app.Use(async (context, next) =>
         {
             var unsafeMethod = !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) && !HttpMethods.IsOptions(context.Request.Method);
+            var guardedPath = guarded.Any(p => context.Request.Path.StartsWithSegments(p));
             if (unsafeMethod
-                && (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/bff/logout"))
+                && (guardedPath || context.Request.Path.StartsWithSegments("/bff/logout"))
                 && context.Request.Headers[CsrfHeader] != "1"
-                // an API call with its own API key does not act with the session: the forwarder leaves its token out
-                && !(HasApiKey(context.Request) && context.Request.Path.StartsWithSegments("/api"))
+                // a call with its own API key does not act with the session: the forwarder leaves its token out
+                && !(HasApiKey(context.Request) && guardedPath)
                 && !options.CsrfExemptPaths.Any(p => context.Request.Path.Equals(p, StringComparison.OrdinalIgnoreCase)))
             {
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -296,10 +302,10 @@ public static class BffExtensions
 
         // the assistant may think and call tools for minutes before the first byte of its answer
         var longRequests = new Yarp.ReverseProxy.Forwarder.ForwarderRequestConfig { ActivityTimeout = TimeSpan.FromMinutes(10) };
-        foreach (var prefix in new[] { "/api", "/odata", "/openapi" }.Concat(ApiDocsPaths).Concat(options.ForwardedPrefixes).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var prefix in forwarded)
         {
             var docs = ApiDocsPaths.Contains(prefix, StringComparer.OrdinalIgnoreCase);
-            var forwarder = app.MapForwarder(prefix.TrimEnd('/') + "/{**catch-all}", options.ApiAddress, longRequests, transforms =>
+            var forwarder = app.MapForwarder(prefix + "/{**catch-all}", options.ApiAddress, longRequests, transforms =>
             {
                 transforms.AddRequestTransform(async transform =>
                 {

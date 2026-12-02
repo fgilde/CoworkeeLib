@@ -1,5 +1,4 @@
 using System.Text;
-using Coworkee.Application.Authorization;
 using Coworkee.Contracts.ApiDocs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -199,7 +198,7 @@ internal static class ApiDocs
         }).AllowAnonymous().ExcludeFromDescription();
         app.MapGet(ScalarModule, () => Results.Text(ScalarScript, "text/javascript")).AllowAnonymous().ExcludeFromDescription();
         // the client asks before it shows its navigation entry: 404 while the docs are off, 401/403 while this visitor may not read them
-        app.MapGet("/api/v1/api-docs", async (HttpContext context) => await RefusedAsync(context) is { } status
+        app.MapGet("/api/v1/api-docs", async (HttpContext context) => await ApiDocsAccess.RefusedAsync(context) is { } status
             ? Results.StatusCode(status)
             : Results.Ok(new ApiDocsDto(docs.DefaultPath))).AllowAnonymous().ExcludeFromDescription();
 
@@ -288,30 +287,12 @@ internal static class ApiDocs
 
     private static async Task RequireAccessAsync(HttpContext context, RequestDelegate next)
     {
-        if (await RefusedAsync(context) is { } status)
+        if (await ApiDocsAccess.RefusedAsync(context) is { } status)
         {
             context.Response.StatusCode = status;
             return;
         }
 
         await next(context);
-    }
-
-    /// <summary>Null when the visitor may read the docs, else 401 (not signed in) or 403 (without <see cref="ApiDocsPermissions.View"/>).</summary>
-    private static async Task<int?> RefusedAsync(HttpContext context)
-    {
-        if (context.RequestServices.GetService<IApiDocsAccess>() is { } access && await access.IsPublicAsync(context.RequestAborted))
-        {
-            return null;
-        }
-
-        if (context.User.Identity?.IsAuthenticated != true)
-        {
-            return StatusCodes.Status401Unauthorized;
-        }
-
-        return await context.RequestServices.GetRequiredService<IPermissionChecker>().IsGrantedAsync(ApiDocsPermissions.View, context.RequestAborted)
-            ? null
-            : StatusCodes.Status403Forbidden;
     }
 }

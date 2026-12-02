@@ -1,3 +1,4 @@
 namespace Coworkee.AspNetCore.Http;
 
-internal sealed record CoworkeeApiVersion(int Version);
+/// <summary>An API version declared with <see cref="CoworkeeApiVersions.AddCoworkeeApiVersion"/>: one per version in the services.</summary>
+public sealed record CoworkeeApiVersion(int Version);

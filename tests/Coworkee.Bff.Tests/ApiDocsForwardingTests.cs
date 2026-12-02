@@ -117,6 +117,29 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         api.Authorizations.ShouldBe(["Bearer cwk_key"]);
     }
 
+    // every forwarder of the API sends the session's token along: none of them lets a cookie alone change something
+    [Theory]
+    [InlineData("POST", "/odata/Things")]
+    [InlineData("PATCH", "/odata/Things(1)")]
+    [InlineData("DELETE", "/odata/Things(1)")]
+    [InlineData("POST", "/openapi/v1.json")]
+    [InlineData("POST", "/scalar/")]
+    [InlineData("PUT", "/swagger/index.html")]
+    public async Task Unsafe_session_requests_through_any_api_forwarder_need_the_csrf_header(string method, string path)
+    {
+        var api = new DocsApi(publicDocs: true);
+        var browser = await StartAsync(api, signedIn: true);
+
+        using var session = new HttpRequestMessage(new HttpMethod(method), path) { Content = new StringContent("{}") };
+        (await browser.SendAsync(session, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var withHeader = new HttpRequestMessage(new HttpMethod(method), path) { Content = new StringContent("{}") };
+        withHeader.Headers.Add("X-CSRF", "1");
+        (await browser.SendAsync(withHeader, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var keyed = new HttpRequestMessage(new HttpMethod(method), path) { Content = new StringContent("{}") };
+        keyed.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "cwk_key");
+        (await browser.SendAsync(keyed, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_app is not null)
