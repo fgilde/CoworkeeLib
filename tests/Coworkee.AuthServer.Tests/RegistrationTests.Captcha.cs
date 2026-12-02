@@ -43,6 +43,25 @@ public sealed partial class RegistrationTests
     }
 
     [Fact]
+    public async Task Fail_open_lets_a_registration_pass_while_the_provider_is_down_and_logs_it_as_a_passed_registration()
+    {
+        await Captchas.UseAsync(app, _setup, CaptchaSettings.Registration, CaptchaProviderType.Turnstile);
+        await Captchas.SetAsync(app, CaptchaSettings.FailOpen, "true");
+        app.CaptchaHttp.Respond = () => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable);
+        var wizard = await new RegistrationWizard(app.Browser()).FillAsync("ole@acme.test");
+
+        await wizard.SubmitAsync([("cf-turnstile-response", "solved")], Passport);
+
+        wizard.Html.ShouldContain("Check your inbox to confirm your email address.");
+        (await app.InDbAsync(db => db.Set<User>().AnyAsync(u => u.Email == "ole@acme.test", Ct))).ShouldBeTrue();
+        // as SecurityActions.Registration describes it: the pass is a row of its own with Succeeded true
+        var passed = (await app.InDbAsync(db => db.Set<SecurityEvent>().Where(e => e.Action == SecurityActions.Registration).ToListAsync(Ct))).ShouldHaveSingleItem();
+        (passed.Succeeded, passed.Reason).ShouldBe((true, SecurityReasons.CaptchaFailed));
+        passed.Details!.ShouldContain("\"failOpen\":true");
+        passed.Details!.ShouldContain(CaptchaFailures.Unavailable);
+    }
+
+    [Fact]
     public async Task The_registration_uses_the_system_tenant_s_own_captcha_choice()
     {
         var id = (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId,

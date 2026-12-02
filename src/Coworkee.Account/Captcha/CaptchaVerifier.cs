@@ -106,16 +106,19 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
                 return await ProviderFailureAsync(CaptchaFailures.Misconfigured, cancellationToken);
             }
 
-            if (!response.IsSuccessStatusCode)
+            // Turnstile answers a wrong secret key with 400 and its error codes in the body (seen in a real call): a client error that carries an answer is read
+            // like any answer; other statuses, and client errors without one, are outages
+            var clientError = (int)response.StatusCode is >= 400 and < 500;
+            if (!response.IsSuccessStatusCode && !clientError)
             {
                 logger.LogWarning("Captcha provider {Provider} ({Type}) answered {Status}", provider.Name, provider.Type, (int)response.StatusCode);
                 return await ProviderFailureAsync(CaptchaFailures.Unavailable, cancellationToken);
             }
 
             answer = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            if (answer.ValueKind != JsonValueKind.Object)
+            if (answer.ValueKind != JsonValueKind.Object || (clientError && !answer.TryGetProperty("success", out _)))
             {
-                throw new JsonException("The answer is no JSON object.");
+                throw new JsonException($"The answer ({(int)response.StatusCode}) is no verify answer.");
             }
         }
         // anything but the caller's own cancellation is the provider's (or the pipeline's) failure: timeouts, network, circuit breakers, odd answers, a bad stored key

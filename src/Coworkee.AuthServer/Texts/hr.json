@@ -189,5 +189,6 @@
   "Security check": "Sigurnosna provjera",
   "Turn on JavaScript to complete the security check.": "Uključite JavaScript kako biste dovršili sigurnosnu provjeru.",
   "Complete the security check and try again.": "Dovršite sigurnosnu provjeru i pokušajte ponovno.",
+  "Solve the security check first.": "Najprije riješite sigurnosnu provjeru.",
   "The security check is not available right now. Try again later.": "Sigurnosna provjera trenutačno nije dostupna. Pokušajte ponovno kasnije."
 }

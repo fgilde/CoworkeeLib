@@ -189,5 +189,6 @@
   "Security check": "Проверка безопасности",
   "Turn on JavaScript to complete the security check.": "Включите JavaScript, чтобы пройти проверку безопасности.",
   "Complete the security check and try again.": "Пройдите проверку безопасности и повторите попытку.",
+  "Solve the security check first.": "Сначала пройдите проверку безопасности.",
   "The security check is not available right now. Try again later.": "Проверка безопасности сейчас недоступна. Повторите попытку позже."
 }

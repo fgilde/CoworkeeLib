@@ -24,7 +24,10 @@ public static class SecurityActions
     public const string PermissionGranted = "PermissionGranted";
     public const string PermissionRevoked = "PermissionRevoked";
 
-    /// <summary>A registration refused before the account exists (its captcha did not pass); successful registrations are not logged here.</summary>
+    /// <summary>
+    /// A registration whose captcha did not pass: refused before the account exists (<c>Succeeded</c> false), or let through by <c>Captcha.FailOpen</c>
+    /// while the provider could not check it (<c>Succeeded</c> true, details <c>failOpen: true</c>). Registrations with a passed captcha are not logged here.
+    /// </summary>
     public const string Registration = "Registration";
 
     public static readonly IReadOnlyList<string> All =

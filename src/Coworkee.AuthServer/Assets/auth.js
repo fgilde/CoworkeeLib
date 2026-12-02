@@ -153,19 +153,54 @@
   }
 
   // captcha (_Captcha.cshtml): in the system's mode the widget follows the system like the page's colors; runs before the provider's deferred script renders it.
-  // reCAPTCHA v3 has no widget: its token (valid two minutes) is asked for with the form's action when the form is sent. Registered before the busy marker below.
+  // A form with a widget is not sent while the widget is unsolved (an expired token clears it): the visitor keeps the chosen files of the documents step.
+  // reCAPTCHA v3 has no widget: its token (valid two minutes) is asked for with the form's action when the form is sent; when that fails the form goes
+  // without one and the server answers with its message. Registered before the busy marker below.
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   for (const widget of document.querySelectorAll('[data-captcha] div[data-theme=system]')) widget.dataset.theme = dark ? 'dark' : 'light';
-  for (const field of document.querySelectorAll('[data-captcha=ReCaptchaV3] input[data-sitekey]')) {
-    const form = field.form;
+  // Friendly Captcha writes its states (".UNSTARTED", ".EXPIRED", ...) into the field until it is solved
+  const captchaToken = box => {
+    const value = box.querySelector(`[name="${box.dataset.response}"]`)?.value ?? '';
+    return value.startsWith('.') ? '' : value;
+  };
+  const executeV3 = (field, done, failed) => {
+    try {
+      grecaptcha.ready(() => grecaptcha.execute(field.dataset.sitekey, { action: field.dataset.action }).then(done, failed));
+    } catch {
+      failed();
+    }
+  };
+  for (const box of document.querySelectorAll('form [data-captcha]')) {
+    const form = box.closest('form');
+    const v3 = box.querySelector('input[data-sitekey]');
+    const missing = box.querySelector('.captcha-missing');
     form.addEventListener('submit', e => {
-      if (field.value || e.submitter?.formNoValidate || !window.grecaptcha) return;
+      if (e.submitter?.formNoValidate) return;
+      if (!v3) {
+        if (captchaToken(box)) return;
+        e.preventDefault();
+        box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (!missing || !missing.hidden) return;
+        // the hint goes as soon as the widget is solved
+        missing.hidden = false;
+        const solved = setInterval(() => {
+          if (!captchaToken(box)) return;
+          missing.hidden = true;
+          clearInterval(solved);
+        }, 400);
+        return;
+      }
+
+      if (v3.value || v3.dataset.failed || !window.grecaptcha) return;
       e.preventDefault();
       const submitter = e.submitter;
-      grecaptcha.ready(() => grecaptcha.execute(field.dataset.sitekey, { action: field.dataset.action }).then(token => {
-        field.value = token;
+      executeV3(v3, token => {
+        v3.value = token;
         form.requestSubmit(submitter);
-      }));
+      }, () => {
+        v3.dataset.failed = 'true';
+        form.requestSubmit(submitter);
+      });
     });
   }
 

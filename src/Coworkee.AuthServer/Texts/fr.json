@@ -189,5 +189,6 @@
   "Security check": "Vérification de sécurité",
   "Turn on JavaScript to complete the security check.": "Activez JavaScript pour effectuer la vérification de sécurité.",
   "Complete the security check and try again.": "Effectuez la vérification de sécurité et réessayez.",
+  "Solve the security check first.": "Effectuez d'abord la vérification de sécurité.",
   "The security check is not available right now. Try again later.": "La vérification de sécurité n’est pas disponible pour le moment. Réessayez plus tard."
 }

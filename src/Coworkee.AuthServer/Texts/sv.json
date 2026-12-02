@@ -189,5 +189,6 @@
   "Security check": "Säkerhetskontroll",
   "Turn on JavaScript to complete the security check.": "Aktivera JavaScript för att slutföra säkerhetskontrollen.",
   "Complete the security check and try again.": "Slutför säkerhetskontrollen och försök igen.",
+  "Solve the security check first.": "Slutför säkerhetskontrollen först.",
   "The security check is not available right now. Try again later.": "Säkerhetskontrollen är inte tillgänglig just nu. Försök igen senare."
 }

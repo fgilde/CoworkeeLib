@@ -1,14 +1,21 @@
 @model Coworkee.Account.Captcha.CaptchaChallenge
 @inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
 @{
-  // light or dark as the page; for "system" auth.js picks one before the provider's script renders the widget (Razor always writes data- attributes)
-  var theme = await BrandingProvider.ModeAsync(Context.RequestAborted);
+  // light or dark as the page (or as the admin page that frames the test); for "system" auth.js picks one before the provider's script renders the widget
+  // (Razor always writes data- attributes)
+  var theme = ViewData["CaptchaTheme"] as string ?? await BrandingProvider.ModeAsync(Context.RequestAborted);
+  // the widget speaks the page's language, not the browser's
+  var language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+  var languageAttribute = Model.Info.LanguageAttribute is { } attribute ? Html.Raw($"{attribute}=\"{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(language)}\"") : null;
+  var script = Model.Info.ScriptFor(Model.SiteKey, language);
   Coworkee.AuthServer.AuthCaptcha.AllowInPolicy(Context, Model.Info);
 }
-<div class="captcha" role="group" aria-label="@T("Security check")" data-captcha="@Model.Type">
+<div class="captcha" role="group" aria-label="@T("Security check")" data-captcha="@Model.Type" data-response="@Model.Info.ResponseField">
   @if (Model.Info.WidgetClass is { } widget)
   {
-    <div class="@widget" data-sitekey="@Model.SiteKey" data-action="@Model.Action" data-theme="@theme"></div>
+    <div class="@widget" data-sitekey="@Model.SiteKey" data-action="@Model.Action" data-theme="@theme" @languageAttribute></div>
+    @* auth.js shows it while the form is sent without a solved widget *@
+    <p class="error captcha-missing" role="alert" hidden>@T("Solve the security check first.")</p>
   }
   else
   {
@@ -19,10 +26,10 @@
 </div>
 @if (Model.Type == Coworkee.Contracts.Captcha.CaptchaProviderType.FriendlyCaptcha)
 {
-  <script type="module" src="@Model.ScriptUrl"></script>
+  <script type="module" src="@script"></script>
 }
 else
 {
   @* defer, not async: auth.js (deferred before it) sets the theme first *@
-  <script src="@Model.ScriptUrl" defer></script>
+  <script src="@script" defer></script>
 }

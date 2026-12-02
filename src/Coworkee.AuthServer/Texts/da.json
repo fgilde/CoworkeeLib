@@ -189,5 +189,6 @@
   "Security check": "Sikkerhedstjek",
   "Turn on JavaScript to complete the security check.": "Slå JavaScript til for at gennemføre sikkerhedstjekket.",
   "Complete the security check and try again.": "Gennemfør sikkerhedstjekket, og prøv igen.",
+  "Solve the security check first.": "Gennemfør først sikkerhedstjekket.",
   "The security check is not available right now. Try again later.": "Sikkerhedstjekket er ikke tilgængeligt lige nu. Prøv igen senere."
 }

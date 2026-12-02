@@ -32,9 +32,17 @@ internal static class AuthCaptcha
             : T("Complete the security check and try again.");
     }
 
-    /// <summary>Adds the provider's origins to the page's content security policy; only a page that shows the widget calls it.</summary>
-    public static void AllowInPolicy(HttpContext context, CaptchaProviderInfo provider) =>
-        context.Response.Headers.ContentSecurityPolicy = WithProvider(context.Response.Headers.ContentSecurityPolicy.ToString(), provider);
+    /// <summary>
+    /// Adds the provider's origins to the page's content security policy; only a page that shows the widget calls it. The page view is buffered, so its
+    /// headers are still open; once an answer has started (a view that flushes early) the headers are read-only and the policy stays as it is.
+    /// </summary>
+    public static void AllowInPolicy(HttpContext context, CaptchaProviderInfo provider)
+    {
+        if (!context.Response.HasStarted)
+        {
+            context.Response.Headers.ContentSecurityPolicy = WithProvider(context.Response.Headers.ContentSecurityPolicy.ToString(), provider);
+        }
+    }
 
     internal static string WithProvider(string policy, CaptchaProviderInfo provider)
     {

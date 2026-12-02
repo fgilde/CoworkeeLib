@@ -199,7 +199,7 @@ public sealed class AuthDesignTests(AuthApp app) : IAsyncLifetime
         html.ShouldContain($"data-design=\"{layout.ToLowerInvariant()}\"");
         var form = html[html.IndexOf("data-sign-in=\"password\"", StringComparison.Ordinal)..];
         form.IndexOf("class=\"g-recaptcha\" data-sitekey=\"site-key-1\"", StringComparison.Ordinal).ShouldBeInRange(0, form.IndexOf("<button type=\"submit\"", StringComparison.Ordinal));
-        html.ShouldContain("<script src=\"https://www.google.com/recaptcha/api.js\" defer></script>");
+        html.ShouldContain("<script src=\"https://www.google.com/recaptcha/api.js?hl=en\" defer></script>");
     }
 
     [Theory]

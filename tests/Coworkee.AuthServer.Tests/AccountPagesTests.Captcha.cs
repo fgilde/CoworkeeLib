@@ -4,6 +4,8 @@ using Coworkee.Contracts.Auditing;
 using Coworkee.Contracts.Captcha;
 using Coworkee.Contracts.Identity;
 using Coworkee.Identity.Domain;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
@@ -145,6 +147,64 @@ public sealed partial class AccountPagesTests
         html.ShouldContain("The passkey was not accepted.");
         html.ShouldNotContain(CaptchaRefused);
         app.CaptchaHttp.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(CaptchaProviderType.Turnstile, "data-language=\"de\"", "api.js\"")]
+    [InlineData(CaptchaProviderType.FriendlyCaptcha, "lang=\"de\"", "site.min.js\"")]
+    [InlineData(CaptchaProviderType.ReCaptchaV2, null, "api.js?hl=de\"")]
+    [InlineData(CaptchaProviderType.HCaptcha, null, "api.js?hl=de\"")]
+    [InlineData(CaptchaProviderType.ReCaptchaV3, null, "api.js?render=site-key-1&amp;hl=de\"")]
+    public async Task The_widget_speaks_the_page_language_and_names_its_response_field(CaptchaProviderType type, string? attribute, string script)
+    {
+        await Captchas.UseAsync(app, _setup, CaptchaSettings.SignIn, type);
+        var info = CaptchaProviderInfo.For(type);
+
+        var html = await app.Browser().GetStringAsync("/Account/Login?ui-culture=de", Ct);
+
+        html.ShouldContain(script);
+        html.ShouldContain($"data-captcha=\"{type}\" data-response=\"{info.ResponseField}\"");
+        if (attribute is not null)
+        {
+            html.ShouldContain($"data-sitekey=\"{Captchas.SiteKey}\" data-action=\"login\" data-theme=\"system\" {attribute}");
+        }
+
+        html.Contains("data-language=").ShouldBe(type == CaptchaProviderType.Turnstile);
+        // auth.js shows the hint and keeps the form while a widget is unsolved; reCAPTCHA v3 has no widget to solve
+        html.Contains("class=\"error captcha-missing\" role=\"alert\" hidden").ShouldBe(info.WidgetClass is not null);
+    }
+
+    [Fact]
+    public void The_policy_stays_as_it_is_once_the_answer_has_started()
+    {
+        var headers = new HeaderDictionary { ["Content-Security-Policy"] = "default-src 'self'" };
+        headers.IsReadOnly = true;
+        var context = new DefaultHttpContext();
+        context.Features.Set<IHttpResponseFeature>(new StartedResponse(headers));
+
+        Should.NotThrow(() => AuthCaptcha.AllowInPolicy(context, CaptchaProviderInfo.For(CaptchaProviderType.Turnstile)));
+        context.Response.Headers.ContentSecurityPolicy.ToString().ShouldBe("default-src 'self'");
+    }
+
+    private sealed class StartedResponse(IHeaderDictionary headers) : IHttpResponseFeature
+    {
+        public int StatusCode { get; set; } = 200;
+
+        public string? ReasonPhrase { get; set; }
+
+        public IHeaderDictionary Headers { get; set; } = headers;
+
+        public Stream Body { get; set; } = Stream.Null;
+
+        public bool HasStarted => true;
+
+        public void OnStarting(Func<object, Task> callback, object state)
+        {
+        }
+
+        public void OnCompleted(Func<object, Task> callback, object state)
+        {
+        }
     }
 }
 

@@ -189,5 +189,6 @@
   "Security check": "Güvenlik denetimi",
   "Turn on JavaScript to complete the security check.": "Güvenlik denetimini tamamlamak için JavaScript’i açın.",
   "Complete the security check and try again.": "Güvenlik denetimini tamamlayıp yeniden deneyin.",
+  "Solve the security check first.": "Önce güvenlik denetimini tamamlayın.",
   "The security check is not available right now. Try again later.": "Güvenlik denetimi şu anda kullanılamıyor. Daha sonra yeniden deneyin."
 }

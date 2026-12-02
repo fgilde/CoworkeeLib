@@ -19,6 +19,9 @@ public sealed record CaptchaProviderInfo(
     private static readonly string[] GoogleScripts = ["https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"];
     private static readonly string[] GoogleFrames = ["https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"];
 
+    // the widget script reports to www.google.com/recaptcha/api2/clr by fetch (seen in a real browser; refused, the console fills with CSP errors)
+    private static readonly string[] GoogleConnect = ["https://www.google.com/recaptcha/"];
+
     // https://docs.hcaptcha.com/#content-security-policy-settings
     private static readonly string[] HCaptchaOrigins = ["https://hcaptcha.com", "https://*.hcaptcha.com"];
 
@@ -26,11 +29,11 @@ public sealed record CaptchaProviderInfo(
     [
         // https://developers.google.com/recaptcha/docs/display
         new(CaptchaProviderType.ReCaptchaV2, "Google reCAPTCHA v2", "https://www.google.com/recaptcha/api.js", "g-recaptcha", "g-recaptcha-response",
-            GoogleScripts, GoogleFrames, [], []),
+            GoogleScripts, GoogleFrames, GoogleConnect, []),
 
         // https://developers.google.com/recaptcha/docs/v3: api.js?render=<site key>, grecaptcha.execute(siteKey, { action }) gives the token
         new(CaptchaProviderType.ReCaptchaV3, "Google reCAPTCHA v3", "https://www.google.com/recaptcha/api.js", null, "g-recaptcha-response",
-            GoogleScripts, GoogleFrames, [], []),
+            GoogleScripts, GoogleFrames, GoogleConnect, []),
 
         // https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/
         new(CaptchaProviderType.Turnstile, "Cloudflare Turnstile", "https://challenges.cloudflare.com/turnstile/v0/api.js", "cf-turnstile", "cf-turnstile-response",
@@ -48,7 +51,36 @@ public sealed record CaptchaProviderInfo(
 
     public static CaptchaProviderInfo For(CaptchaProviderType type) => All.Single(i => i.Type == type);
 
-    /// <summary>The script address for a site key: reCAPTCHA v3 names the key in the address, the others read it from the widget element.</summary>
-    public string ScriptFor(string siteKey) =>
-        Type == CaptchaProviderType.ReCaptchaV3 ? $"{ScriptUrl}?render={Uri.EscapeDataString(siteKey)}" : ScriptUrl;
+    /// <summary>
+    /// The script address for a site key: reCAPTCHA v3 names the key in the address, the others read it from the widget element. reCAPTCHA and hCaptcha
+    /// take the widget's <paramref name="language"/> as <c>hl</c> here (https://developers.google.com/recaptcha/docs/language,
+    /// https://docs.hcaptcha.com/configuration); Turnstile and Friendly Captcha read it from the element (<see cref="LanguageAttribute"/>).
+    /// </summary>
+    public string ScriptFor(string siteKey, string? language = null)
+    {
+        var parameters = new List<string>();
+        if (Type == CaptchaProviderType.ReCaptchaV3)
+        {
+            parameters.Add($"render={Uri.EscapeDataString(siteKey)}");
+        }
+
+        if (language is { Length: > 0 } && LanguageAttribute is null)
+        {
+            parameters.Add($"hl={Uri.EscapeDataString(language)}");
+        }
+
+        return parameters.Count == 0 ? ScriptUrl : $"{ScriptUrl}?{string.Join('&', parameters)}";
+    }
+
+    /// <summary>
+    /// The widget element's attribute that sets its language: <c>data-language</c> for Turnstile
+    /// (https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/), <c>lang</c> for Friendly Captcha
+    /// (https://developer.friendlycaptcha.com/docs/v2/guides/localization); null where the script address carries it.
+    /// </summary>
+    public string? LanguageAttribute => Type switch
+    {
+        CaptchaProviderType.Turnstile => "data-language",
+        CaptchaProviderType.FriendlyCaptcha => "lang",
+        _ => null,
+    };
 }

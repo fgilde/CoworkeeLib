@@ -189,5 +189,6 @@
   "Security check": "Bezpečnostní kontrola",
   "Turn on JavaScript to complete the security check.": "Pro dokončení bezpečnostní kontroly zapněte JavaScript.",
   "Complete the security check and try again.": "Dokončete bezpečnostní kontrolu a zkuste to znovu.",
+  "Solve the security check first.": "Nejprve dokončete bezpečnostní kontrolu.",
   "The security check is not available right now. Try again later.": "Bezpečnostní kontrola teď není dostupná. Zkuste to později."
 }

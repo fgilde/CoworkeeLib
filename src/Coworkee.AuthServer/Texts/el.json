@@ -189,5 +189,6 @@
   "Security check": "Έλεγχος ασφαλείας",
   "Turn on JavaScript to complete the security check.": "Ενεργοποιήστε τη JavaScript για να ολοκληρώσετε τον έλεγχο ασφαλείας.",
   "Complete the security check and try again.": "Ολοκληρώστε τον έλεγχο ασφαλείας και δοκιμάστε ξανά.",
+  "Solve the security check first.": "Ολοκληρώστε πρώτα τον έλεγχο ασφαλείας.",
   "The security check is not available right now. Try again later.": "Ο έλεγχος ασφαλείας δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα."
 }

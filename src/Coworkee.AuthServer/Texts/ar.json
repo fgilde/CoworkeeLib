@@ -189,5 +189,6 @@
   "Security check": "التحقق الأمني",
   "Turn on JavaScript to complete the security check.": "فعّل JavaScript لإكمال التحقق الأمني.",
   "Complete the security check and try again.": "أكمل التحقق الأمني وحاول مرة أخرى.",
+  "Solve the security check first.": "حُلّ التحقق الأمني أولاً.",
   "The security check is not available right now. Try again later.": "التحقق الأمني غير متاح حاليًا. حاول مرة أخرى لاحقًا."
 }
