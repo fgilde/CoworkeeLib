@@ -6,6 +6,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Fixed
 
+- App bar: the *Sign in* button of signed-out visitors keeps one line on a phone; the app name truncates instead (it shrank to its longest word and wrapped at 390 px).
 - Template: the app's own navigation group *Communication*, which held only *Chat* and repeated name and icon of *Administration > Communication*, is gone; *Chat* is the library's top-level entry with its own icon again. Existing apps may remove `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` and `IconForGroup(Communication, …)` from their `{App}Navigation.cs`.
 
 ## 0.1.20 (2026-12-02)

@@ -265,6 +265,18 @@ public sealed class HeaderTests : ClientTestBase
     }
 
     [Fact]
+    public void The_sign_in_button_keeps_one_line_in_a_narrow_bar()
+    {
+        // checked in Chromium at 390 px: the button shrank to its longest word and broke "Sign in" into two lines; the app name truncates instead
+        AddAuthorization().SetNotAuthorized();
+
+        var menu = Render<CoworkeeUserMenu>();
+
+        menu.Find("[data-testid='sign-in']").ClassList.ShouldContain("cw-sign-in");
+        Layout.HeaderStyles.Css.ShouldContain(".mud-appbar .cw-sign-in { flex-shrink: 0; white-space: nowrap; }");
+    }
+
+    [Fact]
     public void A_bar_at_the_left_or_right_edge_never_scrolls_sideways()
     {
         // checked in Chromium: overflow-y alone turned overflow-x to auto, and the account button's ml-2 (!important) pushed it 8 px past the edge

@@ -18,6 +18,8 @@ internal static class HeaderStyles
         .cw-side-bar-left { inset-inline-start: 0; border-inline-end: 1px solid var(--mud-palette-lines-default); }
         .cw-side-bar-right { inset-inline-end: 0; border-inline-start: 1px solid var(--mud-palette-lines-default); }
         .cw-bar-spacer { flex: 1 1 auto; }
+        /* a flex item shrinks to its longest word: on a phone the sign-in button broke into two lines while the app name, which truncates, kept its room */
+        .mud-appbar .cw-sign-in { flex-shrink: 0; white-space: nowrap; }
         .cw-side-bar .cw-palette-trigger-text, .cw-side-bar .cw-palette-kbd, .cw-side-bar .mud-button-icon-end { display: none; }
         .cw-side-bar .cw-palette-trigger { padding: 8px; }
         /* !important beats the spacing classes (ml-2 of the account button is !important too), which pushed the button past the edge */

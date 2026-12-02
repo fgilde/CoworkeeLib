@@ -6,6 +6,7 @@
 
 ### Behoben
 
+- App-Leiste: die Schaltfläche *Anmelden* für abgemeldete Besucher bleibt auf dem Telefon einzeilig; stattdessen wird der App-Name gekürzt (sie schrumpfte auf ihr längstes Wort und brach bei 390 px um).
 - Vorlage: die eigene Navigationsgruppe *Communication* der App, die nur *Chat* enthielt und Name und Symbol von *Administration > Kommunikation* wiederholte, ist entfernt; *Chat* ist wieder der Eintrag der Bibliothek auf oberster Ebene mit eigenem Symbol. Bestehende Apps können `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` und `IconForGroup(Communication, …)` aus ihrer `{App}Navigation.cs` entfernen.
 
 ## 0.1.20 (2026-12-02)
