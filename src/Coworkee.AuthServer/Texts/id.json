@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Anda tidak boleh masuk sebagai pengguna ini.",
   "Back to my account": "Kembali ke akun saya",
   "{0} is signed in as {1}.": "{0} masuk sebagai {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Anda masuk di terlalu banyak perangkat. Keluar dulu dari salah satunya atau minta administrator mengakhiri sesi."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Anda masuk di terlalu banyak perangkat. Keluar dulu dari salah satunya atau minta administrator mengakhiri sesi.",
+  "Security check": "Pemeriksaan keamanan",
+  "Turn on JavaScript to complete the security check.": "Aktifkan JavaScript untuk menyelesaikan pemeriksaan keamanan.",
+  "Complete the security check and try again.": "Selesaikan pemeriksaan keamanan lalu coba lagi.",
+  "The security check is not available right now. Try again later.": "Pemeriksaan keamanan sedang tidak tersedia. Coba lagi nanti."
 }

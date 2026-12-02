@@ -2076,6 +2076,7 @@
   "InvalidCode": "Neplatný kód",
   "FailedAttempts": "Neúspěšné pokusy",
   "SessionLimit": "Limit relací",
+  "CaptchaFailed": "CAPTCHA neprošla",
   "Active sessions of the user": "Aktivní relace uživatele",
   "Beyond the session limit": "Při překročení limitu relací",
   "Device": "Zařízení",

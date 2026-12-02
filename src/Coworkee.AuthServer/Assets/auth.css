@@ -61,6 +61,9 @@ button[aria-busy=true]::after { content: ""; display: inline-block; width: 1em; 
 .error, .notice { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius); border-left: 4px solid; }
 .error { color: var(--error); border-color: var(--error); background: color-mix(in srgb, var(--error) 10%, transparent); }
 .notice { color: var(--ink); border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+/* captcha widget (none for the invisible reCAPTCHA v3); reCAPTCHA v2, hCaptcha and Turnstile are fixed 300-304 px frames, narrow phones scale them to the column */
+.captcha > div { margin: 16px 0; }
+@media (max-width: 380px) { .captcha > div:not(.frc-captcha) { transform: scale(.86); transform-origin: 0 0; margin-bottom: 0; height: 68px; } }
 .links { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin-top: 18px; font-size: 14px; }
 form.external button { background: transparent; color: var(--ink); border: 1px solid var(--rule); margin-bottom: 8px; position: relative; }
 form.external button:hover { border-color: var(--signal); }

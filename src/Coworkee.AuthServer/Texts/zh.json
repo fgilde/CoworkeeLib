@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "您不能以此用户身份登录。",
   "Back to my account": "返回我的账户",
   "{0} is signed in as {1}.": "{0} 已以 {1} 的身份登录。",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "您登录的设备过多。请先在其中一台设备上注销，或请管理员结束一个会话。"
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "您登录的设备过多。请先在其中一台设备上注销，或请管理员结束一个会话。",
+  "Security check": "安全验证",
+  "Turn on JavaScript to complete the security check.": "请开启 JavaScript 以完成安全验证。",
+  "Complete the security check and try again.": "请完成安全验证后重试。",
+  "The security check is not available right now. Try again later.": "安全验证暂时不可用，请稍后重试。"
 }

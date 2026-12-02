@@ -2076,6 +2076,7 @@
   "InvalidCode": "Nevažeći kôd",
   "FailedAttempts": "Neuspjeli pokušaji",
   "SessionLimit": "Ograničenje sesija",
+  "CaptchaFailed": "CAPTCHA nije prošla",
   "Active sessions of the user": "Aktivne sesije korisnika",
   "Beyond the session limit": "Iznad ograničenja sesija",
   "Device": "Uređaj",

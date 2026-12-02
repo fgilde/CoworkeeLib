@@ -1,7 +1,10 @@
 using System.Text.Json;
+using Coworkee.Account.Captcha;
+using Coworkee.Application.Auditing;
 using Coworkee.Application.Registration;
 using Coworkee.AuthServer.External;
 using Coworkee.AuthServer.Registration;
+using Coworkee.Contracts.Auditing;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
@@ -21,7 +24,7 @@ namespace Coworkee.AuthServer.Pages.Account;
 public sealed class RegisterModel(
     AccountRegistration registration, UserManager<User> users, SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, ISettingProvider settings, ISettingDefinitionManager definitions,
     ITenantDirectory tenants, IOptions<RegistrationOptions> options, IOptions<AuthServerOptions> auth, IDataProtectionProvider protection,
-    IEnumerable<IRegistrationDocumentStore> stores, Storage.IVirusScanner virusScanner) : PageModel
+    IEnumerable<IRegistrationDocumentStore> stores, Storage.IVirusScanner virusScanner, CaptchaVerifier captcha, ISecurityLog securityLog) : PageModel
 {
     private readonly ITimeLimitedDataProtector _protector = protection.CreateProtector("Coworkee.Registration").ToTimeLimitedDataProtector();
     private Guid _tenantId;
@@ -42,6 +45,9 @@ public sealed class RegisterModel(
     public IReadOnlyList<Role> Roles { get; private set; } = [];
 
     public User? Registered { get; private set; }
+
+    /// <summary>The captcha of the last step, null without one and for external sign-ups (the provider signed the visitor in).</summary>
+    public CaptchaChallenge? Captcha { get; private set; }
 
     public List<string> Errors { get; } = [];
 
@@ -92,6 +98,17 @@ public sealed class RegisterModel(
             return Page();
         }
 
+        // the last step's captcha first: nothing is checked, scanned or created for a form without a solved one
+        if (index == Steps.Count - 1 && Input.External is null)
+        {
+            using var system = CurrentUserScope.Begin(new ImpersonatedUser(null, _tenantId));
+            if (await AuthCaptcha.CheckAsync(captcha, securityLog, CaptchaUse.Registration, Captcha, HttpContext, SecurityActions.Registration, Input.Email, "registration") is { } refused)
+            {
+                Errors.Add(refused);
+                return Page();
+            }
+        }
+
         if (await ValidateAsync(index == Steps.Count - 1 ? Steps : [Step]) is { } failed)
         {
             Step = failed;
@@ -119,6 +136,13 @@ public sealed class RegisterModel(
         _tenantId = tenantId;
         Roles = await registration.SelectableRolesAsync(tenantId, HttpContext.RequestAborted);
         Steps = RegistrationSteps.For(Options, Roles.Count > 0, external);
+        if (!external)
+        {
+            // the registration belongs to the system tenant: its own choice wins over the global one
+            using var system = CurrentUserScope.Begin(new ImpersonatedUser(null, tenantId));
+            Captcha = await captcha.GetChallengeAsync(CaptchaUse.Registration, HttpContext.RequestAborted);
+        }
+
         return true;
     }
 

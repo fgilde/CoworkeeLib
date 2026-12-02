@@ -33,8 +33,8 @@ public sealed record CaptchaResult(bool Succeeded, string? Failure = null, doubl
 }
 
 /// <summary>
-/// Which captcha a form shows and the server-side check of its token with the provider. The choice is the organisation's own where the page knows the
-/// organisation and it chose one (empty inherits), else the global one; empty or a disabled configuration shows none. A chosen configuration that cannot be
+/// Which captcha a form shows and the server-side check of its token with the provider. The choice is the tenant's own where the page knows the
+/// tenant and it chose one (empty inherits), else the global one; empty or a disabled configuration shows none. A chosen configuration that cannot be
 /// found or read, a provider that does not answer within <see cref="Timeout"/> and a provider that refuses the configuration (wrong secret or site key)
 /// refuse the token unless <see cref="CaptchaSettings.FailOpen"/> is on. The configuration value <see cref="DisabledKey"/> turns captchas off
 /// regardless of the settings: the way back in when no administrator can sign in.
@@ -162,7 +162,7 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
     private async Task<(CaptchaProviderConfig? Provider, bool Unreadable)> FindAsync(CaptchaUse use, CancellationToken cancellationToken)
     {
         var name = use == CaptchaUse.SignIn ? CaptchaSettings.SignIn : CaptchaSettings.Registration;
-        // an organisation's empty value inherits the global choice, it never opts out of it
+        // a tenant's empty value inherits the global choice, it never opts out of it
         var chosen = await settings.GetForScopeAsync(name, SettingScope.Tenant, storedOnly: true, cancellationToken) is { } own && !string.IsNullOrWhiteSpace(own)
             ? own
             : await settings.GetForScopeAsync(name, SettingScope.Global, cancellationToken: cancellationToken);

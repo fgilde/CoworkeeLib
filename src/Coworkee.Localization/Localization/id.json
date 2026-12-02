@@ -2076,6 +2076,7 @@
   "InvalidCode": "Kode tidak valid",
   "FailedAttempts": "Percobaan gagal",
   "SessionLimit": "Batas sesi",
+  "CaptchaFailed": "CAPTCHA gagal",
   "Active sessions of the user": "Sesi aktif pengguna",
   "Beyond the session limit": "Melebihi batas sesi",
   "Device": "Perangkat",

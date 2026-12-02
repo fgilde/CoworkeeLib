@@ -24,9 +24,12 @@ public static class SecurityActions
     public const string PermissionGranted = "PermissionGranted";
     public const string PermissionRevoked = "PermissionRevoked";
 
+    /// <summary>A registration refused before the account exists (its captcha did not pass); successful registrations are not logged here.</summary>
+    public const string Registration = "Registration";
+
     public static readonly IReadOnlyList<string> All =
     [
         SignIn, SignOut, LockedOut, Unlocked, PasswordChanged, EmailChanged, TwoFactorEnabled, TwoFactorDisabled, PasskeyAdded, PasskeyRemoved,
-        ImpersonationStarted, ImpersonationEnded, SessionEnded, ApiKeyCreated, ApiKeyRevoked, ApiKeyUsed, RoleAssigned, RoleRemoved, PermissionGranted, PermissionRevoked,
+        ImpersonationStarted, ImpersonationEnded, SessionEnded, ApiKeyCreated, ApiKeyRevoked, ApiKeyUsed, RoleAssigned, RoleRemoved, PermissionGranted, PermissionRevoked, Registration,
     ];
 }

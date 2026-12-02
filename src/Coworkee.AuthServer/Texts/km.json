@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "អ្នកមិនអាចចូលគណនីជាអ្នកប្រើនេះបានទេ។",
   "Back to my account": "ត្រឡប់ទៅគណនីរបស់ខ្ញុំ",
   "{0} is signed in as {1}.": "{0} បានចូលគណនីជា {1}។",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "អ្នកបានចូលនៅលើឧបករណ៍ច្រើនពេក។ សូមចាកចេញពីឧបករណ៍មួយជាមុនសិន ឬស្នើអ្នកគ្រប់គ្រងឱ្យបញ្ចប់វគ្គមួយ។"
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "អ្នកបានចូលនៅលើឧបករណ៍ច្រើនពេក។ សូមចាកចេញពីឧបករណ៍មួយជាមុនសិន ឬស្នើអ្នកគ្រប់គ្រងឱ្យបញ្ចប់វគ្គមួយ។",
+  "Security check": "ការត្រួតពិនិត្យសុវត្ថិភាព",
+  "Turn on JavaScript to complete the security check.": "សូមបើក JavaScript ដើម្បីបញ្ចប់ការត្រួតពិនិត្យសុវត្ថិភាព។",
+  "Complete the security check and try again.": "សូមបញ្ចប់ការត្រួតពិនិត្យសុវត្ថិភាព ហើយព្យាយាមម្តងទៀត។",
+  "The security check is not available right now. Try again later.": "ការត្រួតពិនិត្យសុវត្ថិភាពមិនអាចប្រើបានទេឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។"
 }

@@ -7,7 +7,7 @@ using FluentValidation;
 
 namespace Coworkee.Account.Captcha;
 
-// the provider configurations are system wide: settings managers of the system organisation only (checked in the handler); never AI tools, they carry keys
+// the provider configurations are system wide: settings managers of the system tenant only (checked in the handler); never AI tools, they carry keys
 
 [AiTool(Exclude = true)]
 [RequiresPermission(SettingsPermissions.Manage)]

@@ -2076,6 +2076,7 @@
   "InvalidCode": "Невалиден код",
   "FailedAttempts": "Неуспешни опити",
   "SessionLimit": "Лимит на сесиите",
+  "CaptchaFailed": "Неуспешна CAPTCHA",
   "Active sessions of the user": "Активни сесии на потребителя",
   "Beyond the session limit": "При надвишаване на лимита на сесиите",
   "Device": "Устройство",

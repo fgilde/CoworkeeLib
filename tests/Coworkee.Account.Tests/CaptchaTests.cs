@@ -194,7 +194,7 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_organisations_own_choice_wins_and_its_empty_value_inherits_the_global_one()
+    public async Task A_tenants_own_choice_wins_and_its_empty_value_inherits_the_global_one()
     {
         var global = await CreateAsync(CaptchaProviderType.Turnstile);
         var own = await CreateAsync(CaptchaProviderType.HCaptcha);
@@ -382,7 +382,7 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Only_settings_managers_of_the_system_organisation_reach_the_configurations()
+    public async Task Only_settings_managers_of_the_system_tenant_reach_the_configurations()
     {
         var id = await CreateAsync(CaptchaProviderType.Turnstile);
         var (otherAdmin, otherTenant) = await app.CreateTenantAdminAsync();
@@ -402,7 +402,7 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public void The_settings_live_on_the_sign_in_page_and_only_the_choices_allow_an_organisation_override()
+    public void The_settings_live_on_the_sign_in_page_and_only_the_choices_allow_a_tenant_override()
     {
         var definitions = app.App.Services.GetRequiredService<ISettingDefinitionManager>();
         definitions.Find(CaptchaSettings.Providers)!.IsEncrypted.ShouldBeTrue();

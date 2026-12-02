@@ -2076,6 +2076,7 @@
   "InvalidCode": "代码无效",
   "FailedAttempts": "失败的尝试",
   "SessionLimit": "会话上限",
+  "CaptchaFailed": "人机验证未通过",
   "Active sessions of the user": "该用户的活动会话",
   "Beyond the session limit": "超出会话上限时",
   "Device": "设备",

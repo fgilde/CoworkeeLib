@@ -2076,6 +2076,7 @@
   "InvalidCode": "Ongeldige code",
   "FailedAttempts": "Mislukte pogingen",
   "SessionLimit": "Sessielimiet",
+  "CaptchaFailed": "Captcha mislukt",
   "Active sessions of the user": "Actieve sessies van de gebruiker",
   "Beyond the session limit": "Boven de sessielimiet",
   "Device": "Apparaat",

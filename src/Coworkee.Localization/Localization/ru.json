@@ -2076,6 +2076,7 @@
   "InvalidCode": "Неверный код",
   "FailedAttempts": "Неудачные попытки",
   "SessionLimit": "Лимит сеансов",
+  "CaptchaFailed": "CAPTCHA не пройдена",
   "Active sessions of the user": "Активные сеансы пользователя",
   "Beyond the session limit": "При превышении лимита сеансов",
   "Device": "Устройство",

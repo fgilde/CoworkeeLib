@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Nemáte oprávnění přihlásit se jako tento uživatel.",
   "Back to my account": "Zpět na můj účet",
   "{0} is signed in as {1}.": "{0} je přihlášen jako {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Jste přihlášeni na příliš mnoha zařízeních. Nejprve se na jednom z nich odhlaste nebo požádejte správce o ukončení relace."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Jste přihlášeni na příliš mnoha zařízeních. Nejprve se na jednom z nich odhlaste nebo požádejte správce o ukončení relace.",
+  "Security check": "Bezpečnostní kontrola",
+  "Turn on JavaScript to complete the security check.": "Pro dokončení bezpečnostní kontroly zapněte JavaScript.",
+  "Complete the security check and try again.": "Dokončete bezpečnostní kontrolu a zkuste to znovu.",
+  "The security check is not available right now. Try again later.": "Bezpečnostní kontrola teď není dostupná. Zkuste to později."
 }

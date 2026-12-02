@@ -37,6 +37,10 @@
   <label for="password">@T("Password")</label>
   <input id="password" type="password" asp-for="Input.Password" autocomplete="current-password" required />
   <label class="check"><input type="checkbox" asp-for="Input.RememberMe" /> @T("Stay signed in")</label>
+  @if (Model.Captcha is { } captcha)
+  {
+    <partial name="_Captcha" model="captcha" />
+  }
   <button type="submit">@T("Sign in")</button>
   @if (Model.ErrorMessage is not null)
   {

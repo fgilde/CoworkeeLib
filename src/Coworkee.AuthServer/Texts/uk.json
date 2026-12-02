@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Ви не можете увійти як цей користувач.",
   "Back to my account": "Повернутися до мого облікового запису",
   "{0} is signed in as {1}.": "{0} увійшов як {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Ви ввійшли на занадто багатьох пристроях. Спершу вийдіть на одному з них або попросіть адміністратора завершити сеанс."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Ви ввійшли на занадто багатьох пристроях. Спершу вийдіть на одному з них або попросіть адміністратора завершити сеанс.",
+  "Security check": "Перевірка безпеки",
+  "Turn on JavaScript to complete the security check.": "Увімкніть JavaScript, щоб пройти перевірку безпеки.",
+  "Complete the security check and try again.": "Пройдіть перевірку безпеки та спробуйте ще раз.",
+  "The security check is not available right now. Try again later.": "Перевірка безпеки зараз недоступна. Спробуйте пізніше."
 }

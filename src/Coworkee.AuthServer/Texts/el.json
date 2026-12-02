@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Δεν επιτρέπεται να συνδεθείτε ως αυτός ο χρήστης.",
   "Back to my account": "Επιστροφή στον λογαριασμό μου",
   "{0} is signed in as {1}.": "{0}: συνδεδεμένος ως {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Είστε συνδεδεμένοι σε πάρα πολλές συσκευές. Αποσυνδεθείτε πρώτα από μία ή ζητήστε από έναν διαχειριστή να τερματίσει μια συνεδρία."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Είστε συνδεδεμένοι σε πάρα πολλές συσκευές. Αποσυνδεθείτε πρώτα από μία ή ζητήστε από έναν διαχειριστή να τερματίσει μια συνεδρία.",
+  "Security check": "Έλεγχος ασφαλείας",
+  "Turn on JavaScript to complete the security check.": "Ενεργοποιήστε τη JavaScript για να ολοκληρώσετε τον έλεγχο ασφαλείας.",
+  "Complete the security check and try again.": "Ολοκληρώστε τον έλεγχο ασφαλείας και δοκιμάστε ξανά.",
+  "The security check is not available right now. Try again later.": "Ο έλεγχος ασφαλείας δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα."
 }

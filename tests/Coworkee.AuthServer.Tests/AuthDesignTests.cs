@@ -189,6 +189,43 @@ public sealed class AuthDesignTests(AuthApp app) : IAsyncLifetime
     [InlineData(SignInLayouts.Poster)]
     [InlineData(SignInLayouts.Stack)]
     [InlineData(SignInLayouts.Minimal)]
+    public async Task Every_layout_shows_the_captcha_inside_the_password_form(string layout)
+    {
+        await Captchas.UseAsync(app, _setup, Coworkee.Contracts.Captcha.CaptchaSettings.SignIn, Coworkee.Contracts.Captcha.CaptchaProviderType.ReCaptchaV2);
+        Options.Design = new SignInDesign { Layout = layout };
+
+        var html = await GetAsync("/Account/Login");
+
+        html.ShouldContain($"data-design=\"{layout.ToLowerInvariant()}\"");
+        var form = html[html.IndexOf("data-sign-in=\"password\"", StringComparison.Ordinal)..];
+        form.IndexOf("class=\"g-recaptcha\" data-sitekey=\"site-key-1\"", StringComparison.Ordinal).ShouldBeInRange(0, form.IndexOf("<button type=\"submit\"", StringComparison.Ordinal));
+        html.ShouldContain("<script src=\"https://www.google.com/recaptcha/api.js\" defer></script>");
+    }
+
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    [InlineData("system")]
+    public async Task The_captcha_follows_the_color_mode(string mode)
+    {
+        await Captchas.UseAsync(app, _setup, Coworkee.Contracts.Captcha.CaptchaSettings.SignIn, Coworkee.Contracts.Captcha.CaptchaProviderType.Turnstile);
+        await Captchas.SetAsync(app, ThemeSettings.Mode, mode);
+
+        var widget = System.Text.RegularExpressions.Regex.Match(await GetAsync("/Account/Login"), "<div class=\"cf-turnstile\"[^>]*>").Value;
+
+        widget.ShouldContain("data-action=\"login\"");
+        // "system": auth.js picks light or dark from the system preference, like the page's colors
+        widget.ShouldContain($"data-theme=\"{mode}\"");
+    }
+
+    [Theory]
+    [InlineData(SignInLayouts.Card)]
+    [InlineData(SignInLayouts.Split)]
+    [InlineData(SignInLayouts.Slide)]
+    [InlineData(SignInLayouts.Spotlight)]
+    [InlineData(SignInLayouts.Poster)]
+    [InlineData(SignInLayouts.Stack)]
+    [InlineData(SignInLayouts.Minimal)]
     public async Task Without_the_app_name_the_logo_stands_alone_in_every_layout(string layout)
     {
         Options.Design = new SignInDesign { Layout = layout, ShowAppName = false };

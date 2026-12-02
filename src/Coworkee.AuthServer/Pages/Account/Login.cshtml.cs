@@ -1,3 +1,4 @@
+using Coworkee.Account.Captcha;
 using Coworkee.Application.Auditing;
 using Coworkee.AuthServer.Registration;
 using Coworkee.Contracts.Auditing;
@@ -17,7 +18,7 @@ namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class LoginModel(
     SignInManager<User> signIn, UserManager<User> users, CoworkeeDbContext db, ISettingProvider settings,
-    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options, ISecurityLog securityLog) : PageModel
+    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha) : PageModel
 {
     [BindProperty]
     public LoginInput Input { get; set; } = new();
@@ -31,6 +32,9 @@ public sealed class LoginModel(
     public bool ShowsPasswordForm => Mode != LoginMode.External;
 
     public bool ShowsPasskeys { get; private set; }
+
+    /// <summary>The captcha of the password form, null without one; the page has no tenant yet, so the global choice applies.</summary>
+    public CaptchaChallenge? Captcha { get; private set; }
 
     public bool AllowUserName => options.Value.Login.AllowUserName;
 
@@ -54,6 +58,7 @@ public sealed class LoginModel(
         Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled && ShowsPasswordForm;
         ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
+        Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
 
         // the authorization request carries the client's login_hint (the address entered in setup, for example)
         if (returnUrl is not null && returnUrl.IndexOf('?') is var query and >= 0
@@ -71,6 +76,13 @@ public sealed class LoginModel(
         }
 
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
+        // before the user is looked up: known and unknown addresses get the same answer, and no password is tried without a solved captcha
+        if (await AuthCaptcha.CheckAsync(captcha, securityLog, CaptchaUse.SignIn, Captcha, HttpContext, SecurityActions.SignIn, Input.Email, "password") is { } refused)
+        {
+            ErrorMessage = refused;
+            return Page();
+        }
+
         var user = await users.FindByEmailAsync(Input.Email) ?? (AllowUserName ? await users.FindByNameAsync(Input.Email) : null);
         if (user is null || !MaySignIn(user))
         {
@@ -125,6 +137,7 @@ public sealed class LoginModel(
         Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled;
         ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
+        Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
         return ShowsPasswordForm;
     }
 

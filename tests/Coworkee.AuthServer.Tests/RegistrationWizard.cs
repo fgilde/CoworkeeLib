@@ -29,6 +29,10 @@ internal sealed partial class RegistrationWizard(HttpClient browser)
 
     public Task<RegistrationWizard> SubmitAsync(params (string Field, string FileName, string ContentType, int Size)[] files) => PostAsync("next", [], files);
 
+    /// <summary>The last step with form fields, such as a captcha token, besides the files.</summary>
+    public Task<RegistrationWizard> SubmitAsync((string Name, string Value)[] fields, params (string Field, string FileName, string ContentType, int Size)[] files) =>
+        PostAsync("next", fields, files);
+
     /// <summary>Account, profile with address and the given roles; stops on the last step.</summary>
     public async Task<RegistrationWizard> FillAsync(string email, params Guid[] roles)
     {

@@ -73,7 +73,7 @@ internal sealed class CaptchaProviderHandlers(CaptchaProviders providers, Captch
             return NotFound;
         }
 
-        // a chosen configuration that is gone refuses sign-ins (fail closed): the global choice and every organisation's own must name another one first
+        // a chosen configuration that is gone refuses sign-ins (fail closed): the global choice and every tenant's own must name another one first
         var chosen = await db.Set<SettingValue>().AsNoTracking()
             .Where(s => s.Name == CaptchaSettings.SignIn || s.Name == CaptchaSettings.Registration)
             .Select(s => s.Value)

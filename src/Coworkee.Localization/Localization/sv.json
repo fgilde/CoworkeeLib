@@ -2076,6 +2076,7 @@
   "InvalidCode": "Ogiltig kod",
   "FailedAttempts": "Misslyckade försök",
   "SessionLimit": "Sessionsgräns",
+  "CaptchaFailed": "Captcha misslyckades",
   "Active sessions of the user": "Användarens aktiva sessioner",
   "Beyond the session limit": "Över sessionsgränsen",
   "Device": "Enhet",

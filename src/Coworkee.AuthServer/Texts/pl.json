@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Nie możesz zalogować się jako ten użytkownik.",
   "Back to my account": "Wróć do mojego konta",
   "{0} is signed in as {1}.": "{0} jest zalogowany jako {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Jesteś zalogowany na zbyt wielu urządzeniach. Najpierw wyloguj się na jednym z nich lub poproś administratora o zakończenie sesji."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Jesteś zalogowany na zbyt wielu urządzeniach. Najpierw wyloguj się na jednym z nich lub poproś administratora o zakończenie sesji.",
+  "Security check": "Weryfikacja bezpieczeństwa",
+  "Turn on JavaScript to complete the security check.": "Włącz JavaScript, aby ukończyć weryfikację bezpieczeństwa.",
+  "Complete the security check and try again.": "Ukończ weryfikację bezpieczeństwa i spróbuj ponownie.",
+  "The security check is not available right now. Try again later.": "Weryfikacja bezpieczeństwa jest teraz niedostępna. Spróbuj ponownie później."
 }

@@ -2076,6 +2076,7 @@
   "InvalidCode": "Codice non valido",
   "FailedAttempts": "Tentativi falliti",
   "SessionLimit": "Limite di sessioni",
+  "CaptchaFailed": "CAPTCHA non superato",
   "Active sessions of the user": "Sessioni attive dell'utente",
   "Beyond the session limit": "Oltre il limite di sessioni",
   "Device": "Dispositivo",

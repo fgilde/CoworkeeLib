@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "このユーザーとしてログインすることはできません。",
   "Back to my account": "自分のアカウントに戻る",
   "{0} is signed in as {1}.": "{0} が {1} としてログインしています。",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "ログインしているデバイスが多すぎます。先にいずれかでログアウトするか、管理者にセッションの終了を依頼してください。"
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "ログインしているデバイスが多すぎます。先にいずれかでログアウトするか、管理者にセッションの終了を依頼してください。",
+  "Security check": "セキュリティチェック",
+  "Turn on JavaScript to complete the security check.": "セキュリティチェックを完了するには JavaScript を有効にしてください。",
+  "Complete the security check and try again.": "セキュリティチェックを完了してから、もう一度お試しください。",
+  "The security check is not available right now. Try again later.": "セキュリティチェックは現在利用できません。しばらくしてからもう一度お試しください。"
 }

@@ -2076,6 +2076,7 @@
   "InvalidCode": "Μη έγκυρος κωδικός",
   "FailedAttempts": "Αποτυχημένες προσπάθειες",
   "SessionLimit": "Όριο συνεδριών",
+  "CaptchaFailed": "Αποτυχία CAPTCHA",
   "Active sessions of the user": "Ενεργές συνεδρίες του χρήστη",
   "Beyond the session limit": "Πέρα από το όριο συνεδριών",
   "Device": "Συσκευή",

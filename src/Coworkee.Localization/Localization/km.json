@@ -2076,6 +2076,7 @@
   "InvalidCode": "កូដមិនត្រឹមត្រូវ",
   "FailedAttempts": "ការព្យាយាមបរាជ័យ",
   "SessionLimit": "ដែនកំណត់វគ្គ",
+  "CaptchaFailed": "CAPTCHA បរាជ័យ",
   "Active sessions of the user": "វគ្គសកម្មរបស់អ្នកប្រើ",
   "Beyond the session limit": "លើសពីដែនកំណត់វគ្គ",
   "Device": "ឧបករណ៍",

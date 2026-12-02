@@ -2076,6 +2076,7 @@
   "InvalidCode": "Geçersiz kod",
   "FailedAttempts": "Başarısız denemeler",
   "SessionLimit": "Oturum sınırı",
+  "CaptchaFailed": "CAPTCHA başarısız",
   "Active sessions of the user": "Kullanıcının etkin oturumları",
   "Beyond the session limit": "Oturum sınırının ötesinde",
   "Device": "Cihaz",

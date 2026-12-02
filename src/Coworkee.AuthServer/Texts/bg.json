@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Нямате право да влезете като този потребител.",
   "Back to my account": "Обратно към моя акаунт",
   "{0} is signed in as {1}.": "{0} е влязъл като {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Влезли сте от твърде много устройства. Първо излезте от едно от тях или помолете администратор да прекрати сесия."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Влезли сте от твърде много устройства. Първо излезте от едно от тях или помолете администратор да прекрати сесия.",
+  "Security check": "Проверка за сигурност",
+  "Turn on JavaScript to complete the security check.": "Включете JavaScript, за да завършите проверката за сигурност.",
+  "Complete the security check and try again.": "Завършете проверката за сигурност и опитайте отново.",
+  "The security check is not available right now. Try again later.": "Проверката за сигурност в момента не е достъпна. Опитайте отново по-късно."
 }

@@ -2076,6 +2076,7 @@
   "InvalidCode": "رمز غير صالح",
   "FailedAttempts": "محاولات فاشلة",
   "SessionLimit": "حد الجلسات",
+  "CaptchaFailed": "فشل اختبار CAPTCHA",
   "Active sessions of the user": "الجلسات النشطة للمستخدم",
   "Beyond the session limit": "عند تجاوز حد الجلسات",
   "Device": "الجهاز",

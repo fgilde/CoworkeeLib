@@ -3,12 +3,12 @@ namespace Coworkee.Contracts.Captcha;
 public static class CaptchaSettings
 {
     /// <summary>
-    /// The provider configuration (its id) on the password sign-in form; empty: none. Global; an organisation's own value wins where the page knows the
-    /// organisation, an empty one inherits the global choice.
+    /// The provider configuration (its id) on the password sign-in form; empty: none. Global; a tenant's own value wins where the page knows the
+    /// tenant, an empty one inherits the global choice.
     /// </summary>
     public const string SignIn = "Captcha.SignIn";
 
-    /// <summary>The provider configuration (its id) on the registration's submit; empty: none. Global and per organisation like <see cref="SignIn"/>.</summary>
+    /// <summary>The provider configuration (its id) on the registration's submit; empty: none. Global and per tenant like <see cref="SignIn"/>.</summary>
     public const string Registration = "Captcha.Registration";
 
     /// <summary>True lets a sign-in or registration pass while the provider cannot be reached or refuses the configuration; false (default) refuses it.</summary>

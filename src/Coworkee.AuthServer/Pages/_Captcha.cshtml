@@ -1,0 +1,28 @@
+@model Coworkee.Account.Captcha.CaptchaChallenge
+@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
+@{
+  // light or dark as the page; for "system" auth.js picks one before the provider's script renders the widget (Razor always writes data- attributes)
+  var theme = await BrandingProvider.ModeAsync(Context.RequestAborted);
+  Coworkee.AuthServer.AuthCaptcha.AllowInPolicy(Context, Model.Info);
+}
+<div class="captcha" role="group" aria-label="@T("Security check")" data-captcha="@Model.Type">
+  @if (Model.Info.WidgetClass is { } widget)
+  {
+    <div class="@widget" data-sitekey="@Model.SiteKey" data-action="@Model.Action" data-theme="@theme"></div>
+  }
+  else
+  {
+    @* reCAPTCHA v3 is invisible: auth.js asks for the token with the action when the form is sent *@
+    <input type="hidden" name="@Model.Info.ResponseField" data-sitekey="@Model.SiteKey" data-action="@Model.Action" />
+  }
+  <noscript><p class="error">@T("Turn on JavaScript to complete the security check.")</p></noscript>
+</div>
+@if (Model.Type == Coworkee.Contracts.Captcha.CaptchaProviderType.FriendlyCaptcha)
+{
+  <script type="module" src="@Model.ScriptUrl"></script>
+}
+else
+{
+  @* defer, not async: auth.js (deferred before it) sets the theme first *@
+  <script src="@Model.ScriptUrl" defer></script>
+}

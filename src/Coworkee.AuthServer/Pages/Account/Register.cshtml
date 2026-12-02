@@ -36,6 +36,10 @@ else
     <input type="hidden" name="Step" value="@Model.Step" />
     <input type="hidden" name="State" value="@Model.ProtectedState" />
     <partial name="@($"_Register{char.ToUpperInvariant(Model.Step[0])}{Model.Step[1..]}")" model="Model" />
+    @if (index == Model.Steps.Count - 1 && Model.Captcha is { } captcha)
+    {
+      <partial name="_Captcha" model="captcha" />
+    }
     @foreach (var error in Model.Errors)
     {
       <p class="error" role="alert">@error</p>

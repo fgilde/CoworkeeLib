@@ -1,0 +1,82 @@
+using Coworkee.Account;
+using Coworkee.Contracts.Auditing;
+using Coworkee.Contracts.Captcha;
+using Coworkee.Contracts.Settings;
+using Coworkee.Identity.Domain;
+using Coworkee.Infrastructure.Auditing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Coworkee.AuthServer.Tests;
+
+public sealed partial class RegistrationTests
+{
+    private static readonly (string, string, string, int) Passport = ("Document0", "passport.png", "image/png", 10);
+
+    [Fact]
+    public async Task The_captcha_shows_on_the_last_step_only_and_its_token_is_checked_before_the_account_is_created()
+    {
+        await Captchas.UseAsync(app, _setup, CaptchaSettings.Registration, CaptchaProviderType.FriendlyCaptcha);
+        var wizard = new RegistrationWizard(app.Browser());
+
+        (await wizard.StartAsync()).Html.ShouldNotContain("data-captcha");
+        await wizard.FillAsync("nia@acme.test");
+        wizard.Step.ShouldBe("documents");
+        wizard.Html.ShouldContain("data-captcha=\"FriendlyCaptcha\"");
+        wizard.Html.ShouldContain("class=\"frc-captcha\" data-sitekey=\"site-key-1\"");
+        wizard.Html.ShouldContain("type=\"module\"");
+
+        await wizard.SubmitAsync(Passport);
+        wizard.Step.ShouldBe("documents");
+        wizard.Errors.ShouldBe(["Complete the security check and try again."]);
+        (await app.InDbAsync(db => db.Set<User>().AnyAsync(u => u.Email == "nia@acme.test", Ct))).ShouldBeFalse();
+
+        await wizard.SubmitAsync([("frc-captcha-response", "solved")], Passport);
+        wizard.Html.ShouldContain("Check your inbox to confirm your email address.");
+        (await app.InDbAsync(db => db.Set<User>().AnyAsync(u => u.Email == "nia@acme.test", Ct))).ShouldBeTrue();
+        app.CaptchaHttp.Requests.ShouldHaveSingleItem().Url.ShouldBe(new Uri("https://global.frcapi.com/api/v2/captcha/siteverify"));
+        var refused = (await app.InDbAsync(db => db.Set<SecurityEvent>().Where(e => e.Reason == SecurityReasons.CaptchaFailed).ToListAsync(Ct))).ShouldHaveSingleItem();
+        (refused.Action, refused.Succeeded, refused.UserId).ShouldBe((SecurityActions.Registration, false, null));
+        refused.Details!.ShouldContain("nia@acme.test");
+        refused.Details!.ShouldContain(CaptchaFailures.MissingToken);
+    }
+
+    [Fact]
+    public async Task The_registration_uses_the_system_tenant_s_own_captcha_choice()
+    {
+        var id = (await OidcFlow.SendAsync(app, _setup.AdminUserId, _setup.TenantId,
+            new Coworkee.Account.Captcha.SaveCaptchaProvider(null, new CaptchaProviderRequest("Own", CaptchaProviderType.Turnstile, Captchas.SiteKey, Captchas.Secret)))).Value;
+        await app.InDbAsync(db =>
+        {
+            db.Add(new Coworkee.Settings.SettingValue { Name = CaptchaSettings.Registration, Scope = SettingScope.Tenant, ScopeKey = _setup.TenantId, Value = id.ToString() });
+            return db.SaveChangesAsync(Ct);
+        });
+        await app.App.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("coworkee:settings", Ct);
+
+        var wizard = await new RegistrationWizard(app.Browser()).FillAsync("nia@acme.test");
+
+        wizard.Html.ShouldContain("data-captcha=\"Turnstile\"");
+        (await app.Browser().GetStringAsync("/Account/Login", Ct)).ShouldNotContain("data-captcha");
+    }
+
+    [Fact]
+    public async Task An_external_sign_up_completes_without_the_captcha()
+    {
+        await Captchas.UseAsync(app, _setup, CaptchaSettings.Registration, CaptchaProviderType.Turnstile);
+        await app.SetSettingAsync(AccountSettings.RegistrationRequiresActivation, "false");
+        await app.App.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("coworkee:settings", Ct);
+        using var browser = app.Browser();
+        (await browser.GetAsync("/test/external?sub=kc-captcha&email=otto@acme.test", Ct)).EnsureSuccessStatusCode();
+        using var callback = await browser.GetAsync("/Account/ExternalLogin?handler=Callback&returnUrl=%2Fhome", Ct);
+        var wizard = await new RegistrationWizard(browser).StartAsync(callback.Headers.Location!.OriginalString);
+        await wizard.NextAsync(("Input.FirstName", "Otto"), ("Input.LastName", "Org"), ("Input.Street", "Main 1"), ("Input.ZipCode", "12345"),
+            ("Input.City", "Town"), ("Input.Country", "Germany"));
+        wizard.Html.ShouldNotContain("data-captcha");
+
+        await wizard.SubmitAsync(Passport);
+
+        (wizard.Status, wizard.Location).ShouldBe((System.Net.HttpStatusCode.Redirect, "/home"));
+        app.CaptchaHttp.Requests.ShouldBeEmpty();
+    }
+}

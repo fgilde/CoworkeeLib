@@ -2076,6 +2076,7 @@
   "InvalidCode": "잘못된 코드",
   "FailedAttempts": "실패한 시도",
   "SessionLimit": "세션 한도",
+  "CaptchaFailed": "CAPTCHA 실패",
   "Active sessions of the user": "사용자의 활성 세션",
   "Beyond the session limit": "세션 한도 초과 시",
   "Device": "기기",

@@ -185,5 +185,9 @@
   "You may not sign in as this user.": "Du må ikke logge ind som denne bruger.",
   "Back to my account": "Tilbage til min konto",
   "{0} is signed in as {1}.": "{0} er logget ind som {1}.",
-  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Du er logget ind på for mange enheder. Log først ud på en af dem, eller bed en administrator om at afslutte en session."
+  "You are signed in on too many devices. Sign out on one of them first or ask an administrator to end a session.": "Du er logget ind på for mange enheder. Log først ud på en af dem, eller bed en administrator om at afslutte en session.",
+  "Security check": "Sikkerhedstjek",
+  "Turn on JavaScript to complete the security check.": "Slå JavaScript til for at gennemføre sikkerhedstjekket.",
+  "Complete the security check and try again.": "Gennemfør sikkerhedstjekket, og prøv igen.",
+  "The security check is not available right now. Try again later.": "Sikkerhedstjekket er ikke tilgængeligt lige nu. Prøv igen senere."
 }

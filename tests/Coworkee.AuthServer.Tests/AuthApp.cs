@@ -41,6 +41,9 @@ public class AuthApp : DatabaseFixture
 
     public CapturingDocumentStore Documents { get; } = new();
 
+    /// <summary>Answers the captcha providers' verify calls; <see cref="SetupAsync"/> puts back the default answer (solved).</summary>
+    public CaptchaStub CaptchaHttp { get; } = new();
+
     /// <summary>The app's clock; tests move it ahead, <see cref="SetupAsync"/> puts it back.</summary>
     public ShiftedClock Clock { get; } = new();
 
@@ -156,6 +159,7 @@ public class AuthApp : DatabaseFixture
         {
             builder.Services.AddSingleton<Coworkee.Application.Registration.IRegistrationDocumentStore>(Documents);
         }
+        builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -208,6 +212,7 @@ public class AuthApp : DatabaseFixture
         Clock.Shift = TimeSpan.Zero;
         Mails.Sent.Clear();
         Documents.Saved.Clear();
+        CaptchaHttp.Reset();
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
         App.Services.GetRequiredService<Coworkee.Identity.Setup.SystemStateCache>().Reset();
         await App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(CancellationToken.None);
@@ -290,6 +295,29 @@ public sealed class FileNameVirusScanner : Coworkee.Storage.IVirusScanner
         fileName.StartsWith("infected", StringComparison.Ordinal) ? Coworkee.Storage.VirusScanResult.Infected("Eicar-Test-Signature")
         : fileName.StartsWith("offline", StringComparison.Ordinal) ? Coworkee.Storage.VirusScanResult.Failed("unreachable")
         : Coworkee.Storage.VirusScanResult.Clean);
+}
+
+public sealed class CaptchaStub : HttpMessageHandler
+{
+    public System.Collections.Concurrent.ConcurrentQueue<(Uri Url, string Body)> Requests { get; } = new();
+
+    public Func<HttpResponseMessage> Respond { get; set; } = Solved;
+
+    public static HttpResponseMessage Solved() => Answer(new { success = true, action = "login", score = 0.9 });
+
+    public static HttpResponseMessage Answer(object body) => new(System.Net.HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+
+    public void Reset()
+    {
+        Requests.Clear();
+        Respond = Solved;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Requests.Enqueue((request.RequestUri!, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
+        return Respond();
+    }
 }
 
 public sealed record CapturedMail(string To, string Template, object Model);

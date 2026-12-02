@@ -152,6 +152,23 @@
     });
   }
 
+  // captcha (_Captcha.cshtml): in the system's mode the widget follows the system like the page's colors; runs before the provider's deferred script renders it.
+  // reCAPTCHA v3 has no widget: its token (valid two minutes) is asked for with the form's action when the form is sent. Registered before the busy marker below.
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  for (const widget of document.querySelectorAll('[data-captcha] div[data-theme=system]')) widget.dataset.theme = dark ? 'dark' : 'light';
+  for (const field of document.querySelectorAll('[data-captcha=ReCaptchaV3] input[data-sitekey]')) {
+    const form = field.form;
+    form.addEventListener('submit', e => {
+      if (field.value || e.submitter?.formNoValidate || !window.grecaptcha) return;
+      e.preventDefault();
+      const submitter = e.submitter;
+      grecaptcha.ready(() => grecaptcha.execute(field.dataset.sitekey, { action: field.dataset.action }).then(token => {
+        field.value = token;
+        form.requestSubmit(submitter);
+      }));
+    });
+  }
+
   for (const form of document.forms) {
     form.addEventListener('submit', e => {
       if (e.defaultPrevented) return;

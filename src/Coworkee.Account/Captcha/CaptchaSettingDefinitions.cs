@@ -6,7 +6,7 @@ namespace Coworkee.Account.Captcha;
 
 /// <summary>
 /// The captcha settings belong to the sign-in page (its Captcha section), so the group names that page and the generic settings pages leave it out.
-/// The choices allow an organisation's own value, which applies where the page knows the organisation; before sign-in it does not, so the global value applies.
+/// The choices allow a tenant's own value, which applies where the page knows the tenant (the registration: the system tenant); before sign-in it does not, so the global value applies.
 /// </summary>
 internal sealed class CaptchaSettingDefinitions : ISettingDefinitionContributor
 {
@@ -15,11 +15,11 @@ internal sealed class CaptchaSettingDefinitions : ISettingDefinitionContributor
     public void Define(SettingDefinitionContext context) =>
         context.Group(Group, "Captcha", page: "/admin/sign-in")
             .Add(CaptchaSettings.SignIn, "Captcha on the sign-in", SettingType.String, [SettingScope.Global, SettingScope.Tenant], string.Empty,
-                description: "The provider configuration the password sign-in form shows; empty shows none.")
+                description: "The provider configuration the password sign-in form shows; empty shows none. A tenant's empty value inherits the global choice.")
             .Add(CaptchaSettings.Registration, "Captcha on the registration", SettingType.String, [SettingScope.Global, SettingScope.Tenant], string.Empty,
-                description: "The provider configuration the registration shows before it creates the account; empty shows none.")
-            .Add(CaptchaSettings.FailOpen, "Let sign-ins pass while the captcha provider is unreachable", SettingType.Bool, [SettingScope.Global], "false",
-                description: "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds.")
+                description: "The provider configuration the registration shows before it creates the account; empty shows none. A tenant's empty value inherits the global choice.")
+            .Add(CaptchaSettings.FailOpen, "Let sign-ins pass while the captcha cannot be checked", SettingType.Bool, [SettingScope.Global], "false",
+                description: "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.")
             .Add(CaptchaSettings.Providers, "Captcha providers", SettingType.Secret, [SettingScope.Global],
                 description: "The provider configurations, encrypted; changed only through the captcha section of the sign-in page.");
 }
