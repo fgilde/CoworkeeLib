@@ -22,6 +22,14 @@ public sealed class SettingProtector(IDataProtectionProvider provider, ILogger<S
         {
             return _protector.Unprotect(value);
         }
+        // ponytail: DataProtection has no exception type for a missing key, only this (unlocalized) message
+        catch (CryptographicException exception) when (exception.Message.Contains("not found in the key ring", StringComparison.Ordinal))
+        {
+            logger.LogError(exception, "A stored secret setting was encrypted with a key this process does not know: the key ring is out of sync (another service "
+                + "created the key after this one loaded its keys; restart this service) or the services do not share the key storage (table cw.DataProtectionKeys, "
+                + "application name Coworkee). The secret reads as unset meanwhile");
+            return null;
+        }
         catch (CryptographicException exception)
         {
             logger.LogWarning(exception, "A stored secret setting cannot be decrypted with the current key ring; it reads as unset until it is saved again");

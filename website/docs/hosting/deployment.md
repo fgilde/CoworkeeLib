@@ -24,6 +24,8 @@ Publishing runs the app host in publish mode with the environment `Production`. 
 
 What stays the same: the migrations run once as their own service before the others start (and retry for a minute while the database server comes up; on Azure and Kubernetes they become a job), every service has `/health` and `/alive`, the Data Protection keys of the services with a database live in it (one key ring for api, auth server and workers), the web app keeps its sign-in sessions and their key ring in Redis, and Aspire sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` so the services read scheme and host from the proxy.
 
+The migrations also create the first key of that ring, before the services start. Started together on an empty ring, the API and the auth server would each make a key of their own and not read the other's secrets (a captcha or mail password saved in the app) until their ring reloads a day later. A service that meets a key it does not know logs an error naming the cause; restarting it reloads the ring. Aspire and Docker Compose start the services only after the migrations completed (`service_completed_successfully`). On Azure `coworkee deploy` starts the migrations job after the container apps: the order is not enforced there, but the services cannot store a key before the job has created the table, and the job creates the key right after the migration.
+
 ## Tools
 
 Every tool the app host uses goes into the deployment. You leave one out for a single deployment or for good:

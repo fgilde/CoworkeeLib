@@ -20,6 +20,7 @@
 - Der AppHost des Templates nimmt den Broker aus `options.UseRabbitMq()` statt `builder.AddRabbitMQ("rabbitmq")` und seinem Eintrag in `app.Modules` und referenziert `Aspire.Hosting.RabbitMQ` nicht mehr (Coworkee.Aspire bringt es mit). Bestehende AppHosts mit eigener Verdrahtung funktionieren weiter; `coworkee update` zeigt die Zeilen, die zu ersetzen sind.
 - Ein Tool hinter einem Anmelde-Proxy wird nicht mehr an ihm vorbei verlinkt: Die Links *Manage (Commander)* und *Manage (Insights)* des Redis-Containers im Aspire-Dashboard entfallen, solange ein Proxy das Tool schützt.
 - Einstellungen werden je Prozess eine statt fünf Minuten gecacht: Ein Prozess ohne Redis-Weitergabe (der Auth-Server ohne Redis) übernimmt eine gespeicherte Einstellung innerhalb einer Minute.
+- Die Migrationen legen den ersten Data-Protection-Schlüssel an, bevor die Dienste starten: Auf einer neuen Datenbank legen API und Auth-Server nicht mehr je einen Schlüssel an und scheitern an den geheimen Einstellungen des anderen. Ein Schlüssel, der im Ring eines Dienstes fehlt, wird als Fehler mit der Ursache protokolliert. Siehe [Deployment](../hosting/deployment.md).
 - `SystemStatusSection` hat den neuen letzten Parameter `Links`; Code, der den Record positionell zerlegt, bekommt einen Wert mehr.
 
 ## 0.1.19 (2026-12-01)

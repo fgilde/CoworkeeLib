@@ -71,6 +71,11 @@ public static class CoworkeeMigrations
             if (db is CoworkeeDbContext coworkeeDb)
             {
                 await GroupCodes.FillMissingAsync(coworkeeDb, cancellationToken);
+                // the first key of the shared ring, before the services start: else each makes its own and cannot read the other's secrets
+                if (Coworkee.Infrastructure.DataProtection.DataProtectionKeyRing.EnsureCurrentKey(host.Services))
+                {
+                    logger.LogInformation("Created the data protection key the services share");
+                }
             }
 
             var isNew = plan.Seed && db is CoworkeeDbContext setUp && !await setUp.Set<SystemState>().AnyAsync(s => s.IsInitialized, cancellationToken);

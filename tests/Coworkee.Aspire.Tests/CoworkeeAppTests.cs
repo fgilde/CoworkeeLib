@@ -74,6 +74,23 @@ public sealed class CoworkeeAppTests : IDisposable
     }
 
     [Fact]
+    public void The_api_and_the_auth_server_start_after_the_migrations_completed()
+    {
+        // the migrations create the first data protection key; services started before would each make their own
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo");
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+
+        foreach (var service in new[] { auth.Resource, api.Resource })
+        {
+            service.Annotations.OfType<WaitAnnotation>().ShouldContain(w => w.Resource.Name == "demo-migrations" && w.WaitType == WaitType.WaitForCompletion);
+        }
+    }
+
+    [Fact]
     public async Task The_migrations_get_the_modules_they_use_like_the_api()
     {
         var builder = DistributedApplication.CreateBuilder();
