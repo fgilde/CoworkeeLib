@@ -204,6 +204,40 @@ public sealed class RealtimeWatchTests(RealtimeApp app) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task A_listener_gets_every_row_of_a_burst_in_chunks_of_the_most_events()
+    {
+        var listener = app.App.Services.GetRequiredService<TestWatchListener>();
+        await UnfollowedAsync();
+        listener.Changes.Clear();
+        listener.Wanting = true;
+        try
+        {
+            await WatchedAsync();
+            // five rows in one save, MaxEvents 3: a page would get one event for the set, a listener every row
+            var now = DateTimeOffset.UtcNow;
+            var ids = await app.AsActorAsync(null, null, async db =>
+            {
+                var parcels = Enumerable.Range(0, 5).Select(i => new Parcel { Code = $"Burst-{i}", CreatedUtc = now.AddMilliseconds(i) }).ToList();
+                db.AddRange(parcels);
+                await db.SaveChangesAsync(Ct);
+                return parcels.Select(p => p.Id.ToString()).ToList();
+            });
+
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (ids.Except(listener.Changes.Select(c => c.Id)).Any() && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(50, Ct);
+            }
+
+            listener.Changes.Select(c => c.Id).Where(ids.Contains).Order().ShouldBe(ids.Order());
+        }
+        finally
+        {
+            listener.Wanting = false;
+        }
+    }
+
     // the watch has looked once since someone follows the set: what is written from now on is new to it
     private async Task WatchedAsync()
     {

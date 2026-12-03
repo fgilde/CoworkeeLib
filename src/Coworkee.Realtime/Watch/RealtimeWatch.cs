@@ -22,6 +22,9 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
     private readonly Func<IQueryable<T>, IServiceProvider, IQueryable<T>>? _rows;
     private readonly TimeSpan _lookBack;
 
+    /// <summary>The most rows a complete look reads (keys and dates only) before it, too, counts the set as changed as a whole.</summary>
+    internal const int CompleteLimit = 10_000;
+
     // the rows sent within the look back, with their date (one watcher reads each watch, so no lock)
     private readonly Dictionary<string, DateTimeOffset?> _sent = new(StringComparer.Ordinal);
 
@@ -46,7 +49,7 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
 
     public TimeSpan Interval { get; }
 
-    public async Task<RealtimeWatchRound> ReadAsync(IServiceProvider services, DateTimeOffset? since, CancellationToken cancellationToken)
+    public async Task<RealtimeWatchRound> ReadAsync(IServiceProvider services, DateTimeOffset? since, bool complete, CancellationToken cancellationToken)
     {
         var context = services.DbContextFor(typeof(T));
         IQueryable<T> rows = context.Set<T>().AsNoTracking();
@@ -68,9 +71,11 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
         from = _floor > from ? _floor.Value : from;
         var key = context.Model.FindEntityType(typeof(T))?.FindPrimaryKey()?.Properties
             ?? throw new InvalidOperationException($"{typeof(T).Name} has no key the watch could send.");
-        // the rows sent already come again within the look back: they do not count against the most events of a look
-        var changed = await rows.Where(NewerThan(from)).Take(_max + _sent.Count + 1).Select(Shape(key)).ToListAsync(cancellationToken);
-        var changes = new List<RealtimeWatchChange>();
+        // the rows sent already come again within the look back: they do not count against the most events of a look; a complete look (a listener
+        // such as the webhooks wants every row) reads up to CompleteLimit rows and sends them in chunks of the most events, oldest first
+        var limit = complete ? CompleteLimit : _max;
+        var changed = await rows.Where(NewerThan(from)).Take(limit + _sent.Count + 1).Select(Shape(key)).ToListAsync(cancellationToken);
+        var candidates = new List<(string Id, RealtimeWatchRow Row, DateTimeOffset? Date, bool Known)>();
         DateTimeOffset? newest = null;
         foreach (var row in changed)
         {
@@ -79,21 +84,34 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
             newest = date > newest || newest is null ? date ?? newest : newest;
             // read again because of the look back: sent already with this date
             var known = _sent.TryGetValue(id, out var sent);
-            if (known && sent == date)
+            if (!(known && sent == date))
             {
-                continue;
+                candidates.Add((id, row, date, known));
+            }
+        }
+
+        if (candidates.Count > _max)
+        {
+            if (!complete || changed.Count > limit + _sent.Count)
+            {
+                var why = $"{candidates.Count} changed rows after {from:O} (last look {after:O}), at most {(complete ? limit : _max)} are sent one by one";
+                return Restart(await NewestAsync(rows, cancellationToken) ?? after, many: true) with { Why = why };
             }
 
+            // the oldest chunk, with every row of its last date (the next look starts there and would skip the rest of that date)
+            var ordered = candidates.OrderBy(c => c.Date ?? DateTimeOffset.MinValue).ToList();
+            var cut = ordered[_max - 1].Date;
+            candidates = [.. ordered.Where((c, i) => i < _max || c.Date == cut)];
+            newest = cut;
+        }
+
+        var changes = new List<RealtimeWatchChange>();
+        foreach (var (id, row, date, known) in candidates)
+        {
             _sent[id] = date;
             // new: created since the last look and not sent before (a row the look back finds again, or a later change of it, is an update)
             var created = !known && row.Created > after;
             changes.Add(new RealtimeWatchChange(id, row.TenantId, created ? EntityChangedPayload.Created : EntityChangedPayload.Updated, date));
-        }
-
-        if (changes.Count > _max)
-        {
-            var why = $"{changes.Count} changed rows after {from:O} (last look {after:O}), at most {_max} are sent one by one";
-            return Restart(await NewestAsync(rows, cancellationToken) ?? after, many: true) with { Why = why };
         }
 
         var watermark = newest is { } seen && seen > after ? seen : after;

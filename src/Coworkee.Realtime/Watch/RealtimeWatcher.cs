@@ -62,13 +62,19 @@ internal sealed partial class RealtimeWatcher(
         {
             using var system = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
             await using var scope = scopes.CreateAsyncScope();
-            var round = await state.Watch.ReadAsync(scope.ServiceProvider, state.Watermark, cancellationToken);
+            var round = await state.Watch.ReadAsync(scope.ServiceProvider, state.Watermark, listening.Count > 0, cancellationToken);
             state.Polled();
             var primed = state.Watermark is not null;
             state.Watermark = round.Watermark ?? state.Watermark ?? DateTimeOffset.MinValue;
             if (primed)
             {
                 await SendAsync(name, round, following, cancellationToken);
+                if (round.Many && listening.Count > 0)
+                {
+                    // the listeners (webhooks) miss these rows: more than a complete look reads
+                    LogDropped(name, round.Why);
+                }
+
                 foreach (var listener in listening.Where(_ => round.Changes.Count > 0))
                 {
                     await listener.ChangedAsync(state.Watch.EntityType, round.Changes, cancellationToken);
@@ -127,6 +133,9 @@ internal sealed partial class RealtimeWatcher(
             }
         }
     }
+
+    [LoggerMessage(3, LogLevel.Warning, "{EntityType}: the rows of this window reach no listener (webhooks) one by one: {Why}")]
+    private partial void LogDropped(string entityType, string? why);
 
     [LoggerMessage(2, LogLevel.Information, "{EntityType} changed as a whole: {Why}")]
     private partial void LogWholeSet(string entityType, string? why);
