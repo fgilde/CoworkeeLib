@@ -274,6 +274,8 @@ public sealed class PublishTests
         conf.ShouldNotBeEmpty();
         conf.ShouldNotContain(@"\n");
         conf.ShouldContain("auth_oauth2.https.peer_verification = verify_peer;auth_oauth2.https.cacertfile = /etc/ssl/certs/ca-certificates.crt;");
+        // the environment's certificate is a wildcard one
+        conf.ShouldContain(";auth_oauth2.https.hostname_verification = wildcard;");
         Bicep(output, "demo-api").ShouldContain("value: 'amqp://guest:${uriComponent(rabbitmq_password_value)}@rabbitmq:5672'");
     }
 

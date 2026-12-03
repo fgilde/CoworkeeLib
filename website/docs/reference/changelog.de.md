@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+### Behoben
+
+- RabbitMQ-Verwaltungsoberfläche: Die Anmeldung am Auth-Server endet auf Azure nicht mehr mit *Not authorized*. RabbitMQ lehnte beim Laden der Schlüssel des Auth-Servers das Wildcard-Zertifikat der Container-Apps-Umgebung ab (`hostname_check_failed`); jetzt akzeptiert es Wildcard-Namen (`auth_oauth2.https.hostname_verification = wildcard`). Zum Übernehmen neu deployen.
+
 ## 0.1.22 (2026-12-03)
 
 ### Geändert

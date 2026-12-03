@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- RabbitMQ management UI: the sign-in at the auth server no longer ends in *Not authorized* on Azure. RabbitMQ refused the wildcard certificate of the Container Apps environment when it loaded the auth server's keys (`hostname_check_failed`); it now accepts wildcard names (`auth_oauth2.https.hostname_verification = wildcard`). Redeploy to apply.
+
 ## 0.1.22 (2026-12-03)
 
 ### Changed

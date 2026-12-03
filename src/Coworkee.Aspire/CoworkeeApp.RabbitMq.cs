@@ -84,6 +84,9 @@ public sealed partial class CoworkeeApp
             // ponytail: the development certificate of a local run is not trusted inside the container; a deployment checks the certificate of the public address
             $"auth_oauth2.https.peer_verification = {(Publishing ? "verify_peer" : "verify_none")}",
             $"auth_oauth2.https.cacertfile = {RabbitMqCaBundle}",
+            // Azure Container Apps (and most hosts) serve a wildcard certificate (*.<environment>.azurecontainerapps.io), which Erlang's default host name
+            // check refuses: the keys never load and every sign-in ends in "Not authorized"
+            "auth_oauth2.https.hostname_verification = wildcard",
             "management.oauth_enabled = true",
             // the Coworkee sign-in only: no user and password form next to it (the services keep theirs over AMQP)
             "management.oauth_disable_basic_auth = true",
