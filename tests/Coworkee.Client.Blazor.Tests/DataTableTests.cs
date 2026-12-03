@@ -54,7 +54,7 @@ public sealed class DataTableTests : ClientTestBase
     [Theory]
     [InlineData(Contracts.DataFilters.DataFilterTopics.TenantChanged)]
     [InlineData(Contracts.DataFilters.DataFilterTopics.Changed)]
-    public void Open_tables_reload_on_the_data_filter_event(string topic)
+    public async Task Open_tables_reload_on_the_data_filter_event(string topic)
     {
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
         Services.AddSingleton<TimeProvider>(clock);
@@ -63,19 +63,15 @@ public sealed class DataTableTests : ClientTestBase
         table.WaitForAssertion(() => realtime.Invocations.ShouldContain(("Subscribe", topic)));
         table.WaitForAssertion(() => _odata.Loads.ShouldBe(1));
 
-        realtime.Push(topic, Contracts.Realtime.RealtimeEventTypes.Signal, new { });
+        // on the renderer's dispatcher, as the hub connection's events are: handled before the clock moves, also while the table still renders
+        await table.InvokeAsync(() => realtime.Push(topic, Contracts.Realtime.RealtimeEventTypes.Signal, new { }));
         clock.Advance(TimeSpan.FromMilliseconds(300));
 
-        // under load a push is handled a little later than the clock moved: step on until the reload
-        table.WaitForAssertion(() =>
-        {
-            clock.Advance(TimeSpan.FromMilliseconds(100));
-            _odata.Loads.ShouldBe(2);
-        });
+        table.WaitForAssertion(() => _odata.Loads.ShouldBe(2));
     }
 
     [Fact]
-    public void A_burst_of_changes_in_another_session_reloads_the_rows_once()
+    public async Task A_burst_of_changes_in_another_session_reloads_the_rows_once()
     {
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
         Services.AddSingleton<TimeProvider>(clock);
@@ -84,20 +80,18 @@ public sealed class DataTableTests : ClientTestBase
         table.WaitForAssertion(() => realtime.Invocations.ShouldContain(("Subscribe", "type:Gadget")));
         table.WaitForAssertion(() => _odata.Loads.ShouldBe(1));
 
-        realtime.Push("type:Gadget", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new Contracts.Realtime.EntityChangedPayload("Gadget", "1", "Deleted", []));
+        // on the renderer's dispatcher, as the hub connection's events are: each handled before the clock moves
+        await table.InvokeAsync(() => realtime.Push("type:Gadget", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new Contracts.Realtime.EntityChangedPayload("Gadget", "1", "Deleted", [])));
         clock.Advance(TimeSpan.FromMilliseconds(100));
-        realtime.Push("type:Gadget", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new Contracts.Realtime.EntityChangedPayload("Gadget", "2", "Deleted", []));
+        await table.InvokeAsync(() => realtime.Push("type:Gadget", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new Contracts.Realtime.EntityChangedPayload("Gadget", "2", "Deleted", [])));
         clock.Advance(TimeSpan.FromMilliseconds(200));
         _odata.Loads.ShouldBe(1, "the burst is still settling");
 
-        // under load a push is handled a little later than the clock moved: step on until the one reload
-        table.WaitForAssertion(() =>
-        {
-            clock.Advance(TimeSpan.FromMilliseconds(100));
-            _odata.Loads.ShouldBe(2);
-        });
-        clock.Advance(TimeSpan.FromSeconds(5));
+        clock.Advance(TimeSpan.FromMilliseconds(50));
         table.WaitForAssertion(() => _odata.Loads.ShouldBe(2));
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await table.InvokeAsync(() => { });
+        _odata.Loads.ShouldBe(2);
     }
 
     [Fact]
@@ -110,26 +104,26 @@ public sealed class DataTableTests : ClientTestBase
         var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, Columns()));
         table.WaitForAssertion(() => realtime.Invocations.ShouldContain(("Subscribe", "type:Gadget")));
         table.WaitForAssertion(() => _odata.Loads.ShouldBe(1));
-        var renders = table.RenderCount;
 
-        for (var i = 0; i < 40; i++)
+        // on the renderer's dispatcher, as the hub connection's events are: the forty are handled inside this call, and the renders the table still owes
+        // its first load (late under load) wait behind it instead of counting as renders of the burst
+        var rendered = await table.InvokeAsync(() =>
         {
-            realtime.Push("type:Gadget", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new Contracts.Realtime.EntityChangedPayload("Gadget", i.ToString(System.Globalization.CultureInfo.InvariantCulture), "Updated", []));
-        }
+            var renders = table.RenderCount;
+            for (var i = 0; i < 40; i++)
+            {
+                realtime.Push("type:Gadget", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new Contracts.Realtime.EntityChangedPayload("Gadget", i.ToString(System.Globalization.CultureInfo.InvariantCulture), "Updated", []));
+            }
 
-        // the pushes reach the table asynchronously: let them all arrive while the clock stands, so the burst is still settling
-        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+            return table.RenderCount - renders;
+        });
+
+        rendered.ShouldBe(0, "an event only starts the settle delay, it does not render the table");
         _odata.Loads.ShouldBe(1, "the burst is still settling");
-        (table.RenderCount - renders).ShouldBeLessThan(5, "an event only starts the settle delay, it does not render the table");
 
-        // nothing renders while the burst settles, so nothing wakes a WaitForAssertion: step the clock until the one reload
-        for (var i = 0; i < 100 && _odata.Loads < 2; i++)
-        {
-            clock.Advance(TimeSpan.FromMilliseconds(100));
-            await Task.Delay(20, Xunit.TestContext.Current.CancellationToken);
-        }
-
-        _odata.Loads.ShouldBe(2);
+        // the settle delay of the last event ends: the one reload, which renders
+        clock.Advance(TimeSpan.FromMilliseconds(250));
+        table.WaitForAssertion(() => _odata.Loads.ShouldBe(2));
     }
 
     [Fact]
