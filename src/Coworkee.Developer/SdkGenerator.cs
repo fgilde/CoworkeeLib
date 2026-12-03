@@ -123,12 +123,14 @@ internal sealed class SdkGenerator(IHostEnvironment environment, IHostApplicatio
         return generation;
     }
 
-    // waiters learn the outcome at once; the folder goes, and a failure leaves the cache, only when the run has ended, also one that ignored the
-    // timeout: until then the next request gets the same failure instead of starting a second run beside it. No waiter is needed for either
+    // a run that ended reports after its folder is gone; a timed-out run reports at once and its folder goes, and a failure leaves the cache, only
+    // when it has ended, also one that ignored the timeout: until then the next request gets the same failure instead of starting a second run
+    // beside it. No waiter is needed for either
     private async Task RunAsync(SdkKey key, TaskCompletionSource<byte[]> result, SdkLanguage language, byte[] document)
     {
         var directory = Path.Combine(Path.GetTempPath(), "coworkee-sdk-" + Guid.NewGuid().ToString("N"));
         var run = Task.CompletedTask;
+        Action report;
         try
         {
             Directory.CreateDirectory(directory);
@@ -158,11 +160,18 @@ internal sealed class SdkGenerator(IHostEnvironment environment, IHostApplicatio
                 throw new TimeoutException($"Generating the {language.Name} SDK took longer than {Timeout.TotalSeconds:0} seconds.");
             }
 
-            result.SetResult(Package(language, output));
+            var zip = Package(language, output);
+            report = () => result.SetResult(zip);
         }
         catch (Exception e)
         {
-            result.SetException(e);
+            report = () => result.SetException(e);
+        }
+
+        if (!run.IsCompleted)
+        {
+            report();
+            report = () => { };
         }
 
         try
@@ -188,6 +197,7 @@ internal sealed class SdkGenerator(IHostEnvironment environment, IHostApplicatio
             loggers.CreateLogger<SdkGenerator>().LogWarning(e, "The SDK generation folder {Directory} could not be removed", directory);
         }
 
+        report();
         if (!result.Task.IsCompletedSuccessfully)
         {
             // the hold ends with the app: a stopping host does not wait for it
