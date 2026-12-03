@@ -107,7 +107,7 @@ Angeforderte Dokumente ohne jeden Store halten den Auth-Server nie an (ein Admin
 | `Login:AllowUserName` | das Passwortformular nimmt neben der E-Mail auch den Benutzernamen |
 | `Login:AllowedEmails` | Muster, zu denen eine Adresse passen muss, um sich anzumelden, mit Passwort oder extern; leer erlaubt alle |
 
-Konten mit unbestätigter E-Mail können sich nicht mit Passwort anmelden.
+Konten mit unbestätigter E-Mail können sich nicht mit Passwort anmelden. Inaktive Konten (wartend auf Freischaltung oder deaktiviert) bekommen weder eine Sitzung noch Tokens, mit keiner Anmeldemethode: Passwort, Passkey, externer Anbieter, Refresh-Token, API-Schlüssel oder Anmelden als anderer Benutzer. Das richtige Passwort eines inaktiven Kontos zeigt *Dieses Konto ist noch nicht freigeschaltet oder wurde deaktiviert.*, ein falsches das übliche *E-Mail oder Passwort ist nicht korrekt.*; das Sicherheitsprotokoll vermerkt den Grund `Inactive`. Administratoren finden solche Konten unter **Administration > Benutzer** (Spalte *Aktiv*) oder über den Link der Benachrichtigung *Neue Registrierung* und schalten sie dort frei; der Benutzer bekommt dann eine Mail, dass sein Konto bereit ist.
 
 ### Anmeldemethoden zur Laufzeit
 
