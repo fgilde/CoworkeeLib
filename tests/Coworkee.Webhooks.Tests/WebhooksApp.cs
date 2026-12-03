@@ -13,6 +13,7 @@ using Coworkee.Infrastructure.Outbox;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Notifications;
 using Coworkee.OData;
+using Coworkee.Realtime;
 using Coworkee.ResponseFilters;
 using Coworkee.Testing;
 using Microsoft.AspNetCore.Builder;
@@ -227,12 +228,33 @@ public sealed class Gadget : Entity, IMultiTenant
     public decimal Cost { get; set; }
 }
 
+/// <summary>A tenant entity AddAllEntities would take, left out with Exclude.</summary>
+public sealed class Widget : Entity, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+
+    public required string Name { get; set; }
+}
+
+/// <summary>Rows another system writes, of every tenant: a watch finds them by their date (AddRealtimeWatch).</summary>
+public sealed class Parcel : Entity
+{
+    public required string Code { get; set; }
+
+    public DateTimeOffset? UpdatedUtc { get; set; }
+}
+
 public sealed class WebhooksTestDbContext(DbContextOptions<WebhooksTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
 internal sealed class GadgetModel : IModelContributor
 {
-    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<Gadget>(gadget => gadget.ToTable("Gadgets"));
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Gadget>(gadget => gadget.ToTable("Gadgets"));
+        modelBuilder.Entity<Widget>(widget => widget.ToTable("Widgets"));
+        modelBuilder.Entity<Parcel>(parcel => parcel.ToTable("Parcels"));
+    }
 }
 
 internal sealed class GadgetPermissionDefinitions : IPermissionDefinitionContributor
@@ -259,10 +281,13 @@ public sealed class TestWebhooksModule : CoworkeeModule
     {
         context.Services.AddSingleton<IModelContributor, GadgetModel>();
         context.Services.AddSingleton<IPermissionDefinitionContributor, GadgetPermissionDefinitions>();
-        context.Services.AddODataEntity<Gadget>("Gadgets", GadgetPermissions.View, g => g.Cost);
+        context.Services.AddODataEntity<Gadget>("Gadgets", GadgetPermissions.View, o => o.Hide(g => g.Cost).HideUnless(g => g.Price, GadgetPermissions.Prices));
+        context.Services.AddODataEntity<Widget>("Widgets", GadgetPermissions.View);
+        context.Services.AddODataEntity<Parcel>("Parcels", GadgetPermissions.View);
+        context.Services.AddRealtimeWatch<Parcel>(GadgetPermissions.View, watch => watch.ChangedAt(p => p.UpdatedUtc));
         context.Services.AddScoped<IODataEntityFilter<Gadget>, GadgetRowFilter>();
         context.Services.AddCoworkeeResponseFilters([typeof(TestWebhooksModule).Assembly]);
-        context.Services.AddCoworkeeWebhooks(webhooks => webhooks.Entity<Gadget>().Event("order.shipped", "An order left the warehouse"));
+        context.Services.AddCoworkeeWebhooks(webhooks => webhooks.AddAllEntities().Exclude<Widget>().Event("order.shipped", "An order left the warehouse").WithAdminUI());
         context.Services.AddCoworkeeDbContext<WebhooksTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }
