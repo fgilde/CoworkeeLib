@@ -301,6 +301,23 @@ public sealed class RateLimitsPageTests : ClientTestBase
         page.FindAll("[data-testid='rate-limits-disabled']").ShouldBeEmpty();
     }
 
+    // the notice is asked again with every realtime reload of the page, not only when it opens
+    [Fact]
+    public async Task The_counters_notice_follows_the_realtime_reloads()
+    {
+        var (page, _) = RenderPage();
+        page.WaitForAssertion(() => page.Find("[data-testid='rate-limits-general']"));
+        page.FindAll("[data-testid='rate-limits-counters-full']").ShouldBeEmpty();
+
+        _api.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new RateLimitingStatusDto(true, CountersFull: true));
+        await page.InvokeAsync(() => Services.GetRequiredService<FakeRealtimeConnection>().Push(RealtimeTopics.Type("RateLimit")));
+        page.WaitForAssertion(() => page.Find("[data-testid='rate-limits-counters-full']"));
+
+        _api.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new RateLimitingStatusDto(true));
+        await page.InvokeAsync(() => Services.GetRequiredService<FakeRealtimeConnection>().Push(RealtimeTopics.Type("RateLimit")));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='rate-limits-counters-full']").ShouldBeEmpty());
+    }
+
     [Fact]
     public void The_editor_says_whose_roles_and_groups_count()
     {
