@@ -270,5 +270,28 @@ public sealed class UpgradeTests
             .ShouldBe(["src/Shop.Web.Client/Program.cs", "tests/Shop.Tests/FakeApi.cs", "src/Shop.AirWorks/ClientApp/src/orders.ts", "src/Shop.Api/Shop.Api.csproj"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_21_points_at_apps_using_the_cms_and_direct_callers_of_the_key_ring()
+    {
+        // the template's Directory.Packages.props lists Coworkee.Cms in every app; only a project reference means the app uses it
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("Directory.Packages.props"), """<PackageVersion Include="Coworkee.Cms" Version="$(CoworkeeVersion)" />""");
+        File.WriteAllText(folder.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj"), """<CoworkeePackage Include="Coworkee.Cms" />""");
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Shop.Web.Client.csproj"), """<CoworkeePackage Include="Coworkee.Client.Blazor.Cms" />""");
+        File.WriteAllText(folder.File("src/Shop.Migrations/Program.cs"), "DataProtectionKeyRing.EnsureCurrentKey(host.Services);");
+        File.WriteAllText(folder.File("src/Shop.Api/Program.cs"), "await DataProtectionKeyRing.EnsureCurrentKeyAsync(app.Services);");
+
+        var rule = UpgradeRules.Between("0.1.20", "0.1.21").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("NavIcons.Safe") && b.Contains("fallback"));
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Migrations/Program.cs"], ignoreOrder: true);
+
+        using var withoutCms = new TempFolder();
+        File.WriteAllText(withoutCms.File("Directory.Packages.props"), """<PackageVersion Include="Coworkee.Cms" Version="$(CoworkeeVersion)" />""");
+        File.WriteAllText(withoutCms.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj"), """<CoworkeePackage Include="Coworkee.Chat" />""");
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(withoutCms.Path, m)).ShouldBeEmpty();
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }

@@ -1246,15 +1246,23 @@
       "breaking": [
         "SaveCmsPageRequest.IconLength is 4000 (was 200): apps with Coworkee.Cms add a migration for the wider CmsPages.Icon column",
         "DataProtectionKeyRing.EnsureCurrentKey is EnsureCurrentKeyAsync (runs under the distributed lock); code that called it directly awaits the new method",
-        "Rate limits: per-IP partitions count an IPv6 address per /64 and an IPv4-mapped address as IPv4, so callers of one /64 share their budget"
+        "Rate limits: per-IP partitions count an IPv6 address per /64 and an IPv4-mapped address as IPv4, so callers of one /64 share their budget",
+        "NavIcons.Safe (icons of the navigation, the app bar and CMS pages): the name of a Material icon (HelpOutline, Filled.Help) is drawn as its SVG, and a single word that names no Material icon gives the fallback icon; one-word CSS icon classes need a second class or a hyphen (fa-solid fa-link, my-icon)"
       ],
       "manual": [
         {
           "text": "Apps with Coworkee.Cms: add a migration for the wider page icon column (coworkee migrations add CmsIconLength).",
-          "find": "Coworkee\\.Cms",
+          "find": "Include=\"Coworkee\\.Cms\"",
           "files": [
-            "src/*.Infrastructure/*.csproj",
-            "Directory.Packages.props"
+            "src/**/*.csproj"
+          ]
+        },
+        {
+          "text": "DataProtectionKeyRing.EnsureCurrentKey is gone: call await DataProtectionKeyRing.EnsureCurrentKeyAsync(services, cancellationToken) instead (it takes the distributed lock).",
+          "find": "\\bEnsureCurrentKey\\(",
+          "files": [
+            "src/**/*.cs",
+            "tests/**/*.cs"
           ]
         },
         {
