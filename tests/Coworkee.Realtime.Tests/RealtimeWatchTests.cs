@@ -175,6 +175,35 @@ public sealed class RealtimeWatchTests(RealtimeApp app) : IAsyncLifetime
         Watches.Polls(typeof(Parcel)).ShouldBe(polls);
     }
 
+    [Fact]
+    public async Task A_listener_hears_the_changed_rows_while_no_page_follows_the_set()
+    {
+        var listener = app.App.Services.GetRequiredService<TestWatchListener>();
+        await UnfollowedAsync();
+        listener.Changes.Clear();
+        listener.Wanting = true;
+        try
+        {
+            await WatchedAsync();
+            var created = DateTimeOffset.UtcNow;
+            var id = await WriteAsync(new Parcel { Code = "Heard", CreatedUtc = created });
+
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (!listener.Changes.Any(c => c.Id == id.ToString()) && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(50, Ct);
+            }
+
+            var change = listener.Changes.ShouldHaveSingleItem();
+            (change.Id, change.Action, change.TenantId).ShouldBe((id.ToString(), EntityChangedPayload.Created, (Guid?)null));
+            change.ChangedAt.ShouldNotBeNull();
+        }
+        finally
+        {
+            listener.Wanting = false;
+        }
+    }
+
     // the watch has looked once since someone follows the set: what is written from now on is new to it
     private async Task WatchedAsync()
     {

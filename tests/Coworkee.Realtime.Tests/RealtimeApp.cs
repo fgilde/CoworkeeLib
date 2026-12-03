@@ -258,12 +258,34 @@ public sealed class TestRealtimeModule : CoworkeeModule
             .Every(TimeSpan.FromMilliseconds(200))
             .LookBack(TimeSpan.FromMinutes(1))
             .MaxEvents(3));
+        context.Services.AddSingleton<TestWatchListener>();
+        context.Services.AddSingleton<Coworkee.Realtime.Watch.IRealtimeWatchListener>(sp => sp.GetRequiredService<TestWatchListener>());
 
         // an app bridge to another hub: it decorates the publisher
         var publisher = context.Services.Single(d => d.ServiceType == typeof(IRealtimePublisher));
         context.Services.Remove(publisher);
         context.Services.AddSingleton<IRealtimePublisher>(provider =>
             new RecordingPublisher((IRealtimePublisher)ActivatorUtilities.CreateInstance(provider, publisher.ImplementationType!)));
+    }
+}
+
+/// <summary>A listener of the watches like the webhooks: switched on by a test, it keeps the Parcel watch reading without followers.</summary>
+public sealed class TestWatchListener : Coworkee.Realtime.Watch.IRealtimeWatchListener
+{
+    public volatile bool Wanting;
+
+    public ConcurrentQueue<Coworkee.Realtime.Watch.RealtimeWatchChange> Changes { get; } = new();
+
+    public ValueTask<bool> WantsAsync(Type entityType, CancellationToken cancellationToken) => ValueTask.FromResult(Wanting && entityType == typeof(Parcel));
+
+    public Task ChangedAsync(Type entityType, IReadOnlyList<Coworkee.Realtime.Watch.RealtimeWatchChange> changes, CancellationToken cancellationToken)
+    {
+        foreach (var change in changes)
+        {
+            Changes.Enqueue(change);
+        }
+
+        return Task.CompletedTask;
     }
 }
 

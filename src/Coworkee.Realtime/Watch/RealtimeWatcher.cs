@@ -8,12 +8,14 @@ namespace Coworkee.Realtime.Watch;
 
 /// <summary>
 /// Looks at each watched set while a connection of this instance follows it ("type:X" or "entity:X:id") and sends what changed as <see cref="RealtimeEventTypes.EntityChanged"/>,
-/// like a change made in the app, to the organisations that follow it; a set nobody follows is not read.
+/// like a change made in the app, to the organisations that follow it, and hands the changed rows to the <see cref="IRealtimeWatchListener"/>s that want the set
+/// (webhooks); a set nobody follows and no listener wants is not read.
 /// </summary>
 // shortcut: every instance watches for its own connections, so behind a backplane an organisation followed on two instances hears a change twice (clients
 // reload once per burst anyway); one watcher per cluster (a distributed lock) when that matters
 internal sealed partial class RealtimeWatcher(
-    RealtimeWatches watches, RealtimeConnections connections, IRealtimePublisher publisher, IServiceScopeFactory scopes, ILogger<RealtimeWatcher> logger, TimeProvider? clock = null)
+    RealtimeWatches watches, RealtimeConnections connections, IRealtimePublisher publisher, IServiceScopeFactory scopes, ILogger<RealtimeWatcher> logger, TimeProvider? clock = null,
+    IEnumerable<IRealtimeWatchListener>? listeners = null)
     : BackgroundService
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(100);
@@ -21,6 +23,8 @@ internal sealed partial class RealtimeWatcher(
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(1);
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+    private readonly IRealtimeWatchListener[] _listeners = [.. listeners ?? []];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -43,7 +47,8 @@ internal sealed partial class RealtimeWatcher(
     {
         var name = state.Watch.EntityType.Name;
         var following = state.Enabled ? connections.Following(name) : [];
-        if (following.Count == 0)
+        var listening = state.Enabled ? await ListeningAsync(state.Watch.EntityType, cancellationToken) : [];
+        if (following.Count == 0 && listening.Count == 0)
         {
             // nobody looks (or the watch is switched off): nothing is read, and the next look starts from the newest rows then (within a second, not an interval)
             state.Watermark = null;
@@ -64,12 +69,37 @@ internal sealed partial class RealtimeWatcher(
             if (primed)
             {
                 await SendAsync(name, round, following, cancellationToken);
+                foreach (var listener in listening.Where(_ => round.Changes.Count > 0))
+                {
+                    await listener.ChangedAsync(state.Watch.EntityType, round.Changes, cancellationToken);
+                }
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogFailed(exception, name);
         }
+    }
+
+    private async Task<List<IRealtimeWatchListener>> ListeningAsync(Type entityType, CancellationToken cancellationToken)
+    {
+        var wanting = new List<IRealtimeWatchListener>();
+        foreach (var listener in _listeners)
+        {
+            try
+            {
+                if (await listener.WantsAsync(entityType, cancellationToken))
+                {
+                    wanting.Add(listener);
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogFailed(exception, entityType.Name);
+            }
+        }
+
+        return wanting;
     }
 
     private async Task SendAsync(string name, RealtimeWatchRound round, IReadOnlyCollection<(Guid? TenantId, string Topic)> following, CancellationToken cancellationToken)

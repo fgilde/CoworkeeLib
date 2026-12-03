@@ -87,7 +87,7 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
             _sent[id] = date;
             // new: created since the last look and not sent before (a row the look back finds again, or a later change of it, is an update)
             var created = !known && row.Created > after;
-            changes.Add(new RealtimeWatchChange(id, row.TenantId, created ? EntityChangedPayload.Created : EntityChangedPayload.Updated));
+            changes.Add(new RealtimeWatchChange(id, row.TenantId, created ? EntityChangedPayload.Created : EntityChangedPayload.Updated, date));
         }
 
         if (changes.Count > _max)
