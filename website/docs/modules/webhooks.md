@@ -56,7 +56,9 @@ Other modules' domain events can become webhook events too, without a reference 
 
 `AddAllEntities()` takes every entity set registered with `AddODataEntity` by the app's modules whose entity has a Guid `Id`; the library's own sets (users, files, audit entries and so on) stay out. `Exclude<T>()` leaves a set out, also one named with `Entity<T>()`. The admin page offers whatever applies, grouped by entity.
 
-Sets another system writes (rows that never pass the app's `SaveChanges`, such as a hub's shipments) send events too when they are watched with [`AddRealtimeWatch`](realtime.md#entity-changes). The webhook source hooks into what the watch already reads, there is no second poll: each look finds the rows whose changed-at column is newer than the last one, and every such row becomes `updated`; when the watch has a `CreatedAt` date in the window and has not sent the row before, it is `created`. A watched set cannot tell a deleted row, so it offers no `deleted`. While an active endpoint of any tenant wants events of a watched set, the watch reads it although no page follows it (the switch of the watch still turns it off). Rows of a set without `TenantId` go to every tenant with an endpoint for them; as always the owner's rights decide what is sent. Several instances find the same change: the event id comes from the set, the row and its date, so it is written and delivered once. A look that finds more rows than the watch sends one by one (`MaxEvents`) sends no webhook events; raise `MaxEvents` for sets with bursts.
+Sets another system writes (rows that never pass the app's `SaveChanges`, such as a hub's shipments) send events too when they are watched with [`AddRealtimeWatch`](realtime.md#entity-changes). The webhook source hooks into what the watch already reads, there is no second poll: each look finds the rows whose changed-at column is newer than the last one, and every such row becomes `updated`; when the watch has a `CreatedAt` date in the window and has not sent the row before, it is `created`. A watched set cannot tell a deleted row, so it offers no `deleted`. While an active endpoint of any tenant wants events of a watched set, the watch reads it although no page follows it (the switch of the watch still turns it off). Rows of a set without `TenantId` go to every tenant with an endpoint for them; as always the owner's rights decide what is sent. Several instances find the same change: the event id comes from the set, the row and its date, so it is written and delivered once. A look that finds more rows than `MaxEvents` sends them, while an endpoint wants the set, in chunks of `MaxEvents`, oldest first (pages get one event for the whole set as before); only beyond 10,000 changed rows in one look is the window logged as a warning and its rows are not sent. A row of a watched set that the app itself saves is left to the watch, so it is not sent twice.
+
+The watch keeps its place in memory: after a start of the app (a deploy, a restart) and after the watch was switched off, its first look only takes the newest date. Rows that changed while no instance was watching are not sent; send them yourself (`IWebhookPublisher`) if a gap matters.
 
 `IRealtimeWatchListener` (Coworkee.Realtime) is the hook: a module that wants the changed rows registers one.
 
@@ -83,13 +85,15 @@ An endpoint may filter the changed rows it gets, per entity set, with the rules 
 | Mode | Created | Updated | Deleted |
 |---|---|---|---|
 | *Every change whose new state matches* (`NewStateMatches`, default) | the new row passes | the row after the change passes | the row before the delete passed |
-| *Only when a row starts to match* (`StartsToMatch`) | the new row passes | the row did not pass before and passes now | the row before the delete passed |
+| *Only when a row starts to match* (`StartsToMatch`, rules on the row's own properties only) | the new row passes | the row did not pass before and passes now | the row before the delete passed |
 
-The filter reads the state of the change, not a later one the row may have by the time the event leaves: the outbox message carries the row's values before and after the change while filters are on, and related rows (`Brand.Name`) are read as they are then. A row a watch found has no old state: *starts to match* behaves like *new state matches* for it.
+The filter reads the state of the change, not a later one the row may have by the time the event leaves: when an endpoint of the tenant filters the set, the outbox message carries the values of the properties those filters name, before and after the change, and nothing else of the row; sets nobody filters carry no values. A value that cannot be written as JSON is left out, and a filter naming it then lets the change through for nobody. Related rows (`Brand.Name`) are read as they are when the event leaves, so *starts to match* refuses rules on related rows: it would miss the change of the reference itself. Relative dates (*today*, *in the last 7 days*) are read as of the change. A row a watch found has no old state: *starts to match* behaves like *new state matches* for it.
+
+A hard deleted row is checked on its last values in memory. The owner's row filters and data filters cannot be applied to them, so while they narrow his rows of the set, a filtered endpoint gets no hard deletes of it (soft deletes are checked in the database as usual).
 
 **A filter never reveals more than the owner may read.** It is read as the endpoint's owner, with his permissions, row filters and data filters, in his tenant: a row he cannot read never passes. A rule on a property he may not see (`HideUnless`) is refused when saving and lets nothing through should he lose the permission later; the filter editor does not offer such properties. A filter that no longer fits the model lets nothing through, like a broken data filter.
 
-`WebhookOptions.Filters` (default `true`) and its setting switch filters off: the editor disappears, new filters are refused and stored ones are not applied.
+`WebhookOptions.Filters` (default `true`) and its setting switch filters off: the editor disappears and filters can no longer be added or changed. Stored filters keep applying, so switching off never gives an endpoint more than before; a change of an endpoint without `filters` keeps them.
 
 ```http
 POST /api/v1/webhooks
@@ -156,8 +160,7 @@ Endpoints may not reach into your own network:
 | `LogRetentionDays` | `30` | a daily job deletes older deliveries (`0` keeps them); with [Retention](retention.md) the default of `Retention.webhook-deliveries.Days` |
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | domain events of other modules that become webhook events |
-
-| `Filters` | `true` | endpoints may filter the changed rows they get |
+| `Filters` | `true` | endpoints may add and change filters; off, stored filters keep applying |
 
 Tests that send to a local receiver set `RequireHttps=false`, `AllowPrivateNetworks=true` and the receiver's port in `AllowedPorts`.
 
@@ -289,6 +292,7 @@ An *IF* node on `{{$json.type}}` then sends `products.created` one way and `orde
 | `GET /api/v1/webhooks/info` | `{ "filters", "settings" }`: filters allowed, settings offered |
 | `GET /api/v1/webhooks/fields/{entitySet}?path=` | the properties a filter on the set may name, without those the caller may not read |
 | `GET /api/v1/webhooks/deliveries?subscriptionId=&take=` | the latest deliveries (`take` 1 to 200, default 50) |
+| `GET /api/v1/webhooks/deliveries/{id}` | one delivery (the endpoint dialog follows the test delivery with it) |
 | `POST /api/v1/webhooks/deliveries/{id}/redeliver` | send a delivery again |
 
 All of them need `Webhooks.Manage`. An own `secret` is a `whsec_…` secret or at least 16 characters.

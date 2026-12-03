@@ -56,7 +56,9 @@ Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne da
 
 `AddAllEntities()` nimmt jedes Entity-Set, das die Module der App mit `AddODataEntity` registrieren und dessen Entity eine Guid-`Id` hat; die eigenen Sets der Bibliothek (Benutzer, Dateien, Audit-Einträge usw.) bleiben draußen. `Exclude<T>()` lässt ein Set weg, auch eines, das mit `Entity<T>()` genannt ist. Die Admin-Seite bietet an, was gilt, nach Entität gruppiert.
 
-Sets, die ein anderes System schreibt (Zeilen, die nie durch das `SaveChanges` der App laufen, etwa die Sendungen eines Hubs), senden ebenfalls Ereignisse, wenn sie mit [`AddRealtimeWatch`](realtime.md#anderungen-an-entities) überwacht werden. Die Webhook-Quelle hängt sich an das, was die Überwachung ohnehin liest, es gibt kein zweites Polling: Jeder Blick findet die Zeilen, deren Änderungsspalte neuer ist als beim letzten, und jede solche Zeile wird zu `updated`; hat die Überwachung ein `CreatedAt`-Datum im Fenster und die Zeile noch nicht gesendet, ist sie `created`. Gelöschte Zeilen erkennt ein überwachtes Set nicht, daher bietet es kein `deleted`. Solange ein aktiver Endpunkt irgendeines Mandanten Ereignisse eines überwachten Sets will, liest die Überwachung es, auch wenn keine Seite ihm folgt (der Schalter der Überwachung schaltet es trotzdem ab). Zeilen eines Sets ohne `TenantId` gehen an jeden Mandanten mit einem Endpunkt dafür; wie immer entscheiden die Rechte des Eigentümers, was gesendet wird. Mehrere Instanzen finden dieselbe Änderung: Die Ereignis-ID entsteht aus Set, Zeile und ihrem Datum, sie wird also einmal geschrieben und zugestellt. Ein Blick, der mehr Zeilen findet, als die Überwachung einzeln sendet (`MaxEvents`), sendet keine Webhook-Ereignisse; erhöh `MaxEvents` für Sets mit Schüben.
+Sets, die ein anderes System schreibt (Zeilen, die nie durch das `SaveChanges` der App laufen, etwa die Sendungen eines Hubs), senden ebenfalls Ereignisse, wenn sie mit [`AddRealtimeWatch`](realtime.md#anderungen-an-entities) überwacht werden. Die Webhook-Quelle hängt sich an das, was die Überwachung ohnehin liest, es gibt kein zweites Polling: Jeder Blick findet die Zeilen, deren Änderungsspalte neuer ist als beim letzten, und jede solche Zeile wird zu `updated`; hat die Überwachung ein `CreatedAt`-Datum im Fenster und die Zeile noch nicht gesendet, ist sie `created`. Gelöschte Zeilen erkennt ein überwachtes Set nicht, daher bietet es kein `deleted`. Solange ein aktiver Endpunkt irgendeines Mandanten Ereignisse eines überwachten Sets will, liest die Überwachung es, auch wenn keine Seite ihm folgt (der Schalter der Überwachung schaltet es trotzdem ab). Zeilen eines Sets ohne `TenantId` gehen an jeden Mandanten mit einem Endpunkt dafür; wie immer entscheiden die Rechte des Eigentümers, was gesendet wird. Mehrere Instanzen finden dieselbe Änderung: Die Ereignis-ID entsteht aus Set, Zeile und ihrem Datum, sie wird also einmal geschrieben und zugestellt. Findet ein Blick mehr Zeilen als `MaxEvents`, sendet er sie, solange ein Endpunkt das Set will, in Portionen von `MaxEvents`, die ältesten zuerst (Seiten bekommen wie bisher ein Ereignis für das ganze Set); erst ab 10.000 geänderten Zeilen in einem Blick wird das Fenster als Warnung protokolliert und seine Zeilen gehen nicht hinaus. Eine Zeile eines überwachten Sets, die die App selbst speichert, bleibt der Überwachung überlassen und geht so nicht doppelt hinaus.
+
+Die Überwachung merkt sich ihre Stelle im Speicher: Nach einem Start der App (Deployment, Neustart) und nachdem sie ausgeschaltet war, nimmt ihr erster Blick nur das neueste Datum. Zeilen, die sich geändert haben, während keine Instanz zusah, gehen nicht hinaus; sende sie selbst (`IWebhookPublisher`), wenn eine Lücke zählt.
 
 `IRealtimeWatchListener` (Coworkee.Realtime) ist der Haken dafür: Ein Modul, das die geänderten Zeilen will, registriert einen.
 
@@ -83,13 +85,15 @@ Ein Endpunkt kann die geänderten Zeilen, die er bekommt, pro Entity-Set mit den
 | Abgleich | Angelegt | Geändert | Gelöscht |
 |---|---|---|---|
 | *Jede Änderung, deren neuer Stand passt* (`NewStateMatches`, Standard) | die neue Zeile passt | die Zeile nach der Änderung passt | die Zeile vor dem Löschen passte |
-| *Nur wenn eine Zeile zu passen beginnt* (`StartsToMatch`) | die neue Zeile passt | die Zeile passte vorher nicht und passt jetzt | die Zeile vor dem Löschen passte |
+| *Nur wenn eine Zeile zu passen beginnt* (`StartsToMatch`, nur Regeln auf eigene Eigenschaften der Zeile) | die neue Zeile passt | die Zeile passte vorher nicht und passt jetzt | die Zeile vor dem Löschen passte |
 
-Der Filter liest den Stand der Änderung, nicht einen späteren, den die Zeile haben mag, wenn das Ereignis hinausgeht: Die Outbox-Nachricht trägt, solange Filter an sind, die Werte der Zeile vor und nach der Änderung, verknüpfte Zeilen (`Brand.Name`) werden so gelesen, wie sie dann sind. Eine Zeile, die eine Überwachung gefunden hat, hat keinen alten Stand: *beginnt zu passen* verhält sich bei ihr wie *neuer Stand passt*.
+Der Filter liest den Stand der Änderung, nicht einen späteren, den die Zeile haben mag, wenn das Ereignis hinausgeht: Filtert ein Endpunkt des Mandanten das Set, trägt die Outbox-Nachricht die Werte der Eigenschaften, die diese Filter nennen, vor und nach der Änderung, und sonst nichts von der Zeile; Sets, die niemand filtert, tragen keine Werte. Ein Wert, der sich nicht als JSON schreiben lässt, fehlt, und ein Filter, der ihn nennt, lässt die Änderung dann für niemanden durch. Verknüpfte Zeilen (`Brand.Name`) werden so gelesen, wie sie sind, wenn das Ereignis hinausgeht; daher lehnt *beginnt zu passen* Regeln auf verknüpfte Zeilen ab, es würde die Änderung der Referenz selbst verpassen. Relative Datumsangaben (*heute*, *in den letzten 7 Tagen*) gelten zum Zeitpunkt der Änderung. Eine Zeile, die eine Überwachung gefunden hat, hat keinen alten Stand: *beginnt zu passen* verhält sich bei ihr wie *neuer Stand passt*.
+
+Eine hart gelöschte Zeile wird im Speicher an ihren letzten Werten geprüft. Die Zeilenfilter und Datenfilter des Eigentümers lassen sich darauf nicht anwenden; solange sie seine Zeilen des Sets einschränken, bekommt ein gefilterter Endpunkt daher keine harten Löschungen davon (weiche Löschungen werden wie immer in der Datenbank geprüft).
 
 **Ein Filter verrät nie mehr, als der Eigentümer lesen darf.** Er wird als Eigentümer des Endpunkts gelesen, mit seinen Berechtigungen, Zeilenfiltern und Datenfiltern, in seinem Mandanten: Eine Zeile, die er nicht lesen kann, kommt nie durch. Eine Regel auf eine Eigenschaft, die er nicht sehen darf (`HideUnless`), wird beim Speichern abgelehnt und lässt nichts durch, falls er die Berechtigung später verliert; der Filter-Editor bietet solche Eigenschaften gar nicht an. Ein Filter, der nicht mehr zum Modell passt, lässt nichts durch, wie ein kaputter Datenfilter.
 
-`WebhookOptions.Filters` (Standard `true`) und die zugehörige Einstellung schalten Filter ab: Der Editor verschwindet, neue Filter werden abgelehnt und gespeicherte nicht angewendet.
+`WebhookOptions.Filters` (Standard `true`) und die zugehörige Einstellung schalten Filter ab: Der Editor verschwindet, und Filter lassen sich nicht mehr anlegen oder ändern. Gespeicherte Filter gelten weiter, abschalten gibt einem Endpunkt also nie mehr als vorher; eine Änderung eines Endpunkts ohne `filters` behält sie.
 
 ```http
 POST /api/v1/webhooks
@@ -156,8 +160,7 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `LogRetentionDays` | `30` | ein täglicher Job löscht ältere Zustellungen (`0` behält sie); mit [Aufbewahrung](retention.md) der Standard von `Retention.webhook-deliveries.Days` |
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
-
-| `Filters` | `true` | Endpunkte dürfen die geänderten Zeilen filtern, die sie bekommen |
+| `Filters` | `true` | Endpunkte dürfen Filter anlegen und ändern; aus gelten gespeicherte Filter weiter |
 
 Tests, die an einen lokalen Empfänger senden, setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und den Port des Empfängers in `AllowedPorts`.
 
@@ -289,6 +292,7 @@ Ein *IF*-Knoten auf `{{$json.type}}` schickt danach `products.created` in die ei
 | `GET /api/v1/webhooks/info` | `{ "filters", "settings" }`: Filter erlaubt, Einstellungen angeboten |
 | `GET /api/v1/webhooks/fields/{entitySet}?path=` | die Eigenschaften, die ein Filter auf dem Set nennen darf, ohne die, die der Aufrufer nicht lesen darf |
 | `GET /api/v1/webhooks/deliveries?subscriptionId=&take=` | die letzten Zustellungen (`take` 1 bis 200, Standard 50) |
+| `GET /api/v1/webhooks/deliveries/{id}` | eine Zustellung (der Endpunkt-Dialog verfolgt damit die Testzustellung) |
 | `POST /api/v1/webhooks/deliveries/{id}/redeliver` | eine Zustellung noch einmal senden |
 
 Alle brauchen `Webhooks.Manage`. Ein eigenes `secret` ist ein `whsec_…`-Geheimnis oder mindestens 16 Zeichen lang.
