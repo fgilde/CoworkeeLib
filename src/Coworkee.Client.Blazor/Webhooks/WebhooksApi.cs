@@ -35,6 +35,9 @@ internal sealed class WebhooksApi(HttpClient http) : ApiClientBase(http), IWebho
     public async Task<IReadOnlyList<WebhookDeliveryDto>> GetDeliveriesAsync(Guid subscriptionId, int take, CancellationToken cancellationToken = default) =>
         await GetAsync<WebhookDeliveryDto[]>($"{Root}/deliveries?subscriptionId={subscriptionId}&take={take}", cancellationToken);
 
+    public Task<WebhookDeliveryDto> GetDeliveryAsync(Guid deliveryId, CancellationToken cancellationToken = default) =>
+        GetAsync<WebhookDeliveryDto>($"{Root}/deliveries/{deliveryId}", cancellationToken);
+
     public Task<WebhookInfoDto> GetInfoAsync(CancellationToken cancellationToken = default) => GetAsync<WebhookInfoDto>($"{Root}/info", cancellationToken);
 
     public async Task<IReadOnlyList<DataFilterFieldDto>> GetFilterFieldsAsync(string entitySet, IReadOnlyCollection<string>? paths = null, CancellationToken cancellationToken = default) =>

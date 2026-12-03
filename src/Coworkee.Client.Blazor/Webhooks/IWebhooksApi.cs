@@ -25,6 +25,9 @@ public interface IWebhooksApi
 
     Task<IReadOnlyList<WebhookDeliveryDto>> GetDeliveriesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>One delivery, e.g. the test delivery the endpoint dialog follows.</summary>
+    Task<WebhookDeliveryDto> GetDeliveryAsync(Guid deliveryId, CancellationToken cancellationToken = default);
+
     /// <summary>The latest deliveries of one endpoint.</summary>
     Task<IReadOnlyList<WebhookDeliveryDto>> GetDeliveriesAsync(Guid subscriptionId, int take, CancellationToken cancellationToken = default);
 

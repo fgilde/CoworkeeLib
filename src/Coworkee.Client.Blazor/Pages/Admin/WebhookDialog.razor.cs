@@ -14,7 +14,7 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 /// per entity with the query builder, and for a saved endpoint its secret, a test delivery with request and response, and how receivers verify it.
 /// Closes with the new secret after adding (shown once by the page), with true after saving a change.
 /// </summary>
-public partial class WebhookDialog
+public partial class WebhookDialog : IDisposable
 {
     private static readonly (WebhookEventKind Kind, string Title, string TestId)[] OtherGroups =
         [(WebhookEventKind.Domain, "Domain events", "webhook-domain-events"), (WebhookEventKind.App, "App events", "webhook-app-events")];
@@ -34,6 +34,7 @@ public partial class WebhookDialog
     private bool _busy;
     private bool _testing;
     private Contracts.Webhooks.WebhookDeliveryDto? _test;
+    private CancellationTokenSource? _testCancel;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
 
@@ -195,23 +196,29 @@ public partial class WebhookDialog
         }
     }
 
-    /// <summary>Queues the test event and follows its delivery until the first attempt came back (at most about 20 seconds).</summary>
+    /// <summary>Queues the test event and follows its delivery until the first attempt came back (at most about 20 seconds); closing the dialog stops it.</summary>
     private async Task TestAsync()
     {
         _testing = true;
         _test = null;
+        _testCancel?.Cancel();
+        var cancel = _testCancel = new CancellationTokenSource();
         try
         {
-            var id = await Api.SendTestAsync(Webhook!.Id);
+            var id = await Api.SendTestAsync(Webhook!.Id, cancel.Token);
             for (var i = 0; i < 40 && _test is not { Attempts: > 0 }; i++)
             {
-                _test = (await Api.GetDeliveriesAsync(Webhook.Id, 10)).FirstOrDefault(d => d.Id == id) ?? _test;
+                _test = await Api.GetDeliveryAsync(id, cancel.Token);
                 if (_test is not { Attempts: > 0 })
                 {
                     StateHasChanged();
-                    await Task.Delay(TimeSpan.FromMilliseconds(500), Clock ?? TimeProvider.System);
+                    await Task.Delay(TimeSpan.FromMilliseconds(500), Clock ?? TimeProvider.System, cancel.Token);
                 }
             }
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            // closed or sent again
         }
         catch (ApiException exception)
         {
@@ -222,6 +229,8 @@ public partial class WebhookDialog
             _testing = false;
         }
     }
+
+    public void Dispose() => _testCancel?.Cancel();
 
     private async Task RunAsync(Func<Task> action)
     {

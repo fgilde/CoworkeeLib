@@ -106,6 +106,10 @@
                             <MudRadio T="WebhookFilterMode" Value="WebhookFilterMode.StartsToMatch" Color="Color.Primary">@L["Only when a row starts to match"]</MudRadio>
                         </MudRadioGroup>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["A created row is checked in its new state, a deleted row in its last state."]</MudText>
+                        @if (_mode == WebhookFilterMode.StartsToMatch)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined" data-testid="webhook-starts-hint">@L["Only when a row starts to match takes rules on the row's own properties, not on related rows such as Brand.Name."]</MudAlert>
+                        }
                         @if (!FilterableSets.Any())
                         {
                             <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">@L["Choose events of an entity to filter its rows."]</MudAlert>

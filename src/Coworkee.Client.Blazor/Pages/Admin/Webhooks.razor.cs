@@ -14,6 +14,9 @@ public partial class Webhooks
     private IReadOnlyList<WebhookDeliveryDto> _deliveries = [];
     private static readonly string SubscriptionsTopic = Contracts.Realtime.RealtimeTopics.Type("WebhookSubscription");
 
+    // what every delivery attempt changes: no reason to reload the page of everyone who manages webhooks
+    private static readonly HashSet<string> CounterProperties = new(StringComparer.OrdinalIgnoreCase) { "ConsecutiveFailures", "ModifiedAt", "ModifiedBy" };
+
     private IReadOnlyList<WebhookEventTypeDto> _eventTypes = [];
     private WebhookInfoDto _info = new(true, false);
     private bool _busy;
@@ -35,6 +38,14 @@ public partial class Webhooks
         });
         await RunAsync(() => Task.CompletedTask);
     }
+
+    // someone else changed an endpoint; a delivery that only counted a failure (or reset the count) is no change worth a reload
+    private Task EndpointChangedAsync(Contracts.Realtime.RealtimeEnvelope envelope) =>
+        envelope.Payload.ValueKind == System.Text.Json.JsonValueKind.Object && envelope.Payload.TryGetProperty("changedProperties", out var changes)
+        && changes.ValueKind == System.Text.Json.JsonValueKind.Array && changes.GetArrayLength() > 0
+        && changes.EnumerateArray().All(c => c.GetString() is { } name && CounterProperties.Contains(name))
+            ? Task.CompletedTask
+            : RunAsync(() => Task.CompletedTask);
 
     private async Task CreateAsync()
     {
