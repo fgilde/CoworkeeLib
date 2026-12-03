@@ -59,40 +59,59 @@ public partial class DataFilterEditor : IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_loadedSet != EntitySet)
-        {
-            _loadedSet = EntitySet;
-            var fields = await Api.GetDataFilterFieldsAsync(EntitySet);
-            _protected = [.. fields.Where(f => f.Protected).Select(f => f.Name)];
-            _references = fields.Where(f => f.Reference is { Text.Count: > 0 }).ToDictionary(f => f.Name, f => f.Reference!, StringComparer.OrdinalIgnoreCase);
-            _fields = [.. fields.Select(f => new QueryField(f.Name, f.Protected ? L["{0} (only some users see it)", f.Name] : f.Name, f.Type)
-            {
-                Nullable = f.Nullable,
-                Flags = f.Flags,
-                Options = f.Options,
-                Lookup = _references.TryGetValue(f.Name, out var reference) ? (text, ct) => PickAsync(reference, text, ct) : null,
-            })];
-            _loaded = null;
-        }
+        var setChanged = _loadedSet != EntitySet;
 
         // a reload that brings the same filter keeps what the person is typing
-        if (!Equals(_loaded, Filter))
+        if (!setChanged && Equals(_loaded, Filter))
         {
-            _loaded = Filter;
-            _query = Filter is null ? new QueryGroup() : QueryJson.Deserialize(Filter.Query) ?? new QueryGroup();
-            AddDeeperPaths();
-            await LabelKeysAsync();
-            _appliesToDetails = Filter?.AppliesToDetails ?? true;
-            _problem = null;
-
-            // counted only while someone edits: a list of filters that loads or reloads (any filter change of the tenant) sends no counts
-            _previewCancel?.Cancel();
-            _preview = null;
+            return;
         }
+
+        _loaded = Filter;
+        _query = Filter is null ? new QueryGroup() : QueryJson.Deserialize(Filter.Query) ?? new QueryGroup();
+
+        // a path through more than one navigation (saved through the API or the assistant) is no field of the list: the server adds it with its type
+        if (setChanged)
+        {
+            _fields = [];
+        }
+
+        var deeper = _query.Rules().Select(r => r.Field).OfType<string>()
+            .Where(f => f.IndexOfAny(['.', '/']) > 0 && !_fields.Any(k => string.Equals(k.Name, f, StringComparison.OrdinalIgnoreCase)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (setChanged || deeper.Count > 0)
+        {
+            _loadedSet = EntitySet;
+            await LoadFieldsAsync(deeper);
+        }
+
+        AddUnresolvedPaths();
+        await LabelKeysAsync();
+        _appliesToDetails = Filter?.AppliesToDetails ?? true;
+        _problem = null;
+
+        // counted only while someone edits: a list of filters that loads or reloads (any filter change of the tenant) sends no counts
+        _previewCancel?.Cancel();
+        _preview = null;
     }
 
-    // a path through more than one navigation (saved through the API or the assistant) is no field of the list: it shows as written, with its operator
-    private void AddDeeperPaths()
+    private async Task LoadFieldsAsync(IReadOnlyCollection<string> deeper)
+    {
+        var fields = await Api.GetDataFilterFieldsAsync(EntitySet, deeper);
+        _protected = [.. fields.Where(f => f.Protected).Select(f => f.Name)];
+        _references = fields.Where(f => f.Reference is { Text.Count: > 0 }).ToDictionary(f => f.Name, f => f.Reference!, StringComparer.OrdinalIgnoreCase);
+        _fields = [.. fields.Select(f => new QueryField(f.Name, f.Protected ? L["{0} (only some users see it)", f.Name] : f.Name, f.Type)
+        {
+            Nullable = f.Nullable,
+            Flags = f.Flags,
+            Options = f.Options,
+            Lookup = _references.TryGetValue(f.Name, out var reference) ? (text, ct) => PickAsync(reference, text, ct) : null,
+        })];
+    }
+
+    // a path the model does not have (any more) shows as written, with its operator; the stored filter is reported invalid by the server
+    private void AddUnresolvedPaths()
     {
         var missing = _query.Rules()
             .Where(r => r.Field is { Length: > 0 } && !_fields.Any(f => string.Equals(f.Name, r.Field, StringComparison.OrdinalIgnoreCase)))

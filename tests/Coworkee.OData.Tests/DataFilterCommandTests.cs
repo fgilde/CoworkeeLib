@@ -272,6 +272,31 @@ public sealed class DataFilterCommandTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Asked_deeper_paths_are_listed_with_their_resolved_types()
+    {
+        var fields = (await Admin().GetFromJsonAsync<DataFilterFieldDto[]>(
+            $"{Root}/fields/Parts?path=Parent.Parent.Quantity&path=parent/widget/id&path=Parent.Widget.Kind&path=Widget.Name&path=Parent.NoSuchProperty",
+            CoworkeeJson.Web, Ct))!;
+        var byName = fields.ToDictionary(f => f.Name);
+
+        // in the model's spelling, typed as their property: the editor offers a number, a row picker, the enum's members
+        byName["Parent.Parent.Quantity"].Type.ShouldBe(QueryFieldType.Number);
+        byName["Parent.Widget.Id"].Type.ShouldBe(QueryFieldType.Guid);
+        byName["Parent.Widget.Id"].Reference!.EntitySet.ShouldBe("Widgets");
+        byName["Parent.Widget.Kind"].Type.ShouldBe(QueryFieldType.Enum);
+        byName["Parent.Widget.Kind"].Options.ShouldNotBeEmpty();
+        // a field of the list is not repeated, a path the model does not have is left out
+        fields.Count(f => f.Name == "Widget.Name").ShouldBe(1);
+        fields.ShouldNotContain(f => f.Name.Contains("NoSuchProperty"));
+
+        // only some users see a property two navigations deep: flagged by the set that shows its type (Bin.Size)
+        var trays = (await Admin().GetFromJsonAsync<DataFilterFieldDto[]>($"{Root}/fields/Trays?path=Shelf.Featured.Size&path=Shelf.Featured.Name",
+            CoworkeeJson.Web, Ct))!.ToDictionary(f => f.Name);
+        trays["Shelf.Featured.Size"].Protected.ShouldBeTrue();
+        trays["Shelf.Featured.Name"].Protected.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Navigation_paths_are_accepted_with_slashes_and_deeper_and_stored_as_the_editor_names_them()
     {
         async Task<HttpResponseMessage> SaveAsync(string field) =>

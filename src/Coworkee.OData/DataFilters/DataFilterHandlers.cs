@@ -386,7 +386,7 @@ internal sealed class DataFilterHandlers(
             ? Forbidden
             : registry.Entities.Select(e => e.EntitySet).Order(StringComparer.OrdinalIgnoreCase).ToList();
 
-    /// <summary>The properties a filter on the set may name, with those only some users see flagged.</summary>
+    /// <summary>The properties a filter on the set may name, with those only some users see flagged; asked deeper paths resolved and added.</summary>
     public async Task<Result<IReadOnlyList<DataFilterFieldDto>>> HandleAsync(GetDataFilterFieldsQuery query, CancellationToken cancellationToken)
     {
         if ((await ManageableAsync(cancellationToken)).Count == 0)
@@ -402,7 +402,17 @@ internal sealed class DataFilterHandlers(
         var model = services.GetRequiredService<IEdmModel>();
         var type = model.EntityContainer.FindEntitySet(entity.EntitySet)!.EntityType;
         var links = await db.Set<DataFilterLink>().AsNoTracking().Where(l => l.EntitySet == entity.EntitySet).ToListAsync(cancellationToken);
-        return Query.EdmQueryFields.For(model, entity.EntitySet)
+        var fields = Query.EdmQueryFields.For(model, entity.EntitySet).ToList();
+        foreach (var path in query.Paths ?? [])
+        {
+            if (Query.EdmQueryFields.Resolve(model, entity.EntitySet, path) is { } field
+                && !fields.Any(f => string.Equals(f.Name, field.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                fields.Add(field);
+            }
+        }
+
+        return fields
             .Select(f => new DataFilterFieldDto(f.Name, f.Type, f.Nullable, f.Flags, f.Options, IsProtected(entity, type, f.Name),
                 f.Type == Contracts.Query.QueryFieldType.Guid ? Reference(model, entity.EntitySet, f.Name, links) : null))
             .ToList();
@@ -430,17 +440,22 @@ internal sealed class DataFilterHandlers(
 
     private static readonly string[] TextNames = ["Name", "DisplayName", "Title", "FullName", "Code", "Number", "Email", "UserName"];
 
-    // a property of a navigation counts by the registration of the set that shows that type
+    // a property of a navigation (at any depth) counts by the registration of the set that shows the type it belongs to
     private bool IsProtected(ODataEntityRegistration entity, IEdmEntityType type, string name)
     {
-        var dot = name.IndexOf('.');
+        var dot = name.LastIndexOf('.');
         if (dot < 0)
         {
             return entity.ProtectedProperties.ContainsKey(name) || entity.SharedHidden.Contains(name);
         }
 
-        var target = (type.FindProperty(name[..dot]) as IEdmNavigationProperty)?.ToEntityType().Name;
-        var other = registry.Entities.FirstOrDefault(e => e.EntityType.Name == target);
+        IEdmEntityType? owner = type;
+        foreach (var navigation in name[..dot].Split('.'))
+        {
+            owner = (owner?.FindProperty(navigation) as IEdmNavigationProperty)?.ToEntityType();
+        }
+
+        var other = registry.Entities.FirstOrDefault(e => e.EntityType.Name == owner?.Name);
         var property = name[(dot + 1)..];
         return other is not null && (other.ProtectedProperties.ContainsKey(property) || other.SharedHidden.Contains(property));
     }

@@ -32,7 +32,7 @@ public sealed class DataFiltersUiTests : ClientTestBase
         Api.GetPermissionDefinitionsAsync(Arg.Any<CancellationToken>()).Returns([]);
         Api.GetGrantsAsync(PermissionProviderType.Role, RoleId, Arg.Any<CancellationToken>()).Returns([]);
         Api.GetDataFilterSetsAsync(Arg.Any<CancellationToken>()).Returns(["Gadgets", "Widgets"]);
-        Api.GetDataFilterFieldsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
+        Api.GetDataFilterFieldsAsync(Arg.Any<string>(), Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<CancellationToken>()).Returns(
         [
             new DataFilterFieldDto("Name", QueryFieldType.Text, false, false, null, false),
             new DataFilterFieldDto("Category", QueryFieldType.Text, true, false, null, true),
@@ -234,7 +234,7 @@ public sealed class DataFiltersUiTests : ClientTestBase
         var acme = new BrandRow(Guid.CreateVersion7(), "Acme");
         var globex = new BrandRow(Guid.CreateVersion7(), "Globex");
         _odata.With("Brands", acme, globex);
-        Api.GetDataFilterFieldsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
+        Api.GetDataFilterFieldsAsync(Arg.Any<string>(), Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<CancellationToken>()).Returns(
         [
             new DataFilterFieldDto("Name", QueryFieldType.Text, false, false, null, false),
             new DataFilterFieldDto("BrandId", QueryFieldType.Guid, false, false, null, false, new DataFilterReferenceDto("Brands", "Id", ["Name"])),
@@ -253,6 +253,37 @@ public sealed class DataFiltersUiTests : ClientTestBase
         // a pasted key is offered as it is
         var pasted = Guid.NewGuid().ToString();
         (await field.Lookup!(pasted, Xunit.TestContext.Current.CancellationToken)).ShouldContain(o => o.Value == pasted);
+    }
+
+    // a rule saved through the API two navigations deep gets the editor of its type from the server: a number, the row picker of a key
+    [Fact]
+    public void A_rule_on_a_deeper_navigation_path_gets_the_editor_of_its_type()
+    {
+        var acme = new BrandRow(Guid.CreateVersion7(), "Acme");
+        _odata.With("Brands", acme);
+        Api.GetDataFilterFieldsAsync("Gadgets", Arg.Is<IReadOnlyCollection<string>?>(p => p != null && p.Count == 2), Arg.Any<CancellationToken>()).Returns(
+        [
+            new DataFilterFieldDto("Name", QueryFieldType.Text, false, false, null, false),
+            new DataFilterFieldDto("Parent.Widget.Quantity", QueryFieldType.Number, false, false, null, false),
+            new DataFilterFieldDto("Parent.Brand.Id", QueryFieldType.Guid, false, false, null, false, new DataFilterReferenceDto("Brands", "Id", ["Name"])),
+        ]);
+        var stored = QueryJson.Serialize(new QueryGroup
+        {
+            Children =
+            [
+                new QueryRule { Field = "Parent.Widget.Quantity", Operator = QueryOperator.GreaterThan, Value = "5" },
+                new QueryRule { Field = "Parent.Brand.Id", Operator = QueryOperator.Equal, Value = acme.Id.ToString() },
+            ],
+        });
+        Render<MudPopoverProvider>();
+
+        var editor = Editor(DataFilterLayer.Tenant, Stored(DataFilterLayer.Tenant, null, query: stored));
+
+        editor.WaitForAssertion(() => editor.FindComponents<MudNumericField<decimal?>>().Single().Instance.Value.ShouldBe(5m));
+        var fields = editor.FindComponent<Coworkee.Client.Blazor.Components.Query.QueryBuilder>().Instance.Fields;
+        fields.Single(f => f.Name == "Parent.Widget.Quantity").Type.ShouldBe(QueryFieldType.Number);
+        fields.Single(f => f.Name == "Parent.Brand.Id").Lookup.ShouldNotBeNull();
+        editor.WaitForAssertion(() => editor.FindComponents<MudAutocomplete<QueryOption>>().Single().Instance.Value!.Label.ShouldBe("Acme"));
     }
 
     [Fact]

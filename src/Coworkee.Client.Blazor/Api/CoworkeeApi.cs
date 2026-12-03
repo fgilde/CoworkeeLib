@@ -516,8 +516,10 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
 
     public async Task<IReadOnlyList<string>> GetDataFilterSetsAsync(CancellationToken cancellationToken = default) => await GetAsync<string[]>($"{DataFilters}/sets", cancellationToken);
 
-    public async Task<IReadOnlyList<DataFilterFieldDto>> GetDataFilterFieldsAsync(string entitySet, CancellationToken cancellationToken = default) =>
-        await GetAsync<DataFilterFieldDto[]>($"{DataFilters}/fields/{Uri.EscapeDataString(entitySet)}", cancellationToken);
+    public async Task<IReadOnlyList<DataFilterFieldDto>> GetDataFilterFieldsAsync(string entitySet, IReadOnlyCollection<string>? paths = null,
+        CancellationToken cancellationToken = default) =>
+        await GetAsync<DataFilterFieldDto[]>($"{DataFilters}/fields/{Uri.EscapeDataString(entitySet)}"
+            + (paths is { Count: > 0 } ? "?" + string.Join('&', paths.Select(p => "path=" + Uri.EscapeDataString(p))) : string.Empty), cancellationToken);
 
     public Task<DataFilterPreviewDto> PreviewDataFilterAsync(PreviewDataFilterRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<DataFilterPreviewDto>(HttpMethod.Post, $"{DataFilters}/preview", request, cancellationToken);

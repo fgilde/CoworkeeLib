@@ -25,7 +25,8 @@ public sealed record DeleteDataFilterLinkCommand(Guid Id) : ICommand<Result>;
 public sealed record GetDataFilterLinksQuery : IQuery<Result<IReadOnlyList<DataFilterLinkDto>>>;
 
 [AiTool(Exclude = true)]
-public sealed record GetDataFilterFieldsQuery(string EntitySet) : IQuery<Result<IReadOnlyList<DataFilterFieldDto>>>;
+/// <param name="Paths">Paths through more navigations (<c>Parent.Widget.Quantity</c>) a stored filter names: listed too, with their resolved types, when the model has them.</param>
+public sealed record GetDataFilterFieldsQuery(string EntitySet, IReadOnlyList<string>? Paths = null) : IQuery<Result<IReadOnlyList<DataFilterFieldDto>>>;
 
 [AiTool(Exclude = true)]
 public sealed record GetDataFilterSetsQuery : IQuery<Result<IReadOnlyList<string>>>;

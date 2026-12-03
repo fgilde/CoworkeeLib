@@ -383,7 +383,8 @@ public interface ICoworkeeApi
     /// <summary>The entity sets a filter can be written for.</summary>
     Task<IReadOnlyList<string>> GetDataFilterSetsAsync(CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<DataFilterFieldDto>> GetDataFilterFieldsAsync(string entitySet, CancellationToken cancellationToken = default);
+    /// <summary>The fields a filter on the set may name; <paramref name="paths"/> through more navigations (as a stored filter names them) are added with their types.</summary>
+    Task<IReadOnlyList<DataFilterFieldDto>> GetDataFilterFieldsAsync(string entitySet, IReadOnlyCollection<string>? paths = null, CancellationToken cancellationToken = default);
 
     /// <summary>How many rows of the set the editor sees and how many of them pass the draft filter (nothing is stored).</summary>
     Task<DataFilterPreviewDto> PreviewDataFilterAsync(PreviewDataFilterRequest request, CancellationToken cancellationToken = default);
