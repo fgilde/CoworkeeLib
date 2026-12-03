@@ -31,11 +31,33 @@ public sealed class OptionTests
         var main = Studio.Create(folder);
         main.Architecture.ApplyPreset(main.Architecture.Presets.Single(p => p.Preset.Name == "Everything"));
 
-        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI"]);
+        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI"]);
         main.Architecture.Summary.Packages.ShouldContain("Coworkee.EventBus.RabbitMq");
         main.Architecture.Summary.Projects.ShouldContain("MyApp.Catalog");
         var modules = main.Architecture.Groups.Single(g => g.Name == OptionCatalog.Modules).Options.Select(o => o.Id).ToList();
         modules.IndexOf("kibana").ShouldBe(modules.IndexOf("elasticsearch") + 1);
+    }
+
+    [Fact]
+    public void Everything_turns_on_every_switch_of_the_catalog_and_every_api_reference()
+    {
+        using var folder = new TempFolder();
+        var main = Studio.Create(folder);
+        var everything = main.Architecture.Presets.Single(p => p.Preset.Name == "Everything");
+
+        main.Architecture.ApplyPreset(everything);
+
+        // also the ones added after the preset was written (SigNoz, the API reference UIs were missing)
+        foreach (var option in OptionCatalog.All.Where(o => o.Kind == OptionKind.Bool && o.Id is not ("git" or "deployTeardown")))
+        {
+            main.Option(option.Id).IsOn.ShouldBeTrue(option.Id);
+        }
+
+        main.Option("git").IsOn.ShouldBeFalse();
+        main.Option("deployTeardown").IsOn.ShouldBeFalse();
+        SpecOptions.List(main.Option("apiDocs").Value!).ShouldBe(["swagger", "scalar", "redoc"]);
+        everything.IsActive.ShouldBeTrue();
+        main.Architecture.Presets.Count(p => p.IsActive).ShouldBe(1);
     }
 
     [Fact]

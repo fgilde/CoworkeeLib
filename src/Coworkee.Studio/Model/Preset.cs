@@ -1,3 +1,5 @@
+using Coworkee.Cli.Spec;
+
 namespace Coworkee.Studio.Model;
 
 /// <summary>A starting point for the module and infrastructure options; the options page can change every value afterwards.</summary>
@@ -5,7 +7,10 @@ public sealed record Preset(string Name, string Description, string Icon, IReadO
 {
     private static readonly string[] ModuleSwitches =
         ["samples", "auditing", "notifications", "chat", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "cms", "developerPortal", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
-         "registration", "githubActions", "devcontainer", "redis", "redisCommander", "redisInsight", "antivirus", "grafana", "webDataStudio", "aspireUI", "openWebUI", "airworks"];
+         "registration", "githubActions", "devcontainer", "redis", "redisCommander", "redisInsight", "antivirus", "grafana", "signoz", "webDataStudio", "aspireUI", "openWebUI", "airworks"];
+
+    // actions of the CLI rather than parts of the app: git init in the new folder and the workflow that deletes a deployment
+    private static readonly string[] NotInEverything = ["git", "deployTeardown"];
 
     public static IReadOnlyList<Preset> All { get; } =
     [
@@ -21,12 +26,14 @@ public sealed record Preset(string Name, string Description, string Icon, IReadO
         new("Local demo", "SQLite file, a local model in Ollama, no Redis: runs offline on one machine without keys. One writer at a time and no backups, so not for production.", "Icon.Monitor",
             Switches(["samples", "notifications", "chat", "reports", "ai", "files", "registration", "webDataStudio"], ("eventBus", "none"), ("storage", "fileSystem"), ("database", "sqlite"), ("aiProvider", "ollama"))),
         new("Everything", "Every module and every container: Postgres, Redis, ClamAV, Ollama with Open WebUI, search with Kibana, RabbitMQ, Azurite, Keycloak, the samples, CI and a dev container.", "Icon.Rocket",
-            Switches([.. ModuleSwitches], ("eventBus", "rabbitMq"), ("storage", "azureBlob"), ("aiProvider", "ollama"))),
+            // every switch of the catalog, so an option added later is in it too, and every API reference UI
+            Switches([.. OptionCatalog.All.Where(o => o.Kind == OptionKind.Bool && !NotInEverything.Contains(o.Id)).Select(o => o.Id)], ("eventBus", "rabbitMq"), ("storage", "azureBlob"),
+                ("aiProvider", "ollama"), ("apiDocs", string.Join(',', OptionCatalog.Find("apiDocs")!.Choices!.Select(c => c.Value))))),
     ];
 
     private static Dictionary<string, string> Switches(string[] on, params (string Id, string Value)[] choices)
     {
-        var values = ModuleSwitches.ToDictionary(id => id, id => on.Contains(id) ? "true" : "false");
+        var values = ModuleSwitches.Concat(on).Distinct().ToDictionary(id => id, id => on.Contains(id) ? "true" : "false");
         values["database"] = "postgres";
         values["aiProvider"] = "anthropic";
         values["translationProvider"] = "libreTranslate";
