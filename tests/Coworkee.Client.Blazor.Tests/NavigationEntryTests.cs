@@ -44,6 +44,24 @@ public sealed class NavigationEntryTests
     }
 
     [Fact]
+    public void Identity_lists_users_then_roles_then_groups()
+    {
+        var (_, entries) = NavigationItems.Arrange([.. new AdminNavigation().Items], new NavigationMenuOptions(), []);
+
+        entries.Where(e => e.Section == NavigationGroups.Identity).Select(e => e.Key).Take(3).ShouldBe(["/admin/users", "/admin/roles", "/admin/groups"]);
+    }
+
+    [Fact]
+    public void A_saved_navigation_keeps_its_own_order_of_groups_and_roles()
+    {
+        NavItemSetting[] saved = [new("/admin/users", NavigationGroups.Identity), new("/admin/groups", NavigationGroups.Identity), new("/admin/roles", NavigationGroups.Identity)];
+
+        var (_, entries) = NavigationItems.Arrange([.. new AdminNavigation().Items], new NavigationMenuOptions(), saved);
+
+        entries.Select(e => e.Key).Where(saved.Select(r => r.Key).Contains).ShouldBe(["/admin/users", "/admin/groups", "/admin/roles"]);
+    }
+
+    [Fact]
     public void Mail_settings_sit_with_the_other_mail_pages_in_communication()
     {
         var tree = Tree([.. new AdminNavigation().Items], new NavigationMenuOptions(), null);
