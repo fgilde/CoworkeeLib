@@ -6,28 +6,16 @@
 
 ### Behoben
 
-<<<<<<< HEAD
 - Redoc: der Dunkelmodus-Schalter lädt die Seite im anderen Modus neu, statt ein zweites Redoc über dem ersten zu starten, das unsichtbar weiterlief (Redoc lässt sich nicht abbauen); im Rahmen des Entwicklerportals folgt die Adresse (`?theme=`). Der Pfeil von *Authorizations* ist im Dunkelmodus hell.
 - API-Dokumentation: hinter einem Web-Host unter einer Path Base (`/app`) ruft *Try it out* von Swagger UI `/app/api/...` auf; das OpenAPI-Dokument nennt den weitergereichten Präfix (`X-Forwarded-Prefix`, nur ein einfacher Pfad) als Server statt der Path Base der API.
 - CMS-Seiten: die Rollenliste nennt eine gewählte Rolle, die der Administrator nicht lesen kann, *Unbekannte Rolle* statt ihre ID zu zeigen; jede Meldung eines abgelehnten Speicherns ist ein Text der Bibliothek in allen Sprachen (die eigenen Meldungen von FluentValidation nannten das Feld englisch); zwei Speichervorgänge einer Seite im selben Augenblick antworten mit `409` wie eine veraltete `ExpectedVersion` statt mit `500` (`CmsPage.Version` ist ein Concurrency-Token, ohne Schemaänderung).
 - CMS-Seiten: ein Symbol aus der Auswahl wird gespeichert; die Spalte fasste 200 Zeichen und das SVG der meisten Material-Symbole ist länger, das Speichern antwortete mit `400`. `SaveCmsPageRequest.IconLength` ist jetzt 4.000: Apps mit `Coworkee.Cms` fügen eine Migration hinzu (`coworkee migrations add CmsIconLength`). Von Administratoren getippte Symbole (Navigation, App-Leiste, Seitensymbole, `NavIcons.Safe`) zeichnen den Namen eines Material-Symbols (`HelpOutline`, `Filled.Help`, `Icons.Material.Rounded.Help`) als sein SVG statt einer Lücke; ein einzelnes Wort, das kein Material-Symbol benennt, bekommt jetzt das Ersatzsymbol, Klassen eines Schriftsymbols mit Bindestrich oder Leerzeichen (`fas fa-home`) bleiben. Suchtreffer nehmen dieselben Namen (`NavIcons.Material`).
 - App-Leiste: die Schaltfläche *Anmelden* für abgemeldete Besucher bleibt auf dem Telefon einzeilig; stattdessen wird der App-Name gekürzt (sie schrumpfte auf ihr längstes Wort und brach bei 390 px um).
 - Vorlage: die eigene Navigationsgruppe *Communication* der App, die nur *Chat* enthielt und Name und Symbol von *Administration > Kommunikation* wiederholte, ist entfernt; *Chat* ist wieder der Eintrag der Bibliothek auf oberster Ebene mit eigenem Symbol. Bestehende Apps können `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` und `IconForGroup(Communication, …)` aus ihrer `{App}Navigation.cs` entfernen.
-=======
 - SDK-Downloads: Die Minute, die eine fehlgeschlagene Erzeugung festgehalten wird, überdauert eine stoppende App nicht mehr (ihr Timer endet mit der App).
-<<<<<<< HEAD
->>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
-=======
 - Ratenlimits: Vor der Migration von `cw.RateLimits` antwortet jede Änderung einer Regel wie die Liste mit `409` (`rate_limits.table_missing`) statt mit einem 500; die Routen, die Limits im Request-Log und die Vorschau zeigen weiter die eingebauten Regeln, die gelten. Die erste Änderung einer eingebauten Regel speichert die Pipeline wie jede andere (zwei gleichzeitig gelingen weiterhin beide). Ein IPv6-Aufrufer zählt unter einem Limit je IP-Adresse je /64-Subnetz, eine abgebildete IPv4-Adresse als die IPv4-Adresse. Die Seite *Ratenlimits* weist auf volle Zähler im Speicher hin (`RateLimitingStatusDto.CountersFull`, `IRateLimitCounters.IsFull`).
-<<<<<<< HEAD
->>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
-=======
 - Data Protection: Zwei gleichzeitige Migrationsläufe legen unter einer Datenbanksperre einen Schlüssel des gemeinsamen Rings an (`DataProtectionKeyRing.EnsureCurrentKey` heißt jetzt `EnsureCurrentKeyAsync`). Eine geheime Einstellung, deren Schlüssel dieser Prozess nicht kennt, wird an der Schlüssel-ID der Nutzlast erkannt statt an einer englischen Fehlermeldung: Das Fehlerprotokoll sagt, ob der Schlüsselspeicher den Schlüssel hat (Dienst neu starten) oder nicht (die Dienste teilen den Schlüsselspeicher nicht).
-<<<<<<< HEAD
->>>>>>> 1e3ab112 (fix(data-protection): one key for concurrent migration runs (database lock), missing keys told apart by the payload's key id)
-=======
 - Datenfilter-Editor: Ein Schlüsselfeld (`BrandId`, `Brand.Id`, der Schlüssel des Sets, eine verknüpfte Eigenschaft) wählt Zeilen des Sets, auf das es zeigt, nach ihrem Namen aus, statt getippte Guids als Chips zu nehmen, und früher gespeicherte Schlüssel erscheinen mit Namen; `DataFilterFieldDto.Reference` (`DataFilterReferenceDto`) nennt dieses Set. Filter dürfen Navigationspfade mit Schrägstrichen (`Brand/Name`) und über mehrere Navigationen nennen, wie ein OData-`$filter` sie liest; gespeichert werden sie mit Punkten in der Schreibweise des Modells. Siehe [Datenfilter](../features/data-filters.md#admin-oberflache).
->>>>>>> a2f01e11 (fix(data-filters): key fields pick rows of the set they point to, navigation paths with slashes and deeper accepted and stored as the editor names them)
 
 ## 0.1.20 (2026-12-02)
 
