@@ -29,7 +29,7 @@ internal sealed class WebhookRequestValidator : AbstractValidator<WebhookRequest
         RuleForEach(r => r.Filters).CustomAsync(async (filter, context, ct) =>
         {
             var (entitySet, query) = (filter.Key, filter.Value);
-            if (QueryJson.Deserialize(query ?? string.Empty) is { IsEmpty: true })
+            if (string.IsNullOrWhiteSpace(query) || QueryJson.Deserialize(query) is { IsEmpty: true })
             {
                 return;
             }
@@ -46,7 +46,7 @@ internal sealed class WebhookRequestValidator : AbstractValidator<WebhookRequest
                 return;
             }
 
-            if (query!.Length > MaxFilterLength)
+            if (query.Length > MaxFilterLength)
             {
                 context.AddFailure("Filters", $"The filter of {set.EntitySet} is too long.");
                 return;
@@ -55,6 +55,15 @@ internal sealed class WebhookRequestValidator : AbstractValidator<WebhookRequest
             if (!await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, ct))
             {
                 context.AddFailure("Filters", $"You may not read {set.EntitySet}.");
+                return;
+            }
+
+            // the old state of an update is known for the row's own values only; a related row (Brand.Name) is read as it is now, which would miss the
+            // change of the reference itself
+            var request = (WebhookRequest)context.InstanceToValidate;
+            if (request.FilterMode == WebhookFilterMode.StartsToMatch && EntityQueryRules.FieldsOf(query).FirstOrDefault(f => f.IndexOfAny(['.', '/']) >= 0) is { } related)
+            {
+                context.AddFailure("Filters", $"'Only when a row starts to match' takes no rules on related rows ({related}); use the row's own properties or 'every change whose new state matches'.");
                 return;
             }
 
