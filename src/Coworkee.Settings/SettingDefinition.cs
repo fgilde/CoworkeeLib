@@ -22,7 +22,12 @@ public sealed record SettingDefinition(
 
     public bool IsClientVisible => VisibleToClient && !IsEncrypted;
 
-    public string? Validate(string value) => Type switch
+    /// <summary>A check of the value beyond its type (e.g. a list of ports); returns why the value does not fit, or null. Runs on every save.</summary>
+    public Func<string, string?>? Check { get; init; }
+
+    public string? Validate(string value) => ValidateType(value) ?? Check?.Invoke(value);
+
+    private string? ValidateType(string value) => Type switch
     {
         SettingType.Bool when !bool.TryParse(value, out _) => "Expected true or false.",
         SettingType.Int when !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) => "Expected a whole number.",

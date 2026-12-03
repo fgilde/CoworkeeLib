@@ -26,7 +26,7 @@ internal sealed class WebhookSettingDefinitions(IOptions<WebhookOptions> options
             .Add(WebhookSettingNames.AllowPrivateNetworks, "Allow private networks", SettingType.Bool, global, Text(o.AllowPrivateNetworks),
                 description: "Lets endpoints reach loopback, private and link-local addresses, the cloud metadata services included. For tests and closed networks only.")
             .Add(WebhookSettingNames.AllowedPorts, "Allowed ports", SettingType.String, global, WebhookPorts.Format(o.AllowedPorts),
-                description: "Ports besides 443 (and 80 without https), comma separated; ranges like 50000-60000.")
+                description: "Ports besides 443 (and 80 without https), comma separated; ranges like 50000-60000.", check: WebhookPorts.Problem)
             .Add(WebhookSettingNames.TimeoutSeconds, "Timeout (seconds)", SettingType.Int, global, Number(o.Timeout.TotalSeconds),
                 description: "How long an attempt waits for the answer.")
             .Add(WebhookSettingNames.MaxAttempts, "Attempts", SettingType.Int, global, Number(o.MaxAttempts),
@@ -44,6 +44,6 @@ internal sealed class WebhookSettingDefinitions(IOptions<WebhookOptions> options
             .Add(WebhookSettingNames.SecretGracePeriodSeconds, "Old secret signs after a rotation (seconds)", SettingType.Int, global, Number(o.SecretGracePeriod.TotalSeconds),
                 description: "How long deliveries carry the signature of the old secret next to the new one.")
             .Add(WebhookSettingNames.Filters, "Filters", SettingType.Bool, global, Text(o.Filters),
-                description: "Endpoints may filter the changed rows they get. Off ignores the stored filters.");
+                description: "Endpoints may filter the changed rows they get. Off, no filter can be added or changed; stored filters keep applying, so no endpoint gets more than before.");
     }
 }

@@ -25,10 +25,11 @@ public sealed class SettingGroupBuilder
         SettingCondition? enabledWhen = null,
         string? permission = null,
         string? fixedValue = null,
-        IReadOnlyDictionary<string, string>? choiceLabels = null)
+        IReadOnlyDictionary<string, string>? choiceLabels = null,
+        Func<string, string?>? check = null)
     {
         _context.Definitions.Add(new SettingDefinition(name, _group, displayName, type, scopes, defaultValue, visibleToClient, description, choices, enabledWhen, permission, fixedValue,
-            choiceLabels));
+            choiceLabels) { Check = check });
         return this;
     }
 }
