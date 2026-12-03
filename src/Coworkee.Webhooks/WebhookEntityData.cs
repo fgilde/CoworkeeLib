@@ -11,6 +11,7 @@ using Coworkee.OData;
 using Coworkee.OData.DataFilters;
 using Coworkee.ResponseFilters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Webhooks;
@@ -30,7 +31,7 @@ internal static class WebhookEntityData
     /// The filter is read as the user too: rows he may not read never pass, and a filter on a property he may not read lets nothing through.
     /// </summary>
     public static async Task<JsonNode?> ReadAsync(
-        IServiceProvider services, ODataEntityRegistration set, WebhookEntityChanged change, WebhookRowFilter? filter, CancellationToken cancellationToken)
+        IServiceProvider services, ODataEntityRegistration set, WebhookEntityChanged change, WebhookRowFilter? filter, DateTimeOffset at, CancellationToken cancellationToken)
     {
         if (!await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, cancellationToken))
         {
@@ -43,7 +44,7 @@ internal static class WebhookEntityData
             return null;
         }
 
-        var (entity, send) = await (Task<(object?, bool)>)LoadMethod.MakeGenericMethod(set.EntityType).Invoke(null, [services, set, change, filter, cancellationToken])!;
+        var (entity, send) = await (Task<(object?, bool)>)LoadMethod.MakeGenericMethod(set.EntityType).Invoke(null, [services, set, change, filter, at, cancellationToken])!;
         if (!send)
         {
             return null;
@@ -90,17 +91,18 @@ internal static class WebhookEntityData
     }
 
     // the row and whether it goes out: created rows pass in their new state, updates in their new state (and, starting to match, not in the old one),
-    // deleted rows in their last state
+    // deleted rows in their last state; relative dates are read as of the change (at)
     private static async Task<(object?, bool)> LoadAsync<TEntity>(
-        IServiceProvider services, ODataEntityRegistration set, WebhookEntityChanged change, WebhookRowFilter? filter, CancellationToken cancellationToken)
+        IServiceProvider services, ODataEntityRegistration set, WebhookEntityChanged change, WebhookRowFilter? filter, DateTimeOffset at, CancellationToken cancellationToken)
         where TEntity : class
     {
         using var unnarrowed = GroupScope.Unnarrowed();
-        var rows = (await ODataEntityAccess.VisibleAsync<TEntity>(services, cancellationToken, withDeleted: true)).Where(KeyIs<TEntity>(change.Key));
+        var visible = await ODataEntityAccess.VisibleAsync<TEntity>(services, cancellationToken, withDeleted: true);
+        var rows = visible.Where(KeyIs<TEntity>(change.Key));
         Expression<Func<TEntity, bool>>? passes;
         try
         {
-            passes = filter is null ? null : EntityQueryRules.Predicate<TEntity>(services, set, filter.Query, DateTimeOffset.Now);
+            passes = filter is null ? null : EntityQueryRules.Predicate<TEntity>(services, set, filter.Query, at);
         }
         catch (InvalidOperationException)
         {
@@ -114,40 +116,67 @@ internal static class WebhookEntityData
             return (row, row is not null || change.Action == WebhookNames.Deleted);
         }
 
-        // the state the change left, not a later one the row may have by now
-        var after = change.After is null ? passes : WithValues(passes, change.After);
-
-        switch (change.Action)
+        // the values the change carries must hold every property the filter names of the row: one that could not be written lets nothing through
+        var named = EntityQueryRules.FieldsOf(filter!.Query).Where(f => f.IndexOfAny(['.', '/']) < 0).ToList();
+        bool Complete(IReadOnlyDictionary<string, JsonElement>? values) => values is null || named.All(n => values.Keys.Any(k => string.Equals(k, n, StringComparison.OrdinalIgnoreCase)));
+        if (!Complete(change.After) || !Complete(change.Before))
         {
-            case WebhookNames.Deleted:
-            {
-                var row = await rows.FirstOrDefaultAsync(cancellationToken);
-                var before = change.Before is null ? passes : WithValues(passes, change.Before);
-                var matched = row is not null ? await rows.AnyAsync(before, cancellationToken) : change.Before is not null && Holds(before);
-                return (row, matched);
-            }
+            return (null, false);
+        }
 
-            case WebhookNames.Updated:
+        try
+        {
+            // the state the change left, not a later one the row may have by now
+            var after = change.After is null ? passes : WithValues(passes, change.After);
+            switch (change.Action)
             {
-                var row = await rows.Where(after).FirstOrDefaultAsync(cancellationToken);
-                if (row is null)
+                case WebhookNames.Deleted:
                 {
-                    return (null, false);
+                    var row = await rows.FirstOrDefaultAsync(cancellationToken);
+                    var before = change.Before is null ? passes : WithValues(passes, change.Before);
+                    if (row is not null)
+                    {
+                        return (row, await rows.AnyAsync(before, cancellationToken));
+                    }
+
+                    // a hard deleted row is checked in memory, on its last values; the owner's row rules cannot be applied to them, so a set that
+                    // narrows his rows sends no filtered deletes at all (they could tell him values of rows he may not see)
+                    return (null, change.Before is not null && !Narrowed(services, visible) && Holds(before));
                 }
 
-                // ponytail: a row a watch found has no old state, so "starts to match" acts like "the new state matches" for it
-                var matchedBefore = filter!.Mode == WebhookFilterMode.StartsToMatch && change.Before is { } old
-                    && await rows.AnyAsync(WithValues(passes, Merge(change.After, old)), cancellationToken);
-                return (row, !matchedBefore);
-            }
+                case WebhookNames.Updated:
+                {
+                    var row = await rows.Where(after).FirstOrDefaultAsync(cancellationToken);
+                    if (row is null)
+                    {
+                        return (null, false);
+                    }
 
-            default:
-            {
-                var row = await rows.Where(after).FirstOrDefaultAsync(cancellationToken);
-                return (row, row is not null);
+                    // ponytail: a row a watch found has no old state, so "starts to match" acts like "the new state matches" for it
+                    var matchedBefore = filter.Mode == WebhookFilterMode.StartsToMatch && change.Before is { } old
+                        && await rows.AnyAsync(WithValues(passes, Merge(change.After, old)), cancellationToken);
+                    return (row, !matchedBefore);
+                }
+
+                default:
+                {
+                    var row = await rows.Where(after).FirstOrDefaultAsync(cancellationToken);
+                    return (row, row is not null);
+                }
             }
         }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException or FormatException)
+        {
+            // a stored value that does not fit the property (any more) lets nothing through
+            return (null, false);
+        }
     }
+
+    // whether the owner's row filters or data filters narrow the set: his visible rows are more than a plain read of the set
+    private static bool Narrowed<TEntity>(IServiceProvider services, IQueryable<TEntity> visible)
+        where TEntity : class =>
+        !ExpressionEqualityComparer.Instance.Equals(
+            services.DbContextFor(typeof(TEntity)).Set<TEntity>().AsNoTracking().IgnoreQueryFilters([CoworkeeDbContext.SoftDeleteFilter]).Expression, visible.Expression);
 
     private static Expression<Func<TEntity, bool>> KeyIs<TEntity>(string key)
     {

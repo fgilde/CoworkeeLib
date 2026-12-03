@@ -12,12 +12,12 @@ namespace Coworkee.Webhooks;
 
 /// <summary>Turns processed outbox messages into one queued delivery per endpoint that wants the event, with the data its owner may read.</summary>
 internal sealed class WebhookRelay(
-    CoworkeeDbContext db, IServiceScopeFactory scopes, IOptions<WebhookOptions> options, WebhookSettings settings, ODataEntityRegistry registry, TimeProvider clock)
+    CoworkeeDbContext db, IServiceScopeFactory scopes, IOptions<WebhookOptions> options, ODataEntityRegistry registry, TimeProvider clock)
     : IOutboxRelay
 {
     public async Task RelayAsync(OutboxMessage message, object payload, CancellationToken cancellationToken)
     {
-        if (message.TenantId is not { } tenantId || Describe(payload) is not { } webhook)
+        if (message.TenantId is not { } tenantId || Describe(payload, message.OccurredAt) is not { } webhook)
         {
             return;
         }
@@ -26,10 +26,10 @@ internal sealed class WebhookRelay(
             .Where(s => s.Wants(webhook.Type)).ToList();
         // a retried message must not queue twice
         var done = await db.Set<WebhookDelivery>().Where(d => d.EventId == message.Id).Select(d => d.SubscriptionId).ToListAsync(cancellationToken);
-        var filters = subscriptions.Count > 0 && (await settings.CurrentAsync(cancellationToken)).Filters;
+        // stored filters always apply: switching filters off stops new ones, it never widens what an endpoint gets
         foreach (var subscription in subscriptions.Where(s => !done.Contains(s.Id)))
         {
-            var filter = filters && webhook.EntitySet is { } entitySet && subscription.FilterOf(entitySet) is { } query ? new WebhookRowFilter(query, subscription.FilterMode) : null;
+            var filter = webhook.EntitySet is { } entitySet && subscription.FilterOf(entitySet) is { } query ? new WebhookRowFilter(query, subscription.FilterMode) : null;
             if (await DataForAsync(subscription, (services, ct) => webhook.Data(services, filter, ct), cancellationToken) is { } data)
             {
                 var body = WebhookBody.Create(message.Id, webhook.Type, message.OccurredAt, tenantId, data);
@@ -41,11 +41,11 @@ internal sealed class WebhookRelay(
     }
 
     // the data per endpoint; an entity event names its set, whose filter of the endpoint applies
-    private (string Type, string? EntitySet, Func<IServiceProvider, WebhookRowFilter?, CancellationToken, Task<JsonNode?>> Data)? Describe(object payload) => payload switch
+    private (string Type, string? EntitySet, Func<IServiceProvider, WebhookRowFilter?, CancellationToken, Task<JsonNode?>> Data)? Describe(object payload, DateTimeOffset occurredAt) => payload switch
     {
         WebhookAppEvent app => (app.Type, null, (_, _, _) => Task.FromResult(JsonSerializer.SerializeToNode(app.Data))),
         WebhookEntityChanged change when registry.Entities.FirstOrDefault(e => e.EntitySet == change.EntityType) is { } set =>
-            (WebhookNames.EventType(set.EntitySet, change.Action), set.EntitySet, (services, filter, ct) => WebhookEntityData.ReadAsync(services, set, change, filter, ct)),
+            (WebhookNames.EventType(set.EntitySet, change.Action), set.EntitySet, (services, filter, ct) => WebhookEntityData.ReadAsync(services, set, change, filter, occurredAt, ct)),
         _ when options.Value.DomainEvents.TryGetValue(payload.GetType().Name, out var type) => (type, null, (services, _, ct) => DomainEventDataAsync(services, payload, ct)),
         _ => null,
     };
@@ -65,7 +65,7 @@ internal sealed class WebhookRelay(
         var entityType = payload.GetType().GetProperty("EntityType")?.GetValue(payload) as string;
         var entityId = payload.GetType().GetProperty("EntityId")?.GetValue(payload)?.ToString();
         var set = registry.Entities.FirstOrDefault(e => e.EntityType.Name == entityType || e.EntitySet == entityType);
-        return set is null || entityId is null || await WebhookEntityData.ReadAsync(services, set, new WebhookEntityChanged(set.EntitySet, entityId, WebhookNames.Updated), null, cancellationToken) is not null
+        return set is null || entityId is null || await WebhookEntityData.ReadAsync(services, set, new WebhookEntityChanged(set.EntitySet, entityId, WebhookNames.Updated), null, clock.GetUtcNow(), cancellationToken) is not null
             ? data
             : null;
     }
