@@ -40,6 +40,7 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
         }
 
         Interval = builder.Interval;
+        CatchUp = builder.CatchUpTime;
         _max = builder.Max;
         _rows = builder.Rows;
         _lookBack = builder.LookBackTime;
@@ -48,6 +49,8 @@ internal sealed class RealtimeWatch<T> : IRealtimeWatch
     public Type EntityType => typeof(T);
 
     public TimeSpan Interval { get; }
+
+    public TimeSpan CatchUp { get; }
 
     public async Task<RealtimeWatchRound> ReadAsync(IServiceProvider services, DateTimeOffset? since, bool complete, CancellationToken cancellationToken)
     {

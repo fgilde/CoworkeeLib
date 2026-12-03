@@ -25,6 +25,7 @@ public static class RealtimeWatchServiceCollectionExtensions
         configure(builder);
         services.AddSingleton<IRealtimeWatch>(new RealtimeWatch<T>(builder));
         services.AddSingleton(new RealtimeEntityRegistration(typeof(T), viewPermission) { Watched = true });
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IModelContributor, RealtimeWatchMarkModel>());
         services.TryAddSingleton<RealtimeWatches>();
         services.TryAddSingleton<RealtimeWatcher>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, RealtimeWatcher>(provider => provider.GetRequiredService<RealtimeWatcher>()));

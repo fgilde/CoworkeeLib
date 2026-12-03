@@ -30,6 +30,15 @@ internal sealed class RealtimeWatches(IEnumerable<IRealtimeWatch> watches)
 
         public DateTimeOffset Due { get; set; }
 
+        /// <summary>The stored place was looked up (once per process, at the first look a listener wants).</summary>
+        public bool Restored { get; set; }
+
+        /// <summary>A listener wanted the set at the last look: its place is kept in the database.</summary>
+        public bool Listened { get; set; }
+
+        /// <summary>The place last kept in the database by this instance (nothing to write while it stays).</summary>
+        public DateTimeOffset? Kept { get; set; }
+
         public int Polls => _polls;
 
         public void Polled() => Interlocked.Increment(ref _polls);

@@ -1,5 +1,7 @@
 using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -48,6 +50,14 @@ internal sealed partial class RealtimeWatcher(
         var name = state.Watch.EntityType.Name;
         var following = state.Enabled ? connections.Following(name) : [];
         var listening = state.Enabled ? await ListeningAsync(state.Watch.EntityType, cancellationToken) : [];
+        if (state.Listened && listening.Count == 0)
+        {
+            // no listener wants the set any more: its place is forgotten, a later one starts from the newest rows
+            state.Listened = false;
+            state.Kept = null;
+            await ForgetAsync(name, cancellationToken);
+        }
+
         if (following.Count == 0 && listening.Count == 0)
         {
             // nobody looks (or the watch is switched off): nothing is read, and the next look starts from the newest rows then (within a second, not an interval)
@@ -62,6 +72,13 @@ internal sealed partial class RealtimeWatcher(
         {
             using var system = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
             await using var scope = scopes.CreateAsyncScope();
+            if (listening.Count > 0 && !state.Restored)
+            {
+                // the first look a listener wants after a start: go on where the instances stopped (a restart or deploy of all of them)
+                state.Restored = true;
+                state.Watermark ??= await RestoreAsync(scope.ServiceProvider, state, cancellationToken);
+            }
+
             var round = await state.Watch.ReadAsync(scope.ServiceProvider, state.Watermark, listening.Count > 0, cancellationToken);
             state.Polled();
             var primed = state.Watermark is not null;
@@ -80,12 +97,99 @@ internal sealed partial class RealtimeWatcher(
                     await listener.ChangedAsync(state.Watch.EntityType, round.Changes, cancellationToken);
                 }
             }
+
+            if (listening.Count > 0 && state.Kept != state.Watermark)
+            {
+                state.Listened = true;
+                await KeepAsync(scope.ServiceProvider, name, state.Watermark.Value, cancellationToken);
+                state.Kept = state.Watermark;
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogFailed(exception, name);
         }
     }
+
+    // the stored place, at most CatchUp back (by the app's clock); none stored, the first look starts from the newest rows as always
+    private async Task<DateTimeOffset?> RestoreAsync(IServiceProvider services, RealtimeWatches.State state, CancellationToken cancellationToken)
+    {
+        var name = state.Watch.EntityType.Name;
+        try
+        {
+            var ticks = await services.GetRequiredService<CoworkeeDbContext>().Set<RealtimeWatchMark>().AsNoTracking()
+                .Where(m => m.EntityType == name).Select(m => (long?)m.Watermark).FirstOrDefaultAsync(cancellationToken);
+            if (ticks is not { } stored)
+            {
+                return null;
+            }
+
+            var mark = new DateTimeOffset(stored, TimeSpan.Zero);
+            var limit = _clock.GetUtcNow() - state.Watch.CatchUp;
+            if (mark >= limit)
+            {
+                return mark;
+            }
+
+            LogSkipped(name, mark, limit);
+            return limit;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNoMarks(exception, name);
+            return null;
+        }
+    }
+
+    // forward only: several instances keep the place of the same set, a slower one never moves it back
+    private async Task KeepAsync(IServiceProvider services, string name, DateTimeOffset watermark, CancellationToken cancellationToken)
+    {
+        var ticks = watermark.UtcTicks;
+        var now = _clock.GetUtcNow();
+        try
+        {
+            var marks = services.GetRequiredService<CoworkeeDbContext>().Set<RealtimeWatchMark>();
+            if (await marks.Where(m => m.EntityType == name && m.Watermark < ticks)
+                    .ExecuteUpdateAsync(set => set.SetProperty(m => m.Watermark, ticks).SetProperty(m => m.UpdatedAt, now), cancellationToken) > 0
+                || await marks.AnyAsync(m => m.EntityType == name, cancellationToken))
+            {
+                return;
+            }
+
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>();
+            db.Add(new RealtimeWatchMark { EntityType = name, Watermark = ticks, UpdatedAt = now });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // another instance stored it first
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNoMarks(exception, name);
+        }
+    }
+
+    private async Task ForgetAsync(string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var system = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<RealtimeWatchMark>().Where(m => m.EntityType == name).ExecuteDeleteAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogNoMarks(exception, name);
+        }
+    }
+
+    [LoggerMessage(4, LogLevel.Warning, "{EntityType}: the watch stopped at {Stored:O}; it goes on from {Limit:O} (CatchUp), the rows changed in between reach no listener")]
+    private partial void LogSkipped(string entityType, DateTimeOffset stored, DateTimeOffset limit);
+
+    [LoggerMessage(5, LogLevel.Warning, "{EntityType}: the place of the watch could not be read or kept (is the table cw.RealtimeWatchMarks migrated?); a restart starts from the newest rows")]
+    private partial void LogNoMarks(Exception exception, string entityType);
 
     private async Task<List<IRealtimeWatchListener>> ListeningAsync(Type entityType, CancellationToken cancellationToken)
     {

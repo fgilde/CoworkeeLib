@@ -238,6 +238,86 @@ public sealed class RealtimeWatchTests(RealtimeApp app) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task After_a_restart_a_listener_gets_the_rows_changed_while_no_instance_watched()
+    {
+        var listener = app.App.Services.GetRequiredService<TestWatchListener>();
+        await UnfollowedAsync();
+        listener.Changes.Clear();
+        var stopped = DateTimeOffset.UtcNow;
+        // the place the instances kept before they stopped, and a row written while none ran
+        await KeepAsync(stopped.AddSeconds(-1));
+        var id = await WriteAsync(new Parcel { Code = "While down", CreatedUtc = stopped });
+        Watches.Find(nameof(Parcel))!.Restored = false;
+
+        listener.Wanting = true;
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (!listener.Changes.Any(c => c.Id == id.ToString()) && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(50, Ct);
+            }
+
+            listener.Changes.ShouldContain(c => c.Id == id.ToString());
+            (await StoredAsync()).ShouldNotBeNull().ShouldBeGreaterThanOrEqualTo(stopped.AddSeconds(-1).UtcTicks);
+        }
+        finally
+        {
+            listener.Wanting = false;
+        }
+    }
+
+    [Fact]
+    public async Task The_kept_place_never_moves_back_and_an_old_one_goes_on_from_the_catch_up_limit()
+    {
+        var listener = app.App.Services.GetRequiredService<TestWatchListener>();
+        await UnfollowedAsync();
+        var state = Watches.Find(nameof(Parcel))!;
+
+        // another instance is ahead: a look of this one does not move the place back
+        var ahead = DateTimeOffset.UtcNow.AddHours(1);
+        await KeepAsync(ahead);
+        state.Restored = true;
+        listener.Wanting = true;
+        try
+        {
+            await WatchedAsync();
+            await WriteAsync(new Parcel { Code = "Later", CreatedUtc = DateTimeOffset.UtcNow });
+            await WatchedAsync();
+            (await StoredAsync()).ShouldBe(ahead.UtcTicks);
+        }
+        finally
+        {
+            listener.Wanting = false;
+        }
+
+        // a place older than CatchUp (24 hours): the restart goes on from the limit and names the skipped window
+        await UnfollowedAsync();
+        await KeepAsync(DateTimeOffset.UtcNow.AddHours(-30));
+        state.Restored = false;
+        listener.Wanting = true;
+        try
+        {
+            await WatchedAsync();
+            app.Logs.Lines.ShouldContain(l => l.Contains("Parcel: the watch stopped at", StringComparison.Ordinal));
+        }
+        finally
+        {
+            listener.Wanting = false;
+        }
+    }
+
+    private Task<int> KeepAsync(DateTimeOffset at) => app.AsActorAsync(null, null, async db =>
+    {
+        await db.Set<RealtimeWatchMark>().Where(m => m.EntityType == nameof(Parcel)).ExecuteDeleteAsync(Ct);
+        db.Add(new RealtimeWatchMark { EntityType = nameof(Parcel), Watermark = at.UtcTicks, UpdatedAt = at });
+        return await db.SaveChangesAsync(Ct);
+    });
+
+    private Task<long?> StoredAsync() => app.AsActorAsync(null, null, db =>
+        db.Set<RealtimeWatchMark>().Where(m => m.EntityType == nameof(Parcel)).Select(m => (long?)m.Watermark).FirstOrDefaultAsync(Ct));
+
     // the watch has looked once since someone follows the set: what is written from now on is new to it
     private async Task WatchedAsync()
     {

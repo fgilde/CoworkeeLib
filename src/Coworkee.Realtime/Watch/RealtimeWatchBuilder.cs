@@ -16,6 +16,8 @@ public sealed class RealtimeWatchBuilder<T>
 
     internal TimeSpan LookBackTime { get; private set; }
 
+    internal TimeSpan CatchUpTime { get; private set; } = TimeSpan.FromHours(24);
+
     internal Func<IQueryable<T>, IServiceProvider, IQueryable<T>>? Rows { get; private set; }
 
     /// <summary>When a row was created: a row whose date is newer than the last look is sent as created.</summary>
@@ -44,6 +46,16 @@ public sealed class RealtimeWatchBuilder<T>
     public RealtimeWatchBuilder<T> LookBack(TimeSpan lookBack)
     {
         LookBackTime = lookBack >= TimeSpan.Zero ? lookBack : throw new ArgumentOutOfRangeException(nameof(lookBack), "Not negative.");
+        return this;
+    }
+
+    /// <summary>
+    /// While a listener (webhooks) wants the set, the watch keeps its place in the app's database; after a restart or deploy it goes on from there, but
+    /// at most this far back (24 hours): an older place starts at the limit, and the skipped window is logged as a warning.
+    /// </summary>
+    public RealtimeWatchBuilder<T> CatchUp(TimeSpan catchUp)
+    {
+        CatchUpTime = catchUp >= TimeSpan.Zero ? catchUp : throw new ArgumentOutOfRangeException(nameof(catchUp), "Not negative.");
         return this;
     }
 
