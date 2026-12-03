@@ -201,6 +201,17 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_svg_of_any_picked_icon_fits()
+    {
+        // the icon picker writes the SVG: most Material icons are longer than the 200 characters the column had, the longest about 2,900
+        var icon = $"""<path d="M0 0{string.Concat(Enumerable.Repeat("h1v1", 730))}z"/>""";
+        icon.Length.ShouldBeGreaterThan(2900);
+
+        (await CreateAsync(Admin, Page() with { Icon = icon })).Icon.ShouldBe(icon);
+        (await Admin.PostAsJsonAsync(Pages, Page("too-long") with { Icon = icon + new string(' ', SaveCmsPageRequest.IconLength) }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Access_is_required_on_create_and_update()
     {
         var create = await Admin.PostAsJsonAsync(Pages, new { slug = "about", title = "About", format = "Markdown", content = "# Hi" }, Ct);

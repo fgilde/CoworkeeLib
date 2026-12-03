@@ -391,6 +391,19 @@ public sealed class EditorTests : CmsTestBase
     }
 
     [Fact]
+    public void A_stored_icon_name_draws_its_icon_in_the_list_and_the_editor()
+    {
+        // e.g. set through the API or the assistant: as a CSS class "HelpOutline" drew nothing
+        _odata.QueryAsync<CmsPageSummaryDto>(Arg.Any<string>(), Arg.Any<ODataQuery>(), Arg.Any<CancellationToken>()).Returns(new ODataPage<CmsPageSummaryDto>(
+            [new(PageId, "imprint", "Imprint", CmsFormat.Markdown, "HelpOutline", true, CmsAccess.Anonymous, true, 1, 3, DateTimeOffset.UtcNow)], 1, []));
+
+        var list = Render<CmsPages>();
+
+        list.WaitForAssertion(() => list.FindComponents<MudIcon>().Select(i => i.Instance.Icon).ShouldContain(Icons.Material.Outlined.HelpOutline));
+        Edit(Page(icon: "HelpOutline")).FindComponent<MudBlazor.Extensions.Components.MudExIconPicker>().Instance.Value.ShouldBe(Icons.Material.Outlined.HelpOutline);
+    }
+
+    [Fact]
     public void The_list_shows_an_unsafe_icon_as_the_fallback()
     {
         _odata.QueryAsync<CmsPageSummaryDto>(Arg.Any<string>(), Arg.Any<ODataQuery>(), Arg.Any<CancellationToken>()).Returns(new ODataPage<CmsPageSummaryDto>(

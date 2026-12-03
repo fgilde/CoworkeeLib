@@ -6,6 +6,7 @@
 
 ### Behoben
 
+- CMS-Seiten: ein Symbol aus der Auswahl wird gespeichert; die Spalte fasste 200 Zeichen und das SVG der meisten Material-Symbole ist länger, das Speichern antwortete mit `400`. `SaveCmsPageRequest.IconLength` ist jetzt 4.000: Apps mit `Coworkee.Cms` fügen eine Migration hinzu (`coworkee migrations add CmsIconLength`). Von Administratoren getippte Symbole (Navigation, App-Leiste, Seitensymbole, `NavIcons.Safe`) zeichnen den Namen eines Material-Symbols (`HelpOutline`, `Filled.Help`, `Icons.Material.Rounded.Help`) als sein SVG statt einer Lücke; ein einzelnes Wort, das kein Material-Symbol benennt, bekommt jetzt das Ersatzsymbol, Klassen eines Schriftsymbols mit Bindestrich oder Leerzeichen (`fas fa-home`) bleiben. Suchtreffer nehmen dieselben Namen (`NavIcons.Material`).
 - App-Leiste: die Schaltfläche *Anmelden* für abgemeldete Besucher bleibt auf dem Telefon einzeilig; stattdessen wird der App-Name gekürzt (sie schrumpfte auf ihr längstes Wort und brach bei 390 px um).
 - Vorlage: die eigene Navigationsgruppe *Communication* der App, die nur *Chat* enthielt und Name und Symbol von *Administration > Kommunikation* wiederholte, ist entfernt; *Chat* ist wieder der Eintrag der Bibliothek auf oberster Ebene mit eigenem Symbol. Bestehende Apps können `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` und `IconForGroup(Communication, …)` aus ihrer `{App}Navigation.cs` entfernen.
 

@@ -6,6 +6,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Fixed
 
+- CMS pages: an icon from the picker is saved; the column held 200 characters and most Material icons' SVG is longer, so the save answered `400`. `SaveCmsPageRequest.IconLength` is now 4,000: apps with `Coworkee.Cms` add a migration (`coworkee migrations add CmsIconLength`). Icons typed by administrators (navigation, app bar, page icons, `NavIcons.Safe`) draw the name of a Material icon (`HelpOutline`, `Filled.Help`, `Icons.Material.Rounded.Help`) as its SVG instead of a blank; a single word that names no Material icon now gets the fallback icon, font icon classes with a hyphen or a space (`fas fa-home`) stay. Search hits take the same names (`NavIcons.Material`).
 - App bar: the *Sign in* button of signed-out visitors keeps one line on a phone; the app name truncates instead (it shrank to its longest word and wrapped at 390 px).
 - Template: the app's own navigation group *Communication*, which held only *Chat* and repeated name and icon of *Administration > Communication*, is gone; *Chat* is the library's top-level entry with its own icon again. Existing apps may remove `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` and `IconForGroup(Communication, …)` from their `{App}Navigation.cs`.
 

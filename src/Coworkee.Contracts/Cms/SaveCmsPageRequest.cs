@@ -24,7 +24,8 @@ public sealed record SaveCmsPageRequest(
     public const int SlugLength = 200;
     public const int TitleLength = 200;
     public const int ContentLength = 200_000;
-    public const int IconLength = 200;
+    /// <summary>Room for the SVG of any MudBlazor icon the picker writes (the longest has about 2,900 characters).</summary>
+    public const int IconLength = 4000;
     public const int MaxRoles = 100;
     public const int MaxGroups = 100;
 

@@ -39,6 +39,26 @@ public sealed class NavIconsTests
         NavIcons.Safe("fas fa-home", Fallback).ShouldBe("fas fa-home");
     }
 
+    [Theory]
+    [InlineData("HelpOutline")]
+    [InlineData("helpoutline")]
+    [InlineData("Outlined.HelpOutline")]
+    [InlineData("Icons.Material.Outlined.HelpOutline")]
+    [InlineData("@MudBlazor.Icons.Material.Outlined.HelpOutline")]
+    public void A_material_icon_name_draws_its_svg(string name) => NavIcons.Safe(name, Fallback).ShouldBe(Icons.Material.Outlined.HelpOutline);
+
+    [Fact]
+    public void Other_styles_resolve_and_a_word_that_names_no_icon_falls_back_instead_of_drawing_nothing()
+    {
+        NavIcons.Safe("Filled.Help", Fallback).ShouldBe(Icons.Material.Filled.Help);
+        NavIcons.Safe("Material.TwoTone.Home", Fallback).ShouldBe(Icons.Material.TwoTone.Home);
+        // as a CSS class a bare word drew a blank square
+        NavIcons.Safe("HelpOutlined", Fallback).ShouldBe(Fallback);
+        NavIcons.Safe("Brands.Help", Fallback).ShouldBe(Fallback);
+        NavIcons.Safe("bi bi-house", Fallback).ShouldBe("bi bi-house");
+        NavIcons.Safe("material-symbols-outlined", Fallback).ShouldBe("material-symbols-outlined");
+    }
+
     [Fact]
     public void MudBlazor_icons_pass_unchanged_but_the_three_with_a_style_a_use_or_broken_markup()
     {

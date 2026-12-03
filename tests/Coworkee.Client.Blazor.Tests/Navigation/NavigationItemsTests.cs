@@ -93,12 +93,12 @@ public sealed class NavigationItemsTests
         var (sections, entries) = Arrange(
             new NavItemSetting(Section: Sys, Icon: "sys-icon", Title: "Machine"),
             new NavItemSetting(Section: Id),
-            new NavItemSetting(Section: Id + "/Deep", Icon: "deep"),
+            new NavItemSetting(Section: Id + "/Deep", Icon: "deep-icon"),
             new NavItemSetting("/admin/roles", Id + "/Deep"));
 
         sections.Select(s => s.Path).ShouldBe(["Administration", Sys, "Administration/Localization", Id, Id + "/Deep"]);
         sections[1].ShouldBe(new NavSection(Sys, "Machine", "sys-icon"));
-        sections[4].ShouldBe(new NavSection(Id + "/Deep", "Deep", "deep"));
+        sections[4].ShouldBe(new NavSection(Id + "/Deep", "Deep", "deep-icon"));
         entries.Single(e => e.Key == "/admin/roles").Section.ShouldBe(Id + "/Deep");
     }
 
@@ -120,11 +120,11 @@ public sealed class NavigationItemsTests
     public void Own_link_and_target_rows_become_entries()
     {
         var (sections, entries) = Arrange(
-            new NavItemSetting("link:1", "Insights", "Help", "ic", Href: "https://example.com", NewTab: true),
+            new NavItemSetting("link:1", "Insights", "Help", "fa-solid fa-link", Href: "https://example.com", NewTab: true),
             new NavItemSetting("report:abc", "Insights", "Volumes", Target: "report:abc"));
 
         var link = entries.Single(e => e.Key == "link:1");
-        (link.Title, link.Href, link.NewTab, link.Section, link.Icon, link.Contributed).ShouldBe(("Help", "https://example.com", true, "Insights", "ic", null));
+        (link.Title, link.Href, link.NewTab, link.Section, link.Icon, link.Contributed).ShouldBe(("Help", "https://example.com", true, "Insights", "fa-solid fa-link", null));
         var report = entries.Single(e => e.Key == "report:abc");
         (report.Target, report.Href, report.Title).ShouldBe(("report:abc", null, "Volumes"));
         sections.Select(s => s.Path).ShouldContain("Insights");
