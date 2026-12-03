@@ -14,7 +14,11 @@ internal sealed class WebhookDeliveryJob(
     WebhookUrlGuard guard)
     : IBackgroundJob<Guid>
 {
+    /// <summary>The client of deliveries that may reach public addresses only.</summary>
     public const string HttpClientName = "Coworkee.Webhooks";
+
+    /// <summary>The client of deliveries while private networks are allowed (tests, closed networks).</summary>
+    public const string PrivateHttpClientName = "Coworkee.Webhooks.Private";
 
     // what applies at this attempt: the settings of WithAdminUI over the code values
     private WebhookOptions Options { get; set; } = null!;
@@ -103,13 +107,12 @@ internal sealed class WebhookDeliveryJob(
             return false;
         }
 
-        request.Options.Set(WebhookUrlGuard.AllowPrivateNetworksKey, Options.AllowPrivateNetworks);
         var watch = Stopwatch.StartNew();
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(Options.Timeout);
-            using var response = await http.CreateClient(HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            using var response = await http.CreateClient(Options.AllowPrivateNetworks ? PrivateHttpClientName : HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             delivery.ResponseStatus = (int)response.StatusCode;
             delivery.Response = Log($"HTTP {(int)response.StatusCode}", response.Headers, await ReadAsync(response, timeout.Token));
             if (!response.IsSuccessStatusCode)

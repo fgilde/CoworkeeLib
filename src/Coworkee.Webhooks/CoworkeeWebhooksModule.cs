@@ -30,6 +30,7 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
         services.AddSingleton<IPermissionDefinitionContributor, WebhookPermissionDefinitions>();
         services.AddSingleton<WebhookUrlGuard>();
         services.AddSingleton<WebhookEntities>();
+        services.AddSingleton<WebhookEndpoints>();
         services.AddScoped<WebhookSettings>();
         services.AddSingleton<Settings.ISettingDefinitionContributor, WebhookSettingDefinitions>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Realtime.Watch.IRealtimeWatchListener, WebhookWatchListener>());
@@ -43,14 +44,20 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
         services.AddScoped<WebhookDeliveryRetention>();
         services.AddRetentionTarget<WebhookDeliveryRetention>();
         services.AddRecurringJob<WebhookLogCleanup>("coworkee-webhooks-log-cleanup", "17 3 * * *");
-        services.AddHttpClient(WebhookDeliveryJob.HttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
-            {
-                ConnectCallback = provider.GetRequiredService<WebhookUrlGuard>().ConnectAsync,
-                AllowAutoRedirect = false,
-                UseProxy = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            });
+        // two clients, so a connection opened while private networks were allowed is never reused after they are switched off; each attempt has its
+        // own timeout (WebhookOptions.Timeout), the client's 100 seconds would cap it
+        foreach (var (name, allowPrivate) in new[] { (WebhookDeliveryJob.HttpClientName, false), (WebhookDeliveryJob.PrivateHttpClientName, true) })
+        {
+            services.AddHttpClient(name)
+                .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
+                .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
+                {
+                    ConnectCallback = (context, ct) => provider.GetRequiredService<WebhookUrlGuard>().ConnectAsync(context, allowPrivate, ct),
+                    AllowAutoRedirect = false,
+                    UseProxy = false,
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                });
+        }
     }
 
     public void ConfigureApplication(WebApplication app)
@@ -69,6 +76,7 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
         api.MapPost("/{id:guid}/test", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new SendWebhookTestCommand(id), ct).ToHttpResult());
         api.MapGet("/deliveries", (Guid? subscriptionId, int? take, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetWebhookDeliveriesQuery(subscriptionId, take ?? 50), ct).ToHttpResult());
+        api.MapGet("/deliveries/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWebhookDeliveryQuery(id), ct).ToHttpResult());
         api.MapPost("/deliveries/{id:guid}/redeliver", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new RedeliverWebhookCommand(id), ct).ToHttpResult());
     }
 }

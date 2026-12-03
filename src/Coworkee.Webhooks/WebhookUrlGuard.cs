@@ -7,9 +7,6 @@ namespace Coworkee.Webhooks;
 /// <summary>Keeps webhooks away from the server's own network: https, standard ports and, after DNS resolution, public addresses only.</summary>
 public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
 {
-    /// <summary>The request option that carries <see cref="WebhookOptions.AllowPrivateNetworks"/> as it applies now (the setting of WithAdminUI) to the connect.</summary>
-    internal static readonly HttpRequestOptionsKey<bool> AllowPrivateNetworksKey = new("Coworkee.Webhooks.AllowPrivateNetworks");
-
     private WebhookOptions Options => options.Value;
 
     /// <summary>Why the address may not be used, or null; checks what is visible without DNS.</summary>
@@ -45,12 +42,14 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
     }
 
     /// <summary>Connects only to public addresses of the host, so DNS cannot point a checked name somewhere else between check and send.</summary>
-    public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    public ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken) =>
+        ConnectAsync(context, Options.AllowPrivateNetworks, cancellationToken);
+
+    /// <param name="allowPrivate">Loopback, private and link-local addresses too: the client of deliveries made while private networks are allowed.</param>
+    public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, bool allowPrivate, CancellationToken cancellationToken)
     {
         var host = context.DnsEndPoint.Host;
         var addresses = IPAddress.TryParse(host, out var literal) ? [literal] : await Dns.GetHostAddressesAsync(host, cancellationToken);
-        // ponytail: a pooled connection opened while private networks were allowed lives on for PooledConnectionLifetime (5 minutes) after the setting goes off
-        var allowPrivate = context.InitialRequestMessage.Options.TryGetValue(AllowPrivateNetworksKey, out var now) ? now : Options.AllowPrivateNetworks;
         var allowed = addresses.Where(a => allowPrivate || IsPublic(a)).ToArray();
         if (allowed.Length == 0)
         {

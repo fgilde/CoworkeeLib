@@ -27,6 +27,7 @@ internal sealed class WebhookHandlers(
       IHandler<RotateWebhookSecretCommand, Result<WebhookSecretDto>>,
       IHandler<SendWebhookTestCommand, Result<Guid>>,
       IHandler<GetWebhookDeliveriesQuery, Result<IReadOnlyList<WebhookDeliveryDto>>>,
+      IHandler<GetWebhookDeliveryQuery, Result<WebhookDeliveryDto>>,
       IHandler<RedeliverWebhookCommand, Result<Guid>>
 {
     private static readonly Error NotFound = Error.NotFound("webhooks.not_found", "There is no such webhook endpoint.");
@@ -100,6 +101,11 @@ internal sealed class WebhookHandlers(
         }
 
         Apply(subscription, command.Request);
+        if (RelatedRulesWhileStarting(subscription) is { } error)
+        {
+            return error;
+        }
+
         if (command.Request.Secret is { } secret)
         {
             subscription.ProtectedSecret = secrets.Protect(secret);
@@ -158,12 +164,19 @@ internal sealed class WebhookHandlers(
     }
 
     public async Task<Result<IReadOnlyList<WebhookDeliveryDto>>> HandleAsync(GetWebhookDeliveriesQuery query, CancellationToken cancellationToken) =>
-        await db.Set<WebhookDelivery>().AsNoTracking()
+        await Deliveries(db.Set<WebhookDelivery>().AsNoTracking()
             .Where(d => query.SubscriptionId == null || d.SubscriptionId == query.SubscriptionId)
-            .OrderByDescending(d => d.CreatedAt).Take(query.Take)
-            .Select(d => new WebhookDeliveryDto(d.Id, d.SubscriptionId, d.EventId, d.EventType, d.Status, d.Attempts, d.CreatedAt, d.LastAttemptAt, d.NextAttemptAt,
-                d.ResponseStatus, d.DurationMs, d.Error, d.Request, d.Response))
+            .OrderByDescending(d => d.CreatedAt).Take(query.Take))
             .ToListAsync(cancellationToken);
+
+    public async Task<Result<WebhookDeliveryDto>> HandleAsync(GetWebhookDeliveryQuery query, CancellationToken cancellationToken) =>
+        await Deliveries(db.Set<WebhookDelivery>().AsNoTracking().Where(d => d.Id == query.Id)).FirstOrDefaultAsync(cancellationToken) is { } delivery
+            ? delivery
+            : Error.NotFound("webhooks.delivery_not_found", "There is no such delivery.");
+
+    private static IQueryable<WebhookDeliveryDto> Deliveries(IQueryable<WebhookDelivery> deliveries) =>
+        deliveries.Select(d => new WebhookDeliveryDto(d.Id, d.SubscriptionId, d.EventId, d.EventType, d.Status, d.Attempts, d.CreatedAt, d.LastAttemptAt, d.NextAttemptAt,
+            d.ResponseStatus, d.DurationMs, d.Error, d.Request, d.Response));
 
     public async Task<Result<Guid>> HandleAsync(RedeliverWebhookCommand command, CancellationToken cancellationToken)
     {
@@ -191,11 +204,11 @@ internal sealed class WebhookHandlers(
         {
             subscription.Filters = new Dictionary<string, string>(
                 filters
-                    .Where(f => QueryJson.Deserialize(f.Value) is { IsEmpty: false } && registry.Find(f.Key) is not null)
+                    .Where(f => !string.IsNullOrWhiteSpace(f.Value) && QueryJson.Deserialize(f.Value) is { IsEmpty: false } && registry.Find(f.Key) is not null)
                     .Select(f => KeyValuePair.Create(registry.Find(f.Key)!.EntitySet, EntityQueryRules.Normalize(services, registry.Find(f.Key)!, f.Value))),
                 StringComparer.OrdinalIgnoreCase);
         }
-        subscription.FilterMode = request.FilterMode;
+        subscription.FilterMode = request.FilterMode ?? subscription.FilterMode;
         subscription.OwnerId = Me;
         if (request.IsActive && !subscription.IsActive)
         {
@@ -205,6 +218,12 @@ internal sealed class WebhookHandlers(
 
         subscription.IsActive = request.IsActive;
     }
+
+    // the kept mode (a change that leaves FilterMode out) with new rules: the validator only sees the request
+    private static Error? RelatedRulesWhileStarting(WebhookSubscription subscription) =>
+        subscription.FilterMode == WebhookFilterMode.StartsToMatch && subscription.Filters.Values.SelectMany(EntityQueryRules.FieldsOf).Any(f => f.IndexOfAny(['.', '/']) >= 0)
+            ? Error.Validation("filters", "'Only when a row starts to match' takes no rules on related rows; use the row's own properties or 'every change whose new state matches'.")
+            : null;
 
     private static WebhookSubscriptionDto ToDto(WebhookSubscription s) =>
         new(s.Id, s.Url, s.Description, s.Events, s.IsActive, s.ConsecutiveFailures, s.DisabledAt, s.CreatedAt)
