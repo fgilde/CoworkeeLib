@@ -4,6 +4,7 @@ using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 
 namespace Coworkee.Settings.Tests;
@@ -401,6 +402,31 @@ public sealed class ServiceDirectoryTests
         var other = await Dir(provider).ResolveAsync("own", Ct);
 
         other!.Url.ShouldBe("http://own.test");
+    }
+
+    [Fact]
+    public void The_probe_client_runs_without_the_resilience_handlers_of_the_app()
+    {
+        // like the service defaults of an app: retries and a circuit breaker on every client. While the tools started, failing probes opened the breaker,
+        // every later probe threw BrokenCircuitException and the whole source read "did not answer"
+        var services = new ServiceCollection().AddLogging();
+        services.ConfigureHttpClientDefaults(client => client.AddStandardResilienceHandler());
+        ConfiguredServiceSource.AddProbeClient(services);
+        services.AddHttpClient("other");
+        using var provider = services.BuildServiceProvider();
+        var handlers = provider.GetRequiredService<IHttpMessageHandlerFactory>();
+
+        Chain(handlers.CreateHandler(ConfiguredServiceSource.Client)).ShouldNotContain(h => h is ResilienceHandler);
+        Chain(handlers.CreateHandler("other")).ShouldContain(h => h is ResilienceHandler);
+        Chain(handlers.CreateHandler(ConfiguredServiceSource.Client)).OfType<HttpClientHandler>().Single().AllowAutoRedirect.ShouldBeFalse();
+
+        static IEnumerable<HttpMessageHandler> Chain(HttpMessageHandler? handler)
+        {
+            for (; handler is not null; handler = (handler as DelegatingHandler)?.InnerHandler)
+            {
+                yield return handler;
+            }
+        }
     }
 
     private static IServiceDirectory Dir(ServiceProvider provider) => provider.CreateScope().ServiceProvider.GetRequiredService<IServiceDirectory>();

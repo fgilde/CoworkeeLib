@@ -4,5 +4,7 @@
     <ProjectReference Include="..\..\src\Coworkee.Identity\Coworkee.Identity.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Testing\Coworkee.Testing.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <!-- the resilience handlers the service defaults of an app add to every client, which the probe client drops -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
 </Project>

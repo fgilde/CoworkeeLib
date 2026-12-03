@@ -1,6 +1,7 @@
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Settings;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Settings;
@@ -29,6 +30,25 @@ internal sealed class ConfiguredServiceSource(IOptionsMonitor<CoworkeeServicesOp
                 : await ProbeAsync(s.Value, ServiceSourceTimeouts.Request, cancellationToken)));
         return await Task.WhenAll(probes);
     }
+
+    /// <summary>
+    /// The client of the probes. A probe reports the state, so it runs without the app's resilience handlers (the service defaults add retries and a
+    /// circuit breaker to every client): while the tools start, failing probes opened the breaker and every later probe threw, the whole source then
+    /// read "did not answer".
+    /// </summary>
+    internal static void AddProbeClient(IServiceCollection services) =>
+        // what RemoveAllResilienceHandlers of Microsoft.Extensions.Http.Resilience does, without taking that package (the app brings the handlers)
+        services.AddHttpClient(Client)
+            .ConfigureAdditionalHttpMessageHandlers(static (handlers, _) =>
+            {
+                foreach (var handler in handlers.Where(h => h.GetType().FullName == ResilienceHandler).ToList())
+                {
+                    handlers.Remove(handler);
+                }
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+    internal const string ResilienceHandler = "Microsoft.Extensions.Http.Resilience.ResilienceHandler";
 
     public Task<ServiceDto?> FindAsync(string name, CancellationToken cancellationToken) =>
         Task.FromResult(options.CurrentValue
