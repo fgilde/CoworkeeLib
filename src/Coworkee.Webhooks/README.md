@@ -1,6 +1,6 @@
 # Coworkee.Webhooks
 
-Outgoing webhooks: signed events about entity changes, workflow transitions and app events, with retries and a delivery log.
+Outgoing webhooks: signed events about entity changes (also of rows another system writes), workflow transitions and app events, filtered per endpoint, with retries, a delivery log and settings administrators change at runtime.
 
 Part of [Coworkee](https://framework.coworkee.de/), a modular application framework for .NET 10, Blazor and Aspire. Start a new app with the CLI:
 

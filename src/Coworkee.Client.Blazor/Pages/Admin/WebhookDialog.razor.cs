@@ -159,9 +159,10 @@ public partial class WebhookDialog
         _problem = null;
         try
         {
+            // while filters are switched off the stored ones stay as they are (null)
             var filters = Info.Filters
                 ? FilterableSets.Where(set => _filters.GetValueOrDefault(set) is { IsEmpty: false }).ToDictionary(set => set, set => QueryJson.Serialize(_filters[set]))
-                : Webhook?.Filters.ToDictionary() ?? [];
+                : null;
             var request = new WebhookRequest(_url.Trim(), Events(), _description, _active, Filters: filters, FilterMode: _mode);
             if (Webhook is { } webhook)
             {

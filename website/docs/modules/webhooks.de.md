@@ -281,7 +281,7 @@ Ein *IF*-Knoten auf `{{$json.type}}` schickt danach `products.created` in die ei
 |---|---|
 | `GET /api/v1/webhooks` | Endpunkte des Mandanten |
 | `POST /api/v1/webhooks` | anlegen mit `{ "url", "events", "description", "isActive", "secret"?, "filters"?, "filterMode"? }`, antwortet mit dem Geheimnis |
-| `PUT/DELETE /api/v1/webhooks/{id}` | ändern (ein `secret` ersetzt es sofort, ohne Übergangsfrist) / mit seinen Zustellungen löschen |
+| `PUT/DELETE /api/v1/webhooks/{id}` | ändern (ein `secret` ersetzt es sofort, ohne Übergangsfrist; ohne `filters` bleiben die gespeicherten Filter, `{}` entfernt sie) / mit seinen Zustellungen löschen |
 | `GET /api/v1/webhooks/{id}/secret` | das Signaturgeheimnis |
 | `POST /api/v1/webhooks/{id}/rotate-secret` | ein neues Geheimnis, einmal in der Antwort; das alte signiert für `SecretGracePeriod` daneben (`previousSecretUntil` in der Liste) |
 | `POST /api/v1/webhooks/{id}/test` | ein Testereignis einreihen, antwortet mit der ID seiner Zustellung |

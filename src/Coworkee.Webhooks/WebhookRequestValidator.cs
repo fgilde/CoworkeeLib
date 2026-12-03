@@ -64,8 +64,7 @@ internal sealed class WebhookRequestValidator : AbstractValidator<WebhookRequest
                 return;
             }
 
-            var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.EntityType, ct);
-            if (EntityQueryRules.FieldsOf(query).FirstOrDefault(field => denied.Contains(field.Split('.')[0])) is { } hidden)
+            if (await WebhookEntityData.UnreadableAsync(services, set, EntityQueryRules.FieldsOf(query), ct) is { } hidden)
             {
                 context.AddFailure("Filters", $"You may not read {hidden} of {set.EntitySet}.");
             }

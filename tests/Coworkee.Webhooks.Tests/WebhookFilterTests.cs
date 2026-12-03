@@ -229,6 +229,19 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_change_without_filters_keeps_the_stored_ones_and_an_empty_map_removes_them()
+    {
+        await SubscribeAsync(Admin, ["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") });
+        var id = (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single().Id;
+
+        (await Admin.PutAsJsonAsync($"/api/v1/webhooks/{id}", Request(["gadgets.*"]), Ct)).EnsureSuccessStatusCode();
+        (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single().Filters.Keys.ShouldBe(["Gadgets"]);
+
+        (await Admin.PutAsJsonAsync($"/api/v1/webhooks/{id}", Request(["gadgets.*"], new Dictionary<string, string>()), Ct)).EnsureSuccessStatusCode();
+        (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single().Filters.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Ports_read_and_write_ranges()
     {
         WebhookPorts.Parse("8443, 50000-50002,80").ShouldBe([80, 8443, 50000, 50001, 50002]);

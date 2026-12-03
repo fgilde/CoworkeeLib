@@ -52,8 +52,16 @@ internal sealed class WebhookHandlers(
         }
 
         // a filter may name only what its owner reads: protected properties he lacks the permission for are left out
-        var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.EntityType, cancellationToken);
-        return (await EntityQueryRules.FieldsAsync(services, set, query.Paths, cancellationToken)).Where(f => !denied.Contains(f.Name.Split('.')[0])).ToList();
+        var fields = new List<DataFilterFieldDto>();
+        foreach (var field in await EntityQueryRules.FieldsAsync(services, set, query.Paths, cancellationToken))
+        {
+            if (await WebhookEntityData.UnreadableAsync(services, set, [field.Name], cancellationToken) is null)
+            {
+                fields.Add(field);
+            }
+        }
+
+        return fields;
     }
 
     // watched sets only find created and updated rows: a row deleted by the other system is simply gone
@@ -178,12 +186,15 @@ internal sealed class WebhookHandlers(
         subscription.Url = request.Url.Trim();
         subscription.Description = request.Description;
         subscription.Events = [.. request.Events.Select(e => e.Trim()).Distinct(StringComparer.Ordinal)];
-        // stored as the editor writes them; a filter without a complete rule takes everything, so it is not kept
-        subscription.Filters = new Dictionary<string, string>(
-            (request.Filters ?? new Dictionary<string, string>())
-                .Where(f => QueryJson.Deserialize(f.Value) is { IsEmpty: false } && registry.Find(f.Key) is not null)
-                .Select(f => KeyValuePair.Create(registry.Find(f.Key)!.EntitySet, EntityQueryRules.Normalize(services, registry.Find(f.Key)!, f.Value))),
-            StringComparer.OrdinalIgnoreCase);
+        // stored as the editor writes them; a filter without a complete rule takes everything, so it is not kept; null keeps the stored ones
+        if (request.Filters is { } filters)
+        {
+            subscription.Filters = new Dictionary<string, string>(
+                filters
+                    .Where(f => QueryJson.Deserialize(f.Value) is { IsEmpty: false } && registry.Find(f.Key) is not null)
+                    .Select(f => KeyValuePair.Create(registry.Find(f.Key)!.EntitySet, EntityQueryRules.Normalize(services, registry.Find(f.Key)!, f.Value))),
+                StringComparer.OrdinalIgnoreCase);
+        }
         subscription.FilterMode = request.FilterMode;
         subscription.OwnerId = Me;
         if (request.IsActive && !subscription.IsActive)

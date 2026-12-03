@@ -281,7 +281,7 @@ An *IF* node on `{{$json.type}}` then sends `products.created` one way and `orde
 |---|---|
 | `GET /api/v1/webhooks` | endpoints of the tenant |
 | `POST /api/v1/webhooks` | add with `{ "url", "events", "description", "isActive", "secret"?, "filters"?, "filterMode"? }`, answers with the secret |
-| `PUT/DELETE /api/v1/webhooks/{id}` | change (a `secret` replaces it at once, without grace period) / delete with its deliveries |
+| `PUT/DELETE /api/v1/webhooks/{id}` | change (a `secret` replaces it at once, without grace period; without `filters` the stored filters stay, `{}` removes them) / delete with its deliveries |
 | `GET /api/v1/webhooks/{id}/secret` | the signing secret |
 | `POST /api/v1/webhooks/{id}/rotate-secret` | a new secret, answered once; the old one signs next to it for `SecretGracePeriod` (`previousSecretUntil` in the list) |
 | `POST /api/v1/webhooks/{id}/test` | queue a test event, answers with the id of its delivery |
