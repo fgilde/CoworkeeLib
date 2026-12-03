@@ -1,3 +1,4 @@
+using Coworkee.Application;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -12,15 +13,25 @@ namespace Coworkee.Infrastructure.DataProtection;
 /// </summary>
 public static class DataProtectionKeyRing
 {
-    /// <summary>Creates a key unless one that is active now and not revoked exists (also after the app was down past the last key's expiry).</summary>
+    private const string LockName = "coworkee:data-protection:current-key";
+
+    private static readonly TimeSpan LockTimeout = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Creates a key unless one that is active now and not revoked exists (also after the app was down past the last key's expiry). Under a lock
+    /// across processes (<see cref="IDistributedLock"/>), so two migration runs at once (two replicas of a deployment) make one key, not one each.
+    /// </summary>
     /// <returns>Whether a key was created.</returns>
-    public static bool EnsureCurrentKey(IServiceProvider services)
+    public static async Task<bool> EnsureCurrentKeyAsync(IServiceProvider services, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IKeyManager>() is not { } keys)
         {
             return false;
         }
 
+        // ponytail: a lock that stays taken past the timeout (a stuck run) lets this run go on unlocked; a second key is harmless to services that
+        // start after the migrations, which load the whole ring
+        await using var held = services.GetService<IDistributedLock>() is { } locks ? await locks.AcquireAsync(LockName, LockTimeout, cancellationToken) : null;
         var now = DateTimeOffset.UtcNow;
         if (keys.GetAllKeys().Any(k => !k.IsRevoked && k.ActivationDate <= now && k.ExpirationDate > now))
         {

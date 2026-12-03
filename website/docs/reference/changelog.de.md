@@ -19,7 +19,11 @@
 >>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
 =======
 - Ratenlimits: Vor der Migration von `cw.RateLimits` antwortet jede Änderung einer Regel wie die Liste mit `409` (`rate_limits.table_missing`) statt mit einem 500; die Routen, die Limits im Request-Log und die Vorschau zeigen weiter die eingebauten Regeln, die gelten. Die erste Änderung einer eingebauten Regel speichert die Pipeline wie jede andere (zwei gleichzeitig gelingen weiterhin beide). Ein IPv6-Aufrufer zählt unter einem Limit je IP-Adresse je /64-Subnetz, eine abgebildete IPv4-Adresse als die IPv4-Adresse. Die Seite *Ratenlimits* weist auf volle Zähler im Speicher hin (`RateLimitingStatusDto.CountersFull`, `IRateLimitCounters.IsFull`).
+<<<<<<< HEAD
 >>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
+=======
+- Data Protection: Zwei gleichzeitige Migrationsläufe legen unter einer Datenbanksperre einen Schlüssel des gemeinsamen Rings an (`DataProtectionKeyRing.EnsureCurrentKey` heißt jetzt `EnsureCurrentKeyAsync`). Eine geheime Einstellung, deren Schlüssel dieser Prozess nicht kennt, wird an der Schlüssel-ID der Nutzlast erkannt statt an einer englischen Fehlermeldung: Das Fehlerprotokoll sagt, ob der Schlüsselspeicher den Schlüssel hat (Dienst neu starten) oder nicht (die Dienste teilen den Schlüsselspeicher nicht).
+>>>>>>> 1e3ab112 (fix(data-protection): one key for concurrent migration runs (database lock), missing keys told apart by the payload's key id)
 
 ## 0.1.20 (2026-12-02)
 

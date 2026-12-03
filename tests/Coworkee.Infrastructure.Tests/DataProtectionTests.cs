@@ -14,6 +14,8 @@ public sealed class DataProtectionTests(DatabaseFixture database) : IAsyncLifeti
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     [Fact]
     public async Task Hosts_sharing_the_database_share_the_key_ring()
     {
@@ -30,13 +32,41 @@ public sealed class DataProtectionTests(DatabaseFixture database) : IAsyncLifeti
     {
         await using var migrations = database.CreateServices(new TestCurrentUser(), new FakeTimeProvider());
 
-        DataProtectionKeyRing.EnsureCurrentKey(migrations).ShouldBeTrue();
-        DataProtectionKeyRing.EnsureCurrentKey(migrations).ShouldBeFalse();
+        (await DataProtectionKeyRing.EnsureCurrentKeyAsync(migrations, Ct)).ShouldBeTrue();
+        (await DataProtectionKeyRing.EnsureCurrentKeyAsync(migrations, Ct)).ShouldBeFalse();
         await using var again = database.CreateServices(new TestCurrentUser(), new FakeTimeProvider());
-        DataProtectionKeyRing.EnsureCurrentKey(again).ShouldBeFalse();
+        (await DataProtectionKeyRing.EnsureCurrentKeyAsync(again, Ct)).ShouldBeFalse();
 
         await using var scope = again.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<DataProtectionKey>().CountAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Migration_runs_at_the_same_time_create_one_key()
+    {
+        var runs = Enumerable.Range(0, 4).Select(_ => database.CreateServices(new TestCurrentUser(), new FakeTimeProvider())).ToList();
+        try
+        {
+            // two replicas of a deployment run their migrations at once: each finds no key
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var created = Task.WhenAll(runs.Select(r => Task.Run(async () =>
+            {
+                await start.Task;
+                return await DataProtectionKeyRing.EnsureCurrentKeyAsync(r, Ct);
+            }, Ct)));
+            start.SetResult();
+
+            (await created).Count(c => c).ShouldBe(1);
+            await using var scope = runs[0].CreateAsyncScope();
+            (await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<DataProtectionKey>().CountAsync(Ct)).ShouldBe(1);
+        }
+        finally
+        {
+            foreach (var run in runs)
+            {
+                await run.DisposeAsync();
+            }
+        }
     }
 
     [Fact]
@@ -44,7 +74,7 @@ public sealed class DataProtectionTests(DatabaseFixture database) : IAsyncLifeti
     {
         await using (var migrations = database.CreateServices(new TestCurrentUser(), new FakeTimeProvider()))
         {
-            DataProtectionKeyRing.EnsureCurrentKey(migrations);
+            await DataProtectionKeyRing.EnsureCurrentKeyAsync(migrations, Ct);
         }
 
         // started at the same moment on an empty store, each would make its own key and know only that one until its ring reloads (24 hours)

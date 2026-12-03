@@ -19,7 +19,11 @@ Changes that need action in apps built on Coworkee. Newest first.
 >>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
 =======
 - Rate limits: before the migration of `cw.RateLimits` every change of a rule answers `409` (`rate_limits.table_missing`) like the list, instead of a 500; the routes, the request log's limits and the preview keep showing the built-in rules, which apply. The first change of a built-in rule is saved by the pipeline like every other (two at the same time still both succeed). An IPv6 caller counts per /64 subnet under a per-IP limit, a mapped IPv4 address as the IPv4 address. The page *Rate limits* notes when the in-memory counters are full (`RateLimitingStatusDto.CountersFull`, `IRateLimitCounters.IsFull`).
+<<<<<<< HEAD
 >>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
+=======
+- Data protection: two migration runs at the same time create one key of the shared ring, under a database lock (`DataProtectionKeyRing.EnsureCurrentKey` is now `EnsureCurrentKeyAsync`). A secret setting whose key this process does not know is told apart by the key id of the payload, no longer by an English exception message: the error log says whether the key storage has the key (restart the service) or not (the services do not share the key storage).
+>>>>>>> 1e3ab112 (fix(data-protection): one key for concurrent migration runs (database lock), missing keys told apart by the payload's key id)
 
 ## 0.1.20 (2026-12-02)
 
