@@ -148,7 +148,9 @@ public sealed partial class CoworkeeApp
         {
             var endpoint = resource.Annotations.OfType<EndpointAnnotation>()
                 .Where(e => e.UriScheme is "http" or "https")
-                .OrderByDescending(e => e.UriScheme == "https")
+                // a gRPC endpoint (the collectors' OTLP over gRPC, declared first with the scheme http) answers no plain GET: the probe read it unreachable
+                .OrderBy(e => e.Transport == "http2" || e.Name.Contains("grpc", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(e => e.UriScheme == "https")
                 .FirstOrDefault();
             if (endpoint is not null)
             {

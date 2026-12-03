@@ -31,6 +31,8 @@ public sealed class PrometheusTests
         services.Keys.ShouldNotContain("Coworkee__Services__prometheus__Url");
         // Grafana itself signs in natively and stays listed by its own name
         services.Keys.ShouldContain("Coworkee__Services__grafana__Url");
+        // the collector by its OTLP over HTTP endpoint: a plain GET to its gRPC endpoint fails, the services page showed it unreachable
+        ((EndpointReference)services["Coworkee__Services__otel-collector__Url"]).EndpointName.ShouldBe("otlp-http");
     }
 
     [Fact]
