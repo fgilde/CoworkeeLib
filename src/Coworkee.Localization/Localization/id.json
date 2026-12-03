@@ -229,6 +229,7 @@
   "Backup restored": "Cadangan dipulihkan",
   "Backup uploaded": "Cadangan diunggah",
   "Upload backup": "Unggah cadangan",
+  "Drop the backup (.zip) to upload it": "Letakkan cadangan (.zip) untuk mengunggahnya",
   "Replace every table with the backup {0}? Changes made since then are lost.": "Ganti semua tabel dengan cadangan {0}? Perubahan sejak saat itu akan hilang.",
   "Create, download and restore database backups": "Buat, unduh, dan pulihkan cadangan database",
   "Chat": "Obrolan",

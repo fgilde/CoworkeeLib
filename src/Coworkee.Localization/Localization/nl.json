@@ -229,6 +229,7 @@
   "Backup restored": "Back-up hersteld",
   "Backup uploaded": "Back-up geüpload",
   "Upload backup": "Back-up uploaden",
+  "Drop the backup (.zip) to upload it": "Zet de back-up (.zip) hier neer om hem te uploaden",
   "Replace every table with the backup {0}? Changes made since then are lost.": "Alle tabellen vervangen door back-up {0}? Wijzigingen sinds die back-up gaan verloren.",
   "Create, download and restore database backups": "Database-back-ups maken, downloaden en herstellen",
   "Chat": "Chat",

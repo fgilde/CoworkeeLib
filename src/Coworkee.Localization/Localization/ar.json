@@ -229,6 +229,7 @@
   "Backup restored": "تمت استعادة النسخة الاحتياطية",
   "Backup uploaded": "تم رفع النسخة الاحتياطية",
   "Upload backup": "رفع نسخة احتياطية",
+  "Drop the backup (.zip) to upload it": "أفلت النسخة الاحتياطية (.zip) لرفعها",
   "Replace every table with the backup {0}? Changes made since then are lost.": "هل تريد استبدال كل الجداول بالنسخة الاحتياطية {0}؟ ستُفقد التغييرات التي أُجريت منذ ذلك الحين.",
   "Create, download and restore database backups": "إنشاء النسخ الاحتياطية لقاعدة البيانات وتنزيلها واستعادتها",
   "Chat": "الدردشة",

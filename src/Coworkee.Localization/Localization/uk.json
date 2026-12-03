@@ -229,6 +229,7 @@
   "Backup restored": "Резервну копію відновлено",
   "Backup uploaded": "Резервну копію завантажено",
   "Upload backup": "Завантажити резервну копію",
+  "Drop the backup (.zip) to upload it": "Перетягніть резервну копію (.zip), щоб завантажити її",
   "Replace every table with the backup {0}? Changes made since then are lost.": "Замінити всі таблиці резервною копією {0}? Зміни, внесені після її створення, буде втрачено.",
   "Create, download and restore database backups": "Створення, завантаження та відновлення резервних копій бази даних",
   "Chat": "Чат",

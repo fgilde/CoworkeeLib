@@ -417,3 +417,42 @@ export function onCaptchaToken(frame, dotnet) {
     window.addEventListener('message', handler);
     return { dispose: () => window.removeEventListener('message', handler) };
 }
+
+// files dropped anywhere on host go to the file input as if picked there (its change event uploads them); host gets cw-drop-over while files hover
+export function dropFilesOn(host, input) {
+    const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+    const over = e => {
+        if (hasFiles(e) && !input.disabled) {
+            e.preventDefault();
+            host.classList.add('cw-drop-over');
+        }
+    };
+    const leave = e => {
+        if (!host.contains(e.relatedTarget)) {
+            host.classList.remove('cw-drop-over');
+        }
+    };
+    const drop = e => {
+        host.classList.remove('cw-drop-over');
+        const file = e.dataTransfer?.files?.[0];
+        if (!file || input.disabled) {
+            return;
+        }
+
+        e.preventDefault();
+        const picked = new DataTransfer();
+        picked.items.add(file);
+        input.files = picked.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    host.addEventListener('dragover', over);
+    host.addEventListener('dragleave', leave);
+    host.addEventListener('drop', drop);
+    return {
+        dispose: () => {
+            host.removeEventListener('dragover', over);
+            host.removeEventListener('dragleave', leave);
+            host.removeEventListener('drop', drop);
+        },
+    };
+}

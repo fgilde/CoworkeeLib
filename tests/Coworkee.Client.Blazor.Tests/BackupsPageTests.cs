@@ -2,6 +2,7 @@ using Bunit;
 using Coworkee.Client.Blazor.Backup;
 using Coworkee.Client.Blazor.Pages.Admin;
 using Coworkee.Contracts.Backup;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Extensions.Components;
@@ -39,16 +40,39 @@ public sealed class BackupsPageTests : ClientTestBase
     }
 
     [Fact]
-    public async Task An_uploaded_zip_goes_to_the_api_and_the_list_reloads()
+    public void An_uploaded_zip_goes_to_the_api_and_the_list_reloads()
     {
         _api.GetAsync(default).ReturnsForAnyArgs([]);
+        long? sent = null;
+        _api.UploadAsync("old.zip", Arg.Do<Stream>(s => sent = s.Length), Arg.Any<CancellationToken>()).Returns(new BackupDto(Guid.CreateVersion7(), "old.zip", 2, 1, "x", DateTimeOffset.UtcNow));
         Render<MudPopoverProvider>();
         var page = Render<Backups>();
-        var upload = page.FindComponent<MudExUploadEdit<UploadableFile>>();
 
-        await upload.InvokeAsync(() => upload.Instance.UploadRequestDataLoaded.InvokeAsync(new UploadableFile { FileName = "old.zip", ContentType = "application/zip", Data = [1, 2] }));
+        page.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2], "old.zip", contentType: "application/zip"));
 
-        await _api.Received(1).UploadAsync("old.zip", Arg.Is<Stream>(s => s.Length == 2), Arg.Any<CancellationToken>());
-        await _api.Received(2).GetAsync(Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => _api.ReceivedWithAnyArgs(2).GetAsync(default));
+        sent.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Upload_and_create_stand_in_one_row_and_the_whole_list_takes_a_dropped_backup()
+    {
+        _api.GetAsync(default).ReturnsForAnyArgs([]);
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/coworkee.js");
+        Render<MudPopoverProvider>();
+        var page = Render<Backups>();
+
+        // same parent, no drop zone of its own around the upload button: both buttons line up
+        var actions = page.Find("[data-testid='backup-actions']");
+        actions.QuerySelector("[data-testid='upload-backup']")!.ParentElement.ShouldBe(actions);
+        actions.QuerySelector("[data-testid='create-backup']")!.ParentElement.ShouldBe(actions);
+        page.FindComponents<MudExUploadEdit<UploadableFile>>().ShouldBeEmpty();
+
+        // the drop area holds the buttons and the list; dropped files go to the upload's file input
+        var area = page.Find("[data-testid='backups-drop']");
+        area.QuerySelector("[data-testid='backup-actions']").ShouldNotBeNull();
+        area.QuerySelector("[data-testid='backups']").ShouldNotBeNull();
+        page.Find("label[data-testid='upload-backup']").GetAttribute("for").ShouldBe(page.Find("input[type='file']").Id);
+        page.WaitForAssertion(() => module.VerifyInvoke("dropFilesOn"));
     }
 }

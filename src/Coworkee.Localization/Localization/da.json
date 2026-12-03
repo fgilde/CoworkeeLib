@@ -229,6 +229,7 @@
   "Backup restored": "Sikkerhedskopi gendannet",
   "Backup uploaded": "Sikkerhedskopi uploadet",
   "Upload backup": "Upload sikkerhedskopi",
+  "Drop the backup (.zip) to upload it": "Slip sikkerhedskopien (.zip) for at uploade den",
   "Replace every table with the backup {0}? Changes made since then are lost.": "Erstat alle tabeller med sikkerhedskopien {0}? Ændringer foretaget siden da går tabt.",
   "Create, download and restore database backups": "Opret, download og gendan databasesikkerhedskopier",
   "Chat": "Chat",

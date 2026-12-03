@@ -229,6 +229,7 @@
   "Backup restored": "Το αντίγραφο ασφαλείας επαναφέρθηκε",
   "Backup uploaded": "Το αντίγραφο ασφαλείας ανέβηκε",
   "Upload backup": "Μεταφόρτωση αντιγράφου ασφαλείας",
+  "Drop the backup (.zip) to upload it": "Αφήστε το αντίγραφο ασφαλείας (.zip) για να το μεταφορτώσετε",
   "Replace every table with the backup {0}? Changes made since then are lost.": "Αντικατάσταση όλων των πινάκων με το αντίγραφο ασφαλείας {0}; Οι αλλαγές που έγιναν από τότε θα χαθούν.",
   "Create, download and restore database backups": "Δημιουργία, λήψη και επαναφορά αντιγράφων ασφαλείας της βάσης δεδομένων",
   "Chat": "Συνομιλία",

@@ -1,37 +1,43 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + BackupPermissions.Manage)]
-@using MudBlazor.Extensions.Components
+@implements IAsyncDisposable
 
+<style>
+    .cw-backups { position: relative; border-radius: var(--mud-default-borderradius); transition: outline-color .15s; outline: 2px dashed transparent; outline-offset: 4px; }
+    .cw-backups.cw-drop-over { outline-color: var(--mud-palette-primary); }
+    .cw-backups.cw-drop-over::after { content: attr(data-drop-text); position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+        border-radius: inherit; pointer-events: none; font-size: 1rem; font-weight: 500; color: var(--mud-palette-primary);
+        background: color-mix(in srgb, var(--mud-palette-surface) 85%, transparent); }
+</style>
 <PageHeader Title="Backups" Description="Backups of the whole database. A restore replaces every table and only fits the migration the backup was made at." />
-<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-    <MudSpacer />
-    @* MudEx localizes the button text itself *@
-    <div data-testid="upload-backup">
-        <MudExUploadEdit T="UploadableFile" UploadRequestDataLoaded="UploadAsync" ItemIsVisibleFunc="@(_ => false)" AllowMultiple="false" AllowFolderUpload="false" AllowExternalUrl="false"
-                         AllowDuplicates="true" Extensions="@(new[] { ".zip" })" TextUploadFile="Upload backup" ReadOnly="_busy"
-                         ButtonVariant="Variant.Outlined" ButtonColor="Color.Default" ExternalProviderRendering="ExternalProviderRendering.Images" ExternalPickerImageSize="@("30px")" />
-    </div>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Backup" Size="Size.Small" Disabled="_busy"
-               OnClick="CreateAsync" data-testid="create-backup">@L["Create backup"]</MudButton>
-</MudStack>
-<MudDataGrid T="BackupDto" Items="_backups" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" data-testid="backups">
-    <Columns>
-        <PropertyColumn Property="b => b.Name" Title="@L["Name"]" />
-        <PropertyColumn Property="b => b.CreatedAt" Title="@L["Created"]" Format="g" />
-        <TemplateColumn Title="@L["Size"]" Sortable="false">
-            <CellTemplate>@FileHelper.GetReadableFileSize(context.Item.Size)</CellTemplate>
-        </TemplateColumn>
-        <PropertyColumn Property="b => b.Tables" Title="@L["Tables"]" />
-        <PropertyColumn Property="b => b.Migration" Title="@L["Migration"]" />
-        <TemplateColumn T="BackupDto" Sortable="false" CellStyle="text-align:right;white-space:nowrap">
-            <CellTemplate>
-                <MudIconButton Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" aria-label="@L["Download"]" Disabled="_busy" OnClick="() => DownloadAsync(context.Item)" />
-                <MudIconButton Icon="@Icons.Material.Outlined.SettingsBackupRestore" Size="Size.Small" Color="Color.Warning" aria-label="@L["Restore"]" Disabled="_busy"
-                               OnClick="() => RestoreAsync(context.Item)" data-testid="restore-backup" />
-                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]" Disabled="_busy" OnClick="() => DeleteAsync(context.Item)" />
-            </CellTemplate>
-        </TemplateColumn>
-    </Columns>
-    <NoRecordsContent>
-        <MudText Class="mud-text-secondary pa-4">@L["No backups yet."]</MudText>
-    </NoRecordsContent>
-</MudDataGrid>
+@* the whole area takes a dropped backup; the buttons stay one plain row *@
+<div @ref="_dropArea" class="cw-backups" data-drop-text="@L["Drop the backup (.zip) to upload it"]" data-testid="backups-drop">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Spacing="2" Class="mb-2" data-testid="backup-actions">
+        <InputFile @ref="_file" id="@FileInputId" hidden accept=".zip" disabled="@_busy" OnChange="UploadAsync" />
+        <MudButton HtmlTag="label" for="@FileInputId" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.UploadFile" Size="Size.Small" Disabled="_busy"
+                   data-testid="upload-backup">@L["Upload backup"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Backup" Size="Size.Small" Disabled="_busy"
+                   OnClick="CreateAsync" data-testid="create-backup">@L["Create backup"]</MudButton>
+    </MudStack>
+    <MudDataGrid T="BackupDto" Items="_backups" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" data-testid="backups">
+        <Columns>
+            <PropertyColumn Property="b => b.Name" Title="@L["Name"]" />
+            <PropertyColumn Property="b => b.CreatedAt" Title="@L["Created"]" Format="g" />
+            <TemplateColumn Title="@L["Size"]" Sortable="false">
+                <CellTemplate>@FileHelper.GetReadableFileSize(context.Item.Size)</CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="b => b.Tables" Title="@L["Tables"]" />
+            <PropertyColumn Property="b => b.Migration" Title="@L["Migration"]" />
+            <TemplateColumn T="BackupDto" Sortable="false" CellStyle="text-align:right;white-space:nowrap">
+                <CellTemplate>
+                    <MudIconButton Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" aria-label="@L["Download"]" Disabled="_busy" OnClick="() => DownloadAsync(context.Item)" />
+                    <MudIconButton Icon="@Icons.Material.Outlined.SettingsBackupRestore" Size="Size.Small" Color="Color.Warning" aria-label="@L["Restore"]" Disabled="_busy"
+                                   OnClick="() => RestoreAsync(context.Item)" data-testid="restore-backup" />
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]" Disabled="_busy" OnClick="() => DeleteAsync(context.Item)" />
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary pa-4">@L["No backups yet."]</MudText>
+        </NoRecordsContent>
+    </MudDataGrid>
+</div>

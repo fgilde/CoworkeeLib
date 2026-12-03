@@ -229,6 +229,7 @@
   "Backup restored": "Záloha obnovena",
   "Backup uploaded": "Záloha nahrána",
   "Upload backup": "Nahrát zálohu",
+  "Drop the backup (.zip) to upload it": "Přetáhněte sem zálohu (.zip) a nahrajte ji",
   "Replace every table with the backup {0}? Changes made since then are lost.": "Nahradit všechny tabulky zálohou {0}? Změny provedené od té doby budou ztraceny.",
   "Create, download and restore database backups": "Vytvářet, stahovat a obnovovat zálohy databáze",
   "Chat": "Chat",
