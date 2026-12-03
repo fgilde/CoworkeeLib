@@ -24,7 +24,8 @@ public sealed class WebhooksPageTests : ClientTestBase
         Services.AddSingleton(_webhooks);
         AddAuthorization().SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(WebhookPermissions.Manage));
         _webhooks.GetAsync(default).ReturnsForAnyArgs([new WebhookSubscriptionDto(WebhookId, Url, "ERP", ["products.*"], false, 5, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)]);
-        _webhooks.GetEventTypesAsync(default).ReturnsForAnyArgs([new WebhookEventTypeDto("products.created", null)]);
+        _webhooks.GetEventTypesAsync(default).ReturnsForAnyArgs([new WebhookEventTypeDto("products.created", null) { Kind = WebhookEventKind.Entity, EntitySet = "Products", Action = "created" }]);
+        _webhooks.GetInfoAsync(default).ReturnsForAnyArgs(new WebhookInfoDto(true, false));
         _webhooks.GetDeliveriesAsync(default).ReturnsForAnyArgs([new WebhookDeliveryDto(DeliveryId, WebhookId, Guid.CreateVersion7(), "products.created",
             WebhookDeliveryStatus.Failed, 6, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, 500, 12, "The endpoint answered 500.", "POST " + Url, "HTTP 500")]);
         _webhooks.CreateAsync(default!, default).ReturnsForAnyArgs(new WebhookSecretDto(WebhookId, "whsec_new"));
@@ -59,18 +60,28 @@ public sealed class WebhooksPageTests : ClientTestBase
     {
         var page = Render<Pages.Admin.Webhooks>();
         var creating = page.WaitForElement("[data-testid='create-webhook']").ClickAsync(new MouseEventArgs());
-        _dialogs.WaitForAssertion(() => _dialogs.FindComponents<MudExTagField<string>>().Count.ShouldBe(1));
+        _dialogs.WaitForElement("[data-testid='webhook-dialog']");
 
-        await _dialogs.InvokeAsync(() => InputByLabel(_dialogs.Find("form"), "Address").Change("https://erp.example.com/hooks"));
-        var events = _dialogs.FindComponent<MudExTagField<string>>();
-        await events.Find("input").InputAsync(new ChangeEventArgs { Value = "products.created" });
-        await events.Find("input").BlurAsync(new FocusEventArgs());
-        await _dialogs.Find("form").SubmitAsync();
+        await _dialogs.Find("input[data-testid='webhook-url']").ChangeAsync(new ChangeEventArgs { Value = "https://erp.example.com/hooks" });
+        await _dialogs.Find("[data-event='products.created']").ClickAsync(new MouseEventArgs());
+        await _dialogs.Find("[data-testid='webhook-save']").ClickAsync(new MouseEventArgs());
 
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-secret']").TextContent.ShouldBe("whsec_new"));
         await _webhooks.Received(1).CreateAsync(Arg.Is<WebhookRequest>(r =>
-            r.Url == "https://erp.example.com/hooks" && r.Events.SequenceEqual(new[] { "products.created" }) && r.IsActive), Arg.Any<CancellationToken>());
+            r.Url == "https://erp.example.com/hooks" && r.Events.SequenceEqual(new[] { "products.*" }) && r.IsActive), Arg.Any<CancellationToken>());
         creating.IsCompleted.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_change_of_an_endpoint_elsewhere_reloads_the_list()
+    {
+        var page = Render<Pages.Admin.Webhooks>();
+        page.WaitForAssertion(() => page.Find($"[data-testid='status-{Url}']"));
+        _webhooks.GetAsync(default).ReturnsForAnyArgs([new WebhookSubscriptionDto(WebhookId, Url, "ERP", ["products.*"], true, 0, null, DateTimeOffset.UtcNow)]);
+
+        Services.GetRequiredService<FakeRealtimeConnection>().Push("type:WebhookSubscription");
+
+        page.WaitForAssertion(() => page.Find($"[data-testid='status-{Url}']").TextContent.Trim().ShouldBe("Active"));
     }
 
     [Fact]

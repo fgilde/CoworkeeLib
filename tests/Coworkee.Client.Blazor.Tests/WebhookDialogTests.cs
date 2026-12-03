@@ -1,0 +1,174 @@
+using Bunit;
+using Coworkee.Client.Blazor.Pages.Admin;
+using Coworkee.Client.Blazor.Webhooks;
+using Coworkee.Contracts.DataFilters;
+using Coworkee.Contracts.Query;
+using Coworkee.Contracts.Webhooks;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
+using NSubstitute;
+
+namespace Coworkee.Client.Blazor.Tests;
+
+/// <summary>The create/edit dialog of a webhook: events per entity, filters with the query builder, secret, test delivery and how to verify.</summary>
+public sealed class WebhookDialogTests : ClientTestBase
+{
+    private static readonly Guid WebhookId = Guid.CreateVersion7();
+    private readonly IWebhooksApi _webhooks = Substitute.For<IWebhooksApi>();
+    private readonly IRenderedComponent<MudDialogProvider> _dialogs;
+
+    private static readonly WebhookEventTypeDto[] Types =
+    [
+        Entity("products", "Products", "created"), Entity("products", "Products", "updated"), Entity("products", "Products", "deleted"),
+        Entity("shipments", "Shipments", "created", watched: true), Entity("shipments", "Shipments", "updated", watched: true),
+        new("order.shipped", "An order left the warehouse") { Kind = WebhookEventKind.App },
+        new("workflow.transitioned", null) { Kind = WebhookEventKind.Domain },
+    ];
+
+    public WebhookDialogTests()
+    {
+        Services.AddSingleton(_webhooks);
+        _webhooks.CreateAsync(default!, default).ReturnsForAnyArgs(new WebhookSecretDto(WebhookId, "whsec_new"));
+        _webhooks.GetFilterFieldsAsync(default!, default, default).ReturnsForAnyArgs([new DataFilterFieldDto("Name", QueryFieldType.Text, false, false, null, false, null)]);
+        Render<MudPopoverProvider>();
+        _dialogs = Render<MudDialogProvider>();
+    }
+
+    private static WebhookEventTypeDto Entity(string prefix, string set, string action, bool watched = false) =>
+        new($"{prefix}.{action}", null) { Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, Watched = watched };
+
+    private async Task<Task<DialogResult?>> OpenAsync(WebhookSubscriptionDto? webhook = null, WebhookInfoDto? info = null)
+    {
+        var service = Services.GetRequiredService<IDialogService>();
+        var reference = await _dialogs.InvokeAsync(() => service.ShowAsync<WebhookDialog>("Webhook", new DialogParameters<WebhookDialog>
+        {
+            { d => d.Webhook, webhook },
+            { d => d.EventTypes, Types },
+            { d => d.Info, info ?? new WebhookInfoDto(true, false) },
+        }));
+        _dialogs.WaitForElement("[data-testid='webhook-dialog']");
+        return reference.Result;
+    }
+
+    private Task ClickAsync(string selector) => _dialogs.Find(selector).ClickAsync(new MouseEventArgs());
+
+    private Task TabAsync(string text) => _dialogs.FindAll(".mud-tab").First(t => t.TextContent.Contains(text, StringComparison.Ordinal)).ClickAsync(new MouseEventArgs());
+
+    [Fact]
+    public async Task Events_are_grouped_by_entity_with_a_choice_for_all_and_saved_as_patterns()
+    {
+        var result = await OpenAsync();
+        await _dialogs.Find("input[data-testid='webhook-url']").ChangeAsync(new ChangeEventArgs { Value = "https://erp.example.com/in" });
+        await TabAsync("Events");
+
+        _dialogs.FindAll("[data-entity]").Select(e => e.GetAttribute("data-entity")).ShouldBe(["Products", "Shipments"]);
+        _dialogs.Find("[data-entity='Shipments']").TextContent.ShouldContain("watched");
+        _dialogs.Find("[data-testid='webhook-domain-events']").TextContent.ShouldContain("workflow.transitioned");
+        _dialogs.Find("[data-testid='webhook-app-events']").TextContent.ShouldContain("order.shipped");
+
+        await _dialogs.Find("input[data-testid='all-Products']").ChangeAsync(new ChangeEventArgs { Value = true });
+        await ClickAsync("[data-event='shipments.updated']");
+        await ClickAsync("[data-event='workflow.transitioned']");
+        await ClickAsync("[data-testid='webhook-save']");
+
+        await _webhooks.Received(1).CreateAsync(Arg.Is<WebhookRequest>(r => r.Events.SequenceEqual(new[] { "products.*", "shipments.updated", "workflow.transitioned" })),
+            Arg.Any<CancellationToken>());
+        ((await result)!.Data as WebhookSecretDto)!.Secret.ShouldBe("whsec_new");
+    }
+
+    [Fact]
+    public async Task The_search_narrows_the_events()
+    {
+        await OpenAsync();
+        await TabAsync("Events");
+
+        await _dialogs.Find("input[data-testid='webhook-event-search']").InputAsync(new ChangeEventArgs { Value = "ship" });
+
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("[data-entity]").Select(e => e.GetAttribute("data-entity")).ShouldBe(["Shipments"]));
+        _dialogs.FindAll("[data-testid='webhook-domain-events']").ShouldBeEmpty();
+        _dialogs.Find("[data-testid='webhook-app-events']").TextContent.ShouldContain("order.shipped");
+    }
+
+    [Fact]
+    public async Task A_filter_per_entity_and_the_match_mode_are_saved_with_the_endpoint()
+    {
+        var filter = QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Name", Operator = QueryOperator.Equal, Value = "Lamp" }] });
+        var webhook = new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["products.updated"], true, 0, null, DateTimeOffset.UtcNow)
+        {
+            Filters = new Dictionary<string, string> { ["Products"] = filter },
+        };
+        await OpenAsync(webhook);
+        await TabAsync("Filters");
+
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-filter-set='Products']").ShouldNotBeNull());
+        _dialogs.FindAll("[data-filter-set='Shipments']").ShouldBeEmpty();
+        await _webhooks.Received().GetFilterFieldsAsync("Products", Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<CancellationToken>());
+        await _dialogs.FindAll("[data-testid='webhook-filter-mode'] input")[1].ClickAsync(new MouseEventArgs());
+        await ClickAsync("[data-testid='webhook-save']");
+
+        await _webhooks.Received(1).UpdateAsync(WebhookId, Arg.Is<WebhookRequest>(r =>
+            r.FilterMode == WebhookFilterMode.StartsToMatch && r.Filters!.Count == 1 && QueryJson.Deserialize(r.Filters["Products"])!.Rules().Single().Value == "Lamp"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Without_filters_allowed_there_is_no_filter_tab()
+    {
+        await OpenAsync(info: new WebhookInfoDto(false, false));
+
+        _dialogs.FindAll(".mud-tab").Select(t => t.TextContent.Trim()).ShouldNotContain("Filters");
+        _dialogs.FindAll(".mud-tab").Select(t => t.TextContent.Trim()).ShouldContain(t => t.Contains("How to verify"));
+    }
+
+    [Fact]
+    public async Task A_test_delivery_shows_the_request_and_the_response()
+    {
+        var delivery = Guid.CreateVersion7();
+        _webhooks.SendTestAsync(WebhookId, Arg.Any<CancellationToken>()).Returns(delivery);
+        _webhooks.GetDeliveriesAsync(WebhookId, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([new WebhookDeliveryDto(delivery, WebhookId, Guid.CreateVersion7(),
+            WebhookEventTypes.Test, WebhookDeliveryStatus.Succeeded, 1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, 200, 42, null,
+            "POST https://erp.example.com/in\nwebhook-signature: v1,***", "HTTP 200\n\nthanks")]);
+        await OpenAsync(new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["*"], true, 0, null, DateTimeOffset.UtcNow));
+        await TabAsync("Test");
+
+        await ClickAsync("[data-testid='webhook-send-test']");
+
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-test-result']").TextContent.ShouldContain("HTTP 200"));
+        _dialogs.Find("[data-testid='webhook-test-request']").TextContent.ShouldContain("webhook-signature: v1,***");
+        _dialogs.Find("[data-testid='webhook-test-response']").TextContent.ShouldContain("thanks");
+    }
+
+    [Fact]
+    public async Task The_secret_is_revealed_on_request_and_rotated_after_asking()
+    {
+        _webhooks.GetSecretAsync(WebhookId, Arg.Any<CancellationToken>()).Returns(new WebhookSecretDto(WebhookId, "whsec_current"));
+        _webhooks.RotateSecretAsync(WebhookId, Arg.Any<CancellationToken>()).Returns(new WebhookSecretDto(WebhookId, "whsec_rotated"));
+        await OpenAsync(new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["*"], true, 0, null, DateTimeOffset.UtcNow));
+        await TabAsync("Secret");
+        _dialogs.FindAll("[data-testid='webhook-secret-value']").ShouldBeEmpty();
+
+        await ClickAsync("[data-testid='webhook-reveal']");
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-secret-value']").TextContent.ShouldContain("whsec_current"));
+
+        var rotating = ClickAsync("[data-testid='webhook-rotate']");
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").Count(b => b.TextContent.Trim() == "Rotate secret").ShouldBeGreaterThan(1));
+        await _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Rotate secret").ClickAsync(new MouseEventArgs());
+        await rotating;
+
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-secret-value']").TextContent.ShouldContain("whsec_rotated"));
+    }
+
+    [Fact]
+    public async Task How_to_verify_explains_the_headers_and_shows_samples()
+    {
+        await OpenAsync();
+        await TabAsync("How to verify");
+
+        var help = _dialogs.Find("[data-testid='webhook-verify-help']");
+        help.TextContent.ShouldContain("webhook-signature");
+        help.TextContent.ShouldContain("Every delivery has a different signature");
+        help.TextContent.ShouldContain("WebhookSignature.Verify");
+    }
+}
