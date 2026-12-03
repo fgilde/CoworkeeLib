@@ -47,4 +47,11 @@ public sealed class CmsRendererTests
     [InlineData("?q=1")]
     public void Links_of_this_site_stay_plain(string href) =>
         Html($"<a href=\"{href}\">a</a>").ShouldNotContain("rel=");
+
+    [Theory]
+    [InlineData("Line one  \nLine two")]
+    [InlineData("Line one  \r\nLine two")]
+    [InlineData("Line one\\\nLine two")]
+    public void Markdown_hard_breaks_become_line_breaks(string content) =>
+        CmsRenderer.Render(CmsFormat.Markdown, content).ShouldBe("<p>Line one<br>\nLine two</p>\n");
 }

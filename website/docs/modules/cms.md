@@ -82,7 +82,7 @@ A saved, deleted or re-shared page sends the payload-free signal `CmsTopics.Chan
 
 The source is stored as it is; on every save (and for the preview) `CmsRenderer.Render(format, content)` turns it into the HTML visitors get:
 
-1. Markdown goes through Markdig with the advanced extensions (tables, task lists, footnotes and more); HTML inside Markdown is kept, because both formats pass the same sanitizer next.
+1. Markdown goes through Markdig with the advanced extensions (tables, task lists, footnotes and more); HTML inside Markdown is kept, because both formats pass the same sanitizer next. A line break inside a paragraph is standard Markdown: two spaces or a backslash at the end of the line. Text editors that strip trailing spaces on save (a script that sends pages through the API) lose the two spaces; the backslash survives them.
 2. `HtmlSanitizer` removes everything that runs or submits: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>` and form fields, `on*` event handler attributes, `style` values with `expression(` or `url(javascript:...)`, `javascript:` and `data:` addresses (except `data:image/` in `<img src>`). `id` and `name` attributes go as well, so a page cannot overwrite document properties (DOM clobbering). `mailto:` and `tel:` links stay.
 3. Links to other sites (an absolute address, `//host`, anything that is not a plain path of this site) get `rel="noopener noreferrer"`.
 
