@@ -92,19 +92,29 @@ internal static class SdkEndpoints
     private static IResult UnknownVersion(int version, IReadOnlyList<int> versions) => Results.Problem(statusCode: StatusCodes.Status400BadRequest,
         title: "Unknown API version", detail: $"The API has no version {version}; it has {string.Join(", ", versions)}.");
 
-    // the app's address: Coworkee:Notifications:PublicAppUrl, else the one the request came in at (through the BFF its forwarded host)
+    // the app's address: Coworkee:Notifications:PublicAppUrl, else the one the request came in at (through the BFF its forwarded host).
+    // Forwarded values count only when they are what they claim: http(s), a plain host[:port], a plain path (the rule of the reference UIs)
     private static string BaseUrl(HttpContext context)
     {
         var request = context.Request;
         var configured = context.RequestServices.GetRequiredService<IConfiguration>()["Coworkee:Notifications:PublicAppUrl"];
         var url = configured is { Length: > 0 }
             ? configured
-            : $"{First(request.Headers["X-Forwarded-Proto"]) ?? request.Scheme}://{First(request.Headers["X-Forwarded-Host"]) ?? request.Host.Value}"
-                + (First(request.Headers["X-Forwarded-Prefix"]) ?? request.PathBase.Value);
+            : $"{ForwardedProto(request) ?? request.Scheme}://{ForwardedHost(request) ?? request.Host.Value}"
+                + (ApiDocs.ForwardedPrefix(context) ?? request.PathBase.Value);
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
             ? uri.GetLeftPart(UriPartial.Authority) + uri.AbsolutePath.TrimEnd('/')
             : $"{request.Scheme}://{request.Host.Value}";
     }
+
+    private static string? ForwardedProto(HttpRequest request) =>
+        First(request.Headers["X-Forwarded-Proto"]) is { } proto && (proto.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            || proto.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)) ? proto.ToLowerInvariant() : null;
+
+    // a host name or address with an optional port; "evil@host", "host/path" or "host?x" do not round-trip and are ignored
+    private static string? ForwardedHost(HttpRequest request) =>
+        First(request.Headers["X-Forwarded-Host"]) is { } value && HostString.FromUriComponent(value) is var host
+            && host.ToUriComponent() == value && Uri.CheckHostName(host.Host) != UriHostNameType.Unknown ? value : null;
 
     private static string? First(Microsoft.Extensions.Primitives.StringValues values) =>
         values.ToString().Split(',')[0].Trim() is { Length: > 0 } first ? first : null;

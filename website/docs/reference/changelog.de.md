@@ -8,6 +8,7 @@
 
 - RabbitMQ-Verwaltungsoberfläche: Die Anmeldung am Auth-Server endet auf Azure nicht mehr mit *Not authorized*. RabbitMQ lehnte beim Laden der Schlüssel des Auth-Servers das Wildcard-Zertifikat der Container-Apps-Umgebung ab (`hostname_check_failed`); jetzt akzeptiert es Wildcard-Namen (`auth_oauth2.https.hostname_verification = wildcard`). Zum Übernehmen neu deployen.
 - Studio: Die Vorlage *Alles* schaltet jeden Schalter des Optionskatalogs ein, auch später hinzugekommene (SigNoz war aus), und jede API-Referenz-Oberfläche (Swagger, Scalar und Redoc; keine war gewählt). Nur *git init* und der Teardown-Workflow bleiben aus.
+- SDK-Downloads: README und Codebeispiele übernehmen eine weitergereichte Adresse nur, wenn sie eine ist: `X-Forwarded-Proto` `http` oder `https`, `X-Forwarded-Host` ein einfacher Host mit optionalem Port, `X-Forwarded-Prefix` ein einfacher Pfad nach der Regel der API-Dokumentation; alles andere (`shop.example.com@evil.example`, `//evil.example`) weicht dem eigenen Wert der Anfrage.
 
 ## 0.1.22 (2026-12-03)
 

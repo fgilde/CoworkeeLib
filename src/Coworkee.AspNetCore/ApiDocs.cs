@@ -209,8 +209,8 @@ internal static class ApiDocs
         return Task.CompletedTask;
     });
 
-    // a plain path ("/app"); anything else (an address, "//host", several values) is ignored
-    private static string? ForwardedPrefix(HttpContext? context) =>
+    // a plain path ("/app"); anything else (an address, "//host", several values) is ignored. Also the SDK README's address (Coworkee.Developer)
+    internal static string? ForwardedPrefix(HttpContext? context) =>
         context?.Request.Headers["X-Forwarded-Prefix"].ToString().TrimEnd('/') is { Length: > 1 } prefix && prefix[0] == '/' && prefix[1] != '/'
             && PathString.FromUriComponent(prefix).ToUriComponent() == prefix && !prefix.Contains(',') && !prefix.Contains('\\')
             ? prefix

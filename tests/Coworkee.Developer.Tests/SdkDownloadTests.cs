@@ -88,6 +88,27 @@ public sealed class SdkDownloadTests
         (await app.GetTestClient().GetAsync("/api/v1/developer/sdks?version=2", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    // forwarded values that are not a scheme, a plain host or a plain path stay out of the code samples: the request's own value is used
+    [Theory]
+    [InlineData("https", "shop.example.com", "@evil.example", "https://shop.example.com")]
+    [InlineData("https", "shop.example.com", "//evil.example", "https://shop.example.com")]
+    [InlineData("https", "shop.example.com@evil.example", "/app", "https://localhost/app")]
+    [InlineData("https", "evil.example/x", "/app", "https://localhost/app")]
+    [InlineData("javascript", "shop.example.com", "/app", "http://shop.example.com/app")]
+    public async Task Forwarded_values_that_are_no_plain_scheme_host_or_path_are_ignored(string proto, string host, string prefix, string expected)
+    {
+        await using var app = await StartAsync();
+        var client = app.SignedIn();
+        client.DefaultRequestHeaders.Add("X-Forwarded-Proto", proto);
+        client.DefaultRequestHeaders.Add("X-Forwarded-Host", host);
+        client.DefaultRequestHeaders.Add("X-Forwarded-Prefix", prefix);
+
+        var sdks = (await client.GetFromJsonAsync<DeveloperSdksDto>("/api/v1/developer/sdks", Ct))!;
+
+        sdks.Languages.Single(l => l.Id == "csharp").FirstCall!.ShouldContain($"BaseUrl = \"{expected}\"");
+        sdks.Languages.ShouldAllBe(l => !l.FirstCall!.Contains("evil.example"));
+    }
+
     [Theory]
     [InlineData("/api/v1/developer/sdks/cobol", "Unknown SDK language", "typescript, csharp, python, go")]
     [InlineData("/api/v1/developer/sdks/csharp?version=3", "Unknown API version", "it has 1, 2")]

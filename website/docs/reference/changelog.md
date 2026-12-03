@@ -8,6 +8,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - RabbitMQ management UI: the sign-in at the auth server no longer ends in *Not authorized* on Azure. RabbitMQ refused the wildcard certificate of the Container Apps environment when it loaded the auth server's keys (`hostname_check_failed`); it now accepts wildcard names (`auth_oauth2.https.hostname_verification = wildcard`). Redeploy to apply.
 - Studio: the preset *Everything* turns on every switch of the option catalog, also the ones added after it (SigNoz was off), and every API reference UI (Swagger, Scalar and Redoc; none was chosen). Only *git init* and the teardown workflow stay off.
+- SDK downloads: the README and code samples take a forwarded address only when it is one: `X-Forwarded-Proto` `http` or `https`, `X-Forwarded-Host` a plain host with an optional port, `X-Forwarded-Prefix` a plain path by the rule of the API docs; anything else (`shop.example.com@evil.example`, `//evil.example`) gives way to the request's own value.
 
 ## 0.1.22 (2026-12-03)
 
