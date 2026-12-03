@@ -9,6 +9,8 @@ using Coworkee.Infrastructure.Auditing;
 using Coworkee.Settings.RateLimits;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -186,13 +188,23 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         (await app.InDbAsync(db => db.Set<RateLimit>().CountAsync(r => r.BuiltIn == "upload", Ct))).ShouldBe(1);
     }
 
+    // the suite also runs on SQL Server and SQLite (CI providers job): each names and renames a table its own way
+    private static Task<int> RenameRulesTableAsync(DbContext db, string from, string to)
+    {
+        var schema = db.Model.FindEntityType(typeof(RateLimit))!.GetSchema();
+        var sql = db.GetService<ISqlGenerationHelper>();
+        return db.Database.ExecuteSqlRawAsync(db.Database.ProviderName!.EndsWith(".SqlServer", StringComparison.Ordinal)
+            ? $"EXEC sp_rename N'{schema}.{from}', N'{to}'"
+            : $"ALTER TABLE {sql.DelimitIdentifier(from, schema)} RENAME TO {sql.DelimitIdentifier(to)}", Ct);
+    }
+
     [Fact]
     public async Task Before_the_migration_the_rules_answer_a_clear_problem_and_the_status_tells_whether_limiting_is_on()
     {
         (await ReadAsync<RateLimitingStatusDto>(await Admin.GetAsync($"{Api}/status", Ct))).Enabled.ShouldBeTrue();
         (await app.As((await CreateUserAsync("carl@acme.test")).Id, _setup.TenantId).GetAsync($"{Api}/status", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
-        await app.InDbAsync(db => db.Database.ExecuteSqlRawAsync("""ALTER TABLE cw."RateLimits" RENAME TO "RateLimitsAway" """, Ct));
+        await app.InDbAsync(db => RenameRulesTableAsync(db, "RateLimits", "RateLimitsAway"));
         try
         {
             var response = await Admin.GetAsync(Api, Ct);
@@ -222,7 +234,7 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         }
         finally
         {
-            await app.InDbAsync(db => db.Database.ExecuteSqlRawAsync("""ALTER TABLE cw."RateLimitsAway" RENAME TO "RateLimits" """, Ct));
+            await app.InDbAsync(db => RenameRulesTableAsync(db, "RateLimitsAway", "RateLimits"));
         }
     }
 
