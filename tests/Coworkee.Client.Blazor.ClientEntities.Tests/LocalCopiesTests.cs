@@ -28,9 +28,11 @@ public sealed class LocalCopiesTests : BunitContext
     private readonly IRenderedComponent<MudDialogProvider> _dialogs;
     private readonly Engine _engine = new();
     private readonly Connection _connection = new();
+    private readonly ValidationThreads _validations;
 
     public LocalCopiesTests()
     {
+        _validations = new ValidationThreads(this);
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServicesWithExtensions();
         var texts = Substitute.For<ILocalizationApi>();
@@ -60,6 +62,7 @@ public sealed class LocalCopiesTests : BunitContext
             JsonSerializer.SerializeToElement(new { Orders = new { Copy = "Sqlite", MaxRows = 123, DefaultMode = "Server" }, Tools = new { Copy = "Off" } }), default, []));
         _api.SaveAppConfigurationAsync(default!, default, default).ReturnsForAnyArgs(call => new AppConfigurationValuesDto(ClientEntitySetOverride.Section, call.ArgAt<JsonElement>(1), default, []));
         _api.GetDataFilterSetsAsync(default).ReturnsForAnyArgs(["Gadgets", "Orders", "Tools"]);
+        Services.AddSingleton<FluentValidation.IValidator<LocalCopies.LocalCopyForm>>(_validations);
         Render<MudPopoverProvider>();
         _dialogs = Render<MudDialogProvider>();
     }
@@ -132,6 +135,8 @@ public sealed class LocalCopiesTests : BunitContext
             labels.ShouldContain("Refresh (seconds)");
         }, TimeSpan.FromSeconds(15));
 
+        // both choices without an override show what the code says
+        _dialogs.FindAll("input").Count(i => i.GetAttribute("value") == "As the code says").ShouldBe(2);
         var rows = _dialogs.FindAll("input").First(i => i.Id == _dialogs.FindAll("label").First(l => l.TextContent.Trim() == "Row limit").GetAttribute("for"));
         await rows.ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "777" });
         await _dialogs.Find("form").SubmitAsync();
@@ -141,6 +146,8 @@ public sealed class LocalCopiesTests : BunitContext
             Arg.Is<JsonElement>(v => v.GetProperty("Gadgets").GetProperty("maxRows").GetInt32() == 777 && v.GetProperty("Gadgets").GetProperty("copy").ValueKind == JsonValueKind.Null
                 && v.GetProperty("Orders").GetProperty("maxRows").GetInt32() == 123),
             Arg.Any<CancellationToken>());
+        // a form validated off the renderer races its own render: the dictionary of field states breaks while HasErrors reads it (the CI NullReferenceException)
+        _validations.OffRenderer.ShouldBeEmpty(string.Join(Environment.NewLine, _validations.OffRenderer.Take(1)));
     }
 
     [Fact]
@@ -362,5 +369,21 @@ public sealed class LocalCopiesTests : BunitContext
         public bool IsAvailable => Available;
 
         public IClientEntityStore<T>? Open<T>(string key) => null;
+    }
+
+    // every field change and validation request of the dialog's form passes the FluentValidation validator of its model
+    private sealed class ValidationThreads(BunitContext context) : FluentValidation.AbstractValidator<LocalCopies.LocalCopyForm>
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> OffRenderer { get; } = new();
+
+        public override FluentValidation.Results.ValidationResult Validate(FluentValidation.ValidationContext<LocalCopies.LocalCopyForm> validation)
+        {
+            if (!context.Renderer.Dispatcher.CheckAccess())
+            {
+                OffRenderer.Enqueue(Environment.StackTrace);
+            }
+
+            return base.Validate(validation);
+        }
     }
 }

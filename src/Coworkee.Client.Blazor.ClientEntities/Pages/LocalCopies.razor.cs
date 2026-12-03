@@ -166,9 +166,9 @@ public partial class LocalCopies : IAsyncDisposable
     private void Meta(ObjectEditMeta<LocalCopyForm> meta, ClientEntityAdminSetDto set)
     {
         string code = L["As the code says"];
-        meta.Property(f => f.Copy).WithLabel(L["Local copy"]).RenderWith<MudExSelect<string>, string?>(s => s.Value, s =>
+        meta.Property(f => f.Copy).WithLabel(L["Local copy"]).RenderWith<MudSelect<string>, string?>(s => s.Value, s =>
         {
-            s.ItemCollection = ["", nameof(ClientEntityCopy.Off), nameof(ClientEntityCopy.Memory), nameof(ClientEntityCopy.Sqlite)];
+            s.ChildContent = Choices("", nameof(ClientEntityCopy.Off), nameof(ClientEntityCopy.Memory), nameof(ClientEntityCopy.Sqlite));
             s.ToStringFunc = choice => string.IsNullOrEmpty(choice) ? code : CopyText(Enum.Parse<ClientEntityCopy>(choice));
             s.HelperText = _sqlite ? L["Memory: columns in memory, kept in IndexedDB. SQLite: a database in the browser."] : L["SQLite not available in this app"];
         });
@@ -176,14 +176,26 @@ public partial class LocalCopies : IAsyncDisposable
         meta.Property(f => f.BatchSize).WithLabel(L["Batch"]).WithAdditionalAttribute("HelperText", Now(set.BatchSize.ToString("N0", Culture)));
         meta.Property(f => f.ParallelPages).WithLabel(L["Parallel pages"]).WithAdditionalAttribute("HelperText", Now(set.ParallelPages.ToString(Culture)));
         meta.Property(f => f.RefreshSeconds).WithLabel(L["Refresh (seconds)"]).WithAdditionalAttribute("HelperText", Now(Interval(set.RefreshInterval)));
-        meta.Property(f => f.DefaultMode).WithLabel(L["Default mode"]).RenderWith<MudExSelect<string>, string?>(s => s.Value, s =>
+        meta.Property(f => f.DefaultMode).WithLabel(L["Default mode"]).RenderWith<MudSelect<string>, string?>(s => s.Value, s =>
         {
-            s.ItemCollection = ["", nameof(ClientEntityDefaultMode.Client), nameof(ClientEntityDefaultMode.Server)];
+            s.ChildContent = Choices("", nameof(ClientEntityDefaultMode.Client), nameof(ClientEntityDefaultMode.Server));
             s.ToStringFunc = choice => string.IsNullOrEmpty(choice) ? code : ModeText(Enum.Parse<ClientEntityDefaultMode>(choice));
             s.HelperText = L["Where queries run for users who did not choose themselves."];
         });
     }
 #pragma warning restore BL0005
+
+    // MudBlazor's select, not MudExSelect: MudEx 9.14 validates 30 ms after a selection on the thread pool, which races the form's render wherever
+    // rendering is not single threaded (bUnit, Blazor Server)
+    private static RenderFragment Choices(params string[] values) => builder =>
+    {
+        foreach (var value in values)
+        {
+            builder.OpenComponent<MudSelectItem<string>>(0);
+            builder.AddAttribute(1, nameof(MudSelectItem<string>.Value), value);
+            builder.CloseComponent();
+        }
+    };
 
     private string Now(string value) => L["Empty: as the code says, now {0}", value];
 
