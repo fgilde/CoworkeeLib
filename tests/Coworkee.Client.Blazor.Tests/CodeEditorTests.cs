@@ -1,6 +1,7 @@
 using Bunit;
 using Coworkee.Client.Blazor.Components.Editors;
 using Microsoft.JSInterop;
+using MudBlazor;
 using Shouldly;
 
 namespace Coworkee.Client.Blazor.Tests;
@@ -36,6 +37,20 @@ public sealed class CodeEditorTests : ClientTestBase
         await cut.InvokeAsync(() => cut.Instance.SetFromEditorAsync("b{}"));
 
         received.ShouldBe("b{}");
+    }
+
+    [Fact]
+    public void The_full_screen_view_edits_the_value_it_was_opened_with()
+    {
+        // a string attribute without @ is a literal: the view opened with the text "_value" and handed it back on the first edit
+        var text = "# Title  \nnext";
+        var dialogs = Render<MudDialogProvider>();
+        var cut = Render<CodeEditor>(p => p.Add(e => e.Value, text));
+
+        cut.Find("[data-testid='code-editor-fullscreen']").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll("[data-testid='code-editor-fallback']").ShouldHaveSingleItem().TextContent.ShouldBe(text));
+        dialogs.Markup.ShouldNotContain("_value");
     }
 
     [Fact]
