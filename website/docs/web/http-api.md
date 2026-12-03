@@ -73,7 +73,7 @@ Authority and audience come from `Coworkee:ApiAuth`; the [app host](../hosting/a
 
 `UseCoworkee` serves the OpenAPI document (`/openapi/v1.json`) and the [API docs](#api-docs) in Development; elsewhere only with `Coworkee:OpenApi:Enabled=true`. Tags and names come from the endpoint definitions (`WithTags`, `WithName`).
 
-The document stays anonymous (SDK generators and snapshot tests read it) and declares two schemes, a bearer token and an API key (`X-Api-Key`), so *Authorize* works with either. Its `servers` name only a path (`/`, or the path base), never the API host: read through the web host, the reference UIs call the page's own origin. Generated clients take their base URL from their own configuration; when a generator or an import needs an absolute one in the document, set it in an own document transformer:
+The document stays anonymous (SDK generators and snapshot tests read it) and declares two schemes, a bearer token and an API key (`X-Api-Key`), so *Authorize* works with either. Its `servers` name only a path (`/`, or the path base), never the API host: read through the web host, the reference UIs call the page's own origin. A web host under a path base of its own (`app.UsePathBase("/app")`) forwards it as `X-Forwarded-Prefix`, and the document names that path, so Swagger UI's *Try it out* calls `/app/api/...` and not the API's path. Generated clients take their base URL from their own configuration; when a generator or an import needs an absolute one in the document, set it in an own document transformer:
 
 ```csharp
 // after AddCoworkee: an absolute base URL for generators that need one

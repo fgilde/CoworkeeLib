@@ -153,6 +153,29 @@ public sealed class ApiDocsPipelineTests
         document.GetProperty("servers").EnumerateArray().Select(s => s.GetProperty("url").GetString()).ShouldBe(["/base"]);
     }
 
+    [Theory]
+    [InlineData(null, "/base")]
+    [InlineData("/app", "/app")]
+    [InlineData("/app/", "/app")]
+    [InlineData("//evil.test", "/base")]
+    [InlineData("https://evil.test", "/base")]
+    [InlineData("/a,/b", "/base")]
+    public async Task Behind_a_web_host_under_a_path_base_the_document_names_the_path_the_browser_calls(string? forwardedPrefix, string server)
+    {
+        // Swagger UI's try-it sent its requests to the page origin with the API's path: the web host's sub-path (/app) was missing
+        await using var app = await StartAsync("Development", new() { ["Uis"] = "swagger" }, publicDocs: true, pathBase: "/base");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/base/openapi/v1.json");
+        if (forwardedPrefix is not null)
+        {
+            request.Headers.Add("X-Forwarded-Prefix", forwardedPrefix);
+        }
+
+        var response = await app.GetTestClient().SendAsync(request, Ct);
+
+        var document = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        document.GetProperty("servers").EnumerateArray().Select(s => s.GetProperty("url").GetString()).ShouldBe([server]);
+    }
+
     [Fact]
     public async Task The_document_offers_a_token_or_an_api_key()
     {

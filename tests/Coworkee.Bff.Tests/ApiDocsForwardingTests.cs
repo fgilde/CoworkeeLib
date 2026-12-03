@@ -55,6 +55,19 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         (await browser.GetAsync("/openapi/v1.json", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task Under_a_path_base_the_document_learns_it_so_the_reference_uis_call_the_api_there()
+    {
+        // the API names X-Forwarded-Prefix as the document's server (ApiDocs): Swagger UI's try-it went to the origin without /app
+        var api = new DocsApi(publicDocs: true);
+        var browser = await StartAsync(api, signedIn: false, pathBase: "/app");
+
+        (await browser.GetAsync("/app/openapi/v1.json", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await browser.GetAsync("/openapi/v1.json", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        api.ForwardedPrefixes.ShouldBe(["/app", null]);
+    }
+
     [Theory]
     [InlineData("/scalar/")]
     [InlineData("/redoc/index.html")]
@@ -162,7 +175,7 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         }
     }
 
-    private async Task<HttpClient> StartAsync(DocsApi api, bool signedIn, Action<WebApplication>? map = null)
+    private async Task<HttpClient> StartAsync(DocsApi api, bool signedIn, Action<WebApplication>? map = null, string? pathBase = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -176,6 +189,11 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
         builder.AddCoworkeeBff();
         builder.Services.AddSingleton<IForwarderHttpClientFactory>(new StubClients(api));
         _app = builder.Build();
+        if (pathBase is not null)
+        {
+            _app.UsePathBase(pathBase);
+        }
+
         _app.MapCoworkeeBff();
         map?.Invoke(_app);
         _app.MapGet("/test/signin", async (HttpContext context) =>
@@ -209,10 +227,13 @@ public sealed class ApiDocsForwardingTests : IAsyncDisposable
 
         public List<string> Requests { get; } = [];
 
+        public List<string?> ForwardedPrefixes { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             if (request.RequestUri!.AbsolutePath.StartsWith("/openapi/", StringComparison.Ordinal))
             {
+                ForwardedPrefixes.Add(request.Headers.TryGetValues("X-Forwarded-Prefix", out var prefix) ? string.Join(",", prefix) : null);
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
             }
 

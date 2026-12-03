@@ -170,7 +170,7 @@ internal static class ApiDocs
     });
 
     // either a token (signed in) or an API key: the reference UIs offer both, the key for visitors of public docs
-    public static void AddSecuritySchemes(OpenApiOptions options) => options.AddDocumentTransformer((document, _, _) =>
+    public static void AddSecuritySchemes(OpenApiOptions options) => options.AddDocumentTransformer((document, context, _) =>
     {
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
@@ -186,14 +186,23 @@ internal static class ApiDocs
             new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(ApiKeyScheme, document)] = [] },
         ];
 
-        // read through the web host, a server names the API host: only its path stays, so the reference UIs show (and call) the page's origin
+        // read through the web host, a server names the API host: only its path stays, so the reference UIs show (and call) the page's origin.
+        // A web host under a path base (/app) forwards with X-Forwarded-Prefix: the browser reaches the API there, not at the API's own path base
+        var prefix = ForwardedPrefix(context.ApplicationServices.GetService<IHttpContextAccessor>()?.HttpContext);
         foreach (var server in document.Servers ?? [])
         {
-            server.Url = Uri.TryCreate(server.Url, UriKind.Absolute, out var url) ? url.AbsolutePath : server.Url;
+            server.Url = prefix ?? (Uri.TryCreate(server.Url, UriKind.Absolute, out var url) ? url.AbsolutePath : server.Url);
         }
 
         return Task.CompletedTask;
     });
+
+    // a plain path ("/app"); anything else (an address, "//host", several values) is ignored
+    private static string? ForwardedPrefix(HttpContext? context) =>
+        context?.Request.Headers["X-Forwarded-Prefix"].ToString().TrimEnd('/') is { Length: > 1 } prefix && prefix[0] == '/' && prefix[1] != '/'
+            && PathString.FromUriComponent(prefix).ToUriComponent() == prefix && !prefix.Contains(',') && !prefix.Contains('\\')
+            ? prefix
+            : null;
 
     public static void Map(WebApplication app, ApiDocsOptions docs)
     {
