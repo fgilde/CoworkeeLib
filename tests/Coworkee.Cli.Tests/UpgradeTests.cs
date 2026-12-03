@@ -222,13 +222,15 @@ public sealed class UpgradeTests
         File.WriteAllText(folder.File("src/Shop.Web.Client/LoggingWebhooksApi.cs"), "sealed class LoggingWebhooksApi(HttpClient http) : ApiClientBase(http), IWebhooksApi { }");
         File.WriteAllText(folder.File("tests/Shop.Tests/WebhookPageTests.cs"), "var api = Substitute.For<IWebhooksApi>();");
         File.WriteAllText(folder.File("tests/Shop.Tests/Untouched.cs"), "class Untouched : IOther { }");
+        File.WriteAllText(folder.File("src/Shop.Hub/HubModule.cs"), "services.AddRealtimeWatch<Shipment>(HubPermissions.View, watch => watch.ChangedAt(s => s.UpdatedUtc));");
         File.WriteAllText(folder.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj"), "<PackageReference Include=\"Coworkee.Webhooks\" />");
 
         var rule = UpgradeRules.Between("0.1.23", "0.1.24").ShouldHaveSingleItem();
 
         rule.Breaking!.ShouldContain(b => b.Contains("cw.WebhookSubscriptions"));
+        rule.Breaking!.ShouldContain(b => b.Contains("cw.RealtimeWatchMarks"));
         rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
-            .ShouldBe(["src/Shop.Web.Client/LoggingWebhooksApi.cs", "tests/Shop.Tests/WebhookPageTests.cs", "src/Shop.Infrastructure/Shop.Infrastructure.csproj"], ignoreOrder: true);
+            .ShouldBe(["src/Shop.Web.Client/LoggingWebhooksApi.cs", "tests/Shop.Tests/WebhookPageTests.cs", "src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Hub/HubModule.cs"], ignoreOrder: true);
     }
 
     [Fact]

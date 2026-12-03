@@ -1278,11 +1278,19 @@
       "version": "0.1.24",
       "breaking": [
         "cw.WebhookSubscriptions has the new columns Filters and FilterMode (webhook filters): apps with Coworkee.Webhooks add a migration",
+        "AddRealtimeWatch adds the table cw.RealtimeWatchMarks (where a watch a listener wants stopped): apps with a watch add a migration",
         "CoworkeeWebhooksModule depends on CoworkeeODataModule (every generated app has it)",
         "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take): own implementations and mocks add them",
         "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters"
       ],
       "manual": [
+        {
+          "text": "Apps with AddRealtimeWatch: add a migration for the table cw.RealtimeWatchMarks (coworkee migrations add RealtimeWatchMarks); without it a restart starts the watch from the newest rows, as before.",
+          "find": "AddRealtimeWatch<",
+          "files": [
+            "src/**/*.cs"
+          ]
+        },
         {
           "text": "Apps with Coworkee.Webhooks: add a migration for the webhook filters (coworkee migrations add WebhookFilters). Optional: webhooks.AddAllEntities() sends events of every entity of the app and of every set watched with AddRealtimeWatch, webhooks.WithAdminUI() offers the webhook settings to the administrators.",
           "find": "Include=\"Coworkee\\.Webhooks\"",
