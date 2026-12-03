@@ -1,0 +1,14 @@
+<div data-testid="webhook-filter-editor" data-set="@EntitySet">
+    @if (_fields is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">@_problem</MudAlert>
+    }
+    else
+    {
+        <QueryBuilder Fields="_fields" Value="Value" ValueChanged="ValueChanged" Localize="s => L[s]" ShowImportExport="false" MaxDepth="3" />
+    }
+</div>

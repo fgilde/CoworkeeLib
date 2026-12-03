@@ -1,13 +1,10 @@
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
-using Coworkee.Client.Blazor.Components.Editors;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Webhooks;
 using Coworkee.Contracts.Webhooks;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MudBlazor.Extensions.Components.ObjectEdit;
-using MudBlazor.Extensions.Components.ObjectEdit.Options;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
@@ -15,7 +12,10 @@ public partial class Webhooks
 {
     private IReadOnlyList<WebhookSubscriptionDto> _webhooks = [];
     private IReadOnlyList<WebhookDeliveryDto> _deliveries = [];
-    private IReadOnlyList<string> _eventTypes = [];
+    private static readonly string SubscriptionsTopic = Contracts.Realtime.RealtimeTopics.Type("WebhookSubscription");
+
+    private IReadOnlyList<WebhookEventTypeDto> _eventTypes = [];
+    private WebhookInfoDto _info = new(true, false);
     private bool _busy;
 
     [Inject] private IWebhooksApi Api { get; set; } = null!;
@@ -28,46 +28,40 @@ public partial class Webhooks
 
     protected override async Task OnInitializedAsync()
     {
-        await Snackbar.RunAsync(async () => _eventTypes = [WebhookEventTypes.All, .. (await Api.GetEventTypesAsync()).Select(t => t.Name)]);
+        await Snackbar.RunAsync(async () =>
+        {
+            _eventTypes = await Api.GetEventTypesAsync();
+            _info = await Api.GetInfoAsync();
+        });
         await RunAsync(() => Task.CompletedTask);
     }
 
     private async Task CreateAsync()
     {
-        WebhookSecretDto? created = null;
-        if (await Dialogs.ShowEditAsync(L["Add endpoint"], new WebhookForm(), async form => created = await Api.CreateAsync(form.ToRequest()), Meta))
+        if (await OpenAsync(L["Add endpoint"], null) is WebhookSecretDto created)
         {
-            await RunAsync(() => Task.CompletedTask);
-            if (created is not null)
-            {
-                await ShowSecretAsync(L["Copy the secret now, it is not shown again:"], created.Secret);
-            }
+            await ShowSecretAsync(L["Copy the secret now, it is not shown again:"], created.Secret);
         }
     }
 
-    private async Task EditAsync(WebhookSubscriptionDto webhook)
-    {
-        var form = new WebhookForm { Url = webhook.Url, Description = webhook.Description, Events = webhook.Events, IsActive = webhook.IsActive };
-        if (await Dialogs.ShowEditAsync(L["Edit endpoint"], form, f => Api.UpdateAsync(webhook.Id, f.ToRequest()), Meta))
-        {
-            await RunAsync(() => Task.CompletedTask);
-        }
-    }
+    private Task EditAsync(WebhookSubscriptionDto webhook) => OpenAsync(L["Edit endpoint"], webhook);
 
-#pragma warning disable BL0005 // MudEx configures the rendered editor through this instance
-    private void Meta(ObjectEditMeta<WebhookForm> meta)
+    private async Task<object?> OpenAsync(string title, WebhookSubscriptionDto? webhook)
     {
-        meta.Property(f => f.Url).WithLabel(L["Address"]);
-        meta.Property(f => f.Description).WithLabel(L["Description"]);
-        meta.Property(f => f.IsActive).WithLabel(L["Active"]);
-        meta.Property(f => f.Events).RenderAsChips(e =>
+        var dialog = await Dialogs.ShowSideSheetAsync<WebhookDialog>(title, new DialogParameters<WebhookDialog>
         {
-            e.Label = L["Events"];
-            e.HelperText = L["e.g. products.created, products.* or * for everything"];
-            e.SearchFunc = (text, _) => Task.FromResult(_eventTypes.Where(t => t.Contains(text, StringComparison.OrdinalIgnoreCase)));
-        });
+            { d => d.Webhook, webhook },
+            { d => d.EventTypes, _eventTypes },
+            { d => d.Info, _info },
+        }, o => o.MaxWidth = MaxWidth.Medium);
+        if (await dialog.Result is not { Canceled: false } result)
+        {
+            return null;
+        }
+
+        await RunAsync(() => Task.CompletedTask);
+        return result.Data;
     }
-#pragma warning restore BL0005
 
     private async Task DeleteAsync(WebhookSubscriptionDto webhook)
     {
@@ -135,18 +129,5 @@ public partial class Webhooks
         {
             _busy = false;
         }
-    }
-
-    private sealed class WebhookForm
-    {
-        public string Url { get; set; } = "https://";
-
-        public string? Description { get; set; }
-
-        public IReadOnlyList<string> Events { get; set; } = [];
-
-        public bool IsActive { get; set; } = true;
-
-        public WebhookRequest ToRequest() => new(Url, Events, Description, IsActive);
     }
 }

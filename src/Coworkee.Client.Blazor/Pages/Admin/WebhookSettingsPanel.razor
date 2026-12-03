@@ -1,0 +1,62 @@
+@using Coworkee.Contracts.Settings
+@using Coworkee.Contracts.Webhooks
+
+<RealtimeSubscription Topic="@SettingTopics.Global" OnEvent="_ => ChangedAsync()" />
+
+@if (_model is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudStack Spacing="3" data-testid="webhook-settings">
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["These values apply to every tenant and every instance at once. The values set in code are the defaults; a reset goes back to them."]</MudText>
+        @if (Weakened.Count > 0)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Dense="true" data-testid="webhook-settings-weakened">
+                @L["The protection against requests into your own network is weakened: {0}.", string.Join(", ", Weakened.Select(n => L[_model.Definition(n)!.DisplayName]))]
+            </MudAlert>
+        }
+        @foreach (var (title, icon, names) in Sections)
+        {
+            <MudPaper Outlined="true" Class="pa-4" data-section="@title">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-2">
+                    <MudIcon Icon="@icon" Color="@(title == SecurityTitle ? Color.Warning : Color.Primary)" />
+                    <MudText Typo="Typo.subtitle1">@L[title]</MudText>
+                </MudStack>
+                @if (title == SecurityTitle)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined" Class="mb-3">
+                        @L["Changing these lets endpoints reach addresses inside your network, such as databases or the cloud metadata service. Only for tests and closed networks."]
+                    </MudAlert>
+                }
+                @foreach (var name in names.Where(n => _model.Definition(n) is not null))
+                {
+                    <div class="d-flex align-start gap-2 mb-2" data-webhook-setting="@name">
+                        <div class="flex-grow-1">
+                            <SettingField Model="_model" Name="@name" Unit="@Unit(name)" Changed="StateHasChanged" />
+                            @if (name == WebhookSettingNames.AllowedPorts && PortsProblem is { } problem)
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Error" data-testid="webhook-ports-problem">@problem</MudText>
+                            }
+                        </div>
+                        @if (IsOverridden(name))
+                        {
+                            <MudTooltip Text="@L["Back to the default: {0}", DefaultText(name)]">
+                                <MudIconButton Icon="@Icons.Material.Outlined.SettingsBackupRestore" Size="Size.Small" aria-label="@L["Reset to default"]"
+                                               OnClick="() => Reset(name)" data-testid="@($"reset-{name}")" />
+                            </MudTooltip>
+                        }
+                    </div>
+                }
+            </MudPaper>
+        }
+        <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
+            <MudButton Variant="Variant.Text" Disabled="_saving" OnClick="LoadAsync" data-testid="webhook-settings-discard">@L["Discard changes"]</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" Disabled="@(_saving || !AnyOverridden)"
+                       OnClick="ResetAll" data-testid="webhook-settings-reset">@L["Reset all to defaults"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" Disabled="@(_saving || PortsProblem is not null)" OnClick="SaveAsync"
+                       data-testid="webhook-settings-save">@L["Save"]</MudButton>
+        </MudStack>
+    </MudStack>
+}

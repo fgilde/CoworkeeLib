@@ -2,6 +2,9 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + WebhookPermissions.Manage)]
 
 <PageHeader Title="Webhooks" Description="Endpoints that get a signed POST when something happens in the tenant; they receive only what the person who saved them may read." />
+<RealtimeSubscription Topic="@SubscriptionsTopic" OnEvent="_ => RunAsync(() => Task.CompletedTask)" />
+<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4" data-testid="webhook-page-tabs">
+<MudTabPanel Text="@L["Endpoints"]" Icon="@Icons.Material.Outlined.Webhook">
 <MudStack Row="true" Class="mb-2">
     <MudSpacer />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy"
@@ -19,6 +22,13 @@
                 @foreach (var name in context.Item.Events)
                 {
                     <MudChip T="string" Size="Size.Small">@name</MudChip>
+                }
+                @if (context.Item.Filters.Count > 0)
+                {
+                    <MudTooltip Text="@string.Join(", ", context.Item.Filters.Keys)">
+                        <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.FilterAlt" Color="Color.Secondary" Variant="Variant.Text"
+                                 data-testid="@($"filtered-{context.Item.Url}")">@L["filtered"]</MudChip>
+                    </MudTooltip>
                 }
             </CellTemplate>
         </TemplateColumn>
@@ -101,3 +111,13 @@
         <MudText Class="mud-text-secondary pa-4">@L["No deliveries yet."]</MudText>
     </NoRecordsContent>
 </MudDataGrid>
+</MudTabPanel>
+@if (_info.Settings)
+{
+    <AuthorizeView Policy="@(PermissionPolicy.Prefix + Coworkee.Contracts.Settings.SettingsPermissions.Manage)">
+        <MudTabPanel Text="@L["Settings"]" Icon="@Icons.Material.Outlined.Tune" data-testid="webhook-settings-tab">
+            <WebhookSettingsPanel />
+        </MudTabPanel>
+    </AuthorizeView>
+}
+</MudTabs>

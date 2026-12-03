@@ -3,6 +3,8 @@ using Coworkee.Domain;
 
 namespace Coworkee.Webhooks;
 
+/// <summary>An endpoint of a tenant; a change reloads the open webhook pages of the tenant (the event names the endpoint, never its secret).</summary>
+[Realtime(WebhookPermissions.Manage)]
 public sealed class WebhookSubscription : AuditedEntity, IMultiTenant
 {
     public Guid TenantId { get; set; }

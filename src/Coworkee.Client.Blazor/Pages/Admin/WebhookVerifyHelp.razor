@@ -1,0 +1,22 @@
+<MudStack Spacing="3" data-testid="webhook-verify-help">
+    <MudText Typo="Typo.body2">@L["Every delivery carries three headers. Check them before you trust the body:"]</MudText>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0">
+        <tbody>
+            <tr><td><code>webhook-id</code></td><td>@L["The event's id; the same for every retry, so duplicates can be dropped."]</td></tr>
+            <tr><td><code>webhook-timestamp</code></td><td>@L["Unix seconds of the attempt; reject old ones (five minutes is common)."]</td></tr>
+            <tr><td><code>webhook-signature</code></td><td>@L["v1, and the base64 HMAC-SHA256 of id.timestamp.body with the secret; several separated by spaces while a secret changes."]</td></tr>
+        </tbody>
+    </MudSimpleTable>
+    <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">
+        @L["Every delivery has a different signature, even of the same event: the id and the timestamp are signed with the body. Compute it again per request; never compare with an old one."]
+    </MudAlert>
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["The key is the base64 part after whsec_ of the secret. Sign the raw body as received, before parsing it, and compare in constant time."]</MudText>
+    <MudTabs Elevation="0" Rounded="true" TabPanelsClass="pt-2" data-testid="webhook-verify-samples">
+        @foreach (var (language, sample) in Samples)
+        {
+            <MudTabPanel Text="@language">
+                <CodeSnippet Text="@sample" TestId="@($"verify-{language}")" />
+            </MudTabPanel>
+        }
+    </MudTabs>
+</MudStack>

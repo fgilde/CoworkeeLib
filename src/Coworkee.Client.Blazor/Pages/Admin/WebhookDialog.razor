@@ -1,0 +1,212 @@
+@using Coworkee.Contracts.Webhooks
+@using Coworkee.Contracts.Query
+
+<MudDialog data-testid="webhook-dialog">
+    <DialogContent>
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _problem = null" data-testid="webhook-problem">@_problem</MudAlert>
+        }
+        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4" KeepPanelsAlive="true" data-testid="webhook-tabs">
+            <MudTabPanel Text="@L["Endpoint"]" Icon="@Icons.Material.Outlined.Link" data-testid="tab-endpoint">
+                <MudStack Spacing="3">
+                    <MudTextField T="string" @bind-Value="_url" Label="@L["Address"]" Variant="Variant.Outlined" Required="true" InputType="InputType.Url"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Public" HelperText="@L["The https address that receives a signed POST per event."]"
+                                  data-testid="webhook-url" />
+                    <MudTextField T="string" @bind-Value="_description" Label="@L["Description"]" Variant="Variant.Outlined" MaxLength="500" Lines="2" data-testid="webhook-description" />
+                    <MudPaper Outlined="true" Class="pa-3 d-flex align-center gap-3">
+                        <MudIcon Icon="@(_active ? Icons.Material.Outlined.PlayCircle : Icons.Material.Outlined.PauseCircle)" Color="@(_active ? Color.Success : Color.Default)" />
+                        <div class="flex-grow-1">
+                            <MudText Typo="Typo.subtitle2">@L["Active"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Switched off, the endpoint gets nothing but test events."]</MudText>
+                        </div>
+                        <MudSwitch T="bool" @bind-Value="_active" Color="Color.Success" aria-label="@L["Active"]" data-testid="webhook-active" />
+                    </MudPaper>
+                </MudStack>
+            </MudTabPanel>
+
+            <MudTabPanel Text="@L["Events"]" Icon="@Icons.Material.Outlined.Bolt" BadgeData="@(_everything ? "*" : _selected.Count > 0 ? _selected.Count.ToString() : null)"
+                         BadgeColor="Color.Primary" data-testid="tab-events">
+                <MudStack Spacing="2">
+                    <MudPaper Outlined="true" Class="pa-3 d-flex align-center gap-3">
+                        <MudIcon Icon="@Icons.Material.Outlined.AllInclusive" Color="Color.Primary" />
+                        <div class="flex-grow-1">
+                            <MudText Typo="Typo.subtitle2">@L["Every event"]</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Also the events added later."]</MudText>
+                        </div>
+                        <MudSwitch T="bool" @bind-Value="_everything" Color="Color.Primary" aria-label="@L["Every event"]" data-testid="webhook-everything" />
+                    </MudPaper>
+                    @if (!_everything)
+                    {
+                        <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="150" Placeholder="@L["Search events"]" Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Clearable="true" data-testid="webhook-event-search" />
+                        <MudText Typo="Typo.overline" Class="mud-text-secondary">@L["Entities"]</MudText>
+                        @foreach (var group in VisibleEntities)
+                        {
+                            var chosen = group.Events.Count(e => _selected.Contains(e.Name));
+                            <MudPaper Outlined="true" Class="pa-2 px-3" data-entity="@group.EntitySet">
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="flex-wrap">
+                                    <MudCheckBox T="bool?" Value="@(chosen == 0 ? false : chosen == group.Events.Count ? true : null)" TriState="true" Dense="true" Color="Color.Primary"
+                                                 ValueChanged="on => SelectAll(group, on != false)" aria-label="@L["All events of {0}", group.EntitySet]" data-testid="@($"all-{group.EntitySet}")" />
+                                    <MudText Typo="Typo.subtitle2" Style="min-width:9rem">@group.EntitySet</MudText>
+                                    @if (group.Watched)
+                                    {
+                                        <MudTooltip Text="@L["Rows another system writes: a watch finds them by their date."]">
+                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Visibility" Color="Color.Info">@L["watched"]</MudChip>
+                                        </MudTooltip>
+                                    }
+                                    <MudSpacer />
+                                    @foreach (var type in group.Events)
+                                    {
+                                        var on = _selected.Contains(type.Name);
+                                        <MudChip T="string" Size="Size.Small" Variant="@(on ? Variant.Filled : Variant.Outlined)" Color="@ActionColor(type.Action)"
+                                                 Icon="@(on ? Icons.Material.Filled.Check : ActionIcon(type.Action))" OnClick="() => Toggle(type.Name)"
+                                                 aria-pressed="@(on ? "true" : "false")" data-event="@type.Name">@L[type.Action ?? type.Name]</MudChip>
+                                    }
+                                </MudStack>
+                            </MudPaper>
+                        }
+                        @foreach (var (kind, title, testId) in OtherGroups)
+                        {
+                            var types = VisibleOthers(kind).ToList();
+                            if (types.Count == 0)
+                            {
+                                continue;
+                            }
+
+                            <MudText Typo="Typo.overline" Class="mud-text-secondary mt-2">@L[title]</MudText>
+                            <MudPaper Outlined="true" Class="pa-2 px-3 d-flex flex-wrap gap-1" data-testid="@testId">
+                                @foreach (var type in types)
+                                {
+                                    var on = _selected.Contains(type.Name);
+                                    <MudTooltip Text="@(type.Description is { Length: > 0 } description ? L[description] : type.Name)">
+                                        <MudChip T="string" Size="Size.Small" Variant="@(on ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                                                 Icon="@(on ? Icons.Material.Filled.Check : Icons.Material.Outlined.Bolt)" OnClick="() => Toggle(type.Name)"
+                                                 aria-pressed="@(on ? "true" : "false")" data-event="@type.Name">@type.Name</MudChip>
+                                    </MudTooltip>
+                                }
+                            </MudPaper>
+                        }
+                        @if (_custom.Count > 0)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Kept as saved: {0}", string.Join(", ", _custom)]</MudText>
+                        }
+                    }
+                </MudStack>
+            </MudTabPanel>
+
+            @if (Info.Filters)
+            {
+                <MudTabPanel Text="@L["Filters"]" Icon="@Icons.Material.Outlined.FilterAlt" BadgeData="@(ActiveFilters > 0 ? ActiveFilters.ToString() : null)" BadgeColor="Color.Secondary"
+                             data-testid="tab-filters">
+                    <MudStack Spacing="3">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Only changed rows that pass the filter of their entity are sent. The filter is read with your permissions: it never lets through what you may not read."]</MudText>
+                        <MudRadioGroup T="WebhookFilterMode" @bind-Value="_mode" data-testid="webhook-filter-mode">
+                            <MudRadio T="WebhookFilterMode" Value="WebhookFilterMode.NewStateMatches" Color="Color.Primary">@L["Every change whose new state matches"]</MudRadio>
+                            <MudRadio T="WebhookFilterMode" Value="WebhookFilterMode.StartsToMatch" Color="Color.Primary">@L["Only when a row starts to match"]</MudRadio>
+                        </MudRadioGroup>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["A created row is checked in its new state, a deleted row in its last state."]</MudText>
+                        @if (!FilterableSets.Any())
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">@L["Choose events of an entity to filter its rows."]</MudAlert>
+                        }
+                        <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
+                            @foreach (var set in FilterableSets)
+                            {
+                                var query = _filters.GetValueOrDefault(set) ?? new QueryGroup();
+                                <MudExpansionPanel Expanded="@(!query.IsEmpty)" data-filter-set="@set">
+                                    <TitleContent>
+                                        <div class="d-flex align-center gap-2">
+                                            <MudIcon Icon="@Icons.Material.Outlined.FilterAlt" Size="Size.Small" Color="@(query.IsEmpty ? Color.Default : Color.Secondary)" />
+                                            <MudText Typo="Typo.subtitle2">@set</MudText>
+                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@(query.IsEmpty ? L["every row"] : L["filtered"])</MudText>
+                                        </div>
+                                    </TitleContent>
+                                    <ChildContent>
+                                        <WebhookFilterEditor EntitySet="@set" Value="query" ValueChanged="q => _filters[set] = q" />
+                                    </ChildContent>
+                                </MudExpansionPanel>
+                            }
+                        </MudExpansionPanels>
+                    </MudStack>
+                </MudTabPanel>
+            }
+
+            @if (Webhook is { } webhook)
+            {
+                <MudTabPanel Text="@L["Secret"]" Icon="@Icons.Material.Outlined.Key" data-testid="tab-secret">
+                    <MudStack Spacing="3">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Every delivery is signed with this secret. Keep it on the receiving side only."]</MudText>
+                        @if (_secret is { } secret)
+                        {
+                            <CodeSnippet Text="@secret" Label="@L["Signing secret"]" TestId="webhook-secret-value" />
+                            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.VisibilityOff" OnClick="() => _secret = null" Class="align-self-start">@L["Hide"]</MudButton>
+                        }
+                        else
+                        {
+                            <MudTextField T="string" Value="@("whsec_••••••••••••••••••••••••")" ReadOnly="true" Label="@L["Signing secret"]" Variant="Variant.Outlined" />
+                        }
+                        @if (webhook.PreviousSecretUntil is { } until && until > DateTimeOffset.UtcNow)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true">@L["Old secret signs too until {0}", until.ToLocalTime().ToString("g")]</MudAlert>
+                        }
+                        <MudStack Row="true" Spacing="2">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Visibility" Disabled="_busy" OnClick="RevealAsync"
+                                       data-testid="webhook-reveal">@L["Show secret"]</MudButton>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Outlined.Autorenew" Disabled="_busy" OnClick="RotateAsync"
+                                       data-testid="webhook-rotate">@L["Rotate secret"]</MudButton>
+                        </MudStack>
+                    </MudStack>
+                </MudTabPanel>
+
+                <MudTabPanel Text="@L["Test"]" Icon="@Icons.Material.Outlined.Send" data-testid="tab-test">
+                    <MudStack Spacing="3">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Sends a webhook.test event to the saved address, even while the endpoint is switched off, and shows what went out and what came back."]</MudText>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Send" Disabled="_testing" OnClick="TestAsync" Class="align-self-start"
+                                   data-testid="webhook-send-test">
+                            @if (_testing)
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                            }
+                            @L["Send test event"]
+                        </MudButton>
+                        @if (_test is { } test)
+                        {
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" data-testid="webhook-test-result" data-status="@test.Status">
+                                <MudChip T="string" Size="Size.Small" Color="@(test.ResponseStatus is >= 200 and < 300 ? Color.Success : test.Attempts == 0 ? Color.Default : Color.Error)"
+                                         Icon="@(test.ResponseStatus is >= 200 and < 300 ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.ErrorOutline)">
+                                    @(test.ResponseStatus is { } code ? $"HTTP {code}" : test.Attempts == 0 ? L["Waiting"] : L["No answer"])
+                                </MudChip>
+                                @if (test.DurationMs is { } ms)
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["{0} ms", ms]</MudText>
+                                }
+                            </MudStack>
+                            @if (test.Error is { } error)
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true">@error</MudAlert>
+                            }
+                            @if (test.Request is { } request)
+                            {
+                                <CodeSnippet Text="@request" Label="@L["Request"]" TestId="webhook-test-request" />
+                            }
+                            @if (test.Response is { } response)
+                            {
+                                <CodeSnippet Text="@response" Label="@L["Response"]" TestId="webhook-test-response" />
+                            }
+                        }
+                    </MudStack>
+                </MudTabPanel>
+            }
+
+            <MudTabPanel Text="@L["How to verify"]" Icon="@Icons.Material.Outlined.VerifiedUser" data-testid="tab-verify">
+                <WebhookVerifyHelp />
+            </MudTabPanel>
+        </MudTabs>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" Disabled="@(_busy || !CanSave)" OnClick="SaveAsync"
+                   data-testid="webhook-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -1,4 +1,5 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Contracts.DataFilters;
 using Coworkee.Contracts.Webhooks;
 
 namespace Coworkee.Client.Blazor.Webhooks;
@@ -28,8 +29,18 @@ internal sealed class WebhooksApi(HttpClient http) : ApiClientBase(http), IWebho
     public Task<WebhookSecretDto> GetSecretAsync(Guid id, CancellationToken cancellationToken = default) =>
         GetAsync<WebhookSecretDto>($"{Root}/{id}/secret", cancellationToken);
 
-    public Task SendTestAsync(Guid id, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"{Root}/{id}/test", null, cancellationToken);
+    public Task<Guid> SendTestAsync(Guid id, CancellationToken cancellationToken = default) =>
+        SendAsync<Guid>(HttpMethod.Post, $"{Root}/{id}/test", null, cancellationToken);
+
+    public async Task<IReadOnlyList<WebhookDeliveryDto>> GetDeliveriesAsync(Guid subscriptionId, int take, CancellationToken cancellationToken = default) =>
+        await GetAsync<WebhookDeliveryDto[]>($"{Root}/deliveries?subscriptionId={subscriptionId}&take={take}", cancellationToken);
+
+    public Task<WebhookInfoDto> GetInfoAsync(CancellationToken cancellationToken = default) => GetAsync<WebhookInfoDto>($"{Root}/info", cancellationToken);
+
+    public async Task<IReadOnlyList<DataFilterFieldDto>> GetFilterFieldsAsync(string entitySet, IReadOnlyCollection<string>? paths = null, CancellationToken cancellationToken = default) =>
+        await GetAsync<DataFilterFieldDto[]>(
+            $"{Root}/fields/{Uri.EscapeDataString(entitySet)}" + (paths is { Count: > 0 } ? "?" + string.Join('&', paths.Select(p => "path=" + Uri.EscapeDataString(p))) : string.Empty),
+            cancellationToken);
 
     public async Task<IReadOnlyList<WebhookDeliveryDto>> GetDeliveriesAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<WebhookDeliveryDto[]>($"{Root}/deliveries", cancellationToken);
