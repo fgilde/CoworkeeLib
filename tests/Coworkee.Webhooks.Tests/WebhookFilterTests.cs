@@ -8,6 +8,7 @@ using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Webhooks;
 using Coworkee.Infrastructure.Outbox;
 using Coworkee.Realtime.Watch;
+using Coworkee.Contracts.Realtime;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,7 +34,7 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
         QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Name", Operator = op, Value = name }] });
 
     [Fact]
-    public async Task New_state_matches_sends_created_and_updated_rows_that_pass_and_deleted_rows_that_passed()
+    public async Task New_state_matches_sends_created_and_updated_rows_that_pass()
     {
         await SubscribeAsync(Admin, ["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") });
 
@@ -47,17 +48,6 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
         await ChangeGadgetAsync(desk, g => g.Name = "Lamp");
         await app.SettleAsync();
         Types().ShouldBe(["gadgets.created", "gadgets.updated", "gadgets.updated"]);
-
-        // the last state counts for a deleted row: renamed away first, it no longer passes
-        await ChangeGadgetAsync(desk, g => g.Name = "Desk");
-        app.Received.Clear();
-        await DeleteGadgetAsync(lamp);
-        await DeleteGadgetAsync(desk);
-        await app.SettleAsync();
-
-        var deleted = app.Received.ShouldHaveSingleItem();
-        var body = JsonDocument.Parse(deleted.Body).RootElement;
-        (body.GetProperty("type").GetString(), body.GetProperty("data").GetProperty("id").GetGuid()).ShouldBe(("gadgets.deleted", lamp));
     }
 
     [Fact]
@@ -167,21 +157,22 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
     [Fact]
     public async Task Rows_a_watch_finds_become_events_once_however_many_instances_find_them()
     {
-        await SubscribeAsync(Admin, ["parcels.*"], new Dictionary<string, string> { ["Parcels"] = QueryJson.Serialize(new QueryGroup
+        await SubscribeAsync(Admin, ["parcels.updated"], new Dictionary<string, string> { ["Parcels"] = QueryJson.Serialize(new QueryGroup
         {
             Children = [new QueryRule { Field = "Code", Operator = QueryOperator.StartsWith, Value = "P-" }],
         }) });
-        var listener = app.App.Services.GetServices<IRealtimeWatchListener>().OfType<WebhookWatchListener>().Single();
-        app.Clock.Advance(TimeSpan.FromMinutes(1)); // the listener reads the endpoints again
+        var watcher = app.App.Services.GetRequiredService<RealtimeWatcher>();
+        var state = app.App.Services.GetRequiredService<RealtimeWatches>().Find(nameof(Parcel))!;
+        state.Watermark = null;
+        await watcher.LookAsync(state, Ct); // the first look only takes the newest date
         var at = DateTimeOffset.UtcNow;
         var parcel = await AddParcelAsync("P-1", at);
-        var other = await AddParcelAsync("X-1", at);
+        await AddParcelAsync("X-1", at);
 
-        (await listener.WantsAsync(typeof(Parcel), Ct)).ShouldBeTrue();
-        (await listener.WantsAsync(typeof(Widget), Ct)).ShouldBeFalse();
-        RealtimeWatchChange[] found = [new(parcel.ToString(), null, "updated", at), new(other.ToString(), null, "updated", at)];
-        await listener.ChangedAsync(typeof(Parcel), found, Ct);
-        await listener.ChangedAsync(typeof(Parcel), found, Ct); // a second instance finds the same rows
+        // the real watch reads the rows; a second instance would find the same change and write the same event
+        await watcher.LookAsync(state, Ct);
+        var listener = app.App.Services.GetServices<IRealtimeWatchListener>().OfType<WebhookWatchListener>().Single();
+        await listener.ChangedAsync(typeof(Parcel), [new(parcel.ToString(), null, Contracts.Realtime.EntityChangedPayload.Updated, (await ParcelDateAsync(parcel)))], Ct);
         await app.SettleAsync();
 
         var received = app.Received.ShouldHaveSingleItem();
@@ -189,6 +180,9 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
         (body.GetProperty("type").GetString(), body.GetProperty("tenant").GetGuid()).ShouldBe(("parcels.updated", _setup.TenantId));
         body.GetProperty("data").GetProperty("code").GetString().ShouldBe("P-1");
     }
+
+    private Task<DateTimeOffset?> ParcelDateAsync(Guid id) =>
+        app.WithDbAsync(null, Guid.Empty, db => db.Set<Parcel>().Where(p => p.Id == id).Select(p => p.UpdatedUtc).SingleAsync(Ct));
 
     [Fact]
     public async Task Settings_override_the_options_live_and_reset_to_the_code_values()
@@ -240,6 +234,202 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
         (await Admin.PutAsJsonAsync($"/api/v1/webhooks/{id}", Request(["gadgets.*"], new Dictionary<string, string>()), Ct)).EnsureSuccessStatusCode();
         (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single().Filters.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Rows_saved_before_the_filters_column_read_as_endpoints_without_filters()
+    {
+        await SubscribeAsync(Admin, ["gadgets.created"]);
+        // a migration of an existing table may fill the new column with an empty string
+        await app.WithDbAsync<int>(null, _setup.TenantId, db => db.Database.ExecuteSqlRawAsync("""update cw."WebhookSubscriptions" set "Filters" = '' """, Ct));
+
+        var listed = await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct);
+        await AddGadgetAsync("Lamp");
+        await app.SettleAsync();
+
+        listed!.ShouldHaveSingleItem().Filters.ShouldBeEmpty();
+        app.Received.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_change_carries_values_only_for_a_filtered_set_and_only_those_its_filters_name()
+    {
+        await SubscribeAsync(Admin, ["gadgets.*"]);
+        await AddGadgetAsync("Desk");
+        (await OutboxPayloadsAsync()).ShouldAllBe(p => !p.Contains("Before") && !p.Contains("After"));
+
+        await SubscribeAsync(Admin, ["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") });
+        var lamp = await AddGadgetAsync("Lamp");
+        await ChangeGadgetAsync(lamp, g => g.Price = 99);
+
+        var payloads = (await OutboxPayloadsAsync()).Select(p => JsonDocument.Parse(p).RootElement).Where(p => p.GetProperty("Key").GetString() == lamp.ToString()).ToList();
+        payloads.Count.ShouldBe(2);
+        payloads.ShouldAllBe(p => p.GetProperty("After").EnumerateObject().Select(v => v.Name).SequenceEqual(new[] { "Name" }));
+        payloads[1].GetProperty("Before").EnumerateObject().Select(v => v.Name).ShouldBe(["Name"]);
+    }
+
+    [Fact]
+    public async Task A_change_without_a_value_its_filter_names_reaches_no_endpoint()
+    {
+        await SubscribeAsync(Admin, ["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") });
+        var lamp = await AddGadgetAsync("Lamp");
+        await app.SettleAsync();
+        app.Received.Clear();
+
+        // the value of Name could not be written (the sink leaves such a property out): the filter cannot be read, nothing goes out
+        using (Core.Security.CurrentUserScope.Begin(new Core.Security.ImpersonatedUser(_setup.AdminUserId, _setup.TenantId)))
+        {
+            await using var scope = app.App.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<WebhooksTestDbContext>();
+            db.Add(WebhookOutbox.Message(new WebhookEntityChanged("Gadgets", lamp.ToString(), WebhookNames.Updated)
+            {
+                Before = new Dictionary<string, JsonElement>(), After = new Dictionary<string, JsonElement> { ["Price"] = JsonSerializer.SerializeToElement(10m) },
+            }, _setup.TenantId, scope.ServiceProvider.GetRequiredService<Core.Security.ICurrentUser>(), app.Clock));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await app.SettleAsync();
+        app.Received.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Starts_to_match_takes_no_rules_on_related_rows()
+    {
+        var related = QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Brand.Name", Operator = QueryOperator.Equal, Value = "Acme" }] });
+
+        var response = await Admin.PostAsJsonAsync("/api/v1/webhooks", Request(["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = related }, WebhookFilterMode.StartsToMatch), Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("related rows");
+    }
+
+    [Fact]
+    public async Task A_filtered_hard_delete_is_not_sent_while_row_rules_narrow_the_owners_rows()
+    {
+        // the row filter of the set hides "secret" rows from everyone: the last values of a deleted row cannot be checked against it
+        await SubscribeAsync(Admin, ["gadgets.deleted"], new Dictionary<string, string> { ["Gadgets"] = NameIs("secret", QueryOperator.NotEqual) });
+        var lamp = await AddGadgetAsync("Lamp");
+        var secret = await AddGadgetAsync("secret");
+
+        await DeleteGadgetAsync(secret);
+        await DeleteGadgetAsync(lamp);
+        await app.SettleAsync();
+
+        app.Received.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_empty_filter_value_and_a_left_out_mode_change_nothing()
+    {
+        (await Admin.PostAsJsonAsync("/api/v1/webhooks", new WebhookRequest(app.ReceiverUrl, ["gadgets.*"], Filters: new Dictionary<string, string> { ["Gadgets"] = null! }), Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        await SubscribeAsync(Admin, ["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") }, WebhookFilterMode.StartsToMatch);
+        var id = (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single(w => w.Filters.Count > 0).Id;
+
+        (await Admin.PutAsJsonAsync($"/api/v1/webhooks/{id}", new WebhookRequest(app.ReceiverUrl, ["gadgets.*"]), Ct)).EnsureSuccessStatusCode();
+
+        (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single(w => w.Id == id).FilterMode.ShouldBe(WebhookFilterMode.StartsToMatch);
+    }
+
+    [Fact]
+    public async Task Allowed_ports_the_server_cannot_read_are_refused()
+    {
+        var response = await Admin.PutAsJsonAsync("/api/v1/settings/global", new SetSettingsRequest(new Dictionary<string, string?> { [WebhookSettingNames.AllowedPorts] = "8443, x" }), Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task The_public_client_never_connects_into_private_networks_and_waits_as_long_as_the_attempt_allows()
+    {
+        var factory = app.App.Services.GetRequiredService<IHttpClientFactory>();
+        using var strict = factory.CreateClient(WebhookDeliveryJob.HttpClientName);
+        using var open = factory.CreateClient(WebhookDeliveryJob.PrivateHttpClientName);
+
+        // the test app allows private networks; the public client still refuses the loopback receiver, so a pooled connection cannot outlive the setting
+        var refused = await Should.ThrowAsync<HttpRequestException>(() => strict.PostAsync(app.ReceiverUrl, new StringContent("{}"), Ct));
+        refused.InnerException.ShouldBeOfType<WebhookBlockedException>();
+        (await open.PostAsync(app.ReceiverUrl, new StringContent("{}"), Ct)).IsSuccessStatusCode.ShouldBeTrue();
+        (strict.Timeout, open.Timeout).ShouldBe((Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan));
+    }
+
+    [Fact]
+    public async Task One_delivery_is_read_by_its_id_within_the_tenant()
+    {
+        await SubscribeAsync(Admin, ["order.shipped"]);
+        var id = (await Admin.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.Single().Id;
+        var test = await ReadAsync<Guid>(await Admin.PostAsync($"/api/v1/webhooks/{id}/test", null, Ct));
+        await app.SettleAsync();
+        var otherTenant = Guid.CreateVersion7();
+        var other = await app.WithDbAsync(null, otherTenant, async db =>
+        {
+            var delivery = WebhookDelivery.Queue(otherTenant, Guid.CreateVersion7(), Guid.CreateVersion7(), "x.y", "{}", app.Clock.GetUtcNow());
+            db.Add(delivery);
+            await db.SaveChangesAsync(Ct);
+            return delivery.Id;
+        });
+
+        var delivery = await Admin.GetFromJsonAsync<WebhookDeliveryDto>($"/api/v1/webhooks/deliveries/{test}", Ct);
+
+        (delivery!.Status, delivery.ResponseStatus).ShouldBe((WebhookDeliveryStatus.Succeeded, 200));
+        (await Admin.GetAsync($"/api/v1/webhooks/deliveries/{other}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await app.As(await CreateUserAsync("plain@acme.test"), _setup.TenantId).GetAsync($"/api/v1/webhooks/deliveries/{test}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task A_watched_set_saved_by_the_app_is_left_to_the_watch()
+    {
+        await SubscribeAsync(Admin, ["*"]);
+
+        await app.WithDbAsync(null, Guid.Empty, async db =>
+        {
+            db.Add(new Parcel { Code = "Saved here", UpdatedUtc = DateTimeOffset.UtcNow });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        (await OutboxPayloadsAsync()).ShouldNotContain(p => p.Contains("Parcels"));
+    }
+
+    [Fact]
+    public async Task Relative_dates_of_a_filter_are_read_as_of_the_change()
+    {
+        // the app's clock runs days ahead of the wall clock: "today" is the day of the change, not of the machine
+        app.Clock.Advance(TimeSpan.FromDays(3));
+        var today = QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Due", Operator = QueryOperator.Today }] });
+        await SubscribeAsync(Admin, ["gadgets.created"], new Dictionary<string, string> { ["Gadgets"] = today });
+
+        await app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, async db =>
+        {
+            db.Add(new Gadget { Name = "Due today", Price = 1, TenantId = _setup.TenantId, Due = app.Clock.GetUtcNow() });
+            return await db.SaveChangesAsync(Ct);
+        });
+        await app.SettleAsync();
+
+        app.Received.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task Switching_filters_off_keeps_the_stored_ones_applying()
+    {
+        await SubscribeAsync(Admin, ["gadgets.created"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") });
+        try
+        {
+            await SetAsync(WebhookSettingNames.Filters, "false");
+
+            await AddGadgetAsync("Desk");
+            await AddGadgetAsync("Lamp");
+            await app.SettleAsync();
+
+            JsonDocument.Parse(app.Received.ShouldHaveSingleItem().Body).RootElement.GetProperty("data").GetProperty("name").GetString().ShouldBe("Lamp");
+        }
+        finally
+        {
+            await SetAsync(WebhookSettingNames.Filters, null);
+        }
+    }
+
+    private Task<List<string>> OutboxPayloadsAsync() =>
+        app.WithDbAsync(null, _setup.TenantId, db => db.Set<OutboxMessage>().Where(m => m.Type.Contains(nameof(WebhookEntityChanged))).OrderBy(m => m.OccurredAt).ThenBy(m => m.Id)
+            .Select(m => m.Payload).ToListAsync(Ct));
 
     [Fact]
     public void Ports_read_and_write_ranges()

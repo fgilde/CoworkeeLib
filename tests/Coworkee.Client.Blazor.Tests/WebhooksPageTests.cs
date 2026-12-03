@@ -85,6 +85,20 @@ public sealed class WebhooksPageTests : ClientTestBase
     }
 
     [Fact]
+    public void A_delivery_that_only_counted_a_failure_reloads_no_page()
+    {
+        var page = Render<Pages.Admin.Webhooks>();
+        page.WaitForAssertion(() => page.Find($"[data-testid='status-{Url}']"));
+        _webhooks.ClearReceivedCalls();
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+
+        realtime.Push("type:WebhookSubscription", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new { changedProperties = new[] { "ConsecutiveFailures", "ModifiedAt" } });
+        realtime.Push("type:WebhookSubscription", Contracts.Realtime.RealtimeEventTypes.EntityChanged, new { changedProperties = new[] { "IsActive", "DisabledAt" } });
+
+        page.WaitForAssertion(() => _webhooks.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IWebhooksApi.GetAsync)).ShouldBe(1));
+    }
+
+    [Fact]
     public async Task Rotating_asks_first_shows_the_new_secret_once_and_the_grace_period()
     {
         _webhooks.RotateSecretAsync(WebhookId, Arg.Any<CancellationToken>()).Returns(new WebhookSecretDto(WebhookId, "whsec_rotated"));

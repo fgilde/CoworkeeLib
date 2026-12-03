@@ -226,6 +226,8 @@ public sealed class Gadget : Entity, IMultiTenant
     public decimal Price { get; set; }
 
     public decimal Cost { get; set; }
+
+    public DateTimeOffset? Due { get; set; }
 }
 
 /// <summary>A tenant entity AddAllEntities would take, left out with Exclude.</summary>

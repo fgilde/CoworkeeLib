@@ -127,9 +127,9 @@ public sealed class WebhookDialogTests : ClientTestBase
     {
         var delivery = Guid.CreateVersion7();
         _webhooks.SendTestAsync(WebhookId, Arg.Any<CancellationToken>()).Returns(delivery);
-        _webhooks.GetDeliveriesAsync(WebhookId, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([new WebhookDeliveryDto(delivery, WebhookId, Guid.CreateVersion7(),
+        _webhooks.GetDeliveryAsync(delivery, Arg.Any<CancellationToken>()).Returns(new WebhookDeliveryDto(delivery, WebhookId, Guid.CreateVersion7(),
             WebhookEventTypes.Test, WebhookDeliveryStatus.Succeeded, 1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, 200, 42, null,
-            "POST https://erp.example.com/in\nwebhook-signature: v1,***", "HTTP 200\n\nthanks")]);
+            "POST https://erp.example.com/in\nwebhook-signature: v1,***", "HTTP 200\n\nthanks"));
         await OpenAsync(new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["*"], true, 0, null, DateTimeOffset.UtcNow));
         await TabAsync("Test");
 
@@ -138,6 +138,40 @@ public sealed class WebhookDialogTests : ClientTestBase
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-test-result']").TextContent.ShouldContain("HTTP 200"));
         _dialogs.Find("[data-testid='webhook-test-request']").TextContent.ShouldContain("webhook-signature: v1,***");
         _dialogs.Find("[data-testid='webhook-test-response']").TextContent.ShouldContain("thanks");
+    }
+
+    [Fact]
+    public async Task Closing_the_dialog_stops_following_the_test_delivery()
+    {
+        var delivery = Guid.CreateVersion7();
+        _webhooks.SendTestAsync(WebhookId, Arg.Any<CancellationToken>()).Returns(delivery);
+        _webhooks.GetDeliveryAsync(delivery, Arg.Any<CancellationToken>()).Returns(new WebhookDeliveryDto(delivery, WebhookId, Guid.CreateVersion7(),
+            WebhookEventTypes.Test, WebhookDeliveryStatus.Pending, 0, DateTimeOffset.UtcNow, null, null, null, null, null, null, null));
+        await OpenAsync(new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["*"], true, 0, null, DateTimeOffset.UtcNow));
+        await TabAsync("Test");
+        var testing = ClickAsync("[data-testid='webhook-send-test']");
+        _dialogs.WaitForAssertion(() => Polls().ShouldBeGreaterThan(0));
+
+        await _dialogs.InvokeAsync(() => _dialogs.FindComponent<WebhookDialog>().Instance.Dispose());
+        await testing;
+        var polls = Polls();
+        await Task.Delay(1500, Xunit.TestContext.Current.CancellationToken);
+
+        Polls().ShouldBe(polls);
+    }
+
+    private int Polls() => _webhooks.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IWebhooksApi.GetDeliveryAsync));
+
+    [Fact]
+    public async Task Starts_to_match_tells_that_related_rows_are_not_taken()
+    {
+        await OpenAsync(new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["products.updated"], true, 0, null, DateTimeOffset.UtcNow)
+        {
+            FilterMode = WebhookFilterMode.StartsToMatch,
+        });
+        await TabAsync("Filters");
+
+        _dialogs.Find("[data-testid='webhook-starts-hint']").TextContent.ShouldContain("related rows");
     }
 
     [Fact]
