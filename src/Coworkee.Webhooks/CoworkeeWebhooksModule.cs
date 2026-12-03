@@ -18,7 +18,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Coworkee.Webhooks;
 
 /// <summary>Outgoing webhooks: endpoints per organisation get signed events about entity changes, workflow transitions and app events.</summary>
-[DependsOn(typeof(CoworkeeIdentityModule), typeof(CoworkeeBackgroundJobsModule))]
+[DependsOn(typeof(CoworkeeIdentityModule), typeof(CoworkeeBackgroundJobsModule), typeof(OData.CoworkeeODataModule))]
 public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
 {
     public override void ConfigureServices(ModuleServiceContext context)

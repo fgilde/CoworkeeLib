@@ -1,3 +1,4 @@
+using System.Reflection;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
 using Microsoft.Extensions.Options;
@@ -32,8 +33,8 @@ internal sealed class WebhookEntities(IOptions<WebhookOptions> options, ODataEnt
         return types;
     }
 
-    // ponytail: the library's own sets (users, files, audit entries) are told apart by their assembly name; an app named Coworkee.* names its sets with Entity<T>()
-    private static bool IsLibrary(Type type) => type.Assembly.GetName().Name?.StartsWith("Coworkee.", StringComparison.Ordinal) == true;
+    // the library's own sets (users, files, audit entries): every library assembly carries this metadata (src/Directory.Build.props)
+    private static bool IsLibrary(Type type) => type.Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == "Coworkee.Library");
 
     // an OData set with a Guid id: events name the row by it and read it through the set
     private bool IsEventSource(Type type) => registry.Find(type) is not null && type.GetProperty("Id")?.PropertyType == typeof(Guid);

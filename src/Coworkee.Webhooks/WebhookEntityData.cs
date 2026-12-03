@@ -84,6 +84,9 @@ internal static class WebhookEntityData
             return (row, row is not null || change.Action == WebhookNames.Deleted);
         }
 
+        // the state the change left, not a later one the row may have by now
+        var after = change.After is null ? passes : WithValues(passes, change.After);
+
         switch (change.Action)
         {
             case WebhookNames.Deleted:
@@ -96,20 +99,21 @@ internal static class WebhookEntityData
 
             case WebhookNames.Updated:
             {
-                var row = await rows.Where(passes).FirstOrDefaultAsync(cancellationToken);
+                var row = await rows.Where(after).FirstOrDefaultAsync(cancellationToken);
                 if (row is null)
                 {
                     return (null, false);
                 }
 
                 // ponytail: a row a watch found has no old state, so "starts to match" acts like "the new state matches" for it
-                var matchedBefore = filter!.Mode == WebhookFilterMode.StartsToMatch && change.Before is { } old && await rows.AnyAsync(WithValues(passes, old), cancellationToken);
+                var matchedBefore = filter!.Mode == WebhookFilterMode.StartsToMatch && change.Before is { } old
+                    && await rows.AnyAsync(WithValues(passes, Merge(change.After, old)), cancellationToken);
                 return (row, !matchedBefore);
             }
 
             default:
             {
-                var row = await rows.Where(passes).FirstOrDefaultAsync(cancellationToken);
+                var row = await rows.Where(after).FirstOrDefaultAsync(cancellationToken);
                 return (row, row is not null);
             }
         }
@@ -126,6 +130,18 @@ internal static class WebhookEntityData
     /// <summary>The filter with the row's own properties read from <paramref name="values"/> instead of the row: the old state, related rows as they are now.</summary>
     private static Expression<Func<TEntity, bool>> WithValues<TEntity>(Expression<Func<TEntity, bool>> passes, IReadOnlyDictionary<string, JsonElement> values) =>
         Expression.Lambda<Func<TEntity, bool>>(new Substitute(passes.Parameters[0], values).Visit(passes.Body), passes.Parameters);
+
+    // the old state of an update: the new one with the changed properties as they were
+    private static Dictionary<string, JsonElement> Merge(IReadOnlyDictionary<string, JsonElement>? after, IReadOnlyDictionary<string, JsonElement> before)
+    {
+        var merged = new Dictionary<string, JsonElement>(after ?? new Dictionary<string, JsonElement>());
+        foreach (var (name, value) in before)
+        {
+            merged[name] = value;
+        }
+
+        return merged;
+    }
 
     // a hard deleted row: every rule must read only its own properties (the snapshot); one through a related row does not hold, there is no row to join
     private static bool Holds<TEntity>(Expression<Func<TEntity, bool>> before)
