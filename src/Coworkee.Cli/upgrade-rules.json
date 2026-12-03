@@ -1240,6 +1240,31 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.21",
+      "breaking": [
+        "SaveCmsPageRequest.IconLength is 4000 (was 200): apps with Coworkee.Cms add a migration for the wider CmsPages.Icon column",
+        "DataProtectionKeyRing.EnsureCurrentKey is EnsureCurrentKeyAsync (runs under the distributed lock); code that called it directly awaits the new method",
+        "Rate limits: per-IP partitions count an IPv6 address per /64 and an IPv4-mapped address as IPv4, so callers of one /64 share their budget"
+      ],
+      "manual": [
+        {
+          "text": "Apps with Coworkee.Cms: add a migration for the wider page icon column (coworkee migrations add CmsIconLength).",
+          "find": "Coworkee\\.Cms",
+          "files": [
+            "src/*.Infrastructure/*.csproj",
+            "Directory.Packages.props"
+          ]
+        },
+        {
+          "text": "Template apps may drop their own navigation group Communication that only held Chat: remove .Place(\"/chat\", Communication), OrderGroup(Communication, ...) and IconForGroup(Communication, ...) from {App}Navigation.cs; Chat is the library's top-level entry.",
+          "find": "Place\\(\"/chat\", Communication",
+          "files": [
+            "src/*.Web.Client/Navigation/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }
