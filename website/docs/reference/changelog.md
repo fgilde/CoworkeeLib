@@ -23,7 +23,11 @@ Changes that need action in apps built on Coworkee. Newest first.
 >>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
 =======
 - Data protection: two migration runs at the same time create one key of the shared ring, under a database lock (`DataProtectionKeyRing.EnsureCurrentKey` is now `EnsureCurrentKeyAsync`). A secret setting whose key this process does not know is told apart by the key id of the payload, no longer by an English exception message: the error log says whether the key storage has the key (restart the service) or not (the services do not share the key storage).
+<<<<<<< HEAD
 >>>>>>> 1e3ab112 (fix(data-protection): one key for concurrent migration runs (database lock), missing keys told apart by the payload's key id)
+=======
+- Data filter editor: a key field (`BrandId`, `Brand.Id`, the set's key, a linked property) picks rows of the set it points to by their name instead of taking typed Guids as chips, and keys saved earlier read as names; `DataFilterFieldDto.Reference` (`DataFilterReferenceDto`) names that set. Filters may name navigation paths with slashes (`Brand/Name`) and through more navigations, as an OData `$filter` reads them; they are stored with dots in the model's spelling. See [Data filters](../features/data-filters.md#admin-ui).
+>>>>>>> a2f01e11 (fix(data-filters): key fields pick rows of the set they point to, navigation paths with slashes and deeper accepted and stored as the editor names them)
 
 ## 0.1.20 (2026-12-02)
 

@@ -23,7 +23,11 @@
 >>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
 =======
 - Data Protection: Zwei gleichzeitige Migrationsläufe legen unter einer Datenbanksperre einen Schlüssel des gemeinsamen Rings an (`DataProtectionKeyRing.EnsureCurrentKey` heißt jetzt `EnsureCurrentKeyAsync`). Eine geheime Einstellung, deren Schlüssel dieser Prozess nicht kennt, wird an der Schlüssel-ID der Nutzlast erkannt statt an einer englischen Fehlermeldung: Das Fehlerprotokoll sagt, ob der Schlüsselspeicher den Schlüssel hat (Dienst neu starten) oder nicht (die Dienste teilen den Schlüsselspeicher nicht).
+<<<<<<< HEAD
 >>>>>>> 1e3ab112 (fix(data-protection): one key for concurrent migration runs (database lock), missing keys told apart by the payload's key id)
+=======
+- Datenfilter-Editor: Ein Schlüsselfeld (`BrandId`, `Brand.Id`, der Schlüssel des Sets, eine verknüpfte Eigenschaft) wählt Zeilen des Sets, auf das es zeigt, nach ihrem Namen aus, statt getippte Guids als Chips zu nehmen, und früher gespeicherte Schlüssel erscheinen mit Namen; `DataFilterFieldDto.Reference` (`DataFilterReferenceDto`) nennt dieses Set. Filter dürfen Navigationspfade mit Schrägstrichen (`Brand/Name`) und über mehrere Navigationen nennen, wie ein OData-`$filter` sie liest; gespeichert werden sie mit Punkten in der Schreibweise des Modells. Siehe [Datenfilter](../features/data-filters.md#admin-oberflache).
+>>>>>>> a2f01e11 (fix(data-filters): key fields pick rows of the set they point to, navigation paths with slashes and deeper accepted and stored as the editor names them)
 
 ## 0.1.20 (2026-12-02)
 

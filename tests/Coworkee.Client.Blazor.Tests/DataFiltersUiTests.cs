@@ -226,6 +226,45 @@ public sealed class DataFiltersUiTests : ClientTestBase
     private static Task Edit(IRenderedComponent<DataFilterEditor> editor) =>
         editor.InvokeAsync(() => editor.FindComponent<Coworkee.Client.Blazor.Components.Query.QueryBuilder>().Instance.ValueChanged.InvokeAsync(QueryJson.Deserialize(RuleOn("Name"))!));
 
+    private sealed record BrandRow(Guid Id, string Name);
+
+    [Fact]
+    public async Task A_key_field_picks_rows_of_its_set_by_name_and_stored_keys_read_as_names()
+    {
+        var acme = new BrandRow(Guid.CreateVersion7(), "Acme");
+        var globex = new BrandRow(Guid.CreateVersion7(), "Globex");
+        _odata.With("Brands", acme, globex);
+        Api.GetDataFilterFieldsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            new DataFilterFieldDto("Name", QueryFieldType.Text, false, false, null, false),
+            new DataFilterFieldDto("BrandId", QueryFieldType.Guid, false, false, null, false, new DataFilterReferenceDto("Brands", "Id", ["Name"])),
+        ]);
+        // saved before the picker (or through the API): keys without labels
+        var stored = QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "BrandId", Operator = QueryOperator.In, Values = [acme.Id.ToString()] }] });
+        Render<MudPopoverProvider>();
+
+        var editor = Editor(DataFilterLayer.Tenant, Stored(DataFilterLayer.Tenant, null, query: stored));
+
+        editor.WaitForAssertion(() => editor.Find($"[data-testid='query-values'] [data-value='{acme.Id}']").TextContent.ShouldContain("Acme"));
+        // no free text with chips: the value is picked from the brands
+        editor.FindAll("[data-testid='query-value-entry']").ShouldBeEmpty();
+        var field = editor.FindComponent<Coworkee.Client.Blazor.Components.Query.QueryBuilder>().Instance.Fields.Single(f => f.Name == "BrandId");
+        (await field.Lookup!("glob", Xunit.TestContext.Current.CancellationToken)).ShouldContain(new QueryOption(globex.Id.ToString(), "Globex"));
+        // a pasted key is offered as it is
+        var pasted = Guid.NewGuid().ToString();
+        (await field.Lookup!(pasted, Xunit.TestContext.Current.CancellationToken)).ShouldContain(o => o.Value == pasted);
+    }
+
+    [Fact]
+    public void A_rule_on_a_deeper_navigation_path_shows_as_written()
+    {
+        var stored = QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Parent.Brand.Name", Operator = QueryOperator.Equal, Value = "Acme" }] });
+
+        var editor = Editor(DataFilterLayer.Tenant, Stored(DataFilterLayer.Tenant, null, query: stored));
+
+        editor.WaitForAssertion(() => editor.Find("[data-testid='query-rule'][data-field='Parent.Brand.Name'] [data-testid='query-operator']"));
+    }
+
     [Theory]
     [InlineData(DataFilterLayer.System, "Not applied to holders of 'See all rows' in the system tenant (its admins)")]
     [InlineData(DataFilterLayer.Tenant, "Not applied to holders of 'See all rows' (the tenant's admins)")]

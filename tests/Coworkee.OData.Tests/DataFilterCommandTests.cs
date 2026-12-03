@@ -258,6 +258,51 @@ public sealed class DataFilterCommandTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Key_fields_name_the_set_their_rows_are_picked_from()
+    {
+        var fields = (await Admin().GetFromJsonAsync<DataFilterFieldDto[]>($"{Root}/fields/Parts", CoworkeeJson.Web, Ct))!.ToDictionary(f => f.Name);
+
+        // a foreign key, the key of a navigation's target, and the key of the set itself
+        fields["WidgetId"].Reference.ShouldBe(new DataFilterReferenceDto("Widgets", "Id", ["Name"]), new ReferenceComparer());
+        fields["Widget.Id"].Reference!.EntitySet.ShouldBe("Widgets");
+        fields["ParentId"].Reference!.EntitySet.ShouldBe("Parts");
+        fields["Id"].Reference!.EntitySet.ShouldBe("Parts");
+        fields["Name"].Reference.ShouldBeNull();
+        fields["Quantity"].Reference.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Navigation_paths_are_accepted_with_slashes_and_deeper_and_stored_as_the_editor_names_them()
+    {
+        async Task<HttpResponseMessage> SaveAsync(string field) =>
+            await Admin().PutAsJsonAsync(Root, new SaveDataFilterRequest("Parts", DataFilterLayer.Tenant, null, Query(field)), CoworkeeJson.Web, Ct);
+
+        (await SaveAsync("Widget/Name")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var stored = (await Admin().GetFromJsonAsync<DataFilterDto[]>(Root, CoworkeeJson.Web, Ct))!.Single(f => f.EntitySet == "Parts");
+        stored.Valid.ShouldBeTrue();
+        QueryJson.Deserialize(stored.Query)!.Rules().Single().Field.ShouldBe("Widget.Name");
+
+        // two navigations deep, in any case: the OData filter reads it
+        (await SaveAsync("parent/widget/name")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        stored = (await Admin().GetFromJsonAsync<DataFilterDto[]>(Root, CoworkeeJson.Web, Ct))!.Single(f => f.EntitySet == "Parts");
+        QueryJson.Deserialize(stored.Query)!.Rules().Single().Field.ShouldBe("Parent.Widget.Name");
+
+        // a collection on the way or an unknown name is not a path a filter compares
+        var refused = await Admin().PutAsJsonAsync(Root, new SaveDataFilterRequest("Shelves", DataFilterLayer.Tenant, null, Query("Bins/Name")), CoworkeeJson.Web, Ct);
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("Bins/Name");
+        (await SaveAsync("Widget/NoSuchProperty")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    private sealed class ReferenceComparer : IEqualityComparer<DataFilterReferenceDto?>
+    {
+        public bool Equals(DataFilterReferenceDto? x, DataFilterReferenceDto? y) =>
+            x is not null && y is not null && x.EntitySet == y.EntitySet && x.Key == y.Key && x.Text.SequenceEqual(y.Text);
+
+        public int GetHashCode(DataFilterReferenceDto? obj) => 0;
+    }
+
+    [Fact]
     public async Task A_filter_may_only_use_properties_the_editing_admin_may_read()
     {
         // Category is HideUnless(Gadgets.Categories)

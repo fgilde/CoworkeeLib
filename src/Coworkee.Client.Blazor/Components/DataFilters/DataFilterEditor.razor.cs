@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.DataFilters;
 using Coworkee.Contracts.Query;
@@ -11,10 +13,12 @@ namespace Coworkee.Client.Blazor.Components.DataFilters;
 /// <summary>
 /// One data filter of a set and layer: the query builder over the set's properties and the switch for single-row reads. The server validates on save;
 /// its problem shows here, as does the problem of a stored filter that no longer parses. Saves the query as the builder's JSON, so it can be edited again.
+/// A key field (a foreign key such as BrandId) picks rows of the set it points to by their text; the rule keeps their labels.
 /// </summary>
 public partial class DataFilterEditor : IDisposable
 {
     private IReadOnlyList<QueryField> _fields = [];
+    private Dictionary<string, DataFilterReferenceDto> _references = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _protected = [];
     private QueryGroup _query = new();
     private bool _appliesToDetails = true;
@@ -60,12 +64,15 @@ public partial class DataFilterEditor : IDisposable
             _loadedSet = EntitySet;
             var fields = await Api.GetDataFilterFieldsAsync(EntitySet);
             _protected = [.. fields.Where(f => f.Protected).Select(f => f.Name)];
+            _references = fields.Where(f => f.Reference is { Text.Count: > 0 }).ToDictionary(f => f.Name, f => f.Reference!, StringComparer.OrdinalIgnoreCase);
             _fields = [.. fields.Select(f => new QueryField(f.Name, f.Protected ? L["{0} (only some users see it)", f.Name] : f.Name, f.Type)
             {
                 Nullable = f.Nullable,
                 Flags = f.Flags,
                 Options = f.Options,
+                Lookup = _references.TryGetValue(f.Name, out var reference) ? (text, ct) => PickAsync(reference, text, ct) : null,
             })];
+            _loaded = null;
         }
 
         // a reload that brings the same filter keeps what the person is typing
@@ -73,12 +80,94 @@ public partial class DataFilterEditor : IDisposable
         {
             _loaded = Filter;
             _query = Filter is null ? new QueryGroup() : QueryJson.Deserialize(Filter.Query) ?? new QueryGroup();
+            AddDeeperPaths();
+            await LabelKeysAsync();
             _appliesToDetails = Filter?.AppliesToDetails ?? true;
             _problem = null;
 
             // counted only while someone edits: a list of filters that loads or reloads (any filter change of the tenant) sends no counts
             _previewCancel?.Cancel();
             _preview = null;
+        }
+    }
+
+    // a path through more than one navigation (saved through the API or the assistant) is no field of the list: it shows as written, with its operator
+    private void AddDeeperPaths()
+    {
+        var missing = _query.Rules()
+            .Where(r => r.Field is { Length: > 0 } && !_fields.Any(f => string.Equals(f.Name, r.Field, StringComparison.OrdinalIgnoreCase)))
+            .GroupBy(r => r.Field!, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new QueryField(g.Key, g.Key, QueryFieldType.Text) { Operators = [.. g.Select(r => r.Operator).Distinct()] })
+            .ToList();
+        if (missing.Count > 0)
+        {
+            _fields = [.. _fields, .. missing];
+        }
+    }
+
+    // keys stored without a label (saved before the picker, or through the API) read as the rows' text, not as Guids
+    private async Task LabelKeysAsync()
+    {
+        foreach (var group in _query.Rules().Where(r => r.Field is not null && _references.ContainsKey(r.Field)).GroupBy(r => _references[r.Field!]))
+        {
+            var unlabeled = group.SelectMany(r => Keys(r).Where(k => r.Labels?.ContainsKey(k) != true)).Distinct().Where(k => Guid.TryParse(k, out _)).ToList();
+            if (unlabeled.Count == 0)
+            {
+                continue;
+            }
+
+            var reference = group.Key;
+            var rows = await RowsAsync(reference, $"{reference.Key} in ({string.Join(',', unlabeled)})", unlabeled.Count, CancellationToken.None);
+            foreach (var rule in group)
+            {
+                foreach (var row in rows.Where(o => Keys(rule).Contains(o.Value, StringComparer.OrdinalIgnoreCase)))
+                {
+                    (rule.Labels ??= [])[row.Value] = row.Label;
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<string> Keys(QueryRule rule) => [.. new[] { rule.Value, rule.Value2 }.OfType<string>(), .. rule.Values ?? []];
+
+    // the rows whose text has every word of the search; a pasted key is offered as it is, also when the set cannot be read
+    private async Task<IReadOnlyList<QueryOption>> PickAsync(DataFilterReferenceDto reference, string? text, CancellationToken cancellationToken)
+    {
+        var words = (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var rows = await RowsAsync(reference, ODataFilter.And([.. words.Select(w => ODataFilter.Search(w, reference.Text))]), 50, cancellationToken);
+        return Guid.TryParse(text?.Trim(), out var key) && !rows.Any(r => string.Equals(r.Value, key.ToString(), StringComparison.OrdinalIgnoreCase))
+            ? [.. rows, new QueryOption(key.ToString(), key.ToString())]
+            : rows;
+    }
+
+    private async Task<IReadOnlyList<QueryOption>> RowsAsync(DataFilterReferenceDto reference, string? filter, int top, CancellationToken cancellationToken)
+    {
+        if (Services.GetService(typeof(IODataClient)) is not IODataClient odata)
+        {
+            return [];
+        }
+
+        try
+        {
+            var query = new ODataQuery
+            {
+                Filter = filter,
+                Select = string.Join(',', [reference.Key, .. reference.Text]),
+                OrderBy = string.Join(',', reference.Text),
+                Top = top,
+                Count = false,
+            };
+            var page = await odata.QueryAsync<JsonElement>(reference.EntitySet, query, cancellationToken);
+            return [.. page.Items.Select(row => new QueryOption(
+                row.GetProperty(reference.Key).ToString(),
+                string.Join(' ', reference.Text.Select(t => row.TryGetProperty(t, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : null).OfType<string>())
+                    is { Length: > 0 } label ? label : row.GetProperty(reference.Key).ToString()))];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or JsonException or KeyNotFoundException)
+        {
+            // the set is not readable for this administrator: keys stay as they are, a pasted one can still be picked
+            Logger.LogDebug(exception, "Rows of {Set} for a data filter key not read", reference.EntitySet);
+            return [];
         }
     }
 

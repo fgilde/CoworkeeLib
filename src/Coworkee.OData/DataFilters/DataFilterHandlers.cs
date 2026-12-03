@@ -95,7 +95,9 @@ internal sealed class DataFilterHandlers(
             return outOfReach;
         }
 
-        var (entity, filterOption, error) = await ParseDraftAsync(request.EntitySet, request.Query, cancellationToken);
+        // stored in the spelling of the editor's fields (Brand/Name as Brand.Name)
+        var queryJson = registry.Find(request.EntitySet) is { } set ? DataFilterQueries.Normalize(services, set, request.Query) : request.Query;
+        var (entity, filterOption, error) = await ParseDraftAsync(request.EntitySet, queryJson, cancellationToken);
         if (entity is null)
         {
             return error!;
@@ -116,7 +118,7 @@ internal sealed class DataFilterHandlers(
             db.Add(filter);
         }
 
-        (filter.Query, filter.AppliesToDetails) = (request.Query, request.AppliesToDetails);
+        (filter.Query, filter.AppliesToDetails) = (queryJson, request.AppliesToDetails);
         filter.Version++;
         return ToDto(filter, null);
     }
@@ -399,10 +401,34 @@ internal sealed class DataFilterHandlers(
 
         var model = services.GetRequiredService<IEdmModel>();
         var type = model.EntityContainer.FindEntitySet(entity.EntitySet)!.EntityType;
+        var links = await db.Set<DataFilterLink>().AsNoTracking().Where(l => l.EntitySet == entity.EntitySet).ToListAsync(cancellationToken);
         return Query.EdmQueryFields.For(model, entity.EntitySet)
-            .Select(f => new DataFilterFieldDto(f.Name, f.Type, f.Nullable, f.Flags, f.Options, IsProtected(entity, type, f.Name)))
+            .Select(f => new DataFilterFieldDto(f.Name, f.Type, f.Nullable, f.Flags, f.Options, IsProtected(entity, type, f.Name),
+                f.Type == Contracts.Query.QueryFieldType.Guid ? Reference(model, entity.EntitySet, f.Name, links) : null))
             .ToList();
     }
+
+    // the rows a key field points to, picked by their text: the target of a navigation (or its key), else a data filter link
+    private DataFilterReferenceDto? Reference(IEdmModel model, string entitySet, string path, List<DataFilterLink> links)
+    {
+        var name = Query.EdmQueryFields.Reference(model, entitySet, path)?.Name
+            ?? links.FirstOrDefault(l => string.Equals(l.Property, path, StringComparison.OrdinalIgnoreCase))?.TargetSet;
+        if (name is null || registry.Find(name) is not { } target || model.EntityContainer.FindEntitySet(target.EntitySet) is not { } set)
+        {
+            return null;
+        }
+
+        // ponytail: the first readable text property by a common name, else the first one; a set that wants another text names no API for it yet
+        var texts = set.EntityType.StructuralProperties()
+            .Where(p => p.Type.IsString() && !target.ProtectedProperties.ContainsKey(p.Name) && !target.SharedHidden.Contains(p.Name))
+            .Select(p => p.Name)
+            .ToList();
+        var text = TextNames.Select(n => texts.FirstOrDefault(t => string.Equals(t, n, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(t => t is not null)
+            ?? texts.FirstOrDefault();
+        return new DataFilterReferenceDto(target.EntitySet, target.Key, text is null ? [] : [text]);
+    }
+
+    private static readonly string[] TextNames = ["Name", "DisplayName", "Title", "FullName", "Code", "Number", "Email", "UserName"];
 
     // a property of a navigation counts by the registration of the set that shows that type
     private bool IsProtected(ODataEntityRegistration entity, IEdmEntityType type, string name)
