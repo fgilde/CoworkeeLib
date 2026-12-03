@@ -123,6 +123,22 @@ public sealed class ApiDocsPipelineTests
     }
 
     [Fact]
+    public async Task Redoc_changes_its_colour_mode_by_loading_again_and_draws_every_chevron_light_in_the_dark()
+    {
+        await using var app = await StartAsync("Development", new() { ["Uis"] = "redoc" }, publicDocs: true);
+        var client = app.GetTestClient();
+
+        var script = await client.GetStringAsync("/api-docs/docs.js", Ct);
+        // checked in Chromium: Redoc cannot unmount (Redoc.destroy makes a new React root), a second init kept the first one running behind a detached node
+        script.ShouldNotContain("replaceWith");
+        script.Split("Redoc.init(").Length.ShouldBe(2);
+        script.ShouldContain("location.replace(url.href);");
+        script.ShouldContain("url.searchParams.set('theme', dark ? 'dark' : 'light');");
+        // the chevron of "Authorizations" has no colour of Redoc's theme
+        (await client.GetStringAsync("/redoc/index.html", Ct)).ShouldContain("html.redoc-dark h5 + svg polygon { fill: #a8abb0; }");
+    }
+
+    [Fact]
     public async Task Every_ui_lists_every_version_document()
     {
         await using var app = await StartAsync("Development", new() { ["Uis"] = AllUis }, publicDocs: true, version2: true);

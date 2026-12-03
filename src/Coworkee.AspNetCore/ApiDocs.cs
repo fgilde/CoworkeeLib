@@ -44,11 +44,14 @@ internal static class ApiDocs
           #theme-toggle { position: fixed; top: 14px; right: 16px; z-index: 10; width: 32px; height: 32px; border: 0; border-radius: 50%; font-size: 18px; cursor: pointer; background: #fff; }
           #api-version { position: fixed; top: 16px; right: 60px; z-index: 10; height: 28px; }
           html.redoc-dark h5 { color: #a8abb0; }
+          /* the chevron of "Authorizations" gets no colour from Redoc: its polygon stayed black */
+          html.redoc-dark h5 + svg polygon { fill: #a8abb0; }
         </style>
         """;
 
     // window.coworkeeSession is prepended per request. data-theme adds the dark mode toggle: Swagger UI turns dark by a filter, Redoc (data-redoc,
-    // its document) is drawn again with a dark theme of its own. data-versions adds the version switch of Redoc. Addresses are relative to the
+    // its document) starts with a dark theme of its own; its toggle loads the page again, since Redoc cannot be unmounted (Redoc.destroy makes a
+    // new React root instead of unmounting the one init made): a second init left the first instance with its listeners behind a detached node. data-versions adds the version switch of Redoc. Addresses are relative to the
     // app's base, which is where this script lives (base/api-docs/docs.js)
     private const string DocsScript = """
         (() => {
@@ -78,9 +81,7 @@ internal static class ApiDocs
             // Redoc colours its section labels (h5) itself, not from the theme
             root.classList.toggle('redoc-dark', dark);
             document.body.style.background = dark ? '#1b1c1e' : '';
-            const old = document.getElementById('redoc-container'), container = old.cloneNode(false);
-            old.replaceWith(container);
-            Redoc.init(new URL(data.redoc, location.href).href, { hideHostname: true, theme: dark ? redocDark : {} }, container);
+            Redoc.init(new URL(data.redoc, location.href).href, { hideHostname: true, theme: dark ? redocDark : {} }, document.getElementById('redoc-container'));
           };
 
           if (data.theme !== undefined) {
@@ -97,7 +98,18 @@ internal static class ApiDocs
               button.onclick = () => {
                 dark = !dark;
                 localStorage.setItem(key, dark ? '1' : '0');
-                apply();
+                if (data.redoc === undefined) {
+                  apply();
+                  return;
+                }
+
+                // framed by the portal the address asks for a mode: it follows the toggle
+                const url = new URL(location.href);
+                if (asked) {
+                  url.searchParams.set('theme', dark ? 'dark' : 'light');
+                }
+
+                location.replace(url.href);
               };
               document.body.append(button);
             });
