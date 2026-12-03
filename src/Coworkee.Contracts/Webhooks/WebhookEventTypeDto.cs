@@ -1,3 +1,15 @@
 namespace Coworkee.Contracts.Webhooks;
 
-public sealed record WebhookEventTypeDto(string Name, string? Description);
+public sealed record WebhookEventTypeDto(string Name, string? Description)
+{
+    public WebhookEventKind Kind { get; init; } = WebhookEventKind.App;
+
+    /// <summary>The entity set of an entity event ("Products"); its filter is written against this set.</summary>
+    public string? EntitySet { get; init; }
+
+    /// <summary>created, updated or deleted for an entity event.</summary>
+    public string? Action { get; init; }
+
+    /// <summary>Changed rows come from a watch of rows another system writes (AddRealtimeWatch), not from the app's own saves.</summary>
+    public bool Watched { get; init; }
+}

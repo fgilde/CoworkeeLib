@@ -38,7 +38,16 @@ public sealed class WebhookOptions
     /// <summary>Domain events (by type name) other modules raise that become webhook events, with their data as they are; workflow transitions by default.</summary>
     public Dictionary<string, string> DomainEvents { get; set; } = new(StringComparer.Ordinal) { ["WorkflowTransitioned"] = "workflow.transitioned" };
 
+    /// <summary>Endpoints may filter the changed rows they get with the rules of the query builder; off ignores stored filters and hides the editor.</summary>
+    public bool Filters { get; set; } = true;
+
     internal HashSet<Type> Entities { get; } = [];
+
+    internal HashSet<Type> Excluded { get; } = [];
+
+    internal bool AllEntities { get; private set; }
+
+    internal bool AdminUI { get; private set; }
 
     internal Dictionary<string, string?> AppEvents { get; } = new(StringComparer.Ordinal);
 
@@ -50,6 +59,36 @@ public sealed class WebhookOptions
         Entities.Add(typeof(TEntity));
         return this;
     }
+
+    /// <summary>
+    /// Changes of every entity set of the app's modules (the library's own sets left out, and sets without a Guid id), plus every set watched with
+    /// AddRealtimeWatch: rows another system writes become "updated" events (or "created" when the watch has a CreatedAt date in the window).
+    /// </summary>
+    public WebhookOptions AddAllEntities()
+    {
+        AllEntities = true;
+        return this;
+    }
+
+    /// <summary>Leaves <typeparamref name="TEntity"/> out of <see cref="AddAllEntities"/> (and out of <see cref="Entity{TEntity}"/>).</summary>
+    public WebhookOptions Exclude<TEntity>()
+        where TEntity : class
+    {
+        Excluded.Add(typeof(TEntity));
+        return this;
+    }
+
+    /// <summary>
+    /// The settings group "Webhooks" with every value of these options: administrators of the system organisation override them live for every instance,
+    /// the values set here (and in "Coworkee:Webhooks") are the defaults they reset to.
+    /// </summary>
+    public WebhookOptions WithAdminUI()
+    {
+        AdminUI = true;
+        return this;
+    }
+
+    internal WebhookOptions Copy() => (WebhookOptions)MemberwiseClone();
 
     /// <summary>An event the app publishes with <see cref="IWebhookPublisher"/>; listed for the admins to pick.</summary>
     public WebhookOptions Event(string type, string? description = null)

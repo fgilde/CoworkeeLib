@@ -1,3 +1,14 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Coworkee.Webhooks;
 
-public sealed record WebhookEntityChanged(string EntityType, string Key, string Action);
+public sealed record WebhookEntityChanged(string EntityType, string Key, string Action)
+{
+    /// <summary>
+    /// The row before the change, for filters: the original values of the changed properties of an update (the others are as in the database), every
+    /// property of a hard delete. Null for created rows and for rows a watch found (another system wrote them, the old state is unknown).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, JsonElement>? Before { get; init; }
+}

@@ -7,17 +7,23 @@ namespace Coworkee.Webhooks;
 /// <summary>Keeps webhooks away from the server's own network: https, standard ports and, after DNS resolution, public addresses only.</summary>
 public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
 {
+    /// <summary>The request option that carries <see cref="WebhookOptions.AllowPrivateNetworks"/> as it applies now (the setting of WithAdminUI) to the connect.</summary>
+    internal static readonly HttpRequestOptionsKey<bool> AllowPrivateNetworksKey = new("Coworkee.Webhooks.AllowPrivateNetworks");
+
     private WebhookOptions Options => options.Value;
 
     /// <summary>Why the address may not be used, or null; checks what is visible without DNS.</summary>
-    public string? Check(string url)
+    public string? Check(string url) => Check(url, Options);
+
+    /// <summary>Why the address may not be used under <paramref name="current"/> (the values that apply now), or null.</summary>
+    public string? Check(string url, WebhookOptions current)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
         {
             return "Enter an absolute https address.";
         }
 
-        if (uri.Scheme == "http" && Options.RequireHttps)
+        if (uri.Scheme == "http" && current.RequireHttps)
         {
             return "Webhooks need https.";
         }
@@ -27,13 +33,13 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
             return "The address may not contain a user name or password.";
         }
 
-        if (!uri.IsDefaultPort && !Options.AllowedPorts.Contains(uri.Port))
+        if (!uri.IsDefaultPort && !current.AllowedPorts.Contains(uri.Port))
         {
             return "Only the standard port is allowed.";
         }
 
         var literal = uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6 ? IPAddress.Parse(uri.DnsSafeHost) : null;
-        return !Options.AllowPrivateNetworks && (uri.IsLoopback || (literal is not null && !IsPublic(literal)))
+        return !current.AllowPrivateNetworks && (uri.IsLoopback || (literal is not null && !IsPublic(literal)))
             ? "The address points into a private network."
             : null;
     }
@@ -43,7 +49,9 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
     {
         var host = context.DnsEndPoint.Host;
         var addresses = IPAddress.TryParse(host, out var literal) ? [literal] : await Dns.GetHostAddressesAsync(host, cancellationToken);
-        var allowed = addresses.Where(a => Options.AllowPrivateNetworks || IsPublic(a)).ToArray();
+        // ponytail: a pooled connection opened while private networks were allowed lives on for PooledConnectionLifetime (5 minutes) after the setting goes off
+        var allowPrivate = context.InitialRequestMessage.Options.TryGetValue(AllowPrivateNetworksKey, out var now) ? now : Options.AllowPrivateNetworks;
+        var allowed = addresses.Where(a => allowPrivate || IsPublic(a)).ToArray();
         if (allowed.Length == 0)
         {
             throw new WebhookBlockedException($"{host} resolves to a private or reserved address.");

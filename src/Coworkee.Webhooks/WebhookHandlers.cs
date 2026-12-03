@@ -1,18 +1,24 @@
 using System.Text.Json.Nodes;
 using Coworkee.Application.Messaging;
+using Coworkee.Contracts.DataFilters;
+using Coworkee.Contracts.Query;
 using Coworkee.Contracts.Webhooks;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
+using Coworkee.OData.DataFilters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Webhooks;
 
 internal sealed class WebhookHandlers(
-    CoworkeeDbContext db, ICurrentUser currentUser, WebhookSecrets secrets, IOptions<WebhookOptions> options, ODataEntityRegistry registry, TimeProvider clock)
+    CoworkeeDbContext db, ICurrentUser currentUser, WebhookSecrets secrets, IOptions<WebhookOptions> options, WebhookSettings settings, WebhookEntities entities,
+    ODataEntityRegistry registry, IServiceProvider services, TimeProvider clock)
     : IHandler<GetWebhooksQuery, Result<IReadOnlyList<WebhookSubscriptionDto>>>,
+      IHandler<GetWebhookInfoQuery, Result<WebhookInfoDto>>,
+      IHandler<GetWebhookFilterFieldsQuery, Result<IReadOnlyList<DataFilterFieldDto>>>,
       IHandler<GetWebhookEventTypesQuery, Result<IReadOnlyList<WebhookEventTypeDto>>>,
       IHandler<CreateWebhookCommand, Result<WebhookSecretDto>>,
       IHandler<UpdateWebhookCommand, Result>,
@@ -30,13 +36,43 @@ internal sealed class WebhookHandlers(
     public async Task<Result<IReadOnlyList<WebhookSubscriptionDto>>> HandleAsync(GetWebhooksQuery query, CancellationToken cancellationToken) =>
         (await db.Set<WebhookSubscription>().AsNoTracking().OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken)).Select(ToDto).ToList();
 
+    public async Task<Result<WebhookInfoDto>> HandleAsync(GetWebhookInfoQuery query, CancellationToken cancellationToken) =>
+        new WebhookInfoDto((await settings.CurrentAsync(cancellationToken)).Filters, options.Value.AdminUI);
+
+    public async Task<Result<IReadOnlyList<DataFilterFieldDto>>> HandleAsync(GetWebhookFilterFieldsQuery query, CancellationToken cancellationToken)
+    {
+        if (registry.Find(query.EntitySet) is not { } set || !entities.Types.Contains(set.EntityType))
+        {
+            return Error.Validation("entitySet", $"'{query.EntitySet}' sends no webhook events.");
+        }
+
+        if (!await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, cancellationToken))
+        {
+            return Error.Forbidden("webhooks.set_forbidden", $"You may not read {set.EntitySet}.");
+        }
+
+        // a filter may name only what its owner reads: protected properties he lacks the permission for are left out
+        var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.EntityType, cancellationToken);
+        return (await EntityQueryRules.FieldsAsync(services, set, query.Paths, cancellationToken)).Where(f => !denied.Contains(f.Name.Split('.')[0])).ToList();
+    }
+
+    // watched sets only find created and updated rows: a row deleted by the other system is simply gone
     public Task<Result<IReadOnlyList<WebhookEventTypeDto>>> HandleAsync(GetWebhookEventTypesQuery query, CancellationToken cancellationToken)
     {
-        var entities = options.Value.Entities.Select(type => WebhookNames.EntitySet(registry, type))
-            .SelectMany(set => new[] { WebhookNames.Created, WebhookNames.Updated, WebhookNames.Deleted }.Select(action => new WebhookEventTypeDto(WebhookNames.EventType(set, action), null)));
-        var apps = options.Value.AppEvents.Select(e => new WebhookEventTypeDto(e.Key, e.Value));
-        var domain = options.Value.DomainEvents.Values.Select(type => new WebhookEventTypeDto(type, null));
-        return Task.FromResult<Result<IReadOnlyList<WebhookEventTypeDto>>>(entities.Concat(apps).Concat(domain).DistinctBy(e => e.Name).OrderBy(e => e.Name, StringComparer.Ordinal).ToList());
+        var entityEvents = entities.Types.SelectMany(type =>
+        {
+            var set = WebhookNames.EntitySet(registry, type);
+            var watched = entities.Watched.Contains(type);
+            string[] actions = watched ? [WebhookNames.Created, WebhookNames.Updated] : [WebhookNames.Created, WebhookNames.Updated, WebhookNames.Deleted];
+            return actions.Select(action => new WebhookEventTypeDto(WebhookNames.EventType(set, action), null)
+            {
+                Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, Watched = watched,
+            });
+        });
+        var apps = options.Value.AppEvents.Select(e => new WebhookEventTypeDto(e.Key, e.Value) { Kind = WebhookEventKind.App });
+        var domain = options.Value.DomainEvents.Values.Select(type => new WebhookEventTypeDto(type, null) { Kind = WebhookEventKind.Domain });
+        return Task.FromResult<Result<IReadOnlyList<WebhookEventTypeDto>>>(
+            entityEvents.Concat(apps).Concat(domain).DistinctBy(e => e.Name).OrderBy(e => e.Name, StringComparer.Ordinal).ToList());
     }
 
     public Task<Result<WebhookSecretDto>> HandleAsync(CreateWebhookCommand command, CancellationToken cancellationToken)
@@ -87,7 +123,7 @@ internal sealed class WebhookHandlers(
 
         var secret = WebhookSignature.NewSecret();
         subscription.PreviousProtectedSecret = subscription.ProtectedSecret;
-        subscription.PreviousSecretUntil = clock.GetUtcNow() + options.Value.SecretGracePeriod;
+        subscription.PreviousSecretUntil = clock.GetUtcNow() + (await settings.CurrentAsync(cancellationToken)).SecretGracePeriod;
         subscription.ProtectedSecret = secrets.Protect(secret);
         return new WebhookSecretDto(subscription.Id, secret);
     }
@@ -142,6 +178,13 @@ internal sealed class WebhookHandlers(
         subscription.Url = request.Url.Trim();
         subscription.Description = request.Description;
         subscription.Events = [.. request.Events.Select(e => e.Trim()).Distinct(StringComparer.Ordinal)];
+        // stored as the editor writes them; a filter without a complete rule takes everything, so it is not kept
+        subscription.Filters = new Dictionary<string, string>(
+            (request.Filters ?? new Dictionary<string, string>())
+                .Where(f => QueryJson.Deserialize(f.Value) is { IsEmpty: false } && registry.Find(f.Key) is not null)
+                .Select(f => KeyValuePair.Create(registry.Find(f.Key)!.EntitySet, EntityQueryRules.Normalize(services, registry.Find(f.Key)!, f.Value))),
+            StringComparer.OrdinalIgnoreCase);
+        subscription.FilterMode = request.FilterMode;
         subscription.OwnerId = Me;
         if (request.IsActive && !subscription.IsActive)
         {
@@ -153,5 +196,8 @@ internal sealed class WebhookHandlers(
     }
 
     private static WebhookSubscriptionDto ToDto(WebhookSubscription s) =>
-        new(s.Id, s.Url, s.Description, s.Events, s.IsActive, s.ConsecutiveFailures, s.DisabledAt, s.CreatedAt) { PreviousSecretUntil = s.PreviousSecretUntil };
+        new(s.Id, s.Url, s.Description, s.Events, s.IsActive, s.ConsecutiveFailures, s.DisabledAt, s.CreatedAt)
+        {
+            PreviousSecretUntil = s.PreviousSecretUntil, Filters = s.Filters, FilterMode = s.FilterMode,
+        };
 }

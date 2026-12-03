@@ -4,5 +4,5 @@ namespace Coworkee.Webhooks;
 
 internal sealed class UpdateWebhookValidator : AbstractValidator<UpdateWebhookCommand>
 {
-    public UpdateWebhookValidator(WebhookUrlGuard guard) => RuleFor(c => c.Request).SetValidator(new WebhookRequestValidator(guard));
+    public UpdateWebhookValidator(WebhookRequestValidator request) => RuleFor(c => c.Request).SetValidator(request);
 }

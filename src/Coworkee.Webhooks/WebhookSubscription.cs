@@ -13,6 +13,11 @@ public sealed class WebhookSubscription : AuditedEntity, IMultiTenant
 
     public List<string> Events { get; set; } = [];
 
+    /// <summary>Per entity set ("Products") the rules of the query builder as JSON a changed row must pass to be sent; read as the owner.</summary>
+    public Dictionary<string, string> Filters { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public WebhookFilterMode FilterMode { get; set; }
+
     /// <summary>The signing secret, protected with Data Protection.</summary>
     public required string ProtectedSecret { get; set; }
 
@@ -30,7 +35,13 @@ public sealed class WebhookSubscription : AuditedEntity, IMultiTenant
 
     public DateTimeOffset? DisabledAt { get; set; }
 
-    public bool Wants(string eventType) => eventType == WebhookEventTypes.Test || Events.Any(e => Matches(e, eventType));
+    public bool Wants(string eventType) => eventType == WebhookEventTypes.Test || Wants(Events, eventType);
+
+    /// <summary>Whether the patterns take the event: exact names, "products.*" or "*".</summary>
+    public static bool Wants(IEnumerable<string> patterns, string eventType) => patterns.Any(e => Matches(e, eventType));
+
+    /// <summary>The filter of the set, null when the endpoint takes every change of it.</summary>
+    public string? FilterOf(string entitySet) => Filters.GetValueOrDefault(entitySet);
 
     // "*" takes everything, "products.*" every event of the products
     private static bool Matches(string pattern, string eventType) =>

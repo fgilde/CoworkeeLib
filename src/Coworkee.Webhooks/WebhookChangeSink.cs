@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Coworkee.Core.Security;
 using Coworkee.Domain;
 using Coworkee.Infrastructure.Changes;
@@ -11,24 +12,34 @@ namespace Coworkee.Webhooks;
 
 /// <summary>Writes an outbox message per change of an opted-in entity, in the same save, so a change and its webhook commit together.</summary>
 // ponytail: one outbox row per change even when no endpoint listens; check the endpoints here (cached) if the opted-in sets change a lot
-internal sealed class WebhookChangeSink(IOptions<WebhookOptions> options, ODataEntityRegistry registry, ICurrentUser currentUser, TimeProvider clock)
+internal sealed class WebhookChangeSink(IOptions<WebhookOptions> options, WebhookEntities entities, ODataEntityRegistry registry, ICurrentUser currentUser, TimeProvider clock)
     : IEntityChangeSink
 {
     public void Saving(DbContext context, IReadOnlyList<EntityChangeEntry> changes)
     {
-        if (options.Value.Entities.Count == 0)
+        var types = entities.Types;
+        if (types.Count == 0)
         {
             return;
         }
 
+        var filters = options.Value.Filters;
         var messages = changes.Select(c => c.Entry)
-            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && options.Value.Entities.Contains(e.Metadata.GetRootType().ClrType))
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && types.Contains(e.Metadata.GetRootType().ClrType))
             .Where(e => e.State != EntityState.Modified || e.Properties.Any(p => p.IsModified))
             .Select(e => WebhookOutbox.Message(
-                new WebhookEntityChanged(WebhookNames.EntitySet(registry, e.Metadata.GetRootType().ClrType), Key(e), Action(e)), TenantOf(e) ?? currentUser.TenantId, currentUser, clock, e.Entity is IAnonymous))
+                new WebhookEntityChanged(WebhookNames.EntitySet(registry, e.Metadata.GetRootType().ClrType), Key(e), Action(e)) { Before = filters ? Before(e) : null },
+                TenantOf(e) ?? currentUser.TenantId, currentUser, clock, e.Entity is IAnonymous))
             .ToList();
         context.Set<OutboxMessage>().AddRange(messages);
     }
+
+    // what a filter needs of the old state: the changed properties of an update (the rest is still in the row), everything of a hard delete
+    private static Dictionary<string, JsonElement>? Before(EntityEntry entry) => entry.State is EntityState.Modified or EntityState.Deleted
+        ? entry.Properties
+            .Where(p => p.Metadata.PropertyInfo is not null && (entry.State == EntityState.Deleted || p.IsModified))
+            .ToDictionary(p => p.Metadata.Name, p => JsonSerializer.SerializeToElement(p.OriginalValue, p.Metadata.ClrType, JsonSerializerOptions.Web))
+        : null;
 
     private static string Key(EntityEntry entry) =>
         string.Join(",", entry.Metadata.FindPrimaryKey()!.Properties.Select(p => entry.Property(p.Name).CurrentValue));

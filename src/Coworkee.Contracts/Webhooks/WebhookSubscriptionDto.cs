@@ -5,4 +5,9 @@ public sealed record WebhookSubscriptionDto(
 {
     /// <summary>After a rotation, deliveries carry the old secret's signature too until then.</summary>
     public DateTimeOffset? PreviousSecretUntil { get; init; }
+
+    /// <summary>Per entity set the rules (query builder JSON) a changed row must pass.</summary>
+    public IReadOnlyDictionary<string, string> Filters { get; init; } = new Dictionary<string, string>();
+
+    public WebhookFilterMode FilterMode { get; init; }
 }

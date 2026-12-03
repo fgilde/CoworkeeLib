@@ -29,6 +29,10 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
         services.AddSingleton<IModelContributor, WebhookModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, WebhookPermissionDefinitions>();
         services.AddSingleton<WebhookUrlGuard>();
+        services.AddSingleton<WebhookEntities>();
+        services.AddScoped<WebhookSettings>();
+        services.AddSingleton<Settings.ISettingDefinitionContributor, WebhookSettingDefinitions>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Realtime.Watch.IRealtimeWatchListener, WebhookWatchListener>());
         services.AddSingleton<WebhookSecrets>();
         services.AddScoped<WebhookAdmins>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, WebhookPersonalData>();
@@ -53,6 +57,9 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
     {
         var api = app.MapCoworkeeApi("/api/v1/webhooks").WithTags("Webhooks").RequireAuthorization();
         api.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWebhooksQuery(), ct).ToHttpResult());
+        api.MapGet("/info", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWebhookInfoQuery(), ct).ToHttpResult());
+        api.MapGet("/fields/{entitySet}", (string entitySet, string[]? path, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new GetWebhookFilterFieldsQuery(entitySet, path), ct).ToHttpResult());
         api.MapGet("/event-types", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWebhookEventTypesQuery(), ct).ToHttpResult());
         api.MapPost("/", (WebhookRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateWebhookCommand(body), ct).ToHttpResult());
         api.MapPut("/{id:guid}", (Guid id, WebhookRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new UpdateWebhookCommand(id, body), ct).ToHttpResult());

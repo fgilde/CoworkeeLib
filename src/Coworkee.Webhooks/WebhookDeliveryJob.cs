@@ -5,18 +5,19 @@ using Coworkee.BackgroundJobs;
 using Coworkee.Contracts.Webhooks;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Coworkee.Webhooks;
 
 /// <summary>One attempt of a delivery: sends, logs, schedules the next attempt with exponential backoff and switches failing endpoints off.</summary>
 internal sealed class WebhookDeliveryJob(
-    CoworkeeDbContext db, IHttpClientFactory http, WebhookSecrets secrets, IBackgroundJobs jobs, WebhookAdmins admins, TimeProvider clock, IOptions<WebhookOptions> options)
+    CoworkeeDbContext db, IHttpClientFactory http, WebhookSecrets secrets, IBackgroundJobs jobs, WebhookAdmins admins, TimeProvider clock, WebhookSettings settings,
+    WebhookUrlGuard guard)
     : IBackgroundJob<Guid>
 {
     public const string HttpClientName = "Coworkee.Webhooks";
 
-    private WebhookOptions Options => options.Value;
+    // what applies at this attempt: the settings of WithAdminUI over the code values
+    private WebhookOptions Options { get; set; } = null!;
 
     public async Task ExecuteAsync(Guid deliveryId, CancellationToken cancellationToken)
     {
@@ -34,6 +35,7 @@ internal sealed class WebhookDeliveryJob(
             return;
         }
 
+        Options = await settings.CurrentAsync(cancellationToken);
         var now = clock.GetUtcNow();
         delivery.Attempts++;
         delivery.LastAttemptAt = now;
@@ -94,6 +96,14 @@ internal sealed class WebhookDeliveryJob(
         delivery.ResponseStatus = null;
         delivery.Error = null;
 
+        // the address was allowed when it was saved; settings made stricter since apply to it too
+        if (guard.Check(subscription.Url, Options) is { } blocked)
+        {
+            delivery.Error = blocked;
+            return false;
+        }
+
+        request.Options.Set(WebhookUrlGuard.AllowPrivateNetworksKey, Options.AllowPrivateNetworks);
         var watch = Stopwatch.StartNew();
         try
         {
