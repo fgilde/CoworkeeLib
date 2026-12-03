@@ -231,6 +231,17 @@ public sealed class EditorTests : CmsTestBase
     }
 
     [Fact]
+    public void A_role_the_administrator_cannot_read_shows_as_unknown_not_as_its_id()
+    {
+        var hidden = Guid.CreateVersion7();
+
+        var editor = Edit(Page(access: CmsAccess.Roles) with { RoleIds = [Editors.Id, hidden] });
+
+        editor.WaitForAssertion(() => editor.Find("input[data-testid=cms-roles]").GetAttribute("value").ShouldBe("Editors, Unknown role"));
+        editor.Markup.ShouldNotContain(hidden.ToString());
+    }
+
+    [Fact]
     public async Task Validation_errors_from_the_api_show_at_the_fields()
     {
         Api.UpdatePageAsync(Arg.Any<Guid>(), Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(400, "validation", new Dictionary<string, string[]>

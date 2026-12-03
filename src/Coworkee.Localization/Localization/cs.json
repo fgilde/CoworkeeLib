@@ -2695,5 +2695,14 @@
   "Built-in": "Vestavěné",
   "Orphaned": "Osiřelé",
   "Built-in, changed": "Vestavěné, změněné",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Kolik požadavků mohou volající poslat na trasu; víc pro zvolené role a skupiny."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Kolik požadavků mohou volající poslat na trasu; víc pro zvolené role a skupiny.",
+  "Enter the address of the page.": "Zadejte adresu stránky.",
+  "The address is too long.": "Adresa je příliš dlouhá.",
+  "Enter a title.": "Zadejte název.",
+  "The title is too long.": "Název je příliš dlouhý.",
+  "Choose Markdown or HTML.": "Zvolte Markdown nebo HTML.",
+  "The content is missing.": "Obsah chybí.",
+  "The content is too long.": "Obsah je příliš dlouhý.",
+  "The icon is too long.": "Ikona je příliš dlouhá.",
+  "Unknown role": "Neznámá role"
 }

@@ -2695,5 +2695,14 @@
   "Built-in": "Yerleşik",
   "Orphaned": "Sahipsiz",
   "Built-in, changed": "Yerleşik, değiştirildi",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Çağıranların rota başına kaç istek gönderebileceği; seçilen roller ve gruplar için daha fazla."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Çağıranların rota başına kaç istek gönderebileceği; seçilen roller ve gruplar için daha fazla.",
+  "Enter the address of the page.": "Sayfanın adresini girin.",
+  "The address is too long.": "Adres çok uzun.",
+  "Enter a title.": "Bir başlık girin.",
+  "The title is too long.": "Başlık çok uzun.",
+  "Choose Markdown or HTML.": "Markdown veya HTML seçin.",
+  "The content is missing.": "İçerik eksik.",
+  "The content is too long.": "İçerik çok uzun.",
+  "The icon is too long.": "Simge çok uzun.",
+  "Unknown role": "Bilinmeyen rol"
 }

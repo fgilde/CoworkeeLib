@@ -12,16 +12,17 @@ internal sealed class SaveCmsPageValidator : AbstractValidator<SaveCmsPageReques
 {
     public SaveCmsPageValidator()
     {
-        RuleFor(p => p.Slug).NotEmpty().MaximumLength(SaveCmsPageRequest.SlugLength).Matches(SaveCmsPageRequest.SlugPattern)
-            .WithMessage("Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).");
-        RuleFor(p => p.Title).NotEmpty().MaximumLength(SaveCmsPageRequest.TitleLength);
-        RuleFor(p => p.Format).IsInEnum();
-        RuleFor(p => p.Content).NotNull().MaximumLength(SaveCmsPageRequest.ContentLength);
-        RuleFor(p => p.Icon).MaximumLength(SaveCmsPageRequest.IconLength)
+        // every message an own text: the client translates it (ProblemTextHandler); FluentValidation's own messages name the property in English
+        RuleFor(p => p.Slug).Cascade(CascadeMode.Stop).NotEmpty().WithMessage("Enter the address of the page.").MaximumLength(SaveCmsPageRequest.SlugLength).WithMessage("The address is too long.")
+            .Matches(SaveCmsPageRequest.SlugPattern).WithMessage("Use lower-case letters, digits and hyphens, with a slash between parts (e.g. help/getting-started).");
+        RuleFor(p => p.Title).NotEmpty().WithMessage("Enter a title.").MaximumLength(SaveCmsPageRequest.TitleLength).WithMessage("The title is too long.");
+        RuleFor(p => p.Format).IsInEnum().WithMessage("Choose Markdown or HTML.");
+        RuleFor(p => p.Content).NotNull().WithMessage("The content is missing.").MaximumLength(SaveCmsPageRequest.ContentLength).WithMessage("The content is too long.");
+        RuleFor(p => p.Icon).MaximumLength(SaveCmsPageRequest.IconLength).WithMessage("The icon is too long.")
             .Must(IconMarkup.IsPlain).When(p => !string.IsNullOrWhiteSpace(p.Icon)).WithMessage("Use an icon name or plain SVG shapes.");
 
         // required: a partial update (e.g. by the assistant) must not widen a restricted page
-        RuleFor(p => p.Access).NotNull().WithMessage("Choose who may open the page.").IsInEnum();
+        RuleFor(p => p.Access).NotNull().WithMessage("Choose who may open the page.").IsInEnum().WithMessage("Choose who may open the page.");
         RuleFor(p => p.RoleIds).NotEmpty().When(p => p.Access == CmsAccess.Roles).WithMessage("Choose the roles that may open the page.");
         RuleFor(p => p.GroupIds).NotEmpty().When(p => p.Access == CmsAccess.Groups).WithMessage("Choose the groups that may open the page.");
         RuleFor(p => p.RoleIds).Must(r => r is null || r.Count <= SaveCmsPageRequest.MaxRoles).WithMessage($"At most {SaveCmsPageRequest.MaxRoles} roles.");
@@ -66,12 +67,12 @@ internal sealed class PreviewCmsPageValidator : AbstractValidator<PreviewCmsPage
 {
     public PreviewCmsPageValidator()
     {
-        RuleFor(p => p.Format).IsInEnum();
-        RuleFor(p => p.Content).NotNull().MaximumLength(SaveCmsPageRequest.ContentLength);
+        RuleFor(p => p.Format).IsInEnum().WithMessage("Choose Markdown or HTML.");
+        RuleFor(p => p.Content).NotNull().WithMessage("The content is missing.").MaximumLength(SaveCmsPageRequest.ContentLength).WithMessage("The content is too long.");
     }
 }
 
 internal sealed class GetCmsPageBySlugValidator : AbstractValidator<GetCmsPageBySlugQuery>
 {
-    public GetCmsPageBySlugValidator() => RuleFor(q => q.Slug).MaximumLength(SaveCmsPageRequest.SlugLength);
+    public GetCmsPageBySlugValidator() => RuleFor(q => q.Slug).MaximumLength(SaveCmsPageRequest.SlugLength).WithMessage("The address is too long.");
 }

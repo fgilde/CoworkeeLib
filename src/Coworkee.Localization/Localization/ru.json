@@ -2695,5 +2695,14 @@
   "Built-in": "Встроенное",
   "Orphaned": "Потерянное",
   "Built-in, changed": "Встроенное, изменено",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Сколько запросов могут отправлять вызывающие на маршрут; больше для выбранных ролей и групп."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Сколько запросов могут отправлять вызывающие на маршрут; больше для выбранных ролей и групп.",
+  "Enter the address of the page.": "Введите адрес страницы.",
+  "The address is too long.": "Адрес слишком длинный.",
+  "Enter a title.": "Введите заголовок.",
+  "The title is too long.": "Заголовок слишком длинный.",
+  "Choose Markdown or HTML.": "Выберите Markdown или HTML.",
+  "The content is missing.": "Содержимое отсутствует.",
+  "The content is too long.": "Содержимое слишком длинное.",
+  "The icon is too long.": "Значок слишком длинный.",
+  "Unknown role": "Неизвестная роль"
 }

@@ -2695,5 +2695,14 @@
   "Built-in": "Bawaan",
   "Orphaned": "Yatim",
   "Built-in, changed": "Bawaan, diubah",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Berapa banyak permintaan yang boleh dikirim pemanggil per rute; lebih banyak untuk peran dan grup pilihan."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Berapa banyak permintaan yang boleh dikirim pemanggil per rute; lebih banyak untuk peran dan grup pilihan.",
+  "Enter the address of the page.": "Masukkan alamat halaman.",
+  "The address is too long.": "Alamat terlalu panjang.",
+  "Enter a title.": "Masukkan judul.",
+  "The title is too long.": "Judul terlalu panjang.",
+  "Choose Markdown or HTML.": "Pilih Markdown atau HTML.",
+  "The content is missing.": "Konten tidak ada.",
+  "The content is too long.": "Konten terlalu panjang.",
+  "The icon is too long.": "Ikon terlalu panjang.",
+  "Unknown role": "Peran tidak dikenal"
 }

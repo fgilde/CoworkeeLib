@@ -2695,5 +2695,14 @@
   "Built-in": "Indbygget",
   "Orphaned": "Forældreløs",
   "Built-in, changed": "Indbygget, ændret",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Hvor mange anmodninger kaldere må sende pr. rute; flere for valgte roller og grupper."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Hvor mange anmodninger kaldere må sende pr. rute; flere for valgte roller og grupper.",
+  "Enter the address of the page.": "Angiv sidens adresse.",
+  "The address is too long.": "Adressen er for lang.",
+  "Enter a title.": "Angiv en titel.",
+  "The title is too long.": "Titlen er for lang.",
+  "Choose Markdown or HTML.": "Vælg Markdown eller HTML.",
+  "The content is missing.": "Indholdet mangler.",
+  "The content is too long.": "Indholdet er for langt.",
+  "The icon is too long.": "Ikonet er for langt.",
+  "Unknown role": "Ukendt rolle"
 }

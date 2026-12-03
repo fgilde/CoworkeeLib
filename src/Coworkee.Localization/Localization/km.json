@@ -2695,5 +2695,14 @@
   "Built-in": "ភ្ជាប់មកស្រាប់",
   "Orphaned": "កំព្រា",
   "Built-in, changed": "ភ្ជាប់មកស្រាប់ បានផ្លាស់ប្ដូរ",
-  "How many requests callers may send per route; more for chosen roles and groups.": "ចំនួនសំណើដែលអ្នកហៅអាចផ្ញើបានក្នុងមួយផ្លូវ។ ច្រើនជាងនេះសម្រាប់តួនាទី និងក្រុមដែលបានជ្រើសរើស។"
+  "How many requests callers may send per route; more for chosen roles and groups.": "ចំនួនសំណើដែលអ្នកហៅអាចផ្ញើបានក្នុងមួយផ្លូវ។ ច្រើនជាងនេះសម្រាប់តួនាទី និងក្រុមដែលបានជ្រើសរើស។",
+  "Enter the address of the page.": "សូមបញ្ចូលអាសយដ្ឋានរបស់ទំព័រ។",
+  "The address is too long.": "អាសយដ្ឋានវែងពេក។",
+  "Enter a title.": "សូមបញ្ចូលចំណងជើង។",
+  "The title is too long.": "ចំណងជើងវែងពេក។",
+  "Choose Markdown or HTML.": "សូមជ្រើសរើស Markdown ឬ HTML។",
+  "The content is missing.": "ខ្វះមាតិកា។",
+  "The content is too long.": "មាតិកាវែងពេក។",
+  "The icon is too long.": "រូបតំណាងវែងពេក។",
+  "Unknown role": "តួនាទីមិនស្គាល់"
 }

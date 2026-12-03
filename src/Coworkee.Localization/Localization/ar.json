@@ -2695,5 +2695,14 @@
   "Built-in": "مضمّنة",
   "Orphaned": "يتيمة",
   "Built-in, changed": "مضمّنة، معدّلة",
-  "How many requests callers may send per route; more for chosen roles and groups.": "عدد الطلبات التي يمكن للمستدعين إرسالها لكل مسار؛ أكثر للأدوار والمجموعات المختارة."
+  "How many requests callers may send per route; more for chosen roles and groups.": "عدد الطلبات التي يمكن للمستدعين إرسالها لكل مسار؛ أكثر للأدوار والمجموعات المختارة.",
+  "Enter the address of the page.": "أدخل عنوان الصفحة.",
+  "The address is too long.": "العنوان طويل جدًا.",
+  "Enter a title.": "أدخل عنوانًا.",
+  "The title is too long.": "العنوان طويل جدًا.",
+  "Choose Markdown or HTML.": "اختر Markdown أو HTML.",
+  "The content is missing.": "المحتوى مفقود.",
+  "The content is too long.": "المحتوى طويل جدًا.",
+  "The icon is too long.": "الرمز طويل جدًا.",
+  "Unknown role": "دور غير معروف"
 }

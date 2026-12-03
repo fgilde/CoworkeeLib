@@ -212,6 +212,56 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Every_message_of_a_refused_page_is_a_text_the_client_translates()
+    {
+        // FluentValidation's own messages came translated by the server but named the property in English ("'Title' darf nicht leer sein.")
+        using var request = new HttpRequestMessage(HttpMethod.Post, Pages)
+        {
+            Content = JsonContent.Create(Page(slug: "", title: "") with { Format = (CmsFormat)9, Access = CmsAccess.Roles, RoleIds = [.. Enumerable.Range(0, 101).Select(_ => Guid.NewGuid())] }),
+        };
+        request.Headers.AcceptLanguage.ParseAdd("de");
+
+        var response = await Admin.SendAsync(request, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var messages = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors").EnumerateObject().SelectMany(e => e.Value.EnumerateArray().Select(m => m.GetString()!)).ToList();
+        messages.ShouldBe(["Enter the address of the page.", "Enter a title.", "Choose Markdown or HTML.", "At most 100 roles."], ignoreOrder: true);
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx")))
+        {
+            root = root.Parent!;
+        }
+
+        foreach (var file in Directory.GetFiles(Path.Combine(root.FullName, "src", "Coworkee.Localization", "Localization"), "*.json"))
+        {
+            var texts = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file))!;
+            messages.Where(m => !texts.ContainsKey(m)).ShouldBeEmpty(Path.GetFileName(file));
+        }
+    }
+
+    [Fact]
+    public async Task A_save_in_the_same_instant_as_another_answers_409_not_500()
+    {
+        var page = await CreateAsync(Admin, Page());
+        // the other save came first and numbered version 2; this one read the page before it
+        await app.InDbAsync(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId), async services =>
+        {
+            var db = services.GetRequiredService<CmsTestDbContext>();
+            db.Add(new CmsPageVersion { TenantId = _setup.TenantId, PageId = page.Id, Number = 2, Title = "About", Content = "other" });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var response = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page(content: "mine"), Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain(SaveCmsPageRequest.ChangedMeanwhile);
+
+        // saves at once: each is saved or answers 409, none fails
+        var saves = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page(content: $"at once {i}"), Ct)));
+        saves.Select(r => r.StatusCode).Where(s => s is not (HttpStatusCode.OK or HttpStatusCode.Conflict)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Access_is_required_on_create_and_update()
     {
         var create = await Admin.PostAsJsonAsync(Pages, new { slug = "about", title = "About", format = "Markdown", content = "# Hi" }, Ct);

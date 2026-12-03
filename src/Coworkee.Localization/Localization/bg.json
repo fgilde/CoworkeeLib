@@ -2695,5 +2695,14 @@
   "Built-in": "Вградено",
   "Orphaned": "Осиротяло",
   "Built-in, changed": "Вградено, променено",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Колко заявки могат да изпращат извикващите за маршрут; повече за избрани роли и групи."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Колко заявки могат да изпращат извикващите за маршрут; повече за избрани роли и групи.",
+  "Enter the address of the page.": "Въведете адреса на страницата.",
+  "The address is too long.": "Адресът е твърде дълъг.",
+  "Enter a title.": "Въведете заглавие.",
+  "The title is too long.": "Заглавието е твърде дълго.",
+  "Choose Markdown or HTML.": "Изберете Markdown или HTML.",
+  "The content is missing.": "Съдържанието липсва.",
+  "The content is too long.": "Съдържанието е твърде дълго.",
+  "The icon is too long.": "Иконата е твърде дълга.",
+  "Unknown role": "Неизвестна роля"
 }

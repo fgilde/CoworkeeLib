@@ -2695,5 +2695,14 @@
   "Built-in": "内置",
   "Orphaned": "孤立",
   "Built-in, changed": "内置，已更改",
-  "How many requests callers may send per route; more for chosen roles and groups.": "调用方每条路由可发送的请求数；所选角色和组可更多。"
+  "How many requests callers may send per route; more for chosen roles and groups.": "调用方每条路由可发送的请求数；所选角色和组可更多。",
+  "Enter the address of the page.": "请输入页面地址。",
+  "The address is too long.": "地址过长。",
+  "Enter a title.": "请输入标题。",
+  "The title is too long.": "标题过长。",
+  "Choose Markdown or HTML.": "请选择 Markdown 或 HTML。",
+  "The content is missing.": "缺少内容。",
+  "The content is too long.": "内容过长。",
+  "The icon is too long.": "图标过长。",
+  "Unknown role": "未知角色"
 }

@@ -69,8 +69,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
 
         Apply(page, command.Page);
         AddVersion(page);
-        await db.SaveChangesAsync(cancellationToken);
-        return ToDto(page);
+        return await SaveAsync(page, cancellationToken);
     }
 
     public async Task<Result> HandleAsync(DeleteCmsPageCommand command, CancellationToken cancellationToken)
@@ -132,8 +131,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.Content = version.Content;
         page.RenderedHtml = CmsRenderer.Render(version.Format, version.Content);
         AddVersion(page);
-        await db.SaveChangesAsync(cancellationToken);
-        return ToDto(page);
+        return await SaveAsync(page, cancellationToken);
     }
 
     public Task<Result<string>> HandleAsync(PreviewCmsPageQuery query, CancellationToken cancellationToken) =>
@@ -159,8 +157,27 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.FooterOrder = request.FooterOrder;
     }
 
-    // a save over another one answers 409 through ExpectedVersion; ponytail: two saves in the same instant still collide on the unique
-    // (PageId, Number) index (500, nothing is lost) - add a concurrency token on Version if that happens
+    // a save over another one answers 409 through ExpectedVersion; two saves in the same instant read the same Version: the later one finds it
+    // moved (a concurrency token) or its version number taken (the unique index on PageId and Number), and answers the same 409, not a 500
+    private async Task<Result<CmsPageDto>> SaveAsync(CmsPage page, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException e)
+        {
+            if (e is not DbUpdateConcurrencyException && !await Versions(page.Id).AnyAsync(v => v.Number == page.Version, cancellationToken))
+            {
+                throw;
+            }
+
+            return ChangedMeanwhile;
+        }
+
+        return ToDto(page);
+    }
+
     private void AddVersion(CmsPage page)
     {
         page.Version++;

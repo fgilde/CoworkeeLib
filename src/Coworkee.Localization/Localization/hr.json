@@ -2695,5 +2695,14 @@
   "Built-in": "Ugrađeno",
   "Orphaned": "Napušteno",
   "Built-in, changed": "Ugrađeno, promijenjeno",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Koliko zahtjeva pozivatelji smiju poslati po ruti; više za odabrane uloge i grupe."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Koliko zahtjeva pozivatelji smiju poslati po ruti; više za odabrane uloge i grupe.",
+  "Enter the address of the page.": "Unesite adresu stranice.",
+  "The address is too long.": "Adresa je predugačka.",
+  "Enter a title.": "Unesite naslov.",
+  "The title is too long.": "Naslov je predugačak.",
+  "Choose Markdown or HTML.": "Odaberite Markdown ili HTML.",
+  "The content is missing.": "Sadržaj nedostaje.",
+  "The content is too long.": "Sadržaj je predugačak.",
+  "The icon is too long.": "Ikona je predugačka.",
+  "Unknown role": "Nepoznata uloga"
 }

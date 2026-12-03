@@ -2695,5 +2695,14 @@
   "Built-in": "Eingebaut",
   "Orphaned": "Verwaist",
   "Built-in, changed": "Eingebaut, geändert",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Wie viele Anfragen Aufrufer je Route senden dürfen; mehr für gewählte Rollen und Gruppen."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Wie viele Anfragen Aufrufer je Route senden dürfen; mehr für gewählte Rollen und Gruppen.",
+  "Enter the address of the page.": "Geben Sie die Adresse der Seite ein.",
+  "The address is too long.": "Die Adresse ist zu lang.",
+  "Enter a title.": "Geben Sie einen Titel ein.",
+  "The title is too long.": "Der Titel ist zu lang.",
+  "Choose Markdown or HTML.": "Wählen Sie Markdown oder HTML.",
+  "The content is missing.": "Der Inhalt fehlt.",
+  "The content is too long.": "Der Inhalt ist zu lang.",
+  "The icon is too long.": "Das Symbol ist zu lang.",
+  "Unknown role": "Unbekannte Rolle"
 }

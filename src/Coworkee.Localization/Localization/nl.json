@@ -2695,5 +2695,14 @@
   "Built-in": "Ingebouwd",
   "Orphaned": "Verweesd",
   "Built-in, changed": "Ingebouwd, gewijzigd",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Hoeveel verzoeken aanroepers per route mogen sturen; meer voor gekozen rollen en groepen."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Hoeveel verzoeken aanroepers per route mogen sturen; meer voor gekozen rollen en groepen.",
+  "Enter the address of the page.": "Voer het adres van de pagina in.",
+  "The address is too long.": "Het adres is te lang.",
+  "Enter a title.": "Voer een titel in.",
+  "The title is too long.": "De titel is te lang.",
+  "Choose Markdown or HTML.": "Kies Markdown of HTML.",
+  "The content is missing.": "De inhoud ontbreekt.",
+  "The content is too long.": "De inhoud is te lang.",
+  "The icon is too long.": "Het pictogram is te lang.",
+  "Unknown role": "Onbekende rol"
 }

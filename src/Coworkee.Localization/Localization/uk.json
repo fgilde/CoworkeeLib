@@ -2695,5 +2695,14 @@
   "Built-in": "Вбудоване",
   "Orphaned": "Покинуте",
   "Built-in, changed": "Вбудоване, змінено",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Скільки запитів можуть надсилати виклики на маршрут; більше для вибраних ролей і груп."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Скільки запитів можуть надсилати виклики на маршрут; більше для вибраних ролей і груп.",
+  "Enter the address of the page.": "Введіть адресу сторінки.",
+  "The address is too long.": "Адреса задовга.",
+  "Enter a title.": "Введіть заголовок.",
+  "The title is too long.": "Заголовок задовгий.",
+  "Choose Markdown or HTML.": "Виберіть Markdown або HTML.",
+  "The content is missing.": "Вміст відсутній.",
+  "The content is too long.": "Вміст задовгий.",
+  "The icon is too long.": "Значок задовгий.",
+  "Unknown role": "Невідома роль"
 }

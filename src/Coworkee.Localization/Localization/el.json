@@ -2695,5 +2695,14 @@
   "Built-in": "Ενσωματωμένος",
   "Orphaned": "Ορφανός",
   "Built-in, changed": "Ενσωματωμένος, αλλαγμένος",
-  "How many requests callers may send per route; more for chosen roles and groups.": "Πόσα αιτήματα μπορούν να στέλνουν οι καλούντες ανά διαδρομή· περισσότερα για επιλεγμένους ρόλους και ομάδες."
+  "How many requests callers may send per route; more for chosen roles and groups.": "Πόσα αιτήματα μπορούν να στέλνουν οι καλούντες ανά διαδρομή· περισσότερα για επιλεγμένους ρόλους και ομάδες.",
+  "Enter the address of the page.": "Εισαγάγετε τη διεύθυνση της σελίδας.",
+  "The address is too long.": "Η διεύθυνση είναι πολύ μεγάλη.",
+  "Enter a title.": "Εισαγάγετε έναν τίτλο.",
+  "The title is too long.": "Ο τίτλος είναι πολύ μεγάλος.",
+  "Choose Markdown or HTML.": "Επιλέξτε Markdown ή HTML.",
+  "The content is missing.": "Λείπει το περιεχόμενο.",
+  "The content is too long.": "Το περιεχόμενο είναι πολύ μεγάλο.",
+  "The icon is too long.": "Το εικονίδιο είναι πολύ μεγάλο.",
+  "Unknown role": "Άγνωστος ρόλος"
 }

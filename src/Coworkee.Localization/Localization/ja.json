@@ -2695,5 +2695,14 @@
   "Built-in": "組み込み",
   "Orphaned": "孤立",
   "Built-in, changed": "組み込み（変更済み）",
-  "How many requests callers may send per route; more for chosen roles and groups.": "呼び出し元がルートごとに送信できるリクエスト数。選択したロールとグループにはより多く。"
+  "How many requests callers may send per route; more for chosen roles and groups.": "呼び出し元がルートごとに送信できるリクエスト数。選択したロールとグループにはより多く。",
+  "Enter the address of the page.": "ページのアドレスを入力してください。",
+  "The address is too long.": "アドレスが長すぎます。",
+  "Enter a title.": "タイトルを入力してください。",
+  "The title is too long.": "タイトルが長すぎます。",
+  "Choose Markdown or HTML.": "Markdown か HTML を選んでください。",
+  "The content is missing.": "内容がありません。",
+  "The content is too long.": "内容が長すぎます。",
+  "The icon is too long.": "アイコンが長すぎます。",
+  "Unknown role": "不明なロール"
 }
