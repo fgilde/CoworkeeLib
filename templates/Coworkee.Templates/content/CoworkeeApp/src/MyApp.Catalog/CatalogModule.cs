@@ -8,9 +8,6 @@ using Coworkee.OData.GlobalSearch;
 #if (social)
 using Coworkee.Social;
 #endif
-#if (webhooks)
-using Coworkee.Webhooks;
-#endif
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using MyApp.Catalog.Domain;
@@ -50,9 +47,6 @@ public sealed class MyAppCatalogModule : CoworkeeModule, IWebModule
             .Reactions<Product>("Products")
             .Comments<Product>("Products", _ => "/catalog/products")
             .CommentReactions());
-#endif
-#if (webhooks)
-        context.Services.AddCoworkeeWebhooks(webhooks => webhooks.Entity<Product>());
 #endif
         context.Services.AddODataImport("Brands", (Guid? id, AddEditBrandRequest row) => new AddEditBrandCommand(id, row), id => new DeleteBrandsCommand([id]));
         context.Services.AddODataImport("Products", (Guid? id, AddEditProductRequest row) => new AddEditProductCommand(id, row), id => new DeleteProductsCommand([id]));

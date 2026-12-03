@@ -11,6 +11,9 @@ using Coworkee.Mailing;
 using Coworkee.Notifications;
 #endif
 using Coworkee.Theming;
+#if (webhooks)
+using Coworkee.Webhooks;
+#endif
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MyApp.Infrastructure;
@@ -77,6 +80,11 @@ public sealed class MyAppDatabaseModule : CoworkeeModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddSingleton<ILocalizationResourceContributor, MyAppTexts>();
+#if (webhooks)
+        // every entity of the app's modules (and every set watched with AddRealtimeWatch) can send webhook events; administrators of the system tenant
+        // tune delivery and network protection under Webhooks > Settings, the values here are the defaults
+        context.Services.AddCoworkeeWebhooks(webhooks => webhooks.AddAllEntities().WithAdminUI());
+#endif
 #if (auditing && samples)
         context.Services.AddEntityHistory("Products", MyApp.Contracts.Catalog.CatalogPermissions.Products.Edit, (MyApp.Catalog.Domain.Product p) =>
             new MyApp.Catalog.Features.Products.Commands.AddEdit.AddEditProductCommand(p.Id, new MyApp.Contracts.Catalog.AddEditProductRequest
