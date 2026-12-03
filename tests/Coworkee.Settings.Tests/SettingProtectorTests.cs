@@ -93,6 +93,27 @@ public sealed class SettingProtectorTests
         logger.Entries.ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Warning);
     }
 
+    [Fact]
+    public void A_key_storage_that_fails_leaves_the_secret_unset_and_is_asked_once()
+    {
+        // a database blip or an unreadable key element while naming the cause must not turn the read into a failure, nor be retried on every read
+        var written = new SettingProtector(OwnKeyRing(new MemoryKeys()).GetRequiredService<IDataProtectionProvider>(), NullLogger<SettingProtector>.Instance).Protect("sk-test");
+        var reader = OwnKeyRing(new MemoryKeys());
+        var storage = new FailingKeyManager();
+        var process = new ServiceCollection()
+            .AddSingleton(reader.GetRequiredService<IKeyRingProvider>())
+            .AddSingleton<IKeyManager>(storage)
+            .BuildServiceProvider();
+        var logger = new RecordingLogger();
+        var protector = new SettingProtector(reader.GetRequiredService<IDataProtectionProvider>(), logger, process);
+
+        protector.Unprotect(written).ShouldBeNull();
+        protector.Unprotect(written).ShouldBeNull();
+
+        storage.Reads.ShouldBe(1);
+        logger.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Level).ShouldBe([LogLevel.Warning, LogLevel.Warning]);
+    }
+
     private static ServiceProvider OwnKeyRing(MemoryKeys keys)
     {
         var services = new ServiceCollection();
@@ -110,6 +131,25 @@ public sealed class SettingProtectorTests
         public void StoreElement(XElement element, string friendlyName) => _keys.Add(element);
 
         public void CopyTo(MemoryKeys other) => other._keys.AddRange(_keys);
+    }
+
+    private sealed class FailingKeyManager : IKeyManager
+    {
+        public int Reads { get; private set; }
+
+        public IReadOnlyCollection<IKey> GetAllKeys()
+        {
+            Reads++;
+            throw new InvalidOperationException("key storage unavailable");
+        }
+
+        public IKey CreateNewKey(DateTimeOffset activationDate, DateTimeOffset expirationDate) => throw new NotSupportedException();
+
+        public CancellationToken GetCacheExpirationToken() => CancellationToken.None;
+
+        public void RevokeKey(Guid keyId, string? reason = null) => throw new NotSupportedException();
+
+        public void RevokeAllKeys(DateTimeOffset revocationDate, string? reason = null) => throw new NotSupportedException();
     }
 
     private sealed class RecordingLogger : ILogger<SettingProtector>

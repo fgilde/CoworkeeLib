@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -15,7 +16,11 @@ public sealed class SettingProtector(IDataProtectionProvider provider, ILogger<S
     // (https://learn.microsoft.com/aspnet/core/security/data-protection/implementation/authenticated-encryption-details)
     private static readonly byte[] MagicHeader = [0x09, 0xF0, 0xC9, 0xF0];
 
+    // how long the verdict on a key id is kept: every read of an undecryptable secret would otherwise read the key storage again
+    private static readonly TimeSpan VerdictLifetime = TimeSpan.FromMinutes(1);
+
     private readonly IDataProtector _protector = provider.CreateProtector("Coworkee.Settings");
+    private readonly ConcurrentDictionary<Guid, (KeyState State, long Until)> _verdicts = new();
 
     public string Protect(string value) => _protector.Protect(value);
 
@@ -52,11 +57,39 @@ public sealed class SettingProtector(IDataProtectionProvider provider, ILogger<S
         }
     }
 
-    // the key the payload names, looked up in this process's key ring and in the storage; a key the ring knows means the payload itself is damaged
+    // the key the payload names, looked up in this process's key ring and in the storage; a key the ring knows means the payload itself is damaged.
+    // The verdict is kept per key id for a short time, and a lookup that fails gives the generic warning instead of failing the read.
     private KeyState Key(string value)
     {
-        if (KeyId(value) is not { } id || services?.GetService<IKeyRingProvider>() is not { } ring
-            || ring.GetCurrentKeyRing().GetAuthenticatedEncryptorByKeyId(id, out _) is not null)
+        if (KeyId(value) is not { } id || services is null)
+        {
+            return KeyState.Damaged;
+        }
+
+        var now = Environment.TickCount64;
+        if (_verdicts.TryGetValue(id, out var cached) && cached.Until > now)
+        {
+            return cached.State;
+        }
+
+        KeyState state;
+        try
+        {
+            state = Lookup(services, id);
+        }
+        catch (Exception exception)
+        {
+            logger.LogDebug(exception, "The key of an undecryptable secret setting could not be looked up");
+            state = KeyState.Damaged;
+        }
+
+        _verdicts[id] = (state, now + (long)VerdictLifetime.TotalMilliseconds);
+        return state;
+    }
+
+    private static KeyState Lookup(IServiceProvider services, Guid id)
+    {
+        if (services.GetService<IKeyRingProvider>() is not { } ring || ring.GetCurrentKeyRing().GetAuthenticatedEncryptorByKeyId(id, out _) is not null)
         {
             return KeyState.Damaged;
         }
