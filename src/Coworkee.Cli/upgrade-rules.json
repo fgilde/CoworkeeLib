@@ -1279,7 +1279,8 @@
       "breaking": [
         "cw.WebhookSubscriptions has the new columns Filters and FilterMode (webhook filters): apps with Coworkee.Webhooks add a migration",
         "CoworkeeWebhooksModule depends on CoworkeeODataModule (every generated app has it)",
-        "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync and GetDeliveriesAsync(subscriptionId, take): own implementations add them"
+        "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take): own implementations and mocks add them",
+        "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters"
       ],
       "manual": [
         {
@@ -1290,8 +1291,8 @@
           ]
         },
         {
-          "text": "Own IWebhooksApi implementations: SendTestAsync returns the delivery id; add GetInfoAsync, GetFilterFieldsAsync and GetDeliveriesAsync(subscriptionId, take).",
-          "find": ":\\s*IWebhooksApi\\b",
+          "text": "Own IWebhooksApi implementations and test mocks: SendTestAsync returns the delivery id; add GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take).",
+          "find": "[:,]\\s*IWebhooksApi\\b|For<IWebhooksApi>|\\bSendTestAsync\\(",
           "files": [
             "src/**/*.cs",
             "tests/**/*.cs"

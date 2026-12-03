@@ -216,6 +216,22 @@ public sealed class UpgradeTests
     }
 
     [Fact]
+    public void Update_to_0_1_24_points_at_webhook_api_implementations_mocks_and_the_webhooks_package()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Web.Client/LoggingWebhooksApi.cs"), "sealed class LoggingWebhooksApi(HttpClient http) : ApiClientBase(http), IWebhooksApi { }");
+        File.WriteAllText(folder.File("tests/Shop.Tests/WebhookPageTests.cs"), "var api = Substitute.For<IWebhooksApi>();");
+        File.WriteAllText(folder.File("tests/Shop.Tests/Untouched.cs"), "class Untouched : IOther { }");
+        File.WriteAllText(folder.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj"), "<PackageReference Include=\"Coworkee.Webhooks\" />");
+
+        var rule = UpgradeRules.Between("0.1.23", "0.1.24").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("cw.WebhookSubscriptions"));
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Web.Client/LoggingWebhooksApi.cs", "tests/Shop.Tests/WebhookPageTests.cs", "src/Shop.Infrastructure/Shop.Infrastructure.csproj"], ignoreOrder: true);
+    }
+
+    [Fact]
     public void Update_to_0_1_20_points_at_the_hand_wired_rabbitmq_and_own_status_sections()
     {
         using var folder = new TempFolder();
