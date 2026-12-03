@@ -13,6 +13,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Fixed
 
+- Code editor (CMS pages, mail templates, themes and every other `CodeEditor`): the full-screen view opened with the text `_value` instead of the content, and its first edit replaced the content with that text. It edits the content now.
 - Redoc: the dark mode toggle loads the page again in the other mode instead of starting a second Redoc over the first, which kept running unseen (Redoc cannot unmount); framed by the developer portal the address follows (`?theme=`). The chevron of *Authorizations* is light in dark mode.
 - API docs: behind a web host under a path base (`/app`) Swagger UI's *Try it out* calls `/app/api/...`; the OpenAPI document names the forwarded prefix (`X-Forwarded-Prefix`, a plain path only) as its server instead of the API's path base.
 - CMS pages: the role list names a chosen role the administrator cannot read *Unknown role* instead of showing its id; every message of a refused save is a library text in all languages (FluentValidation's own messages named the field in English); two saves of a page in the same instant answer `409` like a stale `ExpectedVersion` instead of `500` (`CmsPage.Version` is a concurrency token, no schema change).

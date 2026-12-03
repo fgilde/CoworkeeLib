@@ -13,6 +13,7 @@
 
 ### Behoben
 
+- Code-Editor (CMS-Seiten, Mailvorlagen, Themes und jeder andere `CodeEditor`): die Vollbildansicht öffnete sich mit dem Text `_value` statt mit dem Inhalt, und ihre erste Änderung ersetzte den Inhalt durch diesen Text. Sie bearbeitet jetzt den Inhalt.
 - Redoc: der Dunkelmodus-Schalter lädt die Seite im anderen Modus neu, statt ein zweites Redoc über dem ersten zu starten, das unsichtbar weiterlief (Redoc lässt sich nicht abbauen); im Rahmen des Entwicklerportals folgt die Adresse (`?theme=`). Der Pfeil von *Authorizations* ist im Dunkelmodus hell.
 - API-Dokumentation: hinter einem Web-Host unter einer Path Base (`/app`) ruft *Try it out* von Swagger UI `/app/api/...` auf; das OpenAPI-Dokument nennt den weitergereichten Präfix (`X-Forwarded-Prefix`, nur ein einfacher Pfad) als Server statt der Path Base der API.
 - CMS-Seiten: die Rollenliste nennt eine gewählte Rolle, die der Administrator nicht lesen kann, *Unbekannte Rolle* statt ihre ID zu zeigen; jede Meldung eines abgelehnten Speicherns ist ein Text der Bibliothek in allen Sprachen (die eigenen Meldungen von FluentValidation nannten das Feld englisch); zwei Speichervorgänge einer Seite im selben Augenblick antworten mit `409` wie eine veraltete `ExpectedVersion` statt mit `500` (`CmsPage.Version` ist ein Concurrency-Token, ohne Schemaänderung).
