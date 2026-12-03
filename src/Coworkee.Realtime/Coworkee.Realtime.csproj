@@ -7,4 +7,8 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- the webhook tests drive a watch look by look -->
+    <InternalsVisibleTo Include="Coworkee.Webhooks.Tests" />
+  </ItemGroup>
 </Project>

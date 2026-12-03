@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Outbox;
 using Coworkee.Infrastructure.Persistence;
@@ -16,14 +17,9 @@ namespace Coworkee.Webhooks;
 /// changed row and organisation with an endpoint that wants it. A watched set an endpoint wants is read while no page follows it.
 /// </summary>
 internal sealed partial class WebhookWatchListener(
-    WebhookEntities entities, ODataEntityRegistry registry, IServiceScopeFactory scopes, TimeProvider clock, ILogger<WebhookWatchListener> logger)
+    WebhookEntities entities, WebhookEndpoints endpoints, ODataEntityRegistry registry, IServiceScopeFactory scopes, TimeProvider clock, ILogger<WebhookWatchListener> logger)
     : IRealtimeWatchListener
 {
-    // ponytail: the active endpoints of all organisations, read again after this; per-change invalidation when endpoints come and go every second
-    private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(15);
-
-    private (DateTimeOffset At, IReadOnlyList<(Guid TenantId, List<string> Events)> Endpoints)? _active;
-
     public async ValueTask<bool> WantsAsync(Type entityType, CancellationToken cancellationToken)
     {
         if (!entities.Watched.Contains(entityType) || !entities.Types.Contains(entityType))
@@ -33,7 +29,7 @@ internal sealed partial class WebhookWatchListener(
 
         var set = registry.Find(entityType)!.EntitySet;
         var types = new[] { WebhookNames.EventType(set, WebhookNames.Created), WebhookNames.EventType(set, WebhookNames.Updated) };
-        return (await ActiveAsync(cancellationToken)).Any(e => types.Any(type => WebhookSubscription.Wants(e.Events, type)));
+        return (await endpoints.GetAsync(cancellationToken)).Endpoints.Any(e => types.Any(type => WebhookSubscription.Wants(e.Events, type)));
     }
 
     public async Task ChangedAsync(Type entityType, IReadOnlyList<RealtimeWatchChange> changes, CancellationToken cancellationToken)
@@ -44,15 +40,17 @@ internal sealed partial class WebhookWatchListener(
         }
 
         var set = registry.Find(entityType)!.EntitySet;
-        var active = await ActiveAsync(cancellationToken);
+        var active = (await endpoints.GetAsync(cancellationToken)).Endpoints;
         var system = new ImpersonatedUser(null, null);
         var messages = new List<OutboxMessage>();
         foreach (var change in changes)
         {
-            var type = WebhookNames.EventType(set, change.Action);
+            // the watch names its actions like the realtime events ("Created", "Updated"), webhooks in lower case
+            var action = change.Action == EntityChangedPayload.Created ? WebhookNames.Created : WebhookNames.Updated;
+            var type = WebhookNames.EventType(set, action);
             // a row of every organisation (a set without TenantId) goes to each organisation with an endpoint for it; their owners' rights decide the rest
             var tenants = active.Where(e => (change.TenantId is null || e.TenantId == change.TenantId) && WebhookSubscription.Wants(e.Events, type)).Select(e => e.TenantId).Distinct();
-            messages.AddRange(tenants.Select(tenant => WebhookOutbox.Message(new WebhookEntityChanged(set, change.Id, change.Action), tenant, system, clock, id: EventId(set, change, tenant))));
+            messages.AddRange(tenants.Select(tenant => WebhookOutbox.Message(new WebhookEntityChanged(set, change.Id, action), tenant, system, clock, id: EventId(set, change, tenant))));
         }
 
         if (messages.Count > 0)
@@ -94,21 +92,6 @@ internal sealed partial class WebhookWatchListener(
                 }
             }
         }
-    }
-
-    private async Task<IReadOnlyList<(Guid TenantId, List<string> Events)>> ActiveAsync(CancellationToken cancellationToken)
-    {
-        if (_active is { } cached && clock.GetUtcNow() - cached.At < Fresh)
-        {
-            return cached.Endpoints;
-        }
-
-        await using var scope = scopes.CreateAsyncScope();
-        var rows = await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<WebhookSubscription>().IgnoreQueryFilters().AsNoTracking()
-            .Where(s => s.IsActive).Select(s => new { s.TenantId, s.Events }).ToListAsync(cancellationToken);
-        var endpoints = rows.Select(r => (r.TenantId, r.Events)).ToList();
-        _active = (clock.GetUtcNow(), endpoints);
-        return endpoints;
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Webhook events of watched rows were written by another instance too")]
