@@ -38,6 +38,27 @@ public sealed class AntivirusTests
     }
 
     [Fact]
+    public async Task An_app_that_replaces_the_storage_module_keeps_the_virus_scan()
+    {
+        // like the template with Azure Blob storage: its own wiring for Coworkee.Storage took the scanner along, ClamAV was neither started nor referenced
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseAntivirus());
+        app.Modules[Coworkee.Aspire.Modules.CoworkeeModules.Storage] = (_, service) => service.WithEnvironment("STORAGE", "blobs");
+
+        app.AddMigrations<FakeProjects.SeedingMigrations>();
+        app.AddAuthServer<StorageAuth>();
+        app.AddApi<FakeProjects.Api>();
+
+        var clamav = builder.Resources.OfType<ClamAvResource>().ShouldHaveSingleItem();
+        var api = await Environment(app.Apis[0].Resource);
+        api["STORAGE"].ShouldBe("blobs");
+        api["ConnectionStrings__antivirus"].ShouldBe("{clamav.connectionString}");
+        (await Environment(app.AuthServer!.Resource))["ConnectionStrings__antivirus"].ShouldBe("{clamav.connectionString}");
+        (await Environment(app.Migrations!.Resource)).Keys.ShouldNotContain("ConnectionStrings__antivirus");
+        clamav.Name.ShouldBe("clamav");
+    }
+
+    [Fact]
     public async Task Without_it_there_is_no_container_and_no_address()
     {
         var builder = DistributedApplication.CreateBuilder();

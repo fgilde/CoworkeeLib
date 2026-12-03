@@ -6,6 +6,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Fixed
 
+- Virus scan: an app that wires `Coworkee.Storage` itself (the template with Azure Blob storage replaces the storage module) keeps ClamAV. The scanner was part of the storage module and went with it: no container started and the services got no `ConnectionStrings:antivirus`, so uploads went unscanned. It is now wired on its own for every service with Coworkee.Storage.
 - Services page: while the tools of the app start, it no longer reports *did not answer, its services are missing* for the app or AspireUI. The probes went through the resilience handlers the service defaults add to every client; failing probes opened the circuit breaker, every later probe threw `BrokenCircuitException` and the whole source counted as unavailable. The probe client now runs without them and shows each service with its own state.
 - RabbitMQ management UI: the sign-in at the auth server no longer ends in *Not authorized* on Azure. RabbitMQ refused the wildcard certificate of the Container Apps environment when it loaded the auth server's keys (`hostname_check_failed`); it now accepts wildcard names (`auth_oauth2.https.hostname_verification = wildcard`). Redeploy to apply.
 - Studio: the preset *Everything* turns on every switch of the option catalog, also the ones added after it (SigNoz was off), and every API reference UI (Swagger, Scalar and Redoc; none was chosen). Only *git init* and the teardown workflow stay off.

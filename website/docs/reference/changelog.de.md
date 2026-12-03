@@ -6,6 +6,7 @@
 
 ### Behoben
 
+- Virenscan: Eine App, die `Coworkee.Storage` selbst verdrahtet (das Template mit Azure-Blob-Speicher ersetzt das Storage-Modul), behält ClamAV. Der Scanner gehörte zum Storage-Modul und fiel mit ihm weg: Kein Container startete, die Dienste bekamen kein `ConnectionStrings:antivirus`, Uploads blieben ungescannt. Er wird jetzt für jeden Dienst mit Coworkee.Storage eigenständig verdrahtet.
 - Services-Seite: Während die Tools der App starten, meldet sie für die App oder AspireUI nicht mehr *did not answer, its services are missing*. Die Proben liefen durch die Resilience-Handler, die die Service-Defaults jedem Client geben; fehlgeschlagene Proben öffneten den Circuit Breaker, jede weitere Probe warf `BrokenCircuitException`, und die ganze Quelle galt als nicht erreichbar. Der Probe-Client läuft jetzt ohne sie und zeigt jeden Dienst mit seinem eigenen Zustand.
 - RabbitMQ-Verwaltungsoberfläche: Die Anmeldung am Auth-Server endet auf Azure nicht mehr mit *Not authorized*. RabbitMQ lehnte beim Laden der Schlüssel des Auth-Servers das Wildcard-Zertifikat der Container-Apps-Umgebung ab (`hostname_check_failed`); jetzt akzeptiert es Wildcard-Namen (`auth_oauth2.https.hostname_verification = wildcard`). Zum Übernehmen neu deployen.
 - Studio: Die Vorlage *Alles* schaltet jeden Schalter des Optionskatalogs ein, auch später hinzugekommene (SigNoz war aus), und jede API-Referenz-Oberfläche (Swagger, Scalar und Redoc; keine war gewählt). Nur *git init* und der Teardown-Workflow bleiben aus.
