@@ -68,7 +68,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--workflows` | `workflows` | bool | `false` | Zustände, Übergänge und Genehmigungen für Entities; mit den Beispielen durchlaufen Produkte eine Freigabe |
 | `--elsa` | `elsa` | bool | `false` | Elsa Workflows 3 in der API (braucht `--workflows`) |
 | `--elsa-studio` | `elsaStudio` | bool | `false` | [Workflow-Designer](../modules/workflows-elsa.md#elsa-studio): Elsa Studio als Projekt `MyApp.ElsaStudio` im App-Host, angemeldet am Auth-Server (braucht `--elsa`) |
-| `--webhooks` | `webhooks` | bool | `false` | Ausgehende Webhooks mit signierter Zustellung, Wiederholungen und Zustellprotokoll; mit den Beispielen senden Produkte Ereignisse |
+| `--webhooks` | `webhooks` | bool | `false` | Ausgehende Webhooks mit signierter Zustellung, Wiederholungen und Zustellprotokoll; jede Entity sendet Ereignisse, mit Filtern pro Endpunkt und einer Einstellungsseite |
 | `--cms` | `cms` | bool | `false` | [CMS-Seiten](../modules/cms.md) in Markdown oder HTML mit Versionen und Zugriffsregeln, in Navigation, Kopfzeile und Fußzeile |
 | `--developer-portal` | `developerPortal` | bool | `false` | [Entwicklerportal](../web/developer-portal.md) unter `/developer` mit SDK-Downloads, die Kiota erzeugt (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Schlüssel/Wert-Attribute für beliebige Entities (das Documents-Beispiel bringt sie ohnehin mit) |

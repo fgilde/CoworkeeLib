@@ -502,7 +502,7 @@ public static class Dutch
         ["Ready-made components"] = "Kant-en-klare componenten",
         ["Each entity type has to be registered"] = "Elk entiteitstype moet worden geregistreerd",
         ["Webhooks"] = "Webhooks",
-        ["Outgoing webhooks: admins register endpoints that get signed events about entity changes, workflow transitions and the app's own events, with retries and a delivery log. With the samples, products send events."] = "Uitgaande webhooks: beheerders registreren endpoints die ondertekende events krijgen over wijzigingen in entiteiten, workflowovergangen en de eigen events van de app, met nieuwe pogingen en een bezorglog. Met de voorbeelden sturen producten events.",
+        ["Outgoing webhooks: admins register endpoints that get signed events about entity changes, workflow transitions and the app's own events, with retries and a delivery log. Every entity of the app sends events, filters per endpoint and a settings page for the administrators."] = "Uitgaande webhooks: beheerders registreren endpoints die ondertekende events krijgen over wijzigingen in entiteiten, workflowovergangen en de eigen events van de app, met nieuwe pogingen en een bezorglog. Elke entiteit van de app stuurt events, met filters per endpoint en een instellingenpagina voor de beheerders.",
         ["When other systems (an ERP, n8n, Zapier) should hear about changes without polling."] = "Wanneer andere systemen (een ERP, n8n, Zapier) zonder polling over wijzigingen moeten horen.",
         ["Signed like the Standard Webhooks spec"] = "Ondertekend zoals in de Standard Webhooks-specificatie",
         ["Retries, delivery log and redelivery"] = "Nieuwe pogingen, bezorglog en opnieuw bezorgen",

@@ -19,6 +19,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Webhooks.CoworkeeWebhooksModule)");
         Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("webhooks.AddAllEntities().WithAdminUI()");
         Read(app, "src/Shop.Catalog/CatalogModule.cs").ShouldNotContain("Webhooks");
+        Read(app, "src/Shop.Catalog/Shop.Catalog.csproj").ShouldNotContain("Coworkee.Webhooks");
         Read(plain, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("Webhooks");
         Read(plain, "src/Shop.Catalog/CatalogModule.cs").ShouldNotContain("Webhooks");
         Read(plain, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("Coworkee.Webhooks");

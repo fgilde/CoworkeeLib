@@ -502,7 +502,7 @@ public static class Portuguese
         ["Ready-made components"] = "Componentes prontos a usar",
         ["Each entity type has to be registered"] = "Cada tipo de entidade tem de ser registado",
         ["Webhooks"] = "Webhooks",
-        ["Outgoing webhooks: admins register endpoints that get signed events about entity changes, workflow transitions and the app's own events, with retries and a delivery log. With the samples, products send events."] = "Webhooks de saída: os administradores registam endpoints que recebem eventos assinados sobre alterações de entidades, transições de fluxos e os eventos próprios da aplicação, com novas tentativas e um registo de entregas. Com os exemplos, os produtos enviam eventos.",
+        ["Outgoing webhooks: admins register endpoints that get signed events about entity changes, workflow transitions and the app's own events, with retries and a delivery log. Every entity of the app sends events, filters per endpoint and a settings page for the administrators."] = "Webhooks de saída: os administradores registam endpoints que recebem eventos assinados sobre alterações de entidades, transições de fluxos e os eventos próprios da aplicação, com novas tentativas e um registo de entregas. Cada entidade da aplicação envia eventos, com filtros por endpoint e uma página de definições para os administradores.",
         ["When other systems (an ERP, n8n, Zapier) should hear about changes without polling."] = "Quando outros sistemas (um ERP, n8n, Zapier) devem saber de alterações sem polling.",
         ["Signed like the Standard Webhooks spec"] = "Assinados como na especificação Standard Webhooks",
         ["Retries, delivery log and redelivery"] = "Novas tentativas, registo de entregas e reenvio",

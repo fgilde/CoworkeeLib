@@ -14,9 +14,6 @@
     <!--#if (social) -->
     <CoworkeePackage Include="Coworkee.Social" />
     <!--#endif -->
-    <!--#if (webhooks) -->
-    <CoworkeePackage Include="Coworkee.Webhooks" />
-    <!--#endif -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 </Project>

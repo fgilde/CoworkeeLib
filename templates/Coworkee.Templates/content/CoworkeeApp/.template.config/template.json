@@ -149,7 +149,7 @@
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Outgoing webhooks with signed deliveries, retries and a delivery log (Coworkee.Webhooks); with the samples, products send events."
+      "description": "Outgoing webhooks with signed deliveries, retries and a delivery log (Coworkee.Webhooks); every entity sends events, with filters per endpoint and a settings page for the administrators."
     },
     "cms": {
       "type": "parameter",
