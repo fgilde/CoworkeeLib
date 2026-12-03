@@ -4,8 +4,14 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+### Changed
+
+- Navigation: *Administration > Identity* lists *Roles* before *Groups* (Users, Roles, Groups, ...). A navigation arranged on *Administration > Navigation* keeps its own order.
+
 ### Fixed
 
+- Backups page: *Upload backup* and *Create backup* stand in one aligned row; the upload button had a drop zone of its own above it. A backup file dropped anywhere on the action row or the list uploads it, a dashed outline and a hint show where to drop. The page streams the file to the API instead of reading it into memory first.
+- Local copies: the dialog of a set uses MudBlazor's select for *Local copy* and *Default mode*. MudEx's `MudExSelect` (9.14) validates 30 ms after a selection on the thread pool; where rendering is not single threaded (bUnit, Blazor Server) that raced the form's render, which then failed with a `NullReferenceException` in `EditContext.GetValidationMessages` (a flaky test in CI).
 - Virus scan: an app that wires `Coworkee.Storage` itself (the template with Azure Blob storage replaces the storage module) keeps ClamAV. The scanner was part of the storage module and went with it: no container started and the services got no `ConnectionStrings:antivirus`, so uploads went unscanned. It is now wired on its own for every service with Coworkee.Storage.
 - Services page: the OpenTelemetry collectors (Grafana's and SigNoz's) no longer read *Unreachable*. The page took their first endpoint, OTLP over gRPC, which answers no plain request; it now takes their OTLP over HTTP endpoint (gRPC endpoints come last).
 - Services page: while the tools of the app start, it no longer reports *did not answer, its services are missing* for the app or AspireUI. The probes went through the resilience handlers the service defaults add to every client; failing probes opened the circuit breaker, every later probe threw `BrokenCircuitException` and the whole source counted as unavailable. The probe client now runs without them and shows each service with its own state.

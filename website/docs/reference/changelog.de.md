@@ -4,8 +4,14 @@
 
 ## Unveröffentlicht
 
+### Geändert
+
+- Navigation: *Administration > Identität* nennt *Rollen* vor *Gruppen* (Benutzer, Rollen, Gruppen, ...). Eine unter *Administration > Navigation* angeordnete Navigation behält ihre eigene Reihenfolge.
+
 ### Behoben
 
+- Backup-Seite: *Backup hochladen* und *Backup erstellen* stehen in einer ausgerichteten Reihe; die Upload-Schaltfläche hatte eine eigene Ablagezone über sich. Eine Backup-Datei, die irgendwo auf der Aktionsreihe oder der Liste abgelegt wird, wird hochgeladen; ein gestrichelter Rahmen und ein Hinweis zeigen, wohin. Die Seite streamt die Datei an die API, statt sie erst in den Speicher zu lesen.
+- Lokale Kopien: Der Dialog eines Sets nutzt für *Lokale Kopie* und *Standardmodus* die Auswahl von MudBlazor. `MudExSelect` von MudEx (9.14) validiert 30 ms nach einer Auswahl im Thread-Pool; wo nicht in einem einzigen Thread gerendert wird (bUnit, Blazor Server), lief das gegen das Rendern des Formulars, das dann mit einer `NullReferenceException` in `EditContext.GetValidationMessages` abbrach (ein instabiler Test in der CI).
 - Virenscan: Eine App, die `Coworkee.Storage` selbst verdrahtet (das Template mit Azure-Blob-Speicher ersetzt das Storage-Modul), behält ClamAV. Der Scanner gehörte zum Storage-Modul und fiel mit ihm weg: Kein Container startete, die Dienste bekamen kein `ConnectionStrings:antivirus`, Uploads blieben ungescannt. Er wird jetzt für jeden Dienst mit Coworkee.Storage eigenständig verdrahtet.
 - Services-Seite: Die OpenTelemetry-Collectoren (von Grafana und SigNoz) stehen nicht mehr auf *Unreachable*. Die Seite nahm ihren ersten Endpunkt, OTLP über gRPC, der keine einfache Anfrage beantwortet; jetzt nimmt sie ihren OTLP-über-HTTP-Endpunkt (gRPC-Endpunkte zuletzt).
 - Services-Seite: Während die Tools der App starten, meldet sie für die App oder AspireUI nicht mehr *did not answer, its services are missing*. Die Proben liefen durch die Resilience-Handler, die die Service-Defaults jedem Client geben; fehlgeschlagene Proben öffneten den Circuit Breaker, jede weitere Probe warf `BrokenCircuitException`, und die ganze Quelle galt als nicht erreichbar. Der Probe-Client läuft jetzt ohne sie und zeigt jeden Dienst mit seinem eigenen Zustand.
