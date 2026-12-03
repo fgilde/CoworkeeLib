@@ -172,6 +172,8 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
                 throw;
             }
 
+            // the refused page and its version must not be saved again by a later command of the same scope (an assistant's tool chain, a batch)
+            db.ChangeTracker.Clear();
             return ChangedMeanwhile;
         }
 

@@ -242,6 +242,22 @@ public sealed class EditorTests : CmsTestBase
     }
 
     [Fact]
+    public void Chosen_roles_do_not_show_as_unknown_while_the_roles_load()
+    {
+        var roles = new TaskCompletionSource<IReadOnlyList<RoleDto>>();
+        _identity.GetRolesAsync(default).ReturnsForAnyArgs(roles.Task);
+
+        var editor = Edit(Page(access: CmsAccess.Roles) with { RoleIds = [Editors.Id] });
+
+        editor.WaitForElement("input[data-testid=cms-roles]");
+        editor.Markup.ShouldNotContain("Unknown role");
+        editor.FindAll("[data-testid=cms-unknown-role]").ShouldBeEmpty();
+
+        roles.SetResult([Editors]);
+        editor.WaitForAssertion(() => editor.Find("input[data-testid=cms-roles]").GetAttribute("value").ShouldBe("Editors"));
+    }
+
+    [Fact]
     public async Task Validation_errors_from_the_api_show_at_the_fields()
     {
         Api.UpdatePageAsync(Arg.Any<Guid>(), Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(400, "validation", new Dictionary<string, string[]>

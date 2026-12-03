@@ -127,15 +127,16 @@ else
                 </MudRadioGroup>
                 @if (_access == CmsAccess.Roles)
                 {
-                    <MudSelect T="Guid" SelectedValues="_roleIds" SelectedValuesChanged="v => _roleIds = [.. v]" MultiSelection="true" Label="@L["Roles"]" Variant="Variant.Outlined" Class="mt-3"
-                               MultiSelectionTextFunc="@(ids => string.Join(", ", ids.Select(id => _roles.FirstOrDefault(r => r.Id.ToString() == id)?.Name ?? L["Unknown role"])))"
+                    @* the select keeps the text it computed; a new one names the roles once they are read *@
+                    <MudSelect @key="_rolesLoaded" T="Guid" SelectedValues="_roleIds" SelectedValuesChanged="v => _roleIds = [.. v]" MultiSelection="true" Label="@L["Roles"]" Variant="Variant.Outlined" Class="mt-3"
+                               MultiSelectionTextFunc="@(ids => string.Join(", ", ids.Select(id => _roles.FirstOrDefault(r => r.Id.ToString() == id)?.Name ?? (_rolesLoaded ? L["Unknown role"] : "…"))))"
                                Error="@(Error("RoleIds") is not null)" ErrorText="@Error("RoleIds")" data-testid="cms-roles">
                         @foreach (var role in _roles)
                         {
                             <MudSelectItem Value="role.Id">@role.Name</MudSelectItem>
                         }
                         @* a role the administrator cannot read (no Roles.View, or deleted) stays chosen and can be taken away, without showing its id *@
-                        @foreach (var id in _roleIds.Where(id => _roles.All(r => r.Id != id)))
+                        @foreach (var id in _roleIds.Where(id => _rolesLoaded && _roles.All(r => r.Id != id)))
                         {
                             <MudSelectItem Value="id" data-testid="cms-unknown-role">@L["Unknown role"]</MudSelectItem>
                         }

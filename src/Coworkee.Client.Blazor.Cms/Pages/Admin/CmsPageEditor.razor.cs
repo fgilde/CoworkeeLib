@@ -51,6 +51,8 @@ public partial class CmsPageEditor : IDisposable
     private int _footerOrder;
 
     private IReadOnlyList<RoleDto> _roles = [];
+    // until the roles are read every chosen role would show as unknown for a moment
+    private bool _rolesLoaded;
     private IReadOnlyDictionary<Guid, string>? _groupNames;
 
     // the API's validation messages by field ("Slug", "Title", ...); the rest shows above the form
@@ -109,6 +111,8 @@ public partial class CmsPageEditor : IDisposable
         {
         }
 
+        _rolesLoaded = true;
+        StateHasChanged();
         _groupNames = await VisibleFor.GroupNamesAsync(Identity);
         StateHasChanged();
     }

@@ -29,9 +29,9 @@ public sealed record SaveCmsPageRequest(
     public const int MaxRoles = 100;
     public const int MaxGroups = 100;
 
-    /// <summary>Lower-case words of letters and digits joined by hyphens, in segments separated by slashes.</summary>
     /// <summary>The message of the 409 when <see cref="ExpectedVersion"/> is no longer the newest version.</summary>
     public const string ChangedMeanwhile = "This page was changed by someone else. Load the newest version, then save again.";
 
+    /// <summary>Lower-case words of letters and digits joined by hyphens, in segments separated by slashes.</summary>
     public const string SlugPattern = "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$";
 }

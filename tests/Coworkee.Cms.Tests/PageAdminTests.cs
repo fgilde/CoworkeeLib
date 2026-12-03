@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Coworkee.Application.Messaging;
 using Coworkee.Cms.Domain;
+using Coworkee.Cms.Features.Pages;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Realtime;
@@ -208,7 +210,10 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
         icon.Length.ShouldBeGreaterThan(2900);
 
         (await CreateAsync(Admin, Page() with { Icon = icon })).Icon.ShouldBe(icon);
-        (await Admin.PostAsJsonAsync(Pages, Page("too-long") with { Icon = icon + new string(' ', SaveCmsPageRequest.IconLength) }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // longer inside the path data, so trimming the icon cannot shorten it
+        var tooLong = await Admin.PostAsJsonAsync(Pages, Page("too-long") with { Icon = icon.Replace("z", string.Concat(Enumerable.Repeat("h1v1", 1000)) + "z") }, Ct);
+        tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await tooLong.Content.ReadAsStringAsync(Ct)).ShouldContain("The icon is too long.");
     }
 
     [Fact]
@@ -259,6 +264,28 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
         // saves at once: each is saved or answers 409, none fails
         var saves = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page(content: $"at once {i}"), Ct)));
         saves.Select(r => r.StatusCode).Where(s => s is not (HttpStatusCode.OK or HttpStatusCode.Conflict)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_refused_save_leaves_nothing_for_the_next_command_of_the_scope()
+    {
+        var page = await CreateAsync(Admin, Page());
+        await app.InDbAsync(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId), async services =>
+        {
+            var db = services.GetRequiredService<CmsTestDbContext>();
+            db.Add(new CmsPageVersion { TenantId = _setup.TenantId, PageId = page.Id, Number = 2, Title = "About", Content = "other" });
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        var (refused, next) = await app.InDbAsync(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId), async services =>
+        {
+            var dispatcher = services.GetRequiredService<IDispatcher>();
+            var refused = await dispatcher.SendAsync(new UpdateCmsPageCommand(page.Id, Page(content: "mine")), Ct);
+            return (refused, await dispatcher.SendAsync(new CreateCmsPageCommand(Page("next")), Ct));
+        });
+
+        refused.Error!.Code.ShouldBe("cms.changed");
+        next.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
