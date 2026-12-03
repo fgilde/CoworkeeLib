@@ -1273,6 +1273,31 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.24",
+      "breaking": [
+        "cw.WebhookSubscriptions has the new columns Filters and FilterMode (webhook filters): apps with Coworkee.Webhooks add a migration",
+        "CoworkeeWebhooksModule depends on CoworkeeODataModule (every generated app has it)",
+        "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync and GetDeliveriesAsync(subscriptionId, take): own implementations add them"
+      ],
+      "manual": [
+        {
+          "text": "Apps with Coworkee.Webhooks: add a migration for the webhook filters (coworkee migrations add WebhookFilters). Optional: webhooks.AddAllEntities() sends events of every entity of the app and of every set watched with AddRealtimeWatch, webhooks.WithAdminUI() offers the webhook settings to the administrators.",
+          "find": "Include=\"Coworkee\\.Webhooks\"",
+          "files": [
+            "src/**/*.csproj"
+          ]
+        },
+        {
+          "text": "Own IWebhooksApi implementations: SendTestAsync returns the delivery id; add GetInfoAsync, GetFilterFieldsAsync and GetDeliveriesAsync(subscriptionId, take).",
+          "find": ":\\s*IWebhooksApi\\b",
+          "files": [
+            "src/**/*.cs",
+            "tests/**/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }

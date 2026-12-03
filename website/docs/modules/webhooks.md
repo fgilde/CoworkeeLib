@@ -2,29 +2,31 @@
 
 `Coworkee.Webhooks` lets other systems hear about what happens in your app without polling. Admins of a tenant register endpoints; each endpoint gets a signed `POST` for the events it chose. Events are changes of the entity sets you opt in, workflow transitions, and events your own code publishes.
 
-With the CLI: `coworkee new Shop --webhooks true` (off by default; with the samples, products send events). By hand:
+With the CLI: `coworkee new Shop --webhooks true` (off by default; the generated app sends events of every entity and offers the settings). By hand:
 
 ```csharp
 [DependsOn(typeof(CoworkeeWebhooksModule))]
-public sealed class MyAppCatalogModule : CoworkeeModule
+public sealed class MyAppDatabaseModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
-        context.Services.AddODataEntity<Product>("Products", CatalogPermissions.Products.View, p => p.Cost);
         context.Services.AddCoworkeeWebhooks(webhooks => webhooks
-            .Entity<Product>()
-            .Event("order.shipped", "An order left the warehouse"));
+            .AddAllEntities()                 // every entity set of the app, and every set watched with AddRealtimeWatch
+            .Exclude<AuditNote>()             // ...but not these
+            .Event("order.shipped", "An order left the warehouse")
+            .WithAdminUI());                  // the tab Settings: administrators override the options below live
     }
 }
 ```
 
-The module depends on the identity and background jobs modules and needs the outbox processor (`AddCoworkeeOutboxProcessing`), all part of every generated app. It adds the tables `cw.WebhookSubscriptions` and `cw.WebhookDeliveries`; create a migration after adding it. `Entity<T>()` refuses an entity without a Guid `Id` at registration.
+Instead of `AddAllEntities()` you may name the sets one by one with `Entity<Product>()`. The module depends on the identity, background jobs and OData modules and needs the outbox processor (`AddCoworkeeOutboxProcessing`), all part of every generated app. It adds the tables `cw.WebhookSubscriptions` and `cw.WebhookDeliveries`; create a migration after adding it. `Entity<T>()` refuses an entity without a Guid `Id` at registration.
 
 ## Events
 
 | Source | Event types | Data |
 |---|---|---|
-| `Entity<T>()` of an OData set | `products.created`, `products.updated`, `products.deleted` (the set name in snake case) | the entity as its OData set returns it, read as the endpoint's owner |
+| `Entity<T>()` or `AddAllEntities()`, OData sets | `products.created`, `products.updated`, `products.deleted` (the set name in snake case) | the entity as its OData set returns it, read as the endpoint's owner |
+| Sets watched with `AddRealtimeWatch` (with `AddAllEntities()` or `Entity<T>()`) | `shipments.created`, `shipments.updated` | as above |
 | `IWebhookPublisher.PublishAsync(type, data)` | what you name, e.g. `order.shipped` | `data` as you pass it |
 | Workflow transitions (with `Coworkee.Workflows`) | `workflow.transitioned` | the transition: entity type and id, from, to, transition, user, comment |
 | Send test event | `webhook.test` | a short message |
@@ -50,6 +52,14 @@ Outside a command, call `SaveChangesAsync` yourself. The event is written to the
 
 Other modules' domain events can become webhook events too, without a reference between the modules: `Coworkee:Webhooks:DomainEvents` maps the type name of a domain event to an event type (`WorkflowTransitioned` → `workflow.transitioned` is the default). A mapped event that carries `EntityType` and `EntityId` of an OData set only reaches owners who can see that entity.
 
+## All entities and watched sets
+
+`AddAllEntities()` takes every entity set registered with `AddODataEntity` by the app's modules whose entity has a Guid `Id`; the library's own sets (users, files, audit entries and so on) stay out. `Exclude<T>()` leaves a set out, also one named with `Entity<T>()`. The admin page offers whatever applies, grouped by entity.
+
+Sets another system writes (rows that never pass the app's `SaveChanges`, such as a hub's shipments) send events too when they are watched with [`AddRealtimeWatch`](realtime.md#entity-changes). The webhook source hooks into what the watch already reads, there is no second poll: each look finds the rows whose changed-at column is newer than the last one, and every such row becomes `updated`; when the watch has a `CreatedAt` date in the window and has not sent the row before, it is `created`. A watched set cannot tell a deleted row, so it offers no `deleted`. While an active endpoint of any tenant wants events of a watched set, the watch reads it although no page follows it (the switch of the watch still turns it off). Rows of a set without `TenantId` go to every tenant with an endpoint for them; as always the owner's rights decide what is sent. Several instances find the same change: the event id comes from the set, the row and its date, so it is written and delivered once. A look that finds more rows than the watch sends one by one (`MaxEvents`) sends no webhook events; raise `MaxEvents` for sets with bursts.
+
+`IRealtimeWatchListener` (Coworkee.Realtime) is the hook: a module that wants the changed rows registers one.
+
 ## What an endpoint receives
 
 ```http
@@ -66,14 +76,47 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 
 **The data is what the owner of the endpoint may read.** The owner is whoever saved the endpoint last. An entity event is read through the entity set as that person: without the set's permission, or when a row filter (`IODataEntityFilter<T>`) hides the row, the endpoint gets nothing for it; hidden properties of the set and response filters (`ResponseFilter<T>`) apply as in the API, and navigation properties are left out. A hard deleted entity is sent as its id only. Data of `PublishAsync` is sent as it is, so leave out what not every admin may read.
 
+## Filters
+
+An endpoint may filter the changed rows it gets, per entity set, with the rules of the [data filter](../features/data-filters.md) editor: the same fields (also through references, `Brand.Name`), operators, value inputs and row pickers. Only a row that passes is sent. The match mode of the endpoint decides about updates:
+
+| Mode | Created | Updated | Deleted |
+|---|---|---|---|
+| *Every change whose new state matches* (`NewStateMatches`, default) | the new row passes | the row after the change passes | the row before the delete passed |
+| *Only when a row starts to match* (`StartsToMatch`) | the new row passes | the row did not pass before and passes now | the row before the delete passed |
+
+The filter reads the state of the change, not a later one the row may have by the time the event leaves: the outbox message carries the row's values before and after the change while filters are on, and related rows (`Brand.Name`) are read as they are then. A row a watch found has no old state: *starts to match* behaves like *new state matches* for it.
+
+**A filter never reveals more than the owner may read.** It is read as the endpoint's owner, with his permissions, row filters and data filters, in his tenant: a row he cannot read never passes. A rule on a property he may not see (`HideUnless`) is refused when saving and lets nothing through should he lose the permission later; the filter editor does not offer such properties. A filter that no longer fits the model lets nothing through, like a broken data filter.
+
+`WebhookOptions.Filters` (default `true`) and its setting switch filters off: the editor disappears, new filters are refused and stored ones are not applied.
+
+```http
+POST /api/v1/webhooks
+{ "url": "https://erp.example.com/hooks", "events": ["products.*"],
+  "filters": { "Products": "{\"kind\":\"group\",\"logic\":\"And\",\"children\":[{\"kind\":\"rule\",\"field\":\"Rate\",\"operator\":\"GreaterThan\",\"value\":\"4\"}]}" },
+  "filterMode": "StartsToMatch" }
+```
+
 ## The admin page
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries:
 
-- **Add endpoint**: address, description (at most 500 characters), events (with suggestions of every known event type) and *Active*. The signing secret is generated and shown once; the key button shows it again later.
+- **Add endpoint** and the pencil open the endpoint dialog with its tabs:
+    - *Endpoint*: address, description (at most 500 characters) and *Active*.
+    - *Events*: *Every event* (`*`), or the events grouped by entity with a search, a box for all events of an entity (saved as `products.*`, so later actions come along) and chips for created, updated and deleted; watched sets carry the mark *watched*. Domain events (`workflow.transitioned`) and the app's own events have groups of their own.
+    - *Filters* (while filters are on): the match mode and a filter per chosen entity, see [Filters](#filters).
+    - *Secret* (saved endpoints): *Show secret* and *Rotate secret*.
+    - *Test* (saved endpoints): sends `webhook.test` and shows the status, the duration, the request (signature masked) and the answer of the first attempt.
+    - *How to verify*: the three headers, why every delivery has another signature, and the samples below.
+
+    The signing secret of a new endpoint is generated and shown once; *Show secret* shows it again later.
 - **Rotate secret** creates a new secret and shows it once. For `SecretGracePeriod` (24 hours) every delivery carries two signatures, one with the new and one with the old secret, so the receiver can switch without losing a delivery; the list shows until when.
 - **Send test event** queues a `webhook.test` delivery to the endpoint, even when it is switched off.
 - **Deliveries** shows time, event, endpoint, status with the HTTP code and the attempts; a row opens the request and the response of the last attempt. **Redeliver** sends the same body again as a new delivery.
+- **Settings** (with `WithAdminUI()`, for holders of `Settings.Manage` in the system tenant), see [Settings](#settings).
+
+The list of endpoints updates live when someone else changes one.
 
 The secret, the request and response bodies and the endpoints stay out of the AI tools and the MCP server. While someone is signed in as another user, adding and changing endpoints is refused (`auth.impersonating`).
 
@@ -114,11 +157,21 @@ Endpoints may not reach into your own network:
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | domain events of other modules that become webhook events |
 
+| `Filters` | `true` | endpoints may filter the changed rows they get |
+
 Tests that send to a local receiver set `RequireHttps=false`, `AllowPrivateNetworks=true` and the receiver's port in `AllowedPorts`.
+
+## Settings
+
+`WithAdminUI()` adds the settings group `Webhooks` and the tab *Settings* on the webhook page. Every value above is a global setting there (`WebhookSettingNames`), in sections *Network protection*, *Delivery*, *Log and secrets* and *Filters*; times are seconds and ports a list like `8443, 50000-60000`. The values in code and in `Coworkee:Webhooks` are the defaults: a setting only stores what differs, and *Reset to default* (per setting or for all) removes it. Changes are audited like every setting.
+
+A saved setting applies at once on every instance: the webhook code reads the options per request, job and relay through the settings cache, which a save clears on every instance (with Redis immediately, without it within a minute). Open settings pages of other administrators reload. Deliveries check the address against the values that apply at that moment, so turning `RequireHttps` on stops deliveries to saved `http` endpoints.
+
+The network protection (`RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`) can be changed too; its section warns about it, and a banner stays while one of them is weaker than the safe value. `DomainEvents` and the events and entities of the code are no settings. `LogRetentionDays` is the default of `Retention.webhook-deliveries.Days` only as configured in code.
 
 ## Verifying the signature
 
-The signature follows the [Standard Webhooks](https://www.standardwebhooks.com/) spec, so its libraries for many languages work as they are. The signed content is `{webhook-id}.{webhook-timestamp}.{raw body}`, the key is the base64 part of the `whsec_…` secret, the algorithm HMAC-SHA256, and the header holds `v1,{base64 signature}` (several separated by spaces while a secret changes). Check the **raw** body before you parse it, compare in constant time and reject old timestamps (five minutes is common).
+The signature follows the [Standard Webhooks](https://www.standardwebhooks.com/) spec, so its libraries for many languages work as they are. **Every delivery has a different signature**, even two deliveries of the same event: the signed content includes the event id and the timestamp of the attempt, so a retry or a redelivery is signed anew. Compute the signature per request and never compare it with one you saw before. The tab *How to verify* of the endpoint dialog shows the same samples. The signed content is `{webhook-id}.{webhook-timestamp}.{raw body}`, the key is the base64 part of the `whsec_…` secret, the algorithm HMAC-SHA256, and the header holds `v1,{base64 signature}` (several separated by spaces while a secret changes). Check the **raw** body before you parse it, compare in constant time and reject old timestamps (five minutes is common).
 
 === "C#"
 
@@ -227,12 +280,14 @@ An *IF* node on `{{$json.type}}` then sends `products.created` one way and `orde
 | Endpoint | |
 |---|---|
 | `GET /api/v1/webhooks` | endpoints of the tenant |
-| `POST /api/v1/webhooks` | add with `{ "url", "events", "description", "isActive", "secret"? }`, answers with the secret |
+| `POST /api/v1/webhooks` | add with `{ "url", "events", "description", "isActive", "secret"?, "filters"?, "filterMode"? }`, answers with the secret |
 | `PUT/DELETE /api/v1/webhooks/{id}` | change (a `secret` replaces it at once, without grace period) / delete with its deliveries |
 | `GET /api/v1/webhooks/{id}/secret` | the signing secret |
 | `POST /api/v1/webhooks/{id}/rotate-secret` | a new secret, answered once; the old one signs next to it for `SecretGracePeriod` (`previousSecretUntil` in the list) |
-| `POST /api/v1/webhooks/{id}/test` | queue a test event |
-| `GET /api/v1/webhooks/event-types` | known event types |
+| `POST /api/v1/webhooks/{id}/test` | queue a test event, answers with the id of its delivery |
+| `GET /api/v1/webhooks/event-types` | known event types with `kind` (`Entity`, `App`, `Domain`), `entitySet`, `action` and `watched` |
+| `GET /api/v1/webhooks/info` | `{ "filters", "settings" }`: filters allowed, settings offered |
+| `GET /api/v1/webhooks/fields/{entitySet}?path=` | the properties a filter on the set may name, without those the caller may not read |
 | `GET /api/v1/webhooks/deliveries?subscriptionId=&take=` | the latest deliveries (`take` 1 to 200, default 50) |
 | `POST /api/v1/webhooks/deliveries/{id}/redeliver` | send a delivery again |
 

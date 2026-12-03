@@ -85,6 +85,8 @@ Nenne nur indizierte Datumsspalten: Ein Blick liest `a > @since OR b > @since`, 
 
 Ein Beobachter lässt sich im laufenden Betrieb aus- und einschalten, etwa um zu sehen, was Live-Aktualisierung kostet: Benutzer mit `Realtime.Watches.Manage` bekommen über `<RealtimeWatchSwitch EntityType="CalculatedShipment" />` (über der Liste) einen Schalter, dahinter `GET /api/v1/realtime/watches` und `PUT /api/v1/realtime/watches/{entityType}`. Ausgeschaltet liest er nichts; eingeschaltet beginnt er bei den neuesten Zeilen. Der Schalter gilt pro Instanz bis zum Neustart.
 
+Andere Module hören über `IRealtimeWatchListener`, was ein Beobachter findet: `WantsAsync(type)` lässt ihn weiterlesen, solange keine Seite dem Set folgt, `ChangedAsync(type, changes)` bekommt die geänderten Zeilen jedes Blicks (Schlüssel, Mandant, angelegt oder geändert, Datum). [Webhooks](webhooks.md#alle-entitaten-und-uberwachte-sets) senden damit Ereignisse überwachter Sets, ohne sie ein zweites Mal zu lesen.
+
 Private Daten brauchen mehr Sorgfalt: Entities, die nur manche Benutzer sehen dürfen, sollten das Typ-Thema nicht nutzen. Veröffentliche dann eigene Themen:
 
 ```csharp

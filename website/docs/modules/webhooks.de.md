@@ -2,29 +2,31 @@
 
 Mit `Coworkee.Webhooks` erfahren andere Systeme, was in deiner App passiert, ohne ständig nachzufragen. Admins eines Mandanten tragen Endpunkte ein; jeder Endpunkt bekommt für die Ereignisse, die er ausgewählt hat, einen signierten `POST`. Ereignisse sind Änderungen an den Entity-Sets, die du freischaltest, Workflow-Übergänge und Ereignisse, die dein eigener Code veröffentlicht.
 
-Mit der CLI: `coworkee new Shop --webhooks true` (standardmäßig aus; mit den Beispielen senden Produkte Ereignisse). Von Hand:
+Mit der CLI: `coworkee new Shop --webhooks true` (standardmäßig aus; die generierte App sendet Ereignisse aller Entitäten und bietet die Einstellungen an). Von Hand:
 
 ```csharp
 [DependsOn(typeof(CoworkeeWebhooksModule))]
-public sealed class MyAppCatalogModule : CoworkeeModule
+public sealed class MyAppDatabaseModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
-        context.Services.AddODataEntity<Product>("Products", CatalogPermissions.Products.View, p => p.Cost);
         context.Services.AddCoworkeeWebhooks(webhooks => webhooks
-            .Entity<Product>()
-            .Event("order.shipped", "An order left the warehouse"));
+            .AddAllEntities()                 // alle Entity-Sets der App und alle mit AddRealtimeWatch überwachten Sets
+            .Exclude<AuditNote>()             // ...außer diesen
+            .Event("order.shipped", "An order left the warehouse")
+            .WithAdminUI());                  // Reiter Einstellungen: Admins überschreiben die Optionen unten live
     }
 }
 ```
 
-Das Modul hängt von den Modulen Identity und Background Jobs ab und braucht den Outbox-Prozessor (`AddCoworkeeOutboxProcessing`); all das hat jede generierte App. Es bringt die Tabellen `cw.WebhookSubscriptions` und `cw.WebhookDeliveries` mit; leg nach dem Hinzufügen eine Migration an. `Entity<T>()` lehnt eine Entity ohne Guid-`Id` schon bei der Registrierung ab.
+Statt `AddAllEntities()` kannst du die Sets auch einzeln mit `Entity<Product>()` nennen. Das Modul hängt von den Modulen Identity, Background Jobs und OData ab und braucht den Outbox-Prozessor (`AddCoworkeeOutboxProcessing`); all das hat jede generierte App. Es bringt die Tabellen `cw.WebhookSubscriptions` und `cw.WebhookDeliveries` mit; leg nach dem Hinzufügen eine Migration an. `Entity<T>()` lehnt eine Entity ohne Guid-`Id` schon bei der Registrierung ab.
 
 ## Ereignisse
 
 | Quelle | Ereignistypen | Daten |
 |---|---|---|
-| `Entity<T>()` eines OData-Sets | `products.created`, `products.updated`, `products.deleted` (Name des Sets in Snake Case) | die Entity so, wie ihr OData-Set sie liefert, gelesen als Besitzer des Endpunkts |
+| `Entity<T>()` oder `AddAllEntities()`, OData-Sets | `products.created`, `products.updated`, `products.deleted` (Name des Sets in Snake Case) | die Entity so, wie ihr OData-Set sie liefert, gelesen als Besitzer des Endpunkts |
+| Mit `AddRealtimeWatch` überwachte Sets (mit `AddAllEntities()` oder `Entity<T>()`) | `shipments.created`, `shipments.updated` | wie oben |
 | `IWebhookPublisher.PublishAsync(type, data)` | was du vergibst, z. B. `order.shipped` | `data`, so wie du es übergibst |
 | Workflow-Übergänge (mit `Coworkee.Workflows`) | `workflow.transitioned` | der Übergang: Entity-Typ und Id, von, nach, Übergang, Benutzer, Kommentar |
 | Testereignis senden | `webhook.test` | eine kurze Nachricht |
@@ -50,6 +52,14 @@ Außerhalb eines Commands rufst du `SaveChangesAsync` selbst auf. Das Ereignis l
 
 Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne dass sich die Module kennen: `Coworkee:Webhooks:DomainEvents` ordnet dem Typnamen eines Domain Events einen Ereignistyp zu (`WorkflowTransitioned` → `workflow.transitioned` ist voreingestellt). Trägt so ein Ereignis `EntityType` und `EntityId` eines OData-Sets, erreicht es nur Besitzer, die diese Entity sehen dürfen.
 
+## Alle Entitäten und überwachte Sets
+
+`AddAllEntities()` nimmt jedes Entity-Set, das die Module der App mit `AddODataEntity` registrieren und dessen Entity eine Guid-`Id` hat; die eigenen Sets der Bibliothek (Benutzer, Dateien, Audit-Einträge usw.) bleiben draußen. `Exclude<T>()` lässt ein Set weg, auch eines, das mit `Entity<T>()` genannt ist. Die Admin-Seite bietet an, was gilt, nach Entität gruppiert.
+
+Sets, die ein anderes System schreibt (Zeilen, die nie durch das `SaveChanges` der App laufen, etwa die Sendungen eines Hubs), senden ebenfalls Ereignisse, wenn sie mit [`AddRealtimeWatch`](realtime.md#anderungen-an-entities) überwacht werden. Die Webhook-Quelle hängt sich an das, was die Überwachung ohnehin liest, es gibt kein zweites Polling: Jeder Blick findet die Zeilen, deren Änderungsspalte neuer ist als beim letzten, und jede solche Zeile wird zu `updated`; hat die Überwachung ein `CreatedAt`-Datum im Fenster und die Zeile noch nicht gesendet, ist sie `created`. Gelöschte Zeilen erkennt ein überwachtes Set nicht, daher bietet es kein `deleted`. Solange ein aktiver Endpunkt irgendeines Mandanten Ereignisse eines überwachten Sets will, liest die Überwachung es, auch wenn keine Seite ihm folgt (der Schalter der Überwachung schaltet es trotzdem ab). Zeilen eines Sets ohne `TenantId` gehen an jeden Mandanten mit einem Endpunkt dafür; wie immer entscheiden die Rechte des Eigentümers, was gesendet wird. Mehrere Instanzen finden dieselbe Änderung: Die Ereignis-ID entsteht aus Set, Zeile und ihrem Datum, sie wird also einmal geschrieben und zugestellt. Ein Blick, der mehr Zeilen findet, als die Überwachung einzeln sendet (`MaxEvents`), sendet keine Webhook-Ereignisse; erhöh `MaxEvents` für Sets mit Schüben.
+
+`IRealtimeWatchListener` (Coworkee.Realtime) ist der Haken dafür: Ein Modul, das die geänderten Zeilen will, registriert einen.
+
 ## Was ein Endpunkt bekommt
 
 ```http
@@ -66,14 +76,47 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 
 **Die Daten sind das, was der Besitzer des Endpunkts lesen darf.** Besitzer ist, wer den Endpunkt zuletzt gespeichert hat. Ein Entity-Ereignis wird als diese Person über das Entity-Set gelesen: Fehlt ihr die Berechtigung des Sets oder blendet ein Zeilenfilter (`IODataEntityFilter<T>`) die Zeile aus, bekommt der Endpunkt dafür nichts; versteckte Properties des Sets und Response-Filter (`ResponseFilter<T>`) wirken wie in der API, Navigation Properties bleiben weg. Eine hart gelöschte Entity kommt nur mit ihrer Id. Daten aus `PublishAsync` gehen unverändert raus, lass also weg, was nicht jeder Admin lesen darf.
 
+## Filter
+
+Ein Endpunkt kann die geänderten Zeilen, die er bekommt, pro Entity-Set mit den Regeln des [Datenfilter](../features/data-filters.md)-Editors filtern: dieselben Felder (auch über Referenzen, `Brand.Name`), Operatoren, Werteingaben und Zeilenauswahlen. Nur eine Zeile, die passt, wird gesendet. Bei Änderungen entscheidet der Abgleich des Endpunkts:
+
+| Abgleich | Angelegt | Geändert | Gelöscht |
+|---|---|---|---|
+| *Jede Änderung, deren neuer Stand passt* (`NewStateMatches`, Standard) | die neue Zeile passt | die Zeile nach der Änderung passt | die Zeile vor dem Löschen passte |
+| *Nur wenn eine Zeile zu passen beginnt* (`StartsToMatch`) | die neue Zeile passt | die Zeile passte vorher nicht und passt jetzt | die Zeile vor dem Löschen passte |
+
+Der Filter liest den Stand der Änderung, nicht einen späteren, den die Zeile haben mag, wenn das Ereignis hinausgeht: Die Outbox-Nachricht trägt, solange Filter an sind, die Werte der Zeile vor und nach der Änderung, verknüpfte Zeilen (`Brand.Name`) werden so gelesen, wie sie dann sind. Eine Zeile, die eine Überwachung gefunden hat, hat keinen alten Stand: *beginnt zu passen* verhält sich bei ihr wie *neuer Stand passt*.
+
+**Ein Filter verrät nie mehr, als der Eigentümer lesen darf.** Er wird als Eigentümer des Endpunkts gelesen, mit seinen Berechtigungen, Zeilenfiltern und Datenfiltern, in seinem Mandanten: Eine Zeile, die er nicht lesen kann, kommt nie durch. Eine Regel auf eine Eigenschaft, die er nicht sehen darf (`HideUnless`), wird beim Speichern abgelehnt und lässt nichts durch, falls er die Berechtigung später verliert; der Filter-Editor bietet solche Eigenschaften gar nicht an. Ein Filter, der nicht mehr zum Modell passt, lässt nichts durch, wie ein kaputter Datenfilter.
+
+`WebhookOptions.Filters` (Standard `true`) und die zugehörige Einstellung schalten Filter ab: Der Editor verschwindet, neue Filter werden abgelehnt und gespeicherte nicht angewendet.
+
+```http
+POST /api/v1/webhooks
+{ "url": "https://erp.example.com/hooks", "events": ["products.*"],
+  "filters": { "Products": "{\"kind\":\"group\",\"logic\":\"And\",\"children\":[{\"kind\":\"rule\",\"field\":\"Rate\",\"operator\":\"GreaterThan\",\"value\":\"4\"}]}" },
+  "filterMode": "StartsToMatch" }
+```
+
 ## Die Admin-Seite
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen:
 
-- **Endpunkt hinzufügen**: Adresse, Beschreibung (höchstens 500 Zeichen), Ereignisse (mit Vorschlägen aller bekannten Ereignistypen) und *Aktiv*. Das Signaturgeheimnis wird erzeugt und einmal angezeigt; über den Schlüssel-Knopf siehst du es später wieder.
+- **Endpunkt hinzufügen** und der Stift öffnen den Endpunkt-Dialog mit seinen Reitern:
+    - *Endpunkt*: Adresse, Beschreibung (höchstens 500 Zeichen) und *Aktiv*.
+    - *Ereignisse*: *Jedes Ereignis* (`*`) oder die Ereignisse nach Entität gruppiert, mit Suche, einem Kästchen für alle Ereignisse einer Entität (gespeichert als `products.*`, so kommen spätere Aktionen mit) und Chips für created, updated und deleted; überwachte Sets tragen die Marke *überwacht*. Domänenereignisse (`workflow.transitioned`) und die eigenen Ereignisse der App haben eigene Gruppen.
+    - *Filter* (solange Filter an sind): der Abgleich und ein Filter pro gewählter Entität, siehe [Filter](#filter).
+    - *Secret* (gespeicherte Endpunkte): *Secret anzeigen* und *Secret erneuern*.
+    - *Testen* (gespeicherte Endpunkte): sendet `webhook.test` und zeigt Status, Dauer, Anfrage (Signatur maskiert) und Antwort des ersten Versuchs.
+    - *So prüfen Sie die Signatur*: die drei Header, warum jede Zustellung eine andere Signatur hat, und die Beispiele unten.
+
+    Das Signaturgeheimnis eines neuen Endpunkts wird erzeugt und einmal angezeigt; *Secret anzeigen* zeigt es später wieder.
 - **Secret erneuern** erzeugt ein neues Geheimnis und zeigt es einmal an. Für `SecretGracePeriod` (24 Stunden) trägt jede Zustellung zwei Signaturen, eine mit dem neuen und eine mit dem alten Geheimnis, so kann der Empfänger umstellen, ohne eine Zustellung zu verlieren; die Liste zeigt, bis wann.
 - **Testereignis senden** reiht eine `webhook.test`-Zustellung für den Endpunkt ein, auch wenn er abgeschaltet ist.
 - **Zustellungen** zeigt Zeit, Ereignis, Endpunkt, Status mit HTTP-Code und Versuche; eine Zeile klappt Anfrage und Antwort des letzten Versuchs auf. **Erneut zustellen** schickt denselben Body noch einmal als neue Zustellung.
+- **Einstellungen** (mit `WithAdminUI()`, für Inhaber von `Settings.Manage` im System-Mandanten), siehe [Einstellungen](#einstellungen).
+
+Die Liste der Endpunkte aktualisiert sich live, wenn jemand anderes einen ändert.
 
 Geheimnis, Bodies von Anfrage und Antwort und die Endpunkte bleiben außerhalb der KI-Tools und des MCP-Servers. Solange jemand als anderer Benutzer angemeldet ist, werden Anlegen und Ändern von Endpunkten abgelehnt (`auth.impersonating`).
 
@@ -114,11 +157,21 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
 
+| `Filters` | `true` | Endpunkte dürfen die geänderten Zeilen filtern, die sie bekommen |
+
 Tests, die an einen lokalen Empfänger senden, setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und den Port des Empfängers in `AllowedPorts`.
+
+## Einstellungen
+
+`WithAdminUI()` bringt die Einstellungsgruppe `Webhooks` und den Reiter *Einstellungen* auf der Webhook-Seite. Jeder Wert oben ist dort eine globale Einstellung (`WebhookSettingNames`), in den Abschnitten *Netzwerkschutz*, *Zustellung*, *Protokoll und Secrets* und *Filter*; Zeiten sind Sekunden, Ports eine Liste wie `8443, 50000-60000`. Die Werte im Code und in `Coworkee:Webhooks` sind die Standardwerte: Eine Einstellung speichert nur, was abweicht, und *Zurück zum Standardwert* (pro Einstellung oder für alle) entfernt es. Änderungen werden wie jede Einstellung auditiert.
+
+Eine gespeicherte Einstellung gilt sofort auf jeder Instanz: Der Webhook-Code liest die Optionen pro Anfrage, Job und Relay über den Einstellungs-Cache, den ein Speichern auf jeder Instanz leert (mit Redis sofort, ohne innerhalb einer Minute). Offene Einstellungsseiten anderer Admins laden neu. Zustellungen prüfen die Adresse gegen die Werte, die in dem Moment gelten; wer `RequireHttps` einschaltet, stoppt also Zustellungen an gespeicherte `http`-Endpunkte.
+
+Auch der Netzwerkschutz (`RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`) lässt sich ändern; sein Abschnitt warnt davor, und ein Hinweis bleibt stehen, solange einer davon schwächer ist als der sichere Wert. `DomainEvents` sowie die Ereignisse und Entitäten aus dem Code sind keine Einstellungen. `LogRetentionDays` ist nur in der Code-Konfiguration der Standard von `Retention.webhook-deliveries.Days`.
 
 ## Die Signatur prüfen
 
-Die Signatur folgt der Spezifikation [Standard Webhooks](https://www.standardwebhooks.com/), deren Bibliotheken für viele Sprachen also direkt passen. Signiert wird `{webhook-id}.{webhook-timestamp}.{roher Body}`, der Schlüssel ist der Base64-Teil des `whsec_…`-Geheimnisses, der Algorithmus HMAC-SHA256, und der Header enthält `v1,{Base64-Signatur}` (mehrere, durch Leerzeichen getrennt, während ein Geheimnis wechselt). Prüf den **rohen** Body, bevor du ihn parst, vergleich in konstanter Zeit und lehn alte Zeitstempel ab (fünf Minuten sind üblich).
+Die Signatur folgt der Spezifikation [Standard Webhooks](https://www.standardwebhooks.com/), deren Bibliotheken für viele Sprachen also direkt passen. **Jede Zustellung hat eine andere Signatur**, auch zwei Zustellungen desselben Ereignisses: Signiert werden auch die Ereignis-ID und der Zeitstempel des Versuchs, ein erneuter Versuch oder eine erneute Zustellung wird also neu signiert. Berechne die Signatur pro Anfrage und vergleiche sie nie mit einer, die du früher gesehen hast. Der Reiter *So prüfen Sie die Signatur* des Endpunkt-Dialogs zeigt dieselben Beispiele. Signiert wird `{webhook-id}.{webhook-timestamp}.{roher Body}`, der Schlüssel ist der Base64-Teil des `whsec_…`-Geheimnisses, der Algorithmus HMAC-SHA256, und der Header enthält `v1,{Base64-Signatur}` (mehrere, durch Leerzeichen getrennt, während ein Geheimnis wechselt). Prüf den **rohen** Body, bevor du ihn parst, vergleich in konstanter Zeit und lehn alte Zeitstempel ab (fünf Minuten sind üblich).
 
 === "C#"
 
@@ -227,12 +280,14 @@ Ein *IF*-Knoten auf `{{$json.type}}` schickt danach `products.created` in die ei
 | Endpunkt | |
 |---|---|
 | `GET /api/v1/webhooks` | Endpunkte des Mandanten |
-| `POST /api/v1/webhooks` | anlegen mit `{ "url", "events", "description", "isActive", "secret"? }`, antwortet mit dem Geheimnis |
+| `POST /api/v1/webhooks` | anlegen mit `{ "url", "events", "description", "isActive", "secret"?, "filters"?, "filterMode"? }`, antwortet mit dem Geheimnis |
 | `PUT/DELETE /api/v1/webhooks/{id}` | ändern (ein `secret` ersetzt es sofort, ohne Übergangsfrist) / mit seinen Zustellungen löschen |
 | `GET /api/v1/webhooks/{id}/secret` | das Signaturgeheimnis |
 | `POST /api/v1/webhooks/{id}/rotate-secret` | ein neues Geheimnis, einmal in der Antwort; das alte signiert für `SecretGracePeriod` daneben (`previousSecretUntil` in der Liste) |
-| `POST /api/v1/webhooks/{id}/test` | ein Testereignis einreihen |
-| `GET /api/v1/webhooks/event-types` | bekannte Ereignistypen |
+| `POST /api/v1/webhooks/{id}/test` | ein Testereignis einreihen, antwortet mit der ID seiner Zustellung |
+| `GET /api/v1/webhooks/event-types` | bekannte Ereignistypen mit `kind` (`Entity`, `App`, `Domain`), `entitySet`, `action` und `watched` |
+| `GET /api/v1/webhooks/info` | `{ "filters", "settings" }`: Filter erlaubt, Einstellungen angeboten |
+| `GET /api/v1/webhooks/fields/{entitySet}?path=` | die Eigenschaften, die ein Filter auf dem Set nennen darf, ohne die, die der Aufrufer nicht lesen darf |
 | `GET /api/v1/webhooks/deliveries?subscriptionId=&take=` | die letzten Zustellungen (`take` 1 bis 200, Standard 50) |
 | `POST /api/v1/webhooks/deliveries/{id}/redeliver` | eine Zustellung noch einmal senden |
 
