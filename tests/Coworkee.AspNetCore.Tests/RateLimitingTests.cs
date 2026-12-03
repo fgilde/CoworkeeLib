@@ -54,6 +54,27 @@ public sealed class RateLimitingTests
     }
 
     [Fact]
+    public async Task An_IPv6_caller_counts_per_64_subnet_and_a_mapped_IPv4_address_as_the_IPv4_address()
+    {
+        await using var app = await StartAsync(new() { ["Coworkee:RateLimiting:Global:PermitLimit"] = "1" });
+        async Task<HttpStatusCode> FromAsync(string ip) =>
+            (HttpStatusCode)(await app.GetTestServer().SendAsync(c =>
+            {
+                c.Request.Path = "/free";
+                c.Connection.RemoteIpAddress = IPAddress.Parse(ip);
+            }, Ct)).Response.StatusCode;
+
+        (await FromAsync("2001:db8:0:1::1")).ShouldBe(HttpStatusCode.OK);
+        // another address of the same /64: the same caller
+        (await FromAsync("2001:db8:0:1:ffff::2")).ShouldBe(HttpStatusCode.TooManyRequests);
+        (await FromAsync("2001:db8:0:2::1")).ShouldBe(HttpStatusCode.OK);
+
+        (await FromAsync("10.0.0.1")).ShouldBe(HttpStatusCode.OK);
+        (await FromAsync("::ffff:10.0.0.1")).ShouldBe(HttpStatusCode.TooManyRequests);
+        (await FromAsync("10.0.0.2")).ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task The_built_in_rules_are_the_policies_of_before_with_the_configured_values()
     {
         await using var app = await StartAsync(new() { ["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = "2", ["Coworkee:RateLimiting:Policies:mine:PermitLimit"] = "5" });
@@ -262,6 +283,7 @@ public sealed class RateLimitingTests
         }
 
         counters.Count.ShouldBe(3);
+        counters.IsFull.ShouldBeTrue(); // the rate limits page says so
         (await counters.AcquireAsync("ip:0", rule, Ct)).Allowed.ShouldBeFalse(); // counted callers keep their budget
         (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeTrue(); // uncounted
         (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeTrue();
@@ -275,6 +297,7 @@ public sealed class RateLimitingTests
         }
 
         counters.Count.ShouldBe(0);
+        counters.IsFull.ShouldBeFalse();
         (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeTrue();
         (await counters.AcquireAsync("ip:999", rule, Ct)).Allowed.ShouldBeFalse();
     }

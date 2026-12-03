@@ -2704,5 +2704,6 @@
   "The content is missing.": "De inhoud ontbreekt.",
   "The content is too long.": "De inhoud is te lang.",
   "The icon is too long.": "Het pictogram is te lang.",
-  "Unknown role": "Onbekende rol"
+  "Unknown role": "Onbekende rol",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "De tellers in het geheugen van deze instantie zijn vol (Coworkee:RateLimiting:MaxMemoryCounters): verzoeken van nieuwe aanroepers gaan ongeteld door tot vensters aflopen. Verhoog de waarde of gebruik Redis."
 }

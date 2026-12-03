@@ -15,7 +15,11 @@ Changes that need action in apps built on Coworkee. Newest first.
 - Template: the app's own navigation group *Communication*, which held only *Chat* and repeated name and icon of *Administration > Communication*, is gone; *Chat* is the library's top-level entry with its own icon again. Existing apps may remove `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` and `IconForGroup(Communication, …)` from their `{App}Navigation.cs`.
 =======
 - SDK downloads: the minute a failed generation is held no longer outlives a stopping app (its timer ends with the app).
+<<<<<<< HEAD
 >>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
+=======
+- Rate limits: before the migration of `cw.RateLimits` every change of a rule answers `409` (`rate_limits.table_missing`) like the list, instead of a 500; the routes, the request log's limits and the preview keep showing the built-in rules, which apply. The first change of a built-in rule is saved by the pipeline like every other (two at the same time still both succeed). An IPv6 caller counts per /64 subnet under a per-IP limit, a mapped IPv4 address as the IPv4 address. The page *Rate limits* notes when the in-memory counters are full (`RateLimitingStatusDto.CountersFull`, `IRateLimitCounters.IsFull`).
+>>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
 
 ## 0.1.20 (2026-12-02)
 

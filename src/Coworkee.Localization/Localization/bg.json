@@ -2704,5 +2704,6 @@
   "The content is missing.": "Съдържанието липсва.",
   "The content is too long.": "Съдържанието е твърде дълго.",
   "The icon is too long.": "Иконата е твърде дълга.",
-  "Unknown role": "Неизвестна роля"
+  "Unknown role": "Неизвестна роля",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Броячите в паметта на тази инстанция са пълни (Coworkee:RateLimiting:MaxMemoryCounters): заявките на нови извикващи минават без отчитане, докато прозорците не изтекат. Увеличете стойността или използвайте Redis."
 }

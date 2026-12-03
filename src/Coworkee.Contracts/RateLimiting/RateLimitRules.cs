@@ -119,4 +119,6 @@ public sealed record RateLimitRouteDto(
     string Route, string? Method, string? Tag, string? Policy, bool Disabled, IReadOnlyList<RateLimitRuleDto> Rules, IReadOnlyList<RateLimitRuleDto> Effective);
 
 /// <param name="Enabled">False when <c>Coworkee:RateLimiting:Enabled</c> is off: the rules are kept, but no request is limited.</param>
-public sealed record RateLimitingStatusDto(bool Enabled);
+/// <param name="CountersFull">The in-memory counters of the instance that answered hold <c>MaxMemoryCounters</c> callers: requests of new callers pass
+/// uncounted until windows end.</param>
+public sealed record RateLimitingStatusDto(bool Enabled, bool CountersFull = false);

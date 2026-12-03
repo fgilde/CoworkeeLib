@@ -47,6 +47,7 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
         services.AddScoped<Coworkee.Application.Setup.ISetupStep, SettingsSetupStep>();
         services.AddScoped<IInterceptor, SettingCacheInterceptor>();
         services.AddSingleton<StoredRateLimitRules>();
+        services.AddRequestMiddleware<RateLimitStoreMiddleware>();
         services.AddSingleton<AspNetCore.RateLimiting.IRateLimitRuleSource>(provider => provider.GetRequiredService<StoredRateLimitRules>());
         services.AddHybridCache();
         services.AddHttpClient(ConfiguredServiceSource.Client).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });

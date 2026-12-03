@@ -2704,5 +2704,6 @@
   "The content is missing.": "Falta el contenido.",
   "The content is too long.": "El contenido es demasiado largo.",
   "The icon is too long.": "El icono es demasiado largo.",
-  "Unknown role": "Rol desconocido"
+  "Unknown role": "Rol desconocido",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Los contadores en memoria de esta instancia están llenos (Coworkee:RateLimiting:MaxMemoryCounters): las solicitudes de nuevos llamantes pasan sin contarse hasta que terminen las ventanas. Aumente el valor o use Redis."
 }

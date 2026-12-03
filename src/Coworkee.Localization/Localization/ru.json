@@ -2704,5 +2704,6 @@
   "The content is missing.": "Содержимое отсутствует.",
   "The content is too long.": "Содержимое слишком длинное.",
   "The icon is too long.": "Значок слишком длинный.",
-  "Unknown role": "Неизвестная роль"
+  "Unknown role": "Неизвестная роль",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Счётчики в памяти этого экземпляра заполнены (Coworkee:RateLimiting:MaxMemoryCounters): запросы новых вызывающих проходят без учёта, пока не закончатся окна. Увеличьте значение или используйте Redis."
 }

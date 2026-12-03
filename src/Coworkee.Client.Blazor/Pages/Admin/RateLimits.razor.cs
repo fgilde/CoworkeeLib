@@ -22,7 +22,7 @@ public partial class RateLimits
     private Dictionary<Guid, string> _groupNames = [];
     private string? _error;
     private bool _busy = true;
-    private bool _disabled;
+    private RateLimitingStatusDto? _status;
     private string? _search;
     private string? _module;
     private bool _onlyLimited;
@@ -82,9 +82,9 @@ public partial class RateLimits
         {
             var rules = Api.GetRulesAsync();
             var routes = Api.GetRoutesAsync();
-            var disabled = DisabledAsync();
+            var status = StatusAsync();
             (_rules, _routes) = (await rules, await routes);
-            _disabled = await disabled;
+            _status = await status;
             _error = null;
             await LoadGroupNamesAsync();
         }
@@ -106,15 +106,15 @@ public partial class RateLimits
     }
 
     // the notice is a hint: without an answer the page works as usual
-    private async Task<bool> DisabledAsync()
+    private async Task<RateLimitingStatusDto?> StatusAsync()
     {
         try
         {
-            return await Api.GetStatusAsync() is { Enabled: false };
+            return await Api.GetStatusAsync();
         }
         catch (ApiException)
         {
-            return false;
+            return null;
         }
     }
 

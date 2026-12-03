@@ -291,6 +291,17 @@ public sealed class RateLimitsPageTests : ClientTestBase
     }
 
     [Fact]
+    public void Full_in_memory_counters_are_noted()
+    {
+        _api.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(new RateLimitingStatusDto(true, CountersFull: true));
+
+        var (page, _) = RenderPage();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='rate-limits-counters-full']").TextContent.ShouldContain("MaxMemoryCounters"));
+        page.FindAll("[data-testid='rate-limits-disabled']").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void The_editor_says_whose_roles_and_groups_count()
     {
         var (page, dialogs) = RenderPage();

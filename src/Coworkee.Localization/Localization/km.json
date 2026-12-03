@@ -2704,5 +2704,6 @@
   "The content is missing.": "ខ្វះមាតិកា។",
   "The content is too long.": "មាតិកាវែងពេក។",
   "The icon is too long.": "រូបតំណាងវែងពេក។",
-  "Unknown role": "តួនាទីមិនស្គាល់"
+  "Unknown role": "តួនាទីមិនស្គាល់",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "បញ្ជររាប់ក្នុងអង្គចងចាំរបស់ instance នេះពេញហើយ (Coworkee:RateLimiting:MaxMemoryCounters)៖ សំណើរបស់អ្នកហៅថ្មីឆ្លងកាត់ដោយមិនត្រូវបានរាប់ រហូតដល់បង្អួចពេលវេលាបញ្ចប់។ សូមបង្កើនតម្លៃ ឬប្រើ Redis។"
 }

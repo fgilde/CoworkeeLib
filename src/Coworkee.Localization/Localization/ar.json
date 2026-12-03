@@ -2704,5 +2704,6 @@
   "The content is missing.": "المحتوى مفقود.",
   "The content is too long.": "المحتوى طويل جدًا.",
   "The icon is too long.": "الرمز طويل جدًا.",
-  "Unknown role": "دور غير معروف"
+  "Unknown role": "دور غير معروف",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "العدادات في الذاكرة لهذا المثيل ممتلئة (Coworkee:RateLimiting:MaxMemoryCounters): تمر طلبات المتصلين الجدد دون احتساب حتى تنتهي النوافذ الزمنية. ارفع القيمة أو استخدم Redis."
 }

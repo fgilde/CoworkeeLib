@@ -2704,5 +2704,6 @@
   "The content is missing.": "Konten tidak ada.",
   "The content is too long.": "Konten terlalu panjang.",
   "The icon is too long.": "Ikon terlalu panjang.",
-  "Unknown role": "Peran tidak dikenal"
+  "Unknown role": "Peran tidak dikenal",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Penghitung dalam memori instans ini penuh (Coworkee:RateLimiting:MaxMemoryCounters): permintaan dari pemanggil baru lolos tanpa dihitung hingga jendela berakhir. Naikkan nilainya atau gunakan Redis."
 }

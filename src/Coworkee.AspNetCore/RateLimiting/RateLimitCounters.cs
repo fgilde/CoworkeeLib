@@ -10,6 +10,9 @@ public interface IRateLimitCounters
 {
     /// <summary>Counts a request against <paramref name="rule"/> under <paramref name="key"/> (rule and caller) unless it is over the limit.</summary>
     ValueTask<RateLimitLease> AcquireAsync(string key, RateLimitRuleDto rule, CancellationToken cancellationToken);
+
+    /// <summary>True while new callers pass uncounted because the in-memory counters are full (<see cref="CoworkeeRateLimitOptions.MaxMemoryCounters"/>).</summary>
+    bool IsFull => false;
 }
 
 /// <param name="Reset">Until the window renews; on a refusal how long to wait (Retry-After).</param>
@@ -69,6 +72,8 @@ public sealed partial class MemoryRateLimitCounters(TimeProvider clock, int maxC
 
     /// <summary>The counters held now.</summary>
     public int Count => Volatile.Read(ref _count);
+
+    public bool IsFull => Count >= maxCounters;
 
     public ValueTask<RateLimitLease> AcquireAsync(string key, RateLimitRuleDto rule, CancellationToken cancellationToken)
     {

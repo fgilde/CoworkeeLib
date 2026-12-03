@@ -198,6 +198,27 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
             var response = await Admin.GetAsync(Api, Ct);
             response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
             (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("rate_limits.table_missing");
+
+            // the changes too, whether the handler reads the table or only the save writes it
+            foreach (var write in new[]
+            {
+                Admin.PostAsJsonAsync(Api, Request(RateLimitTarget.Route, limit: 1), CoworkeeJson.Web, Ct),
+                Admin.PostAsJsonAsync(Api, Request(RateLimitTarget.Route, limit: 2) with { RoleIds = [Guid.NewGuid()] }, CoworkeeJson.Web, Ct),
+                Admin.PutAsJsonAsync($"{Api}/{Guid.NewGuid()}", Request(RateLimitTarget.Route, limit: 1), CoworkeeJson.Web, Ct),
+                Admin.DeleteAsync($"{Api}/{Guid.NewGuid()}", Ct),
+                Admin.PutAsJsonAsync($"{Api}/built-in/upload", Request(RateLimitTarget.Route, limit: 1), CoworkeeJson.Web, Ct),
+                Admin.DeleteAsync($"{Api}/built-in/upload", Ct),
+                Admin.DeleteAsync($"{Api}/built-in", Ct),
+            })
+            {
+                var answer = await write;
+                answer.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+                (await answer.Content.ReadAsStringAsync(Ct)).ShouldContain("rate_limits.table_missing");
+            }
+
+            // the routes, the request log's limits and the preview show the built-in rules, which still apply
+            (await ReadAsync<List<RateLimitRouteDto>>(await Admin.GetAsync($"{Api}/routes", Ct))).Single(r => r.Route == "/limits/upload")
+                .Effective.Single().BuiltIn.ShouldBe("upload");
         }
         finally
         {

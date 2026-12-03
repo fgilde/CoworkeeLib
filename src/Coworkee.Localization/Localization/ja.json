@@ -2704,5 +2704,6 @@
   "The content is missing.": "内容がありません。",
   "The content is too long.": "内容が長すぎます。",
   "The icon is too long.": "アイコンが長すぎます。",
-  "Unknown role": "不明なロール"
+  "Unknown role": "不明なロール",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "このインスタンスのメモリ内カウンターがいっぱいです（Coworkee:RateLimiting:MaxMemoryCounters）。ウィンドウが終わるまで、新しい呼び出し元のリクエストはカウントされずに通過します。値を上げるか Redis を使用してください。"
 }

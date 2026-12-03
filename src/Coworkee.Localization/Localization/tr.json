@@ -2704,5 +2704,6 @@
   "The content is missing.": "İçerik eksik.",
   "The content is too long.": "İçerik çok uzun.",
   "The icon is too long.": "Simge çok uzun.",
-  "Unknown role": "Bilinmeyen rol"
+  "Unknown role": "Bilinmeyen rol",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Bu örneğin bellek içi sayaçları dolu (Coworkee:RateLimiting:MaxMemoryCounters): pencereler bitene kadar yeni çağıranların istekleri sayılmadan geçer. Değeri yükseltin veya Redis kullanın."
 }

@@ -53,6 +53,9 @@ internal sealed partial class RedisRateLimitCounters(
     // first, so the others keep counting here meanwhile)
     private long _pausedUntil;
 
+    // only the counting of this instance while Redis does not answer can fill up
+    public bool IsFull => _fallback.IsFull;
+
     public async ValueTask<RateLimitLease> AcquireAsync(string key, RateLimitRuleDto rule, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();

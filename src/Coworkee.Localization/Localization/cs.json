@@ -2704,5 +2704,6 @@
   "The content is missing.": "Obsah chybí.",
   "The content is too long.": "Obsah je příliš dlouhý.",
   "The icon is too long.": "Ikona je příliš dlouhá.",
-  "Unknown role": "Neznámá role"
+  "Unknown role": "Neznámá role",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Počítadla v paměti této instance jsou plná (Coworkee:RateLimiting:MaxMemoryCounters): požadavky nových volajících procházejí nezapočítané, dokud okna neskončí. Zvyšte hodnotu nebo použijte Redis."
 }

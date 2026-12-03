@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.RateLimiting;
@@ -33,9 +32,6 @@ internal sealed class RateLimitHandlers(
 
     private static readonly Error NotFound = Error.NotFound("rate_limits.not_found", "There is no such rate limit rule.");
 
-    private static readonly Error TableMissing = Error.Conflict("rate_limits.table_missing",
-        "The table of the rate limit rules is missing: add a migration and apply it (coworkee migrations add RateLimits).");
-
     private DbSet<RateLimit> Rules => db.Set<RateLimit>();
 
     public async Task<Result<IReadOnlyList<RateLimitRuleDto>>> HandleAsync(GetRateLimitRules query, CancellationToken cancellationToken)
@@ -45,19 +41,12 @@ internal sealed class RateLimitHandlers(
             return SystemOnly;
         }
 
-        try
-        {
-            return stored.Merge(await Rules.AsNoTracking().ToListAsync(cancellationToken), orphaned: true).ToList();
-        }
-        catch (DbException exception) when (IsMissingTable(exception))
-        {
-            // after the upgrade, before the app added the migration: the built-in rules still apply (StoredRateLimitRules)
-            return TableMissing;
-        }
+        // before the migration: a 409 from RateLimitStoreMiddleware
+        return stored.Merge(await Rules.AsNoTracking().ToListAsync(cancellationToken), orphaned: true).ToList();
     }
 
     public async Task<Result<RateLimitingStatusDto>> HandleAsync(GetRateLimitingStatus query, CancellationToken cancellationToken) =>
-        !await IsSystemAsync(cancellationToken) ? SystemOnly : new RateLimitingStatusDto(options.Value.Enabled);
+        !await IsSystemAsync(cancellationToken) ? SystemOnly : new RateLimitingStatusDto(options.Value.Enabled, services.GetService<IRateLimitCounters>()?.IsFull ?? false);
 
     public async Task<Result<RateLimitRuleDto>> HandleAsync(CreateRateLimitRule command, CancellationToken cancellationToken)
     {
@@ -117,27 +106,12 @@ internal sealed class RateLimitHandlers(
             return NotFound;
         }
 
+        // two first changes at once both insert: the unique index refuses the second, which RateLimitStoreMiddleware runs again as a change
         var rule = await Rules.FirstOrDefaultAsync(r => r.BuiltIn == name, cancellationToken);
         if (rule is null)
         {
             rule = new RateLimit { BuiltIn = name, Target = builtIn.Target, Policy = builtIn.Policy };
-            rule.Apply(command.Rule);
             Rules.Add(rule);
-            try
-            {
-                // saved here, not by the pipeline: two first changes of the same rule at once both insert, and the unique index refuses the second
-                await db.SaveChangesAsync(cancellationToken);
-                return rule.ToDto();
-            }
-            catch (DbUpdateException)
-            {
-                db.ChangeTracker.Clear();
-                rule = await Rules.FirstOrDefaultAsync(r => r.BuiltIn == name, cancellationToken);
-                if (rule is null)
-                {
-                    throw;
-                }
-            }
         }
 
         rule.Apply(command.Rule);
@@ -211,11 +185,6 @@ internal sealed class RateLimitHandlers(
 
     /// <summary>The routes of this host (the API); the auth server's pages are not among them.</summary>
     private IEnumerable<RouteEndpoint> Endpoints() => services.GetService<EndpointDataSource>()?.Endpoints.OfType<RouteEndpoint>() ?? [];
-
-    // PostgreSQL 42P01, SQL Server 208, SQLite "no such table"
-    private static bool IsMissingTable(DbException exception) =>
-        exception.SqlState == "42P01" || exception.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase)
-        || exception.Message.Contains("Invalid object name", StringComparison.OrdinalIgnoreCase);
 
     private Task<bool> IsSystemAsync(CancellationToken cancellationToken) => currentUser.IsInSystemTenantAsync(services, cancellationToken);
 }

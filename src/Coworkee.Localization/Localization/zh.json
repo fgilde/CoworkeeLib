@@ -2704,5 +2704,6 @@
   "The content is missing.": "缺少内容。",
   "The content is too long.": "内容过长。",
   "The icon is too long.": "图标过长。",
-  "Unknown role": "未知角色"
+  "Unknown role": "未知角色",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "此实例的内存计数器已满（Coworkee:RateLimiting:MaxMemoryCounters）：在时间窗口结束之前，新调用方的请求不计数直接通过。请提高该值或使用 Redis。"
 }

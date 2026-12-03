@@ -23,10 +23,16 @@
 }
 else
 {
-    @if (_disabled)
+    @if (_status is { Enabled: false })
     {
         <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4" data-testid="rate-limits-disabled">
             @L["Rate limiting is switched off (Coworkee:RateLimiting:Enabled is false): the rules are kept, but no request is limited."]
+        </MudAlert>
+    }
+    else if (_status is { CountersFull: true })
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-4" data-testid="rate-limits-counters-full">
+            @L["The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis."]
         </MudAlert>
     }
     <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-3" Spacing="2">

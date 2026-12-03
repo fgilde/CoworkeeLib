@@ -36,7 +36,7 @@ A raise on a route does not lift the limit for all routes. Partners who may send
 | *Per caller* | the API key of the request, else the signed-in user, else the service client (client credentials, per tenant), else the IP address |
 | *Per IP address* | the IP address, also for signed-in callers |
 
-Behind a proxy the IP address is the proxy's unless the host applies forwarded headers (`UseForwardedHeaders`); otherwise all anonymous callers share one budget.
+Behind a proxy the IP address is the proxy's unless the host applies forwarded headers (`UseForwardedHeaders`); otherwise all anonymous callers share one budget. An IPv6 caller counts per /64 subnet (the block a line usually gets), so its many addresses share one budget; an IPv4 address mapped into IPv6 counts as the IPv4 address.
 
 | Algorithm | |
 |---|---|
@@ -49,7 +49,7 @@ With Redis (Coworkee.Realtime and a `redis` connection string, as in the templat
 
 When Redis does not answer, requests are not refused: each instance counts on its own for a short while, logs one warning per outage and tries Redis again. A rate limit never turns into a `500`.
 
-The in-memory counters (no Redis, or during an outage) hold at most `MaxMemoryCounters` callers and rules with a running window at once, 100,000 by default. Many changing IP addresses under a per-IP rule with a long window therefore cannot fill the memory: while the counters are full, requests of new callers pass uncounted, callers already counted keep their budget, and a warning goes to the log once a minute. Expired counters are swept in the background.
+The in-memory counters (no Redis, or during an outage) hold at most `MaxMemoryCounters` callers and rules with a running window at once, 100,000 by default. Many changing IP addresses under a per-IP rule with a long window therefore cannot fill the memory: while the counters are full, requests of new callers pass uncounted, callers already counted keep their budget, and a warning goes to the log once a minute; the page *Rate limits* shows a notice while the counters of the instance that answered are full (`GET /api/v1/rate-limits/status`, `CountersFull`). Expired counters are swept in the background.
 
 ### Answer and headers
 
@@ -108,7 +108,7 @@ The token endpoint is not limited: behind the backend for frontend all refreshes
 - **Routes**: every route of the API host with method, pattern, module (the first OpenAPI tag), the limits a caller without audience gets (the all-routes limit marked with a globe), the raises for roles and groups in green, *Never limited*, and the source of the route's own limit. Search, module filter, *Only limited* and *By module* narrow and group the list; a row opens its own rules, the plus adds a rule for the route, prefilled with its current limit. On a phone each route is a compact card.
 - **Who gets what**: pick a user, and the limits column shows what this user gets with his roles and groups; raised limits are green.
 
-After an upgrade, before the app added the migration of `cw.RateLimits`, the built-in rules keep working, and the page and `GET /api/v1/rate-limits` say that the migration is missing (`409`, code `rate_limits.table_missing`).
+After an upgrade, before the app added the migration of `cw.RateLimits`, the built-in rules keep working, and the page, `GET /api/v1/rate-limits` and every change of a rule say that the migration is missing (`409`, code `rate_limits.table_missing`). The routes, the request log's limits and the preview keep answering with the built-in rules, which are what applies.
 
 The route list shows the routes of the API host. The auth server's sign-in pages are not in it; they are limited by the built-in rule `auth`, and changes to it apply there too.
 

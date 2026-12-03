@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using Coworkee.Contracts.RateLimiting;
 using Coworkee.Core.Security;
 using Microsoft.AspNetCore.Http;
@@ -62,11 +64,30 @@ internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLim
         $"{rule.Name}:{rule.Algorithm}:{(long)rule.Window.TotalSeconds}:{Partition(rule, caller, context)}";
 
     private static string Partition(RateLimitRuleDto rule, ICurrentUser caller, HttpContext context) =>
-        rule.Partition == RateLimitPartition.IpAddress ? $"ip:{context.Connection.RemoteIpAddress}"
+        rule.Partition == RateLimitPartition.IpAddress ? Ip(context.Connection.RemoteIpAddress)
         : caller.ApiKeyId is { } key ? $"key:{key}"
         : caller.UserId is { } user ? $"user:{user}"
         : caller.ClientId is { } client ? $"client:{caller.TenantId}:{client}"
-        : $"ip:{context.Connection.RemoteIpAddress}";
+        : Ip(context.Connection.RemoteIpAddress);
+
+    // an IPv6 caller usually holds a whole /64 (one subnet per line), so it counts as one: otherwise each of its addresses had the full budget.
+    // An IPv4 address mapped into IPv6 counts as the IPv4 address
+    internal static string Ip(IPAddress? address)
+    {
+        if (address is { IsIPv4MappedToIPv6: true })
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address is not { AddressFamily: AddressFamily.InterNetworkV6 })
+        {
+            return $"ip:{address}";
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return $"ip:{new IPAddress(bytes)}/64";
+    }
 
     // RateLimit-Policy: "ai";q=30;w=60   RateLimit: "ai";r=29;t=60 (structured field lists, one item per limit)
     private static void WriteHeaders(HttpContext context, List<(RateLimitRuleDto Rule, RateLimitLease Lease)> applied)

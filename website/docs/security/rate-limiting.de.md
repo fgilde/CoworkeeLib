@@ -36,7 +36,7 @@ Eine Anhebung auf einer Route hebt nicht das Limit für alle Routen an. Partner,
 | *Je Aufrufer* | der API-Schlüssel der Anfrage, sonst der angemeldete Benutzer, sonst der Service-Client (Client Credentials, pro Mandant), sonst die IP-Adresse |
 | *Je IP-Adresse* | die IP-Adresse, auch für angemeldete Aufrufer |
 
-Hinter einem Proxy ist die IP-Adresse die des Proxys, solange der Host keine Forwarded-Header anwendet (`UseForwardedHeaders`); sonst teilen sich alle anonymen Aufrufer ein Budget.
+Hinter einem Proxy ist die IP-Adresse die des Proxys, solange der Host keine Forwarded-Header anwendet (`UseForwardedHeaders`); sonst teilen sich alle anonymen Aufrufer ein Budget. Ein IPv6-Aufrufer zählt je /64-Subnetz (der Block, den ein Anschluss meist bekommt), seine vielen Adressen teilen sich also ein Budget; eine in IPv6 abgebildete IPv4-Adresse zählt als die IPv4-Adresse.
 
 | Algorithmus | |
 |---|---|
@@ -49,7 +49,7 @@ Mit Redis (Coworkee.Realtime und ein Connection String `redis`, wie in der Vorla
 
 Antwortet Redis nicht, werden Anfragen nicht abgewiesen: Jede Instanz zählt für kurze Zeit selbst, schreibt eine Warnung pro Ausfall ins Log und versucht es dann wieder mit Redis. Ein Ratenlimit wird nie zu einem `500`.
 
-Die Zähler im Speicher (ohne Redis oder während eines Ausfalls) halten höchstens `MaxMemoryCounters` Aufrufer und Regeln mit laufendem Zeitfenster gleichzeitig, standardmäßig 100.000. Viele wechselnde IP-Adressen unter einer Regel je IP-Adresse mit langem Zeitfenster füllen den Speicher also nicht: Solange die Zähler voll sind, passieren Anfragen neuer Aufrufer ungezählt, bereits gezählte Aufrufer behalten ihr Budget, und einmal pro Minute geht eine Warnung ins Log. Abgelaufene Zähler räumt ein Hintergrundlauf weg.
+Die Zähler im Speicher (ohne Redis oder während eines Ausfalls) halten höchstens `MaxMemoryCounters` Aufrufer und Regeln mit laufendem Zeitfenster gleichzeitig, standardmäßig 100.000. Viele wechselnde IP-Adressen unter einer Regel je IP-Adresse mit langem Zeitfenster füllen den Speicher also nicht: Solange die Zähler voll sind, passieren Anfragen neuer Aufrufer ungezählt, bereits gezählte Aufrufer behalten ihr Budget, und einmal pro Minute geht eine Warnung ins Log; die Seite *Ratenlimits* zeigt einen Hinweis, solange die Zähler der antwortenden Instanz voll sind (`GET /api/v1/rate-limits/status`, `CountersFull`). Abgelaufene Zähler räumt ein Hintergrundlauf weg.
 
 ### Antwort und Header
 
@@ -108,7 +108,7 @@ Der Token-Endpunkt ist nicht begrenzt: Hinter dem Backend for Frontend kommen al
 - **Routen**: jede Route des API-Hosts mit Methode, Muster, Modul (dem ersten OpenAPI-Tag), den Limits, die ein Aufrufer ohne Zielgruppe bekommt (das Limit für alle Routen mit einem Globus markiert), den Anhebungen für Rollen und Gruppen in Grün, *Nie begrenzt* und der Herkunft des eigenen Limits der Route. Suche, Modulfilter, *Nur begrenzte* und *Nach Modul* grenzen die Liste ein und gruppieren sie; eine Zeile öffnet ihre eigenen Regeln, das Plus legt eine Regel für die Route an, vorbelegt mit ihrem aktuellen Limit. Auf dem Smartphone ist jede Route eine kompakte Karte.
 - **Wer bekommt was**: einen Benutzer wählen, und die Spalte Limits zeigt, was dieser Benutzer mit seinen Rollen und Gruppen bekommt; angehobene Limits sind grün.
 
-Nach einem Update, bevor die App die Migration von `cw.RateLimits` angelegt hat, wirken die eingebauten Regeln weiter, und die Seite und `GET /api/v1/rate-limits` sagen, dass die Migration fehlt (`409`, Code `rate_limits.table_missing`).
+Nach einem Update, bevor die App die Migration von `cw.RateLimits` angelegt hat, wirken die eingebauten Regeln weiter, und die Seite, `GET /api/v1/rate-limits` und jede Änderung einer Regel sagen, dass die Migration fehlt (`409`, Code `rate_limits.table_missing`). Die Routen, die Limits im Request-Log und die Vorschau antworten weiter mit den eingebauten Regeln, die ja gelten.
 
 Die Routenliste zeigt die Routen des API-Hosts. Die Anmeldeseiten des Auth-Servers stehen nicht darin; sie begrenzt die eingebaute Regel `auth`, und Änderungen daran gelten auch dort.
 

@@ -2704,5 +2704,6 @@
   "The content is missing.": "Innehållet saknas.",
   "The content is too long.": "Innehållet är för långt.",
   "The icon is too long.": "Ikonen är för lång.",
-  "Unknown role": "Okänd roll"
+  "Unknown role": "Okänd roll",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Den här instansens räknare i minnet är fulla (Coworkee:RateLimiting:MaxMemoryCounters): förfrågningar från nya anropare passerar oräknade tills fönstren tar slut. Höj värdet eller använd Redis."
 }

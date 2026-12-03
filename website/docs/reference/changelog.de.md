@@ -15,7 +15,11 @@
 - Vorlage: die eigene Navigationsgruppe *Communication* der App, die nur *Chat* enthielt und Name und Symbol von *Administration > Kommunikation* wiederholte, ist entfernt; *Chat* ist wieder der Eintrag der Bibliothek auf oberster Ebene mit eigenem Symbol. Bestehende Apps können `.Place("/chat", Communication)`, `OrderGroup(Communication, …)` und `IconForGroup(Communication, …)` aus ihrer `{App}Navigation.cs` entfernen.
 =======
 - SDK-Downloads: Die Minute, die eine fehlgeschlagene Erzeugung festgehalten wird, überdauert eine stoppende App nicht mehr (ihr Timer endet mit der App).
+<<<<<<< HEAD
 >>>>>>> 496f668b (fix(developer): the failure hold of an SDK generation ends when the app stops)
+=======
+- Ratenlimits: Vor der Migration von `cw.RateLimits` antwortet jede Änderung einer Regel wie die Liste mit `409` (`rate_limits.table_missing`) statt mit einem 500; die Routen, die Limits im Request-Log und die Vorschau zeigen weiter die eingebauten Regeln, die gelten. Die erste Änderung einer eingebauten Regel speichert die Pipeline wie jede andere (zwei gleichzeitig gelingen weiterhin beide). Ein IPv6-Aufrufer zählt unter einem Limit je IP-Adresse je /64-Subnetz, eine abgebildete IPv4-Adresse als die IPv4-Adresse. Die Seite *Ratenlimits* weist auf volle Zähler im Speicher hin (`RateLimitingStatusDto.CountersFull`, `IRateLimitCounters.IsFull`).
+>>>>>>> d2d6d3a9 (fix(rate-limits): 409 before the migration for every rule change, first built-in edit saved by the pipeline, IPv6 per /64, counters-full notice)
 
 ## 0.1.20 (2026-12-02)
 

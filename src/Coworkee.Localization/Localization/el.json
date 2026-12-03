@@ -2704,5 +2704,6 @@
   "The content is missing.": "Λείπει το περιεχόμενο.",
   "The content is too long.": "Το περιεχόμενο είναι πολύ μεγάλο.",
   "The icon is too long.": "Το εικονίδιο είναι πολύ μεγάλο.",
-  "Unknown role": "Άγνωστος ρόλος"
+  "Unknown role": "Άγνωστος ρόλος",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Οι μετρητές στη μνήμη αυτής της παρουσίας είναι γεμάτοι (Coworkee:RateLimiting:MaxMemoryCounters): τα αιτήματα νέων καλούντων περνούν χωρίς καταμέτρηση μέχρι να λήξουν τα παράθυρα. Αυξήστε την τιμή ή χρησιμοποιήστε Redis."
 }

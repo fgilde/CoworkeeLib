@@ -2704,5 +2704,6 @@
   "The content is missing.": "Sadržaj nedostaje.",
   "The content is too long.": "Sadržaj je predugačak.",
   "The icon is too long.": "Ikona je predugačka.",
-  "Unknown role": "Nepoznata uloga"
+  "Unknown role": "Nepoznata uloga",
+  "The in-memory counters of this instance are full (Coworkee:RateLimiting:MaxMemoryCounters): requests of new callers pass uncounted until windows end. Raise the value or use Redis.": "Brojači u memoriji ove instance su puni (Coworkee:RateLimiting:MaxMemoryCounters): zahtjevi novih pozivatelja prolaze nebrojeni dok prozori ne isteknu. Povećajte vrijednost ili koristite Redis."
 }
