@@ -173,8 +173,9 @@ public sealed class NavMenuConfigTests : ClientTestBase
         var menu = await RenderMenuAsync([new("link:1", "Admin", "Bad", Href: "javascript:alert(1)"), new("link:2", "Admin", "Docs", Href: "/docs")]);
 
         Links(menu).ShouldContain("/docs");
-        menu.Markup.ShouldNotContain("javascript:");
-        menu.Markup.ShouldNotContain("Bad");
+        // case-sensitive: Shouldly ignores case by default, and "Bad" is part of the markup of badges (mud-badge)
+        menu.Markup.ShouldNotContain("javascript:", Case.Sensitive);
+        menu.FindAll("a").Select(a => a.TextContent.Trim()).ShouldNotContain("Bad");
     }
 
     [Fact]
