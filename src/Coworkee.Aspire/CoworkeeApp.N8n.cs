@@ -215,11 +215,11 @@ public sealed partial class CoworkeeApp
 
         if (RabbitMq is { } broker)
         {
+            // the port stays n8n's default 5672 (the broker's port inside the network): credential fields from variables are strings, n8n wants a number
             var endpoint = broker.Resource.PrimaryEndpoint;
             n8n.WithCredential(N8nRabbitMqCredentialId, "RabbitMQ", "rabbitmq", new Dictionary<string, object>
             {
                 ["hostname"] = ReferenceExpression.Create($"{endpoint.Property(EndpointProperty.Host)}"),
-                ["port"] = ReferenceExpression.Create($"{endpoint.Property(EndpointProperty.Port)}"),
                 ["username"] = broker.Resource.UserNameReference,
                 ["password"] = ReferenceExpression.Create($"{broker.Resource.PasswordParameter}"),
                 ["vhost"] = "/",

@@ -111,7 +111,11 @@ var app = builder.AddCoworkeeApp("myapp", options =>
         // the sample workflow (n8n/coworkee-products.json): new products without a description get one, written back through the API
         n8n.WithWorkflowsFromDirectory(Path.Combine(builder.AppHostDirectory, "n8n"));
 #if (ai && aiProvider == "ollama")
-        n8n.WithEnvironment("APP_OLLAMA_MODEL", "COWORKEE_AI_MODEL".Length > 0 ? "COWORKEE_AI_MODEL" : "llama3.2");
+#if (aiModel != "")
+        n8n.WithEnvironment("APP_OLLAMA_MODEL", "COWORKEE_AI_MODEL");
+#else
+        n8n.WithEnvironment("APP_OLLAMA_MODEL", "llama3.2");
+#endif
 #endif
     });
     // while running, the app sends new products to it, signed (the endpoint shows on the webhooks page)

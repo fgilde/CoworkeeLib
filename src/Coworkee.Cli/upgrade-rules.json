@@ -1276,6 +1276,9 @@
     },
     {
       "version": "0.1.24",
+      "packages": [
+        { "id": "Nextended.Aspire.Hosting.AspireUI", "version": "10.1.72" }
+      ],
       "breaking": [
         "cw.WebhookSubscriptions has the new columns Filters and FilterMode (webhook filters): apps with Coworkee.Webhooks add a migration",
         "AddRealtimeWatch adds the table cw.RealtimeWatchMarks (where a watch a listener wants stopped): apps with a watch add a migration",
