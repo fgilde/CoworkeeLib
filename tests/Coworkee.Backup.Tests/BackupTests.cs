@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Coworkee.Contracts.Backup;
 using Coworkee.Contracts.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Backup.Tests;
@@ -24,6 +25,36 @@ public sealed class SqlServerBackupTests(SqlServerBackupApp app, BackupApp postg
 
         restore.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await restore.Content.ReadAsStringAsync(Ct)).ShouldContain("The backup was made of a PostgreSQL database, this one is SQL Server.");
+    }
+
+    [Fact]
+    public async Task A_restore_onto_an_emptied_database_moves_the_identities_past_the_restored_rows()
+    {
+        var role = await app.InDbAsync(db => db.Set<Coworkee.Identity.Domain.Role>().IgnoreQueryFilters().Select(r => r.Id).FirstAsync(Ct));
+        await app.InDbAsync(db =>
+        {
+            db.AddRange(Enumerable.Range(0, 3).Select(i => new IdentityRoleClaim<Guid> { RoleId = role, ClaimType = "backup", ClaimValue = $"v{i}" }));
+            return db.SaveChangesAsync(Ct);
+        });
+        var backup = await (await Admin.PostAsync("/api/v1/backups", null, Ct)).Content.ReadFromJsonAsync<BackupDto>(Ct);
+
+        // as on a new database: no claims, and their identity starts over
+        await app.InDbAsync(async db =>
+        {
+            var claims = db.Model.FindEntityType(typeof(IdentityRoleClaim<Guid>))!;
+            var table = $"[{claims.GetSchema()}].[{claims.GetTableName()}]";
+            var sql = $"DELETE FROM {table}; DBCC CHECKIDENT ('{table}', RESEED, 0)";
+            return await db.Database.ExecuteSqlRawAsync(sql, Ct);
+        });
+        (await Admin.PostAsync($"/api/v1/backups/{backup!.Id}/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // a new row takes an identity after the restored ones
+        await app.InDbAsync(db =>
+        {
+            db.Add(new IdentityRoleClaim<Guid> { RoleId = role, ClaimType = "backup", ClaimValue = "new" });
+            return db.SaveChangesAsync(Ct);
+        });
+        (await app.InDbAsync(db => db.Set<IdentityRoleClaim<Guid>>().CountAsync(c => c.ClaimType == "backup", Ct))).ShouldBe(4);
     }
 }
 
