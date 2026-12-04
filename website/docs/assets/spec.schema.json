@@ -116,7 +116,7 @@
           "default": true
         },
         "backup": {
-          "description": "Backups and restore of the database from the admin pages. Only used with database = postgres.",
+          "description": "Backups and restore of the database from the admin pages. Only used with database = postgres or sqlServer.",
           "type": "boolean",
           "default": true
         },
