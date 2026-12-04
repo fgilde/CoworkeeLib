@@ -1,4 +1,4 @@
-// Click a screenshot to see it large: arrows and Esc work, the caption sits below. Used by the landing page and the screenshots page.
+// Click a screenshot to see it large: arrows and Esc work, the caption sits below. Every picture of a page's content can be enlarged.
 (function () {
   "use strict";
   var de = document.documentElement.lang === "de";
@@ -9,11 +9,11 @@
     next: "M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z"
   };
 
-  // figures of the screenshots page become links, so they work like the landing gallery
-  document.querySelectorAll(".cw-shots figure").forEach(function (figure) {
-    var img = figure.querySelector("img");
-    var caption = figure.querySelector("figcaption");
-    if (!img || img.closest("a")) { return; }
+  // pictures of the content become links, so they work like the landing gallery; icons, emoji, SVGs and pictures that already link stay as they are
+  document.querySelectorAll(".md-content article img").forEach(function (img) {
+    if (img.closest("a") || img.matches(".twemoji img, .emojione, [src$='.svg']")) { return; }
+    var figure = img.closest("figure");
+    var caption = figure && figure.querySelector("figcaption");
     var link = document.createElement("a");
     link.className = "cw-zoom";
     link.href = img.getAttribute("src");
