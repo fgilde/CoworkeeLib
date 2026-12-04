@@ -33,7 +33,9 @@ public sealed class WorkflowEngine(
             return NotFound;
         }
 
-        var item = await db.Set<WorkflowItem>().SingleOrDefaultAsync(i => i.EntityType == entityType && i.EntityId == entityId, cancellationToken);
+        // an item this unit of work added (a new entity's first transition) is not in the database yet: a second transition takes the same one
+        var item = db.Set<WorkflowItem>().Local.FirstOrDefault(i => i.EntityType == entityType && i.EntityId == entityId)
+            ?? await db.Set<WorkflowItem>().SingleOrDefaultAsync(i => i.EntityType == entityType && i.EntityId == entityId, cancellationToken);
         if (item is null)
         {
             item = new WorkflowItem { TenantId = currentUser.TenantId!.Value, EntityType = entityType, EntityId = entityId, State = workflow.InitialState!, ChangedAt = clock.GetUtcNow() };
