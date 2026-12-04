@@ -84,7 +84,7 @@ internal sealed class ExtendedAttributeHandlers(
         attribute.IsActive = dto.IsActive;
     }
 
-    private static ExtendedAttributeDto ToDto(ExtendedAttribute a) => new()
+    internal static ExtendedAttributeDto ToDto(ExtendedAttribute a) => new()
     {
         Id = a.Id,
         Key = a.Key,
