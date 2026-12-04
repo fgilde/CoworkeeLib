@@ -44,7 +44,7 @@ The editor shows, a moment after every change, how many rows the rule finds now 
 - **Changed** rules are checked when the field changes. Rows the app saves itself feed them automatically: a save that changes a watched field writes a signal to the outbox in the same transaction; after the commit the outbox queues a background job that checks the rules, outside the outbox batch, and the job server retries it when a rule could not be checked. Rows another system writes (a hub, an ERP) never pass the app's `SaveChanges`; the app reports their changes with `IAlertSignals`, for example from the messages of that system:
 
 ```csharp
-internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IMessageHandler<ShipmentChanged>
+internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IIntegrationEventHandler<ShipmentChanged>
 {
     public async Task HandleAsync(ShipmentChanged message, CancellationToken cancellationToken)
     {
@@ -57,7 +57,7 @@ internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IMessage
 }
 ```
 
-Values are read as the type of the property: dates, numbers, enums (by name) and text (a text property's `00123` stays text). `ChangedAsync` throws an `AggregateException` when a rule could not check the change; call it again (an alert already raised is not raised twice). A change is big enough when a date moved by more than the rule's period (in either direction) or a number by more than its amount; a change from or to an empty value counts only for rules without a period or amount. The row must still pass the rule's filter.
+Here `ShipmentChanged` is an integration event (`IIntegrationEvent`) that arrives through the [event bus](../fundamentals/events.md); a consumer of another broker calls `ChangedAsync` the same way, in a DI scope of its own. Values are read as the type of the property: dates, numbers, enums (by name) and text (a text property's `00123` stays text). `ChangedAsync` throws an `AggregateException` when a rule could not check the change; call it again (an alert already raised is not raised twice). A change is big enough when a date moved by more than the rule's period (in either direction) or a number by more than its amount; a change from or to an empty value counts only for rules without a period or amount. The row must still pass the rule's filter.
 
 ## Alerts
 

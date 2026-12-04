@@ -44,7 +44,7 @@ Der Editor zeigt kurz nach jeder Änderung, wie viele Zeilen die Regel jetzt fin
 - **Geändert**-Regeln werden geprüft, wenn sich das Feld ändert. Zeilen, die die App selbst speichert, speisen sie von allein: Ein Speichern, das ein beobachtetes Feld ändert, schreibt in derselben Transaktion ein Signal in die Outbox; nach dem Commit stellt die Outbox einen Hintergrund-Job ein, der die Regeln außerhalb des Outbox-Batches prüft, und der Job-Server wiederholt ihn, wenn eine Regel die Änderung nicht prüfen konnte. Zeilen, die ein anderes System schreibt (ein Hub, ein ERP), laufen nie durch das `SaveChanges` der App; ihre Änderungen meldet die App mit `IAlertSignals`, zum Beispiel aus den Nachrichten dieses Systems:
 
 ```csharp
-internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IMessageHandler<ShipmentChanged>
+internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IIntegrationEventHandler<ShipmentChanged>
 {
     public async Task HandleAsync(ShipmentChanged message, CancellationToken cancellationToken)
     {
@@ -57,7 +57,7 @@ internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IMessage
 }
 ```
 
-Werte werden als Typ der Eigenschaft gelesen: Datum, Zahl, Enum (nach Namen) und Text (`00123` einer Text-Eigenschaft bleibt Text). `ChangedAsync` wirft eine `AggregateException`, wenn eine Regel die Änderung nicht prüfen konnte; ruf es erneut auf (ein schon ausgelöster Alarm wird nicht doppelt ausgelöst). Eine Änderung ist groß genug, wenn sich ein Datum um mehr als die Frist der Regel verschoben hat (in beide Richtungen) oder eine Zahl um mehr als ihren Betrag; eine Änderung von oder zu einem leeren Wert zählt nur bei Regeln ohne Frist und Betrag. Die Zeile muss den Filter der Regel weiterhin erfüllen.
+Hier ist `ShipmentChanged` ein Integration-Event (`IIntegrationEvent`), das über den [Event-Bus](../fundamentals/events.md) ankommt; ein Consumer eines anderen Brokers ruft `ChangedAsync` genauso auf, in einem eigenen DI-Scope. Werte werden als Typ der Eigenschaft gelesen: Datum, Zahl, Enum (nach Namen) und Text (`00123` einer Text-Eigenschaft bleibt Text). `ChangedAsync` wirft eine `AggregateException`, wenn eine Regel die Änderung nicht prüfen konnte; ruf es erneut auf (ein schon ausgelöster Alarm wird nicht doppelt ausgelöst). Eine Änderung ist groß genug, wenn sich ein Datum um mehr als die Frist der Regel verschoben hat (in beide Richtungen) oder eine Zahl um mehr als ihren Betrag; eine Änderung von oder zu einem leeren Wert zählt nur bei Regeln ohne Frist und Betrag. Die Zeile muss den Filter der Regel weiterhin erfüllen.
 
 ## Alarme
 

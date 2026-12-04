@@ -61,7 +61,7 @@ Each table over such a set has a switch with *Compare and choose the faster*, wh
 
 ## Attributes and backups
 
-`AddExtendedAttributes<T>` lets users hang key/value pairs (text, decimal, date or JSON) on any entity without a migration. `CoworkeeBackupModule` writes the whole database as one zip to the file storage and restores it in one transaction, refusing a backup from another migration.
+`AddExtendedAttributes<T>` lets users hang key/value pairs (text, decimal, date or JSON) on any entity without a migration; the app's own code reads and writes them with `IExtendedAttributes`. `CoworkeeBackupModule` writes the whole database as one zip to the file storage and restores it in one transaction, refusing a backup from another migration.
 
 **Status:** backups need PostgreSQL or SQL Server. MySQL and MariaDB are not offered, because Pomelo has no EF Core 10 release yet. Facets over `bool` columns fail on SQL Server and SQLite until the next Nextended release. The query builder cannot import OData text yet, and its rules cannot be reordered by drag and drop.
 

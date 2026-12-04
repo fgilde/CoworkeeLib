@@ -36,7 +36,7 @@ Also: Zeilen, die über keine der aktiven Gruppen zum Benutzer kommen, bleiben d
 
 Die Gruppenebene entfällt für Benutzer mit `Identity.Groups.ScopeAll`, für Benutzer, die die Zeilenquelle der App als „sieht alles“ meldet, und für Benutzer ohne Gruppen. Sets ohne `IGroupRowSource<T>` nutzen die Regel „sichtbar, wenn der wirksame Filter mindestens einer Gruppe des Benutzers die Zeile durchlässt“; eine Gruppe ohne Filter lässt alles durch.
 
-**Beispiel.** Ein Systemfilter auf `CalculatedShipment` behält die Status Complete, Delivered und InProcess. Die Gruppe *Alfa Laval* behält zusätzlich nur Sendungen aus Hamburg oder Bremen. Die Rolle *Whatever* behält nur Completed. Ein Mitglied von Alfa Laval, das in dieser Rolle arbeitet, sieht abgeschlossene Sendungen von Alfa Laval aus Hamburg oder Bremen und filtert weiter wie bisher. Ein Kollege in einer anderen Gruppe verliert wegen des Alfa-Laval-Filters keine Zeile.
+**Beispiel.** Ein Systemfilter auf `CalculatedShipment` behält die Status Complete, Delivered und InProcess. Die Gruppe *Kunde A* behält zusätzlich nur Sendungen aus Hamburg oder Bremen. Die Rolle *Dispatcher* behält nur Completed. Ein Mitglied von Kunde A, das in dieser Rolle arbeitet, sieht abgeschlossene Sendungen von Kunde A aus Hamburg oder Bremen und filtert weiter wie bisher. Ein Kollege in einer anderen Gruppe verliert wegen des Filters von Kunde A keine Zeile.
 
 ## Details und Zugriff über den Schlüssel
 

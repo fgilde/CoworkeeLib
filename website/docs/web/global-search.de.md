@@ -49,7 +49,7 @@ context.Services.AddGlobalSearch<Product>(s => s.Subtitle(p => p.Barcode).Url(p 
 | `Name`, `Group` | das Entity-Set in Kleinbuchstaben, das Entity-Set |
 | `Icon("Person")` | ein Material-Icon-Name (oder SVG-Markup) |
 | `Weight(0.8)` | 1 |
-| `LeadFields(when, ...)` | keine; siehe [Leitfelder](#leitfelder-für-große-sets) |
+| `LeadFields(when, ...)` | keine; siehe [Leitfelder](#leitfelder-fur-groe-sets) |
 
 ### Leitfelder für große Sets
 

@@ -36,7 +36,7 @@ that is: rows that reach the user through none of his active groups are left to 
 
 The group layer is skipped for users with `Identity.Groups.ScopeAll`, for users the app's row source declares as seeing all, and for users without groups. Sets without an `IGroupRowSource<T>` use the rule "visible when the effective filter of at least one of the user's groups lets the row through"; one group without a filter lets everything through.
 
-**Example.** A system filter on `CalculatedShipment` keeps the states Complete, Delivered and InProcess. The group *Alfa Laval* additionally keeps only shipments from Hamburg or Bremen. The role *Whatever* keeps only Completed. A member of Alfa Laval acting in that role sees completed shipments of Alfa Laval from Hamburg or Bremen, and filters further as before. A colleague in another group does not lose any row because of the Alfa Laval filter.
+**Example.** A system filter on `CalculatedShipment` keeps the states Complete, Delivered and InProcess. The group *Customer A* additionally keeps only shipments from Hamburg or Bremen. The role *Dispatcher* keeps only Completed. A member of Customer A acting in that role sees completed shipments of Customer A from Hamburg or Bremen, and filters further as before. A colleague in another group does not lose any row because of the filter of Customer A.
 
 ## Details and key reads
 

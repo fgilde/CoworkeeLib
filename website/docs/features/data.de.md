@@ -61,7 +61,7 @@ Jede Tabelle über so einem Set hat einen Schalter mit *Vergleichen und das Schn
 
 ## Attribute und Sicherungen
 
-Mit `AddExtendedAttributes<T>` hängen Benutzer Schlüssel-Wert-Paare (Text, Dezimalzahl, Datum oder JSON) an jede Entity, ganz ohne Migration. `CoworkeeBackupModule` schreibt die ganze Datenbank als eine ZIP-Datei in den Dateispeicher und spielt sie in einer Transaktion zurück; eine Sicherung aus einem anderen Migrationsstand lehnt es ab.
+Mit `AddExtendedAttributes<T>` hängen Benutzer Schlüssel-Wert-Paare (Text, Dezimalzahl, Datum oder JSON) an jede Entity, ganz ohne Migration; der eigene Code der App liest und schreibt sie mit `IExtendedAttributes`. `CoworkeeBackupModule` schreibt die ganze Datenbank als eine ZIP-Datei in den Dateispeicher und spielt sie in einer Transaktion zurück; eine Sicherung aus einem anderen Migrationsstand lehnt es ab.
 
 **Stand:** Sicherungen brauchen PostgreSQL oder SQL Server. MySQL und MariaDB gibt es nicht, weil Pomelo noch kein Release für EF Core 10 hat. Facetten über `bool`-Spalten scheitern auf SQL Server und SQLite bis zum nächsten Nextended-Release. Der Abfrage-Editor kann noch keinen OData-Text importieren, und Regeln lassen sich nicht per Drag and Drop umsortieren.
 
