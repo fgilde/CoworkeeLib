@@ -89,7 +89,7 @@ How a value is stored, by its type at runtime:
 | Value | Column (`Type`) | Read back as |
 |---|---|---|
 | `string` | `Text` | `string`; numbers and other `IConvertible` types through `Convert.ChangeType` |
-| `int`, `long`, `double`, `decimal` and the other number types | `Decimal` | any number type, `string` |
+| `int`, `long`, `double`, `decimal` and the other number types | `Decimal` (38 digits, 18 of them after the point) | any number type, `string` |
 | `DateTimeOffset`, `DateTime`, `DateOnly` | `DateTime` (in UTC; a `DateTime` without a kind counts as UTC) | `DateTimeOffset`, `DateTime` (UTC), `DateOnly` |
 | `bool`, `Guid`, enums, records, lists, everything else | `Json` (System.Text.Json, web defaults: camelCase) | the type through `JsonSerializer.Deserialize<T>` |
 

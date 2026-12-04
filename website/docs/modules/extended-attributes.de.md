@@ -89,7 +89,7 @@ Wie ein Wert gespeichert wird, nach seinem Typ zur Laufzeit:
 | Wert | Spalte (`Type`) | Zurückgelesen als |
 |---|---|---|
 | `string` | `Text` | `string`; Zahlen und andere `IConvertible`-Typen über `Convert.ChangeType` |
-| `int`, `long`, `double`, `decimal` und die anderen Zahlentypen | `Decimal` | jeder Zahlentyp, `string` |
+| `int`, `long`, `double`, `decimal` und die anderen Zahlentypen | `Decimal` (38 Stellen, 18 davon nach dem Komma) | jeder Zahlentyp, `string` |
 | `DateTimeOffset`, `DateTime`, `DateOnly` | `DateTime` (in UTC; ein `DateTime` ohne Kind zählt als UTC) | `DateTimeOffset`, `DateTime` (UTC), `DateOnly` |
 | `bool`, `Guid`, Enums, Records, Listen, alles andere | `Json` (System.Text.Json, Web-Standards: camelCase) | der Typ über `JsonSerializer.Deserialize<T>` |
 

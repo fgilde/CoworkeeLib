@@ -100,7 +100,7 @@ internal sealed class ExtendedAttributeStore(CoworkeeDbContext db, IEnumerable<E
 
         object? value = type switch
         {
-            ExtendedAttributeType.Decimal => number,
+            ExtendedAttributeType.Decimal => ExtendedAttributeHandlers.Trimmed(number),
             ExtendedAttributeType.DateTime => date,
             _ => text,
         };

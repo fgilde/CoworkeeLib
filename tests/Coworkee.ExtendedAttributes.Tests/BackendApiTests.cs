@@ -32,6 +32,8 @@ public sealed class BackendApiTests(AttributesApp app) : IAsyncLifetime
         await RoundTripAsync("Big", 9_000_000_000L, ExtendedAttributeType.Decimal);
         await RoundTripAsync("Ratio", 1.5, ExtendedAttributeType.Decimal);
         await RoundTripAsync("Price", 12.34m, ExtendedAttributeType.Decimal);
+        await RoundTripAsync("Rate", 0.123456789m, ExtendedAttributeType.Decimal);
+        await RoundTripAsync("Share", -98765.4321m, ExtendedAttributeType.Decimal);
         await RoundTripAsync("Due", new DateTimeOffset(2026, 12, 4, 10, 30, 0, TimeSpan.FromHours(2)), ExtendedAttributeType.DateTime);
         await RoundTripAsync("Seen", new DateTime(2026, 12, 4, 8, 30, 0, DateTimeKind.Utc), ExtendedAttributeType.DateTime);
         await RoundTripAsync("Day", new DateOnly(2026, 12, 4), ExtendedAttributeType.DateTime);
@@ -55,6 +57,8 @@ public sealed class BackendApiTests(AttributesApp app) : IAsyncLifetime
         dtos.Single(d => d.Key == "Done").Json.ShouldBe("true");
         dtos.Single(d => d.Key == "Address").Json.ShouldBe("""{"street":"Main St 1","city":"Berlin"}""");
         dtos.Single(d => d.Key == "Pages").GetValue<int>().ShouldBe(12);
+        // the column's 18 places do not show as trailing zeros
+        (await app.As(_setup.AdminUserId, _setup.TenantId).GetStringAsync($"/api/v1/attributes/Notes/{_note}", Ct)).ShouldContain("\"decimal\":12,");
     }
 
     [Fact]

@@ -537,7 +537,7 @@ namespace MyApp.Infrastructure.Migrations
                     Key = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Text = table.Column<string>(type: "text", nullable: true),
-                    Decimal = table.Column<decimal>(type: "numeric", nullable: true),
+                    Decimal = table.Column<decimal>(type: "numeric(38,18)", precision: 38, scale: 18, nullable: true),
                     DateTime = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     Json = table.Column<string>(type: "text", nullable: true),
                     Group = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
