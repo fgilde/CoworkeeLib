@@ -51,6 +51,7 @@ public sealed class CoworkeeSettingsModule : CoworkeeModule, IWebModule
         services.AddSingleton<AspNetCore.RateLimiting.IRateLimitRuleSource>(provider => provider.GetRequiredService<StoredRateLimitRules>());
         services.AddHybridCache();
         ConfiguredServiceSource.AddProbeClient(services);
+        Midway.MidwayServiceCollectionExtensions.AddMidwayRouting(services);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, ConfiguredServiceSource>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, AspireUIServiceSource>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, HealthCheckServiceSource>());

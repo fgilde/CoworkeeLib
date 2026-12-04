@@ -117,9 +117,23 @@ public sealed class WebhookDialogTests : ClientTestBase
     public async Task Without_filters_allowed_there_is_no_filter_tab()
     {
         await OpenAsync(info: new WebhookInfoDto(false, false));
+        // without Midway in the app host no capture target is offered
+        _dialogs.FindAll("[data-testid='webhook-midway']").ShouldBeEmpty();
 
         _dialogs.FindAll(".mud-tab").Select(t => t.TextContent.Trim()).ShouldNotContain("Filters");
         _dialogs.FindAll(".mud-tab").Select(t => t.TextContent.Trim()).ShouldContain(t => t.Contains("How to verify"));
+    }
+
+    [Fact]
+    public async Task With_midway_the_dialog_offers_its_capture_listener_as_address()
+    {
+        await OpenAsync(info: new WebhookInfoDto(true, false, "http://midway:9001/webhooks"));
+        _dialogs.Find("[data-testid='webhook-midway']").TextContent.ShouldContain("capture listener");
+
+        await ClickAsync("[data-testid='webhook-midway-use']");
+
+        _dialogs.WaitForAssertion(() => _dialogs.Find("input[data-testid='webhook-url']").GetAttribute("value").ShouldBe("http://midway:9001/webhooks"));
+        _dialogs.FindAll("[data-testid='webhook-midway']").ShouldBeEmpty();
     }
 
     [Fact]

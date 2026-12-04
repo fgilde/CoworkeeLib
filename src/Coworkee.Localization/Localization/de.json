@@ -2777,5 +2777,10 @@
   "App events": "App-Ereignisse",
   "Network protection": "Netzwerkschutz",
   "Delivery": "Zustellung",
-  "Log and secrets": "Protokoll und Secrets"
+  "Log and secrets": "Protokoll und Secrets",
+  "Midway": "Midway",
+  "Route outgoing requests through Midway": "Ausgehende Aufrufe über Midway leiten",
+  "Webhook deliveries and calls to external APIs go through Midway, which records them with headers and bodies (tokens and personal data included) and decrypts HTTPS. Switch it on to debug and off again afterwards.": "Webhook-Zustellungen und Aufrufe externer APIs laufen über Midway, das sie mit Headern und Inhalten aufzeichnet (auch Tokens und personenbezogene Daten) und HTTPS entschlüsselt. Zum Debuggen einschalten und danach wieder aus.",
+  "Midway's capture listener answers and records every delivery: a target for tests.": "Der Capture-Listener von Midway beantwortet und zeichnet jede Zustellung auf: ein Ziel für Tests.",
+  "Send to Midway": "An Midway senden"
 }

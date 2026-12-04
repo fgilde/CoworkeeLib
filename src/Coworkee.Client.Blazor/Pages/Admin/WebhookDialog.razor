@@ -13,6 +13,15 @@
                     <MudTextField T="string" @bind-Value="_url" Label="@L["Address"]" Variant="Variant.Outlined" Required="true" InputType="InputType.Url"
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Public" HelperText="@L["The https address that receives a signed POST per event."]"
                                   data-testid="webhook-url" />
+                    @if (Info.MidwayCaptureUrl is { } capture && _url != capture)
+                    {
+                        <MudAlert Severity="Severity.Normal" Dense="true" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.SwapHoriz" data-testid="webhook-midway">
+                            <div class="d-flex align-center flex-wrap gap-2">
+                                <span class="flex-grow-1">@L["Midway's capture listener answers and records every delivery: a target for tests."]</span>
+                                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => _url = capture" data-testid="webhook-midway-use">@L["Send to Midway"]</MudButton>
+                            </div>
+                        </MudAlert>
+                    }
                     <MudTextField T="string" @bind-Value="_description" Label="@L["Description"]" Variant="Variant.Outlined" MaxLength="500" Lines="2" data-testid="webhook-description" />
                     <MudPaper Outlined="true" Class="pa-3 d-flex align-center gap-3">
                         <MudIcon Icon="@(_active ? Icons.Material.Outlined.PlayCircle : Icons.Material.Outlined.PauseCircle)" Color="@(_active ? Color.Success : Color.Default)" />

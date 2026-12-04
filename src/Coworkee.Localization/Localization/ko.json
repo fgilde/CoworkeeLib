@@ -2777,5 +2777,10 @@
   "App events": "앱 이벤트",
   "Network protection": "네트워크 보호",
   "Delivery": "전달",
-  "Log and secrets": "로그 및 시크릿"
+  "Log and secrets": "로그 및 시크릿",
+  "Midway": "Midway",
+  "Route outgoing requests through Midway": "나가는 요청을 Midway를 통해 보내기",
+  "Webhook deliveries and calls to external APIs go through Midway, which records them with headers and bodies (tokens and personal data included) and decrypts HTTPS. Switch it on to debug and off again afterwards.": "웹훅 전송과 외부 API 호출이 Midway를 거치며, Midway는 헤더와 본문(토큰과 개인 데이터 포함)을 기록하고 HTTPS를 복호화합니다. 디버깅할 때 켜고 끝나면 다시 끄세요.",
+  "Midway's capture listener answers and records every delivery: a target for tests.": "Midway의 캡처 리스너는 모든 전송에 응답하고 기록합니다. 테스트용 대상입니다.",
+  "Send to Midway": "Midway로 보내기"
 }

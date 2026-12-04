@@ -38,7 +38,7 @@ internal sealed class WebhookHandlers(
         (await db.Set<WebhookSubscription>().AsNoTracking().OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken)).Select(ToDto).ToList();
 
     public async Task<Result<WebhookInfoDto>> HandleAsync(GetWebhookInfoQuery query, CancellationToken cancellationToken) =>
-        new WebhookInfoDto((await settings.CurrentAsync(cancellationToken)).Filters, options.Value.AdminUI);
+        new WebhookInfoDto((await settings.CurrentAsync(cancellationToken)).Filters, options.Value.AdminUI, WebhookMidway.CaptureUrl(services));
 
     public async Task<Result<IReadOnlyList<DataFilterFieldDto>>> HandleAsync(GetWebhookFilterFieldsQuery query, CancellationToken cancellationToken)
     {

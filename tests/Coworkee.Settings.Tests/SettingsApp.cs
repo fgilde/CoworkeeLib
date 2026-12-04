@@ -54,6 +54,10 @@ public sealed class SettingsApp : DatabaseFixture
         builder.Configuration["Coworkee:Services:probed:Url"] = "http://localhost/";
         builder.Configuration["Coworkee:Services:probed:HealthPath"] = "/probe";
         builder.Configuration["Coworkee:AspireUI:Url"] = "http://localhost/";
+        // Midway of the app host: nothing listens there, the CA download fails fast
+        builder.Configuration["Coworkee:Midway:Url"] = "http://127.0.0.1:1";
+        builder.Configuration["Coworkee:Midway:ProxyUrl"] = "http://127.0.0.1:2";
+        builder.Configuration["Coworkee:Midway:CaptureUrl"] = "http://127.0.0.1:3";
         builder.Configuration["Coworkee:ClientValues:MaxKeysPerUser"] = "2";
         builder.Configuration["Coworkee:ClientValues:MaxValueBytes"] = "1024";
         builder.Configuration["Coworkee:OpenApi:Enabled"] = "true";

@@ -2777,5 +2777,10 @@
   "App events": "أحداث التطبيق",
   "Network protection": "حماية الشبكة",
   "Delivery": "التسليم",
-  "Log and secrets": "السجل والأسرار"
+  "Log and secrets": "السجل والأسرار",
+  "Midway": "Midway",
+  "Route outgoing requests through Midway": "توجيه الطلبات الصادرة عبر Midway",
+  "Webhook deliveries and calls to external APIs go through Midway, which records them with headers and bodies (tokens and personal data included) and decrypts HTTPS. Switch it on to debug and off again afterwards.": "تمر عمليات تسليم الويب هوك واستدعاءات واجهات البرمجة الخارجية عبر Midway، الذي يسجلها مع الترويسات والمحتوى (بما في ذلك الرموز والبيانات الشخصية) ويفك تشفير HTTPS. فعّله للتصحيح ثم أوقفه بعد ذلك.",
+  "Midway's capture listener answers and records every delivery: a target for tests.": "مستمع الالتقاط في Midway يجيب على كل عملية تسليم ويسجلها: هدف للاختبارات.",
+  "Send to Midway": "إرسال إلى Midway"
 }

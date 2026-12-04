@@ -4,6 +4,7 @@ using Coworkee.Application.Retention;
 using Coworkee.AspNetCore;
 using Coworkee.AspNetCore.Http;
 using Coworkee.BackgroundJobs;
+using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Webhooks;
 using Coworkee.Core.Modularity;
 using Coworkee.Identity;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.Webhooks;
 
@@ -24,7 +26,16 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         var services = context.Services;
-        services.AddOptions<WebhookOptions>().BindConfiguration(WebhookOptions.Section);
+        services.AddOptions<WebhookOptions>().BindConfiguration(WebhookOptions.Section)
+            // Midway's capture listener of the app host is a trusted test target, exactly its address and nothing else
+            .PostConfigure<IOptions<CoworkeeMidwayOptions>>((webhooks, midway) =>
+            {
+                if (midway.Value.IsWired && Uri.TryCreate(midway.Value.CaptureUrl, UriKind.Absolute, out var capture))
+                {
+                    webhooks.TrustedUrls = [.. webhooks.TrustedUrls, capture.GetLeftPart(UriPartial.Authority) + "/"];
+                }
+            });
+        services.AddOptions<CoworkeeMidwayOptions>().BindConfiguration(CoworkeeMidwayOptions.Section);
         services.AddMessagingFromAssembly(typeof(CoworkeeWebhooksModule).Assembly);
         services.AddSingleton<IModelContributor, WebhookModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, WebhookPermissionDefinitions>();

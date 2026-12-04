@@ -1,11 +1,12 @@
 using System.Net;
 using System.Net.Sockets;
+using Coworkee.Settings.Midway;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Webhooks;
 
 /// <summary>Keeps webhooks away from the server's own network: https, standard ports and, after DNS resolution, public addresses only.</summary>
-public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
+public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options, MidwayRouting? midway = null)
 {
     private WebhookOptions Options => options.Value;
 
@@ -61,20 +62,35 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
         ConnectAsync(context, Options.AllowPrivateNetworks, cancellationToken);
 
     /// <param name="allowPrivate">Loopback, private and link-local addresses too: the client of deliveries made while private networks are allowed.</param>
+    /// <remarks>
+    /// While the services send through Midway's forward proxy (setting <c>Midway.RouteOutgoingRequests</c>), the handler connects to the proxy: then the
+    /// destination of the request is checked here and the connection goes to exactly that proxy endpoint, which is inside the system.
+    /// </remarks>
     public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, bool allowPrivate, CancellationToken cancellationToken)
     {
-        var host = context.DnsEndPoint.Host;
-        var addresses = IPAddress.TryParse(host, out var literal) ? [literal] : await Dns.GetHostAddressesAsync(host, cancellationToken);
-        var allowed = addresses.Where(a => allowPrivate || IsPublic(a)).ToArray();
-        if (allowed.Length == 0)
+        var (host, port) = (context.DnsEndPoint.Host, context.DnsEndPoint.Port);
+        if (midway is { IsActive: true } && midway.IsProxy(host, port) && context.InitialRequestMessage.RequestUri is { } destination)
         {
-            throw new WebhookBlockedException($"{host} resolves to a private or reserved address.");
+            await AllowedAddressesAsync(destination.IdnHost, allowPrivate, cancellationToken);
+            return await OpenAsync(await AllowedAddressesAsync(host, allowPrivate: true, cancellationToken), port, cancellationToken);
         }
 
+        return await OpenAsync(await AllowedAddressesAsync(host, allowPrivate, cancellationToken), port, cancellationToken);
+    }
+
+    private static async Task<IPAddress[]> AllowedAddressesAsync(string host, bool allowPrivate, CancellationToken cancellationToken)
+    {
+        var addresses = IPAddress.TryParse(host, out var literal) ? [literal] : await Dns.GetHostAddressesAsync(host, cancellationToken);
+        var allowed = addresses.Where(a => allowPrivate || IsPublic(a)).ToArray();
+        return allowed.Length > 0 ? allowed : throw new WebhookBlockedException($"{host} resolves to a private or reserved address.");
+    }
+
+    private static async Task<Stream> OpenAsync(IPAddress[] addresses, int port, CancellationToken cancellationToken)
+    {
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(allowed, context.DnsEndPoint.Port, cancellationToken);
+            await socket.ConnectAsync(addresses, port, cancellationToken);
             return new NetworkStream(socket, ownsSocket: true);
         }
         catch
