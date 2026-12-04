@@ -58,6 +58,44 @@ Triggers are fed after the commit through the outbox: workflow transitions and d
 | `Coworkee:Workflows:Elsa:ApiUrl` | the API's base address, e.g. `https://api.example.com` |
 | `Coworkee:Workflows:Elsa:ApiKey` | a personal API key (keep it in user secrets or a vault) |
 
+## Triggers in the designer
+
+A workflow drawn in Elsa Studio starts from the Coworkee triggers like one written in C#; three things decide whether it does:
+
+- **The start**: the first trigger dropped on a flowchart is its start (Studio ticks *Trigger workflow* on the activity's *Common* tab). A trigger without the tick only waits when the workflow reaches it; nothing starts the workflow. In JSON sent to the API this is `"customProperties": { "canStartWorkflow": true }` on the activity.
+- **The names**: *Entity type* of *Entity changed* is exactly the name given to `Watch<T>("Products")`, of *Workflow state reached* the name given to `AddCoworkeeWorkflows` (`workflows.Entity<Product>("Products", ...)`), *State* the state's name; upper and lower case count. *Action* left empty means *Created*.
+- **The watch**: *Entity changed* starts only for types the app watches with `AddCoworkeeElsa(e => e.Watch<T>(...))`. A type nobody watches never changes for Elsa: publishing such a workflow logs the warning *Entity changed in the workflow ... names the entity type '...', which no AddCoworkeeElsa(e => e.Watch&lt;T&gt;(...)) watches*.
+
+The workflow must be published (the switch on *Automated workflows* on). The page lists its running instances; one that ended with an error shows there too. A workflow saved through the API looks like this (a flowchart with *Entity changed* and *Notify*, inputs as literals):
+
+```json
+{
+  "model": {
+    "definitionId": "new-products", "name": "New products", "version": 1,
+    "root": {
+      "id": "Flowchart1", "type": "Elsa.Flowchart", "version": 1,
+      "activities": [
+        {
+          "id": "Trigger1", "type": "Coworkee.EntityChangedTrigger", "version": 1,
+          "customProperties": { "canStartWorkflow": true },
+          "entityType": { "typeName": "String", "expression": { "type": "Literal", "value": "Products" } },
+          "action": { "typeName": "String", "expression": { "type": "Literal", "value": "Created" } }
+        },
+        {
+          "id": "Notify1", "type": "Coworkee.Notify", "version": 1,
+          "role": { "typeName": "String", "expression": { "type": "Literal", "value": "Product Manager" } },
+          "title": { "typeName": "String", "expression": { "type": "Literal", "value": "A new product" } }
+        }
+      ],
+      "connections": [ { "source": { "activity": "Trigger1", "port": "Done" }, "target": { "activity": "Notify1", "port": "In" } } ]
+    }
+  },
+  "publish": true
+}
+```
+
+`POST /api/elsa/workflow-definitions` saves it (and publishes it with `"publish": true`), as Studio does.
+
 ## Timers
 
 *Delay*, *Timer*, *Cron* and *Start at* are Hangfire jobs of the app ([Background jobs](background-jobs.md)), in its shared job storage: a timer is one job, whichever API instance scheduled it, and runs on the instances that process jobs. Every instance schedules all timers again when it starts (that is how Elsa recovers them); under the [distributed lock](background-jobs.md#only-one-instance-at-a-time) a timer whose job still waits is left alone and a one-time timer that already ran for its time is not scheduled again, so restarts and several replicas do not run it twice. Only the job a timer points to runs: a job Hangfire retries after its successor was planned, a job requeued on the dashboard and a job of a timer that was unscheduled meanwhile do nothing (a run that fails is retried by Hangfire like any job). A trigger's timer starts its workflow only while that version is still published; Elsa's requests reach the job whole (input, properties, variables, parent, activity). *Cron* is a recurring Hangfire job; *Timer* plans its next run when it runs (after a pause the first due time after now, no burst of missed runs). The jobs show on the Hangfire dashboard as `ElsaScheduleJob`.
@@ -182,4 +220,4 @@ Without a running designer the link answers 404; workflows can still be written 
 
 ## In a new app
 
-`coworkee new MyApp --workflows --elsa` (or the *Elsa workflows* card in the Studio) adds the package to the API; `--elsa-studio` (card *Workflow designer*) adds the project `MyApp.ElsaStudio` and its line in the app host. With the samples, `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` notifies the product managers when a product is approved.
+`coworkee new MyApp --workflows --elsa` (or the *Elsa workflows* card in the Studio) adds the package to the API; `--elsa-studio` (card *Workflow designer*) adds the project `MyApp.ElsaStudio` and its line in the app host. With the samples, `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` notifies the product managers when a product is approved, and the API watches products and brands (`Watch<Product>("Products").Watch<Brand>("Brands")`), so *Entity changed* on `Products` or `Brands` starts workflows drawn in the designer.

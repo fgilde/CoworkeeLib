@@ -9,6 +9,9 @@ using MyApp.Application.System;
 #if (samples)
 using MyApp.Catalog;
 #endif
+#if (withElsa && samples)
+using Coworkee.Workflows.Elsa;
+#endif
 using MyApp.Infrastructure;
 
 namespace MyApp.Api;
@@ -37,6 +40,8 @@ public sealed class MyAppApiModule : CoworkeeModule, IWebModule
         context.Services.AddCoworkeeApiAuthentication(context.Configuration, Audience);
 #if (withElsa && samples)
         context.Services.AddWorkflow<Workflows.ProductApprovedWorkflow>();
+        // changes of these types start the trigger Entity changed, also in workflows drawn in Elsa Studio; watch more types the same way
+        context.Services.AddCoworkeeElsa(elsa => elsa.Watch<Catalog.Domain.Product>("Products").Watch<Catalog.Domain.Brand>("Brands"));
 #endif
     }
 

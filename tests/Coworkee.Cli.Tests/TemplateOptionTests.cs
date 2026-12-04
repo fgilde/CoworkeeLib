@@ -200,6 +200,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(on, "src/Shop.Api/Shop.Api.csproj").ShouldContain("\"Coworkee.Workflows.Elsa\"");
         Read(on, "src/Shop.Api/ShopApiModule.cs").ShouldContain("typeof(Coworkee.Workflows.Elsa.CoworkeeWorkflowsElsaModule)");
         Read(on, "src/Shop.Api/ShopApiModule.cs").ShouldContain("AddWorkflow<Workflows.ProductApprovedWorkflow>()");
+        Read(on, "src/Shop.Api/ShopApiModule.cs").ShouldContain("elsa.Watch<Catalog.Domain.Product>(\"Products\").Watch<Catalog.Domain.Brand>(\"Brands\")");
         Directory.Exists(Path.Combine(on, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
         Directory.Exists(Path.Combine(on, "src/Shop.ElsaStudio")).ShouldBeFalse();
         Read(on, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("AddElsaStudio");

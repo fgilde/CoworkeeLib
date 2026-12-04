@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 [assembly: AssemblyFixture(typeof(Coworkee.Workflows.Elsa.Tests.ElsaApp))]
 [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
@@ -35,6 +36,8 @@ public sealed class ElsaApp : DatabaseFixture
 
     public WebApplication App { get; private set; } = null!;
 
+    public CapturedLogs Logs { get; } = new();
+
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
@@ -48,6 +51,7 @@ public sealed class ElsaApp : DatabaseFixture
         builder.Configuration["Coworkee:Workflows:Elsa:StudioUrl"] = "https://studio.example/";
         builder.AddCoworkee<TestElsaModule>();
         builder.Services.AddTestAuthentication();
+        builder.Logging.AddProvider(Logs);
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {

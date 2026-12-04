@@ -58,6 +58,44 @@ Die Trigger werden nach dem Commit über die Outbox versorgt: Übergänge und En
 | `Coworkee:Workflows:Elsa:ApiUrl` | die Basisadresse der API, z. B. `https://api.example.com` |
 | `Coworkee:Workflows:Elsa:ApiKey` | ein persönlicher API-Schlüssel (in User Secrets oder einem Vault ablegen) |
 
+## Trigger im Designer
+
+Ein in Elsa Studio gezeichneter Workflow startet mit den Coworkee-Triggern wie einer in C#; drei Dinge entscheiden, ob er es tut:
+
+- **Der Start**: Der erste Trigger, der auf ein Flowchart gezogen wird, ist sein Start (Studio setzt *Trigger workflow* auf dem Tab *Common* der Aktivität). Ein Trigger ohne den Haken wartet nur, wenn der Workflow ihn erreicht; nichts startet den Workflow. In JSON an die API ist das `"customProperties": { "canStartWorkflow": true }` an der Aktivität.
+- **Die Namen**: *Entity type* von *Entity changed* ist genau der Name aus `Watch<T>("Products")`, von *Workflow state reached* der Name aus `AddCoworkeeWorkflows` (`workflows.Entity<Product>("Products", ...)`), *State* der Name des Zustands; Groß- und Kleinschreibung zählen. Ein leeres *Action* bedeutet *Created*.
+- **Die Beobachtung**: *Entity changed* startet nur für Typen, die die App mit `AddCoworkeeElsa(e => e.Watch<T>(...))` beobachtet. Ein Typ, den niemand beobachtet, ändert sich für Elsa nie: Das Veröffentlichen eines solchen Workflows schreibt die Warnung *Entity changed in the workflow ... names the entity type '...', which no AddCoworkeeElsa(e => e.Watch&lt;T&gt;(...)) watches* ins Log.
+
+Der Workflow muss veröffentlicht sein (der Schalter auf *Automatisierte Workflows* an). Die Seite listet seine laufenden Instanzen; eine, die mit einem Fehler endete, steht dort auch. Ein über die API gespeicherter Workflow sieht so aus (ein Flowchart mit *Entity changed* und *Notify*, Eingaben als Literale):
+
+```json
+{
+  "model": {
+    "definitionId": "new-products", "name": "New products", "version": 1,
+    "root": {
+      "id": "Flowchart1", "type": "Elsa.Flowchart", "version": 1,
+      "activities": [
+        {
+          "id": "Trigger1", "type": "Coworkee.EntityChangedTrigger", "version": 1,
+          "customProperties": { "canStartWorkflow": true },
+          "entityType": { "typeName": "String", "expression": { "type": "Literal", "value": "Products" } },
+          "action": { "typeName": "String", "expression": { "type": "Literal", "value": "Created" } }
+        },
+        {
+          "id": "Notify1", "type": "Coworkee.Notify", "version": 1,
+          "role": { "typeName": "String", "expression": { "type": "Literal", "value": "Product Manager" } },
+          "title": { "typeName": "String", "expression": { "type": "Literal", "value": "A new product" } }
+        }
+      ],
+      "connections": [ { "source": { "activity": "Trigger1", "port": "Done" }, "target": { "activity": "Notify1", "port": "In" } } ]
+    }
+  },
+  "publish": true
+}
+```
+
+`POST /api/elsa/workflow-definitions` speichert ihn (und veröffentlicht ihn mit `"publish": true`), wie Studio es tut.
+
 ## Timer
 
 *Delay*, *Timer*, *Cron* und *Start at* sind Hangfire-Jobs der App ([Hintergrundjobs](background-jobs.md)) in ihrem gemeinsamen Job-Speicher: Ein Timer ist ein Job, egal welche API-Instanz ihn geplant hat, und läuft auf den Instanzen, die Jobs abarbeiten. Jede Instanz plant beim Start alle Timer neu (so stellt Elsa sie wieder her); unter der [verteilten Sperre](background-jobs.md#nur-eine-instanz-gleichzeitig) bleibt ein Timer, dessen Job noch wartet, unberührt, und ein einmaliger Timer, der für seinen Zeitpunkt schon lief, wird nicht neu geplant, sodass Neustarts und mehrere Replikate ihn nicht doppelt ausführen. Nur der Job, auf den ein Timer zeigt, läuft: Ein Job, den Hangfire wiederholt, nachdem sein Nachfolger geplant ist, ein im Dashboard erneut eingereihter Job und der Job eines inzwischen abgemeldeten Timers tun nichts (ein fehlgeschlagener Lauf wird von Hangfire wie jeder Job wiederholt). Der Timer eines Triggers startet seinen Workflow nur, solange diese Version veröffentlicht ist; Elsas Anfragen kommen vollständig beim Job an (Eingabe, Eigenschaften, Variablen, Eltern-Instanz, Aktivität). *Cron* ist ein wiederkehrender Hangfire-Job; *Timer* plant beim Lauf den nächsten (nach einer Pause den ersten fälligen Zeitpunkt nach jetzt, kein Schwall verpasster Läufe). Im Hangfire-Dashboard heißen die Jobs `ElsaScheduleJob`.
@@ -182,4 +220,4 @@ Ohne laufenden Designer antwortet der Link mit 404; Workflows lassen sich weiter
 
 ## In einer neuen App
 
-`coworkee new MyApp --workflows --elsa` (oder die Karte *Elsa workflows* im Studio) fügt das Paket der API hinzu; `--elsa-studio` (Karte *Workflow-Designer*) fügt das Projekt `MyApp.ElsaStudio` und seine Zeile im App-Host hinzu. Mit den Beispielen benachrichtigt `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` die Produktmanager, wenn ein Produkt genehmigt ist.
+`coworkee new MyApp --workflows --elsa` (oder die Karte *Elsa workflows* im Studio) fügt das Paket der API hinzu; `--elsa-studio` (Karte *Workflow-Designer*) fügt das Projekt `MyApp.ElsaStudio` und seine Zeile im App-Host hinzu. Mit den Beispielen benachrichtigt `MyApp.Api/Workflows/ProductApprovedWorkflow.cs` die Produktmanager, wenn ein Produkt genehmigt ist, und die API beobachtet Produkte und Marken (`Watch<Product>("Products").Watch<Brand>("Brands")`), sodass *Entity changed* auf `Products` oder `Brands` im Designer gezeichnete Workflows startet.
