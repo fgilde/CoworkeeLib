@@ -54,8 +54,33 @@ public sealed class ElsaApp : DatabaseFixture
             await scope.ServiceProvider.GetRequiredService<ElsaTestDbContext>().Database.EnsureCreatedAsync();
         }
 
+        InstallJobTables();
         App.UseCoworkee();
         await App.StartAsync();
+    }
+
+    // the tests run the jobs themselves, so the host has no job server, and only a job server installs Hangfire's tables
+    private void InstallJobTables()
+    {
+        switch (Provider)
+        {
+            case Contracts.Configuration.DatabaseProviders.Postgres:
+                using (var connection = new Npgsql.NpgsqlConnection(ConnectionString))
+                {
+                    connection.Open();
+                    global::Hangfire.PostgreSql.PostgreSqlObjectsInstaller.Install(connection, "hangfire");
+                }
+
+                break;
+            case Contracts.Configuration.DatabaseProviders.SqlServer:
+                using (var connection = new Microsoft.Data.SqlClient.SqlConnection(ConnectionString))
+                {
+                    connection.Open();
+                    global::Hangfire.SqlServer.SqlServerObjectsInstaller.Install(connection, "hangfire");
+                }
+
+                break;
+        }
     }
 
     public override async ValueTask DisposeAsync()
