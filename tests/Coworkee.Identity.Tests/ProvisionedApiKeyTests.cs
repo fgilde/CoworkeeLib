@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Coworkee.Application.Authorization;
 using Coworkee.Application.Setup;
 using Coworkee.Contracts.Identity;
@@ -5,6 +6,7 @@ using Coworkee.Core.Security;
 using Coworkee.Identity.ApiKeys;
 using Coworkee.Identity.Domain;
 using Coworkee.Identity.Setup;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -78,7 +80,7 @@ public sealed class ProvisionedApiKeyTests(IdentityApp app) : IAsyncLifetime
         user.Email.ShouldBe("n8n@service.invalid");
         user.PasswordHash.ShouldBeNull();
         user.IsActive.ShouldBeTrue();
-        (await GrantsAsync(user.Id)).ShouldBe([IdentityPermissions.Users.View]);
+        (await GrantsAsync(user.Id)).ShouldBe([IdentityPermissions.Users.View, ApiKeyPermissions.Create], ignoreOrder: true);
         var key = (await KeysAsync()).ShouldHaveSingleItem();
         (key.UserId, key.TenantId).ShouldBe((user.Id, _setup.TenantId));
         key.UserId.ShouldNotBe(_setup.AdminUserId);
@@ -94,7 +96,7 @@ public sealed class ProvisionedApiKeyTests(IdentityApp app) : IAsyncLifetime
         await SeedAsync(("n8n", Key(Secret, [IdentityPermissions.Users.View, "No.Such.Permission"])));
         await SeedAsync(("n8n", Key(Secret, [IdentityPermissions.Groups.View])));
 
-        (await GrantsAsync((await ServiceUserAsync()).Id)).ShouldBe([IdentityPermissions.Groups.View]);
+        (await GrantsAsync((await ServiceUserAsync()).Id)).ShouldBe([IdentityPermissions.Groups.View, ApiKeyPermissions.Create], ignoreOrder: true);
     }
 
     [Fact]
@@ -180,6 +182,22 @@ public sealed class ProvisionedApiKeyTests(IdentityApp app) : IAsyncLifetime
         (await KeysAsync()).ShouldHaveSingleItem().ExpiresAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddDays(360));
         // a year ahead: nothing to do
         (await renewal.RenewOnceAsync(Ct)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_key_does_what_its_permissions_allow_and_nothing_else()
+    {
+        // without scopes a key grants nothing, and no key works for a user without ApiKeys.Create: the provisioned key could do nothing (n8n got 403)
+        await SeedAsync(("n8n", Key(Secret, [IdentityPermissions.Users.View, IdentityPermissions.Groups.View])));
+        var client = app.App.GetTestClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Secret);
+
+        (await client.GetFromJsonAsync<string[]>("/api/v1/identity/permissions/me", Ct)).ShouldBe([IdentityPermissions.Users.View, IdentityPermissions.Groups.View], ignoreOrder: true);
+        (await client.PostAsJsonAsync("/api/v1/identity/api-keys", new CreateApiKeyRequest("more", null, DateTimeOffset.UtcNow.AddDays(1), [IdentityPermissions.Users.View]), Ct))
+            .StatusCode.ShouldBe(System.Net.HttpStatusCode.Forbidden);
+
+        await SeedAsync(("n8n", Key(Secret, [IdentityPermissions.Users.View, IdentityPermissions.Groups.View], IdentityPermissions.Groups.View)));
+        (await client.GetFromJsonAsync<string[]>("/api/v1/identity/permissions/me", Ct)).ShouldBe([IdentityPermissions.Groups.View]);
     }
 
     [Fact]

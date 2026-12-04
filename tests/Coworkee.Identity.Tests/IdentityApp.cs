@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore;
+using Coworkee.AspNetCore.Authentication;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Modularity;
 using Coworkee.Core.Security;
@@ -42,6 +43,7 @@ public sealed class IdentityApp : DatabaseFixture
         builder.Configuration[$"Coworkee:Identity:FixedRoleNames:{RoleAdministrationTests.FixedName}"] = RoleAdministrationTests.UsedBy;
         builder.AddCoworkee<TestAppModule>();
         builder.Services.AddTestAuthentication();
+        builder.Services.AddCoworkeeApiKeys();
         builder.Services.AddCoworkeeIdentitySeed(seed =>
         {
             seed.TenantName = "Seeded";

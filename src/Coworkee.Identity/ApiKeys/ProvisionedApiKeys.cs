@@ -29,10 +29,11 @@ public sealed class ProvisionedApiKey
     /// the reserved top-level domain keeps them apart from people).</summary>
     public string? ServiceUser { get; set; }
 
-    /// <summary>The permissions the service user holds (direct grants, kept in sync: others are removed).</summary>
+    /// <summary>The permissions the service user holds (direct grants, kept in sync: others are removed), besides <c>ApiKeys.Create</c>, without which no key of
+    /// a user works.</summary>
     public List<string> Permissions { get; set; } = [];
 
-    /// <summary>Permission names the key is narrowed to besides; empty: what the service user holds.</summary>
+    /// <summary>Permission names the key is narrowed to besides; empty: <see cref="Permissions"/>.</summary>
     public List<string> Scopes { get; set; } = [];
 
     public string? Description { get; set; }
@@ -119,7 +120,8 @@ internal sealed partial class ProvisionedApiKeysSeed(
             }
 
             var user = await ServiceUserAsync(systemTenant, userName, cancellationToken);
-            await GrantAsync(systemTenant, user, provisioned.Permissions, cancellationToken);
+            // a key works only for a user who may have keys (ApiKeys.Create; keys never create keys) and only within its scopes, none granting nothing
+            await GrantAsync(systemTenant, user, [.. provisioned.Permissions, ApiKeyPermissions.Create], cancellationToken);
 
             // only the service user's own keys: a key a person named the same stays theirs
             var hash = ApiKeySecret.Hash(secret);
@@ -140,7 +142,7 @@ internal sealed partial class ProvisionedApiKeysSeed(
             key.Description = provisioned.Description ?? key.Description;
             key.Prefix = secret[..(ApiKeyDefaults.Prefix.Length + 6)];
             key.SecretHash = hash;
-            key.Scopes = [.. provisioned.Scopes];
+            key.Scopes = [.. provisioned.Scopes.Count > 0 ? provisioned.Scopes : provisioned.Permissions.Where(definitions.Exists)];
             key.ExpiresAt = now.AddDays(ApiKeyDefaults.MaxLifetimeDays);
         }
     }
