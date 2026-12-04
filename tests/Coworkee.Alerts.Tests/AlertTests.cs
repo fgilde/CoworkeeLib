@@ -113,7 +113,15 @@ public sealed class AlertTests(AlertsApp app) : IAsyncLifetime
         var blind = await CreateUserAsync("blind@acme.test");
         await AddParcelAsync("Open", eta: Now.AddDays(-1));
         await AddParcelAsync("Restricted", eta: Now.AddDays(-1), restricted: true);
-        await CreateRuleAsync(Overdue() with { EmptyField = null, RecipientUserIds = [reader, insider, blind, Guid.CreateVersion7()] });
+        var rule = await CreateRuleAsync(Overdue() with { EmptyField = null, RecipientUserIds = [reader, insider, blind] });
+
+        // a recipient who is gone since the save (a save refuses unknown users) is skipped
+        await app.WithDbAsync(null, _setup.TenantId, async db =>
+        {
+            var saved = await db.Set<AlertRule>().SingleAsync(r => r.Id == rule, Ct);
+            saved.RecipientUserIds = [.. saved.RecipientUserIds, Guid.CreateVersion7()];
+            return await db.SaveChangesAsync(Ct);
+        });
 
         await app.RunJobAsync();
         (await OpenAsync()).Count.ShouldBe(2);
@@ -157,6 +165,41 @@ public sealed class AlertTests(AlertsApp app) : IAsyncLifetime
         await app.RunJobAsync();
         var summary = (await NotificationsAsync(byRole)).Where(n => n.Body == "{1} rows alert.").ShouldHaveSingleItem();
         summary.Arguments.ShouldBe(["Second", "3"]);
+    }
+
+    [Fact]
+    public async Task A_save_refuses_recipients_that_do_not_exist()
+    {
+        var member = await CreateUserAsync("member@acme.test", ParcelPermissions.View);
+        var group = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest("Dispatch", null), Ct));
+        var inactive = await CreateUserAsync("gone@acme.test", ParcelPermissions.View);
+        await app.WithDbAsync(null, _setup.TenantId, async db =>
+        {
+            (await db.Set<Coworkee.Identity.Domain.User>().IgnoreQueryFilters().SingleAsync(u => u.Id == inactive, Ct)).IsActive = false;
+            return await db.SaveChangesAsync(Ct);
+        });
+        var otherTenantsGroup = Guid.CreateVersion7();
+
+        async Task<string> RefusedAsync(AlertRuleRequest rule)
+        {
+            var response = await Admin.PostAsJsonAsync("/api/v1/alerts/rules", rule, Ct);
+            var body = await response.Content.ReadAsStringAsync(Ct);
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest, body);
+            return body;
+        }
+
+        // the role is called "Role member@acme.test": another name, also a near one, would save and notify nobody
+        (await RefusedAsync(Overdue() with { RecipientRoles = ["Administrator", "Role member@acme.test"] })).ShouldContain("Unknown roles: Administrator.");
+        (await RefusedAsync(Overdue() with { RecipientUserIds = [member, inactive] })).ShouldContain($"Unknown or inactive users: {inactive}.");
+        (await RefusedAsync(Overdue() with { RecipientGroupIds = [group, otherTenantsGroup] })).ShouldContain($"Unknown groups: {otherTenantsGroup}.");
+
+        // an update is checked the same way; the system role admin and the recipients that exist save
+        var id = await CreateRuleAsync(Overdue() with { RecipientRoles = ["admin", "Role member@acme.test"], RecipientUserIds = [member], RecipientGroupIds = [group] });
+        (await Admin.PutAsJsonAsync($"/api/v1/alerts/rules/{id}", Overdue() with { RecipientRoles = ["Dispatchers"] }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await RulesAsync()).Single(r => r.Id == id).Rule.RecipientRoles.ShouldBe(["admin", "Role member@acme.test"]);
+
+        // the preview tells nobody and does not check them
+        (await Admin.PostAsJsonAsync("/api/v1/alerts/preview", Overdue() with { RecipientRoles = ["Administrator"] }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
