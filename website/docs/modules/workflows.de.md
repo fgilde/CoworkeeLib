@@ -27,7 +27,7 @@ public sealed class MyAppCatalogModule : CoworkeeModule
 
 ## Datenbank
 
-Das Modul bringt die Tabellen `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (mit `RequestedBy`, wer den Übergang in die Genehmigung ausgeführt hat) und `cw.WorkflowApprovers` mit; leg nach dem Hinzufügen eine Migration in der App an.
+Das Modul bringt die Tabellen `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (mit `RequestedBy`, wer den Übergang in die Genehmigung ausgeführt hat), `cw.WorkflowApprovers` und `cw.WorkflowSwitches` (welche [Elsa-Workflows](workflows-elsa.md#workflows-ein-und-ausschalten) abgeschaltet sind) mit; leg nach dem Hinzufügen eine Migration in der App an.
 
 ## Zustände und Übergänge
 
@@ -65,7 +65,7 @@ Ein Zustand mit `Approval(approved, rejected, ...)` fordert beim Betreten eine G
 
     `ApprovedTo(...)`/`RejectedTo(...)` zählen jeden Zustand auf, den die Wahl liefern darf; ohne sie startet der Workflow nicht (so kennen Filter, Facetten und der Designer jeden Zustand), und eine Entscheidung, die einen nicht aufgeführten Zustand wählt, schlägt fehl. Der Kontext enthält die Entität, den Kommentar der Entscheidung und wer entschieden hat. Historie, Posteingang, Domain-Events und Elsa-Trigger sehen den gewählten Zustand wie einen festen.
 
-Erinnerungen und Fristen erledigt der wiederkehrende Job `workflow-deadlines` (alle fünf Minuten; `Coworkee:Workflows:DeadlineCron` ändert das). Er läuft über `TenantJobRunner` einmal je aktiver Mandant; ein Fehler in einem Mandanten wird protokolliert, die anderen laufen weiter. Genehmigende bekommen In-App-Benachrichtigungen, wenn eine Genehmigung startet, wenn sie überfällig ist und als Erinnerung.
+Erinnerungen und Fristen erledigt der wiederkehrende Job `workflow-deadlines` (alle fünf Minuten; `Coworkee:Workflows:DeadlineCron` ändert das). Er läuft über `TenantJobRunner` einmal je aktiver Mandant; ein Fehler in einem Mandanten wird protokolliert, die anderen laufen weiter. Genehmigende bekommen Benachrichtigungen, wenn eine Genehmigung startet, wenn sie überfällig ist und als Erinnerung. Sie haben den Benachrichtigungstyp `workflow` (*Workflow-Nachrichten und Genehmigungen*, Kategorie *Workflows*), den jeder Benutzer in seinen Benachrichtigungseinstellungen festlegt: in der App (Standard), zusätzlich per Mail oder aus. Im Code nennt ihn `WorkflowNotifications.Type`.
 
 ## Historie, Audit und Echtzeit
 

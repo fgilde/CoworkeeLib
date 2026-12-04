@@ -70,6 +70,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Automatisierte Workflows: Elsa-Workflows mit Instanzen und Schaltern (Indigo)](assets/screenshots/elsa-workflows-light-de.webp){ loading=lazy }
+<figcaption>Automatisierte Workflows: Elsa-Workflows mit Instanzen und Schaltern (Indigo)</figcaption>
+</figure>
+
+<figure markdown>
+![Einen Elsa-Workflow abschalten, dunkel](assets/screenshots/elsa-workflows-switch-off-dark.webp){ loading=lazy }
+<figcaption>Einen Elsa-Workflow abschalten, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Ratenlimits auf dem Smartphone (Slate), dunkel](assets/screenshots/rate-limits-phone-dark.webp){ loading=lazy }
 <figcaption>Ratenlimits auf dem Smartphone (Slate), dunkel</figcaption>
 </figure>

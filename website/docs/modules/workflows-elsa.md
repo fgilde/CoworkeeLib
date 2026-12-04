@@ -14,25 +14,37 @@ Add it to the API host only: Elsa runs its own background services there. The mo
 - **Database**: Elsa's workflow definitions and runtime tables live in the app's database (Postgres, SQL Server or SQLite, the same connection as the app) with Elsa's own migrations, which run when the API starts. `Coworkee:Workflows:Elsa:ConnectionString` puts them elsewhere.
 - **API**: Elsa's REST API under `/api/elsa`, reached through the BFF like the rest of the API. Only signed-in users with the permission `Workflows.Elsa.Manage` get through; Elsa's own users and roles are not used. Elsa's endpoints are left out of the app's OpenAPI document and SDKs, and the app's validation errors keep their property names (`Brand.Name`).
 - **Code-first workflows**: `services.AddWorkflow<MyWorkflow>()` registers a workflow written in C#.
+- **Timers**: Elsa's *Delay*, *Timer*, *Cron* and *Start at* run as jobs of the app's Hangfire, once however many API instances run (see [Timers](#timers)).
+- **Switches**: every workflow can be switched off and on, on the page *Automated workflows* and in Elsa Studio; a switched-off workflow stays off after a restart (see [Switching workflows on and off](#switching-workflows-on-and-off)).
 
 ## Activities and triggers
 
 | Activity | Category *Coworkee* |
 |---|---|
 | **Workflow state reached** (trigger) | starts or resumes when an entity's workflow reaches a state, e.g. `Products` reaching `Approved`; outputs the entity id and the user |
-| **Entity changed** (trigger) | starts when an entity of a watched type is created, updated or deleted |
+| **Entity changed** (trigger) | starts when an entity of a watched type is created, updated or deleted, also rows of watched external sets |
+| **Signal received** (trigger) | starts when the app sends a signal (`booking.created`); later in a workflow it waits for the signal, for one entity when *Entity id* is set (see [Signals](#signals)) |
 | **Wait for approval** | waits for the decision on the entity's approval and continues with *Approved*, *Rejected* or *Expired* |
 | **Run transition** | runs a transition of an entity's workflow as a user; the guards apply |
 | **Send command** | sends any command or query of the app through the dispatcher as a user (`RunTransitionCommand`, an own `CreateOrderCommand`, ...), with the user's permissions, validation and unit of work; the result comes back as JSON |
-| **Notify** | in-app notification to users and the members of a role |
+| **Notify** | notifies users and the members of a role, in the app and by mail as each of them chose for the notification type (*Notification type*, default `workflow`) |
 | **Query OData** | reads an OData entity set of the app, e.g. `Products` with `$filter=Rate gt 100` |
 
-*Run as* is the user an activity acts as; left empty, it is the user whose action started the workflow. Whoever may design workflows can therefore act as any user, which is why `Workflows.Elsa.Manage` belongs to administrators only.
+Elsa's category *Scheduling* adds **Delay** (wait a time span), **Timer** (start or go on every interval), **Cron** (on a cron expression) and **Start at** (at a point in time).
+
+*Run as* is the user an activity acts as; left empty, it is the user whose action started the workflow (or the last signal, decision or change that moved it on; a timer keeps that user). Whoever may design workflows can therefore act as any user, which is why `Workflows.Elsa.Manage` belongs to administrators only. A workflow a timer started has no user: set *Run as* there.
 
 Entity types whose changes start workflows are opt-in:
 
 ```csharp
 services.AddCoworkeeElsa(elsa => elsa.Watch<Product>("Products"));
+```
+
+`Watch<T>` takes sets another system writes too: a set watched with [`AddRealtimeWatch<T>`](realtime.md#entity-changes) (the hub's shipments, say) starts *Entity changed* with *Created* or *Updated* for each row the watch finds changed, read even while no page follows the set, once however many instances find the change. Rows need a Guid key.
+
+```csharp
+services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watch => watch.ChangedAt(s => s.DateUpdatedUtc));
+services.AddCoworkeeElsa(elsa => elsa.Watch<CalculatedShipment>("Shipments"));
 ```
 
 Triggers are fed after the commit through the outbox: workflow transitions and decisions (the domain events of the workflows module) and the changes of watched entities, which are written to the outbox in the same transaction. Nothing is lost when Elsa is busy, and a failing workflow does not roll back the user's change.
@@ -43,6 +55,89 @@ Triggers are fed after the commit through the outbox: workflow transitions and d
 |---|---|
 | `Coworkee:Workflows:Elsa:ApiUrl` | the API's base address, e.g. `https://api.example.com` |
 | `Coworkee:Workflows:Elsa:ApiKey` | a personal API key (keep it in user secrets or a vault) |
+
+## Timers
+
+*Delay*, *Timer*, *Cron* and *Start at* are Hangfire jobs of the app ([Background jobs](background-jobs.md)), in its shared job storage: a timer is one job, whichever API instance scheduled it, and runs on the instances that process jobs. Every instance schedules all timers again when it starts (that is how Elsa recovers them); a timer whose job still waits is left alone, under the [distributed lock](background-jobs.md#only-one-instance-at-a-time), so restarts and several replicas never run it twice. *Cron* is a recurring Hangfire job; *Timer* plans its next run when it runs (after a pause the first due time after now, no burst of missed runs). The jobs show on the Hangfire dashboard as `ElsaScheduleJob`.
+
+Elsa's clock is the app's `TimeProvider`, so a fake time in tests moves delays and timers too. With SQLite, Hangfire keeps jobs in memory: waiting timers are lost on a restart (development only).
+
+```csharp
+public sealed class RemindReviewerWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new SignalReceived { Signal = new("document.uploaded"), CanStartWorkflow = true },
+            new Delay(TimeSpan.FromHours(4)),
+            new Notify { Role = new("Reviewer"), Title = new("A document waits for review since four hours") },
+        },
+    };
+}
+```
+
+## Signals
+
+Apps start and resume workflows from their own events with `IWorkflowSignals`: a booking was created, a document uploaded, an alert raised. The signal goes through the outbox with the save of the unit of work, like the other triggers, so it is sent only when the change is committed.
+
+```csharp
+internal sealed class CreateBookingHandler(AppDbContext db, IWorkflowSignals signals) : IHandler<CreateBookingCommand, Result<Guid>>
+{
+    public async Task<Result<Guid>> HandleAsync(CreateBookingCommand request, CancellationToken cancellationToken)
+    {
+        var booking = new Booking { Number = request.Number };
+        db.Add(booking);
+        await signals.SendAsync("booking.created", "Bookings", booking.Id, new { booking.Number }, cancellationToken);
+        return booking.Id;   // the pipeline saves: booking and signal in one transaction
+    }
+}
+```
+
+*Signal received* with the signal's name starts a workflow (as a trigger, by name only) and outputs the entity type, the entity id, the payload as JSON and who sent it. Later in a workflow it waits; with *Entity id* set (a variable from the trigger, say) it waits for the signal of that entity only:
+
+```csharp
+var bookingId = builder.WithVariable<Guid?>("BookingId", null);
+builder.Root = new Sequence
+{
+    Activities =
+    {
+        new SignalReceived { Signal = new("booking.created"), SignalEntityId = new(bookingId), CanStartWorkflow = true },
+        new SignalReceived { Signal = new("booking.confirmed"), EntityId = new(bookingId) },
+        new Notify { Role = new("Operations"), Title = new("A booking was confirmed") },
+    },
+};
+```
+
+Outside a command (a background service, a domain event handler) call `SaveChangesAsync` after `SendAsync`. Domain events become signals with a few lines, those of the app as well as those of other modules (the alerts of Coworkee.Alerts, say):
+
+```csharp
+internal sealed class DelaySignals(IWorkflowSignals signals, CoworkeeDbContext db) : IDomainEventHandler<ShipmentDelayed>
+{
+    public async Task HandleAsync(ShipmentDelayed e, CancellationToken cancellationToken)
+    {
+        await signals.SendAsync("shipment.delayed", "Shipments", e.ShipmentId, new { e.Days }, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}
+```
+
+## Switching workflows on and off
+
+*Administration > System > Automated workflows* (`/admin/workflows`, permission `Workflows.Elsa.Manage`) lists every Elsa workflow: name and description, whether it is written in C# or drawn in the designer, its latest version (and the published one when they differ), the instances that run or wait and those that ended with an error, who switched it last and when, a switch and a link into Elsa Studio.
+
+![The page Automated workflows: four workflows, three switched on, with their instances and who switched them last](../assets/screenshots/elsa-workflows-light.webp){ .shot loading=lazy }
+
+A workflow switched off starts no new instances; running ones finish. Switching is Elsa's own *Publish* and *Retract*: the switch on the page publishes the latest version or retracts the published one, and *Publish* and *Retract* in Elsa Studio switch it just the same. The state is kept in the app's database (`cw.WorkflowSwitches`, audited: the audit log shows who switched what), because Elsa stores C# workflows again at every start and would publish them again; a C# workflow switched off stays off after a restart or deploy, on every instance. The page updates live for everyone who has it open (`WorkflowSwitch` is `[Realtime(Workflows.Elsa.Manage)]`).
+
+![The confirmation before a workflow is switched off, dark](../assets/screenshots/elsa-workflows-switch-off-dark.webp){ .shot loading=lazy }
+
+| API | |
+|---|---|
+| `GET /api/v1/workflows/elsa/definitions` | the list with the address of Elsa Studio (`GetElsaWorkflowsQuery`) |
+| `PUT /api/v1/workflows/elsa/definitions/{definitionId}/enabled` | `{ "enabled": false }` switches it off (`SwitchElsaWorkflowCommand`) |
+
+Both are requests of the dispatcher with `[RequiresPermission(Workflows.Elsa.Manage)]`, so the [assistant and MCP clients](ai.md) can switch workflows too. In the Blazor app `IElsaWorkflowsApi` calls them.
 
 ## Elsa Studio
 
@@ -75,7 +170,7 @@ app.AddElsaStudio<Projects.MyApp_ElsaStudio>();   // or AddProjects(), which fin
 
 `AddElsaStudio` registers the client `{app}-elsastudio` at the auth server (redirect `/signin-oidc`, API scope), gives the host its own session cookie, the address of the first api's Elsa API and sets `Coworkee:Workflows:Elsa:StudioUrl` of the apis to the designer's address. Add it after the api. In a deployment it is a tool like Grafana: `coworkee deploy --without elsastudio` leaves it out, its public address is the parameter `<app>-elsastudio-url` (see [Deployment](../hosting/deployment.md#tools)).
 
-Without a running designer the link answers 404; workflows can still be written in C# (`WorkflowBase`) or sent as JSON to the API. Workflows written in C# show up in the designer and can be changed and published there; the published version stays after a restart.
+Without a running designer the link answers 404; workflows can still be written in C# (`WorkflowBase`) or sent as JSON to the API. Workflows written in C# show up in the designer and can be changed and published there; the published version stays after a restart, and so does a workflow retracted there. The page *Automated workflows* links each workflow into the designer.
 
 ## In a new app
 
