@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Coworkee.Identity\Coworkee.Identity.csproj" />
+    <ProjectReference Include="..\Coworkee.BackgroundJobs\Coworkee.BackgroundJobs.csproj" />
+    <ProjectReference Include="..\Coworkee.Notifications\Coworkee.Notifications.csproj" />
+  </ItemGroup>
+</Project>

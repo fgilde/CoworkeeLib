@@ -73,7 +73,7 @@ internal sealed class WebhookRequestValidator : AbstractValidator<WebhookRequest
                 return;
             }
 
-            if (await WebhookEntityData.UnreadableAsync(services, set, EntityQueryRules.FieldsOf(query), ct) is { } hidden)
+            if (await EntityQueryRules.UnreadableAsync(services, set, EntityQueryRules.FieldsOf(query), ct) is { } hidden)
             {
                 context.AddFailure("Filters", $"You may not read {hidden} of {set.EntitySet}.");
             }

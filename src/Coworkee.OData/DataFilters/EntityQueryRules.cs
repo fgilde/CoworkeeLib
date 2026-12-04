@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Linq.Expressions;
 using Coworkee.Contracts.DataFilters;
 using Coworkee.Contracts.Query;
@@ -46,6 +47,35 @@ public static class EntityQueryRules
 
         var where = (MethodCallExpression)option.ApplyTo(Enumerable.Empty<TEntity>().AsQueryable(), DataFilterQueries.ApplySettings()).Expression;
         return (Expression<Func<TEntity, bool>>)((UnaryExpression)where.Arguments[1]).Operand;
+    }
+
+    /// <summary>
+    /// The first field the current user may not read, or null: a property of the set protected from him, or one of a related row (<c>Brand.Name</c>)
+    /// whose set he may not read or whose property is protected from him. A filter on it would tell him what he cannot see.
+    /// </summary>
+    public static async Task<string?> UnreadableAsync(IServiceProvider services, ODataEntityRegistration set, IEnumerable<string> fields, CancellationToken cancellationToken)
+    {
+        var registry = services.GetRequiredService<ODataEntityRegistry>();
+        foreach (var field in fields)
+        {
+            var segments = field.Split('.', '/');
+            var type = set.EntityType;
+            foreach (var navigation in segments[..^1])
+            {
+                type = type.GetProperty(navigation, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.PropertyType ?? type;
+                if (registry.Find(type) is { } target && !await ODataEntityAccess.IsGrantedAsync(services, target.EntityType, cancellationToken))
+                {
+                    return field;
+                }
+            }
+
+            if ((await ODataEntityAccess.DeniedPropertiesAsync(services, type, cancellationToken)).Contains(segments[^1]))
+            {
+                return field;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
