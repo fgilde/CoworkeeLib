@@ -41,6 +41,23 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void Alerts_are_an_optional_module_with_their_package_permissions_and_migration_and_bring_the_notifications()
+    {
+        var option = OptionCatalog.Find("alerts")!;
+        option.Default.ShouldBe("false");
+        option.Package.ShouldBe("Coworkee.Alerts");
+
+        var target = OptionChanges.Apply(Shop(), ["alerts"], remove: false);
+
+        SpecOptions.Resolve(target)["alerts"].ShouldBe("true");
+        SpecOptions.Resolve(target)["notifications"].ShouldBe("true");
+        OptionChanges.MigrationName(["alerts"], remove: false).ShouldBe("AddAlerts");
+        PermissionCatalog.For(target).ShouldContain("Alerts.Manage");
+        PermissionCatalog.For(target).ShouldContain("Alerts.View");
+        PermissionCatalog.For(Shop()).ShouldNotContain("Alerts.Manage");
+    }
+
+    [Fact]
     public void Cms_is_an_optional_module_with_its_package_permission_and_migration()
     {
         var option = OptionCatalog.Find("cms")!;

@@ -151,6 +151,7 @@ plugins:
             Workflows and approvals: Workflows und Genehmigungen
             Elsa workflows: Elsa-Workflows
             Webhooks: Webhooks
+            Rule alerts: Regel-Alarme
             Retention: Aufbewahrung
             AI assistant and MCP: KI-Assistent und MCP
             MCP server of the app: MCP-Server der App
@@ -280,6 +281,7 @@ nav:
       - Workflows and approvals: modules/workflows.md
       - Elsa workflows: modules/workflows-elsa.md
       - Webhooks: modules/webhooks.md
+      - Rule alerts: modules/alerts.md
       - AI assistant and MCP: modules/ai.md
       - MCP server of the app: modules/mcp.md
       - Database backups: modules/backups.md

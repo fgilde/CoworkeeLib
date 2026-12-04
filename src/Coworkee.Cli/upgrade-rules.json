@@ -1281,7 +1281,9 @@
         "AddRealtimeWatch adds the table cw.RealtimeWatchMarks (where a watch a listener wants stopped): apps with a watch add a migration",
         "CoworkeeWebhooksModule depends on CoworkeeODataModule (every generated app has it)",
         "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take): own implementations and mocks add them",
-        "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters"
+        "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters",
+        "New optional package Coworkee.Alerts (rule alerts, tables cw.AlertRules and cw.AlertOccurrences): nothing changes until an app adds it with coworkee add alerts (it needs the notifications)",
+        "The webhook event catalog lists the domain events alert.raised and alert.cleared next to workflow.transitioned (WebhookOptions.DomainEvents); they are sent only by apps with Coworkee.Alerts"
       ],
       "manual": [
         {
@@ -1297,6 +1299,14 @@
           "files": [
             "src/**/*.csproj"
           ]
+        },
+        {
+          "text": "Rule alerts (optional): coworkee add alerts adds Coworkee.Alerts, the module, AddCoworkeeAlerts(alerts => alerts.AddAllEntities()) and the migration AddAlerts. By hand: [DependsOn(typeof(CoworkeeAlertsModule))] next to the notifications module, services.AddCoworkeeAlerts(alerts => alerts.AddAllEntities()) (or alerts.Entity<T>() per set), then coworkee migrations add AddAlerts. Roles that watch alerts need Alerts.View, those who write rules Alerts.Manage. Rows another system writes reach the condition Changed only when the app calls IAlertSignals.ChangedAsync for them.",
+          "find": "Include=\"Coworkee\\.Notifications\"",
+          "files": [
+            "src/**/*.csproj"
+          ],
+          "unless": "Coworkee\\.Alerts"
         },
         {
           "text": "Own IWebhooksApi implementations and test mocks: SendTestAsync returns the delivery id; add GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take).",
