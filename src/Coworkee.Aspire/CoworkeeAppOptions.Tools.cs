@@ -1,6 +1,7 @@
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Redis;
 using Nextended.Aspire.Hosting.Grafana;
+using Nextended.Aspire.Hosting.Midway;
 using Nextended.Aspire.Hosting.N8n.Resources;
 using Nextended.Aspire.Hosting.SigNoz;
 using Nextended.Aspire.Hosting.WebDataStudio;
@@ -94,6 +95,21 @@ public sealed partial class CoworkeeAppOptions
         Set(() => N8nServer = (N8nServer ?? (_ => { })) + configure);
 
     public CoworkeeAppOptions WithoutN8n() => Set(() => N8nServer = null);
+
+    internal Action<IResourceBuilder<MidwayResource>>? MidwayServer { get; private set; }
+
+    /// <summary>
+    /// Midway, a debugging proxy like Fiddler: its UI shows every request it passes on, with headers and bodies, and its rules pause, change, mock, delay
+    /// and fail them. The services get its forward proxy (<c>Coworkee:Midway</c>): an administrator of the system organisation switches the setting
+    /// <c>Midway.RouteOutgoingRequests</c> on to send their outgoing HTTP calls through it (off by default), and its capture listener is a target for webhook
+    /// tests. With the auth server administrators of the system organisation sign in through oauth2-proxy (<c>midway-signin</c>); without it a deployment
+    /// leaves Midway out. Its data (rules, settings and the certificate authority HTTPS is decrypted with) lives in a volume. Deployed unless
+    /// <see cref="CoworkeeTools.Midway"/> is switched off; its listeners stay inside the environment.
+    /// </summary>
+    public CoworkeeAppOptions UseMidway(Action<IResourceBuilder<MidwayResource>>? configure = null) =>
+        Set(() => MidwayServer = (MidwayServer ?? (_ => { })) + configure);
+
+    public CoworkeeAppOptions WithoutMidway() => Set(() => MidwayServer = null);
 
     /// <summary>
     /// What n8n may do in the app's API: permission names (<c>"Catalog.Products.Edit"</c>) granted to n8n's service user <c>n8n</c> of the system

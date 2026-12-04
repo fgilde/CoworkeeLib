@@ -40,6 +40,11 @@ public sealed partial class CoworkeeApp
         {
             AddN8n(n8n);
         }
+
+        if (Options.MidwayServer is { } midway && Deploys(CoworkeeTools.Midway))
+        {
+            AddMidway(midway);
+        }
     }
 
     private void AddToolsSignIn()
@@ -74,6 +79,11 @@ public sealed partial class CoworkeeApp
         if (N8n is { } n8n)
         {
             AddN8nSignIn(n8n);
+        }
+
+        if (Midway is { } midway)
+        {
+            AddSignInProxy(CoworkeeTools.Midway, "Midway", midway.Resource.HttpEndpoint);
         }
     }
 
