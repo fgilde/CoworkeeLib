@@ -120,6 +120,8 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     });
     // while running, the app sends new products to it, signed (the endpoint shows on the webhooks page)
     options.SendWebhooksToN8n("coworkee-products", "products.created");
+    // what n8n's service user may do in the API (its key is n8n's credential): read the products it hears of and write their description
+    options.WithN8nPermissions("Catalog.Products.View", "Catalog.Products.Edit");
 #else
     options.UseN8n();
 #endif

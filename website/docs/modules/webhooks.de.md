@@ -161,8 +161,8 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
 | `Filters` | `true` | Endpunkte dürfen Filter anlegen und ändern; aus gelten gespeicherte Filter weiter |
-| `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort beim Laufen die Webhook-Adresse seines n8n ein |
-| `Provisioned:{name}` | | Endpunkte, die die Migrationen halten: `Url`, `Events`, `Secret`, `OwnerEmail` (in dessen Mandant, ihm gehörend), `Description`; von einem Admin abgeschaltet bleiben sie aus, Events und Geheimnis folgen der Konfiguration. `SendWebhooksToN8n` des AppHosts setzt sie |
+| `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort die Webhook-Adresse seines n8n ein, nur im lokalen Lauf (nie im Deployment); sie gilt für diese Adresse in jeder Organisation |
+| `Provisioned:{name}` | | Endpunkte, die die Migrationen in der System-Organisation halten: `Url`, `Events`, `Secret`, `Owner` (ein Benutzername dort; die Ereignisse tragen, was er lesen darf), `Description` (Standard `{name} (provisioned)`). Über Beschreibung oder Adresse ohne Port wiedergefunden und aktualisiert, Duplikate entfernt; von einem Admin abgeschaltet bleiben sie aus. `SendWebhooksToN8n` des AppHosts setzt sie |
 
 Tests, die an einen lokalen Empfänger senden, setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und den Port des Empfängers in `AllowedPorts`.
 

@@ -161,8 +161,8 @@ Endpoints may not reach into your own network:
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | domain events of other modules that become webhook events |
 | `Filters` | `true` | endpoints may add and change filters; off, stored filters keep applying |
-| `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there while running |
-| `Provisioned:{name}` | | endpoints the migrations keep: `Url`, `Events`, `Secret`, `OwnerEmail` (in his tenant, owned by him), `Description`; switched off by an admin they stay off, events and secret follow the configuration. `SendWebhooksToN8n` of the app host sets them |
+| `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there in a local run only (never in a deployment); it applies to that address in every organisation |
+| `Provisioned:{name}` | | endpoints the migrations keep in the system organisation: `Url`, `Events`, `Secret`, `Owner` (a user name there; the events carry what it may read), `Description` (default `{name} (provisioned)`). Found again by the description or the address without its port and updated, duplicates removed; switched off by an admin they stay off. `SendWebhooksToN8n` of the app host sets them |
 
 Tests that send to a local receiver set `RequireHttps=false`, `AllowPrivateNetworks=true` and the receiver's port in `AllowedPorts`.
 

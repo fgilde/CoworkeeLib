@@ -119,7 +119,10 @@ public sealed partial class CoworkeeApp
             .WithEnvironment("OAUTH2_PROXY_CLIENT_ID", clientId)
             .WithEnvironment("OAUTH2_PROXY_CLIENT_SECRET", secret)
             .WithEnvironment("OAUTH2_PROXY_CODE_CHALLENGE_METHOD", "S256")
-            .WithEnvironment("OAUTH2_PROXY_SCOPE", "openid profile email")
+            // a refresh token, used every few minutes: the auth server checks the user again (still an administrator of the system organisation, active,
+            // session not ended), so losing the role or the account ends the tool's session within minutes instead of the cookie's 7 days
+            .WithEnvironment("OAUTH2_PROXY_SCOPE", "openid profile email offline_access")
+            .WithEnvironment("OAUTH2_PROXY_COOKIE_REFRESH", SignInProxyRefresh)
             .WithEnvironment("OAUTH2_PROXY_SKIP_OIDC_DISCOVERY", "true")
             .WithEnvironment("OAUTH2_PROXY_REDEEM_URL", ReferenceExpression.Create($"{backchannel}/connect/token"))
             .WithEnvironment("OAUTH2_PROXY_OIDC_JWKS_URL", ReferenceExpression.Create($"{backchannel}/.well-known/jwks"))
@@ -143,6 +146,9 @@ public sealed partial class CoworkeeApp
         WithBrowserUrl(proxy, "OAUTH2_PROXY_REDIRECT_URL", "/oauth2/callback");
         return proxy;
     }
+
+    /// <summary>How often the sign-in proxies refresh a session at the auth server (oauth2-proxy's <c>--cookie-refresh</c>).</summary>
+    public const string SignInProxyRefresh = "5m";
 
     // oauth2-proxy takes http(s) upstreams only; Nextended's observability stack declares its endpoints as tcp when publishing (Prometheus at tcp://prometheus:9090)
     private static ReferenceExpression Http(EndpointReference endpoint) =>

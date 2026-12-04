@@ -94,10 +94,10 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.Add("AspireUI");
         }
 
-        // n8n's database lives on the app's Postgres server, next to SQL Server in a Postgres of its own, next to SQLite in its own SQLite
+        // n8n's database lives on the app's Postgres server, otherwise in its own SQLite in its volume
         if (On("n8n"))
         {
-            containers.AddRange(["n8n", "oauth2-proxy", .. values["database"] == "sqlServer" ? new[] { "PostgreSQL (n8n)" } : []]);
+            containers.AddRange(["n8n", "oauth2-proxy"]);
         }
 
         var packages = BasePackages.Concat(OptionCatalog.All

@@ -44,13 +44,12 @@ public sealed class N8nTests
     }
 
     [Fact]
-    public async Task Next_to_sql_server_n8n_has_its_own_postgres_and_next_to_sqlite_its_sqlite()
+    public async Task Next_to_sql_server_and_sqlite_n8n_keeps_its_sqlite_in_its_volume()
     {
         var builder = DistributedApplication.CreateBuilder();
-        builder.AddCoworkeeApp("demo", o => o.UseSqlServer().UseN8n()).AddProjects();
-        var own = builder.Resources.OfType<PostgresServerResource>().Single();
-        own.Name.ShouldBe("n8n-pg");
-        own.Annotations.OfType<ContainerMountAnnotation>().ShouldContain(m => m.Type == ContainerMountType.Volume);
+        var sqlServer = builder.AddCoworkeeApp("demo", o => o.UseSqlServer().UseN8n()).AddProjects();
+        builder.Resources.OfType<PostgresServerResource>().ShouldBeEmpty();
+        sqlServer.N8n!.Resource.Annotations.OfType<ContainerMountAnnotation>().Single(m => m.Target == "/home/node/.n8n").Type.ShouldBe(ContainerMountType.Volume);
 
         builder = DistributedApplication.CreateBuilder();
         var app = builder.AddCoworkeeApp("demo", o => o.UseSqlite().UseN8n()).AddProjects();
@@ -78,7 +77,7 @@ public sealed class N8nTests
         proxy.Name.ShouldBe("n8n-signin");
         var proxyEnv = await RedisToolsTests.Environment(proxy);
         proxyEnv["OAUTH2_PROXY_UPSTREAMS"].ShouldBe("{n8n.bindings.http.url}");
-        proxyEnv["OAUTH2_PROXY_SKIP_AUTH_ROUTES"].ShouldBe("^/webhook/,^/webhook-test/,^/webhook-waiting/,^/form/,^/form-test/,^/form-waiting/,^/mcp/,^/mcp-test/,^/healthz");
+        proxyEnv["OAUTH2_PROXY_SKIP_AUTH_ROUTES"].ShouldBe("^/webhook/,^/webhook-test/,^/webhook-waiting/,^/form/,^/form-test/,^/form-waiting/,^/mcp/,^/mcp-test/,^/healthz,^/static/og_image.png");
         proxyEnv["OAUTH2_PROXY_CLIENT_ID"].ShouldBe("demo-n8n");
 
         var env = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
@@ -88,6 +87,12 @@ public sealed class N8nTests
         env["N8N_BLOCK_ENV_ACCESS_IN_NODE"].ShouldBe("false");
         env["NODE_FUNCTION_ALLOW_BUILTIN"].ShouldBe("crypto");
         env["N8N_PROXY_HOPS"].ShouldBe("1");
+        // n8n's own database role on the app's server, not the server's admin
+        env["N8N_ASPIRE_DB_ROLE"].ShouldBe("n8n");
+        ((IManifestExpressionProvider)env["N8N_ASPIRE_DB_ROLE_PASSWORD"]).ValueExpression.ShouldBe("{demo-n8n-db-password.value}");
+        // the proxy re-checks the session at the auth server every few minutes
+        proxyEnv["OAUTH2_PROXY_SCOPE"].ShouldBe("openid profile email offline_access");
+        proxyEnv["OAUTH2_PROXY_COOKIE_REFRESH"].ShouldBe("5m");
         env["N8N_EDITOR_BASE_URL"].ShouldBe("http://localhost:8180");
         env["N8N_WEBHOOK_URL"].ShouldBe("http://localhost:8180");
         env["N8N_ASPIRE_LOGIN_SIGNOUT_URL"].ShouldBe("https://localhost:8180/connect/endsession?client_id=demo-n8n&post_logout_redirect_uri=http://localhost:8180/oauth2/sign_out");
@@ -107,7 +112,7 @@ public sealed class N8nTests
     {
         var builder = DistributedApplication.CreateBuilder();
         var ollama = builder.AddContainer("ollama", "ollama/ollama").WithHttpEndpoint(targetPort: 11434, name: "http");
-        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n().UseRabbitMq()).AddProjects();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n().UseRabbitMq().WithN8nPermissions("Catalog.Products.Edit", "Catalog.Products.Edit")).AddProjects();
         await StartAsync(builder);
 
         var env = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
@@ -130,10 +135,15 @@ public sealed class N8nTests
         ((IManifestExpressionProvider)env[keyVariable]).ValueExpression.ShouldBe("cwk_{demo-n8n-api-key.value}");
         byId[CoworkeeApp.N8nRabbitMqCredentialId].GetProperty("type").GetString().ShouldBe("rabbitmq");
 
-        // the migrations keep the same key for the administrator
+        // the migrations keep the same key for n8n's service user with the permissions of WithN8nPermissions; the api renews it without the secret
         var migrations = await RedisToolsTests.Callbacks(builder, app.Migrations!.Resource);
         ((IManifestExpressionProvider)migrations["Coworkee__ApiKeys__Provisioned__n8n__Secret"]).ValueExpression.ShouldBe("cwk_{demo-n8n-api-key.value}");
-        migrations.ShouldContainKey("Coworkee__ApiKeys__Provisioned__n8n__UserEmail");
+        migrations["Coworkee__ApiKeys__Provisioned__n8n__ServiceUser"].ShouldBe("n8n@service.invalid");
+        migrations["Coworkee__ApiKeys__Provisioned__n8n__Permissions__0"].ShouldBe("Catalog.Products.Edit");
+        var api = await RedisToolsTests.Callbacks(builder, app.Apis[0].Resource);
+        api["Coworkee__ApiKeys__Provisioned__n8n__ServiceUser"].ShouldBe("n8n@service.invalid");
+        api["Coworkee__ApiKeys__Provisioned__n8n__Permissions__0"].ShouldBe("Catalog.Products.Edit");
+        api.ShouldNotContainKey("Coworkee__ApiKeys__Provisioned__n8n__Secret");
         migrations.Keys.ShouldNotContain(k => k.StartsWith("Coworkee__Webhooks__Provisioned", StringComparison.Ordinal));
     }
 
@@ -150,6 +160,8 @@ public sealed class N8nTests
         migrations[prefix + "Events__0"].ShouldBe("products.created");
         migrations[prefix + "Events__1"].ShouldBe("products.updated");
         ((IManifestExpressionProvider)migrations[prefix + "Secret"]).ValueExpression.ShouldBe("{demo-n8n-webhook-secret.value}");
+        migrations[prefix + "Owner"].ShouldBe("n8n@service.invalid");
+        ((IManifestExpressionProvider)migrations[prefix + "Description"]).ValueExpression.ShouldBe("n8n workflow /webhook/products (app host, development)");
 
         foreach (var service in new IResource[] { app.Apis[0].Resource, app.Migrations.Resource })
         {

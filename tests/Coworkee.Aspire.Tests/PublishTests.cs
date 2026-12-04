@@ -152,6 +152,10 @@ public sealed class PublishTests
         compose.ShouldContain("OAUTH2_PROXY_SKIP_AUTH_ROUTES: \"^/webhook/,^/webhook-test/");
         compose.ShouldContain("DB_POSTGRESDB_HOST: \"postgres\"");
         compose.ShouldContain("DB_POSTGRESDB_DATABASE: \"n8n\"");
+        compose.ShouldContain("N8N_ASPIRE_DB_ROLE: \"n8n\"");
+        compose.ShouldContain("N8N_ASPIRE_DB_ROLE_PASSWORD: \"${DEMO_N8N_DB_PASSWORD}\"");
+        // behind the ingress or reverse proxy and oauth2-proxy
+        compose.ShouldContain("N8N_PROXY_HOPS: \"2\"");
         compose.ShouldContain("N8N_INSTANCE_OWNER_EMAIL: \"${DEMO_ADMIN_EMAIL}\"");
         compose.ShouldContain("N8N_ASPIRE_OWNER_PASSWORD: \"${DEMO_ADMIN_PASSWORD}\"");
         compose.ShouldContain("N8N_ENCRYPTION_KEY: \"${DEMO_N8N_ENCRYPTION_KEY}\"");
@@ -165,20 +169,45 @@ public sealed class PublishTests
         compose.ShouldContain("Coworkee__Services__n8n-signin__Url: \"${DEMO_N8N_SIGNIN_URL}\"");
         // the endpoints of a local run stay out of a deployment
         compose.ShouldNotContain("Coworkee__Webhooks__Provisioned");
+        compose.ShouldNotContain("Coworkee__Webhooks__TrustedUrls");
         compose.ShouldNotContain("APP_WEBHOOK_SECRET");
         env.ShouldContain("DEMO_N8N_ENCRYPTION_KEY=");
         env.ShouldContain("DEMO_N8N_API_KEY=");
+        // with the sign-in proxy n8n has no public address of its own
+        env.ShouldNotContain("DEMO_N8N_URL=");
+    }
+
+    [Fact]
+    public async Task Without_the_auth_server_n8n_itself_gets_the_public_address_of_the_deployment()
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish").FullName;
+        var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output, $"--{CoworkeeApp.DeployTargetSetting}=compose"]);
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n());
+        app.AddMigrations<FakeProjects.Migrations>();
+        using (var host = builder.Build())
+        {
+            await host.RunAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
+        }
+
+        var compose = await File.ReadAllTextAsync(Path.Combine(output, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var env = await File.ReadAllTextAsync(Path.Combine(output, ".env"), TestContext.Current.CancellationToken);
+        compose.ShouldNotContain("n8n-signin");
+        compose.ShouldContain("N8N_EDITOR_BASE_URL: \"${DEMO_N8N_URL}\"");
+        compose.ShouldContain("127.0.0.1:8103:5678");
+        env.ShouldContain("DEMO_N8N_URL=");
     }
 
     [Fact]
     public async Task N8n_on_azure_gets_room_to_run_and_keeps_its_settings_file_on_azure_files()
     {
-        var output = await PublishFolderAsync("azure", o => o.UseN8n());
+        var output = await PublishFolderAsync("azure", o => o.UseSqlServer().UseN8n());
 
         var bicep = await File.ReadAllTextAsync(Directory.EnumerateFiles(output, "n8n.bicep", SearchOption.AllDirectories).Single(), TestContext.Current.CancellationToken);
         bicep.ShouldContain("memory: '2Gi'");
         bicep.ShouldContain("N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS");
         bicep.ShouldContain("external: false");
+        // n8n's SQLite in its volume next to SQL Server (Azure Files gets nobrl like every volume)
+        bicep.ShouldContain("volumeMounts");
         var written = string.Join("\n", Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
         written.ShouldContain("Coworkee__Services__n8n-signin__Url");
     }

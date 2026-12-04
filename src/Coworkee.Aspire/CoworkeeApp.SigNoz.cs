@@ -81,6 +81,9 @@ public sealed partial class CoworkeeApp
             // the auth server issues no email_verified; it decides who gets in (SystemAdministratorsOnly)
             .WithEnvironment("OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL", "true")
             .WithEnvironment("OAUTH2_PROXY_COOKIE_NAME", $"_{Name}_signoz")
+            // refreshed every few minutes, so a removed administrator loses SigNoz soon (see AddSignInProxy)
+            .WithEnvironment("OAUTH2_PROXY_SCOPE", "openid profile email offline_access")
+            .WithEnvironment("OAUTH2_PROXY_COOKIE_REFRESH", SignInProxyRefresh)
             .WaitFor(auth);
         // the browser's addresses; the issuer is the browser's address of the auth server, with the slash OpenIddict puts into iss
         WithAuthBrowserUrl(proxy, "OAUTH2_PROXY_OIDC_ISSUER_URL", "/");

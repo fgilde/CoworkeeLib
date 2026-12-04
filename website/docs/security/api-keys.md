@@ -66,18 +66,18 @@ The personal data export of a user contains the user's keys in the section `apiK
 
 ## Keys for the tools of the system
 
-The app host can hand a tool of the system a key, for example its [n8n](../hosting/n8n.md): `Coworkee:ApiKeys:Provisioned:{name}` on the migrations, with `Secret` (`cwk_` and at least 32 more characters, a generated secret of the app host), `UserEmail`, optional `Scopes` (permission names the key is narrowed to) and `Description`. On every run the migrations keep a key named `{name}` of that user with this secret: only the hash is stored, the expiry is renewed (366 days), a new secret replaces the old one, and a key revoked on the admin page stays revoked until the secret changes. Without the user (a deployment before its setup) nothing is provisioned.
+The app host can hand a tool of the system a key, for example its [n8n](../hosting/n8n.md): `Coworkee:ApiKeys:Provisioned:{name}` with `Secret` (`cwk_` and at least 32 more characters, a generated secret of the app host; on the migrations only), `ServiceUser` (default `{name}@service.invalid`), `Permissions`, optional `Scopes` (permission names the key is narrowed to besides) and `Description`. On every run the migrations keep a **service user** of the system organisation with that user name (no password, so nobody signs in as it), grant it exactly `Permissions` (direct grants, others removed) and keep a key named `{name}` of it with this secret: only the hash is stored, a new secret replaces the old one, and a key revoked on the admin page stays revoked until the secret changes. Keys of other users stay untouched, also one a person named the same; a user name taken in another organisation stops the key with a warning. The running app (every host with the identity module and `ServiceUser` configured, no secret needed) renews keys that expire within a month, twice a day, so a deployment that is not redeployed keeps its key.
 
 ```json
 {
   "Coworkee": {
     "ApiKeys": {
       "Provisioned": {
-        "n8n": { "Secret": "cwk_…", "UserEmail": "admin@example.com", "Description": "n8n of the app host" }
+        "n8n": { "Secret": "cwk_…", "ServiceUser": "n8n@service.invalid", "Permissions": [ "Catalog.Products.View" ], "Description": "n8n of the app host" }
       }
     }
   }
 }
 ```
 
-The key acts as its user like any personal key; `options.UseN8n()` sets this up for the administrator and hands n8n the same secret as a Header Auth credential.
+`options.UseN8n()` sets this up for n8n with the permissions of `options.WithN8nPermissions(...)` and hands n8n the same secret as a Header Auth credential.

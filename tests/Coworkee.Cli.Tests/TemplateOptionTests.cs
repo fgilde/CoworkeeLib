@@ -372,6 +372,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         appHost.ShouldContain("n8n.WithWorkflowsFromDirectory(Path.Combine(builder.AppHostDirectory, \"n8n\"));");
         appHost.ShouldContain("options.SendWebhooksToN8n(\"coworkee-products\", \"products.created\");");
         appHost.ShouldContain("APP_OLLAMA_MODEL");
+        appHost.ShouldContain("options.WithN8nPermissions(\"Catalog.Products.View\", \"Catalog.Products.Edit\");");
         var workflow = System.Text.Json.JsonDocument.Parse(Read(sample, "src/Shop.AppHost/n8n/coworkee-products.json")).RootElement;
         workflow.GetProperty("active").GetBoolean().ShouldBeTrue();
         workflow.GetProperty("name").GetString().ShouldNotContain("COWORKEE_APP_TITLE");
@@ -379,8 +380,10 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         nodes.Single(n => n.GetProperty("type").GetString() == "n8n-nodes-base.webhook").GetProperty("parameters").GetProperty("path").GetString().ShouldBe("coworkee-products");
         nodes.Single(n => n.GetProperty("name").GetString() == "Verify signature").GetProperty("parameters").GetProperty("jsCode").GetString()
             .ShouldContain("$env.APP_WEBHOOK_SECRET");
-        nodes.Single(n => n.GetProperty("type").GetString() == "n8n-nodes-base.httpRequest").GetProperty("credentials").GetProperty("httpHeaderAuth").GetProperty("id").GetString()
-            .ShouldBe("coworkeeapi00001"); // CoworkeeApp.N8nApiCredentialId
+        // reads the product again before it writes the description back, both with the API credential
+        var calls = nodes.Where(n => n.GetProperty("type").GetString() == "n8n-nodes-base.httpRequest").ToList();
+        calls.Select(n => n.GetProperty("parameters").GetProperty("method").GetString()).ShouldBe(["GET", "PUT"]);
+        calls.ShouldAllBe(n => n.GetProperty("credentials").GetProperty("httpHeaderAuth").GetProperty("id").GetString() == "coworkeeapi00001"); // CoworkeeApp.N8nApiCredentialId
         var login = Read(sample, "LOGIN.md");
         login.ShouldContain("*n8n-signin*");
         login.ShouldContain("describe new products");

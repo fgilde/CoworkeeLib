@@ -81,6 +81,8 @@ public sealed partial class CoworkeeAppOptions
 
     internal List<(string Path, string[] Events)> N8nWebhooks { get; } = [];
 
+    internal List<string> N8nPermissions { get; } = [];
+
     /// <summary>
     /// n8n, workflow automation as integration glue to other systems (ERP, mail, chat, AI chains), built by administrators in the browser without a deployment.
     /// It knows the system: the addresses of api, web, auth server and tools as variables (<c>$env.APP_API_URL</c>, ...), a credential with an API key of
@@ -92,6 +94,13 @@ public sealed partial class CoworkeeAppOptions
         Set(() => N8nServer = (N8nServer ?? (_ => { })) + configure);
 
     public CoworkeeAppOptions WithoutN8n() => Set(() => N8nServer = null);
+
+    /// <summary>
+    /// What n8n may do in the app's API: permission names (<c>"Catalog.Products.Edit"</c>) granted to n8n's service user <c>n8n</c> of the system
+    /// organisation, whose API key n8n gets as credential. Without them the key reaches only what every signed-in user may; the migrations keep the grants in
+    /// sync (others are removed). Widen it here, not on the admin pages.
+    /// </summary>
+    public CoworkeeAppOptions WithN8nPermissions(params string[] permissions) => Set(() => N8nPermissions.AddRange(permissions.Where(p => !N8nPermissions.Contains(p))));
 
     /// <summary>
     /// While the app host runs, the app sends <paramref name="events"/> (webhook event types such as <c>products.created</c>) to n8n's production webhook

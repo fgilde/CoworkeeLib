@@ -23,7 +23,7 @@ Was der AppHost startet:
 |---|---|
 | `n8n` | n8n (Image `n8nio/n8n:3.4.3`, festgelegt) mit seinem Datenverzeichnis in einem Volume, ohne festen Host-Port |
 | `n8n-signin` | oauth2-proxy davor, der Weg hinein für Browser ([Anmeldung](#anmeldung)) |
-| `n8n-db` | die Datenbank von n8n: auf dem Postgres-Server der App; neben SQL Server oder einer eigenen Datenbank in einem eigenen Postgres-Container `n8n-pg` (mit Volume); neben SQLite das eigene SQLite von n8n in seinem Volume |
+| `n8n-db` | die Datenbank von n8n auf dem Postgres-Server der App, im Besitz einer eigenen Rolle `n8n` (nicht des Admins des Servers; Passwort `{app}-n8n-db-password`). Neben SQL Server, SQLite oder einer eigenen Datenbank hält n8n sein SQLite in seinem Daten-Volume (auf Azure Files mit `nobrl`, wie Grafana; eine Replik) |
 
 Der Schlüssel, mit dem n8n Zugangsdaten verschlüsselt (`{app}-n8n-encryption-key`), ist ein erzeugtes Geheimnis: in den User Secrets des AppHosts abgelegt und in einem Deployment ein Parameter, den `coworkee deploy` einmal erzeugt und behält. Er darf sich nie ändern, sonst kann n8n seine gespeicherten Zugangsdaten nicht mehr lesen.
 
@@ -38,10 +38,16 @@ Besitzer von n8n ist der Administrator der App: `options.Administrator` beim Ent
 
 **Abmelden** in n8n beendet die Sitzung am Auth-Server und am Proxy: die Abmeldeseite von n8n führt zum End-Session-Endpunkt des Auth-Servers, der zu `/oauth2/sign_out` des Proxys zurückkehrt, und der nächste Besuch beginnt an der Anmeldeseite. Ohne das würde der nächste Seitenaufruf den Browser sofort wieder anmelden.
 
-**Webhooks bleiben offen.** Andere Systeme rufen `/webhook/…`, `/webhook-test/…`, `/webhook-waiting/…`, `/form/…`, `/form-test/…`, `/form-waiting/…` und den MCP-Trigger (`/mcp/…`) ohne Browser-Sitzung auf: der Proxy lässt diese Pfade ohne Anmeldung durch, die Workflows schützen sie selbst (Webhook-Authentifizierung, Signaturen wie im [Beispiel](#der-beispiel-workflow)).
+**Sitzungen werden alle fünf Minuten neu geprüft.** Der Proxy hält ein Refresh-Token und erneuert die Sitzung alle fünf Minuten am Auth-Server (`--cookie-refresh`); der prüft den Benutzer erneut (noch Administrator der System-Organisation, aktiv, Sitzung nicht beendet). Wer die Rolle oder das Konto verliert, verliert n8n binnen Minuten. Die anderen Anmelde-Proxys (Kibana, SigNoz, Redis-Tools, Prometheus) tun dasselbe.
+
+**Webhooks bleiben offen.** Andere Systeme rufen `/webhook/…`, `/webhook-test/…`, `/webhook-waiting/…`, `/form/…`, `/form-test/…`, `/form-waiting/…` und den MCP-Trigger (`/mcp/…`) ohne Browser-Sitzung auf (dazu die Linkvorschau eines Formulars, `/static/og_image.png`): der Proxy lässt diese Pfade ohne Anmeldung durch, die Workflows schützen sie selbst (Webhook-Authentifizierung, Signaturen wie im [Beispiel](#der-beispiel-workflow)).
+
+!!! warning "Ein öffentlicher Trigger veröffentlicht, was sein Workflow kann"
+    Ein Webhook-, Formular- oder MCP-Server-Trigger mit Authentifizierung *None* ist für jeden erreichbar, der seine Adresse kennt, und der Workflow dahinter handelt mit seinen Zugangsdaten: einer, der *{App} API* nutzt, gibt dem Aufrufer die Berechtigungen des Service-Benutzers von n8n. Jedem solchen Trigger eine Authentifizierung geben (Header Auth mit Geheimnis, Basic Auth oder eine Signaturprüfung wie im Beispiel), `WithN8nPermissions` auf das beschränken, was die Workflows brauchen, und daran denken: was der Service-Benutzer tut, steht im Audit der App als *n8n@service.invalid*, nicht als die Person, die den Workflow gebaut hat. Sofort stoppen: den Schlüssel `n8n` unter *Administration › Identität › API-Schlüssel* widerrufen (er bleibt widerrufen, bis sich das Geheimnis des AppHosts ändert) oder den Benutzer deaktivieren.
 
 !!! note "Grenzen"
     - Jeder, den der Proxy hineinlässt, arbeitet als Besitzer von n8n: es gibt keine Anmeldung pro Benutzer, und das Audit von n8n zeigt den Besitzer. Single Sign-on pro Benutzer braucht die lizenzierte Edition von n8n.
+    - n8n erlaubt fünf Anmeldungen pro Minute und E-Mail (nicht einstellbar), und jede neue Browser-Sitzung ist eine, alle als Besitzer: die Auto-Anmeldung wartet auf n8ns `Retry-After` und versucht es erneut, mehrere Administratoren, die n8n gleichzeitig öffnen, warten also ein paar Sekunden.
     - Die Auto-Anmeldung nutzt n8ns internes `/rest/login`; deshalb ist das Image festgelegt und der Hook durch Tests abgedeckt. Nach einem neueren Image-Tag die Anmeldung prüfen.
     - Wer den eigenen Port von n8n direkt erreicht (lokal ein Loopback-Port, im Deployment nur im Netzwerk), wird nicht automatisch angemeldet: nur Anfragen mit einer Sitzung des Proxys.
     - Lizenz: n8n steht unter der [Sustainable Use License](https://docs.n8n.io/sustainable-use-license/): frei für die eigene Nutzung und die des eigenen Unternehmens, nicht um n8n selbst anderen als gehosteten Dienst anzubieten.
@@ -65,13 +71,21 @@ n8n bekommt außerdem **Zugangsdaten**, vor jedem Start geschrieben (Änderungen
 
 | Zugangsdaten | Typ | |
 |---|---|---|
-| *{App} API* (`coworkeeapi00001`) | Header Auth | `X-Api-Key` mit einem [persönlichen API-Schlüssel](../security/api-keys.md) des Administrators |
+| *{App} API* (`coworkeeapi00001`) | Header Auth | `X-Api-Key` mit dem [API-Schlüssel](../security/api-keys.md#schlussel-fur-die-tools-des-systems) des Service-Benutzers von n8n |
 | *Ollama* (`coworkeeollama01`) | Ollama | die Basisadresse des Ollama des AppHosts |
 | *RabbitMQ* (`coworkeerabbit01`) | RabbitMQ | Host, Port, Benutzer und Passwort des Brokers (der RabbitMQ-Trigger von n8n hört die Nachrichten der App) |
 
-Der API-Schlüssel: der AppHost erzeugt das Geheimnis (`{app}-n8n-api-key`), die Migrationen halten damit einen Schlüssel namens `n8n` für den Administrator (`Coworkee:ApiKeys:Provisioned:n8n`, gespeichert wird nur sein Hash, das Ablaufdatum wird bei jedem Lauf erneuert), und n8n bekommt dasselbe Geheimnis. Der Schlüssel handelt als Administrator, n8n kann in der API also, was der Administrator kann; auf den Admin-Seiten widerrufen bleibt er widerrufen, bis sich das Geheimnis ändert. Postgres und Redis bekommen keine Zugangsdaten: ein Workflow, der die Tabellen der App direkt schreibt, umginge Berechtigungen, Audit und Realtime-Aktualisierungen, er nimmt die API.
+Der API-Schlüssel gehört dem **Service-Benutzer** `n8n@service.invalid` der System-Organisation (ohne Passwort, niemand meldet sich als er an): der AppHost erzeugt das Geheimnis (`{app}-n8n-api-key`), die Migrationen halten Benutzer, Schlüssel und Berechtigungen (`Coworkee:ApiKeys:Provisioned:n8n`, gespeichert wird nur der Hash des Schlüssels), die laufenden Dienste erneuern den Schlüssel vor seinem Ablauf, und n8n bekommt dasselbe Geheimnis. Der Benutzer hat genau die Berechtigungen, die du ihm gibst, sonst nichts; das Audit zeigt *n8n*:
 
-`$env` zeigt jede Variable des Containers, auch das Datenbankpasswort und den Schlüssel; die eigenen Geheimnisse der Einrichtung (das Passwort des Besitzers, die Werte der Zugangsdaten) entfernt der AppHost, bevor n8n startet. n8n erreichen nur Administratoren des System-Mandanten.
+```csharp
+options.UseN8n();
+// was n8n in der API darf; die Migrationen halten die Berechtigungen gleich (andere werden entfernt)
+options.WithN8nPermissions("Catalog.Products.View", "Catalog.Products.Edit");
+```
+
+Ohne `WithN8nPermissions` erreicht der Schlüssel nur, was jeder angemeldete Benutzer darf. Erweitern hier, nicht auf den Admin-Seiten (der nächste Start nähme es zurück). Auf den Admin-Seiten widerrufen bleibt der Schlüssel widerrufen, bis sich das Geheimnis ändert. Postgres und Redis bekommen keine Zugangsdaten: ein Workflow, der die Tabellen der App direkt schreibt, umginge Berechtigungen, Audit und Realtime-Aktualisierungen, er nimmt die API.
+
+`$env` zeigt kein Geheimnis: der Startbefehl gibt n8n Datenbankpasswort, Verschlüsselungsschlüssel und den Hash des Besitzerpassworts als Dateien (`DB_POSTGRESDB_PASSWORD_FILE`, `N8N_ENCRYPTION_KEY_FILE`, ...) und entfernt die Variablen, zusammen mit seinen eigenen (Passwort des Besitzers, Werte der Zugangsdaten, Admin des Datenbankservers). Die Datei-Knoten von n8n erreichen nur `~/.n8n-files`, sein Execute-Command-Knoten ist aus, Workflows lesen diese Dateien also auch nicht.
 
 ## Der Beispiel-Workflow
 
@@ -86,6 +100,8 @@ options.UseN8n(n8n =>
 });
 // solange er läuft, schickt die App neue Produkte signiert dorthin
 options.SendWebhooksToN8n("coworkee-products", "products.created");
+// die Produkte lesen, von denen es hört, und ihre Beschreibung schreiben
+options.WithN8nPermissions("Catalog.Products.View", "Catalog.Products.Edit");
 ```
 
 Der Workflow *{App}: describe new products*:
@@ -93,11 +109,12 @@ Der Workflow *{App}: describe new products*:
 1. **App event**: der Webhook-Knoten von n8n unter `/webhook/coworkee-products` mit *Raw Body*.
 2. **Verify signature**: ein Code-Knoten prüft die [Standard-Webhooks-Signatur](../modules/webhooks.md#die-signatur-prufen) mit `$env.APP_WEBHOOK_SECRET` und den Zeitstempel und hält bei Produkten an, die schon eine Beschreibung haben.
 3. **Write a description**: ein Satz vom lokalen Modell, wenn der AppHost Ollama hat, sonst ein einfacher Satz.
-4. **Save it in the app**: `PUT {APP_API_URL}/api/v1/products/{id}` mit den Zugangsdaten *{App} API*.
+4. **Read the product now**: `GET {APP_API_URL}/api/v1/products/{id}` mit den Zugangsdaten *{App} API* (das Modell braucht vielleicht eine Weile; jemand könnte das Produkt inzwischen bearbeitet haben).
+5. **Only if still empty** und **Save it in the app**: `PUT` des aktuellen Produkts mit der neuen Beschreibung, ausgelassen, wenn es inzwischen eine hat.
 
 Ein Produkt ohne Beschreibung bekommt einen Moment später eine; der Lauf steht in n8n unter *Executions*, die Zustellung auf der Webhook-Seite der App. Das Speichern sendet `products.updated`, das der Endpunkt nicht nimmt, also keine Schleife.
 
-`SendWebhooksToN8n(path, events)` gilt, solange der AppHost läuft: die Migrationen halten den Endpunkt `{n8n}/webhook/{path}` im Mandanten des Administrators, ihm gehörend (`Coworkee:Webhooks:Provisioned`), und die Dienste dürfen an die lokale Adresse von n8n zustellen (`Coworkee:Webhooks:TrustedUrls`; http, ein Port und Loopback werden für jede andere Adresse abgelehnt). Ein Deployment legt seine Endpunkte auf der Webhook-Seite an, mit der öffentlichen https-Adresse von n8n.
+`SendWebhooksToN8n(path, events)` gilt, solange der AppHost läuft: die Migrationen halten den Endpunkt `{n8n}/webhook/{path}` in der System-Organisation, im Besitz des Service-Benutzers von n8n, die Ereignisse tragen also, was er lesen darf (`Coworkee:Webhooks:Provisioned`). Der Proxy bekommt bei jedem Start einen anderen Port: der Endpunkt wird über seine Beschreibung und seine Adresse ohne Port wiedergefunden und aktualisiert, nicht neu angelegt. Die Dienste dürfen an die lokale Adresse von n8n zustellen (`Coworkee:Webhooks:TrustedUrls`; http, ein Port und Loopback werden für jede andere Adresse abgelehnt). Dieses Vertrauen gibt es nur im lokalen Lauf, nie im Deployment, und es gilt für diese eine Adresse in jeder Organisation der lokalen App. Ein Deployment legt seine Endpunkte auf der Webhook-Seite an, mit der öffentlichen https-Adresse von n8n. Produkte anderer Organisationen senden dem Beispiel nichts: es ist ein Endpunkt der System-Organisation.
 
 Die Workflows von `WithWorkflowsFromDirectory` werden bei jedem Start eines lokalen Laufs importiert und ersetzen den Workflow mit derselben Id: eine Kopie ändern, nicht das Beispiel. Ein Deployment importiert keine; gebaute Workflows exportieren (*Download* in n8n oder `n8n export:workflow`) und in den Ordner legen, um sie beim Code zu behalten.
 
@@ -121,9 +138,9 @@ options.UseN8n(n8n => n8n
 
 ## Deployment
 
-n8n geht wie die anderen Tools mit (`coworkee deploy … --without n8n` lässt es weg): n8n nur im Netzwerk, der Anmelde-Proxy mit der öffentlichen Adresse `{app}-n8n-signin-url` (Docker Compose `127.0.0.1:8103`), Webhooks und Formulare ebenfalls unter dieser Adresse. Seine Daten liegen in `{app}-n8n-data`, die Datenbank auf dem Postgres-Server der App (oder dem eigenen). Auf Azure Container Apps bekommt n8n 1 CPU und 2 GiB und prüft die Rechte seiner Einstellungsdatei nicht (Azure Files zeigt jede Datei als 0777); das eigene Postgres von n8n (neben SQL Server) behält seine Daten dort im Container, wie RabbitMQ.
+n8n geht wie die anderen Tools mit (`coworkee deploy … --without n8n` lässt es weg): n8n nur im Netzwerk, der Anmelde-Proxy mit der öffentlichen Adresse `{app}-n8n-signin-url` (Docker Compose `127.0.0.1:8103`), Webhooks und Formulare ebenfalls unter dieser Adresse. Seine Daten liegen in `{app}-n8n-data`, die Datenbank auf dem Postgres-Server der App (Rolle `n8n` und Datenbank legt der Startbefehl von n8n an, auch wo Aspire keine Datenbanken anlegt) oder, neben SQL Server, im SQLite von n8n in diesem Volume. Auf Azure Container Apps bekommt n8n 1 CPU und 2 GiB, prüft die Rechte seiner Einstellungsdatei nicht (Azure Files zeigt jede Datei als 0777), und sein Volume wird wie jedes Azure-Files-Volume der App mit `nobrl` eingehängt, so behält SQLite seine Daten über Neustarts (eine Replik). n8n vertraut dort zwei Proxys (`N8N_PROXY_HOPS=2`: Ingress oder Reverse Proxy, dann oauth2-proxy), im lokalen Lauf einem.
 
-Die Parameter `{app}-n8n-encryption-key` und `{app}-n8n-api-key` erzeugt `coworkee deploy` einmal und behält sie. Administrator und Besitzer von n8n sind die Parameter `{app}-admin-email` und `-admin-password`; Auto-Anmeldung, verwalteter Besitzer und Zugangsdaten kommen ohne Bind-Mounts aus und funktionieren deshalb in jedem Deployment-Ziel.
+Die Parameter `{app}-n8n-encryption-key`, `{app}-n8n-api-key` und `{app}-n8n-db-password` erzeugt `coworkee deploy` einmal und behält sie. Ohne Auth-Server bekommt n8n selbst die öffentliche Adresse `{app}-n8n-url` (Compose `127.0.0.1:8103`) mit der Anmeldung seines Besitzers. Administrator und Besitzer von n8n sind die Parameter `{app}-admin-email` und `-admin-password`; Auto-Anmeldung, verwalteter Besitzer und Zugangsdaten kommen ohne Bind-Mounts aus und funktionieren deshalb in jedem Deployment-Ziel.
 
 ## Die App kennt n8n
 

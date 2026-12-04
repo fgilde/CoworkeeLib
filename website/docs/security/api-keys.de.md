@@ -66,18 +66,18 @@ Der Export der personenbezogenen Daten enthält die Schlüssel des Benutzers im 
 
 ## Schlüssel für die Tools des Systems
 
-Der AppHost kann einem Tool des Systems einen Schlüssel geben, etwa seinem [n8n](../hosting/n8n.md): `Coworkee:ApiKeys:Provisioned:{name}` an den Migrationen, mit `Secret` (`cwk_` und mindestens 32 weitere Zeichen, ein erzeugtes Geheimnis des AppHosts), `UserEmail`, optional `Scopes` (Berechtigungsnamen, auf die der Schlüssel beschränkt ist) und `Description`. Bei jedem Lauf halten die Migrationen einen Schlüssel namens `{name}` dieses Benutzers mit diesem Geheimnis: gespeichert wird nur der Hash, das Ablaufdatum wird erneuert (366 Tage), ein neues Geheimnis ersetzt das alte, und ein auf der Admin-Seite widerrufener Schlüssel bleibt widerrufen, bis sich das Geheimnis ändert. Ohne den Benutzer (ein Deployment vor seiner Einrichtung) wird nichts angelegt.
+Der AppHost kann einem Tool des Systems einen Schlüssel geben, etwa seinem [n8n](../hosting/n8n.md): `Coworkee:ApiKeys:Provisioned:{name}` mit `Secret` (`cwk_` und mindestens 32 weitere Zeichen, ein erzeugtes Geheimnis des AppHosts; nur an den Migrationen), `ServiceUser` (Standard `{name}@service.invalid`), `Permissions`, optional `Scopes` (Berechtigungsnamen, auf die der Schlüssel zusätzlich beschränkt ist) und `Description`. Bei jedem Lauf halten die Migrationen einen **Service-Benutzer** der System-Organisation mit diesem Benutzernamen (ohne Passwort, niemand meldet sich als er an), geben ihm genau `Permissions` (direkte Berechtigungen, andere werden entfernt) und halten einen Schlüssel namens `{name}` von ihm mit diesem Geheimnis: gespeichert wird nur der Hash, ein neues Geheimnis ersetzt das alte, und ein auf der Admin-Seite widerrufener Schlüssel bleibt widerrufen, bis sich das Geheimnis ändert. Schlüssel anderer Benutzer bleiben unberührt, auch einer, den eine Person genauso genannt hat; ein Benutzername, der in einer anderen Organisation vergeben ist, stoppt den Schlüssel mit einer Warnung. Die laufende App (jeder Host mit dem Identitätsmodul und konfiguriertem `ServiceUser`, ohne Geheimnis) erneuert zweimal am Tag Schlüssel, die binnen eines Monats ablaufen, so behält auch ein nicht neu ausgerolltes Deployment seinen Schlüssel.
 
 ```json
 {
   "Coworkee": {
     "ApiKeys": {
       "Provisioned": {
-        "n8n": { "Secret": "cwk_…", "UserEmail": "admin@example.com", "Description": "n8n of the app host" }
+        "n8n": { "Secret": "cwk_…", "ServiceUser": "n8n@service.invalid", "Permissions": [ "Catalog.Products.View" ], "Description": "n8n of the app host" }
       }
     }
   }
 }
 ```
 
-Der Schlüssel handelt wie jeder persönliche Schlüssel als sein Benutzer; `options.UseN8n()` richtet das für den Administrator ein und gibt n8n dasselbe Geheimnis als Header-Auth-Zugangsdaten.
+`options.UseN8n()` richtet das für n8n mit den Berechtigungen von `options.WithN8nPermissions(...)` ein und gibt n8n dasselbe Geheimnis als Header-Auth-Zugangsdaten.

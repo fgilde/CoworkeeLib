@@ -189,6 +189,12 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to sign in."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
+        // tools for administrators of the system organisation (their sign-in proxies refresh every few minutes): someone who lost the role loses the tool
+        if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, db, request, user))
+        {
+            return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+        }
+
         if (AuthImpersonation.IsImpersonating(result.Principal)
             && (!await AllowsImpersonationAsync(context, request) || !await AuthImpersonation.MayContinueAsync(context.RequestServices, result.Principal!, user, context.RequestAborted)))
         {

@@ -65,6 +65,8 @@ public sealed class CoworkeeIdentityModule : CoworkeeModule, IWebModule
         services.AddScoped<Application.Privacy.IPersonalDataContributor, Users.Privacy.IdentityPersonalData>();
         services.AddSingleton<IModelContributor, ApiKeys.ApiKeyModel>();
         services.Configure<ApiKeys.ApiKeyOptions>(context.Configuration.GetSection(ApiKeys.ApiKeyOptions.Section));
+        // the keys the app host provisions for its tools (n8n) get another year while the app runs
+        services.AddHostedService<ApiKeys.ProvisionedApiKeyRenewal>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, ApiKeys.ApiKeyPersonalData>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, Sessions.UserSessionPersonalData>();
         services.AddAuthentication()

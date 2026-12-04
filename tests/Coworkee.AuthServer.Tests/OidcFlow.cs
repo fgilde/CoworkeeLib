@@ -79,13 +79,21 @@ internal sealed partial class OidcFlow(AuthApp app, string clientId = AuthApp.Cl
         return JsonDocument.Parse(await token.Content.ReadAsStringAsync(Ct)).RootElement;
     }
 
-    public Task<HttpResponseMessage> RefreshAsync(JsonElement tokens) =>
-        Browser.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+    public Task<HttpResponseMessage> RefreshAsync(JsonElement tokens)
+    {
+        var form = new Dictionary<string, string>
         {
             ["grant_type"] = "refresh_token",
             ["refresh_token"] = tokens.GetProperty("refresh_token").GetString()!,
             ["client_id"] = clientId,
-        }), Ct);
+        };
+        if (clientSecret is not null)
+        {
+            form["client_secret"] = clientSecret;
+        }
+
+        return Browser.PostAsync("/connect/token", new FormUrlEncodedContent(form), Ct);
+    }
 
     public async Task<(HttpResponseMessage Response, string Html)> PostFormAsync(string url, Dictionary<string, string> fields, string? handler = null)
     {

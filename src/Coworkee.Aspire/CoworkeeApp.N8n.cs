@@ -19,8 +19,11 @@ public sealed partial class CoworkeeApp
     /// <summary>The id of n8n's RabbitMQ credential when the app uses RabbitMQ (<see cref="CoworkeeAppOptions.UseRabbitMq"/>).</summary>
     public const string N8nRabbitMqCredentialId = "coworkeerabbit01";
 
-    /// <summary>The name of the API key the migrations keep for n8n (personal key of the administrator).</summary>
+    /// <summary>The name of the API key the migrations keep for n8n, and of the service user of the system organisation it belongs to.</summary>
     public const string N8nApiKeyName = "n8n";
+
+    /// <summary>The user name of n8n's service user (the reserved domain keeps it apart from people): its key acts as this user (audit, permissions of <see cref="CoworkeeAppOptions.WithN8nPermissions"/>).</summary>
+    public const string N8nServiceUser = "n8n@service.invalid";
 
     /// <summary>n8n of <see cref="CoworkeeAppOptions.UseN8n"/>; in a deployment unless <see cref="CoworkeeTools.N8n"/> is switched off.</summary>
     public IResourceBuilder<N8nResource>? N8n { get; private set; }
@@ -31,6 +34,9 @@ public sealed partial class CoworkeeApp
     private IResourceBuilder<ParameterResource>? _n8nApiKey;
     private IResourceBuilder<ParameterResource>? _n8nWebhookSecret;
 
+    // the public address of n8n itself in a deployment without the auth server: created with the model, removed again when the sign-in proxy comes
+    private IResourceBuilder<ParameterResource>? _n8nUrl;
+
     // n8n's owner and the API key belong to an email address; a user name gets one
     private ReferenceExpression N8nOwnerEmail => Publishing
         ? AdminEmail
@@ -38,7 +44,8 @@ public sealed partial class CoworkeeApp
 
     private void AddN8n(Action<IResourceBuilder<N8nResource>> configure)
     {
-        // a database of its own on the app's Postgres server; next to SQL Server or an outside database its own Postgres, next to SQLite n8n's SQLite
+        // a database of its own on the app's Postgres server, with a role of its own; otherwise n8n's SQLite in its data volume (on Azure Files with nobrl,
+        // like Grafana's: one replica, persisted in every target)
         var appPostgres = Options.Database is null && Options.DatabaseProvider == DatabaseProviders.Postgres;
         var n8n = Builder.AddN8n(CoworkeeTools.N8n, externalDatabase: appPostgres ? Server : null)
             // behind its sign-in proxy: no fixed host port (5678 would clash with a second app or a local n8n)
@@ -49,14 +56,14 @@ public sealed partial class CoworkeeApp
             // workflows read the system's addresses with $env (n8n's Variables are part of its licensed edition); the signature check needs crypto
             .WithEnvironment("N8N_BLOCK_ENV_ACCESS_IN_NODE", "false")
             .WithEnvironment("NODE_FUNCTION_ALLOW_BUILTIN", "crypto");
-        if (Options.Database is null && Options.DatabaseProvider == DatabaseProviders.Sqlite)
+        if (appPostgres)
+        {
+            // not the server's admin: a role that owns n8n's database only (the admin's credentials are gone once n8n runs)
+            n8n.WithDatabaseRole(GeneratedSecret($"{Name}-n8n-db-password", 24));
+        }
+        else
         {
             n8n.WithSqlite();
-        }
-        // ponytail: on Azure n8n's own Postgres keeps its data in the container (Postgres refuses the 0777 of Azure Files over SMB), like RabbitMQ; an NFS share or a managed server would keep it
-        else if (!appPostgres && Persistent && _target != "azure" && n8n.GetDatabase()?.Resource.Parent is { } own)
-        {
-            Builder.CreateResourceBuilder(own).WithDataVolume(DataVolume("n8n-postgres"));
         }
 
         if (Persistent)
@@ -81,6 +88,11 @@ public sealed partial class CoworkeeApp
 
         // parameters belong in the model before the start
         _n8nApiKey = GeneratedSecret($"{Name}-n8n-api-key", 40);
+        if (Publishing && _target != "azure")
+        {
+            _n8nUrl = DeployParameter($"{Name}-{CoworkeeTools.N8n}-url").WithDescription($"The public address of {CoworkeeTools.N8n}, e.g. https://n8n.example.com");
+        }
+
         if (!Publishing && Options.N8nWebhooks.Count > 0)
         {
             _n8nWebhookSecret = GeneratedSecret($"{Name}-n8n-webhook-secret", 32);
@@ -108,12 +120,19 @@ public sealed partial class CoworkeeApp
         var proxy = AddSignInProxy(CoworkeeTools.N8n, "n8n", n8n.GetEndpoint(N8nResource.HttpEndpointName), postLogoutPath: signOut)
             .WithEnvironment("OAUTH2_PROXY_SKIP_AUTH_ROUTES", string.Join(',', N8nAutoLoginExtensions.ExternalPathPatterns));
         N8nSignIn = proxy;
+        if (_n8nUrl is not null)
+        {
+            // the proxy has the public address, n8n none
+            Builder.Resources.Remove(_n8nUrl.Resource);
+            _n8nUrl = null;
+        }
 
         var clientId = $"{Name}-{CoworkeeTools.N8n}";
         // n8n asks the proxy over the container network whether the browser's cookies hold its session
         var verify = ReferenceExpression.Create($"{proxy.GetEndpoint("http")}/oauth2/auth");
-        // the proxy is one hop: n8n takes the browser's address from X-Forwarded-For (rate limits, logs)
-        n8n.WithEnvironment("N8N_PROXY_HOPS", "1");
+        // n8n takes the browser's address from X-Forwarded-For (rate limits, logs): the proxy is one hop, in a deployment the ingress or reverse proxy in
+        // front of it a second
+        n8n.WithEnvironment("N8N_PROXY_HOPS", Publishing ? "2" : "1");
         if (Publishing)
         {
             var url = ToolUrl(proxy);
@@ -199,11 +218,21 @@ public sealed partial class CoworkeeApp
 
         if (_apis.Count > 0 && Migrations is { } migrations && _n8nApiKey is not null)
         {
-            // a personal key of the administrator: the migrations keep it (only its hash), n8n gets it as Header Auth credential
+            // the key of n8n's service user in the system organisation, with the permissions of WithN8nPermissions only: the migrations keep user, grants and
+            // key (only its hash), the services renew its expiry, n8n gets it as Header Auth credential
             var key = ReferenceExpression.Create($"cwk_{_n8nApiKey}");
-            migrations.WithEnvironment($"Coworkee__ApiKeys__Provisioned__{N8nApiKeyName}__Secret", key)
-                .WithEnvironment($"Coworkee__ApiKeys__Provisioned__{N8nApiKeyName}__UserEmail", N8nOwnerEmail)
-                .WithEnvironment($"Coworkee__ApiKeys__Provisioned__{N8nApiKeyName}__Description", "n8n of the app host");
+            const string prefix = $"Coworkee__ApiKeys__Provisioned__{N8nApiKeyName}__";
+            migrations.WithEnvironment(prefix + "Secret", key)
+                .WithEnvironment(prefix + "Description", "n8n of the app host");
+            foreach (var service in _services.OfType<ProjectResource>().Select(Builder.CreateResourceBuilder).Append(migrations))
+            {
+                service.WithEnvironment(prefix + "ServiceUser", N8nServiceUser);
+                for (var i = 0; i < Options.N8nPermissions.Count; i++)
+                {
+                    service.WithEnvironment($"{prefix}Permissions__{i}", Options.N8nPermissions[i]);
+                }
+            }
+
             n8n.WithCredential(N8nApiCredentialId, $"{Title} API", "httpHeaderAuth", new Dictionary<string, object> { ["name"] = "X-Api-Key", ["value"] = key });
         }
 
@@ -245,9 +274,10 @@ public sealed partial class CoworkeeApp
         {
             var (path, events) = Options.N8nWebhooks[i];
             var prefix = $"Coworkee__Webhooks__Provisioned__n8n-{path}__";
+            // owned by n8n's service user: the events carry what it may read; found again by the description when the proxy's port changed
             migrations.WithEnvironment(prefix + "Url", ReferenceExpression.Create($"{webhooks}{path}"))
                 .WithEnvironment(prefix + "Secret", _n8nWebhookSecret)
-                .WithEnvironment(prefix + "OwnerEmail", N8nOwnerEmail)
+                .WithEnvironment(prefix + "Owner", N8nServiceUser)
                 .WithEnvironment(prefix + "Description", $"n8n workflow /webhook/{path} (app host, development)");
             for (var e = 0; e < events.Length; e++)
             {
@@ -255,6 +285,7 @@ public sealed partial class CoworkeeApp
             }
         }
 
+        // a local run only (never set in a deployment): the services may deliver to n8n's loopback address over http
         foreach (var service in _services.OfType<ProjectResource>().Select(Builder.CreateResourceBuilder).Append(migrations))
         {
             service.WithEnvironment("Coworkee__Webhooks__TrustedUrls__0", webhooks);

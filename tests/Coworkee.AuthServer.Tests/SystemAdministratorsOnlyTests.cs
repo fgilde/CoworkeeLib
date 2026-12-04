@@ -28,6 +28,28 @@ public sealed class SystemAdministratorsOnlyTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_administrator_who_loses_the_role_loses_the_tool_at_the_next_refresh()
+    {
+        // the sign-in proxies ask for offline_access and refresh every few minutes
+        var flow = new OidcFlow(app, AuthApp.ToolClientId, AuthApp.ToolRedirectUri, "tool-secret") { Scope = "openid profile email offline_access" };
+        var tokens = await flow.SignInAsync("admin@acme.test", "Admin#12345");
+        (await flow.RefreshAsync(tokens)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using (CurrentUserScope.Begin(new ImpersonatedUser(null, null)))
+        using (var scope = app.App.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+            var admin = (await users.FindByIdAsync(_setup.AdminUserId.ToString()))!;
+            (await users.RemoveFromRoleAsync(admin, SystemRoles.Admin)).Succeeded.ShouldBeTrue();
+            await scope.ServiceProvider.GetRequiredService<AuthTestDbContext>().SaveChangesAsync(Ct);
+        }
+
+        var refused = await flow.RefreshAsync(tokens);
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("invalid_grant");
+    }
+
+    [Fact]
     public async Task Other_users_are_turned_away()
     {
         using (CurrentUserScope.Begin(new ImpersonatedUser(null, null)))

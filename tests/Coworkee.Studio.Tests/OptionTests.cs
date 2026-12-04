@@ -114,7 +114,7 @@ public sealed class OptionTests
     }
 
     [Fact]
-    public void N8n_is_off_until_chosen_and_brings_its_sign_in_and_a_postgres_of_its_own_next_to_sql_server()
+    public void N8n_is_off_until_chosen_and_brings_its_sign_in_and_no_database_container_of_its_own()
     {
         using var folder = new TempFolder();
         var main = Studio.Create(folder);
@@ -126,10 +126,9 @@ public sealed class OptionTests
         main.Option("n8n").IsOn = true;
         main.Architecture.Summary.Containers.ShouldContain("n8n");
         main.Architecture.Summary.Containers.ShouldContain("oauth2-proxy");
-        // on the app's Postgres server: no container of its own
-        main.Architecture.Summary.Containers.ShouldNotContain("PostgreSQL (n8n)");
+        // on the app's Postgres server, next to SQL Server its SQLite: no database container of its own
         main.Option("database").Value = "sqlServer";
-        main.Architecture.Summary.Containers.ShouldContain("PostgreSQL (n8n)");
+        main.Architecture.Summary.Containers.Count(c => c.Contains("PostgreSQL", StringComparison.Ordinal)).ShouldBe(0);
         main.ToSpec().Options["n8n"]!.GetValue<bool>().ShouldBeTrue();
         // the card names the license and the missing single sign-on
         var n8n = OptionCatalog.All.Single(o => o.Id == "n8n");
