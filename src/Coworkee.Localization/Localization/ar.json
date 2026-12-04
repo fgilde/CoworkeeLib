@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "لا يعلم كل مستلم إلا بالصفوف التي يحق له قراءتها بنفسه، في التطبيق وعبر البريد حسب إعدادات الإشعارات لديه.",
   "Each row that matches the filter alerts.": "كل صف يطابق عامل التصفية يطلق تنبيهًا.",
   "Edit rule": "تعديل القاعدة",
-  "Empty: a field called Name, Title, Number or the like.": "فارغ: حقل باسم الاسم أو العنوان أو الرقم أو ما شابه.",
+  "Empty: a field called Name, Title, Number or the like.": "فارغ: حقل باسم Name أو Title أو Number أو ما شابه.",
   "Empty: every change.": "فارغ: كل تغيير.",
   "Every matching row": "كل صف مطابق",
   "Every row": "كل صف",

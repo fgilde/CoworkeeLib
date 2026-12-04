@@ -16,6 +16,7 @@ public partial class Alerts
 {
     private static readonly string RulesTopic = Contracts.Realtime.RealtimeTopics.Type("AlertRule");
     private static readonly string OccurrencesTopic = Contracts.Realtime.RealtimeTopics.Type("AlertOccurrence");
+    private static readonly string StatesTopic = Contracts.Realtime.RealtimeTopics.Type("AlertRuleState");
 
     private IReadOnlyList<AlertRuleDto> _rules = [];
     private IReadOnlyList<AlertOccurrenceDto> _open = [];

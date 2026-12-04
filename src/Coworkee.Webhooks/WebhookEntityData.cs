@@ -61,6 +61,16 @@ internal static class WebhookEntityData
         return node is JsonObject data ? Keep(data, Columns(services, set, denied)) : node;
     }
 
+    private static readonly MethodInfo ExistsMethod = typeof(WebhookEntityData).GetMethod(nameof(ExistsTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    /// <summary>Whether the row exists at all, whoever may read it (soft deleted rows count as existing): a row that does not was hard deleted.</summary>
+    public static Task<bool> ExistsAsync(IServiceProvider services, ODataEntityRegistration set, string key, CancellationToken cancellationToken) =>
+        (Task<bool>)ExistsMethod.MakeGenericMethod(set.EntityType).Invoke(null, [services, key, cancellationToken])!;
+
+    private static Task<bool> ExistsTypedAsync<TEntity>(IServiceProvider services, string key, CancellationToken cancellationToken)
+        where TEntity : class =>
+        services.DbContextFor(typeof(TEntity)).Set<TEntity>().IgnoreQueryFilters().AnyAsync(KeyIs<TEntity>(key), cancellationToken);
+
     // the row and whether it goes out: created rows pass in their new state, updates in their new state (and, starting to match, not in the old one),
     // deleted rows in their last state; relative dates are read as of the change (at)
     private static async Task<(object?, bool)> LoadAsync<TEntity>(

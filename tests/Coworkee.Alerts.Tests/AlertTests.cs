@@ -190,7 +190,7 @@ public sealed class AlertTests(AlertsApp app) : IAsyncLifetime
         (await manager.PostAsJsonAsync("/api/v1/alerts/rules", new AlertRuleRequest("Hidden", "Parcels", LabelField: "Notes"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await manager.GetFromJsonAsync<DataFilterFieldDto[]>("/api/v1/alerts/fields/Parcels", Ct))!.Select(f => f.Name).ShouldNotContain("Cost");
         (await Admin.GetFromJsonAsync<DataFilterFieldDto[]>("/api/v1/alerts/fields/Parcels", Ct))!.Select(f => f.Name).ShouldContain("Cost");
-        (await manager.GetFromJsonAsync<string[]>("/api/v1/alerts/sets", Ct))!.ShouldBe(["Parcels"]);
+        (await manager.GetFromJsonAsync<string[]>("/api/v1/alerts/sets", Ct))!.ShouldBe(["Crates", "Parcels"]);
 
         // wrong kinds, unknown sets and links out of the app are refused
         (await Admin.PostAsJsonAsync("/api/v1/alerts/rules", Overdue() with { DateField = "Name" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -211,7 +211,7 @@ public sealed class AlertTests(AlertsApp app) : IAsyncLifetime
             db.Add(rule);
             db.Add(new Parcel { TenantId = other, Name = "Their parcel", Eta = Now.AddDays(-1) });
             await db.SaveChangesAsync(Ct);
-            db.Add(AlertOccurrence.Raise(rule, new AlertMatch(Guid.CreateVersion7(), "Their parcel", null), Now));
+            db.Add(AlertOccurrence.Raise(rule, new AlertMatch(Guid.CreateVersion7(), "Their parcel", null), ["Name"], Now));
             return await db.SaveChangesAsync(Ct);
         });
         await AddParcelAsync("Ours", eta: Now.AddDays(-1));

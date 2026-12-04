@@ -62,7 +62,7 @@ public static class EntityQueryRules
             var type = set.EntityType;
             foreach (var navigation in segments[..^1])
             {
-                type = type.GetProperty(navigation, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.PropertyType ?? type;
+                type = ElementOf(type.GetProperty(navigation, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.PropertyType) ?? type;
                 if (registry.Find(type) is { } target && !await ODataEntityAccess.IsGrantedAsync(services, target.EntityType, cancellationToken))
                 {
                     return field;
@@ -77,6 +77,14 @@ public static class EntityQueryRules
 
         return null;
     }
+
+    // a collection navigation (Lines, ICollection<Line>) leads to the rows of its element type, whose set decides
+    private static Type? ElementOf(Type? type) =>
+        type is null || type == typeof(string) ? type
+        : type.IsArray ? type.GetElementType()
+        : type.IsGenericType && type.GetInterfaces().Append(type).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>)) is { } enumerable
+            ? enumerable.GetGenericArguments()[0]
+            : type;
 
     /// <summary>
     /// The properties rules on the set may name, with those only some users see flagged and the set a key field picks from; asked deeper paths

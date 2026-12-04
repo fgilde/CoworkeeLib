@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Varje mottagare får bara höra om rader som hen själv får läsa, i appen och via e-post enligt sina aviseringsinställningar.",
   "Each row that matches the filter alerts.": "Varje rad som matchar filtret ger ett larm.",
   "Edit rule": "Redigera regel",
-  "Empty: a field called Name, Title, Number or the like.": "Tom: ett fält som heter Namn, Titel, Nummer eller liknande.",
+  "Empty: a field called Name, Title, Number or the like.": "Tom: ett fält som heter Name, Title, Number eller liknande.",
   "Empty: every change.": "Tom: varje ändring.",
   "Every matching row": "Varje matchande rad",
   "Every row": "Varje rad",

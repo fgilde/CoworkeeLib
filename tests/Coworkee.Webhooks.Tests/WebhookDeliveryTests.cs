@@ -196,6 +196,60 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
         body.GetProperty("data").GetProperty("entityId").GetGuid().ShouldBe(lamp);
     }
 
+    [Fact]
+    public async Task Alert_values_go_only_to_owners_who_read_every_field_the_alert_names()
+    {
+        var viewer = await CreateUserAsync("prices@acme.test", WebhookPermissions.Manage, GadgetPermissions.View);
+        await SubscribeAsync(app.As(viewer, _setup.TenantId), "alert.raised", "?viewer");
+        await SubscribeAsync(Admin, "alert.raised", "?admin");
+        var lamp = await AddGadgetAsync("Lamp");
+
+        await WriteEventsAsync(new AlertRaised("Gadgets", lamp, "Expensive gadgets", "Lamp: 10", ["Price"]));
+        await app.SettleAsync();
+
+        var data = app.Received.ToDictionary(r => r.Query, r => JsonDocument.Parse(r.Body).RootElement.GetProperty("data"));
+        data["?admin"].GetProperty("label").GetString().ShouldBe("Lamp: 10");
+        data["?viewer"].GetProperty("label").ValueKind.ShouldBe(JsonValueKind.Null);
+        data["?viewer"].GetProperty("entityId").GetGuid().ShouldBe(lamp);
+    }
+
+    [Fact]
+    public async Task A_cleared_alert_of_a_deleted_row_goes_out_without_its_values_and_one_of_a_hidden_row_not_at_all()
+    {
+        await SubscribeAsync(Admin, "alert.cleared");
+        var gone = await AddGadgetAsync("Gone");
+        var secret = await AddGadgetAsync("secret");
+        await app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, async db =>
+        {
+            db.Remove(await db.Set<Gadget>().SingleAsync(g => g.Id == gone, Ct));
+            return await db.SaveChangesAsync(Ct);
+        });
+        await app.SettleAsync();
+        app.Received.Clear();
+
+        await WriteEventsAsync(new AlertCleared("Gadgets", gone, "Late gadgets", "Gone"), new AlertCleared("Gadgets", secret, "Late gadgets", "secret"));
+        await app.SettleAsync();
+
+        var data = JsonDocument.Parse(app.Received.ShouldHaveSingleItem().Body).RootElement.GetProperty("data");
+        data.GetProperty("entityId").GetGuid().ShouldBe(gone);
+        data.GetProperty("label").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    private Task WriteEventsAsync(params Domain.IDomainEvent[] events) =>
+        app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, async db =>
+        {
+            foreach (var domainEvent in events)
+            {
+                db.Add(new Infrastructure.Outbox.OutboxMessage
+                {
+                    Type = domainEvent.GetType().AssemblyQualifiedName!, Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType()), OccurredAt = app.Clock.GetUtcNow(),
+                    TenantId = _setup.TenantId,
+                });
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+
     private async Task RetryAllAsync()
     {
         for (var i = 0; i < 5; i++)
@@ -267,4 +321,21 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
 }
 
 /// <summary>Stands in for Coworkee.Alerts' event of the same name: the webhook maps domain events by type name.</summary>
-public sealed record AlertRaised(string EntityType, Guid EntityId, string RuleName) : Domain.IDomainEvent;
+public sealed record AlertRaised(string EntityType, Guid EntityId, string RuleName, string? Label = null, IReadOnlyList<string>? Shows = null) : Domain.IEntityRowEvent
+{
+    public IReadOnlyList<string> Fields => Shows ?? [];
+
+    public bool WhenRowIsGone => false;
+
+    public Domain.IEntityRowEvent WithoutFieldValues() => this with { Label = null };
+}
+
+/// <summary>Stands in for Coworkee.Alerts' event of the same name: it also goes out for rows that are gone.</summary>
+public sealed record AlertCleared(string EntityType, Guid EntityId, string RuleName, string? Label = null) : Domain.IEntityRowEvent
+{
+    public IReadOnlyList<string> Fields => ["Name"];
+
+    public bool WhenRowIsGone => true;
+
+    public Domain.IEntityRowEvent WithoutFieldValues() => this with { Label = null };
+}

@@ -24,7 +24,13 @@ public sealed class AlertOccurrence : AggregateRoot, IMultiTenant
 
     public string? Previous { get; set; }
 
+    /// <summary>The fields of the row it was raised with: whoever learns of it must read all of them (the rule may have changed since).</summary>
+    public List<string> Fields { get; set; } = [];
+
     public DateTimeOffset RaisedAt { get; set; }
+
+    /// <summary>When it was raised or a later change of a Changed rule updated it; a quiet Changed alert ends after AlertOptions.ChangedClearAfter.</summary>
+    public DateTimeOffset LastChangeAt { get; set; }
 
     public DateTimeOffset? ClearedAt { get; set; }
 
@@ -32,21 +38,25 @@ public sealed class AlertOccurrence : AggregateRoot, IMultiTenant
 
     public DateTimeOffset? AcknowledgedAt { get; set; }
 
-    public static AlertOccurrence Raise(AlertRule rule, AlertMatch match, DateTimeOffset now)
+    public static AlertOccurrence Raise(AlertRule rule, AlertMatch match, IReadOnlyList<string> fields, DateTimeOffset now)
     {
         var occurrence = new AlertOccurrence
         {
             TenantId = rule.TenantId, RuleId = rule.Id, EntitySet = rule.EntitySet, EntityId = match.Id, Label = Cut(match.Label), Value = Cut(match.Value),
-            Previous = Cut(match.Previous), RaisedAt = now,
+            Previous = Cut(match.Previous), Fields = [.. fields], RaisedAt = now, LastChangeAt = now,
         };
-        occurrence.Raise(new AlertRaised(occurrence.Id, rule.Id, rule.Name, rule.Severity, rule.EntitySet, match.Id, occurrence.Label, occurrence.Value, occurrence.Previous, rule.Signal, now));
+        occurrence.Raise(new AlertRaised(occurrence.Id, rule.Id, rule.Name, rule.Severity, rule.EntitySet, match.Id, occurrence.Label, occurrence.Value, occurrence.Previous,
+            rule.Signal, now, occurrence.Fields));
         return occurrence;
     }
+
+    /// <summary>A later change of a still open Changed alert: it shows the newest value, nobody is told again.</summary>
+    public void Changed(string? value, DateTimeOffset now) => (Value, LastChangeAt) = (Cut(value), now);
 
     public void Clear(AlertRule rule, DateTimeOffset now)
     {
         ClearedAt = now;
-        Raise(new AlertCleared(Id, rule.Id, rule.Name, rule.EntitySet, EntityId, Label, rule.Signal, now));
+        Raise(new AlertCleared(Id, rule.Id, rule.Name, EntitySet, EntityId, Label, rule.Signal, now, Fields));
     }
 
     private static string? Cut(string? text) => text is { Length: > AlertLimits.Text } ? text[..AlertLimits.Text] : text;

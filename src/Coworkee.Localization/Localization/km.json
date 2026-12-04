@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "អ្នកទទួលម្នាក់ៗដឹងតែពីជួរដែលខ្លួនអាចអានបាន ក្នុងកម្មវិធី និងតាមសំបុត្រ តាមការកំណត់ការជូនដំណឹងរបស់ពួកគេ។",
   "Each row that matches the filter alerts.": "ជួរនីមួយៗដែលត្រូវនឹងតម្រង បង្កើតការដាស់តឿន។",
   "Edit rule": "កែសម្រួលច្បាប់",
-  "Empty: a field called Name, Title, Number or the like.": "ទទេ៖ វាលដែលមានឈ្មោះ ឈ្មោះ ចំណងជើង លេខ ឬស្រដៀងគ្នា។",
+  "Empty: a field called Name, Title, Number or the like.": "ទទេ៖ វាលដែលមានឈ្មោះ Name, Title, Number ឬស្រដៀងគ្នា។",
   "Empty: every change.": "ទទេ៖ រាល់ការផ្លាស់ប្ដូរ។",
   "Every matching row": "ជួរនីមួយៗដែលត្រូវគ្នា",
   "Every row": "ជួរនីមួយៗ",

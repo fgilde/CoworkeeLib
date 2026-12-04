@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Her alıcı yalnızca kendisinin okuyabildiği satırlardan haberdar olur; bildirim ayarlarına göre uygulamada ve postayla.",
   "Each row that matches the filter alerts.": "Filtreyle eşleşen her satır alarm verir.",
   "Edit rule": "Kuralı düzenle",
-  "Empty: a field called Name, Title, Number or the like.": "Boş: Ad, Başlık, Numara veya benzeri adlı bir alan.",
+  "Empty: a field called Name, Title, Number or the like.": "Boş: Name, Title, Number veya benzeri adlı bir alan.",
   "Empty: every change.": "Boş: her değişiklik.",
   "Every matching row": "Eşleşen her satır",
   "Every row": "Her satır",

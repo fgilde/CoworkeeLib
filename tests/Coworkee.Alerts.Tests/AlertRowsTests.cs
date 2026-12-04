@@ -39,6 +39,23 @@ public sealed class AlertRowsTests
         AlertRows.Exceeds(Rule(period, amount), before, after).ShouldBe(expected, name);
 
     [Fact]
+    public void Values_are_read_as_the_type_of_their_property()
+    {
+        // text stays text: "00123" is no number and an ISO-looking reference no date
+        AlertRows.Exceeds(Rule(), "00123", "123", typeof(string)).ShouldBeTrue();
+        AlertRows.Exceeds(Rule(), Json("2026-12-07"), Json("2026-12-07T00:00:00Z"), typeof(string)).ShouldBeTrue();
+        AlertRows.Text("00123", typeof(string)).ShouldBe("00123");
+        // enums by name, also as numbers from JSON
+        AlertRows.Text(Json(1), typeof(AlertSeverity)).ShouldBe("Warning");
+        AlertRows.Text(AlertSeverity.Critical).ShouldBe("Critical");
+        AlertRows.Exceeds(Rule(), Json(1), Json("Warning"), typeof(AlertSeverity)).ShouldBeFalse();
+        // a date property still reads ISO text, a number property numeric text
+        AlertRows.Exceeds(Rule(TimeSpan.FromDays(1)), Monday.ToString("O"), Monday.AddDays(2).ToString("O"), typeof(DateTimeOffset?)).ShouldBeTrue();
+        AlertRows.Exceeds(Rule(amount: 1), "1", "5", typeof(int)).ShouldBeTrue();
+        AlertRows.Text(Json("2026-12-07"), typeof(DateOnly?)).ShouldBe("2026-12-07");
+    }
+
+    [Fact]
     public void Values_show_as_alerts_write_them()
     {
         AlertRows.Text(new DateTimeOffset(2026, 12, 7, 12, 30, 0, TimeSpan.FromHours(2))).ShouldBe("2026-12-07 10:30 UTC");

@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Coworkee.Core.Security;
+using Coworkee.Domain;
 using Coworkee.Infrastructure.Outbox;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
+using Coworkee.OData.DataFilters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -58,15 +60,31 @@ internal sealed class WebhookRelay(
         return await data(scope.ServiceProvider, cancellationToken);
     }
 
-    // a domain event about an entity of an OData set (EntityType + EntityId) goes only to owners who see that entity
+    // a domain event about an entity of an OData set (EntityType + EntityId) goes only to owners who see that entity; one that shows values of the row
+    // (IEntityRowEvent) goes without them to owners who may not read every field it names, and when the row is gone only if it says so, without them
     private async Task<JsonNode?> DomainEventDataAsync(IServiceProvider services, object payload, CancellationToken cancellationToken)
     {
-        var data = JsonSerializer.SerializeToNode(payload, payload.GetType(), JsonSerializerOptions.Web);
         var entityType = payload.GetType().GetProperty("EntityType")?.GetValue(payload) as string;
         var entityId = payload.GetType().GetProperty("EntityId")?.GetValue(payload)?.ToString();
         var set = registry.Entities.FirstOrDefault(e => e.EntityType.Name == entityType || e.EntitySet == entityType);
-        return set is null || entityId is null || await WebhookEntityData.ReadAsync(services, set, new WebhookEntityChanged(set.EntitySet, entityId, WebhookNames.Updated), null, clock.GetUtcNow(), cancellationToken) is not null
-            ? data
+        if (set is null || entityId is null)
+        {
+            return Serialize(payload);
+        }
+
+        if (await WebhookEntityData.ReadAsync(services, set, new WebhookEntityChanged(set.EntitySet, entityId, WebhookNames.Updated), null, clock.GetUtcNow(), cancellationToken) is not null)
+        {
+            return payload is IEntityRowEvent row && await EntityQueryRules.UnreadableAsync(services, set, row.Fields, cancellationToken) is not null
+                ? Serialize(row.WithoutFieldValues())
+                : Serialize(payload);
+        }
+
+        // not readable: either hidden from the owner (nothing goes) or gone; a gone row is told without its values to owners who may read the set
+        return payload is IEntityRowEvent { WhenRowIsGone: true } gone && await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, cancellationToken)
+            && !await WebhookEntityData.ExistsAsync(services, set, entityId, cancellationToken)
+            ? Serialize(gone.WithoutFieldValues())
             : null;
     }
+
+    private static JsonNode? Serialize(object payload) => JsonSerializer.SerializeToNode(payload, payload.GetType(), JsonSerializerOptions.Web);
 }

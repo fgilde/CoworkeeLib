@@ -51,7 +51,7 @@ internal sealed class ShipOrderHandler(CoworkeeDbContext db, IWebhookPublisher w
 
 Außerhalb eines Commands rufst du `SaveChangesAsync` selbst auf. Das Ereignis landet in derselben Transaktion in der Outbox; ein zurückgerollter Command sendet also nichts.
 
-Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne dass sich die Module kennen: `Coworkee:Webhooks:DomainEvents` ordnet dem Typnamen eines Domain Events einen Ereignistyp zu (`WorkflowTransitioned` → `workflow.transitioned`, `AlertRaised` → `alert.raised` und `AlertCleared` → `alert.cleared` sind voreingestellt). Trägt so ein Ereignis `EntityType` und `EntityId` eines OData-Sets, erreicht es nur Besitzer, die diese Entity sehen dürfen.
+Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne dass sich die Module kennen: `Coworkee:Webhooks:DomainEvents` ordnet dem Typnamen eines Domain Events einen Ereignistyp zu (`WorkflowTransitioned` → `workflow.transitioned`, `AlertRaised` → `alert.raised` und `AlertCleared` → `alert.cleared` sind voreingestellt). Trägt so ein Ereignis `EntityType` und `EntityId` eines OData-Sets, erreicht es nur Besitzer, die diese Entity sehen dürfen. Ein Ereignis, das `IEntityRowEvent` (Coworkee.Domain) implementiert, nennt die Felder der Zeile, deren Werte es zeigt: Besitzer, die nicht alle lesen dürfen, bekommen es ohne diese Werte (`WithoutFieldValues()`), und eines mit `WhenRowIsGone` geht auch hinaus, wenn die Zeile gelöscht wurde, ohne die Werte, an Besitzer, die das Set lesen.
 
 ## Alle Entitäten und überwachte Sets
 

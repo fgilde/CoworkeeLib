@@ -16,57 +16,102 @@ internal sealed partial class AlertWatches(IServiceScopeFactory scopes, TimeProv
     public static readonly TimeSpan Fresh = TimeSpan.FromSeconds(15);
 
     private volatile Snapshot? _snapshot;
-    private int _refreshing;
 
     public async Task<Snapshot> GetAsync(CancellationToken cancellationToken) =>
         _snapshot is { } snapshot && clock.GetUtcNow() - snapshot.At < Fresh ? snapshot : await LoadAsync(cancellationToken);
 
-    /// <summary>The watches as known now, without waiting (inside a save): read once at the first call, then a stale copy while a fresh one is read in the background.</summary>
+    /// <summary>The longest a save waits for the first read (or the read after a rule was saved on this instance).</summary>
+    public static readonly TimeSpan FirstReadWait = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// The watches as known now, for code inside a save: a stale copy while a fresh one is read in the background. Without a copy (the start, a rule saved on
+    /// this instance) it waits up to <see cref="FirstReadWait"/> for the read. It never throws: a read that fails or takes longer gives no watches (logged),
+    /// so a business save never fails for alerts. The start reads them in the background already (<see cref="AlertWatchesWarmup"/>).
+    /// </summary>
     public Snapshot Current
     {
         get
         {
-            if (_snapshot is not { } snapshot)
+            if (_snapshot is { } snapshot)
             {
-                return Task.Run(() => LoadAsync(CancellationToken.None)).GetAwaiter().GetResult();
-            }
-
-            if (clock.GetUtcNow() - snapshot.At >= Fresh && Interlocked.Exchange(ref _refreshing, 1) == 0)
-            {
-                _ = Task.Run(async () =>
+                if (clock.GetUtcNow() - snapshot.At >= Fresh)
                 {
-                    try
-                    {
-                        await LoadAsync(CancellationToken.None);
-                    }
-                    catch (Exception exception) when (exception is not OperationCanceledException)
-                    {
-                        LogFailed(exception);
-                    }
-                    finally
-                    {
-                        Volatile.Write(ref _refreshing, 0);
-                    }
-                });
+                    Refresh();
+                }
+
+                return snapshot;
             }
 
-            return snapshot;
+            try
+            {
+                var loading = Refresh();
+                return loading.Wait(FirstReadWait) ? loading.Result : Empty;
+            }
+            catch (Exception exception)
+            {
+                LogFailed(exception);
+                return Empty;
+            }
         }
     }
 
-    /// <summary>A rule was saved on this instance: the next use reads them again.</summary>
-    public void Changed() => _snapshot = null;
+    private Snapshot Empty => new(DateTimeOffset.MinValue, []);
+
+    /// <summary>A rule was saved on this instance: the watches are read again at once.</summary>
+    public void Changed()
+    {
+        Interlocked.Increment(ref _generation);
+        _snapshot = null;
+        Volatile.Write(ref _loading, null);
+        Refresh();
+    }
+
+    private Task<Snapshot>? _loading;
+    private int _generation;
+
+    /// <summary>Starts a read in the background.</summary>
+    public void Warm() => Refresh();
+
+    // one read at a time; failures are logged and leave the old copy
+    private Task<Snapshot> Refresh()
+    {
+        if (Volatile.Read(ref _loading) is { IsCompleted: false } running)
+        {
+            return running;
+        }
+
+        var task = Task.Run(async () =>
+        {
+            try
+            {
+                return await LoadAsync(CancellationToken.None);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogFailed(exception);
+                return _snapshot ?? Empty;
+            }
+        });
+        Volatile.Write(ref _loading, task);
+        return task;
+    }
 
     private async Task<Snapshot> LoadAsync(CancellationToken cancellationToken)
     {
         var at = clock.GetUtcNow();
+        var generation = Volatile.Read(ref _generation);
         await using var scope = scopes.CreateAsyncScope();
         var rows = await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<AlertRule>().IgnoreQueryFilters().AsNoTracking()
             .Where(r => r.IsActive && r.Condition == AlertCondition.Changed && r.DateField != null)
             .Select(r => new Watch(r.TenantId, r.Id, r.EntitySet, r.DateField!))
             .ToListAsync(cancellationToken);
         var snapshot = new Snapshot(at, rows);
-        _snapshot = snapshot;
+        if (generation == Volatile.Read(ref _generation))
+        {
+            // a read that started before a rule was saved here would bring the old rules back
+            _snapshot = snapshot;
+        }
+
         return snapshot;
     }
 
@@ -81,4 +126,16 @@ internal sealed partial class AlertWatches(IServiceScopeFactory scopes, TimeProv
         public IReadOnlySet<string> Properties(Guid? tenantId, string entitySet) =>
             Watches.Where(w => (tenantId is null || w.TenantId == tenantId) && w.EntitySet == entitySet).Select(w => w.Property).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
+}
+
+/// <summary>Reads the watched fields when the app starts, so the first saves need not wait for them.</summary>
+internal sealed class AlertWatchesWarmup(AlertWatches watches) : Microsoft.Extensions.Hosting.IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        watches.Warm();
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

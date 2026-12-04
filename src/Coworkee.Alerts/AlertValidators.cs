@@ -25,9 +25,7 @@ internal sealed class AlertRuleRequestValidator : AbstractValidator<AlertRuleReq
         RuleFor(r => r.Filter).MaximumLength(AlertLimits.Filter);
         RuleFor(r => r.NotificationType).MaximumLength(100);
         RuleFor(r => r.Signal).MaximumLength(AlertLimits.Field);
-        RuleFor(r => r.Link).MaximumLength(AlertLimits.Text)
-            .Must(l => l is null || (l.StartsWith('/') && !l.StartsWith("//", StringComparison.Ordinal) && !l.Contains('\\', StringComparison.Ordinal)))
-            .WithMessage("The link must be an address inside the app, starting with /.");
+        RuleFor(r => r.Link).MaximumLength(AlertLimits.Text).Must(IsAppPath).WithMessage("The link must be an address inside the app, starting with /.");
         RuleFor(r => r.RecipientUserIds).Must(l => l is null || l.Count <= 500).WithMessage("At most 500 users.");
         RuleFor(r => r.RecipientRoles).Must(l => l is null || l.Count <= 100).WithMessage("At most 100 roles.");
         RuleForEach(r => r.RecipientRoles).NotEmpty().MaximumLength(256);
@@ -95,6 +93,21 @@ internal sealed class AlertRuleRequestValidator : AbstractValidator<AlertRuleReq
                 context.AddFailure(nameof(AlertRuleRequest.Filter), $"You may not read {hidden} of {set.EntitySet}.");
             }
         });
+    }
+
+    /// <summary>
+    /// An address inside the app: after trimming it starts with one slash and holds no whitespace, control character or backslash (browsers drop tabs and
+    /// line breaks from addresses, so "/\t/evil.example" would become "//evil.example").
+    /// </summary>
+    internal static bool IsAppPath(string? link)
+    {
+        if (string.IsNullOrWhiteSpace(link))
+        {
+            return true;
+        }
+
+        var path = link.Trim();
+        return path[0] == '/' && (path.Length == 1 || path[1] != '/') && !path.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == '\\');
     }
 
     // an own property of the set the API shows (hidden ones are not)

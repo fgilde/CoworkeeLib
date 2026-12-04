@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Всеки получател научава само за редове, които сам може да чете, в приложението и по поща според настройките си за известия.",
   "Each row that matches the filter alerts.": "Всеки ред, който отговаря на филтъра, задейства аларма.",
   "Edit rule": "Редактиране на правило",
-  "Empty: a field called Name, Title, Number or the like.": "Празно: поле с име Име, Заглавие, Номер или подобно.",
+  "Empty: a field called Name, Title, Number or the like.": "Празно: поле с име Name, Title, Number или подобно.",
   "Empty: every change.": "Празно: всяка промяна.",
   "Every matching row": "Всеки съвпадащ ред",
   "Every row": "Всеки ред",

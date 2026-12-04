@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Svaki primatelj saznaje samo za retke koje sam smije čitati, u aplikaciji i poštom prema svojim postavkama obavijesti.",
   "Each row that matches the filter alerts.": "Svaki redak koji odgovara filtru pokreće alarm.",
   "Edit rule": "Uredi pravilo",
-  "Empty: a field called Name, Title, Number or the like.": "Prazno: polje naziva Naziv, Naslov, Broj ili slično.",
+  "Empty: a field called Name, Title, Number or the like.": "Prazno: polje naziva Name, Title, Number ili slično.",
   "Empty: every change.": "Prazno: svaka promjena.",
   "Every matching row": "Svaki odgovarajući redak",
   "Every row": "Svaki redak",

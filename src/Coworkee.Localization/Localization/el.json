@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Κάθε παραλήπτης ενημερώνεται μόνο για γραμμές που μπορεί να διαβάσει ο ίδιος, στην εφαρμογή και μέσω email, όπως ορίζουν οι ρυθμίσεις ειδοποιήσεών του.",
   "Each row that matches the filter alerts.": "Κάθε γραμμή που ταιριάζει με το φίλτρο προκαλεί συναγερμό.",
   "Edit rule": "Επεξεργασία κανόνα",
-  "Empty: a field called Name, Title, Number or the like.": "Κενό: ένα πεδίο με όνομα Όνομα, Τίτλος, Αριθμός ή παρόμοιο.",
+  "Empty: a field called Name, Title, Number or the like.": "Κενό: ένα πεδίο με όνομα Name, Title, Number ή παρόμοιο.",
   "Empty: every change.": "Κενό: κάθε αλλαγή.",
   "Every matching row": "Κάθε γραμμή που ταιριάζει",
   "Every row": "Κάθε γραμμή",

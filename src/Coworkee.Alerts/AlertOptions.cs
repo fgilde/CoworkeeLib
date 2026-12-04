@@ -20,6 +20,9 @@ public sealed class AlertOptions
     /// <summary>The rows the preview of the editor shows.</summary>
     public int PreviewRows { get; set; } = 10;
 
+    /// <summary>A Changed alert nobody acknowledged ends when its row did not change again for this long (the row may alert again); null or zero waits for the acknowledgement.</summary>
+    public TimeSpan? ChangedClearAfter { get; set; } = TimeSpan.FromDays(1);
+
     /// <summary>The days the history (cleared alerts) is kept when the Retention module has no setting for it; 0 keeps it.</summary>
     public int HistoryDays { get; set; } = 180;
 

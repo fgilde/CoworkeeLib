@@ -6,7 +6,9 @@ using Coworkee.Application.Groups;
 using Coworkee.Contracts.Alerts;
 using Coworkee.OData;
 using Coworkee.OData.DataFilters;
+using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace Coworkee.Alerts;
 
@@ -79,6 +81,12 @@ internal static class AlertRows
     {
         using var unnarrowed = GroupScope.Unnarrowed();
         var rows = await ODataEntityAccess.VisibleAsync<TEntity>(services, cancellationToken);
+        if (ExpressionEqualityComparer.Instance.Equals(rows.Expression, services.DbContextFor(typeof(TEntity)).Set<TEntity>().AsNoTracking().Expression))
+        {
+            // no row filter narrows the set for this user: he reads every row of his tenant, the ids came from it
+            return new HashSet<Guid>(ids);
+        }
+
         var visible = new HashSet<Guid>();
         foreach (var chunk in ids.Chunk(500))
         {
@@ -209,42 +217,89 @@ internal static class AlertRows
         return Expression.Lambda<Func<TEntity, bool>>(Expression.Call(list, typeof(List<Guid>).GetMethod(nameof(List<Guid>.Contains))!, Expression.Property(row, "Id")), row);
     }
 
-    /// <summary>A value as alerts show it: dates in UTC to the minute (a DateOnly as the day), numbers invariant.</summary>
-    public static string? Text(object? value) => value is DateOnly day
-        ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-        : Normalize(value) switch
+    /// <summary>
+    /// A value as alerts show it: dates in UTC to the minute (a DateOnly as the day), numbers invariant, enums by name, text as it is. <paramref name="type"/>
+    /// is the property's type; without it a CLR value tells its own and only JSON and text are guessed.
+    /// </summary>
+    public static string? Text(object? value, Type? type = null)
+    {
+        type ??= value is JsonElement ? null : value?.GetType();
+        var day = value is DateOnly || (type is not null && (Nullable.GetUnderlyingType(type) ?? type) == typeof(DateOnly));
+        return Normalize(value, type) switch
         {
             null => null,
+            DateTimeOffset date when day => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             DateTimeOffset date => date.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture),
             decimal number => number.ToString(CultureInfo.InvariantCulture),
             var other => other.ToString(),
         };
+    }
 
     /// <summary>
-    /// A value to compare: dates (DateTimeOffset, DateTime, DateOnly, ISO text) as DateTimeOffset, numbers as decimal, anything else as text; JSON values of
-    /// the outbox the same way. A DateTime without a kind counts as UTC.
+    /// A value to compare, read as the property's type: dates (DateTimeOffset, DateTime, DateOnly, ISO text) as DateTimeOffset, numbers as decimal, enums
+    /// by name, anything else as text (a text property's "00123" stays text). JSON values of the outbox the same way. A DateTime without a kind counts as UTC.
+    /// Without <paramref name="type"/> (a signal for a property the app does not know) numbers and ISO dates in text are guessed.
     /// </summary>
-    public static object? Normalize(object? value) => value switch
+    public static object? Normalize(object? value, Type? type = null)
     {
-        null => null,
-        JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => null,
-        JsonElement { ValueKind: JsonValueKind.Number } json => json.TryGetDecimal(out var number) ? number : json.GetRawText(),
-        JsonElement { ValueKind: JsonValueKind.String } json => Normalize(json.GetString()),
-        JsonElement json => json.GetRawText(),
+        if (value is null or JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined })
+        {
+            return null;
+        }
+
+        var plain = type is null ? null : Nullable.GetUnderlyingType(type) ?? type;
+        return plain switch
+        {
+            null => Date(value) ?? Number(value) ?? Raw(value),
+            { IsEnum: true } => EnumName(plain, value),
+            _ when IsDate(plain) => Date(value) ?? Raw(value),
+            _ when IsNumber(plain) => Number(value) ?? Raw(value),
+            _ => Raw(value),
+        };
+    }
+
+    private static object? Date(object value) => value switch
+    {
         DateTimeOffset date => date,
         DateTime date => new DateTimeOffset(date.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : date.ToUniversalTime()),
         DateOnly date => new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-        string text when decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) => number,
-        string text when text.Length >= 8 && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) => date,
-        string text => text,
+        JsonElement { ValueKind: JsonValueKind.String } json => Date(json.GetString()!),
+        string text when text.Length >= 8 && !decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out _)
+            && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) => date,
+        _ => null,
+    };
+
+    private static object? Number(object value) => value switch
+    {
         int or long or short or byte or decimal or double or float => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
-        _ => value.ToString(),
+        JsonElement { ValueKind: JsonValueKind.Number } json when json.TryGetDecimal(out var number) => number,
+        JsonElement { ValueKind: JsonValueKind.String } json => Number(json.GetString()!),
+        string text when decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) => number,
+        _ => null,
+    };
+
+    private static string EnumName(Type type, object value) => value switch
+    {
+        Enum named => named.ToString(),
+        JsonElement { ValueKind: JsonValueKind.Number } json when json.TryGetInt64(out var number) => (Enum.ToObject(type, number).ToString() ?? string.Empty),
+        int or long or short or byte => (Enum.ToObject(type, Convert.ToInt64(value, CultureInfo.InvariantCulture)).ToString() ?? string.Empty),
+        string text when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) => (Enum.ToObject(type, number).ToString() ?? string.Empty),
+        _ => Raw(value),
+    };
+
+    private static string Raw(object value) => value switch
+    {
+        JsonElement { ValueKind: JsonValueKind.String } json => json.GetString()!,
+        JsonElement json => json.GetRawText(),
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? string.Empty,
     };
 
     /// <summary>Whether a change of a Changed rule's field is big enough: a date moved by more than the period, a number by more than the amount, else any change.</summary>
-    public static bool Exceeds(AlertRule rule, object? before, object? after)
+    /// <param name="type">The field's type; values are read as it.</param>
+    public static bool Exceeds(AlertRule rule, object? before, object? after, Type? type = null)
     {
-        var (old, now) = (Normalize(before), Normalize(after));
+        var (old, now) = (Normalize(before, type), Normalize(after, type));
         if (rule.Period is { } period && period > TimeSpan.Zero)
         {
             return old is DateTimeOffset a && now is DateTimeOffset b && (b - a).Duration() > period;

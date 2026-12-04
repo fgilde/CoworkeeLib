@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Hver modtager hører kun om rækker, vedkommende selv må læse, i appen og pr. mail, som deres notifikationsindstillinger siger.",
   "Each row that matches the filter alerts.": "Hver række, der matcher filteret, udløser en alarm.",
   "Edit rule": "Redigér regel",
-  "Empty: a field called Name, Title, Number or the like.": "Tom: et felt med navnet Navn, Titel, Nummer eller lignende.",
+  "Empty: a field called Name, Title, Number or the like.": "Tom: et felt med navnet Name, Title, Number eller lignende.",
   "Empty: every change.": "Tom: enhver ændring.",
   "Every matching row": "Hver matchende række",
   "Every row": "Hver række",

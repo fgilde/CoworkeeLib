@@ -29,6 +29,7 @@ public sealed class CoworkeeAlertsModule : CoworkeeModule, IWebModule
         services.AddSingleton<IPermissionDefinitionContributor, AlertPermissionDefinitions>();
         services.AddSingleton<AlertEntities>();
         services.AddSingleton<AlertWatches>();
+        services.AddHostedService<AlertWatchesWarmup>();
         services.AddScoped<AlertRaiser>();
         services.AddScoped<IAlertSignals, AlertSignals>();
         services.AddScoped<Infrastructure.Changes.IEntityChangeSink, AlertChangeSink>();

@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "각 받는 사람은 자신이 읽을 수 있는 행에 대해서만 알림 설정에 따라 앱과 메일로 알림을 받습니다.",
   "Each row that matches the filter alerts.": "필터와 일치하는 각 행이 경보를 발생시킵니다.",
   "Edit rule": "규칙 편집",
-  "Empty: a field called Name, Title, Number or the like.": "비우면: 이름, 제목, 번호 등의 필드.",
+  "Empty: a field called Name, Title, Number or the like.": "비우면: Name, Title, Number 등의 이름을 가진 필드.",
   "Empty: every change.": "비우면: 모든 변경.",
   "Every matching row": "일치하는 모든 행",
   "Every row": "모든 행",

@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "每个收件人只会获知自己可以读取的行，按其通知设置在应用内和通过邮件通知。",
   "Each row that matches the filter alerts.": "每个与筛选条件匹配的行都会产生告警。",
   "Edit rule": "编辑规则",
-  "Empty: a field called Name, Title, Number or the like.": "留空：名为名称、标题、编号或类似的字段。",
+  "Empty: a field called Name, Title, Number or the like.": "留空：名为 Name、Title、Number 或类似的字段。",
   "Empty: every change.": "留空：任何更改。",
   "Every matching row": "每个匹配的行",
   "Every row": "每一行",

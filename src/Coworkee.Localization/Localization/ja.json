@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "各受信者には、自分が読める行についてのみ、通知設定に従ってアプリ内とメールで知らされます。",
   "Each row that matches the filter alerts.": "フィルターに一致する各行がアラートになります。",
   "Edit rule": "ルールを編集",
-  "Empty: a field called Name, Title, Number or the like.": "空欄: 名前、タイトル、番号などの項目。",
+  "Empty: a field called Name, Title, Number or the like.": "空欄: Name、Title、Number などの名前の項目。",
   "Empty: every change.": "空欄: すべての変更。",
   "Every matching row": "一致するすべての行",
   "Every row": "すべての行",

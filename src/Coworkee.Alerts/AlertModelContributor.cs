@@ -1,4 +1,3 @@
-using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,14 +25,14 @@ internal sealed class AlertModelContributor : IModelContributor
             rule.Property(r => r.NotificationType).HasMaxLength(100);
             rule.Property(r => r.Link).HasMaxLength(AlertLimits.Text);
             rule.Property(r => r.Signal).HasMaxLength(AlertLimits.Field);
-            // what every check writes is no change anyone made
-            rule.Property(r => r.LastRunAt).IsNotAudited();
-            rule.Property(r => r.NextRunAt).IsNotAudited();
-            rule.Property(r => r.LastMatched).IsNotAudited();
-            rule.Property(r => r.Truncated).IsNotAudited();
-            rule.Property(r => r.LastError).HasMaxLength(AlertLimits.Text).IsNotAudited();
             rule.HasIndex(r => r.TenantId);
-            rule.HasIndex(r => new { r.IsActive, r.NextRunAt });
+            rule.HasOne(r => r.State).WithOne().HasForeignKey<AlertRuleState>(s => s.Id).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<AlertRuleState>(state =>
+        {
+            state.ToTable("AlertRuleStates", "cw");
+            state.Property(s => s.LastError).HasMaxLength(AlertLimits.Text);
+            state.HasIndex(s => s.NextRunAt);
         });
         modelBuilder.Entity<AlertOccurrence>(occurrence =>
         {

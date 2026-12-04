@@ -2804,7 +2804,7 @@
   "Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say.": "Chaque destinataire n'est informé que des lignes qu'il peut lire lui-même, dans l'application et par courriel selon ses paramètres de notification.",
   "Each row that matches the filter alerts.": "Chaque ligne qui correspond au filtre déclenche une alerte.",
   "Edit rule": "Modifier la règle",
-  "Empty: a field called Name, Title, Number or the like.": "Vide : un champ nommé Nom, Titre, Numéro ou similaire.",
+  "Empty: a field called Name, Title, Number or the like.": "Vide : un champ nommé Name, Title, Number ou similaire.",
   "Empty: every change.": "Vide : toute modification.",
   "Every matching row": "Chaque ligne correspondante",
   "Every row": "Chaque ligne",

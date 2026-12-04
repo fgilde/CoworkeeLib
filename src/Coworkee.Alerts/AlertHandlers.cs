@@ -1,3 +1,5 @@
+using Coworkee.Application;
+using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Alerts;
 using Coworkee.Contracts.DataFilters;
@@ -13,7 +15,8 @@ using Microsoft.Extensions.Options;
 namespace Coworkee.Alerts;
 
 internal sealed class AlertHandlers(
-    CoworkeeDbContext db, ICurrentUser currentUser, AlertEntities entities, AlertRaiser raiser, IOptions<AlertOptions> options, IServiceProvider services, TimeProvider clock)
+    CoworkeeDbContext db, ICurrentUser currentUser, IPermissionChecker permissions, IDistributedLock locks, AlertEntities entities, AlertRaiser raiser, IOptions<AlertOptions> options,
+    IServiceProvider services, TimeProvider clock)
     : IHandler<GetAlertRulesQuery, Result<IReadOnlyList<AlertRuleDto>>>,
       IHandler<GetAlertSetsQuery, Result<IReadOnlyList<string>>>,
       IHandler<GetAlertFieldsQuery, Result<IReadOnlyList<DataFilterFieldDto>>>,
@@ -27,16 +30,38 @@ internal sealed class AlertHandlers(
 {
     private static readonly Error NotFound = Error.NotFound("alerts.not_found", "There is no such alert rule.");
 
-    private Guid Me => currentUser.UserId ?? throw new InvalidOperationException("Alert rules are managed by signed-in users.");
+    // a rule is read with the permissions of a person: a service client or the system cannot own one
+    private static readonly Error NoOwner = Error.Forbidden("alerts.no_owner", "Alert rules are saved by signed-in users: a rule reads its rows with the permissions of the person who saves it.");
 
+    /// <summary>
+    /// Managers see every rule with what its checks found; the others only rules whose set and fields they read, without the owner's counts and errors.
+    /// Everyone's open counts are the alerts of rows he reads.
+    /// </summary>
+    // ponytail: every open alert of the tenant is read to count the viewer's; a count query per set if tenants keep tens of thousands open
     public async Task<Result<IReadOnlyList<AlertRuleDto>>> HandleAsync(GetAlertRulesQuery query, CancellationToken cancellationToken)
     {
-        var rules = await db.Set<AlertRule>().AsNoTracking().OrderBy(r => r.Name).ToListAsync(cancellationToken);
-        var open = await db.Set<AlertOccurrence>().AsNoTracking().Where(o => o.ClearedAt == null).GroupBy(o => o.RuleId)
-            .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
-        return rules.Select(r => new AlertRuleDto(r.Id, r.ToRequest(), r.OwnerId, r.CreatedAt, r.LastRunAt, r.NextRunAt, r.LastMatched, r.Truncated, r.LastError,
-            open.GetValueOrDefault(r.Id))).ToList();
+        var manager = await permissions.IsGrantedAsync(AlertPermissions.Manage, cancellationToken);
+        var rules = await db.Set<AlertRule>().AsNoTracking().Include(r => r.State).OrderBy(r => r.Name).ToListAsync(cancellationToken);
+        var open = (await ReadableAsync(await db.Set<AlertOccurrence>().AsNoTracking().Where(o => o.ClearedAt == null).ToListAsync(cancellationToken), cancellationToken))
+            .GroupBy(o => o.RuleId).ToDictionary(g => g.Key, g => g.Count());
+        var list = new List<AlertRuleDto>();
+        foreach (var rule in rules)
+        {
+            if (manager || await ReadsAsync(rule, cancellationToken))
+            {
+                var state = rule.State ?? new AlertRuleState { Id = rule.Id, TenantId = rule.TenantId };
+                list.Add(new AlertRuleDto(rule.Id, rule.ToRequest(), rule.OwnerId, rule.CreatedAt, state.LastRunAt, state.NextRunAt, manager ? state.LastMatched : null,
+                    manager && state.Truncated, manager ? state.LastError : null, open.GetValueOrDefault(rule.Id)));
+            }
+        }
+
+        return list;
     }
+
+    // the set and every field of the rule: who reads them may know the rule
+    private async Task<bool> ReadsAsync(AlertRule rule, CancellationToken cancellationToken) =>
+        entities.Find(rule.EntitySet) is { } set && await ODataEntityAccess.IsGrantedAsync(services, set.EntityType, cancellationToken)
+        && await EntityQueryRules.UnreadableAsync(services, set, AlertRows.Fields(set, rule), cancellationToken) is null;
 
     public async Task<Result<IReadOnlyList<string>>> HandleAsync(GetAlertSetsQuery query, CancellationToken cancellationToken)
     {
@@ -79,9 +104,14 @@ internal sealed class AlertHandlers(
 
     public async Task<Result<AlertPreviewDto>> HandleAsync(PreviewAlertRuleQuery query, CancellationToken cancellationToken)
     {
+        if (currentUser.UserId is not { } me)
+        {
+            return NoOwner;
+        }
+
         var set = entities.Find(query.Rule.EntitySet)!;
-        var rule = new AlertRule { Name = query.Rule.Name, EntitySet = set.EntitySet, TenantId = currentUser.TenantId ?? Guid.Empty, OwnerId = Me };
-        Apply(rule, query.Rule, set);
+        var rule = new AlertRule { Name = query.Rule.Name, EntitySet = set.EntitySet, TenantId = currentUser.TenantId ?? Guid.Empty, OwnerId = me };
+        Apply(rule, query.Rule, set, me);
         // the current user's rights, not an owner's: the editor never shows what its user may not read
         var (count, rows, problem) = await AlertRows.PreviewAsync(services, set, rule, clock.GetUtcNow(), options.Value.PreviewRows, cancellationToken);
         return new AlertPreviewDto(count, [.. rows.Select(r => new AlertPreviewRowDto(r.Id, r.Label, r.Value))], problem);
@@ -89,21 +119,34 @@ internal sealed class AlertHandlers(
 
     public Task<Result<Guid>> HandleAsync(CreateAlertRuleCommand command, CancellationToken cancellationToken)
     {
+        if (currentUser.UserId is not { } me || currentUser.TenantId is not { } tenant)
+        {
+            return Task.FromResult<Result<Guid>>(NoOwner);
+        }
+
         var set = entities.Find(command.Rule.EntitySet)!;
-        var rule = new AlertRule { Name = command.Rule.Name, EntitySet = set.EntitySet, TenantId = currentUser.TenantId!.Value, OwnerId = Me };
-        Apply(rule, command.Rule, set);
+        var rule = new AlertRule { Name = command.Rule.Name, EntitySet = set.EntitySet, TenantId = tenant, OwnerId = me };
+        rule.State = new AlertRuleState { Id = rule.Id, TenantId = tenant };
+        Apply(rule, command.Rule, set, me);
         db.Add(rule);
         return Task.FromResult<Result<Guid>>(rule.Id);
     }
 
     public async Task<Result> HandleAsync(UpdateAlertRuleCommand command, CancellationToken cancellationToken)
     {
-        if (await db.Set<AlertRule>().FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken) is not { } rule)
+        if (currentUser.UserId is not { } me)
+        {
+            return NoOwner;
+        }
+
+        if (await db.Set<AlertRule>().Include(r => r.State).FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken) is not { } rule)
         {
             return NotFound;
         }
 
-        Apply(rule, command.Rule, entities.Find(command.Rule.EntitySet)!);
+        Apply(rule, command.Rule, entities.Find(command.Rule.EntitySet)!, me);
+        // the state always changes, so a check that read the rule before this save does not overwrite the new schedule (its save fails)
+        db.Entry(rule.State).Property(s => s.NextRunAt).IsModified = true;
         return Result.Success();
     }
 
@@ -114,15 +157,21 @@ internal sealed class AlertHandlers(
             return NotFound;
         }
 
-        // through the change tracker, so open pages hear of every alert that goes
-        db.RemoveRange(await db.Set<AlertOccurrence>().Where(o => o.RuleId == rule.Id).ToListAsync(cancellationToken));
+        // its state, open alerts and history go with it in the database (cascade); the rule's realtime event reloads every open alerts page
         db.Remove(rule);
         return Result.Success();
     }
 
     public async Task<Result> HandleAsync(RunAlertRuleCommand command, CancellationToken cancellationToken)
     {
-        if (await db.Set<AlertRule>().FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken) is not { } rule)
+        // the lock of the job's check of this rule: never two checks of a rule at once (the state's concurrency token catches a check that starts after this one)
+        await using var held = await locks.AcquireAsync(AlertJob.RuleLock(command.Id), TimeSpan.FromSeconds(5), cancellationToken);
+        if (held is null)
+        {
+            return Error.Conflict("alerts.running", "The rule is being checked right now; try again in a moment.");
+        }
+
+        if (await db.Set<AlertRule>().Include(r => r.State).FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken) is not { } rule)
         {
             return NotFound;
         }
@@ -138,10 +187,18 @@ internal sealed class AlertHandlers(
 
     public async Task<Result<IReadOnlyList<AlertOccurrenceDto>>> HandleAsync(GetAlertOccurrencesQuery query, CancellationToken cancellationToken)
     {
-        var occurrences = db.Set<AlertOccurrence>().AsNoTracking().Where(o => (o.ClearedAt == null) == query.Open && (query.RuleId == null || o.RuleId == query.RuleId));
-        var rows = await (query.Open ? occurrences.OrderByDescending(o => o.RaisedAt) : occurrences.OrderByDescending(o => o.ClearedAt)).Take(query.Take).ToListAsync(cancellationToken);
+        var occurrences = db.Set<AlertOccurrence>().AsNoTracking();
+        if (query.RuleId is { } ruleId)
+        {
+            occurrences = occurrences.Where(o => o.RuleId == ruleId);
+        }
+
+        // two plain conditions, so the index (TenantId, ClearedAt, RaisedAt) serves both lists
+        var rows = await (query.Open
+            ? occurrences.Where(o => o.ClearedAt == null).OrderByDescending(o => o.RaisedAt)
+            : occurrences.Where(o => o.ClearedAt != null).OrderByDescending(o => o.ClearedAt)).Take(query.Take).ToListAsync(cancellationToken);
         var rules = await RulesAsync(rows, cancellationToken);
-        return (await ReadableAsync(rows, rules, cancellationToken)).Select(o =>
+        return (await ReadableAsync(rows, cancellationToken)).Where(o => rules.ContainsKey(o.RuleId)).Select(o =>
         {
             var rule = rules[o.RuleId];
             return new AlertOccurrenceDto(o.Id, o.RuleId, rule.Name, rule.Severity, rule.Condition, o.EntitySet, o.EntityId, o.Label, rule.DateField, o.Value, o.Previous,
@@ -151,14 +208,19 @@ internal sealed class AlertHandlers(
 
     public async Task<Result<int>> HandleAsync(AcknowledgeAlertsCommand command, CancellationToken cancellationToken)
     {
+        if (currentUser.UserId is not { } me)
+        {
+            return Error.Forbidden("alerts.no_user", "Alerts are acknowledged by signed-in users.");
+        }
+
         var ids = command.Ids.Distinct().ToList();
         var rows = await db.Set<AlertOccurrence>().Where(o => ids.Contains(o.Id) && o.ClearedAt == null && o.AcknowledgedAt == null).ToListAsync(cancellationToken);
         var rules = await RulesAsync(rows, cancellationToken);
         var now = clock.GetUtcNow();
-        var acknowledged = await ReadableAsync(rows, rules, cancellationToken);
+        var acknowledged = await ReadableAsync(rows, cancellationToken);
         foreach (var occurrence in acknowledged)
         {
-            (occurrence.AcknowledgedBy, occurrence.AcknowledgedAt) = (Me, now);
+            (occurrence.AcknowledgedBy, occurrence.AcknowledgedAt) = (me, now);
             if (rules[occurrence.RuleId].Condition == AlertCondition.Changed)
             {
                 // a change is an event: seen, it is over and the row alerts again at its next change
@@ -175,17 +237,19 @@ internal sealed class AlertHandlers(
         return await db.Set<AlertRule>().AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, cancellationToken);
     }
 
-    /// <summary>The alerts of rows the current user reads, of rules whose every field he reads: the list tells nobody about rows he may not see.</summary>
+    /// <summary>
+    /// The alerts of rows the current user reads, of which he reads every field they were raised with (their own set and fields, not the rule's as it is
+    /// now): the lists tell nobody about rows he may not see.
+    /// </summary>
     // ponytail: filtered after the page is read, so a user who reads few of the rows sees fewer than Take; page by set if that matters
-    private async Task<List<AlertOccurrence>> ReadableAsync(List<AlertOccurrence> rows, Dictionary<Guid, AlertRule> rules, CancellationToken cancellationToken)
+    private async Task<List<AlertOccurrence>> ReadableAsync(List<AlertOccurrence> rows, CancellationToken cancellationToken)
     {
         var readable = new HashSet<Guid>();
-        foreach (var group in rows.Where(o => rules.ContainsKey(o.RuleId)).GroupBy(o => o.RuleId))
+        foreach (var group in rows.GroupBy(o => (o.EntitySet, Fields: string.Join("|", o.Fields.Order(StringComparer.OrdinalIgnoreCase)))))
         {
-            var rule = rules[group.Key];
-            if (entities.Find(rule.EntitySet) is { } set)
+            if (entities.Find(group.Key.EntitySet) is { } set)
             {
-                var visible = await AlertRows.VisibleAsync(services, set, AlertRows.Fields(set, rule), [.. group.Select(o => o.EntityId)], cancellationToken);
+                var visible = await AlertRows.VisibleAsync(services, set, group.First().Fields, [.. group.Select(o => o.EntityId)], cancellationToken);
                 readable.UnionWith(group.Where(o => visible.Contains(o.EntityId)).Select(o => o.Id));
             }
         }
@@ -194,7 +258,7 @@ internal sealed class AlertHandlers(
     }
 
     // whoever saves the rule owns it; a changed rule is checked at the next run of the job
-    private void Apply(AlertRule rule, AlertRuleRequest request, ODataEntityRegistration set)
+    private void Apply(AlertRule rule, AlertRuleRequest request, ODataEntityRegistration set, Guid owner)
     {
         rule.Name = request.Name.Trim();
         rule.Description = request.Description;
@@ -218,8 +282,10 @@ internal sealed class AlertHandlers(
         rule.Link = string.IsNullOrWhiteSpace(request.Link) ? null : request.Link.Trim();
         rule.Signal = string.IsNullOrWhiteSpace(request.Signal) ? null : request.Signal.Trim();
         rule.IsActive = request.IsActive;
-        rule.OwnerId = Me;
-        rule.NextRunAt = clock.GetUtcNow();
-        rule.LastError = null;
+        rule.OwnerId = owner;
+        if (rule.State is { } state)
+        {
+            (state.NextRunAt, state.LastError, state.Failures) = (clock.GetUtcNow(), null, 0);
+        }
     }
 }
