@@ -1,0 +1,228 @@
+@using Coworkee.Contracts.Alerts
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + AlertPermissions.View)]
+
+<PageHeader Title="Alerts" Description="Rules watch the data and tell the right people when rows are overdue, stale or changed too much. Everyone sees only alerts of rows they may read." />
+<RealtimeSubscription Topic="@RulesTopic" OnEvent="ChangedAsync" />
+<RealtimeSubscription Topic="@OccurrencesTopic" OnEvent="ChangedAsync" />
+<RealtimeSubscription Topic="@StatesTopic" OnEvent="ChangedAsync" />
+<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4" KeepPanelsAlive="true" @bind-ActivePanelIndex="_tab" data-testid="alert-page-tabs">
+    <MudTabPanel Text="@L["Open alerts"]" Icon="@Icons.Material.Outlined.NotificationImportant" BadgeData="@(_open.Count > 0 ? _open.Count.ToString() : null)"
+                 BadgeColor="@(_open.Any(o => o.Severity == AlertSeverity.Critical) ? Color.Error : Color.Warning)" data-testid="tab-open">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-2 flex-wrap">
+            <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="150" Placeholder="@L["Search"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Clearable="true" Style="max-width:22rem" data-testid="alert-search" />
+            <MudSelect T="Guid?" @bind-Value="_rule" Label="@L["Rule"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="max-width:18rem" data-testid="alert-rule-filter">
+                @foreach (var rule in _rules)
+                {
+                    <MudSelectItem T="Guid?" Value="@rule.Id">@rule.Rule.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.DoneAll" Size="Size.Small"
+                       Disabled="@(_busy || !Unacknowledged(_selected).Any())" OnClick="() => AcknowledgeAsync(Unacknowledged(_selected))" data-testid="acknowledge-selected">
+                @L["Acknowledge ({0})", Unacknowledged(_selected).Count()]
+            </MudButton>
+        </MudStack>
+        <MudDataGrid T="AlertOccurrenceDto" Items="VisibleOpen" Loading="_busy" Dense="true" Hover="true" Elevation="0" Outlined="true" MultiSelection="true"
+                     @bind-SelectedItems="_selected" data-testid="open-alerts">
+            <Columns>
+                <SelectColumn T="AlertOccurrenceDto" />
+                <TemplateColumn T="AlertOccurrenceDto" Title="@L["Severity"]" Sortable="true" SortBy="o => o.Severity">
+                    <CellTemplate><AlertSeverityChip Severity="context.Item.Severity" /></CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="o => o.Label" Title="@L["Row"]">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body2"><b>@(context.Item.Label ?? context.Item.EntityId.ToString())</b></MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Item.EntitySet</MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="o => o.RuleName" Title="@L["Rule"]" />
+                <TemplateColumn T="AlertOccurrenceDto" Title="@L["Why"]" Sortable="false">
+                    <CellTemplate><MudText Typo="Typo.body2" data-testid="@($"why-{context.Item.Id}")">@Why(context.Item)</MudText></CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="o => o.RaisedAt" Title="@L["Since"]">
+                    <CellTemplate>
+                        <MudTooltip Text="@context.Item.RaisedAt.ToLocalTime().ToString("g")"><MudText Typo="Typo.body2">@Ago(context.Item.RaisedAt)</MudText></MudTooltip>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn T="AlertOccurrenceDto" Title="@L["Acknowledged"]" Sortable="false" CellStyle="white-space:nowrap">
+                    <CellTemplate>
+                        @if (context.Item.AcknowledgedAt is { } at)
+                        {
+                            <MudTooltip Text="@at.ToLocalTime().ToString("g")">
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Success" Icon="@Icons.Material.Outlined.Done">@NameOf(context.Item.AcknowledgedBy)</MudChip>
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Done" Disabled="_busy"
+                                       OnClick="() => AcknowledgeAsync([context.Item])" data-testid="@($"acknowledge-{context.Item.Id}")">@L["Acknowledge"]</MudButton>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                <MudStack AlignItems="AlignItems.Center" Class="pa-6" Spacing="1">
+                    <MudIcon Icon="@Icons.Material.Outlined.CheckCircle" Color="Color.Success" Size="Size.Large" />
+                    <MudText Class="mud-text-secondary">@L["No open alerts."]</MudText>
+                </MudStack>
+            </NoRecordsContent>
+        </MudDataGrid>
+    </MudTabPanel>
+
+    <MudTabPanel Text="@L["Rules"]" Icon="@Icons.Material.Outlined.Rule" BadgeData="@(_rules.Any(r => r.LastError is not null) ? "!" : null)" BadgeColor="Color.Error" data-testid="tab-rules">
+        <AuthorizeView Policy="@(PermissionPolicy.Prefix + AlertPermissions.Manage)">
+            <MudStack Row="true" Class="mb-2">
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy" OnClick="CreateAsync"
+                           data-testid="create-alert-rule">@L["Add rule"]</MudButton>
+            </MudStack>
+        </AuthorizeView>
+        <MudDataGrid T="AlertRuleDto" Items="_rules" Loading="_busy" Dense="true" Hover="true" Elevation="0" Outlined="true" data-testid="alert-rules">
+            <Columns>
+                <PropertyColumn Property="r => r.Rule.Name" Title="@L["Name"]">
+                    <CellTemplate>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                            <AlertSeverityChip Severity="context.Item.Rule.Severity" Compact="true" />
+                            <div>
+                                <MudText Typo="Typo.body2"><b>@context.Item.Rule.Name</b></MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Item.Rule.Description</MudText>
+                            </div>
+                        </MudStack>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn T="AlertRuleDto" Title="@L["Watches"]" Sortable="false">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body2">@context.Item.Rule.EntitySet</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="@($"condition-{context.Item.Rule.Name}")">@Condition(context.Item.Rule)</MudText>
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn T="AlertRuleDto" Title="@L["Recipients"]" Sortable="false">
+                    <CellTemplate>
+                        @{ var r = context.Item.Rule; }
+                        @if ((r.RecipientUserIds?.Count ?? 0) + (r.RecipientRoles?.Count ?? 0) + (r.RecipientGroupIds?.Count ?? 0) == 0)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Nobody, the list only"]</MudText>
+                        }
+                        else
+                        {
+                            <MudStack Row="true" Spacing="1" Class="flex-wrap" AlignItems="AlignItems.Center" data-testid="@($"recipients-{r.Name}")">
+                                @if (r.RecipientUserIds is { Count: > 0 } users)
+                                {
+                                    <MudTooltip Text="@L["Users"]"><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Person">@users.Count</MudChip></MudTooltip>
+                                }
+                                @if (r.RecipientGroupIds is { Count: > 0 } groups)
+                                {
+                                    <MudTooltip Text="@L["Groups"]"><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Groups">@groups.Count</MudChip></MudTooltip>
+                                }
+                                @foreach (var role in r.RecipientRoles ?? [])
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Shield">@role</MudChip>
+                                }
+                            </MudStack>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="r => r.Open" Title="@L["Open"]">
+                    <CellTemplate>
+                        <MudChip T="string" Size="Size.Small" Color="@(context.Item.Open > 0 ? Color.Warning : Color.Default)" OnClick="() => ShowOpen(context.Item)"
+                                 data-testid="@($"open-{context.Item.Rule.Name}")">@context.Item.Open</MudChip>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn T="AlertRuleDto" Title="@L["Last check"]" Sortable="false">
+                    <CellTemplate>
+                        @if (!context.Item.Rule.IsActive)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.PauseCircle">@L["Switched off"]</MudChip>
+                        }
+                        else if (context.Item.LastError is { } error)
+                        {
+                            <MudTooltip Text="@L.Server(error, null)">
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.ErrorOutline" data-testid="@($"error-{context.Item.Rule.Name}")">@L["Failed"]</MudChip>
+                            </MudTooltip>
+                        }
+                        else if (context.Item.Rule.Condition == AlertCondition.Changed)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["On every change"]</MudText>
+                        }
+                        else if (context.Item.LastRunAt is { } at)
+                        {
+                            <MudText Typo="Typo.body2">@Ago(at)</MudText>
+                            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                @if (context.Item.LastMatched is { } matched)
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["{0} rows match", matched]</MudText>
+                                }
+                                @if (context.Item.Truncated)
+                                {
+                                    <MudTooltip Text="@L["More rows match than a check looks at; the rest alert once the first ones cleared."]">
+                                        <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small" data-testid="@($"truncated-{context.Item.Rule.Name}")" />
+                                    </MudTooltip>
+                                }
+                            </MudStack>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Within a minute"]</MudText>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn T="AlertRuleDto" Sortable="false" CellStyle="text-align:right;white-space:nowrap">
+                    <CellTemplate>
+                        <AuthorizeView Policy="@(PermissionPolicy.Prefix + AlertPermissions.Manage)" Context="auth">
+                            <MudTooltip Text="@(context.Item.Rule.IsActive ? L["Switch off"] : L["Switch on"])">
+                                <MudSwitch T="bool" Value="context.Item.Rule.IsActive" ValueChanged="on => SwitchAsync(context.Item, on)" Color="Color.Success" Disabled="_busy"
+                                           aria-label="@L["Active"]" data-testid="@($"active-{context.Item.Rule.Name}")" Class="d-inline-flex" />
+                            </MudTooltip>
+                            @if (context.Item.Rule.Condition != AlertCondition.Changed)
+                            {
+                                <MudTooltip Text="@L["Check now"]">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" aria-label="@L["Check now"]" Disabled="@(_busy || !context.Item.Rule.IsActive)"
+                                                   OnClick="() => RunAsync(context.Item)" data-testid="@($"run-{context.Item.Rule.Name}")" />
+                                </MudTooltip>
+                            }
+                            <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-label="@L["Edit"]" Disabled="_busy" OnClick="() => EditAsync(context.Item)"
+                                           data-testid="@($"edit-{context.Item.Rule.Name}")" />
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]" Disabled="_busy"
+                                           OnClick="() => DeleteAsync(context.Item)" data-testid="@($"delete-{context.Item.Rule.Name}")" />
+                        </AuthorizeView>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                <MudStack AlignItems="AlignItems.Center" Class="pa-6" Spacing="1">
+                    <MudIcon Icon="@Icons.Material.Outlined.Rule" Size="Size.Large" Color="Color.Default" />
+                    <MudText Class="mud-text-secondary">@L["No rules yet. A rule watches an entity, for example arrivals that are overdue, and tells the people who need to know."]</MudText>
+                </MudStack>
+            </NoRecordsContent>
+        </MudDataGrid>
+    </MudTabPanel>
+
+    <MudTabPanel Text="@L["History"]" Icon="@Icons.Material.Outlined.History" data-testid="tab-history">
+        <MudDataGrid T="AlertOccurrenceDto" Items="_history" Loading="_busy" Dense="true" Hover="true" Elevation="0" Outlined="true" data-testid="alert-history">
+            <Columns>
+                <TemplateColumn T="AlertOccurrenceDto" Title="@L["Severity"]" Sortable="true" SortBy="o => o.Severity">
+                    <CellTemplate><AlertSeverityChip Severity="context.Item.Severity" Compact="true" /></CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="o => o.Label" Title="@L["Row"]">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body2">@(context.Item.Label ?? context.Item.EntityId.ToString())</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Item.EntitySet</MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="o => o.RuleName" Title="@L["Rule"]" />
+                <TemplateColumn T="AlertOccurrenceDto" Title="@L["Why"]" Sortable="false">
+                    <CellTemplate><MudText Typo="Typo.body2">@Why(context.Item)</MudText></CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="o => o.RaisedAt" Title="@L["Raised"]" Format="g" />
+                <PropertyColumn Property="o => o.ClearedAt" Title="@L["Ended"]" Format="g" />
+                <TemplateColumn T="AlertOccurrenceDto" Title="@L["Acknowledged"]" Sortable="false">
+                    <CellTemplate>@(context.Item.AcknowledgedAt is null ? "" : NameOf(context.Item.AcknowledgedBy))</CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                <MudText Class="mud-text-secondary pa-4">@L["No alerts ended yet."]</MudText>
+            </NoRecordsContent>
+        </MudDataGrid>
+    </MudTabPanel>
+</MudTabs>

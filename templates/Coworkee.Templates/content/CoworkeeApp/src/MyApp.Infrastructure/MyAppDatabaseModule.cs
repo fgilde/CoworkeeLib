@@ -14,6 +14,9 @@ using Coworkee.Theming;
 #if (webhooks)
 using Coworkee.Webhooks;
 #endif
+#if (withAlerts)
+using Coworkee.Alerts;
+#endif
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MyApp.Infrastructure;
@@ -57,6 +60,9 @@ namespace MyApp.Infrastructure;
 #if (webhooks)
     , typeof(Coworkee.Webhooks.CoworkeeWebhooksModule)
 #endif
+#if (withAlerts)
+    , typeof(Coworkee.Alerts.CoworkeeAlertsModule)
+#endif
 #if (retention)
     , typeof(Coworkee.Retention.CoworkeeRetentionModule)
 #endif
@@ -84,6 +90,10 @@ public sealed class MyAppDatabaseModule : CoworkeeModule
         // every entity of the app's modules (and every set watched with AddRealtimeWatch) can send webhook events; administrators of the system tenant
         // tune delivery and network protection under Webhooks > Settings, the values here are the defaults
         context.Services.AddCoworkeeWebhooks(webhooks => webhooks.AddAllEntities().WithAdminUI());
+#endif
+#if (withAlerts)
+        // rules may watch every entity of the app's modules; administrators add them under Monitoring > Alerts
+        context.Services.AddCoworkeeAlerts(alerts => alerts.AddAllEntities());
 #endif
 #if (auditing && samples)
         context.Services.AddEntityHistory("Products", MyApp.Contracts.Catalog.CatalogPermissions.Products.Edit, (MyApp.Catalog.Domain.Product p) =>

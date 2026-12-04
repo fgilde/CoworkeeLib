@@ -160,6 +160,11 @@
           "type": "boolean",
           "default": false
         },
+        "alerts": {
+          "description": "Rule alerts: administrators pick an entity and a condition (rows that match a filter, a date that is overdue, no update for days, a field that changed too much) and who hears of it; recipients get notifications in the app and by mail for the rows they may read, open alerts are acknowledged and end by themselves. Only used with notifications.",
+          "type": "boolean",
+          "default": false
+        },
         "cms": {
           "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer.",
           "type": "boolean",

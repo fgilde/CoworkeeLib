@@ -39,7 +39,7 @@ internal static class WebhookEntityData
         }
 
         var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, set.EntityType, cancellationToken);
-        if (filter is not null && await UnreadableAsync(services, set, EntityQueryRules.FieldsOf(filter.Query), cancellationToken) is not null)
+        if (filter is not null && await EntityQueryRules.UnreadableAsync(services, set, EntityQueryRules.FieldsOf(filter.Query), cancellationToken) is not null)
         {
             return null;
         }
@@ -61,34 +61,15 @@ internal static class WebhookEntityData
         return node is JsonObject data ? Keep(data, Columns(services, set, denied)) : node;
     }
 
-    /// <summary>
-    /// The first field the current user may not read, or null: a property of the set protected from him, or one of a related row (<c>Brand.Name</c>)
-    /// whose set he may not read or whose property is protected from him. A filter on it would tell him what he cannot see.
-    /// </summary>
-    public static async Task<string?> UnreadableAsync(IServiceProvider services, ODataEntityRegistration set, IEnumerable<string> fields, CancellationToken cancellationToken)
-    {
-        var registry = services.GetRequiredService<ODataEntityRegistry>();
-        foreach (var field in fields)
-        {
-            var segments = field.Split('.', '/');
-            var type = set.EntityType;
-            foreach (var navigation in segments[..^1])
-            {
-                type = type.GetProperty(navigation, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.PropertyType ?? type;
-                if (registry.Find(type) is { } target && !await ODataEntityAccess.IsGrantedAsync(services, target.EntityType, cancellationToken))
-                {
-                    return field;
-                }
-            }
+    private static readonly MethodInfo ExistsMethod = typeof(WebhookEntityData).GetMethod(nameof(ExistsTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
-            if ((await ODataEntityAccess.DeniedPropertiesAsync(services, type, cancellationToken)).Contains(segments[^1]))
-            {
-                return field;
-            }
-        }
+    /// <summary>Whether the row exists at all, whoever may read it (soft deleted rows count as existing): a row that does not was hard deleted.</summary>
+    public static Task<bool> ExistsAsync(IServiceProvider services, ODataEntityRegistration set, string key, CancellationToken cancellationToken) =>
+        (Task<bool>)ExistsMethod.MakeGenericMethod(set.EntityType).Invoke(null, [services, key, cancellationToken])!;
 
-        return null;
-    }
+    private static Task<bool> ExistsTypedAsync<TEntity>(IServiceProvider services, string key, CancellationToken cancellationToken)
+        where TEntity : class =>
+        services.DbContextFor(typeof(TEntity)).Set<TEntity>().IgnoreQueryFilters().AnyAsync(KeyIs<TEntity>(key), cancellationToken);
 
     // the row and whether it goes out: created rows pass in their new state, updates in their new state (and, starting to match, not in the old one),
     // deleted rows in their last state; relative dates are read as of the change (at)

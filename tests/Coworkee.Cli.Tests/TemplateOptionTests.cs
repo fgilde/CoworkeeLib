@@ -26,6 +26,19 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Alerts_bring_their_module_with_every_entity_of_the_app_and_need_the_notifications()
+    {
+        var app = await template.CreateAsync("alerts", "--alerts", "true");
+        var silent = await template.CreateAsync("alerts-silent", "--alerts", "true", "--notifications", "false");
+
+        Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Alerts\"");
+        Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Alerts.CoworkeeAlertsModule)");
+        Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("alerts.AddAllEntities()");
+        Read(silent, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("Alerts");
+        Read(silent, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("Coworkee.Alerts");
+    }
+
+    [Fact]
     public async Task Cms_is_off_by_default_and_brings_the_module_the_client_pages_and_their_routes_next_to_the_reports()
     {
         var app = await template.CreateAsync("cms", "--cms", "true");

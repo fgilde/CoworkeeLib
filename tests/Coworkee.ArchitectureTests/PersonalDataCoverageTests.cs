@@ -20,6 +20,8 @@ public sealed partial class PersonalDataCoverageTests
     {
         ["AccessToken.UserId"] = "PersonalDataReferences (deleted)",
         ["AiChatSession.UserId"] = "AiSessionPersonalData",
+        ["AlertOccurrence.AcknowledgedBy"] = "AlertPersonalData (tombstone)",
+        ["AlertRule.OwnerId"] = "AlertPersonalData",
         ["AiToolCall.UserId"] = "AiPersonalData",
         ["ApiKey.RevokedBy"] = "ApiKeyPersonalData (tombstone)",
         ["ApiKey.UserId"] = "ApiKeyPersonalData",

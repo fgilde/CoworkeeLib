@@ -47,6 +47,7 @@ internal static class LibraryPages
         new("navigation", typeof(NavigationConfiguration), "admin/navigation"),
         new("dialog-options", typeof(DialogConfiguration), "admin/dialog-options"),
         new("webhooks", typeof(Pages.Admin.Webhooks), "admin/webhooks"),
+        new("alerts", typeof(Pages.Admin.Alerts), "admin/alerts"),
         new("approvals", typeof(Approvals), "workflows/approvals"),
         new("assistant", typeof(Assistant), "assistant"),
         new("chat", typeof(Pages.Chat), "chat"),

@@ -39,6 +39,7 @@ Which package goes where, and what to put in the `using` block.
 | `Coworkee.Workflows` | API | `Coworkee.Workflows` | `CoworkeeWorkflowsModule`, `AddCoworkeeWorkflows`, `WorkflowTransitioned`, `ApprovalDecided` |
 | `Coworkee.Workflows.Elsa` | API | `Coworkee.Workflows.Elsa` | `CoworkeeWorkflowsElsaModule`, `AddCoworkeeElsa`, Elsa activities in the category *Coworkee* |
 | `Coworkee.Workflows.Elsa.Studio` | Studio host | `Coworkee.Workflows.Elsa.Studio` | `AddCoworkeeElsaStudio`, `MapCoworkeeElsaStudio`: Elsa Studio as an app of its own, signed in at the auth server |
+| `Coworkee.Alerts` | API, workers | `Coworkee.Alerts` | `CoworkeeAlertsModule`, `AddCoworkeeAlerts`, `IAlertSignals`, `AlertRaised`, `AlertCleared` |
 | `Coworkee.Webhooks` | API, workers | `Coworkee.Webhooks` | `CoworkeeWebhooksModule`, `AddCoworkeeWebhooks`, `IWebhookPublisher`, `WebhookSignature` |
 | `Coworkee.EventBus`, `Coworkee.EventBus.RabbitMq` | API, workers | `Coworkee.EventBus` | `IEventBus`, `IIntegrationEvent`, `IIntegrationEventHandler<T>`, `CoworkeeRabbitMqEventBusModule` |
 | `Coworkee.Cli` | your machine | | `coworkee new` (options or `--spec`), `options`, `spec`, `specs`, `add`, `remove`, `run`, `migrations add`, `module add`, `entity add`, `entity import`, `db`, `texts`, `deploy`, `update`, `self-update`, `doctor`, `ui`, `mcp` ([CLI](../getting-started/cli.md)) |

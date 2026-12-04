@@ -52,6 +52,7 @@
     <Project Path="src/Coworkee.Workflows/Coworkee.Workflows.csproj" />
     <Project Path="src/Coworkee.Workflows.Elsa/Coworkee.Workflows.Elsa.csproj" />
     <Project Path="src/Coworkee.Workflows.Elsa.Studio/Coworkee.Workflows.Elsa.Studio.csproj" />
+    <Project Path="src/Coworkee.Alerts/Coworkee.Alerts.csproj" />
     <Project Path="src/Coworkee.Webhooks/Coworkee.Webhooks.csproj" />
   </Folder>
   <Folder Name="/templates/">
@@ -105,6 +106,7 @@
     <Project Path="tests/Coworkee.Theming.Tests/Coworkee.Theming.Tests.csproj" />
     <Project Path="tests/Coworkee.Workflows.Tests/Coworkee.Workflows.Tests.csproj" />
     <Project Path="tests/Coworkee.Workflows.Elsa.Tests/Coworkee.Workflows.Elsa.Tests.csproj" />
+    <Project Path="tests/Coworkee.Alerts.Tests/Coworkee.Alerts.Tests.csproj" />
     <Project Path="tests/Coworkee.Webhooks.Tests/Coworkee.Webhooks.Tests.csproj" />
   </Folder>
 </Solution>

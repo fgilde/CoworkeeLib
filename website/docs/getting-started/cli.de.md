@@ -69,6 +69,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--elsa` | `elsa` | bool | `false` | Elsa Workflows 3 in der API (braucht `--workflows`) |
 | `--elsa-studio` | `elsaStudio` | bool | `false` | [Workflow-Designer](../modules/workflows-elsa.md#elsa-studio): Elsa Studio als Projekt `MyApp.ElsaStudio` im App-Host, angemeldet am Auth-Server (braucht `--elsa`) |
 | `--webhooks` | `webhooks` | bool | `false` | Ausgehende Webhooks mit signierter Zustellung, Wiederholungen und Zustellprotokoll; jede Entity sendet Ereignisse, mit Filtern pro Endpunkt und einer Einstellungsseite |
+| `--alerts` | `alerts` | bool | `false` | Regelalarme auf jeder Entity: überfällige, veraltete oder zu stark geänderte Zeilen benachrichtigen die Menschen, die es wissen müssen, mit offenen Alarmen, Bestätigung und Verlauf; braucht die Benachrichtigungen |
 | `--cms` | `cms` | bool | `false` | [CMS-Seiten](../modules/cms.md) in Markdown oder HTML mit Versionen und Zugriffsregeln, in Navigation, Kopfzeile und Fußzeile |
 | `--developer-portal` | `developerPortal` | bool | `false` | [Entwicklerportal](../web/developer-portal.md) unter `/developer` mit SDK-Downloads, die Kiota erzeugt (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Schlüssel/Wert-Attribute für beliebige Entities (das Documents-Beispiel bringt sie ohnehin mit) |
@@ -128,7 +129,7 @@ Ein bool-Schalter ohne Wert bedeutet `true` (`--files`), `--chat false` schaltet
 
 **Links.** `coworkee options` gibt die Webseite dessen aus, was eine Option mitbringt (`More:`): Git, AirWorks, installierbare Web-Apps, GitHub, Elsa, Elasticsearch, Kibana, Keycloak, Redis, Redis Commander, RedisInsight, Grafana, WebDataStudio, Open WebUI, AspireUI, GitHub Actions und den Dev-Container; bei Auswahlen eine Zeile je Produkt (`More (postgres):`): npm, PostgreSQL, SQL Server, SQLite, RabbitMQ, Azure Blob Storage, Mapperly, Ollama, LM Studio, LibreTranslate, MyMemory, DeepL, Azure AI Translator und Google Cloud Translation. `--json` enthält sie als `infoUrl` der Option und der Auswahl. Das Studio zeigt sie als Öffnen-Knopf auf der Karte.
 
-Die mitgelieferte erste Migration deckt die Standardmodule ab (mit oder ohne Beispiele). Schaltest du ein Modul mit Tabellen ein oder aus (Chat, KI, Berichte, Backup, Aufbewahrung, Benachrichtigungen, Dateien, Features, Social, Workflows, Webhooks, CMS-Seiten, Event-Bus, erweiterte Attribute ohne Beispiele) oder wählst eine andere Datenbank als `postgres`, lässt das Template die Migration weg und `coworkee new` legt nach dem Restore `Initial` mit `dotnet ef` an. Mit reinem `dotnet new` führst du `coworkee migrations add Initial` einmal selbst aus.
+Die mitgelieferte erste Migration deckt die Standardmodule ab (mit oder ohne Beispiele). Schaltest du ein Modul mit Tabellen ein oder aus (Chat, KI, Berichte, Backup, Aufbewahrung, Benachrichtigungen, Dateien, Features, Social, Workflows, Webhooks, Regelalarme, CMS-Seiten, Event-Bus, erweiterte Attribute ohne Beispiele) oder wählst eine andere Datenbank als `postgres`, lässt das Template die Migration weg und `coworkee new` legt nach dem Restore `Initial` mit `dotnet ef` an. Mit reinem `dotnet new` führst du `coworkee migrations add Initial` einmal selbst aus.
 
 ## App-Spezifikationen
 
