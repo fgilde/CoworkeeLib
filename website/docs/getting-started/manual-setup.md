@@ -130,7 +130,7 @@ dotnet add src/Shop.Web.Client package Microsoft.AspNetCore.Components.WebAssemb
 `Shop.AppHost` was created as a console app. Give it the Aspire SDK (the version of the Aspire packages that `Coworkee.Aspire` uses) and a user secrets id, where Aspire keeps the generated database password. In `src/Shop.AppHost/Shop.AppHost.csproj` replace the first line and add the two properties after `<Nullable>`:
 
 ```xml title="Shop.AppHost.csproj"
-<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
+<Project Sdk="Aspire.AppHost.Sdk/17.0.1">
   ...
     <UserSecretsId>shop-apphost</UserSecretsId>
     <SuppressAspireAppHostSdkObsoleteWarning>true</SuppressAspireAppHostSdkObsoleteWarning>

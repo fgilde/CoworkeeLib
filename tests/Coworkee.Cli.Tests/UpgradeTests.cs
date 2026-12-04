@@ -234,6 +234,27 @@ public sealed class UpgradeTests
     }
 
     [Fact]
+    public void Update_to_0_1_24_moves_the_app_host_sdk_and_the_aspire_packages_to_17_0_1()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("Directory.Packages.props"), """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.0" />
+                <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.0" />
+              </ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(folder.File("src/Shop.AppHost/Shop.AppHost.csproj"), "<Project Sdk=\"Aspire.AppHost.Sdk/17.0.0\">\r\n</Project>\r\n");
+
+        UpgradeRules.Apply(folder.Path, UpgradeRules.Between("0.1.23", "0.1.24"), dryRun: false);
+
+        Read(folder.Path, "src/Shop.AppHost/Shop.AppHost.csproj").ShouldStartWith("<Project Sdk=\"Aspire.AppHost.Sdk/17.0.1\">");
+        Read(folder.Path, "Directory.Packages.props").ShouldContain("""Include="Aspire.Hosting.Testing" Version="17.0.1" """.TrimEnd());
+        Read(folder.Path, "Directory.Packages.props").ShouldContain("""Include="Aspire.StackExchange.Redis" Version="17.0.1" """.TrimEnd());
+    }
+
+    [Fact]
     public void Update_to_0_1_20_points_at_the_hand_wired_rabbitmq_and_own_status_sections()
     {
         using var folder = new TempFolder();

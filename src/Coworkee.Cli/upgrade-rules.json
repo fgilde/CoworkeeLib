@@ -1277,9 +1277,19 @@
     {
       "version": "0.1.24",
       "packages": [
-        { "id": "Nextended.Aspire.Hosting.AspireUI", "version": "10.1.72" }
+        { "id": "Nextended.Aspire.Hosting.AspireUI", "version": "10.1.72" },
+        { "id": "Aspire.AppHost.Sdk", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.Testing", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.Azure.Storage", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.RabbitMQ", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.JavaScript", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.Redis", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.PostgreSQL", "version": "17.0.1" },
+        { "id": "Aspire.Hosting.SqlServer", "version": "17.0.1" },
+        { "id": "Aspire.StackExchange.Redis", "version": "17.0.1" }
       ],
       "breaking": [
+        "Aspire 17.0.1: the app host SDK, Aspire.Hosting.Testing and the Aspire packages of the app move to 17.0.1 (a patch release: dashboard fixes, DCP 0.27.5, no API changes)",
         "cw.WebhookSubscriptions has the new columns Filters and FilterMode (webhook filters): apps with Coworkee.Webhooks add a migration",
         "AddRealtimeWatch adds the table cw.RealtimeWatchMarks (where a watch a listener wants stopped): apps with a watch add a migration",
         "CoworkeeWebhooksModule depends on CoworkeeODataModule (every generated app has it)",
