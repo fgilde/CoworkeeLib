@@ -126,6 +126,11 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     options.UseN8n();
 #endif
 #endif
+#if (midway)
+    // Midway, the debugging proxy: administrators of the system tenant sign in at the auth server; the setting "Route outgoing requests through Midway"
+    // sends the services' outgoing calls through it (off by default), and the webhook dialog offers its capture listener as a test target
+    options.UseMidway();
+#endif
 #if (keycloak)
     // the same users and passwords as the app's seed (LOGIN.md)
     options.UseKeycloak(keycloak => keycloak.Users.AddRange(DemoUsers.All.Select(u => new KeycloakUser(u.Email, u.FirstName, u.LastName ?? "COWORKEE_APP_TITLE") { Password = u.Password, Roles = u.IsAdmin ? ["Administrator", .. u.Roles ?? []] : u.Roles ?? [] })));

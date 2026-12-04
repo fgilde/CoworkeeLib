@@ -104,6 +104,7 @@ internal static partial class DocsSearch
         ("Scaling out with Redis", "hosting/redis/"),
         ("Grafana, SigNoz and WebDataStudio", "hosting/observability/"),
         ("n8n", "hosting/n8n/"),
+        ("Midway", "hosting/midway/"),
         ("Testing", "testing/"),
         ("Packages and namespaces", "reference/packages/"),
         ("Changelog", "reference/changelog/"),

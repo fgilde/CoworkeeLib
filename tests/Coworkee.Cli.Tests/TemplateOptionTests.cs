@@ -406,6 +406,22 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Midway_comes_with_its_sign_in_line_and_is_inferred_from_the_app_host()
+    {
+        var on = await template.CreateAsync("midway-on", "--samples", "false", "--midway", "true");
+        Read(on, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseMidway();");
+        Read(on, "LOGIN.md").ShouldContain("*midway-signin*");
+        SignInInfo.Read(on)!.Tools.ShouldContain("Midway");
+        SpecOptions.Resolve(ExistingApp.Infer(on))["midway"].ShouldBe("true");
+        TemplateTests.ShouldHaveNoLeftovers(on);
+
+        var off = await template.CreateAsync("midway-off", "--samples", "false");
+        Read(off, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("Midway");
+        Read(off, "LOGIN.md").ShouldNotContain("midway");
+        SpecOptions.Resolve(ExistingApp.Infer(off))["midway"].ShouldBe("false");
+    }
+
+    [Fact]
     public async Task Open_webui_comes_with_ollama_only()
     {
         var on = await template.CreateAsync("openwebui-on", "--samples", "false", "--aiProvider", "ollama", "--openWebUI", "true");

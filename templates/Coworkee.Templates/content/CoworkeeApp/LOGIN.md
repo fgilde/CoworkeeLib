@@ -22,7 +22,7 @@ The workflow designer *myapp-elsastudio* (Elsa Studio, *Workflow designer* in th
 Visitors can also create an account on the sign-in page (setting `Account.AllowRegistration`).
 
 <!--#endif -->
-<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n) -->
+<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n || midway) -->
 ## Development tools
 
 The administrator signs in with the same email and password to the tools the app host starts next to the app (open them from the Aspire dashboard):
@@ -56,6 +56,9 @@ The administrator signs in with the same email and password to the tools the app
 <!--#if (withN8nSample) -->
   The workflow *COWORKEE_APP_TITLE: describe new products* gets the webhook `products.created`, checks its signature and writes a description into products created without one (with the local model when the app host runs Ollama).
 <!--#endif -->
+<!--#endif -->
+<!--#if (midway) -->
+- *midway-signin*: Midway, a debugging proxy. It signs in at the auth server of the app through oauth2-proxy (only administrators of the system tenant get in). The setting *Route outgoing requests through Midway* (*Administration > Settings*, off by default) sends the outgoing calls of the services through it, HTTPS decrypted; the webhook dialog offers its capture listener as a test target. Midway records headers and bodies: switch the setting off again after debugging.
 <!--#endif -->
 <!--#if (aspireUI) -->
 - *aspireui*: host and try more apps and stacks next to COWORKEE_APP_TITLE; what you host there also shows up on the admin page *Services* of the app. Its data lives in the volume `myapp-aspireui-data`.

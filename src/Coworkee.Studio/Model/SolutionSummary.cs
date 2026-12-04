@@ -100,6 +100,11 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.AddRange(["n8n", "oauth2-proxy"]);
         }
 
+        if (On("midway"))
+        {
+            containers.AddRange(["Midway", "oauth2-proxy"]);
+        }
+
         var packages = BasePackages.Concat(OptionCatalog.All
                 .Where(o => o.Package is not null && (o.Kind == OptionKind.Bool ? On(o.Id) : values[o.Id] is { } v && v != "none"))
                 .Select(o => o.Package!))

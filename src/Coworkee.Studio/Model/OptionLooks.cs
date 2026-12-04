@@ -51,6 +51,7 @@ public static class OptionLooks
         ["kibana"] = "Icon.DatabaseSearch",
         ["aspireUI"] = "Icon.Apps",
         ["n8n"] = "Icon.CogPlay",
+        ["midway"] = "Icon.SwapHorizontal",
         ["openWebUI"] = "Icon.Chat",
         ["database"] = "Icon.Database",
         ["theme"] = "Icon.Palette",

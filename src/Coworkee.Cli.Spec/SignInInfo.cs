@@ -20,7 +20,7 @@ public sealed partial record SignInInfo(string Name, IReadOnlyList<SignInUser> U
         var code = File.Exists(appHost) ? File.ReadAllText(appHost) : string.Empty;
         return new SignInInfo(name, Parse(File.ReadAllText(users)), code.Contains("UseKeycloak", StringComparison.Ordinal))
         {
-            Tools = [.. new[] { ("UseGrafana", "Grafana"), ("UseSigNoz", "SigNoz"), ("UseWebDataStudio", "WebDataStudio"), ("UseKibana", "Kibana"), ("AddAspireUI", "AspireUI"), ("AddOpenWebUI", "Open WebUI"), ("UseRedisCommander", "Redis Commander"), ("UseRedisInsight", "RedisInsight"), ("UseRabbitMq", "RabbitMQ"), ("UseN8n", "n8n") }.Where(t => code.Contains(t.Item1, StringComparison.Ordinal)).Select(t => t.Item2)],
+            Tools = [.. new[] { ("UseGrafana", "Grafana"), ("UseSigNoz", "SigNoz"), ("UseWebDataStudio", "WebDataStudio"), ("UseKibana", "Kibana"), ("AddAspireUI", "AspireUI"), ("AddOpenWebUI", "Open WebUI"), ("UseRedisCommander", "Redis Commander"), ("UseRedisInsight", "RedisInsight"), ("UseRabbitMq", "RabbitMQ"), ("UseN8n", "n8n"), ("UseMidway", "Midway") }.Where(t => code.Contains(t.Item1, StringComparison.Ordinal)).Select(t => t.Item2)],
         };
     }
 

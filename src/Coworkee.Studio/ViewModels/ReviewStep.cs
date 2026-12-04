@@ -63,6 +63,7 @@ public sealed partial class ReviewStep(MainViewModel main) : StepViewModel(main)
             new(L.Get("WebDataStudio"), YesNo(values["webDataStudio"])),
             new(L.Get("AspireUI"), YesNo(values["aspireUI"])),
             new(L.Get("n8n"), YesNo(values["n8n"])),
+            new(L.Get("Midway"), YesNo(values["midway"])),
             new(L.Get("AirWorks client"), YesNo(values["airworks"])),
             new(L.Get("Containers"), string.Join(", ", Summary.Containers)),
             new(L.Get("Languages"), $"{values["languages"] ?? string.Join(",", OptionCatalog.DefaultLanguages)} · {values["defaultLanguage"]} · {values["translationProvider"]}"),

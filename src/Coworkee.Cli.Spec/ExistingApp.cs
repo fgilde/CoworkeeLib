@@ -72,6 +72,7 @@ public static class ExistingApp
             ["kibana"] = Flag(appHost.Contains("options.UseKibana();", StringComparison.Ordinal)),
             ["aspireUI"] = Flag(appHost.Contains("AddAspireUI()", StringComparison.Ordinal)),
             ["n8n"] = Flag(appHost.Contains("options.UseN8n(", StringComparison.Ordinal)),
+            ["midway"] = Flag(appHost.Contains("options.UseMidway(", StringComparison.Ordinal)),
             ["database"] = appHost.Contains("options.UseSqlServer();", StringComparison.Ordinal) ? "sqlServer" : appHost.Contains("options.UseSqlite();", StringComparison.Ordinal) ? "sqlite" : "postgres",
             ["title"] = Match(appHost, @"options\.DisplayName = ""([^""]*)"";"),
             ["logo"] = Match(appHost, @"options\.LogoUrl = ""/([^""]*)"";"),

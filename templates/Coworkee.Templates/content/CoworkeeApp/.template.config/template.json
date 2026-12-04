@@ -368,6 +368,12 @@
       "defaultValue": "false",
       "description": "n8n workflow automation next to the app: integrations with other systems built in the browser; it knows the app's API and tools, administrators of the system tenant sign in once at the app's auth server; with samples and webhooks a sample workflow describes new products."
     },
+    "midway": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Midway, a debugging proxy like Fiddler: it records and changes the outgoing calls of the services (an admin setting, off by default) and captures webhook tests; administrators of the system tenant sign in at the app's auth server."
+    },
     "withN8nSample": {
       "type": "computed",
       "value": "(n8n && webhooks && samples)"

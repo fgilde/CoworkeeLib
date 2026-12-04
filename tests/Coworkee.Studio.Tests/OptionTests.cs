@@ -31,7 +31,7 @@ public sealed class OptionTests
         var main = Studio.Create(folder);
         main.Architecture.ApplyPreset(main.Architecture.Presets.Single(p => p.Preset.Name == "Everything"));
 
-        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI", "n8n", "oauth2-proxy"]);
+        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI", "n8n", "oauth2-proxy", "Midway", "oauth2-proxy"]);
         main.Architecture.Summary.Packages.ShouldContain("Coworkee.EventBus.RabbitMq");
         main.Architecture.Summary.Projects.ShouldContain("MyApp.Catalog");
         var modules = main.Architecture.Groups.Single(g => g.Name == OptionCatalog.Modules).Options.Select(o => o.Id).ToList();
@@ -135,6 +135,24 @@ public sealed class OptionTests
         n8n.Cons.ShouldContain(c => c.Contains("Sustainable Use License", StringComparison.Ordinal));
         n8n.Cons.ShouldContain(c => c.Contains("No sign-in per user", StringComparison.Ordinal));
         n8n.Description.ShouldContain("Workflows (Elsa)");
+    }
+
+    [Fact]
+    public void Midway_is_off_until_chosen_and_brings_its_sign_in()
+    {
+        using var folder = new TempFolder();
+        var main = Studio.Create(folder);
+
+        main.Option("midway").IsOn.ShouldBeFalse();
+        OptionLooks.Icon("midway").ShouldBe("Icon.SwapHorizontal");
+        main.Architecture.Summary.Containers.ShouldNotContain("Midway");
+
+        main.Option("midway").IsOn = true;
+        main.Architecture.Summary.Containers.ShouldContain("Midway");
+        main.Architecture.Summary.Containers.ShouldContain("oauth2-proxy");
+        main.ToSpec().Options["midway"]!.GetValue<bool>().ShouldBeTrue();
+        // the card says what it records
+        OptionCatalog.All.Single(o => o.Id == "midway").Cons.ShouldContain(c => c.Contains("personal data", StringComparison.Ordinal));
     }
 
     [Fact]

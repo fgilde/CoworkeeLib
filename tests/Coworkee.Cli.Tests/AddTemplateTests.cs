@@ -128,6 +128,32 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_and_remove_midway_switch_the_debugging_proxy_of_the_app_host()
+    {
+        var app = await template.CreateAsync("add-midway", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        var appHost = Path.Combine(app, "src/Shop.AppHost/AppHost.cs");
+        File.ReadAllText(appHost).ShouldNotContain("UseMidway");
+        var current = AppState.Read(solution).Spec;
+
+        (await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["midway"], remove: false), "AddMidway",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldContain("options.UseMidway();");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldContain("*midway-signin*");
+        var added = AppState.Read(solution).Spec;
+        SpecOptions.Resolve(added)["midway"].ShouldBe("true");
+
+        (await AddCommand.RunAsync(solution, added, OptionChanges.Apply(added, ["midway"], remove: true), "RemoveMidway",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldNotContain("UseMidway");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldNotContain("midway");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["midway"].ShouldBe("false");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task Remove_is_skipped_when_a_touched_file_conflicts()
     {
         var app = await template.CreateAsync("remove-chat", "--samples", "false", "--tests", "false");
