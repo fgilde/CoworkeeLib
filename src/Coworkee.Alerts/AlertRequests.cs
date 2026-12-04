@@ -6,6 +6,7 @@ using Coworkee.Core.Results;
 
 namespace Coworkee.Alerts;
 
+/// <summary>The alert rules of the tenant with their open alerts and last check.</summary>
 [RequiresPermission(AlertPermissions.View)]
 public sealed record GetAlertRulesQuery : IQuery<Result<IReadOnlyList<AlertRuleDto>>>;
 
