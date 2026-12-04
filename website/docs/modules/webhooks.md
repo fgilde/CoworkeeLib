@@ -2,6 +2,8 @@
 
 `Coworkee.Webhooks` lets other systems hear about what happens in your app without polling. Admins of a tenant register endpoints; each endpoint gets a signed `POST` for the events it chose. Events are changes of the entity sets you opt in, workflow transitions, and events your own code publishes.
 
+![The webhook page: endpoints with their events, filter mark and state, below them the latest deliveries (Slate)](../assets/screenshots/webhooks-endpoints-light.webp){ .shot loading=lazy }
+
 With the CLI: `coworkee new Shop --webhooks true` (off by default; the generated app sends events of every entity and offers the settings). By hand:
 
 ```csharp
@@ -103,6 +105,8 @@ POST /api/v1/webhooks
   "filterMode": "StartsToMatch" }
 ```
 
+![The tab Filters: only when a row starts to match, Rate at least 100 and Barcode or Description empty, with the filter as text](../assets/screenshots/webhooks-dialog-filters-light.webp){ .shot loading=lazy }
+
 ## The admin page
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries:
@@ -126,6 +130,12 @@ The list of endpoints updates live when someone else changes one.
 The secret, the request and response bodies and the endpoints stay out of the AI tools and the MCP server. While someone is signed in as another user, adding and changing endpoints is refused (`auth.impersonating`).
 
 The [personal data export](../security/privacy.md) has a section `webhooks` with the endpoints the user saved last. Erasing the user keeps them, switched off and owned by the erased-user placeholder, since deliveries were shaped by his permissions; saving such an endpoint again makes the administrator its owner and switches it back on.
+
+![The tab Events: entities with created, updated and deleted chips, the domain events in their own group](../assets/screenshots/webhooks-dialog-events-light.webp){ .shot loading=lazy }
+
+![The tab Test: HTTP 200 from the capture listener of Midway, the request with the masked signature and the answer](../assets/screenshots/webhooks-dialog-test-light.webp){ .shot loading=lazy }
+
+![Deliveries with an opened request: headers, masked signature and the body of products.created, dark (Midnight)](../assets/screenshots/webhooks-delivery-dark.webp){ .shot loading=lazy }
 
 ## Delivery
 
@@ -174,6 +184,8 @@ With [Midway](../hosting/midway.md) in the app host (`options.UseMidway()`), the
 
 To see deliveries to the real receivers as well, switch *Route outgoing requests through Midway* on: every delivery then shows up in Midway on its way out, HTTPS included, and the delivery log of the webhook page stays as it is.
 
+![A new endpoint: Send to Midway under the address field](../assets/screenshots/webhooks-dialog-midway-light.webp){ .shot loading=lazy }
+
 ## Settings
 
 `WithAdminUI()` adds the settings group `Webhooks` and the tab *Settings* on the webhook page. Every value above is a global setting there (`WebhookSettingNames`), in sections *Network protection*, *Delivery*, *Log and secrets* and *Filters*; times are seconds and ports a list like `8443, 50000-60000`. The values in code and in `Coworkee:Webhooks` are the defaults: a setting only stores what differs, and *Reset to default* (per setting or for all) removes it. Changes are audited like every setting.
@@ -181,6 +193,8 @@ To see deliveries to the real receivers as well, switch *Route outgoing requests
 A saved setting applies at once on every instance: the webhook code reads the options per request, job and relay through the settings cache, which a save clears on every instance (with Redis immediately, without it within a minute). Open settings pages of other administrators reload. Deliveries check the address against the values that apply at that moment, so turning `RequireHttps` on stops deliveries to saved `http` endpoints.
 
 The network protection (`RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`) can be changed too; its section warns about it, and a banner stays while one of them is weaker than the safe value. `DomainEvents` and the events and entities of the code are no settings. `LogRetentionDays` is the default of `Retention.webhook-deliveries.Days` only as configured in code.
+
+![The tab Settings: network protection with its warning, delivery, log and secrets, filters, dark](../assets/screenshots/webhooks-settings-dark.webp){ .shot loading=lazy }
 
 ## Verifying the signature
 

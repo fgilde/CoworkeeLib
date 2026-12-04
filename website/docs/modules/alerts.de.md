@@ -38,6 +38,8 @@ Der Filter ist der Abfrage-Editor der [Datenfilter](../features/data-filters.md)
 
 Der Editor zeigt kurz nach jeder Änderung, wie viele Zeilen die Regel jetzt findet und die ersten zehn davon, gelesen mit deinen Berechtigungen. Regeln auf Änderungen zeigen die Zeilen, die den Filter erfüllen; sie lösen aus, wenn sich das Feld ändert.
 
+![Die Bedingung Changed: Rate wird beobachtet, Änderung um mehr als 25, die Live-Vorschau zählt die Zeilen, die den Filter passieren (Mint)](../assets/screenshots/alerts-editor-changed-light.webp){ .shot loading=lazy }
+
 ## Wie eine Regel läuft
 
 - **Überfällig, Keine Aktualisierung, Jede passende Zeile** prüft der Job `coworkee-alerts` jede Minute: Jede Regel, deren nächste Prüfung fällig ist (alle 15 Minuten, wenn die Regel nichts anderes sagt), läuft einmal, Mandant für Mandant (nur aktive Mandanten), unter der verteilten Sperre, sodass mehrere Instanzen der API jede Regel einmal prüfen. Jede Regel läuft in einer eigenen Unit of Work unter einer eigenen Sperre: Eine Regel, die fehlschlägt (eine Abfrage läuft in einen Timeout, ein Set ist weg), hält fest warum (*Fehlgeschlagen* im Tab Regeln, der Grund als Tooltip) und wartet das Doppelte ihres Intervalls, dann das Vierfache und so weiter bis zu einem Tag, während die anderen Regeln weiterlaufen. *Jetzt prüfen* im Tab Regeln führt eine Regel sofort aus; prüft der Job sie gerade, antwortet es mit *409* und du versuchst es einen Moment später. Eine Prüfung überschreibt nie eine Regel, die währenddessen gespeichert wurde: Ihr Speichern schlägt fehl, und die Regel läuft in der nächsten Minute mit dem Gespeicherten. Prüfungen schreiben nur den Zustand der Regel (eine eigene Tabelle), nie die Regel und ihre Audit-Stempel.
@@ -70,9 +72,15 @@ Die Seite *Monitoring > Alarme* (Berechtigung `Alerts.View`) listet die offenen 
 
 ![Regeln mit ihrer letzten Prüfung](../assets/screenshots/alerts-rules-light.webp)
 
+![Offene Alarme dreier Regeln mit Schweregrad, Zeile, Grund und seit wann (Mint)](../assets/screenshots/alerts-open-mint-light.webp){ .shot loading=lazy }
+
+![Der Tab Verlauf: beendete Alarme mit Beginn, Ende und wer sie bestätigt hat](../assets/screenshots/alerts-history-light.webp){ .shot loading=lazy }
+
 ## Empfänger und Benachrichtigungen
 
 Empfänger sind Benutzer, Rollen (mit den Benutzern, die sie direkt oder über eine Gruppe haben) und Gruppen (mit ihren Untergruppen); erreicht werden nur aktive Benutzer des Mandanten der Regel. Sie bekommen den Benachrichtigungstyp `alert` (*Regelalarme* in ihren Benachrichtigungseinstellungen: in der App, per Mail, aus), außer die Regel nennt einen anderen Typ, den deine App registriert. Die Benachrichtigung sagt *Alarm: {Regel}* und warum (*S-1001: Eta war fällig am 2026-12-01 10:00 UTC*) und führt zum Link der Regel (eine Adresse in der App, `{id}` ist die Id der Zeile, z. B. `/shipments/{id}`: ein Schrägstrich am Anfang, keine Leerzeichen, Tabs oder Zeilenumbrüche). Ohne Link führt sie zur Alarmseite, aber nur für Empfänger mit `Alerts.View`; die anderen bekommen keinen Link, gib Regeln für sie also einen Link auf die Seite der Zeile. Wer aus einer Prüfung mehr als drei neue Alarme bekommt, erhält stattdessen eine Zusammenfassung.
+
+![Alarm-Benachrichtigungen in der Glocke, dunkel (Vampire)](../assets/screenshots/alerts-notifications-dark.webp){ .shot loading=lazy }
 
 ## Wer was sieht
 

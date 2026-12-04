@@ -38,6 +38,8 @@ The filter is the query builder of the [data filters](../features/data-filters.m
 
 The editor shows, a moment after every change, how many rows the rule finds now and the first ten of them, read with your permissions. Changed rules preview the rows that pass the filter; they alert when the field changes.
 
+![The condition Changed: Rate watched, changes by more than 25, the live preview counts the rows that pass the filter (Mint)](../assets/screenshots/alerts-editor-changed-light.webp){ .shot loading=lazy }
+
 ## How a rule runs
 
 - **Overdue, No update, Every matching row** are checked by the job `coworkee-alerts` every minute: each rule whose next check is due (every 15 minutes unless the rule says otherwise) runs once, tenant by tenant (active tenants only), under the distributed lock, so several instances of the API check every rule once. Each rule runs in a unit of work of its own under a lock of its own: a rule that fails (a query that times out, a set that is gone) records why (*Failed* on the rules tab, with the reason as tooltip) and waits twice its interval, then four times and so on up to a day, while the other rules go on. *Check now* on the rules tab runs a rule at once; while the job checks it, it answers *409* and you try again a moment later. A check never overwrites a rule saved while it ran: its save fails and the rule runs again at the next minute with what was saved. Checks write only the rule's state (a table of its own), never the rule and its audit stamps.
@@ -70,9 +72,15 @@ The page *Monitoring > Alerts* (permission `Alerts.View`) lists the open alerts 
 
 ![Rules with their last check](../assets/screenshots/alerts-rules-light.webp)
 
+![Open alerts of three rules with severity, row, why and since when (Mint)](../assets/screenshots/alerts-open-mint-light.webp){ .shot loading=lazy }
+
+![The tab History: ended alerts with raised, ended and who acknowledged them](../assets/screenshots/alerts-history-light.webp){ .shot loading=lazy }
+
 ## Recipients and notifications
 
 Recipients are users, roles (with the users who have them directly or through a group) and groups (with their sub-groups); only active users of the rule's tenant are reached. They get the notification type `alert` (*Rule alerts* in their notification settings: in the app, by mail, off) unless the rule names another type your app registers. The notification says *Alert: {rule}* and why (*S-1001: Eta was due on 2026-12-01 10:00 UTC*) and links to the rule's link (an address inside the app, `{id}` is the row's id, e.g. `/shipments/{id}`: one slash, no spaces, tabs or line breaks). Without a link it leads to the alerts page, but only for recipients with `Alerts.View`; the others get no link, so give rules for them a link to the row's page. A recipient with more than three new alerts of one check gets one summary instead.
+
+![Alert notifications in the bell, dark (Vampire)](../assets/screenshots/alerts-notifications-dark.webp){ .shot loading=lazy }
 
 ## Who sees what
 

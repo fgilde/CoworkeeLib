@@ -13,6 +13,8 @@ Every step checks its fields before the next one opens; *Back* keeps what was en
 
 The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha), chosen on the page *Sign-in*: the server checks it before it validates, scans or creates anything, and the browser keeps the form (and the chosen files) while the widget is unsolved. A sign-up completed with an external provider skips it. See [Captcha](captcha.md).
 
+![The last step of the registration: the summary before Create account](../assets/screenshots/registration-summary-light.webp){ .shot loading=lazy }
+
 ## Settings admins change at runtime
 
 Under **Administration > Settings > Accounts**, and together with the sign-in settings, the registration form and the look of the sign-in page on **Administration > System > Sign-in** (see [Sign-in pages](sign-in-pages.md#on-the-page-sign-in)):
@@ -25,6 +27,10 @@ Under **Administration > Settings > Accounts**, and together with the sign-in se
 | `Auth.LoginMode` | `External:Mode` (`Both`) | the sign-in methods: password, external providers or both; under *Sign-in security*, defined only when an external provider is configured, see [Sign-in methods at runtime](#sign-in-methods-at-runtime) |
 
 Defaults for a fresh installation come from configuration, for example `Coworkee:Settings:Defaults:Account.AllowRegistration = true`.
+
+![After the registration: confirm the address, an administrator activates the account](../assets/screenshots/registration-activation-light.webp){ .shot loading=lazy }
+
+![The confirmed address in German, dark: Ein Administrator schaltet neue Konten frei](../assets/screenshots/registration-confirmed-dark-de.webp){ .shot loading=lazy }
 
 ## Configuration
 
@@ -108,6 +114,8 @@ Documents asked for without any store never stop the auth server (an admin turns
 | `Login:AllowedEmails` | patterns an address must match to sign in, with a password or externally; empty allows all |
 
 Accounts whose email is not confirmed cannot sign in with a password. Inactive accounts (waiting for activation or deactivated) get neither a session nor tokens, with no sign-in method: password, passkey, external provider, refresh token, API key or impersonation. The right password of an inactive account shows *This account is not active yet or was deactivated.*, a wrong one the usual *Email or password is not correct.*; the security log records the reason `Inactive`. Administrators find such accounts on **Administration > Users** (column *Active*) or through the link of the notification *New registration*, and activate them there; the user then gets a mail that the account is ready.
+
+![Administration > Users: the new account waits with Active switched off (Ember, dark)](../assets/screenshots/registration-users-dark.webp){ .shot loading=lazy }
 
 ### Sign-in methods at runtime
 

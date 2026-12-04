@@ -141,6 +141,8 @@ A workflow switched off starts no new instances; running ones finish. Switching 
 
 Both are requests of the dispatcher with `[RequiresPermission(Workflows.Elsa.Manage)]`, so the [assistant and MCP clients](ai.md) can switch workflows too. In the Blazor app `IElsaWorkflowsApi` calls them.
 
+![Three workflows drawn in the designer next to one in C#, one switched off by the administrator, dark (Forest)](../assets/screenshots/elsa-workflows-forest-dark.webp){ .shot loading=lazy }
+
 ## Elsa Studio
 
 Elsa Studio, the visual designer, runs as an **app of its own** next to the Blazor app: `Coworkee.Workflows.Elsa.Studio` turns a small ASP.NET project into an Elsa Studio host (Blazor Server). It is not embedded in the Blazor app on purpose: Studio is a complete Blazor application with its own router, layout, MudBlazor providers, Radzen, a diagram library and Monaco, and every user of the app would download it, with or without the permission.
@@ -163,6 +165,10 @@ The project is `Microsoft.NET.Sdk.Web` with `<RequiresAspNetWebAssets>true</Requ
 - **Permission**: Studio calls the Elsa API of the api (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, e.g. `https://api.example.com/api/elsa`) server side with the user's access token, so the API decides. Users without `Workflows.Elsa.Manage` or outside the system tenant see a page that says so instead of the designer.
 - **Activities**: the palette shows the category *Coworkee* with the activities and triggers above; their inputs and outputs come from the API.
 - **Link**: the app's navigation entry *Workflow designer* (System group, for `Workflows.Elsa.Manage` in the system tenant) goes to `/api/v1/workflows/elsa/studio`, which redirects to `Coworkee:Workflows:Elsa:StudioUrl`.
+
+![Elsa Studio: the workflow definitions with their latest and published versions](../assets/screenshots/elsa-studio-definitions-light.webp){ .shot loading=lazy }
+
+![The designer of Elsa Studio, dark: Entity Changed Trigger, Query OData and Notify from the category Coworkee](../assets/screenshots/elsa-studio-designer-dark.webp){ .shot loading=lazy }
 
 ### In the Aspire app host
 

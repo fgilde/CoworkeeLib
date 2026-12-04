@@ -27,6 +27,8 @@ Mit Auth-Server im AppHost ist auch die eigene Weboberfläche von Prometheus err
 
 Die Dienste senden weiter an das Aspire-Dashboard; die generierten Service-Defaults schicken dieselben Metriken, Logs und Traces zusätzlich an den Collector (Einstellung `GRAFANA_OTLP_ENDPOINT`, die der AppHost setzt). Außerdem erfassen sie die Meter von Entity Framework Core und Npgsql.
 
+![Prometheus hinter seinem Anmelde-Proxy: Anfragen pro Sekunde je Dienst](../assets/screenshots/prometheus-light.webp){ .shot loading=lazy }
+
 ### Dashboards
 
 | Dashboard | Inhalt |
@@ -161,6 +163,12 @@ Die Dienste senden weiter an das Aspire-Dashboard und an Grafana. Die Service-De
 - *.NET runtime*: CPU, Speicher, GC, Thread-Pool, Ausnahmen, Locks, JIT
 - *Database calls*: Aufrufe, Latenz und Fehler je Dienst, langsamste Statements, Verbindungspool
 - *Logs and traces*: Logs nach Level, die neuesten Fehler und fehlgeschlagenen Spans
+
+![SigNoz: die Dienste der App mit Latenz, Fehlerquote und Operationen pro Sekunde](../assets/screenshots/signoz-services-dark.webp){ .shot loading=lazy }
+
+![Das bereitgestellte Dashboard HTTP services](../assets/screenshots/signoz-http-dark.webp){ .shot loading=lazy }
+
+![Die vier Dashboards mit dem Tag stack:aspire](../assets/screenshots/signoz-dashboards-dark.webp){ .shot loading=lazy }
 
 **Alert-Regeln**: HTTP-Fehlerquote über 5 %, HTTP-p95 über 1 s, Datenbank-p95 über 500 ms, Fehler-Logs, Thread-Pool-Warteschlange. Die Regeln laufen über die Benachrichtigungsrichtlinien von SigNoz und schlagen deshalb sofort in der Oberfläche an. Wer benachrichtigt werden will, legt unter *Alerts → Configuration* einen Kanal und eine Richtlinie an.
 

@@ -2,7 +2,7 @@
 
 `Coworkee.Backup` sichert die ganze Datenbank als ein Zip im [Dateispeicher](storage.md) und stellt sie wieder her. Das Modul arbeitet mit Postgres und SQL Server (auch Azure SQL); bei SQLite kopierst du die Datei.
 
-![Backup-Seite](../assets/screenshots/backups.png){ .shot }
+![Backup-Seite mit zwei Backups, Upload backup und Create backup, dunkel (Code)](../assets/screenshots/backups-dark.webp){ .shot loading=lazy }
 
 ```csharp
 [DependsOn(typeof(CoworkeeBackupModule))]
@@ -18,6 +18,8 @@ Das Modul hängt vom Speichermodul ab. Die Vorlage fügt es mit der Option `back
 - Backups enthalten alle Mandanten, deshalb sehen sie nur Benutzer des System-Mandanten mit `Backups.Manage`; andere Mandanten bekommen `403` (`backup.system_only`). Die Admin-Seite ist *Administration > System > Backups* (`/cw/admin/backups`).
 - Eine Wiederherstellung auf eine andere Migration oder andere Tabellen antwortet `409` (`backup.mismatch`); ein hochgeladener Dateiname braucht 1 bis 200 Zeichen, der Upload selbst hat keine Größengrenze.
 - Mit dem Modul [Aufbewahrung](retention.md) löscht das Ziel `backups` alte Backups samt Zip; das neueste Backup bleibt immer.
+
+![Die Rückfrage vor einer Wiederherstellung, dunkel (Code)](../assets/screenshots/backups-restore-dark.webp){ .shot loading=lazy }
 
 | Endpunkt | |
 |---|---|

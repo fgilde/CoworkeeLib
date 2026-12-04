@@ -141,6 +141,8 @@ Ein abgeschalteter Workflow startet keine neuen Instanzen; laufende beenden sich
 
 Beides sind Requests des Dispatchers mit `[RequiresPermission(Workflows.Elsa.Manage)]`, also können auch der [Assistent und MCP-Clients](ai.md) Workflows schalten. In der Blazor-App ruft `IElsaWorkflowsApi` sie auf.
 
+![Drei im Designer gezeichnete Workflows neben einem in C#, einer vom Administrator abgeschaltet, dunkel (Forest)](../assets/screenshots/elsa-workflows-forest-dark.webp){ .shot loading=lazy }
+
 ## Elsa Studio
 
 Elsa Studio, der visuelle Designer, läuft als **eigene App** neben der Blazor-App: `Coworkee.Workflows.Elsa.Studio` macht aus einem kleinen ASP.NET-Projekt einen Host für Elsa Studio (Blazor Server). In die Blazor-App eingebettet ist er bewusst nicht: Studio ist eine vollständige Blazor-Anwendung mit eigenem Router, Layout, MudBlazor-Providern, Radzen, einer Diagramm-Bibliothek und Monaco, und jeder Benutzer der App lüde es herunter, mit oder ohne Berechtigung.
@@ -163,6 +165,10 @@ Das Projekt ist `Microsoft.NET.Sdk.Web` mit `<RequiresAspNetWebAssets>true</Requ
 - **Berechtigung**: Studio ruft die Elsa-API der API (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, z. B. `https://api.example.com/api/elsa`) serverseitig mit dem Access Token des Benutzers auf, die API entscheidet also. Wer `Workflows.Elsa.Manage` nicht hat oder nicht zum System-Mandanten gehört, sieht statt des Designers eine Seite, die das sagt.
 - **Aktivitäten**: Die Palette zeigt die Kategorie *Coworkee* mit den Aktivitäten und Triggern von oben; ihre Ein- und Ausgaben kommen von der API.
 - **Link**: Der Navigationseintrag *Workflow designer* der App (Gruppe System, für `Workflows.Elsa.Manage` im System-Mandanten) führt auf `/api/v1/workflows/elsa/studio`, das auf `Coworkee:Workflows:Elsa:StudioUrl` weiterleitet.
+
+![Elsa Studio: die Workflow-Definitionen mit neuester und veröffentlichter Version](../assets/screenshots/elsa-studio-definitions-light.webp){ .shot loading=lazy }
+
+![Der Designer von Elsa Studio, dunkel: Entity Changed Trigger, Query OData und Notify aus der Kategorie Coworkee](../assets/screenshots/elsa-studio-designer-dark.webp){ .shot loading=lazy }
 
 ### Im Aspire-App-Host
 

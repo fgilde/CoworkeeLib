@@ -2,6 +2,8 @@
 
 Mit `Coworkee.Webhooks` erfahren andere Systeme, was in deiner App passiert, ohne ständig nachzufragen. Admins eines Mandanten tragen Endpunkte ein; jeder Endpunkt bekommt für die Ereignisse, die er ausgewählt hat, einen signierten `POST`. Ereignisse sind Änderungen an den Entity-Sets, die du freischaltest, Workflow-Übergänge und Ereignisse, die dein eigener Code veröffentlicht.
 
+![Die Webhook-Seite: Endpunkte mit Ereignissen, Filter-Markierung und Zustand, darunter die letzten Zustellungen (Slate)](../assets/screenshots/webhooks-endpoints-light.webp){ .shot loading=lazy }
+
 Mit der CLI: `coworkee new Shop --webhooks true` (standardmäßig aus; die generierte App sendet Ereignisse aller Entitäten und bietet die Einstellungen an). Von Hand:
 
 ```csharp
@@ -103,6 +105,8 @@ POST /api/v1/webhooks
   "filterMode": "StartsToMatch" }
 ```
 
+![Der Tab Filter: nur wenn eine Zeile anfängt zu passen, Rate mindestens 100 und Barcode oder Description leer, mit dem Filter als Text](../assets/screenshots/webhooks-dialog-filters-light.webp){ .shot loading=lazy }
+
 ## Die Admin-Seite
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen:
@@ -126,6 +130,12 @@ Die Liste der Endpunkte aktualisiert sich live, wenn jemand anderes einen änder
 Geheimnis, Bodies von Anfrage und Antwort und die Endpunkte bleiben außerhalb der KI-Tools und des MCP-Servers. Solange jemand als anderer Benutzer angemeldet ist, werden Anlegen und Ändern von Endpunkten abgelehnt (`auth.impersonating`).
 
 Der [Export personenbezogener Daten](../security/privacy.md) hat einen Abschnitt `webhooks` mit den Endpunkten, die der Benutzer zuletzt gespeichert hat. Das Löschen des Benutzers behält sie, abgeschaltet und im Besitz des Platzhalters für gelöschte Benutzer, da Zustellungen nach seinen Berechtigungen geformt wurden; erneutes Speichern macht den Administrator zum Eigentümer und schaltet den Endpunkt wieder ein.
+
+![Der Tab Ereignisse: Entitäten mit Chips für created, updated und deleted, die Domain-Ereignisse in einer eigenen Gruppe](../assets/screenshots/webhooks-dialog-events-light.webp){ .shot loading=lazy }
+
+![Der Tab Test: HTTP 200 vom Capture-Listener von Midway, die Anfrage mit maskierter Signatur und die Antwort](../assets/screenshots/webhooks-dialog-test-light.webp){ .shot loading=lazy }
+
+![Zustellungen mit geöffneter Anfrage: Header, maskierte Signatur und der Body von products.created, dunkel (Midnight)](../assets/screenshots/webhooks-delivery-dark.webp){ .shot loading=lazy }
 
 ## Zustellung
 
@@ -174,6 +184,8 @@ Mit [Midway](../hosting/midway.md) im AppHost (`options.UseMidway()`) bietet der
 
 Um auch die Zustellungen an die echten Empfänger zu sehen, schalten Sie *Ausgehende Aufrufe über Midway leiten* ein: Jede Zustellung erscheint dann auf dem Weg hinaus in Midway, auch HTTPS, und das Zustellungsprotokoll der Webhook-Seite bleibt, wie es ist.
 
+![Ein neuer Endpunkt: Send to Midway unter dem Adressfeld](../assets/screenshots/webhooks-dialog-midway-light.webp){ .shot loading=lazy }
+
 ## Einstellungen
 
 `WithAdminUI()` bringt die Einstellungsgruppe `Webhooks` und den Reiter *Einstellungen* auf der Webhook-Seite. Jeder Wert oben ist dort eine globale Einstellung (`WebhookSettingNames`), in den Abschnitten *Netzwerkschutz*, *Zustellung*, *Protokoll und Secrets* und *Filter*; Zeiten sind Sekunden, Ports eine Liste wie `8443, 50000-60000`. Die Werte im Code und in `Coworkee:Webhooks` sind die Standardwerte: Eine Einstellung speichert nur, was abweicht, und *Zurück zum Standardwert* (pro Einstellung oder für alle) entfernt es. Änderungen werden wie jede Einstellung auditiert.
@@ -181,6 +193,8 @@ Um auch die Zustellungen an die echten Empfänger zu sehen, schalten Sie *Ausgeh
 Eine gespeicherte Einstellung gilt sofort auf jeder Instanz: Der Webhook-Code liest die Optionen pro Anfrage, Job und Relay über den Einstellungs-Cache, den ein Speichern auf jeder Instanz leert (mit Redis sofort, ohne innerhalb einer Minute). Offene Einstellungsseiten anderer Admins laden neu. Zustellungen prüfen die Adresse gegen die Werte, die in dem Moment gelten; wer `RequireHttps` einschaltet, stoppt also Zustellungen an gespeicherte `http`-Endpunkte.
 
 Auch der Netzwerkschutz (`RequireHttps`, `AllowPrivateNetworks`, `AllowedPorts`) lässt sich ändern; sein Abschnitt warnt davor, und ein Hinweis bleibt stehen, solange einer davon schwächer ist als der sichere Wert. `DomainEvents` sowie die Ereignisse und Entitäten aus dem Code sind keine Einstellungen. `LogRetentionDays` ist nur in der Code-Konfiguration der Standard von `Retention.webhook-deliveries.Days`.
+
+![Der Tab Einstellungen: Netzwerkschutz mit Warnung, Zustellung, Log und Secrets, Filter, dunkel](../assets/screenshots/webhooks-settings-dark.webp){ .shot loading=lazy }
 
 ## Die Signatur prüfen
 

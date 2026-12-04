@@ -2,7 +2,7 @@
 
 `Coworkee.Backup` saves the whole database as one zip in the [file storage](storage.md) and restores it. It works with Postgres and SQL Server (Azure SQL included); on SQLite copy the file.
 
-![Backups page](../assets/screenshots/backups.png){ .shot }
+![Backups page with two backups, Upload backup and Create backup, dark (Code)](../assets/screenshots/backups-dark.webp){ .shot loading=lazy }
 
 ```csharp
 [DependsOn(typeof(CoworkeeBackupModule))]
@@ -18,6 +18,8 @@ The module depends on the storage module. The template adds it with the option `
 - Backups hold every tenant, so only users of the system tenant with `Backups.Manage` see them; other tenants get `403` (`backup.system_only`). The admin page is *Administration > System > Backups* (`/cw/admin/backups`).
 - A restore onto another migration or other tables answers `409` (`backup.mismatch`); an uploaded file name needs 1 to 200 characters, the upload itself has no size limit.
 - With the [Retention](retention.md) module the target `backups` deletes old backups with their zip; the newest backup always stays.
+
+![The confirmation before a restore, dark (Code)](../assets/screenshots/backups-restore-dark.webp){ .shot loading=lazy }
 
 | Endpoint | |
 |---|---|

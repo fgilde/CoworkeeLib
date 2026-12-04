@@ -53,6 +53,8 @@ Beide stehen unter Dienste und sind auf der Karte Cache des [Systemstatus](../fe
 
 `coworkee new --redis-commander --redis-insight` (Template-Optionen `redisCommander` und `redisInsight`, mit `redis`) oder `coworkee add redisCommander` in einer bestehenden App schreiben die Aufrufe. Wer Aspires `redis.WithRedisInsight()` selbst über `ConfigureRedis` aufruft, bekommt das nackte Tool ohne Anmeldung, nur für lokale Läufe geeignet.
 
+![Redis Commander nach der Anmeldung am Auth-Server: die Schlüssel der App nach Präfix](../assets/screenshots/rediscommander-light.webp){ .shot loading=lazy }
+
 ![RedisInsight nach der Anmeldung am Auth-Server](../assets/screenshots/redisinsight-signed-in-light.webp)
 
 ## Wie es funktioniert

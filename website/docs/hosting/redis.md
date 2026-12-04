@@ -53,6 +53,8 @@ Both are listed under Services and linked on the cache card of the [System statu
 
 `coworkee new --redis-commander --redis-insight` (template options `redisCommander` and `redisInsight`, with `redis`) or `coworkee add redisCommander` in an existing app write the calls. Calling Aspire's `redis.WithRedisInsight()` through `ConfigureRedis` yourself gives the plain tool without the sign-in, fine for a local run only.
 
+![Redis Commander after the sign-in at the auth server: the keys of the app by prefix](../assets/screenshots/rediscommander-light.webp){ .shot loading=lazy }
+
 ![RedisInsight after the sign-in at the auth server](../assets/screenshots/redisinsight-signed-in-light.webp)
 
 ## How it works

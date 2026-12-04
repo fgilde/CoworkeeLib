@@ -13,6 +13,8 @@ Jeder Schritt prüft seine Felder, bevor der nächste öffnet; *Zurück* behält
 
 Der letzte Schritt kann ein Captcha verlangen (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha oder Friendly Captcha), gewählt auf der Seite *Anmeldung*: Der Server prüft es, bevor er validiert, scannt oder etwas anlegt, und der Browser behält das Formular (und die gewählten Dateien), solange das Widget ungelöst ist. Eine über einen externen Anbieter abgeschlossene Registrierung überspringt es. Siehe [Captcha](captcha.md).
 
+![Der letzte Schritt der Registrierung: die Zusammenfassung vor Create account](../assets/screenshots/registration-summary-light.webp){ .shot loading=lazy }
+
 ## Einstellungen, die Admins zur Laufzeit ändern
 
 Unter **Administration > Einstellungen > Accounts**, und zusammen mit den Anmeldeeinstellungen, dem Registrierungsformular und dem Aussehen der Anmeldeseite auf **Administration > System > Anmeldung** (siehe [Anmeldeseiten](sign-in-pages.md#auf-der-seite-anmeldung)):
@@ -25,6 +27,10 @@ Unter **Administration > Einstellungen > Accounts**, und zusammen mit den Anmeld
 | `Auth.LoginMode` | `External:Mode` (`Both`) | die Anmeldemethoden: Passwort, externe Anbieter oder beides; unter *Anmeldesicherheit*, nur definiert, wenn ein externer Anbieter konfiguriert ist, siehe [Anmeldemethoden zur Laufzeit](#anmeldemethoden-zur-laufzeit) |
 
 Standardwerte für eine neue Installation kommen aus der Konfiguration, zum Beispiel `Coworkee:Settings:Defaults:Account.AllowRegistration = true`.
+
+![Nach der Registrierung: Adresse bestätigen, ein Administrator schaltet das Konto frei](../assets/screenshots/registration-activation-light.webp){ .shot loading=lazy }
+
+![Die bestätigte Adresse auf Deutsch, dunkel: Ein Administrator schaltet neue Konten frei](../assets/screenshots/registration-confirmed-dark-de.webp){ .shot loading=lazy }
 
 ## Konfiguration
 
@@ -108,6 +114,8 @@ Angeforderte Dokumente ohne jeden Store halten den Auth-Server nie an (ein Admin
 | `Login:AllowedEmails` | Muster, zu denen eine Adresse passen muss, um sich anzumelden, mit Passwort oder extern; leer erlaubt alle |
 
 Konten mit unbestätigter E-Mail können sich nicht mit Passwort anmelden. Inaktive Konten (wartend auf Freischaltung oder deaktiviert) bekommen weder eine Sitzung noch Tokens, mit keiner Anmeldemethode: Passwort, Passkey, externer Anbieter, Refresh-Token, API-Schlüssel oder Anmelden als anderer Benutzer. Das richtige Passwort eines inaktiven Kontos zeigt *Dieses Konto ist noch nicht freigeschaltet oder wurde deaktiviert.*, ein falsches das übliche *E-Mail oder Passwort ist nicht korrekt.*; das Sicherheitsprotokoll vermerkt den Grund `Inactive`. Administratoren finden solche Konten unter **Administration > Benutzer** (Spalte *Aktiv*) oder über den Link der Benachrichtigung *Neue Registrierung* und schalten sie dort frei; der Benutzer bekommt dann eine Mail, dass sein Konto bereit ist.
+
+![Administration > Benutzer: das neue Konto wartet mit ausgeschaltetem Aktiv (Ember, dunkel)](../assets/screenshots/registration-users-dark.webp){ .shot loading=lazy }
 
 ### Anmeldemethoden zur Laufzeit
 

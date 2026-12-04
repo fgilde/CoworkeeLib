@@ -155,6 +155,8 @@ Container entstehen nur, wenn ein Dienst sie braucht. Postgres, SQL Server, Redi
 
 Ohne Auth-Server behält Kibana sein eigenes Login: Benutzer `elastic` mit dem Passwort von Elasticsearch (Parameter `elasticsearch-password`). `coworkee new --elasticsearch --kibana` (Template-Option `kibana`, standardmäßig aus) fügt den Aufruf hinzu.
 
+![Die Konsole von Kibana auf dem Elasticsearch der App nach der Anmeldung am Auth-Server](../assets/screenshots/kibana-console-light.webp){ .shot loading=lazy }
+
 ### RabbitMQ
 
 `options.UseRabbitMq()` fügt den Broker von [`Coworkee.EventBus.RabbitMq`](../fundamentals/events.md#rabbitmq) hinzu: den Container `rabbitmq` (Image `rabbitmq:4.4-management`) mit seinem Management-Plugin und einem Daten-Volume (auf Azure keinem: Azure Files hält Erlang vom Start ab, siehe [Deployment](deployment.md#tools)). Jeder Dienst, der das Paket referenziert, bekommt den Connection-String `rabbitmq` und wartet auf den Broker; `options.UseRabbitMq(rabbitMq => ...)` konfiguriert die Ressource, danach ist `app.RabbitMq` ihr Builder. `coworkee new --event-bus rabbitMq` schreibt den Aufruf.
@@ -169,6 +171,10 @@ Mit Auth-Server meldet sich die Management-Oberfläche dort an, mit RabbitMQs ei
 Ohne Auth-Server behält die Oberfläche das Login des Brokers (Benutzer `guest`, Parameter `rabbitmq-password`), und ein Deployment veröffentlicht keine Adresse dafür. Mit Auth-Server veröffentlicht ein Deployment die Management-Oberfläche wie ein Tool (Docker Compose `127.0.0.1:8101`, Azure einen externen Ingress); `coworkee deploy --without rabbitmq` lässt die Oberfläche weg, der Broker kommt immer mit. RabbitMQ holt die Schlüssel des Auth-Servers nur über https, ein Deployment braucht also eine https-Adresse für den Auth-Server (ein Docker-Compose-Deployment mit einer reinen http-Auth-Adresse kann sich nicht an der Management-Oberfläche anmelden). Unter Dienste steht sie als *RabbitMQ*, verlinkt ist sie auf der Karte Nachrichtenbus des [Systemstatus](../features/blazor-ui.md#systemstatus).
 
 Ein AppHost von vor `UseRabbitMq` verdrahtet den Broker selbst (`builder.AddRabbitMQ("rabbitmq")` und `app.Modules.Add("Coworkee.EventBus.RabbitMq", ...)`); das funktioniert weiter, ohne die Anmeldung. `coworkee update` auf 0.1.20 weist darauf hin.
+
+![Die Management-Oberfläche von RabbitMQ, angemeldet als Administrator der App über den Auth-Server](../assets/screenshots/rabbitmq-overview-light.webp){ .shot loading=lazy }
+
+![Die Exchanges des Event-Busses in RabbitMQ](../assets/screenshots/rabbitmq-exchanges-light.webp){ .shot loading=lazy }
 
 ### Eigene Module
 
@@ -230,6 +236,8 @@ Läuft der AppHost lokal in Development, hat die Migrations-Ressource zwei Befeh
 
 Die Web-Ressource verlinkt die **API-Doku** (`/api-docs`, das Entwicklerportal oder die Standardreferenz) und, wenn eine API `Coworkee.BackgroundJobs` nutzt, das Hangfire-Dashboard (**Jobs**, `/admin/jobs`). Mailpit zeigt seinen Posteingang als **Mailpit UI**.
 
+![Das Aspire-Dashboard der App mit seinen Ressourcen](../assets/screenshots/aspire-dashboard-light-de.webp){ .shot loading=lazy }
+
 ## Dienstadressen
 
 Jeder Dienst der App bekommt die Adressen der anderen unter `Coworkee:Services:<Ressource>`: das Aspire-Dashboard (`dashboard`), das Hangfire-Dashboard (`jobs`), jedes Projekt (`myapp-api`, `myapp-auth`, `myapp-web`, mit `HealthPath` `/health`) und jeden Container mit http-Endpunkt (`mail`, `pgadmin`, `keycloak`, ...), auch Ressourcen, die nach `AddCoworkeeApp` hinzukommen. Injiziert werden sie als `IOptionsMonitor<CoworkeeServicesOptions>`; die Admin-Seite **Dienste** zeigt sie mit ihrem aktuellen Zustand (siehe [Einstellungen](../modules/settings.md#dienste)). Ein Deployment trägt dort die öffentlichen Adressen seiner Tools ein; weitere kommen in appsettings. Für seine Tools gibt der AppHost auch den Namen mit, den die Seite zeigt (`Title`: *Grafana*, *Redis Commander*, *RabbitMQ*, ...); ein Tool hinter einem Anmelde-Proxy steht dort mit seinem Proxy (`rediscommander-signin`), nie mit der Adresse, die an ihm vorbeiführt. Das Aspire-Dashboard folgt derselben Regel: Der Redis-Container zeigt keinen *Manage*-Link direkt zu Redis Commander oder RedisInsight, solange ein Proxy sie schützt.
@@ -254,6 +262,8 @@ Hinter einem eigenen Reverse-Proxy setzt du die Adresse selbst, dann erscheint d
 Die API fragt das Dashboard höchstens alle 30 Sekunden mit 1,5 Sekunden Zeitlimit (jede Antwort unter 500 zählt, auch eine Weiterleitung zu seiner Anmeldung), die Seite wartet also nie darauf; ein Dashboard, das nicht antwortet, wird nicht angezeigt.
 
 Ein AspireUI im AppHost bringt die Apps und Stacks, die du *selbst* damit hostest, auf dieselbe Seite. `builder.AddAspireUI().WithRetrieveApi()` genügt: Der AppHost gibt die Adresse (und den Schlüssel aus `WithRetrieveApi(...)`: Ein Parameter bleibt eine Referenz, nie ein aufgelöster String; ein Klartext-Schlüssel wird als Text weitergegeben) als `Coworkee:AspireUI:Url` und `ApiKey` an jeden Dienst weiter. Das erste AspireUI mit Retrieve-API wird verwendet; eines ohne wird ignoriert, und eine veröffentlichte App bekommt nichts (`Coworkee:AspireUI` dann in appsettings setzen). Dienste finden sie über `IServiceDirectory` (siehe [Einstellungen](../modules/settings.md#dienstverzeichnis)).
+
+![Die Seite Dienste mit der Karte des Aspire-Dashboards und den Kacheln der Tools (Aubergine)](../assets/screenshots/services-aubergine-light.webp){ .shot loading=lazy }
 
 ## Typisierte Einstellungen
 
@@ -332,9 +342,13 @@ builder.AddAspireUI().WithCoworkeeSignOn(app);
 
 Der Aufruf registriert den Client `{app}-{resource}` am Auth-Server mit der Redirect-Adresse `/api/auth/sso/callback` und setzt den Claim `role` als Gruppen. Ist Keycloak an, schickt der Auth-Server weiter zu Keycloak wie bei der App. AspireUI übernimmt Einstellungen nur, solange sie leer sind; deshalb erzwingt der Aufruf die Einstellungen des App-Hosts (`ASPIREUI_SET_FORCE`), sonst behielte ein Daten-Volume aus einem früheren Client die alte Anmeldung.
 
+![AspireUI, angemeldet über die App: der AppHost als Stack](../assets/screenshots/aspireui-stacks-dark.webp){ .shot loading=lazy }
+
 ### Tools melden sich am Auth-Server an
 
 Grafana, WebDataStudio, AspireUI, Open WebUI und die Anmelde-Proxys von Kibana, Redis Commander, RedisInsight, Prometheus und Midway (`{tool}-signin`, [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)) melden sich am Auth-Server der App an, mit oder ohne Keycloak. Jedes bekommt einen vertraulichen Client `{app}-{tool}`, der nicht im Launcher steht und nur die Administratoren des System-Mandanten hereinlässt (`SystemAdministratorsOnly`); sie sind Admins des Tools. Die Management-Oberfläche von RabbitMQ meldet sich selbst mit einem öffentlichen Client an (siehe [RabbitMQ](#rabbitmq)). Ein Tool hinter einem Proxy hat keine eigene Adresse: Das Dashboard verlinkt den Proxy, und ein Deployment veröffentlicht nur den Proxy. Die Anmelde-Proxys (und der von SigNoz) holen ein Refresh-Token und erneuern die Sitzung alle fünf Minuten am Auth-Server, und der Auth-Server verweigert die Erneuerung eines Clients mit `SystemAdministratorsOnly` jedem, der nicht mehr Administrator des System-Mandanten ist: wer die Rolle oder das Konto verliert, verliert die Sitzung des Tools binnen Minuten, nicht erst nach den sieben Tagen des Cookies. Die lokale Administrator-Anmeldung jedes Tools bleibt. Solange der App-Host läuft, nennt sich der Auth-Server nach der Adresse des Browsers (`Coworkee:Auth:Issuer`) und gibt Containern mit `Coworkee:Auth:DynamicBackchannel` Token, Benutzerinfo und Schlüssel unter der Adresse, unter der sie gefragt haben: Die Container erreichen ihn über das Container-Netz, der Browser über den Host. Ein Deployment nutzt für beides die öffentliche Adresse.
+
+![Jedes Tool beginnt auf der Anmeldeseite der App (dem Auth-Server), hier dunkel](../assets/screenshots/tools-signin-dark.webp){ .shot loading=lazy }
 
 ### Open WebUI
 
@@ -346,6 +360,8 @@ app.AddOpenWebUI(ollama);
 ```
 
 Der Administrator der App meldet sich lokal an (`WEBUI_ADMIN_EMAIL`, über das Formular registriert sich niemand), und mit dem Auth-Server melden sich die Administratoren des System-Mandanten darüber an, als Admins von Open WebUI (Client `{app}-openwebui`, PKCE). Die Einstellungen gehören dem App-Host (`ENABLE_PERSISTENT_CONFIG=false`): Sonst behielte Open WebUI die Adressen seines ersten Starts in seiner Datenbank. Daten im Volume `{app}-openwebui-data`. `coworkee new --ai-provider ollama --open-web-ui` (Template-Option `openWebUI`) fügt den Aufruf ein; `coworkee deploy --without openwebui` lässt es im Deployment weg.
+
+![Open WebUI mit llama3.2 aus dem Ollama des AppHosts](../assets/screenshots/openwebui-chat-light.webp){ .shot loading=lazy }
 
 ### AspireUI in einer generierten App
 

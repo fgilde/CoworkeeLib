@@ -52,6 +52,8 @@ Besitzer von n8n ist der Administrator der App: `options.Administrator` beim Ent
     - Wer den eigenen Port von n8n direkt erreicht (lokal ein Loopback-Port, im Deployment nur im Netzwerk), wird nicht automatisch angemeldet: nur Anfragen mit einer Sitzung des Proxys.
     - Lizenz: n8n steht unter der [Sustainable Use License](https://docs.n8n.io/sustainable-use-license/): frei für die eigene Nutzung und die des eigenen Unternehmens, nicht um n8n selbst anderen als gehosteten Dienst anzubieten.
 
+![Wer n8n öffnet, landet auf der Anmeldeseite der App; danach öffnet sich der Editor ohne das Formular von n8n](../assets/screenshots/tools-signin-dark.webp){ .shot loading=lazy }
+
 ## Was n8n vom System weiß
 
 Workflows lesen die Adressen mit `{{ $env.NAME }}` (die Variables von n8n gehören zur lizenzierten Edition, deshalb erlaubt der AppHost `$env` mit `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`):
@@ -118,6 +120,10 @@ Ein Produkt ohne Beschreibung bekommt einen Moment später eine; der Lauf steht 
 
 Die Workflows von `WithWorkflowsFromDirectory` werden bei jedem Start eines lokalen Laufs importiert und ersetzen den Workflow mit derselben Id: eine Kopie ändern, nicht das Beispiel. Ein Deployment importiert keine; gebaute Workflows exportieren (*Download* in n8n oder `n8n export:workflow`) und in den Ordner legen, um sie beim Code zu behalten.
 
+![Der Beispiel-Workflow im Editor von n8n: App event, Verify signature, Write a description, Read the product now, Only if still empty, Save it in the app](../assets/screenshots/n8n-workflow-light.webp){ .shot loading=lazy }
+
+![Ein Lauf des Beispiel-Workflows: jeder Knoten hat ein Element weitergegeben, dunkel](../assets/screenshots/n8n-execution-dark.webp){ .shot loading=lazy }
+
 ## Eigene Einstellungen
 
 Der Callback von `UseN8n` bekommt die n8n-Ressource von [Nextended.Aspire.Hosting.N8n](https://fgilde.github.io/Nextended/de/projects/aspire-n8n):
@@ -145,3 +151,5 @@ Die Parameter `{app}-n8n-encryption-key`, `{app}-n8n-api-key` und `{app}-n8n-db-
 ## Die App kennt n8n
 
 Die Admin-Seite **Dienste** zeigt *n8n* mit seinem Zustand (die Adresse des Anmelde-Proxys), das Aspire-Dashboard verlinkt `n8n-signin`. Die Webhooks der App erreichen die Produktions-Webhooks von n8n, und n8n ruft die API mit seinem Schlüssel auf.
+
+![Die Ausführungen in n8n: ein erfolgreicher Lauf je neuem Produkt](../assets/screenshots/n8n-executions-light.webp){ .shot loading=lazy }

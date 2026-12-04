@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku und dem Entwicklerportal in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Workflows und Backups in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -392,6 +392,106 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![WebDataStudio auf der App-Datenbank](assets/screenshots/webdatastudio-dark.webp){ loading=lazy }
 <figcaption>WebDataStudio auf der App-Datenbank</figcaption>
+</figure>
+
+<figure markdown>
+![Webhooks: Endpunkte und Zustellungen (Slate)](assets/screenshots/webhooks-endpoints-light.webp){ loading=lazy }
+<figcaption>Webhooks: Endpunkte und Zustellungen (Slate)</figcaption>
+</figure>
+
+<figure markdown>
+![Webhook-Filter mit dem Query-Builder](assets/screenshots/webhooks-dialog-filters-light.webp){ loading=lazy }
+<figcaption>Webhook-Filter mit dem Query-Builder</figcaption>
+</figure>
+
+<figure markdown>
+![Eine Webhook-Zustellung mit ihrer Anfrage, dunkel (Midnight)](assets/screenshots/webhooks-delivery-dark.webp){ loading=lazy }
+<figcaption>Eine Webhook-Zustellung mit ihrer Anfrage, dunkel (Midnight)</figcaption>
+</figure>
+
+<figure markdown>
+![Midway: eine Webhook-Zustellung über den Forward-Proxy, HTTPS entschlüsselt](assets/screenshots/midway-outbound-dark.webp){ loading=lazy }
+<figcaption>Midway: eine Webhook-Zustellung über den Forward-Proxy, HTTPS entschlüsselt</figcaption>
+</figure>
+
+<figure markdown>
+![Regelalarme: offene Alarme (Mint)](assets/screenshots/alerts-open-mint-light.webp){ loading=lazy }
+<figcaption>Regelalarme: offene Alarme (Mint)</figcaption>
+</figure>
+
+<figure markdown>
+![Regelalarme: Regeln mit ihrer letzten Prüfung (Mint)](assets/screenshots/alerts-rules-mint-light.webp){ loading=lazy }
+<figcaption>Regelalarme: Regeln mit ihrer letzten Prüfung (Mint)</figcaption>
+</figure>
+
+<figure markdown>
+![Regel-Editor: die Bedingung Changed mit Live-Vorschau](assets/screenshots/alerts-editor-changed-light.webp){ loading=lazy }
+<figcaption>Regel-Editor: die Bedingung Changed mit Live-Vorschau</figcaption>
+</figure>
+
+<figure markdown>
+![Alarm-Benachrichtigungen, dunkel (Vampire)](assets/screenshots/alerts-notifications-dark.webp){ loading=lazy }
+<figcaption>Alarm-Benachrichtigungen, dunkel (Vampire)</figcaption>
+</figure>
+
+<figure markdown>
+![Automatisierte Workflows, dunkel (Forest)](assets/screenshots/elsa-workflows-forest-dark.webp){ loading=lazy }
+<figcaption>Automatisierte Workflows, dunkel (Forest)</figcaption>
+</figure>
+
+<figure markdown>
+![Elsa Studio: der Designer, dunkel](assets/screenshots/elsa-studio-designer-dark.webp){ loading=lazy }
+<figcaption>Elsa Studio: der Designer, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![n8n: der Beispiel-Workflow](assets/screenshots/n8n-workflow-light.webp){ loading=lazy }
+<figcaption>n8n: der Beispiel-Workflow</figcaption>
+</figure>
+
+<figure markdown>
+![Datenbank-Backups, dunkel (Code)](assets/screenshots/backups-dark.webp){ loading=lazy }
+<figcaption>Datenbank-Backups, dunkel (Code)</figcaption>
+</figure>
+
+<figure markdown>
+![Registrierung: ein Administrator schaltet das Konto frei](assets/screenshots/registration-activation-light.webp){ loading=lazy }
+<figcaption>Registrierung: ein Administrator schaltet das Konto frei</figcaption>
+</figure>
+
+<figure markdown>
+![Erweiterte Attribute eines Dokuments (Sunset)](assets/screenshots/extended-attributes-dialog-light.webp){ loading=lazy }
+<figcaption>Erweiterte Attribute eines Dokuments (Sunset)</figcaption>
+</figure>
+
+<figure markdown>
+![Dienste mit den Tools des AppHosts (Aubergine)](assets/screenshots/services-aubergine-light.webp){ loading=lazy }
+<figcaption>Dienste mit den Tools des AppHosts (Aubergine)</figcaption>
+</figure>
+
+<figure markdown>
+![Das Aspire-Dashboard](assets/screenshots/aspire-dashboard-light-de.webp){ loading=lazy }
+<figcaption>Das Aspire-Dashboard</figcaption>
+</figure>
+
+<figure markdown>
+![SigNoz: das Dashboard HTTP services](assets/screenshots/signoz-http-dark.webp){ loading=lazy }
+<figcaption>SigNoz: das Dashboard HTTP services</figcaption>
+</figure>
+
+<figure markdown>
+![RabbitMQ-Management, angemeldet über die App](assets/screenshots/rabbitmq-overview-light.webp){ loading=lazy }
+<figcaption>RabbitMQ-Management, angemeldet über die App</figcaption>
+</figure>
+
+<figure markdown>
+![Redis Commander hinter dem Anmelde-Proxy](assets/screenshots/rediscommander-light.webp){ loading=lazy }
+<figcaption>Redis Commander hinter dem Anmelde-Proxy</figcaption>
+</figure>
+
+<figure markdown>
+![Open WebUI mit dem lokalen Modell](assets/screenshots/openwebui-chat-light.webp){ loading=lazy }
+<figcaption>Open WebUI mit dem lokalen Modell</figcaption>
 </figure>
 
 <figure markdown>

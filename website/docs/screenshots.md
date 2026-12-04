@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs and the developer portal in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, workflows and backups in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -392,6 +392,106 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figure markdown>
 ![WebDataStudio on the app database](assets/screenshots/webdatastudio-dark.webp){ loading=lazy }
 <figcaption>WebDataStudio on the app database</figcaption>
+</figure>
+
+<figure markdown>
+![Webhooks: endpoints and deliveries (Slate)](assets/screenshots/webhooks-endpoints-light.webp){ loading=lazy }
+<figcaption>Webhooks: endpoints and deliveries (Slate)</figcaption>
+</figure>
+
+<figure markdown>
+![Webhook filter with the query builder](assets/screenshots/webhooks-dialog-filters-light.webp){ loading=lazy }
+<figcaption>Webhook filter with the query builder</figcaption>
+</figure>
+
+<figure markdown>
+![A webhook delivery with its request, dark (Midnight)](assets/screenshots/webhooks-delivery-dark.webp){ loading=lazy }
+<figcaption>A webhook delivery with its request, dark (Midnight)</figcaption>
+</figure>
+
+<figure markdown>
+![Midway: a webhook delivery through the forward proxy, HTTPS decrypted](assets/screenshots/midway-outbound-dark.webp){ loading=lazy }
+<figcaption>Midway: a webhook delivery through the forward proxy, HTTPS decrypted</figcaption>
+</figure>
+
+<figure markdown>
+![Rule alerts: open alerts (Mint)](assets/screenshots/alerts-open-mint-light.webp){ loading=lazy }
+<figcaption>Rule alerts: open alerts (Mint)</figcaption>
+</figure>
+
+<figure markdown>
+![Rule alerts: rules with their last check (Mint)](assets/screenshots/alerts-rules-mint-light.webp){ loading=lazy }
+<figcaption>Rule alerts: rules with their last check (Mint)</figcaption>
+</figure>
+
+<figure markdown>
+![Rule editor: the condition Changed with its live preview](assets/screenshots/alerts-editor-changed-light.webp){ loading=lazy }
+<figcaption>Rule editor: the condition Changed with its live preview</figcaption>
+</figure>
+
+<figure markdown>
+![Alert notifications, dark (Vampire)](assets/screenshots/alerts-notifications-dark.webp){ loading=lazy }
+<figcaption>Alert notifications, dark (Vampire)</figcaption>
+</figure>
+
+<figure markdown>
+![Automated workflows, dark (Forest)](assets/screenshots/elsa-workflows-forest-dark.webp){ loading=lazy }
+<figcaption>Automated workflows, dark (Forest)</figcaption>
+</figure>
+
+<figure markdown>
+![Elsa Studio: the designer, dark](assets/screenshots/elsa-studio-designer-dark.webp){ loading=lazy }
+<figcaption>Elsa Studio: the designer, dark</figcaption>
+</figure>
+
+<figure markdown>
+![n8n: the sample workflow](assets/screenshots/n8n-workflow-light.webp){ loading=lazy }
+<figcaption>n8n: the sample workflow</figcaption>
+</figure>
+
+<figure markdown>
+![Database backups, dark (Code)](assets/screenshots/backups-dark.webp){ loading=lazy }
+<figcaption>Database backups, dark (Code)</figcaption>
+</figure>
+
+<figure markdown>
+![Registration: an administrator activates the account](assets/screenshots/registration-activation-light.webp){ loading=lazy }
+<figcaption>Registration: an administrator activates the account</figcaption>
+</figure>
+
+<figure markdown>
+![Extended attributes of a document (Sunset)](assets/screenshots/extended-attributes-dialog-light.webp){ loading=lazy }
+<figcaption>Extended attributes of a document (Sunset)</figcaption>
+</figure>
+
+<figure markdown>
+![Services with the tools of the app host (Aubergine)](assets/screenshots/services-aubergine-light.webp){ loading=lazy }
+<figcaption>Services with the tools of the app host (Aubergine)</figcaption>
+</figure>
+
+<figure markdown>
+![The Aspire dashboard](assets/screenshots/aspire-dashboard-light.webp){ loading=lazy }
+<figcaption>The Aspire dashboard</figcaption>
+</figure>
+
+<figure markdown>
+![SigNoz: the dashboard HTTP services](assets/screenshots/signoz-http-dark.webp){ loading=lazy }
+<figcaption>SigNoz: the dashboard HTTP services</figcaption>
+</figure>
+
+<figure markdown>
+![RabbitMQ management, signed in through the app](assets/screenshots/rabbitmq-overview-light.webp){ loading=lazy }
+<figcaption>RabbitMQ management, signed in through the app</figcaption>
+</figure>
+
+<figure markdown>
+![Redis Commander behind the sign-in proxy](assets/screenshots/rediscommander-light.webp){ loading=lazy }
+<figcaption>Redis Commander behind the sign-in proxy</figcaption>
+</figure>
+
+<figure markdown>
+![Open WebUI with the local model](assets/screenshots/openwebui-chat-light.webp){ loading=lazy }
+<figcaption>Open WebUI with the local model</figcaption>
 </figure>
 
 <figure markdown>

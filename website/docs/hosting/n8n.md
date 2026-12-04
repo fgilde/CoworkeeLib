@@ -52,6 +52,8 @@ n8n's owner is the app's administrator: `options.Administrator` while developing
     - Reaching n8n's own port directly (locally it is on a loopback port, in a deployment inside the network only) gives no auto-login: only requests with a session of the proxy are signed in.
     - License: n8n is under the [Sustainable Use License](https://docs.n8n.io/sustainable-use-license/): free for your own and your company's use, not for offering n8n itself as a hosted service to others.
 
+![Opening n8n starts at the sign-in page of the app; afterwards the editor opens without the form of n8n](../assets/screenshots/tools-signin-dark.webp){ .shot loading=lazy }
+
 ## What n8n knows of the system
 
 Workflows read the addresses with `{{ $env.NAME }}` (n8n's Variables are part of its licensed edition, so the app host allows `$env` with `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`):
@@ -118,6 +120,10 @@ Create a product without a description and it gets one a moment later; the run s
 
 The workflows of `WithWorkflowsFromDirectory` are imported on every start of a local run and replace the workflow of the same id: change a copy, not the sample. A deployment imports none; export the workflows you built (n8n's *Download*, or `n8n export:workflow`) into the folder to keep them with the code.
 
+![The sample workflow in the editor of n8n: App event, Verify signature, Write a description, Read the product now, Only if still empty, Save it in the app](../assets/screenshots/n8n-workflow-light.webp){ .shot loading=lazy }
+
+![A run of the sample workflow: every node passed one item, dark](../assets/screenshots/n8n-execution-dark.webp){ .shot loading=lazy }
+
 ## Your own settings
 
 The callback of `UseN8n` gets the n8n resource of [Nextended.Aspire.Hosting.N8n](https://fgilde.github.io/Nextended/projects/aspire-n8n):
@@ -145,3 +151,5 @@ The parameters `{app}-n8n-encryption-key`, `{app}-n8n-api-key` and `{app}-n8n-db
 ## The app knows n8n
 
 The admin page **Services** lists *n8n* with its health (the sign-in proxy's address), and the Aspire dashboard links `n8n-signin`. The app's webhooks reach n8n's production webhooks, and n8n calls the API with its key.
+
+![The executions in n8n: one successful run per new product](../assets/screenshots/n8n-executions-light.webp){ .shot loading=lazy }

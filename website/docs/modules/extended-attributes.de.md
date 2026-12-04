@@ -31,6 +31,8 @@ await ExtendedAttributesDialog.ShowAsync(Dialogs, L["Attributes"], "Documents", 
 
 Beide nehmen `ReadOnly`; der Editor meldet die gespeicherte Liste über `Saved`.
 
+![Der Attribut-Dialog eines Dokuments: Text-, JSON-, Datums- und Dezimalwerte mit Gruppe und Beschreibung, einer ausgeschaltet (Sunset)](../assets/screenshots/extended-attributes-dialog-light.webp){ .shot loading=lazy }
+
 ## Im Backend-Code
 
 `IExtendedAttributes` (scoped) liest und schreibt einzelne Attribute aus dem eigenen Code der App: einem Handler, einem Hintergrundjob, einem Import.

@@ -27,6 +27,8 @@ With an auth server in the app host, Prometheus' own web interface is reachable 
 
 The services keep sending to the Aspire dashboard; the generated service defaults send the same metrics, logs and traces to the collector as well (setting `GRAFANA_OTLP_ENDPOINT`, which the app host sets). They also record the meters of Entity Framework Core and Npgsql.
 
+![Prometheus behind its sign-in proxy: requests per second per service](../assets/screenshots/prometheus-light.webp){ .shot loading=lazy }
+
 ### Dashboards
 
 | Dashboard | Content |
@@ -161,6 +163,12 @@ The services keep sending to the Aspire dashboard and Grafana. The service defau
 - *.NET runtime*: CPU, memory, GC, thread pool, exceptions, locks, JIT
 - *Database calls*: calls, latency and failures per service, slowest statements, connection pool
 - *Logs and traces*: logs by level, the latest errors and failed spans
+
+![SigNoz: the services of the app with latency, error rate and operations per second](../assets/screenshots/signoz-services-dark.webp){ .shot loading=lazy }
+
+![The provisioned dashboard HTTP services](../assets/screenshots/signoz-http-dark.webp){ .shot loading=lazy }
+
+![The four dashboards with the tag stack:aspire](../assets/screenshots/signoz-dashboards-dark.webp){ .shot loading=lazy }
 
 **Alert rules**: HTTP error rate above 5%, HTTP p95 above 1 s, database p95 above 500 ms, error logs, thread pool queue. The rules go through SigNoz's notification policies, so they fire in the UI right away. To get notified, add a channel and a policy under *Alerts → Configuration*.
 
