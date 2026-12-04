@@ -94,6 +94,8 @@ services.AddScoped<IODataEntityFilter<Shipment>, ShipmentsOfMyCustomers>();
 - Jedes Speichern erzeugt die registrierten externen Contexts, um nach Änderungen zu sehen; registriere also nur Contexts, die die App über Coworkee schreibt oder liest.
 - Client-Entities brauchen die Datumsspalten der externen Tabelle (`ChangedAt` in den [Einstellungen](../ui/client-entities.md#schritt-2-einstellungen-optional)); ohne sie lädt ein Set bei jeder Aktualisierung vollständig. `Overlap` erhöhen, wenn ein anderes System die Daten mit eigener Uhr schreibt oder lange nach dem Stempeln committet.
 
+Das ganze Muster Schritt für Schritt, vom Context über lokale Kopien und Watches bis zu Alarmen und Webhooks: [Auf einer bestehenden Datenbank aufbauen](../guides/existing-database.md).
+
 ## Migrationen und Seed
 
 Migrationen liegen im Infrastruktur-Projekt und sind für dessen Datenbank-Provider erstellt:

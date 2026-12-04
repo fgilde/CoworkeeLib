@@ -94,6 +94,8 @@ services.AddScoped<IODataEntityFilter<Shipment>, ShipmentsOfMyCustomers>();
 - Every save creates the registered external contexts to look for changes, so register only contexts the app writes or reads through Coworkee.
 - Client entities need the dates the external table keeps (`ChangedAt` in the [settings](../ui/client-entities.md#step-2-settings-optional)); without them a set downloads completely on every refresh. Raise `Overlap` when another system writes the dates with its own clock or commits long after it stamps them.
 
+A walk-through of the whole pattern, from the context to local copies, watches, alerts and webhooks: [Building on an existing database](../guides/existing-database.md).
+
 ## Migrations and seeding
 
 Migrations live in the infrastructure project and are made for its database provider:

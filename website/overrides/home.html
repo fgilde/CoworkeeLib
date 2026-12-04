@@ -82,6 +82,9 @@
   ],
   "live_also": ("Ebenso live: Benachrichtigungen, Chat, Anwesenheit, Kommentare." if de else "Live as well: notifications, chat, presence, comments."),
   "live_more": ("So funktioniert Realtime" if de else "How realtime works"),
+  "trust": ("Sicher und schnell, auch auf der Datenbank, die du schon hast" if de else "Secure and fast, also on the database you already have"),
+  "trust_lead": ("Berechtigungen gelten bis auf einzelne Felder und Zeilen, lokale Kopien im Browser halten große Listen schnell. Das gilt für die eigene Datenbank der App und für eine, die einem anderen System gehört, ohne deren Schema anzufassen." if de else "Permissions reach down to single fields and rows, and local copies in the browser keep large lists fast. That holds for the app's own database and for one another system owns, without touching its schema."),
+  "trust_more": ("Auf einer bestehenden Datenbank aufbauen" if de else "Building on an existing database"),
   "origin": ("Seit 2022 in Produktion" if de else "In production since 2022"),
   "origin_lead": ("Coworkee ist seit Oktober 2026 öffentlich. Das Template, aus dem es entstanden ist, gibt es seit 2021." if de else "Coworkee has been public since October 2026. The template it grew out of has been around since 2021."),
   "origin_sv": ("Symvopath, eine Plattform, auf der Pathologen komplexe diagnostische Fälle digital vorstellen und von Spezialisten begutachten lassen, läuft seit 2022 auf dem Coworkee-Template." if de else "Symvopath, a platform where pathologists present complex diagnostic cases digitally and have specialists review them, has run on the Coworkee template since 2022."),
@@ -95,6 +98,25 @@
   ("2022", ("Symvopath geht live, mit dem Coworkee-Template" if de else "Symvopath goes live, on the Coworkee template")),
   ("2024", (".NET 9, Aspire-AppHost und Anmeldung über Keycloak" if de else ".NET 9, an Aspire app host and sign-in through Keycloak")),
   ("2026", ("Pakete, CLI und Studio werden öffentlich" if de else "Packages, CLI and Studio go public"))
+] %}
+
+{# icon, title, points, links (label, href) #}
+{% set trust = [
+  ("shield-lock-outline", ("Rechte bis auf Felder und Zeilen" if de else "Permissions down to fields and rows"), [
+      ("Der Server prüft die Berechtigung jedes OData-Sets und jedes Commands, der eine nennt; Assistent und MCP handeln mit den Rechten des Benutzers." if de else "The server checks the permission of every OData set and of every command that names one; the assistant and MCP act with the user's own rights."),
+      ("Felder hinter einer Berechtigung und Zeilenfilter gelten in Listen, Suche, Export, Berichten, lokalen Kopien und Webhooks gleich." if de else "Fields behind a permission and row filters apply alike to lists, search, export, reports, local copies and webhooks."),
+      ("Gestaffelte Datenfilter pro System, Mandant, Gruppe und Rolle; ein Filter, der nicht mehr passt, zeigt keine Zeilen statt aller." if de else "Layered data filters per system, tenant, group and role; a filter that no longer fits shows no rows instead of all.")
+    ], [(("Berechtigungen" if de else "Permissions"), "security/permissions/"), (("Datenfilter" if de else "Data filters"), "features/data-filters/")]),
+  ("speedometer", ("Schnell auf großen Mengen" if de else "Fast on large sets"), [
+      ("Lokale Kopien im Browser, im Speicher oder in SQLite, beantworten Filter, Sortierung und Facetten selbst: 39–56 ms statt 216–236 ms auf dem Server bei 100.000 Aufträgen." if de else "Local copies in the browser, in memory or in SQLite, answer filters, sorting and facets themselves: 39–56 ms instead of 216–236 ms on the server for 100,000 orders."),
+      ("Nach dem Neuladen öffnet der Browser die gespeicherte SQLite-Kopie in etwa einer Sekunde, statt Zeilen zu parsen." if de else "After a reload the browser opens the stored SQLite copy in about a second instead of parsing rows."),
+      ("Listen lesen zuerst die Schlüssel der sichtbaren Zeilen, ein teurer Zeilenfilter läuft einmal: 2,5 s statt 66 s auf einer gewachsenen Tabelle." if de else "Lists read the keys of the visible rows first, so a costly row filter runs once: 2.5 s instead of 66 s on a legacy table.")
+    ], [(("Client-Entities" if de else "Client entities"), "ui/client-entities/"), (("Lesen nach Schlüssel" if de else "Keyed reads"), ("web/odata/#listen-nach-schlussel" if de else "web/odata/#lists-read-by-key"))]),
+  ("database-sync-outline", ("Auf einer Datenbank, die dir nicht gehört" if de else "On a database you do not own"), [
+      ("Die Tabellen in einem einfachen EF-Core-Context abbilden; die eigene Datenbank der App hält Benutzer, Einstellungen und Audit, die andere behält ihr Schema." if de else "Map the tables in a plain EF Core context; the app's own database keeps users, settings and audit, the other one keeps its schema."),
+      ("Realtime-Watches machen aus Änderungen anderer Systeme Live-Aktualisierungen, Webhooks, Alarme und Workflow-Trigger." if de else "Realtime watches turn the changes other systems write into live updates, webhooks, alerts and workflow triggers."),
+      ("Migrationen berühren nur die Datenbank der App." if de else "Migrations only ever touch the app's own database.")
+    ], [(("Persistenz" if de else "Persistence"), ("fundamentals/persistence/#externe-datenbanken" if de else "fundamentals/persistence/#external-databases"))])
 ] %}
 
 {% set kit = ["Identity", "AuthServer", "Realtime", "Workflows", "Reporting", "Ai", "Search", "Files", "Localization", "Notifications", "Auditing", "Theming"] %}
@@ -185,6 +207,7 @@
   ("Anmeldeseiten" if de else "Sign-in designs", "security/sign-in-pages/"),
   ("Datentabellen" if de else "Data tables", "ui/data-table/"),
   ("Client-Entities" if de else "Client entities", "ui/client-entities/"),
+  ("Bestehende Datenbank" if de else "Existing database", "guides/existing-database/"),
   ("Themes" if de else "Theming", "modules/theming/"),
   ("KI und MCP" if de else "AI and MCP", "modules/ai/"),
   ("Aspire", "hosting/aspire/"),
@@ -326,6 +349,25 @@
             {% endfor %}
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cw-section cw-section--alt md-typeset cw-trust" id="security-and-speed">
+    <div class="md-grid">
+      <h2>{{ t.trust }}</h2>
+      <p class="cw-section__lead">{{ t.trust_lead }}</p>
+      <div class="cw-trust__grid">
+        {% for icon, title, points, links in trust %}
+          <div class="cw-ai__card">
+            <h3>{% include ".icons/material/" ~ icon ~ ".svg" %}{{ title }}</h3>
+            <ul>{% for point in points %}<li>{{ point }}</li>{% endfor %}</ul>
+            <p class="cw-trust__links">{% for label, href in links %}<a href="{{ (base ~ href) | url }}">{{ label }} {% include ".icons/material/arrow-right.svg" %}</a>{% endfor %}</p>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="cw-ctas cw-live__more">
+        <a class="cw-btn cw-btn--primary" href="{{ (base ~ 'guides/existing-database/') | url }}">{% include ".icons/material/database-sync-outline.svg" %}{{ t.trust_more }}</a>
       </div>
     </div>
   </section>

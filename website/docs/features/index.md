@@ -9,6 +9,8 @@ Sign-in, a user list, roles, a settings page, an audit log, a table with filters
 
 The pages below go through it area by area, with code from the real APIs and screenshots from the demo app (catalog, documents and 100,000 sales orders).
 
+Two things run through every area: security and speed. Permissions are checked on the server and reach down to single fields ([`HideUnless`](../web/odata.md#properties-behind-a-permission)) and rows (row filters and [layered data filters](data-filters.md)); lists, search, export, reports, local copies, the assistant and webhooks read through the same rules. Large lists stay fast because the browser keeps [local copies](../ui/client-entities.md), in memory or in SQLite, and the server [reads the keys](../web/odata.md#lists-read-by-key) of the visible rows first. All of it also works on a database the app does not own: [Building on an existing database](../guides/existing-database.md).
+
 <div class="grid cards" markdown>
 
 -   **[Modular architecture](architecture.md)**
@@ -27,6 +29,14 @@ The pages below go through it area by area, with code from the real APIs and scr
 
     EF Core on PostgreSQL, SQL Server or SQLite, field level audit, OData with facets, a query builder and client entities that answer in the browser.
 
+-   **[Layered data filters](data-filters.md)**
+
+    Filters per system, tenant, group and role that administrators set and users never see, applied to lists, counts, facets, search, reports, exports and local copies.
+
+-   **[Building on an existing database](../guides/existing-database.md)**
+
+    An ERP or an operations database another team owns: a plain EF Core context, OData sets with permissions and row filters, local copies, realtime watches, alerts and webhooks on its rows, migrations for the app's own database only.
+
 -   **[Blazor admin UI](blazor-ui.md)**
 
     A MudBlazor shell with navigation, admin pages, data tables, forms generated from the model, theming and three sign-in designs.
@@ -34,6 +44,10 @@ The pages below go through it area by area, with code from the real APIs and scr
 -   **[Realtime and collaboration](realtime.md)**
 
     Live entity changes, notifications with preferences and following, presence, group chats, comments, ratings and reactions, mail campaigns and background jobs.
+
+-   **[Workflows and automation](../modules/workflows.md)**
+
+    State machines with approvals, [Elsa workflows](../modules/workflows-elsa.md) with timers and signals, [rule alerts](../modules/alerts.md) on any entity set, signed [webhooks](../modules/webhooks.md) and [n8n](../hosting/n8n.md) next to the app.
 
 -   **[AI assistant and MCP](ai.md)**
 
@@ -57,7 +71,7 @@ The pages below go through it area by area, with code from the real APIs and scr
 
 -   **[Aspire and observability](observability.md)**
 
-    One app host for database, Redis, Keycloak, Grafana with logs, metrics and traces, WebDataStudio and AspireUI.
+    One app host for database, Redis, Keycloak, Grafana with logs, metrics and traces, WebDataStudio, AspireUI, n8n and the debugging proxy [Midway](../hosting/midway.md).
 
 -   **[Files and search](files.md)**
 

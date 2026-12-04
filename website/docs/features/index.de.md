@@ -9,6 +9,8 @@ Anmeldung, Benutzerliste, Rollen, Einstellungsseite, Audit-Log, eine Tabelle mit
 
 Die Seiten unten gehen Bereich für Bereich durch, mit Code aus den echten APIs und Screenshots aus der Demo-App (Katalog, Dokumente und 100.000 Aufträge).
 
+Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Berechtigungen prüft der Server, und sie reichen bis auf einzelne Felder ([`HideUnless`](../web/odata.md#eigenschaften-hinter-einer-berechtigung)) und Zeilen (Zeilenfilter und [gestaffelte Datenfilter](data-filters.md)); Listen, Suche, Export, Berichte, lokale Kopien, der Assistent und Webhooks lesen über dieselben Regeln. Große Listen bleiben schnell, weil der Browser [lokale Kopien](../ui/client-entities.md) hält, im Speicher oder in SQLite, und der Server zuerst die [Schlüssel der sichtbaren Zeilen liest](../web/odata.md#listen-nach-schlussel). Das alles funktioniert auch auf einer Datenbank, die der App nicht gehört: [Auf einer bestehenden Datenbank aufbauen](../guides/existing-database.md).
+
 <div class="grid cards" markdown>
 
 -   **[Modulare Architektur](architecture.md)**
@@ -27,6 +29,14 @@ Die Seiten unten gehen Bereich für Bereich durch, mit Code aus den echten APIs 
 
     EF Core auf PostgreSQL, SQL Server oder SQLite, Audit auf Feldebene, OData mit Facetten, ein Query-Builder und Client-Entities, die im Browser antworten.
 
+-   **[Gestaffelte Datenfilter](data-filters.md)**
+
+    Filter pro System, Mandant, Gruppe und Rolle, die Administratoren festlegen und Benutzer nie sehen, angewendet auf Listen, Zähler, Facetten, Suche, Berichte, Exporte und lokale Kopien.
+
+-   **[Auf einer bestehenden Datenbank aufbauen](../guides/existing-database.md)**
+
+    Ein ERP oder eine Betriebsdatenbank, die einem anderen Team gehört: ein einfacher EF-Core-Context, OData-Sets mit Berechtigungen und Zeilenfiltern, lokale Kopien, Realtime-Watches, Alarme und Webhooks auf ihren Zeilen, Migrationen nur für die eigene Datenbank der App.
+
 -   **[Blazor-Admin-Oberfläche](blazor-ui.md)**
 
     Eine MudBlazor-Shell mit Navigation, Admin-Seiten, Datentabellen, Formularen aus dem Modell, Themes und drei Anmelde-Designs.
@@ -34,6 +44,10 @@ Die Seiten unten gehen Bereich für Bereich durch, mit Code aus den echten APIs 
 -   **[Realtime und Zusammenarbeit](realtime.md)**
 
     Live-Änderungen an Entities, Benachrichtigungen mit Einstellungen und Folgen, Präsenz, Gruppenchats, Kommentare, Bewertungen und Reaktionen, Mail-Kampagnen und Hintergrundjobs.
+
+-   **[Workflows und Automatisierung](../modules/workflows.md)**
+
+    Zustandsautomaten mit Genehmigungen, [Elsa-Workflows](../modules/workflows-elsa.md) mit Timern und Signalen, [Regelalarme](../modules/alerts.md) auf jedem Entity-Set, signierte [Webhooks](../modules/webhooks.md) und [n8n](../hosting/n8n.md) neben der App.
 
 -   **[KI-Assistent und MCP](ai.md)**
 
@@ -57,7 +71,7 @@ Die Seiten unten gehen Bereich für Bereich durch, mit Code aus den echten APIs 
 
 -   **[Aspire und Observability](observability.md)**
 
-    Ein AppHost für Datenbank, Redis, Keycloak, Grafana mit Logs, Metriken und Traces, WebDataStudio und AspireUI.
+    Ein AppHost für Datenbank, Redis, Keycloak, Grafana mit Logs, Metriken und Traces, WebDataStudio, AspireUI, n8n und den Debugging-Proxy [Midway](../hosting/midway.md).
 
 -   **[Dateien und Suche](files.md)**
 

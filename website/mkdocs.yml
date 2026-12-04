@@ -92,6 +92,8 @@ plugins:
             Solution structure: Aufbau der Solution
             Your first feature: Das erste Feature
             Starter specs: Startvorlagen
+            Guides: Anleitungen
+            Building on an existing database: Auf einer bestehenden Datenbank aufbauen
             Fundamentals: Grundlagen
             Modules: Module
             Messaging and pipeline: Messaging und Pipeline
@@ -219,6 +221,8 @@ nav:
       - Manual setup: getting-started/manual-setup.md
       - Starter specs: getting-started/gallery.md
       - MCP server of the CLI: getting-started/mcp.md
+  - Guides:
+      - Building on an existing database: guides/existing-database.md
   - Fundamentals:
       - Modules: fundamentals/modules.md
       - Messaging and pipeline: fundamentals/messaging.md
