@@ -56,6 +56,8 @@ public static class CoworkeeWebApplicationExtensions
         });
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<CoworkeeExceptionHandler>();
+        // a parameter the endpoint cannot read ("?ruleId=abc") throws in every environment, so the handler answers 400 with the reason (Development threw into a 500, Production sent 400 without one)
+        builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         builder.Services.AddApiVersioning(options =>
         {
             options.ApiVersionReader = new PathApiVersionReader();

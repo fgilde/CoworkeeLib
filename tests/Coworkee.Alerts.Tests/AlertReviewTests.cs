@@ -319,6 +319,15 @@ public sealed class AlertReviewTests(AlertsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_unreadable_rule_id_is_a_bad_request_not_a_server_error()
+    {
+        var response = await Admin.GetAsync("/api/v1/alerts/occurrences?ruleId=not-a-guid", Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("ruleId");
+    }
+
+    [Fact]
     public void The_watched_fields_never_fail_a_save()
     {
         var scopes = Substitute.For<IServiceScopeFactory>();

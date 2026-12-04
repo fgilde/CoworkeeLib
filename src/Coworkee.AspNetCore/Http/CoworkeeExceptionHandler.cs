@@ -10,6 +10,13 @@ internal sealed class CoworkeeExceptionHandler : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        // a parameter or body the endpoint could not read: 400 (415 for a wrong content type) with the reason, not a 500
+        if (exception is BadHttpRequestException bad)
+        {
+            await TypedResults.Problem(title: bad.Message, statusCode: bad.StatusCode, extensions: new Dictionary<string, object?> { ["code"] = "request.invalid" }).ExecuteAsync(httpContext);
+            return true;
+        }
+
         var error = exception switch
         {
             ErrorException carried => carried.Error,

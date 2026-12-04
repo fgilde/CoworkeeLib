@@ -12,6 +12,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - n8n: the template's sample workflow `coworkee-products.json` strips the quotes small models put around the generated description (as the demo app's flow does). Apps that use it may take the line from the template.
 
+- API: a request an endpoint cannot read (`GET /api/v1/alerts/occurrences?ruleId=abc`, a body that is no JSON) answers `400` problem details with the reason (code `request.invalid`) in every environment; in Development it was a `500`, in Production a `400` without a body. Coworkee sets `RouteHandlerOptions.ThrowOnBadRequest` for that. See [HTTP API](../web/http-api.md).
+
 ## 0.1.24 (2026-12-04)
 
 ### Added

@@ -12,6 +12,8 @@
 
 - n8n: Der Beispiel-Workflow `coworkee-products.json` der Vorlage entfernt die Anführungszeichen, die kleine Modelle um die erzeugte Beschreibung setzen (wie der Flow der Demo-App). Apps, die ihn nutzen, können die Zeile aus der Vorlage übernehmen.
 
+- API: Eine Anfrage, die ein Endpunkt nicht lesen kann (`GET /api/v1/alerts/occurrences?ruleId=abc`, ein Body, der kein JSON ist), beantwortet `400` Problem Details mit dem Grund (Code `request.invalid`) in jeder Umgebung; in Development war es eine `500`, in Production eine `400` ohne Body. Coworkee setzt dafür `RouteHandlerOptions.ThrowOnBadRequest`. Siehe [HTTP-API](../web/http-api.md).
+
 ## 0.1.24 (2026-12-04)
 
 ### Hinzugefügt

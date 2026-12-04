@@ -51,6 +51,8 @@ The route is absolute; `/api/v{n}` in front maps it to that [version](#versions)
 
 Every problem details body carries the error's message as `title` and its `code`, so clients can react to `catalog.brand_name_taken` instead of parsing text.
 
+A request the endpoint cannot read, a query value of the wrong type (`?ruleId=abc` for a `Guid?`), a body that is no JSON, answers `400` problem details with the reason as `title` and the code `request.invalid` (a wrong content type `415`), in every environment: Coworkee sets `RouteHandlerOptions.ThrowOnBadRequest`, so ASP.NET Core's `BadHttpRequestException` reaches the exception handler, which in Development used to turn it into a `500`.
+
 ## Conventions for all API groups
 
 A package or the app can add something to every group created with `MapCoworkeeApi`:
