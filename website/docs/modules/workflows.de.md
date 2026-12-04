@@ -53,6 +53,14 @@ Ein Zustand mit `Approval(approved, rejected, ...)` fordert beim Betreten eine G
 
 - **Genehmigende**: `Role(...)` (die Mitglieder zum Zeitpunkt des Starts) `User(...)` und `UsersFrom(context => ...)`, das die Genehmigenden beim Start aus der Entität ermittelt (etwa die Führungskraft der antragstellenden Person oder ersatzweise eine Rolle über `context.UsersInRoleAsync`). Standardmäßig reicht eine Entscheidung; `All()` wartet auf alle. Eine Ablehnung entscheidet immer. `NotByRequester()` hält die Person, die den Übergang ausgelöst hat, aus dem Kreis heraus (Vier-Augen-Prinzip), auch wenn bei der Eskalation die Eskalationsrolle hinzukommt. Eine Rolle, die ein Workflow nennt, behält ihren Namen: Umbenennen und Löschen werden abgelehnt ([Rollen umbenennen](../security/permissions.md#rollen-umbenennen-und-ihre-benutzer-verschieben)).
 - **Frist**: `DueIn(...)` mit `RemindAfter(...)` (eine Erinnerung an alle, die noch nicht entschieden haben) und `EscalateTo(role)`: Bei Fristablauf kommen die Mitglieder dieser Rolle dazu, und eine Person davon entscheidet allein. `OnTimeout(state)` lässt die Genehmigung stattdessen verfallen und schaltet den Workflow weiter.
+- **Aus den Einstellungen oder der Entität**: `Options(context => ...)` wählt Frist, Erinnerung und Vier-Augen-Prinzip pro Entität, wenn die Genehmigung startet (und das Vier-Augen-Prinzip noch einmal bei Fristablauf), etwa aus den Einstellungen der App für die Gruppe der Entität; ein Wert, den es offen lässt (null), fällt auf `DueIn`, `RemindAfter` und `NotByRequester` zurück. `EscalateToUsersFrom(context => ...)` findet die Benutzer, die bei Fristablauf dazukommen (eine Bereitschaftsliste aus den Einstellungen), zusammen mit `EscalateTo`:
+
+    ```csharp
+    booking.State("Awaiting approval").Approval("Approved", "Rejected", approval => approval
+        .UsersFrom(context => policies.ApproversAsync(context))
+        .Options(async context => await policies.ApprovalOptionsAsync(context))      // new(Deadline: TimeSpan.FromHours(8), FourEyes: true)
+        .EscalateToUsersFrom(context => policies.EscalationAsync(context)));
+    ```
 - Nach der Entscheidung wechselt der Workflow von selbst in den genehmigten oder abgelehnten Zustand. Wer den Zustand über einen Übergang verlässt (z. B. *Withdraw*), bricht die offene Genehmigung ab.
 - **Genehmigungsziel aus der Entität**: Der genehmigte (und optional der abgelehnte) Zustand wird bei der Entscheidung gewählt, so deckt ein einziger Einreichen-Übergang eine zweite Stufe für große Beträge ab:
 

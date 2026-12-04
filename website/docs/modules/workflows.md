@@ -53,6 +53,14 @@ A state with `Approval(approved, rejected, ...)` asks for an approval when the w
 
 - **Approvers**: `Role(...)` (the members at the moment the approval starts) `User(...)` and `UsersFrom(context => ...)`, which finds approvers from the entity when the approval starts (for example the manager of the requester, or a fallback role through `context.UsersInRoleAsync`). One decision is enough by default; `All()` waits for every approver. A rejection always decides. `NotByRequester()` keeps the person who ran the transition out of the approvers (four eyes), also when the escalation role joins. A role a workflow names keeps its name: renaming or deleting it is refused ([renaming roles](../security/permissions.md#renaming-roles-and-moving-their-users)).
 - **Deadline**: `DueIn(...)` with `RemindAfter(...)` (one reminder to whoever has not decided yet) and `EscalateTo(role)`: at the deadline the members of that role join and one of them decides alone. `OnTimeout(state)` lets the approval expire and moves the workflow on instead.
+- **From the settings or the entity**: `Options(context => ...)` chooses deadline, reminder and four eyes per entity when the approval starts (and four eyes again at its deadline), e.g. from the app's settings for the entity's group; a value it leaves null falls back to `DueIn`, `RemindAfter` and `NotByRequester`. `EscalateToUsersFrom(context => ...)` finds the users who join at the deadline (an on-call list from the settings), together with `EscalateTo`:
+
+    ```csharp
+    booking.State("Awaiting approval").Approval("Approved", "Rejected", approval => approval
+        .UsersFrom(context => policies.ApproversAsync(context))
+        .Options(async context => await policies.ApprovalOptionsAsync(context))      // new(Deadline: TimeSpan.FromHours(8), FourEyes: true)
+        .EscalateToUsersFrom(context => policies.EscalationAsync(context)));
+    ```
 - Once decided, the workflow moves to the approved or rejected state by itself. Leaving the state through a transition (e.g. *Withdraw*) cancels the open approval.
 - **Approval target from the entity**: the approved (and optionally rejected) state is chosen when the approval is decided, so one submit transition covers a second step for large amounts:
 

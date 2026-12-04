@@ -86,6 +86,12 @@ public sealed class ApprovalStep
 
     public List<string> EscalationRoles { get; } = [];
 
+    /// <summary>Users who join at the deadline, found from the entity then (see <see cref="EscalateToUsersFrom"/>).</summary>
+    public List<Func<WorkflowContext, Task<IReadOnlyList<Guid>>>> EscalationResolvers { get; } = [];
+
+    /// <summary>Deadline, reminder and four eyes chosen per entity (see <see cref="Options"/>).</summary>
+    public Func<WorkflowContext, Task<ApprovalOptions>>? OptionsResolver { get; private set; }
+
     /// <summary>The members of the role at the moment the approval starts.</summary>
     public ApprovalStep Role(params string[] roles)
     {
@@ -139,6 +145,30 @@ public sealed class ApprovalStep
         return this;
     }
 
+    /// <summary>At the deadline these users join as approvers, found from the entity at that moment (an on-call list from the settings, the requester's manager); together with <see cref="EscalateTo"/>.</summary>
+    public ApprovalStep EscalateToUsersFrom(Func<WorkflowContext, Task<IReadOnlyList<Guid>>> resolve)
+    {
+        EscalationResolvers.Add(resolve);
+        return this;
+    }
+
+    /// <summary>
+    /// Deadline, reminder and four eyes chosen for each entity, when the approval starts and again at its deadline (four eyes keeps the requester out of the
+    /// escalation then): values from the app's settings or the entity instead of fixed ones. A value it leaves null falls back to <see cref="DueIn"/>,
+    /// <see cref="RemindAfter"/> and <see cref="NotByRequester()"/>.
+    /// </summary>
+    public ApprovalStep Options(Func<WorkflowContext, Task<ApprovalOptions>> resolve)
+    {
+        OptionsResolver = resolve;
+        return this;
+    }
+
+    internal async Task<ApprovalOptions> OptionsFor(WorkflowContext context)
+    {
+        var chosen = OptionsResolver is null ? new ApprovalOptions() : await OptionsResolver(context);
+        return new ApprovalOptions(chosen.Deadline ?? Deadline, chosen.Reminder ?? Reminder, chosen.FourEyes ?? FourEyes);
+    }
+
     /// <summary>At the deadline the approval expires and the workflow moves to <paramref name="state"/>; wins over <see cref="EscalateTo"/>.</summary>
     public ApprovalStep OnTimeout(string state)
     {
@@ -146,3 +176,6 @@ public sealed class ApprovalStep
         return this;
     }
 }
+
+/// <summary>Deadline, reminder and four eyes of one approval (<see cref="ApprovalStep.Options"/>); null keeps the step's fixed value.</summary>
+public sealed record ApprovalOptions(TimeSpan? Deadline = null, TimeSpan? Reminder = null, bool? FourEyes = null);

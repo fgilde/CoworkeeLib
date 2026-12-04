@@ -203,6 +203,35 @@ public sealed class WorkflowTests(WorkflowApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Deadline_four_eyes_and_escalation_can_come_from_the_entity()
+    {
+        var managers = await CreateRoleAsync("Manager", WorkflowPermissions.View, WorkflowPermissions.Transition);
+        var ann = await CreateUserAsync("ann@acme.test", managers);
+        var bob = await CreateUserAsync("bob@acme.test", managers);
+        var onCall = await CreateUserAsync("oncall@acme.test", await CreateRoleAsync("On call", WorkflowPermissions.View));
+        var large = await app.AddExpenseAsync(_setup.TenantId, amount: 3, title: onCall.Id.ToString());
+        var small = await app.AddExpenseAsync(_setup.TenantId, amount: 1, title: onCall.Id.ToString());
+
+        var four = (await ReadAsync<WorkflowStatusDto>(await app.As(ann.Id, _setup.TenantId).PostAsync($"{Url(large, "Requests")}/Submit", null, Ct))).Approval!;
+        var own = (await ReadAsync<WorkflowStatusDto>(await app.As(ann.Id, _setup.TenantId).PostAsync($"{Url(small, "Requests")}/Submit", null, Ct))).Approval!;
+        four.Approvers.Select(a => a.UserId).ShouldBe([bob.Id]);
+        own.Approvers.Select(a => a.UserId).ShouldBe([ann.Id, bob.Id], ignoreOrder: true);
+
+        // the small one is due after one hour, the large one after three
+        WorkflowApp.Clock.Advance(TimeSpan.FromHours(2));
+        await app.RunDeadlineJobAsync();
+        (await Admin.GetFromJsonAsync<WorkflowStatusDto>(Url(large, "Requests"), Ct))!.History.ShouldNotContain(s => s.Kind == WorkflowStepKind.Escalated);
+        var escalated = (await Admin.GetFromJsonAsync<WorkflowStatusDto>(Url(small, "Requests"), Ct))!;
+        escalated.History.ShouldContain(s => s.Kind == WorkflowStepKind.Escalated);
+        escalated.Approval!.Approvers.Select(a => a.UserId).ShouldBe([ann.Id, bob.Id, onCall.Id], ignoreOrder: true);
+
+        WorkflowApp.Clock.Advance(TimeSpan.FromHours(2));
+        await app.RunDeadlineJobAsync();
+        (await Admin.GetFromJsonAsync<WorkflowStatusDto>(Url(large, "Requests"), Ct))!.Approval!.Approvers.Select(a => a.UserId).ShouldBe([bob.Id, onCall.Id], ignoreOrder: true);
+        (await Decide(onCall.Id, four.Id, true, null)).State.ShouldBe("Approved");
+    }
+
+    [Fact]
     public async Task Titles_can_use_navigations_loaded_with_the_entity()
     {
         await CreateUserAsync("ann@acme.test", await CreateRoleAsync("Manager", WorkflowPermissions.View));
