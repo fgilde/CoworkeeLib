@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Coworkee.Contracts.Alerts;
 
@@ -60,7 +61,22 @@ public sealed class AlertRowsTests
     {
         AlertRows.Text(new DateTimeOffset(2026, 12, 7, 12, 30, 0, TimeSpan.FromHours(2))).ShouldBe("2026-12-07 10:30 UTC");
         AlertRows.Text(new DateOnly(2026, 12, 7)).ShouldBe("2026-12-07");
-        AlertRows.Text(12.50m).ShouldBe("12.50");
+        // numbers invariant and without the zeros of a scale: the database adds them to the old value of a change (119.0000), the new one has none
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            AlertRows.Text(12.50m).ShouldBe("12.5");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
+        AlertRows.Text(119.0000m).ShouldBe("119");
+        AlertRows.Text(Json(119.0000m)).ShouldBe("119");
+        AlertRows.Text(-0.000001m).ShouldBe("-0.000001");
+        AlertRows.Text(1500m).ShouldBe("1500");
         AlertRows.Text(Json(3)).ShouldBe("3");
         AlertRows.Text(null).ShouldBeNull();
     }

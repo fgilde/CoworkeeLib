@@ -256,6 +256,23 @@ public sealed class AlertTests(AlertsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Numbers_of_a_change_and_the_threshold_read_without_the_zeros_of_the_column_scale()
+    {
+        // Weight is a decimal(18,2) column: the old value comes back from the database as 119.00, the new one as it was set; the amount is stored as (18,4)
+        var parcel = await AddParcelAsync("Heavy");
+        await ChangeParcelAsync(parcel, p => p.Weight = 119);
+        var id = await CreateRuleAsync(Changed() with { DateField = "Weight", Period = null, Amount = 25, RecipientUserIds = [_setup.AdminUserId] });
+        (await RulesAsync()).Single(r => r.Id == id).Rule.Amount.ShouldBe(25m);
+        (await Admin.GetStringAsync("/api/v1/alerts/rules", Ct)).ShouldContain("\"amount\":25,");
+
+        await ChangeParcelAsync(parcel, p => p.Weight = 159);
+        await app.SettleAsync();
+        var open = (await OpenAsync()).ShouldHaveSingleItem();
+        (open.Previous, open.Value).ShouldBe(("119", "159"));
+        (await NotificationsAsync(_setup.AdminUserId)).ShouldHaveSingleItem().Arguments.ShouldBe(["Eta moved", "Heavy", "Weight", "119", "159"]);
+    }
+
+    [Fact]
     public async Task Apps_signal_changes_of_other_systems_without_a_tenant()
     {
         var parcel = await AddParcelAsync("External", eta: Now);

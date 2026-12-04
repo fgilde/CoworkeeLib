@@ -60,7 +60,8 @@ public sealed class AlertRule : AuditedEntity, IMultiTenant, IHasConcurrencyToke
     public IEnumerable<string> Fields() =>
         OData.DataFilters.EntityQueryRules.FieldsOf(Filter ?? string.Empty).Concat(new[] { DateField, EmptyField, LabelField }.OfType<string>()).Distinct(StringComparer.OrdinalIgnoreCase);
 
-    public AlertRuleRequest ToRequest() => new(Name, EntitySet, Filter, Condition, DateField, EmptyField, Period, Amount, Severity, IntervalMinutes,
+    // the amount without the zeros of the column's scale: the editor shows 25, not 25.0000
+    public AlertRuleRequest ToRequest() => new(Name, EntitySet, Filter, Condition, DateField, EmptyField, Period, Amount is { } amount ? AlertRows.Trim(amount) : null, Severity, IntervalMinutes,
         RecipientUserIds, RecipientRoles, RecipientGroupIds, Description, LabelField, NotificationType, Link, Signal, IsActive);
 }
 

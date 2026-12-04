@@ -218,8 +218,9 @@ internal static class AlertRows
     }
 
     /// <summary>
-    /// A value as alerts show it: dates in UTC to the minute (a DateOnly as the day), numbers invariant, enums by name, text as it is. <paramref name="type"/>
-    /// is the property's type; without it a CLR value tells its own and only JSON and text are guessed.
+    /// A value as alerts show it: dates in UTC to the minute (a DateOnly as the day), numbers invariant without trailing zeros, enums by name, text as it is.
+    /// <paramref name="type"/> is the property's type; without it a CLR value tells its own and only JSON and text are guessed. The old value of a change
+    /// comes from the database with the column's scale (119.0000), the new one as it was sent (159): only without the zeros do both read alike.
     /// </summary>
     public static string? Text(object? value, Type? type = null)
     {
@@ -230,10 +231,13 @@ internal static class AlertRows
             null => null,
             DateTimeOffset date when day => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             DateTimeOffset date => date.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture),
-            decimal number => number.ToString(CultureInfo.InvariantCulture),
+            decimal number => Trim(number).ToString(CultureInfo.InvariantCulture),
             var other => other.ToString(),
         };
     }
+
+    /// <summary>The number without the trailing zeros of its scale (119.0000 is 119, 12.50 is 12.5); the value stays the same.</summary>
+    public static decimal Trim(decimal number) => number / 1.000000000000000000000000000000000m;
 
     /// <summary>
     /// A value to compare, read as the property's type: dates (DateTimeOffset, DateTime, DateOnly, ISO text) as DateTimeOffset, numbers as decimal, enums
