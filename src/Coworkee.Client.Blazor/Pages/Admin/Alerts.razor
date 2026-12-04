@@ -98,7 +98,28 @@
                 </TemplateColumn>
                 <TemplateColumn T="AlertRuleDto" Title="@L["Recipients"]" Sortable="false">
                     <CellTemplate>
-                        <MudText Typo="Typo.body2">@Recipients(context.Item.Rule)</MudText>
+                        @{ var r = context.Item.Rule; }
+                        @if ((r.RecipientUserIds?.Count ?? 0) + (r.RecipientRoles?.Count ?? 0) + (r.RecipientGroupIds?.Count ?? 0) == 0)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Nobody, the list only"]</MudText>
+                        }
+                        else
+                        {
+                            <MudStack Row="true" Spacing="1" Class="flex-wrap" AlignItems="AlignItems.Center" data-testid="@($"recipients-{r.Name}")">
+                                @if (r.RecipientUserIds is { Count: > 0 } users)
+                                {
+                                    <MudTooltip Text="@L["Users"]"><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Person">@users.Count</MudChip></MudTooltip>
+                                }
+                                @if (r.RecipientGroupIds is { Count: > 0 } groups)
+                                {
+                                    <MudTooltip Text="@L["Groups"]"><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Groups">@groups.Count</MudChip></MudTooltip>
+                                }
+                                @foreach (var role in r.RecipientRoles ?? [])
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Shield">@role</MudChip>
+                                }
+                            </MudStack>
+                        }
                     </CellTemplate>
                 </TemplateColumn>
                 <PropertyColumn Property="r => r.Open" Title="@L["Open"]">
@@ -126,13 +147,15 @@
                         else if (context.Item.LastRunAt is { } at)
                         {
                             <MudText Typo="Typo.body2">@Ago(at)</MudText>
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["{0} rows match", context.Item.LastMatched]</MudText>
-                            @if (context.Item.Truncated)
-                            {
-                                <MudTooltip Text="@L["More rows match than a check looks at; the rest alert once the first ones cleared."]">
-                                    <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small" />
-                                </MudTooltip>
-                            }
+                            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["{0} rows match", context.Item.LastMatched]</MudText>
+                                @if (context.Item.Truncated)
+                                {
+                                    <MudTooltip Text="@L["More rows match than a check looks at; the rest alert once the first ones cleared."]">
+                                        <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Warning" Size="Size.Small" data-testid="@($"truncated-{context.Item.Rule.Name}")" />
+                                    </MudTooltip>
+                                }
+                            </MudStack>
                         }
                         else
                         {

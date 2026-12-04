@@ -84,16 +84,16 @@
                                 }
                                 @if (UsesPeriod)
                                 {
-                                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
+                                    <div class="d-flex gap-2 align-start">
                                         <MudNumericField T="int" Value="_periodAmount" ValueChanged="v => { _periodAmount = v; Changed(); }" Label="@PeriodLabel" Min="0" Variant="Variant.Outlined"
-                                                         Style="max-width:10rem" data-testid="alert-period" />
-                                        <MudSelect T="PeriodUnit" Value="_periodUnit" ValueChanged="v => { _periodUnit = v; Changed(); }" Variant="Variant.Outlined" Style="max-width:10rem"
-                                                   aria-label="@L["Unit"]" data-testid="alert-period-unit">
+                                                         Class="flex-grow-0" Style="width:11rem" data-testid="alert-period" />
+                                        <MudSelect T="PeriodUnit" Value="_periodUnit" ValueChanged="v => { _periodUnit = v; Changed(); }" Label="@L["Unit"]" Variant="Variant.Outlined"
+                                                   Class="flex-grow-0" Style="width:11rem" data-testid="alert-period-unit">
                                             <MudSelectItem T="PeriodUnit" Value="PeriodUnit.Minutes">@L["minutes"]</MudSelectItem>
                                             <MudSelectItem T="PeriodUnit" Value="PeriodUnit.Hours">@L["hours"]</MudSelectItem>
                                             <MudSelectItem T="PeriodUnit" Value="PeriodUnit.Days">@L["days"]</MudSelectItem>
                                         </MudSelect>
-                                    </MudStack>
+                                    </div>
                                 }
                                 @if (_condition == AlertCondition.Changed && SelectedIsNumber)
                                 {

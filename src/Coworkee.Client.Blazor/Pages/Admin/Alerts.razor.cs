@@ -148,27 +148,6 @@ public partial class Alerts
 
     private string Period(TimeSpan? period) => AlertTexts.Period(L, period);
 
-    private string Recipients(AlertRuleRequest r)
-    {
-        var parts = new List<string>();
-        if (r.RecipientUserIds is { Count: > 0 } users)
-        {
-            parts.Add(L["{0} users", users.Count]);
-        }
-
-        if (r.RecipientRoles is { Count: > 0 } roles)
-        {
-            parts.Add(string.Join(", ", roles));
-        }
-
-        if (r.RecipientGroupIds is { Count: > 0 } groups)
-        {
-            parts.Add(L["{0} groups", groups.Count]);
-        }
-
-        return parts.Count == 0 ? L["Nobody, the list only"] : string.Join(" · ", parts);
-    }
-
     private string NameOf(Guid? userId) => userId is { } id ? _names.GetValueOrDefault(id) ?? L["Someone"] : string.Empty;
 
     private string Ago(DateTimeOffset at) => AlertTexts.Ago(L, (Clock ?? TimeProvider.System).GetUtcNow() - at);

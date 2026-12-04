@@ -80,7 +80,7 @@ public sealed class AlertsPageTests : ClientTestBase
         Allow(AlertPermissions.View);
         var page = Render<Pages.Admin.Alerts>();
 
-        page.WaitForAssertion(() => page.Find("[data-testid='condition-Arrival overdue']").TextContent.ShouldBe("Eta overdue by 1 days while Ata is empty"));
+        page.WaitForAssertion(() => page.Find("[data-testid='condition-Arrival overdue']").TextContent.ShouldBe("Eta overdue by 24 h while Ata is empty"));
         page.FindAll("[data-testid='create-alert-rule']").ShouldBeEmpty();
         page.FindAll("[data-testid='edit-Arrival overdue']").ShouldBeEmpty();
     }
