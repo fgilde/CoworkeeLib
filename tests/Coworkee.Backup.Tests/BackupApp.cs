@@ -20,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Backup.Tests;
 
-public sealed class BackupApp : DatabaseFixture
+public class BackupApp : DatabaseFixture
 {
     private readonly string _blobs = Path.Combine(Path.GetTempPath(), "coworkee-backup-tests", Guid.NewGuid().ToString("N"));
 
@@ -82,6 +82,23 @@ public sealed class BackupApp : DatabaseFixture
 public sealed class Note : Entity
 {
     public required string Text { get; set; }
+
+    // the column types a backup copies
+    public decimal Amount { get; set; }
+
+    public DateTimeOffset At { get; set; }
+
+    public bool Done { get; set; }
+
+    public int? Count { get; set; }
+
+    public byte[]? Data { get; set; }
+}
+
+/// <summary>The same app on SQL Server: backups copy its tables as rows.</summary>
+public sealed class SqlServerBackupApp : BackupApp
+{
+    public override string Provider => Coworkee.Contracts.Configuration.DatabaseProviders.SqlServer;
 }
 
 public sealed class BackupTestDbContext(DbContextOptions<BackupTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
@@ -89,7 +106,11 @@ public sealed class BackupTestDbContext(DbContextOptions<BackupTestDbContext> op
 
 internal sealed class NoteModelContributor : IModelContributor
 {
-    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<Note>(note => note.ToTable("Notes"));
+    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<Note>(note =>
+    {
+        note.ToTable("Notes");
+        note.Property(n => n.Amount).HasPrecision(18, 4);
+    });
 }
 
 [DependsOn(typeof(CoworkeeBackupModule), typeof(CoworkeeIdentityModule))]

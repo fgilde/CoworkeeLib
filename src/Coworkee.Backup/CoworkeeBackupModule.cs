@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Backup;
 
-/// <summary>Database backups as zipped Postgres COPY data in the blob storage; restored only onto the same migration.</summary>
+/// <summary>Database backups as zipped table data (Postgres COPY, SQL Server rows) in the blob storage; restored only onto the same engine and migration.</summary>
 [DependsOn(typeof(CoworkeeApplicationModule), typeof(CoworkeeStorageModule))]
 public sealed class CoworkeeBackupModule : CoworkeeModule, IWebModule
 {

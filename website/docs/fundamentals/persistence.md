@@ -40,7 +40,7 @@ The provider-specific parts sit behind small seams in `Coworkee.Infrastructure`,
 Limits to know:
 
 - **Migrations belong to one provider.** An app keeps the migrations of the provider it was created with. To switch, delete `Migrations` and run `coworkee migrations add Initial` again. To ship one app for several providers, follow the EF Core guide [Migrations with multiple providers](https://learn.microsoft.com/ef/core/managing-schemas/migrations/providers) with one migrations assembly per provider.
-- **[Database backups](../modules/backups.md) need Postgres.** The template leaves the module out for the other providers.
+- **[Database backups](../modules/backups.md) need Postgres or SQL Server.** The template leaves the module out for SQLite.
 - **SQLite** has one writer at a time, keeps background jobs in memory (queued and delayed jobs are lost on restart), stores `DateTimeOffset` as a number and `decimal` as `double`, does not enforce `HasMaxLength` and knows no schemas (tables lose their `cw.` prefix). It is meant for development and small single machine installations.
 - MySQL and MariaDB are not offered: Pomelo, the usual provider, has no release for EF Core 10 yet.
 
