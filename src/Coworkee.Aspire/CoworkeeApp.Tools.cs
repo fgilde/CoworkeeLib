@@ -35,6 +35,11 @@ public sealed partial class CoworkeeApp
         {
             AddWebDataStudio(studio);
         }
+
+        if (Options.N8nServer is { } n8n && Deploys(CoworkeeTools.N8n))
+        {
+            AddN8n(n8n);
+        }
     }
 
     private void AddToolsSignIn()
@@ -65,6 +70,11 @@ public sealed partial class CoworkeeApp
         }
 
         AddRedisToolsSignIn();
+
+        if (N8n is { } n8n)
+        {
+            AddN8nSignIn(n8n);
+        }
     }
 
     /// <summary>
@@ -72,7 +82,8 @@ public sealed partial class CoworkeeApp
     /// server, administrators of the system organisation only. The proxy is the tool's way in: its address leaves the dashboard and the services, a deployment
     /// publishes the proxy alone.
     /// </summary>
-    private IResourceBuilder<ContainerResource> AddSignInProxy(string tool, string displayName, EndpointReference upstream, string? name = null)
+    /// <param name="postLogoutPath">A path of the proxy the auth server may send the browser to after its sign-out (<c>post_logout_redirect_uri</c>).</param>
+    private IResourceBuilder<ContainerResource> AddSignInProxy(string tool, string displayName, EndpointReference upstream, string? name = null, string? postLogoutPath = null)
     {
         var auth = AuthServer!;
         var target = Builder.CreateResourceBuilder(upstream.Resource);
@@ -99,7 +110,8 @@ public sealed partial class CoworkeeApp
             .WaitFor(target)
             .WaitFor(auth);
         var url = ToolUrl(proxy);
-        var (clientId, secret) = AddToolClient(tool, displayName, ReferenceExpression.Create($"{url}/oauth2/callback"));
+        var (clientId, secret) = AddToolClient(tool, displayName, ReferenceExpression.Create($"{url}/oauth2/callback"),
+            postLogoutPath is null ? null : ReferenceExpression.Create($"{url}{postLogoutPath}"));
         // the proxy redeems the code over the container network while running, at the public address deployed
         var backchannel = PublicUrl(auth);
         proxy.WithEnvironment("OAUTH2_PROXY_PROVIDER", "oidc")
@@ -166,11 +178,16 @@ public sealed partial class CoworkeeApp
     /// administrators of the system organisation only. While running, the auth server then names itself by the browser's address and gives containers
     /// the token endpoint by theirs (<see cref="Coworkee.Contracts.Configuration.AuthServerOptions.DynamicBackchannel"/>).
     /// </summary>
-    private (string ClientId, IResourceBuilder<ParameterResource> Secret) AddToolClient(string tool, string displayName, ReferenceExpression redirectUri)
+    private (string ClientId, IResourceBuilder<ParameterResource> Secret) AddToolClient(string tool, string displayName, ReferenceExpression redirectUri, ReferenceExpression? postLogoutRedirectUri = null)
     {
         var (clientId, index) = AddPublicToolClient(tool, displayName, redirectUri);
         var secret = GeneratedSecret($"{clientId}-secret", 32);
         AuthServer!.WithSetting(s => s.Coworkee.Auth.Clients[index].ClientSecret, secret);
+        if (postLogoutRedirectUri is not null)
+        {
+            AuthServer!.WithSetting(s => s.Coworkee.Auth.Clients[index].PostLogoutRedirectUris[0], postLogoutRedirectUri);
+        }
+
         return (clientId, secret);
     }
 

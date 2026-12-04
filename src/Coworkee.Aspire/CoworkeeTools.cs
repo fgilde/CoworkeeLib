@@ -14,6 +14,9 @@ public static class CoworkeeTools
     public const string Kibana = "kibana";
     public const string OpenWebUI = "openwebui";
 
+    /// <summary>n8n of <see cref="CoworkeeAppOptions.UseN8n"/>; the browser reaches it through <c>n8n-signin</c>.</summary>
+    public const string N8n = "n8n";
+
     /// <summary>Redis Commander of <see cref="CoworkeeAppOptions.UseRedisCommander"/>; the browser reaches it through <c>rediscommander-signin</c>.</summary>
     public const string RedisCommander = "rediscommander";
 
@@ -29,7 +32,7 @@ public static class CoworkeeTools
     /// <summary>The workflow designer, a project of the app (<c>MyApp.ElsaStudio</c>) that <see cref="CoworkeeApp.AddProjects"/> adds.</summary>
     public const string ElsaStudio = "elsastudio";
 
-    public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus];
+    public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus, N8n];
 
     /// <summary>The name the Services page shows for a tool, its sign-in proxy or another resource of the app host (<c>Coworkee:Services:{name}:Title</c>); null for the app's own projects.</summary>
     internal static string? Title(string resource) => (resource.EndsWith("-signin", StringComparison.Ordinal) ? resource[..^"-signin".Length] : resource) switch
@@ -48,6 +51,7 @@ public static class CoworkeeTools
         RedisInsight => "RedisInsight",
         RabbitMq => "RabbitMQ",
         Prometheus => "Prometheus",
+        N8n => "n8n",
         // the Hangfire dashboard and the parts of Grafana's stack
         "jobs" => "Hangfire",
         "loki" => "Loki",
@@ -74,6 +78,8 @@ public static class CoworkeeTools
         "redisinsight-signin" => 8100,
         RabbitMq => 8101,
         "prometheus-signin" => 8102,
+        // n8n behind its sign-in proxy, or itself without the auth server
+        N8n or "n8n-signin" => 8103,
         _ => 8095,
     };
 }

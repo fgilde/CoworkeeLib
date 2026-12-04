@@ -15,6 +15,7 @@ public static class ServiceIcons
         ("prometheus", Icons.Material.Outlined.QueryStats),
         ("grafana", Icons.Material.Outlined.Insights),
         ("signoz", Icons.Material.Outlined.Timeline),
+        ("n8n", Icons.Material.Outlined.AccountTree),
         ("dashboard", Icons.Material.Outlined.Dashboard),
         ("jobs", Icons.Material.Outlined.Schedule),
         ("auth", Icons.Material.Outlined.Key),

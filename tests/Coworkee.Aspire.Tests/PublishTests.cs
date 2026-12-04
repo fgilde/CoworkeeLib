@@ -140,6 +140,58 @@ public sealed class PublishTests
         env.ShouldContain("DEMO_SIGNOZ_SIGNIN_URL=");
     }
 
+    [Fact]
+    public async Task N8n_goes_along_behind_its_sign_in_with_a_database_on_the_app_server_and_the_owner_of_the_deployment()
+    {
+        var (compose, env) = await PublishAsync("compose", o => o.UseN8n().SendWebhooksToN8n("sample", "products.created"));
+
+        compose.ShouldContain("image: \"n8nio/n8n:3.4.3\"");
+        // only the proxy is published, n8n itself stays inside
+        compose.ShouldContain("127.0.0.1:8103:4180");
+        compose.ShouldContain("OAUTH2_PROXY_UPSTREAMS: \"http://n8n:5678\"");
+        compose.ShouldContain("OAUTH2_PROXY_SKIP_AUTH_ROUTES: \"^/webhook/,^/webhook-test/");
+        compose.ShouldContain("DB_POSTGRESDB_HOST: \"postgres\"");
+        compose.ShouldContain("DB_POSTGRESDB_DATABASE: \"n8n\"");
+        compose.ShouldContain("N8N_INSTANCE_OWNER_EMAIL: \"${DEMO_ADMIN_EMAIL}\"");
+        compose.ShouldContain("N8N_ASPIRE_OWNER_PASSWORD: \"${DEMO_ADMIN_PASSWORD}\"");
+        compose.ShouldContain("N8N_ENCRYPTION_KEY: \"${DEMO_N8N_ENCRYPTION_KEY}\"");
+        compose.ShouldContain("N8N_EDITOR_BASE_URL: \"${DEMO_N8N_SIGNIN_URL}\"");
+        compose.ShouldContain("N8N_WEBHOOK_URL: \"${DEMO_N8N_SIGNIN_URL}\"");
+        compose.ShouldContain("N8N_ASPIRE_LOGIN_VERIFY_URL: \"http://n8n-signin:4180/oauth2/auth\"");
+        compose.ShouldContain("N8N_ASPIRE_LOGIN_SIGNOUT_URL: \"${DEMO_AUTH_URL}/connect/endsession?client_id=demo-n8n&post_logout_redirect_uri=${DEMO_N8N_SIGNIN_URL}/oauth2/sign_out\"");
+        compose.ShouldContain("COWORKEE_API_URL: \"http://demo-api:8080\"");
+        compose.ShouldContain("Coworkee__ApiKeys__Provisioned__n8n__Secret: \"cwk_${DEMO_N8N_API_KEY}\"");
+        compose.ShouldContain("source: \"demo-n8n-data\"");
+        compose.ShouldContain("Coworkee__Services__n8n-signin__Url: \"${DEMO_N8N_SIGNIN_URL}\"");
+        // the endpoints of a local run stay out of a deployment
+        compose.ShouldNotContain("Coworkee__Webhooks__Provisioned");
+        compose.ShouldNotContain("COWORKEE_WEBHOOK_SECRET");
+        env.ShouldContain("DEMO_N8N_ENCRYPTION_KEY=");
+        env.ShouldContain("DEMO_N8N_API_KEY=");
+    }
+
+    [Fact]
+    public async Task N8n_on_azure_gets_room_to_run_and_keeps_its_settings_file_on_azure_files()
+    {
+        var output = await PublishFolderAsync("azure", o => o.UseN8n());
+
+        var bicep = await File.ReadAllTextAsync(Directory.EnumerateFiles(output, "n8n.bicep", SearchOption.AllDirectories).Single(), TestContext.Current.CancellationToken);
+        bicep.ShouldContain("memory: '2Gi'");
+        bicep.ShouldContain("N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS");
+        bicep.ShouldContain("external: false");
+        var written = string.Join("\n", Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
+        written.ShouldContain("Coworkee__Services__n8n-signin__Url");
+    }
+
+    [Fact]
+    public async Task N8n_can_be_left_out_of_a_deployment()
+    {
+        var (compose, _) = await PublishAsync("compose", o => o.UseN8n(), $"--{CoworkeeApp.DeployToolsSetting}:n8n=false");
+
+        compose.ShouldNotContain("n8nio/n8n");
+        compose.ShouldNotContain("n8n-signin");
+    }
+
     private static readonly (string Tool, int Port, string Upstream)[] SignInTools =
         [("rediscommander", 8099, "http://rediscommander:8081"), ("redisinsight", 8100, "http://redisinsight:5540"), ("prometheus", 8102, "http://prometheus:9090")];
 

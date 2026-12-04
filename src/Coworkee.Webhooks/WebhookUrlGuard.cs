@@ -20,6 +20,12 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
             return "Enter an absolute https address.";
         }
 
+        // the system's own tools (n8n of the app host): no https, port or network rules
+        if (uri.UserInfo.Length == 0 && IsTrusted(uri, current))
+        {
+            return null;
+        }
+
         if (uri.Scheme == "http" && current.RequireHttps)
         {
             return "Webhooks need https.";
@@ -40,6 +46,15 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options)
             ? "The address points into a private network."
             : null;
     }
+
+    /// <summary>Whether <paramref name="url"/> lies below one of <see cref="WebhookOptions.TrustedUrls"/>: same scheme, host and port, path below.</summary>
+    public static bool IsTrusted(string url, WebhookOptions current) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsTrusted(uri, current);
+
+    private static bool IsTrusted(Uri uri, WebhookOptions current) =>
+        current.TrustedUrls.Any(trusted => Uri.TryCreate(trusted, UriKind.Absolute, out var root)
+            && root.Scheme == uri.Scheme && string.Equals(root.Host, uri.Host, StringComparison.OrdinalIgnoreCase) && root.Port == uri.Port
+            && uri.AbsolutePath.StartsWith(root.AbsolutePath.EndsWith('/') ? root.AbsolutePath : root.AbsolutePath + "/", StringComparison.Ordinal));
 
     /// <summary>Connects only to public addresses of the host, so DNS cannot point a checked name somewhere else between check and send.</summary>
     public ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken) =>

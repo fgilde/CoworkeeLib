@@ -112,7 +112,7 @@ internal sealed class WebhookDeliveryJob(
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(Options.Timeout);
-            using var response = await http.CreateClient(Options.AllowPrivateNetworks ? PrivateHttpClientName : HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            using var response = await http.CreateClient(Options.AllowPrivateNetworks || WebhookUrlGuard.IsTrusted(subscription.Url, Options) ? PrivateHttpClientName : HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             delivery.ResponseStatus = (int)response.StatusCode;
             delivery.Response = Log($"HTTP {(int)response.StatusCode}", response.Headers, await ReadAsync(response, timeout.Token));
             if (!response.IsSuccessStatusCode)

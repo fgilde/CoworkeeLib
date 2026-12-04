@@ -14,6 +14,15 @@ public sealed class WebhookOptions
     /// <summary>Ports besides 443 (and 80 without <see cref="RequireHttps"/>) an endpoint may use.</summary>
     public int[] AllowedPorts { get; set; } = [];
 
+    /// <summary>
+    /// Addresses of the system's own tools (e.g. the app host's n8n while developing): an endpoint below one of them (same scheme, host and port, path
+    /// below) skips the https, port and private network rules. The app host sets them; keep the list to tools you run yourself.
+    /// </summary>
+    public string[] TrustedUrls { get; set; } = [];
+
+    /// <summary>Endpoints the app host provisions (<c>Coworkee:Webhooks:Provisioned:{name}</c>): the migrations keep them in the tenant of their owner.</summary>
+    public Dictionary<string, ProvisionedWebhook> Provisioned { get; set; } = new(StringComparer.Ordinal);
+
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>Attempts per delivery, the first one included.</summary>

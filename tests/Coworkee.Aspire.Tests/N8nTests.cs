@@ -1,0 +1,181 @@
+using System.Text.Json;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Microsoft.Extensions.DependencyInjection;
+using Nextended.Aspire.Hosting.N8n.Resources;
+
+namespace Coworkee.Aspire.Tests;
+
+/// <summary>UseN8n: n8n with its database, the sign-in proxy with the auto-login, what n8n knows of the system and the webhooks of a local run.</summary>
+public sealed class N8nTests
+{
+    private static async Task StartAsync(IDistributedApplicationBuilder builder)
+    {
+        foreach (var resource in builder.Resources.OfType<IResourceWithEndpoints>())
+        {
+            RedisToolsTests.Allocated(resource);
+        }
+
+        // the subscribers of the event want the orchestrator's options, which nothing here starts
+        builder.Configuration["DcpPublisher:CliPath"] = "dcp";
+        builder.Configuration["DcpPublisher:DashboardPath"] = "dashboard";
+        var host = builder.Build();
+        await builder.Eventing.PublishAsync(new BeforeStartEvent(host.Services, host.Services.GetRequiredService<DistributedApplicationModel>()), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public void N8n_comes_only_when_asked_and_takes_a_database_on_the_app_server()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        builder.AddCoworkeeApp("demo", o => o.UseN8n().WithoutN8n()).AddProjects();
+        builder.Resources.OfType<N8nResource>().ShouldBeEmpty();
+
+        builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n()).AddProjects();
+        var n8n = app.N8n!.Resource;
+        var database = builder.Resources.OfType<PostgresDatabaseResource>().Single(d => d.Name == "n8n-db");
+        database.DatabaseName.ShouldBe("n8n");
+        database.Parent.Name.ShouldBe("postgres");
+        builder.Resources.Select(r => r.Name).ShouldNotContain("n8n-pg");
+        n8n.Annotations.OfType<ContainerImageAnnotation>().Last().Tag.ShouldBe("3.4.3");
+        // behind its sign-in: no fixed host port
+        n8n.Annotations.OfType<EndpointAnnotation>().Single().Port.ShouldBeNull();
+        n8n.Annotations.OfType<ContainerMountAnnotation>().Single(m => m.Target == "/home/node/.n8n").Type.ShouldBe(ContainerMountType.Volume);
+    }
+
+    [Fact]
+    public async Task Next_to_sql_server_n8n_has_its_own_postgres_and_next_to_sqlite_its_sqlite()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        builder.AddCoworkeeApp("demo", o => o.UseSqlServer().UseN8n()).AddProjects();
+        var own = builder.Resources.OfType<PostgresServerResource>().Single();
+        own.Name.ShouldBe("n8n-pg");
+        own.Annotations.OfType<ContainerMountAnnotation>().ShouldContain(m => m.Type == ContainerMountType.Volume);
+
+        builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseSqlite().UseN8n()).AddProjects();
+        builder.Resources.OfType<PostgresServerResource>().ShouldBeEmpty();
+        foreach (var resource in builder.Resources.OfType<IResourceWithEndpoints>())
+        {
+            RedisToolsTests.Allocated(resource);
+        }
+
+        (await RedisToolsTests.Environment(app.N8n!.Resource))["DB_TYPE"].ShouldBe("sqlite");
+    }
+
+    [Fact]
+    public async Task N8n_signs_in_once_through_its_proxy_and_signs_out_at_the_auth_server()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.Administrator = new("admin@demo.test", "Secret123!");
+            o.UseN8n(n => n.WithEnvironment("MINE", "1"));
+        }).AddProjects();
+        await StartAsync(builder);
+
+        var proxy = app.N8nSignIn!.Resource;
+        proxy.Name.ShouldBe("n8n-signin");
+        var proxyEnv = await RedisToolsTests.Environment(proxy);
+        proxyEnv["OAUTH2_PROXY_UPSTREAMS"].ShouldBe("{n8n.bindings.http.url}");
+        proxyEnv["OAUTH2_PROXY_SKIP_AUTH_ROUTES"].ShouldBe("^/webhook/,^/webhook-test/,^/webhook-waiting/,^/form/,^/form-test/,^/form-waiting/,^/mcp/,^/mcp-test/,^/healthz");
+        proxyEnv["OAUTH2_PROXY_CLIENT_ID"].ShouldBe("demo-n8n");
+
+        var env = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
+        env["MINE"].ShouldBe("1");
+        env["N8N_INSTANCE_OWNER_MANAGED_BY_ENV"].ShouldBe("true");
+        (await ((IValueProvider)env["N8N_INSTANCE_OWNER_EMAIL"]).GetValueAsync(TestContext.Current.CancellationToken)).ShouldBe("admin@demo.test");
+        env["N8N_BLOCK_ENV_ACCESS_IN_NODE"].ShouldBe("false");
+        env["NODE_FUNCTION_ALLOW_BUILTIN"].ShouldBe("crypto");
+        env["N8N_PROXY_HOPS"].ShouldBe("1");
+        env["N8N_EDITOR_BASE_URL"].ShouldBe("http://localhost:8180");
+        env["N8N_WEBHOOK_URL"].ShouldBe("http://localhost:8180");
+        env["N8N_ASPIRE_LOGIN_SIGNOUT_URL"].ShouldBe("https://localhost:8180/connect/endsession?client_id=demo-n8n&post_logout_redirect_uri=http://localhost:8180/oauth2/sign_out");
+        ((IManifestExpressionProvider)env["N8N_ASPIRE_LOGIN_VERIFY_URL"]).ValueExpression.ShouldBe("{n8n-signin.bindings.http.url}/oauth2/auth");
+        ((IManifestExpressionProvider)env["N8N_ENCRYPTION_KEY"]).ValueExpression.ShouldBe("{demo-n8n-encryption-key.value}");
+        env.ShouldContainKey("N8N_ASPIRE_HOOK");
+
+        // the auth server may send the browser back to the proxy's sign-out
+        var auth = await RedisToolsTests.Environment(app.AuthServer!.Resource);
+        var client = auth.Single(e => e.Value == "demo-n8n").Key.Replace("__ClientId", "", StringComparison.Ordinal);
+        auth[$"{client}__PostLogoutRedirectUris__0"].ShouldBe("{n8n-signin.bindings.http.url}/oauth2/sign_out");
+        auth[$"{client}__SystemAdministratorsOnly"].ShouldBe("true");
+    }
+
+    [Fact]
+    public async Task N8n_knows_the_addresses_of_the_system_and_gets_an_api_key_credential()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var ollama = builder.AddContainer("ollama", "ollama/ollama").WithHttpEndpoint(targetPort: 11434, name: "http");
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n().UseRabbitMq()).AddProjects();
+        await StartAsync(builder);
+
+        var env = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
+        env["COWORKEE_APP"].ShouldBe("demo");
+        ((EndpointReference)env["COWORKEE_API_URL"]).Resource.Name.ShouldBe("demo-api");
+        env["COWORKEE_WEB_URL"].ShouldBe("https://localhost:8180");
+        env["COWORKEE_AUTH_URL"].ShouldBe("https://localhost:8180");
+        env["COWORKEE_N8N_URL"].ShouldBe("http://localhost:8180");
+        ((EndpointReference)env["COWORKEE_OLLAMA_URL"]).Resource.ShouldBe(ollama.Resource);
+        env.ShouldContainKey("COWORKEE_RABBITMQ_HOST");
+        env.ShouldContainKey("COWORKEE_REDIS_HOST");
+        env.ShouldNotContainKey(CoworkeeApp.N8nWebhookSecretVariable);
+
+        using var credentials = JsonDocument.Parse((string)env["N8N_ASPIRE_CREDENTIALS"]);
+        var byId = credentials.RootElement.EnumerateArray().ToDictionary(c => c.GetProperty("id").GetString()!);
+        byId.Keys.ShouldBe([CoworkeeApp.N8nApiCredentialId, CoworkeeApp.N8nOllamaCredentialId, CoworkeeApp.N8nRabbitMqCredentialId], ignoreOrder: true);
+        byId[CoworkeeApp.N8nApiCredentialId].GetProperty("type").GetString().ShouldBe("httpHeaderAuth");
+        byId[CoworkeeApp.N8nApiCredentialId].GetProperty("data").GetProperty("name").GetString().ShouldBe("X-Api-Key");
+        var keyVariable = byId[CoworkeeApp.N8nApiCredentialId].GetProperty("data").GetProperty("value").GetProperty("env").GetString()!;
+        ((IManifestExpressionProvider)env[keyVariable]).ValueExpression.ShouldBe("cwk_{demo-n8n-api-key.value}");
+        byId[CoworkeeApp.N8nRabbitMqCredentialId].GetProperty("type").GetString().ShouldBe("rabbitmq");
+
+        // the migrations keep the same key for the administrator
+        var migrations = await RedisToolsTests.Callbacks(builder, app.Migrations!.Resource);
+        ((IManifestExpressionProvider)migrations["Coworkee__ApiKeys__Provisioned__n8n__Secret"]).ValueExpression.ShouldBe("cwk_{demo-n8n-api-key.value}");
+        migrations.ShouldContainKey("Coworkee__ApiKeys__Provisioned__n8n__UserEmail");
+        migrations.Keys.ShouldNotContain(k => k.StartsWith("Coworkee__Webhooks__Provisioned", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_local_run_sends_the_named_webhooks_to_n8n_and_trusts_its_address()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n().SendWebhooksToN8n("/products/", "products.created", "products.updated")).AddProjects();
+        await StartAsync(builder);
+
+        var migrations = await RedisToolsTests.Callbacks(builder, app.Migrations!.Resource);
+        const string prefix = "Coworkee__Webhooks__Provisioned__n8n-products__";
+        ((IManifestExpressionProvider)migrations[prefix + "Url"]).ValueExpression.ShouldBe("{n8n-signin.bindings.http.url}/webhook/products");
+        migrations[prefix + "Events__0"].ShouldBe("products.created");
+        migrations[prefix + "Events__1"].ShouldBe("products.updated");
+        ((IManifestExpressionProvider)migrations[prefix + "Secret"]).ValueExpression.ShouldBe("{demo-n8n-webhook-secret.value}");
+
+        foreach (var service in new IResource[] { app.Apis[0].Resource, app.Migrations.Resource })
+        {
+            var env = await RedisToolsTests.Callbacks(builder, service);
+            ((IManifestExpressionProvider)env["Coworkee__Webhooks__TrustedUrls__0"]).ValueExpression.ShouldBe("{n8n-signin.bindings.http.url}/webhook/");
+        }
+
+        var n8n = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
+        ((IManifestExpressionProvider)n8n[CoworkeeApp.N8nWebhookSecretVariable]).ValueExpression.ShouldBe("{demo-n8n-webhook-secret.value}");
+    }
+
+    [Fact]
+    public void Webhooks_to_n8n_need_at_least_one_event()
+    {
+        Should.Throw<ArgumentException>(() => new CoworkeeAppOptions().SendWebhooksToN8n("x"));
+    }
+
+    [Fact]
+    public async Task The_services_list_n8n_by_its_sign_in_with_its_name()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n()).AddProjects();
+
+        var env = await RedisToolsTests.Callbacks(builder, app.Apis[0].Resource);
+        env.Keys.ShouldContain("Coworkee__Services__n8n-signin__Url");
+        env.Keys.ShouldNotContain("Coworkee__Services__n8n__Url");
+        env["Coworkee__Services__n8n-signin__Title"].ShouldBe("n8n");
+    }
+}

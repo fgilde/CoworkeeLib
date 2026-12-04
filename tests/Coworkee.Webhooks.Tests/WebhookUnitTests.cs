@@ -107,4 +107,22 @@ public sealed class WebhookUnitTests
     [InlineData("order.shipped", "webhook.test", true)]
     public void Endpoints_take_the_events_they_chose(string pattern, string eventType, bool wanted) =>
         new WebhookSubscription { Url = "https://x.test", ProtectedSecret = "x", Events = [pattern] }.Wants(eventType).ShouldBe(wanted);
+
+    [Theory]
+    [InlineData("http://localhost:5999/webhook/sample", true)]
+    [InlineData("http://localhost:5999/webhook/", true)]
+    [InlineData("http://localhost:5999/webhookx/sample", false)]
+    [InlineData("http://localhost:5999/rest/login", false)]
+    [InlineData("http://localhost:59990/webhook/sample", false)]
+    [InlineData("https://localhost:5999/webhook/sample", false)]
+    [InlineData("http://127.0.0.1:5999/webhook/sample", false)]
+    [InlineData("http://user:pw@localhost:5999/webhook/sample", false)]
+    public void Trusted_urls_of_the_own_tools_skip_the_https_port_and_network_rules_below_their_path(string url, bool allowed)
+    {
+        var options = new WebhookOptions { TrustedUrls = ["http://localhost:5999/webhook/"] };
+
+        (new WebhookUrlGuard(Options.Create(options)).Check(url) is null).ShouldBe(allowed);
+        // without the list the same address is refused
+        Guard.Check(url).ShouldNotBeNull();
+    }
 }
