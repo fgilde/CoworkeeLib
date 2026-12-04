@@ -48,6 +48,13 @@ public sealed class ElsaTests(ElsaApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public void The_api_keeps_the_application_name_of_the_shared_key_ring_next_to_Elsa()
+    {
+        // Elsa's SAS tokens name the app "Elsa Workflows": the migrations and the auth server could not read what the api protected, nor it theirs
+        app.App.Services.GetRequiredService<IOptions<Microsoft.AspNetCore.DataProtection.DataProtectionOptions>>().Value.ApplicationDiscriminator.ShouldBe("Coworkee");
+    }
+
+    [Fact]
     public void The_Elsa_api_stays_out_of_the_apps_OpenAPI_document()
     {
         var include = app.App.Services.GetRequiredService<IOptionsMonitor<OpenApiOptions>>().Get("v1").ShouldInclude;

@@ -2,8 +2,10 @@ using Coworkee.Testing;
 using Coworkee.Infrastructure.DataProtection;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Coworkee.Infrastructure.Tests;
@@ -25,6 +27,29 @@ public sealed class DataProtectionTests(DatabaseFixture database) : IAsyncLifeti
         await using var auth = database.CreateServices(new TestCurrentUser(), new FakeTimeProvider());
 
         auth.GetRequiredService<IDataProtectionProvider>().CreateProtector("test").Unprotect(protectedValue).ShouldBe("secret");
+    }
+
+    [Fact]
+    public async Task A_library_naming_the_app_too_does_not_split_the_hosts_and_its_old_payloads_still_read()
+    {
+        await using var migrations = database.CreateServices(new TestCurrentUser(), new FakeTimeProvider());
+        var fromMigrations = migrations.GetRequiredService<IDataProtectionProvider>().CreateProtector("Coworkee.Webhooks").Protect("whsec_secret");
+
+        // Elsa's SAS tokens in the API of an app with Elsa workflows name the app after the infrastructure did
+        await using var api = database.CreateServices(new TestCurrentUser(), new FakeTimeProvider(),
+            services => services.AddDataProtection().SetApplicationName("Elsa Workflows"));
+        var protector = api.GetRequiredService<IDataProtectionProvider>().CreateProtector("Coworkee.Webhooks");
+
+        protector.Unprotect(fromMigrations).ShouldBe("whsec_secret");
+        migrations.GetRequiredService<IDataProtectionProvider>().CreateProtector("Coworkee.Webhooks").Unprotect(protector.Protect("saved in the api")).ShouldBe("saved in the api");
+
+        // what the API protected under Elsa's name before (same key ring)
+        var ring = migrations.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlRepository!;
+        await using var before = new ServiceCollection().AddDataProtection().SetApplicationName("Elsa Workflows")
+            .Services.Configure<KeyManagementOptions>(o => o.XmlRepository = ring).BuildServiceProvider();
+        protector.Unprotect(before.GetRequiredService<IDataProtectionProvider>().CreateProtector("Coworkee.Webhooks").Protect("old")).ShouldBe("old");
+        var otherPurpose = api.GetRequiredService<IDataProtectionProvider>().CreateProtector("other").Protect("x");
+        Should.Throw<System.Security.Cryptography.CryptographicException>(() => protector.Unprotect(otherPurpose));
     }
 
     [Fact]

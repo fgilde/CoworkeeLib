@@ -58,7 +58,7 @@ public static class DbContextServiceCollectionExtensions
         services.TryAddScoped<Privacy.PersonalDataReferences>();
         services.TryAddSingleton<DbXmlRepository>();
         services.TryAddSingleton<IVersionedTypeRegistry, VersionedTypeRegistry>();
-        services.AddDataProtection().SetApplicationName("Coworkee");
+        SharedApplicationName.Add(services);
         services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(provider =>
             new ConfigureOptions<KeyManagementOptions>(options => options.XmlRepository = provider.GetRequiredService<DbXmlRepository>()));
         services.AddScoped<IUnitOfWork>(provider => new CoworkeeUnitOfWork(provider, provider.GetRequiredService<TContext>()));
