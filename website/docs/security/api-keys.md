@@ -63,3 +63,21 @@ Administrators with `ApiKeys.Manage` (which includes `ApiKeys.Create`) see the k
 The personal data export of a user contains the user's keys in the section `apiKeys` (name, prefix, permissions, dates, last address), without secrets; deleting the account deletes them.
 
 ![All keys of the tenant for administrators](../assets/screenshots/mcp-admin-api-keys-dark.png){ .shot }
+
+## Keys for the tools of the system
+
+The app host can hand a tool of the system a key, for example its [n8n](../hosting/n8n.md): `Coworkee:ApiKeys:Provisioned:{name}` on the migrations, with `Secret` (`cwk_` and at least 32 more characters, a generated secret of the app host), `UserEmail`, optional `Scopes` (permission names the key is narrowed to) and `Description`. On every run the migrations keep a key named `{name}` of that user with this secret: only the hash is stored, the expiry is renewed (366 days), a new secret replaces the old one, and a key revoked on the admin page stays revoked until the secret changes. Without the user (a deployment before its setup) nothing is provisioned.
+
+```json
+{
+  "Coworkee": {
+    "ApiKeys": {
+      "Provisioned": {
+        "n8n": { "Secret": "cwk_…", "UserEmail": "admin@example.com", "Description": "n8n of the app host" }
+      }
+    }
+  }
+}
+```
+
+The key acts as its user like any personal key; `options.UseN8n()` sets this up for the administrator and hands n8n the same secret as a Header Auth credential.

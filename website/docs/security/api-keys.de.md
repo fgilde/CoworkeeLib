@@ -63,3 +63,21 @@ Administratoren mit `ApiKeys.Manage` (enthält `ApiKeys.Create`) sehen die Schl�
 Der Export der personenbezogenen Daten enthält die Schlüssel des Benutzers im Abschnitt `apiKeys` (Name, Präfix, Berechtigungen, Daten, letzte Adresse), ohne Geheimnisse; das Löschen des Kontos löscht sie.
 
 ![Alle Schlüssel des Mandanten für Administratoren](../assets/screenshots/mcp-admin-api-keys-dark.png){ .shot }
+
+## Schlüssel für die Tools des Systems
+
+Der AppHost kann einem Tool des Systems einen Schlüssel geben, etwa seinem [n8n](../hosting/n8n.md): `Coworkee:ApiKeys:Provisioned:{name}` an den Migrationen, mit `Secret` (`cwk_` und mindestens 32 weitere Zeichen, ein erzeugtes Geheimnis des AppHosts), `UserEmail`, optional `Scopes` (Berechtigungsnamen, auf die der Schlüssel beschränkt ist) und `Description`. Bei jedem Lauf halten die Migrationen einen Schlüssel namens `{name}` dieses Benutzers mit diesem Geheimnis: gespeichert wird nur der Hash, das Ablaufdatum wird erneuert (366 Tage), ein neues Geheimnis ersetzt das alte, und ein auf der Admin-Seite widerrufener Schlüssel bleibt widerrufen, bis sich das Geheimnis ändert. Ohne den Benutzer (ein Deployment vor seiner Einrichtung) wird nichts angelegt.
+
+```json
+{
+  "Coworkee": {
+    "ApiKeys": {
+      "Provisioned": {
+        "n8n": { "Secret": "cwk_…", "UserEmail": "admin@example.com", "Description": "n8n of the app host" }
+      }
+    }
+  }
+}
+```
+
+Der Schlüssel handelt wie jeder persönliche Schlüssel als sein Benutzer; `options.UseN8n()` richtet das für den Administrator ein und gibt n8n dasselbe Geheimnis als Header-Auth-Zugangsdaten.

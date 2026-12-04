@@ -161,6 +161,8 @@ Endpoints may not reach into your own network:
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | domain events of other modules that become webhook events |
 | `Filters` | `true` | endpoints may add and change filters; off, stored filters keep applying |
+| `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there while running |
+| `Provisioned:{name}` | | endpoints the migrations keep: `Url`, `Events`, `Secret`, `OwnerEmail` (in his tenant, owned by him), `Description`; switched off by an admin they stay off, events and secret follow the configuration. `SendWebhooksToN8n` of the app host sets them |
 
 Tests that send to a local receiver set `RequireHttps=false`, `AllowPrivateNetworks=true` and the receiver's port in `AllowedPorts`.
 
@@ -261,7 +263,9 @@ The signature follows the [Standard Webhooks](https://www.standardwebhooks.com/)
 
 ## n8n and Zapier
 
-**n8n**: add a *Webhook* node with the method `POST` and switch on *Raw Body* in its options. Enter its production URL as the endpoint's address (n8n must be reachable over https). A *Code* node verifies the signature before the workflow goes on; allow the module with `NODE_FUNCTION_ALLOW_BUILTIN=crypto`:
+**n8n next to the app**: `options.UseN8n()` runs n8n in the app host, signed in through the auth server, with the app's API key as credential; `options.SendWebhooksToN8n("orders", "order.shipped")` adds, while the app host runs, an endpoint to n8n's webhook `/webhook/orders` whose secret n8n reads as `$env.APP_WEBHOOK_SECRET`, and the template's sample workflow verifies and handles `products.created` end to end. See [n8n](../hosting/n8n.md).
+
+**n8n elsewhere**: add a *Webhook* node with the method `POST` and switch on *Raw Body* in its options. Enter its production URL as the endpoint's address (n8n must be reachable over https). A *Code* node verifies the signature before the workflow goes on; allow the module with `NODE_FUNCTION_ALLOW_BUILTIN=crypto` (the app host's n8n has it):
 
 ```js
 const crypto = require('crypto');

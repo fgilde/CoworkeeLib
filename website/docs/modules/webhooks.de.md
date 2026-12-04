@@ -161,6 +161,8 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
 | `Filters` | `true` | Endpunkte dürfen Filter anlegen und ändern; aus gelten gespeicherte Filter weiter |
+| `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort beim Laufen die Webhook-Adresse seines n8n ein |
+| `Provisioned:{name}` | | Endpunkte, die die Migrationen halten: `Url`, `Events`, `Secret`, `OwnerEmail` (in dessen Mandant, ihm gehörend), `Description`; von einem Admin abgeschaltet bleiben sie aus, Events und Geheimnis folgen der Konfiguration. `SendWebhooksToN8n` des AppHosts setzt sie |
 
 Tests, die an einen lokalen Empfänger senden, setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und den Port des Empfängers in `AllowedPorts`.
 
@@ -261,7 +263,9 @@ Die Signatur folgt der Spezifikation [Standard Webhooks](https://www.standardweb
 
 ## n8n und Zapier
 
-**n8n**: Leg einen *Webhook*-Knoten mit der Methode `POST` an und schalte in seinen Optionen *Raw Body* ein. Seine Production-URL trägst du als Adresse des Endpunkts ein (n8n muss über https erreichbar sein). Ein *Code*-Knoten prüft die Signatur, bevor der Workflow weiterläuft; erlaube das Modul mit `NODE_FUNCTION_ALLOW_BUILTIN=crypto`:
+**n8n neben der App**: `options.UseN8n()` startet n8n im AppHost, angemeldet über den Auth-Server, mit dem API-Schlüssel der App als Zugangsdaten; `options.SendWebhooksToN8n("orders", "order.shipped")` legt, solange der AppHost läuft, einen Endpunkt zum Webhook `/webhook/orders` von n8n an, dessen Geheimnis n8n als `$env.APP_WEBHOOK_SECRET` liest, und der Beispiel-Workflow der Vorlage prüft und verarbeitet `products.created` von Anfang bis Ende. Siehe [n8n](../hosting/n8n.md).
+
+**n8n woanders**: Leg einen *Webhook*-Knoten mit der Methode `POST` an und schalte in seinen Optionen *Raw Body* ein. Seine Production-URL trägst du als Adresse des Endpunkts ein (n8n muss über https erreichbar sein). Ein *Code*-Knoten prüft die Signatur, bevor der Workflow weiterläuft; erlaube das Modul mit `NODE_FUNCTION_ALLOW_BUILTIN=crypto` (das n8n des AppHosts hat es):
 
 ```js
 const crypto = require('crypto');
