@@ -71,7 +71,7 @@ internal sealed class DigestJob(IDistributedLock locks) : IRecurringJob
 }
 ```
 
-`AcquireAsync(name, timeout)` wartet bis zu `timeout` und gibt `null` zurück, wenn ein anderer Halter die Sperre so lange behalten hat; das Freigeben des Handles löst sie. Standardmäßig hält die Datenbank sie (ein Advisory Lock unter Postgres, ein Application Lock unter SQL Server, unter SQLite eine Dateisperre im Temp-Ordner für die Prozesse eines Rechners); die Verbindung eines abgestürzten Halters gibt sie frei. Mit Redis nimmt `Coworkee:DistributedLock:Provider` = `Redis` einen Redis-Schlüssel mit kurzer Ablaufzeit, die der Halter laufend verlängert. Die Benachrichtigungs-Zusammenfassung und -Mails, geplante Exporte und die erste maschinelle Übersetzung nutzen sie.
+`AcquireAsync(name, timeout)` wartet bis zu `timeout` und gibt `null` zurück, wenn ein anderer Halter die Sperre so lange behalten hat; das Freigeben des Handles löst sie. Standardmäßig hält die Datenbank sie (ein Advisory Lock unter Postgres, ein Application Lock unter SQL Server, unter SQLite eine Dateisperre im Temp-Ordner für die Prozesse eines Rechners); die Verbindung eines abgestürzten Halters gibt sie frei. Mit Redis nimmt `Coworkee:DistributedLock:Provider` = `Redis` einen Redis-Schlüssel mit kurzer Ablaufzeit, die der Halter laufend verlängert. Die Benachrichtigungs-Zusammenfassung und -Mails, geplante Exporte, die erste maschinelle Übersetzung und [Elsa](workflows-elsa.md#mehrere-instanzen) nutzen sie. Namen über den 255 Zeichen eines SQL-Server-Application-Locks werden mit einem Hash gekürzt und bleiben so verschieden.
 
 ## Konfiguration
 

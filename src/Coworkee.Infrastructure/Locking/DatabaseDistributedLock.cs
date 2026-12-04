@@ -1,5 +1,7 @@
 using System.Data.Common;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Coworkee.Application;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Infrastructure.Persistence;
@@ -25,6 +27,7 @@ internal sealed class DatabaseDistributedLock(IServiceScopeFactory scopes) : IDi
         }
 
         var sql = provider == DatabaseProviders.SqlServer ? SqlServerSql : PostgresSql;
+        name = provider == DatabaseProviders.SqlServer ? SqlServerResource(name) : name;
         try
         {
             await connection.OpenAsync(cancellationToken);
@@ -51,6 +54,10 @@ internal sealed class DatabaseDistributedLock(IServiceScopeFactory scopes) : IDi
     private static readonly (string TryLock, string Unlock) SqlServerSql =
         ("DECLARE @r int; EXEC @r = sp_getapplock @Resource = @name, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0; SELECT CAST(CASE WHEN @r >= 0 THEN 1 ELSE 0 END AS bit)",
          "EXEC sp_releaseapplock @Resource = @name, @LockOwner = 'Session'; SELECT CAST(1 AS bit)");
+
+    // sp_getapplock cuts resources after 255 characters, so long names (Elsa names locks by assembly qualified type names) would share a lock
+    internal static string SqlServerResource(string name) =>
+        name.Length <= 255 ? name : name[..190] + "#" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)));
 
     private (string Provider, DbConnection Connection) Open()
     {

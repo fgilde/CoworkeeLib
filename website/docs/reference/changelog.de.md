@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Behoben
+
+- Elsa: Seine Sperren (Migrationen, Indizieren der Trigger, Fortsetzen und Verteilen von Instanzen) nutzen die verteilte Sperre der App (die Sperre der Datenbank, Redis mit `Coworkee:DistributedLock:Provider` = `Redis`) statt Elsas Dateisperre in `App_Data/locks` des Arbeitsverzeichnisses. In einem Container ohne Root-Rechte (die .NET-Images laufen als `app`, `/app` ist nicht beschreibbar) schlug Elsas Mandantenaktivierung mit *Access to the path '/app/App_Data' is denied* fehl: keine Elsa-Tabellen (*Invalid object name 'Elsa.WorkflowDefinitions'*), keine C#-Workflows, eine leere Seite *Automatisierte Workflows*. Die Dateisperre galt außerdem nicht über Replikate hinweg; jetzt laufen Elsas Migrationen einmal, während weitere Replikate warten. Keine Änderung in Apps. SQL-Server-Application-Locks mit Namen über 255 Zeichen (Elsa benennt Sperren nach Typnamen) werden mit einem Hash gekürzt statt abgeschnitten, wodurch sich zwei Namen eine Sperre teilten. Siehe [Elsa-Workflows](../modules/workflows-elsa.md#mehrere-instanzen).
+
 ## 0.1.24 (2026-12-04)
 
 ### Hinzugefügt

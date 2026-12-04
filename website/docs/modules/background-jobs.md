@@ -71,7 +71,7 @@ internal sealed class DigestJob(IDistributedLock locks) : IRecurringJob
 }
 ```
 
-`AcquireAsync(name, timeout)` waits up to `timeout` and returns `null` when another holder kept the lock that long; disposing the handle releases it. By default the database holds it (a Postgres advisory lock, a SQL Server application lock, on SQLite a file lock in the temp folder for the processes of one machine); a crashed holder's connection releases it. With Redis configured, `Coworkee:DistributedLock:Provider` = `Redis` uses a Redis key with a short expiry that the holder keeps extending. The notification digest and mails, scheduled exports and the first machine translation use it.
+`AcquireAsync(name, timeout)` waits up to `timeout` and returns `null` when another holder kept the lock that long; disposing the handle releases it. By default the database holds it (a Postgres advisory lock, a SQL Server application lock, on SQLite a file lock in the temp folder for the processes of one machine); a crashed holder's connection releases it. With Redis configured, `Coworkee:DistributedLock:Provider` = `Redis` uses a Redis key with a short expiry that the holder keeps extending. The notification digest and mails, scheduled exports, the first machine translation and [Elsa](workflows-elsa.md#several-instances) use it. Names longer than the 255 characters of a SQL Server application lock are shortened with a hash, so they stay distinct.
 
 ## Configuration
 

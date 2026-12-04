@@ -70,7 +70,12 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
         services.AddElsa(elsa =>
         {
             elsa.UseWorkflowManagement(management => management.UseEntityFrameworkCore(ef => UseDatabase(ef, provider)));
-            elsa.UseWorkflowRuntime(runtime => runtime.UseEntityFrameworkCore(ef => UseDatabase(ef, provider)));
+            elsa.UseWorkflowRuntime(runtime =>
+            {
+                runtime.UseEntityFrameworkCore(ef => UseDatabase(ef, provider));
+                // the app's lock instead of Elsa's file lock under App_Data/locks: works with a read-only content root and across replicas
+                runtime.DistributedLockProvider = sp => new ElsaLockProvider(sp.GetRequiredService<Application.IDistributedLock>());
+            });
             elsa.UseWorkflowsApi();
             // Delay, Timer, Cron and StartAt run as jobs of the app's Hangfire: once, whichever instance schedules them
             elsa.UseScheduling(scheduling => scheduling.WorkflowScheduler = sp => sp.GetRequiredService<ElsaScheduler>());
