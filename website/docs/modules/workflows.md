@@ -27,7 +27,7 @@ public sealed class MyAppCatalogModule : CoworkeeModule
 
 ## Database
 
-The module adds the tables `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (with `RequestedBy`, who ran the transition into the approval) and `cw.WorkflowApprovers`; create a migration in the app after adding it.
+The module adds the tables `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (with `RequestedBy`, who ran the transition into the approval), `cw.WorkflowApprovers` and `cw.WorkflowSwitches` (which [Elsa workflows](workflows-elsa.md#switching-workflows-on-and-off) are switched off); create a migration in the app after adding it.
 
 ## States and transitions
 
@@ -65,7 +65,7 @@ A state with `Approval(approved, rejected, ...)` asks for an approval when the w
 
     `ApprovedTo(...)`/`RejectedTo(...)` list every state the choice may return; the workflow refuses to start without them (so filters, facets and the designer know every state), and a decision that chooses an unlisted state fails. The context has the entity, the decision's comment and who decided. History, inbox, domain events and Elsa triggers see the chosen state like a fixed one.
 
-The reminders and deadlines are handled by the recurring job `workflow-deadlines` (every five minutes; `Coworkee:Workflows:DeadlineCron` changes it). It runs once per active tenant through `TenantJobRunner`, so an error in one tenant is logged and the others go on. Approvers get in-app notifications when an approval starts, when it is overdue and as a reminder.
+The reminders and deadlines are handled by the recurring job `workflow-deadlines` (every five minutes; `Coworkee:Workflows:DeadlineCron` changes it). It runs once per active tenant through `TenantJobRunner`, so an error in one tenant is logged and the others go on. Approvers get notifications when an approval starts, when it is overdue and as a reminder. They are of the notification type `workflow` (*Workflow messages and approvals*, category *Workflows*), which every user sets on the notification settings: in the app (the default), by mail too, or off. `WorkflowNotifications.Type` names it in code.
 
 ## History, audit and realtime
 

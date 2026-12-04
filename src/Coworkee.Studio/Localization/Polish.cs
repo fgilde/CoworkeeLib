@@ -554,6 +554,7 @@ public static class Polish
         ["When administrators should build long running processes themselves, beyond the states declared in code."] = "Gdy administratorzy mają sami budować długotrwałe procesy, wykraczające poza stany zadeklarowane w kodzie.",
         ["Visual designer (Elsa Studio)"] = "Projektant wizualny (Elsa Studio)",
         ["Starts from transitions, decisions and entity changes"] = "Uruchamia się przy przejściach, decyzjach i zmianach encji",
+        ["Timers, signals of the app and an on/off switch per workflow"] = "Timery, sygnały aplikacji i przełącznik włącz/wyłącz dla każdego przepływu",
         ["Elsa brings many packages and its own tables"] = "Elsa wnosi wiele pakietów i własne tabele",
         ["Elsa Studio is a separate app to run"] = "Elsa Studio to osobna aplikacja do uruchamiania",
         ["Workflow designer"] = "Projektant przepływów",

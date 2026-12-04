@@ -27,6 +27,8 @@ public sealed class CoworkeeWorkflowsModule : CoworkeeModule, IWebModule
         var services = context.Services;
         services.AddCoworkeeWorkflows(_ => { });
         services.AddMessagingFromAssembly(typeof(CoworkeeWorkflowsModule).Assembly);
+        // approvals, reminders, decisions and the Notify activity of Elsa workflows: users choose in-app and mail on their notification settings
+        services.AddNotificationTypes(n => n.Add(WorkflowNotifications.Type, "Workflows", "Workflow messages and approvals"));
         services.AddSingleton<IModelContributor, WorkflowModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, WorkflowPermissionDefinitions>();
         services.AddScoped<WorkflowEngine>();

@@ -34,6 +34,7 @@ public static class CoworkeeClientExtensions
         services.AddHttpClient<Workflows.IWorkflowApi, Workflows.WorkflowApi>(client => client.BaseAddress = baseAddress);
         services.AddScoped<Workflows.WorkflowCommands>();
         services.AddScoped<Workflows.WorkflowStates>();
+        services.AddHttpClient<Workflows.IElsaWorkflowsApi, Workflows.ElsaWorkflowsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Features.IFeaturesApi, Features.FeaturesApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Data.ClientValuesApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Security.IClientsApi, Security.ClientsApi>(client => client.BaseAddress = baseAddress);

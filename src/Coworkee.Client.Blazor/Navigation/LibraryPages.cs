@@ -49,6 +49,7 @@ internal static class LibraryPages
         new("webhooks", typeof(Pages.Admin.Webhooks), "admin/webhooks"),
         new("alerts", typeof(Pages.Admin.Alerts), "admin/alerts"),
         new("approvals", typeof(Approvals), "workflows/approvals"),
+        new("elsa-workflows", typeof(ElsaWorkflows), "admin/workflows"),
         new("assistant", typeof(Assistant), "assistant"),
         new("chat", typeof(Pages.Chat), "chat"),
         new("person", typeof(Person), "people/{Id:guid}"),

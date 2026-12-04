@@ -552,6 +552,7 @@ public static class French
         ["When administrators should build long running processes themselves, beyond the states declared in code."] = "Quand les administrateurs doivent construire eux-mêmes des processus de longue durée, au-delà des états déclarés dans le code.",
         ["Visual designer (Elsa Studio)"] = "Concepteur visuel (Elsa Studio)",
         ["Starts from transitions, decisions and entity changes"] = "Démarre sur les transitions, décisions et modifications d'entités",
+        ["Timers, signals of the app and an on/off switch per workflow"] = "Minuteries, signaux de l'application et un interrupteur par workflow",
         ["Elsa brings many packages and its own tables"] = "Elsa apporte de nombreux paquets et ses propres tables",
         ["Elsa Studio is a separate app to run"] = "Elsa Studio est une app séparée à faire tourner",
         ["Workflow designer"] = "Concepteur de workflows",
