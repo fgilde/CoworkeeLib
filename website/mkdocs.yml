@@ -290,6 +290,7 @@ nav:
       - Scaling out with Redis: hosting/redis.md
       - Grafana and WebDataStudio: hosting/observability.md
       - n8n: hosting/n8n.md
+      - Midway: hosting/midway.md
   - Testing: testing.md
   - Reference:
       - Packages and namespaces: reference/packages.md

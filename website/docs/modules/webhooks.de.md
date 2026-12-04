@@ -141,7 +141,8 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 - nur `https` und Port 443, weitere Ports über `AllowedPorts`;
 - kein Benutzername und kein Passwort in der Adresse;
 - der Hostname wird beim Senden aufgelöst und die Verbindung geht nur an öffentliche Adressen; Loopback, private Netze (10/8, 172.16/12, 192.168/16, fc00::/7), Link-Local (169.254/16 mit den Metadaten-Diensten der Clouds, fe80::/10), Carrier-Grade-NAT, Multicast und reservierte Bereiche werden abgelehnt, auch hinter IPv4-gemappten, NAT64- und 6to4-Adressen; eine DNS-Antwort kann sich zwischen Prüfung und Verbindung nicht ändern;
-- Adressen, die schon wörtlich Loopback oder privat sind, werden bereits beim Speichern abgelehnt.
+- Adressen, die schon wörtlich Loopback oder privat sind, werden bereits beim Speichern abgelehnt;
+- solange die Dienste über [Midway](../hosting/midway.md) senden (Einstellung *Ausgehende Aufrufe über Midway leiten*), wird das Ziel wie oben geprüft und die Verbindung geht zu genau dem Forward-Proxy von Midway, nirgendwohin sonst.
 
 ## Konfiguration
 
@@ -161,10 +162,16 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
 | `Filters` | `true` | Endpunkte dürfen Filter anlegen und ändern; aus gelten gespeicherte Filter weiter |
-| `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort die Webhook-Adresse seines n8n ein, nur im lokalen Lauf (nie im Deployment); sie gilt für diese Adresse in jeder Organisation |
+| `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort die Webhook-Adresse seines n8n ein, nur im lokalen Lauf (nie im Deployment), und mit [Midway](../hosting/midway.md) die Adresse seines Capture-Listeners (`Coworkee:Midway:CaptureUrl`, vom Webhook-Modul selbst ergänzt, auch im Deployment); sie gilt für diese Adresse in jeder Organisation |
 | `Provisioned:{name}` | | Endpunkte, die die Migrationen in der System-Organisation halten: `Url`, `Events`, `Secret`, `Owner` (ein Benutzername dort; die Ereignisse tragen, was er lesen darf), `Description` (Standard `{name} (provisioned)`). Über Beschreibung oder Adresse ohne Port wiedergefunden und aktualisiert, Duplikate entfernt; von einem Admin abgeschaltet bleiben sie aus. `SendWebhooksToN8n` des AppHosts setzt sie |
 
 Tests, die an einen lokalen Empfänger senden, setzen `RequireHttps=false`, `AllowPrivateNetworks=true` und den Port des Empfängers in `AllowedPorts`.
+
+## Testen mit Midway
+
+Mit [Midway](../hosting/midway.md) im AppHost (`options.UseMidway()`) bietet der Endpunkt-Dialog unter dem Adressfeld seinen Capture-Listener an: **An Midway senden** trägt `{Capture-Listener}/webhooks` ein. Der Listener beantwortet jede Zustellung mit `200 {"ok":true}`, und Midway zeigt sie mit Headern, Signatur und Inhalt, ohne eigenen Empfänger; mit den Regeln von Midway wird er langsam oder scheitert, um die Wiederholungen auszuprobieren. Nur genau diese Adresse von Midway kommt durch den Netzwerkschutz (siehe `TrustedUrls`), seine API und sein Forward-Proxy nicht.
+
+Um auch die Zustellungen an die echten Empfänger zu sehen, schalten Sie *Ausgehende Aufrufe über Midway leiten* ein: Jede Zustellung erscheint dann auf dem Weg hinaus in Midway, auch HTTPS, und das Zustellungsprotokoll der Webhook-Seite bleibt, wie es ist.
 
 ## Einstellungen
 

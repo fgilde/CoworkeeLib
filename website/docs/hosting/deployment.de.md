@@ -1,6 +1,6 @@
 # Deployment
 
-Der App-Host, der die App auf deinem Rechner startet, beschreibt auch ihr Deployment. `coworkee deploy` veröffentlicht ihn für ein Ziel: Docker Compose für einen einzelnen Linux-Host, Azure Container Apps als Bicep, Kubernetes als Helm-Chart. Die Tools deines App-Hosts (Keycloak, Grafana mit Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, die Management-Oberfläche von RabbitMQ, n8n) kommen mit, mit einem Volume, wo sie Daten halten, und, wo sie eine Weboberfläche haben, einer öffentlichen Adresse.
+Der App-Host, der die App auf deinem Rechner startet, beschreibt auch ihr Deployment. `coworkee deploy` veröffentlicht ihn für ein Ziel: Docker Compose für einen einzelnen Linux-Host, Azure Container Apps als Bicep, Kubernetes als Helm-Chart. Die Tools deines App-Hosts (Keycloak, Grafana mit Prometheus, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, die Management-Oberfläche von RabbitMQ, n8n, Midway) kommen mit, mit einem Volume, wo sie Daten halten, und, wo sie eine Weboberfläche haben, einer öffentlichen Adresse.
 
 | Ziel | Befehl | Stand |
 |---|---|---|
@@ -18,7 +18,7 @@ Beim Veröffentlichen läuft der App-Host im Publish-Modus mit der Umgebung `Pro
 | Entwicklungszertifikate für die Tokens | zwei Zertifikate aus den Parametern `<app>-signing-certificate` und `<app>-encryption-certificate` (PKCS#12 als Base64), Issuer ist die öffentliche Adresse des Auth-Servers |
 | Demo-Benutzer aus `DemoUsers.cs` | ein Administrator aus den Parametern `<app>-admin-email` und `<app>-admin-password`, den die Migrationen in einer leeren Datenbank anlegen (siehe [Der erste Administrator](#der-erste-administrator)) |
 | Mailpit | dein Mailserver aus den Parametern `<app>-smtp-host`, `-smtp-port`, `-smtp-username`, `-smtp-password` und `-smtp-from`; Mailpit nur, wenn du es willst (siehe [Mail](#mail)) |
-| Keycloak, Grafana, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, RabbitMQ-Management, Prometheus, n8n | werden mit deployt, außer du lässt eins weg (siehe [Tools](#tools)) |
+| Keycloak, Grafana, SigNoz, WebDataStudio, LibreTranslate, Ollama, Open WebUI, Kibana, AspireUI, Redis Commander, RedisInsight, RabbitMQ-Management, Prometheus, n8n, Midway | werden mit deployt, außer du lässt eins weg (siehe [Tools](#tools)) |
 | Dateien in `.data/blobs` | ein Volume `<app>-files`, das sich die Dienste teilen (Docker Compose) |
 | Volumes nach dem Ordner des App-Hosts benannt | `<app>-postgres-data`, `<app>-redis-data`, ...: Veröffentlichst du aus einem anderen Checkout, findet das Deployment dieselben Daten |
 
@@ -38,7 +38,7 @@ coworkee deploy compose --without grafana --without ollama
 var app = builder.AddCoworkeeApp("shop", options => options.UseGrafana().DeployTool(CoworkeeTools.Grafana, false));
 ```
 
-`--without` und `--with` setzen `Coworkee:Deploy:Tools:<tool>`, das gewinnt gegen `DeployTool`. Die Tools heißen `keycloak`, `mailpit`, `libretranslate`, `grafana`, `signoz`, `webdatastudio`, `ollama`, `aspireui`, `kibana`, `openwebui`, `elsastudio` (der Workflow-Designer, ein Projekt der App), `rediscommander`, `redisinsight`, `rabbitmq`, `prometheus` und `n8n`. `--without rabbitmq` lässt nur die öffentliche Adresse der Management-Oberfläche von RabbitMQ und ihre Anmeldung weg: Der Broker des Event-Bus kommt immer mit. `--without prometheus` lässt den Anmelde-Proxy von Prometheus weg, nicht Prometheus selbst, das Grafana braucht. Eigener Code im App-Host fragt `app.Deploys(CoworkeeTools.Ollama)`, so wie das Template Ollama und AspireUI hinzufügt.
+`--without` und `--with` setzen `Coworkee:Deploy:Tools:<tool>`, das gewinnt gegen `DeployTool`. Die Tools heißen `keycloak`, `mailpit`, `libretranslate`, `grafana`, `signoz`, `webdatastudio`, `ollama`, `aspireui`, `kibana`, `openwebui`, `elsastudio` (der Workflow-Designer, ein Projekt der App), `rediscommander`, `redisinsight`, `rabbitmq`, `prometheus`, `n8n` und `midway`. `--without rabbitmq` lässt nur die öffentliche Adresse der Management-Oberfläche von RabbitMQ und ihre Anmeldung weg: Der Broker des Event-Bus kommt immer mit. `--without prometheus` lässt den Anmelde-Proxy von Prometheus weg, nicht Prometheus selbst, das Grafana braucht. Eigener Code im App-Host fragt `app.Deploys(CoworkeeTools.Ollama)`, so wie das Template Ollama und AspireUI hinzufügt.
 
 | Tool | Im Deployment |
 |---|---|
@@ -54,6 +54,7 @@ var app = builder.AddCoworkeeApp("shop", options => options.UseGrafana().DeployT
 | Redis Commander, RedisInsight | nur mit Auth-Server, jedes hinter oauth2-proxy (Administratoren des System-Mandanten melden sich am Auth-Server an). Öffentliche Adressen `<app>-rediscommander-signin-url` und `<app>-redisinsight-signin-url`; keine eigenen Daten (Redis Commander liest das Redis der App, RedisInsight hält seine Einstellungen im Container) |
 | Prometheus | mit Grafana und Auth-Server: die eigene Weboberfläche von Prometheus hinter oauth2-proxy, öffentliche Adresse `<app>-prometheus-signin-url` |
 | n8n | hinter oauth2-proxy und der Auto-Anmeldung von n8n (Administratoren des System-Mandanten melden sich am Auth-Server an und arbeiten als Besitzer von n8n, der erste Administrator), öffentliche Adresse `<app>-n8n-signin-url`, die auch Webhooks und Formulare annimmt; ohne Auth-Server n8n selbst (`<app>-n8n-url`). Daten in `<app>-n8n-data`, seine Datenbank auf dem Postgres-Server der App (neben SQL Server ein eigenes Postgres), Parameter `<app>-n8n-encryption-key` und `<app>-n8n-api-key` (der API-Schlüssel, den es bekommt). Auf Azure 1 CPU und 2 GiB. Siehe [n8n](n8n.md#deployment) |
+| Midway | nur mit Auth-Server, seine Oberfläche hinter oauth2-proxy (Administratoren des System-Mandanten melden sich am Auth-Server an), öffentliche Adresse `<app>-midway-signin-url`; Forward-Proxy und Capture-Listener bleiben im Netzwerk (auf Azure interne TCP-Ports der App). Daten (Regeln, Einstellungen, die CA) in `<app>-midway-data`, ein Replikat. Siehe [Midway](midway.md#deployment) |
 | RabbitMQ | der Broker von `UseRabbitMq()` kommt immer mit (AMQP nur im Netz), Daten in `<app>-rabbitmq-data`; auf Azure ohne Volume (Azure Files hängt mit Modus 0777 ein, dort lehnt Erlang sein Cookie ab und der Broker startet nicht), ein Neustart des Containers verliert also die Queues und die Nachrichten, die noch kein Dienst abgeholt hat (die Dienste legen ihre Queues beim Wiederverbinden neu an). Mit Auth-Server meldet sich seine Management-Oberfläche selbst dort an (das OAuth-2.0-Backend von RabbitMQ, kein Proxy), öffentliche Adresse `<app>-rabbitmq-url`; die öffentliche Adresse des Auth-Servers muss https sein, RabbitMQ holt die Schlüssel nur über https und prüft das Zertifikat gegen das CA-Bundle des Images |
 | Mailpit | nur mit `--with mailpit`, für ein Test-Deployment: Jede Mail landet dort, seine Weboberfläche (`<app>-mail-url`) fragt nach E-Mail und Passwort des Administrators |
 
@@ -95,7 +96,7 @@ SHOP_GRAFANA_URL=https://grafana.example.com
 SHOP_WEBDATASTUDIO_URL=https://data.example.com
 ```
 
-Die Dienste lauschen auf dem Loopback des Hosts, in der Reihenfolge, in der sie hinzugefügt wurden: Auth-Server `127.0.0.1:8080`, API `8081`, Web-App `8082` (AirWorks `8083`). Die Tools haben feste Ports: Keycloak `8090`, Grafana `8091`, WebDataStudio `8092`, AspireUI `8093`, Mailpit `8094`, Kibana `8096`, Open WebUI `8097`, SigNoz `8098`, Redis Commander `8099`, RedisInsight `8100`, RabbitMQ-Management `8101`, Prometheus `8102` (die letzten vier nur mit Auth-Server), n8n `8103`. Davor beendet ein Reverse Proxy HTTPS, zum Beispiel Caddy, der sich die Zertifikate bei Let's Encrypt holt:
+Die Dienste lauschen auf dem Loopback des Hosts, in der Reihenfolge, in der sie hinzugefügt wurden: Auth-Server `127.0.0.1:8080`, API `8081`, Web-App `8082` (AirWorks `8083`). Die Tools haben feste Ports: Keycloak `8090`, Grafana `8091`, WebDataStudio `8092`, AspireUI `8093`, Mailpit `8094`, Kibana `8096`, Open WebUI `8097`, SigNoz `8098`, Redis Commander `8099`, RedisInsight `8100`, RabbitMQ-Management `8101`, Prometheus `8102` (die letzten vier nur mit Auth-Server), n8n `8103`, Midway `8104` (nur mit Auth-Server). Davor beendet ein Reverse Proxy HTTPS, zum Beispiel Caddy, der sich die Zertifikate bei Let's Encrypt holt:
 
 ```caddyfile
 auth.example.com {

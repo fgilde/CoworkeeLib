@@ -141,7 +141,8 @@ Endpoints may not reach into your own network:
 - only `https` and port 443, more ports through `AllowedPorts`;
 - no user name or password in the address;
 - the host name is resolved when sending and the connection goes only to public addresses, so loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16 with the cloud metadata services, fe80::/10), carrier-grade NAT, multicast and reserved ranges are refused, also behind IPv4-mapped, NAT64 and 6to4 addresses; a DNS answer cannot change between check and connect;
-- addresses that are loopback or private literally are already refused when saving.
+- addresses that are loopback or private literally are already refused when saving;
+- while the services send through [Midway](../hosting/midway.md) (setting *Route outgoing requests through Midway*), the destination is checked as above and the connection goes to exactly Midway's forward proxy, nowhere else.
 
 ## Configuration
 
@@ -161,10 +162,16 @@ Endpoints may not reach into your own network:
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | domain events of other modules that become webhook events |
 | `Filters` | `true` | endpoints may add and change filters; off, stored filters keep applying |
-| `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there in a local run only (never in a deployment); it applies to that address in every organisation |
+| `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there in a local run only (never in a deployment), and with [Midway](../hosting/midway.md) the address of its capture listener (`Coworkee:Midway:CaptureUrl`, added by the webhooks module itself, also in a deployment); it applies to that address in every organisation |
 | `Provisioned:{name}` | | endpoints the migrations keep in the system organisation: `Url`, `Events`, `Secret`, `Owner` (a user name there; the events carry what it may read), `Description` (default `{name} (provisioned)`). Found again by the description or the address without its port and updated, duplicates removed; switched off by an admin they stay off. `SendWebhooksToN8n` of the app host sets them |
 
 Tests that send to a local receiver set `RequireHttps=false`, `AllowPrivateNetworks=true` and the receiver's port in `AllowedPorts`.
+
+## Testing with Midway
+
+With [Midway](../hosting/midway.md) in the app host (`options.UseMidway()`), the endpoint dialog offers its capture listener under the address field: **Send to Midway** fills in `{capture listener}/webhooks`. The listener answers every delivery with `200 {"ok":true}` and Midway shows it with headers, signature and body, without a receiver of your own; Midway's rules make it slow or fail to try the retries. Only exactly that address of Midway is let through the network protection (see `TrustedUrls`); its API and forward proxy are not.
+
+To see deliveries to the real receivers as well, switch *Route outgoing requests through Midway* on: every delivery then shows up in Midway on its way out, HTTPS included, and the delivery log of the webhook page stays as it is.
 
 ## Settings
 
