@@ -3,9 +3,13 @@ using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore;
 using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Configuration;
+using Coworkee.Contracts.Workflows;
 using Coworkee.Core.Modularity;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Workflows.Elsa.Activities;
+using Coworkee.Workflows.Elsa.Scheduling;
+using Coworkee.Workflows.Elsa.Signals;
+using Coworkee.Workflows.Elsa.Switches;
 using Elsa.Extensions;
 using Elsa.Persistence.EFCore;
 using Elsa.Persistence.EFCore.Extensions;
@@ -18,6 +22,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Coworkee.Workflows.Elsa;
 
@@ -38,6 +43,11 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
         services.AddMessagingFromAssembly(typeof(CoworkeeWorkflowsElsaModule).Assembly);
         services.AddSingleton<IPermissionDefinitionContributor, ElsaPermissionDefinitions>();
         services.AddScoped<Infrastructure.Changes.IEntityChangeSink, ElsaChangeSink>();
+        services.AddScoped<IWorkflowSignals, WorkflowSignals>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Realtime.Watch.IRealtimeWatchListener, ElsaWatchListener>());
+        services.AddSingleton<ElsaWorkflowSwitches>();
+        services.AddSingleton<ElsaScheduler>();
+        services.AddScoped<ElsaScheduleJob>();
         services.AddHttpClient(QueryOData.HttpClientName, (sp, http) =>
         {
             var section = sp.GetRequiredService<IConfiguration>().GetSection(ElsaWorkflowOptions.Section);
@@ -62,8 +72,32 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
             elsa.UseWorkflowManagement(management => management.UseEntityFrameworkCore(ef => UseDatabase(ef, provider)));
             elsa.UseWorkflowRuntime(runtime => runtime.UseEntityFrameworkCore(ef => UseDatabase(ef, provider)));
             elsa.UseWorkflowsApi();
+            // Delay, Timer, Cron and StartAt run as jobs of the app's Hangfire: once, whichever instance schedules them
+            elsa.UseScheduling(scheduling => scheduling.WorkflowScheduler = sp => sp.GetRequiredService<ElsaScheduler>());
             elsa.AddActivitiesFrom<CoworkeeWorkflowsElsaModule>();
         });
+        services.AddSingleton<global::Elsa.Common.ISystemClock>(sp => new ElsaClock(sp.GetRequiredService<TimeProvider>()));
+        services.AddNotificationHandler<WorkflowSwitchRecorder>();
+        SwitchProviders(services);
+    }
+
+    // every workflow provider hands switched-off definitions over unpublished, so they stay off after a restart; C# workflows keep their stored publication
+    private static void SwitchProviders(IServiceCollection services)
+    {
+        Decorate<global::Elsa.Workflows.Runtime.IWorkflowsProvider>(services, (sp, inner) => new SwitchedWorkflowsProvider(inner, sp.GetRequiredService<ElsaWorkflowSwitches>()));
+        Decorate<global::Elsa.Workflows.Management.IWorkflowMaterializer>(services, (_, inner) => new StoredPublicationMaterializer(inner));
+    }
+
+    private static void Decorate<TService>(IServiceCollection services, Func<IServiceProvider, TService, TService> decorate)
+        where TService : class
+    {
+        foreach (var descriptor in services.Where(d => d.ServiceType == typeof(TService)).ToList())
+        {
+            var index = services.IndexOf(descriptor);
+            services[index] = new ServiceDescriptor(typeof(TService), sp => decorate(sp, (TService)(descriptor.ImplementationInstance
+                ?? descriptor.ImplementationFactory?.Invoke(sp)
+                ?? ActivatorUtilities.CreateInstance(sp, descriptor.ImplementationType!))), descriptor.Lifetime);
+        }
     }
 
     public void ConfigureApplication(WebApplication app)
@@ -73,11 +107,14 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
         var (names, displayNames) = (ValidatorOptions.Global.PropertyNameResolver, ValidatorOptions.Global.DisplayNameResolver);
         app.UseWorkflowsApi(RoutePrefix);
         (ValidatorOptions.Global.PropertyNameResolver, ValidatorOptions.Global.DisplayNameResolver) = (names, displayNames);
-        app.MapCoworkeeApi("/api/v1/workflows/elsa").WithTags("Workflows").RequireAuthorization()
-            .MapGet("/studio", async (IConfiguration configuration, IPermissionChecker permissions, CancellationToken ct) =>
-                !await permissions.IsGrantedAsync(ElsaPermissions.Manage, ct) ? Results.Forbid()
-                : configuration[$"{ElsaWorkflowOptions.Section}:StudioUrl"] is { Length: > 0 } url ? Results.Redirect(url)
-                : Results.NotFound());
+        var api = app.MapCoworkeeApi("/api/v1/workflows/elsa").WithTags("Workflows").RequireAuthorization();
+        api.MapGet("/studio", async (IConfiguration configuration, IPermissionChecker permissions, CancellationToken ct) =>
+            !await permissions.IsGrantedAsync(ElsaPermissions.Manage, ct) ? Results.Forbid()
+            : configuration[$"{ElsaWorkflowOptions.Section}:StudioUrl"] is { Length: > 0 } url ? Results.Redirect(url)
+            : Results.NotFound());
+        api.MapGet("/definitions", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetElsaWorkflowsQuery(), ct).ToHttpResult());
+        api.MapPut("/definitions/{definitionId}/enabled", (string definitionId, ElsaWorkflowSwitchRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new SwitchElsaWorkflowCommand(definitionId, body.Enabled), ct).ToHttpResult());
     }
 
     // same database as the app; Elsa keeps its own tables and migrations

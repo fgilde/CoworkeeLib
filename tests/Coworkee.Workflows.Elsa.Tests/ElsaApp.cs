@@ -105,6 +105,23 @@ public sealed class ElsaApp : DatabaseFixture
         return await action(scope.ServiceProvider.GetRequiredService<ElsaTestDbContext>());
     }
 
+    /// <summary>Sends a signal as the user, saved like the unit of work of a command would.</summary>
+    public async Task SignalAsync(Guid userId, Guid tenantId, string name, Guid? entityId = null, object? payload = null)
+    {
+        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(userId, tenantId));
+        await using var scope = App.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<Signals.IWorkflowSignals>().SendAsync(name, entityId is null ? null : "Documents", entityId, payload);
+        await scope.ServiceProvider.GetRequiredService<ElsaTestDbContext>().SaveChangesAsync();
+        await DrainOutboxAsync();
+    }
+
+    /// <summary>What Elsa does when the API starts: stores the workflows of the providers (code-first ones) again and indexes their triggers.</summary>
+    public async Task RestartWorkflowsAsync()
+    {
+        await using var scope = App.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<global::Elsa.Workflows.Runtime.IWorkflowDefinitionStorePopulator>().PopulateStoreAsync(true);
+    }
+
     public async Task<List<Notification>> NotificationsAsync()
     {
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
@@ -178,6 +195,71 @@ public sealed class NewDocumentWorkflow : WorkflowBase
     };
 }
 
+/// <summary>Switched on and off by the tests: a signal starts it.</summary>
+public sealed class SwitchableWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new SignalReceived { Signal = new("switch.test"), CanStartWorkflow = true },
+            new Notify { Role = new("Reviewer"), Title = new("The switchable workflow ran") },
+        },
+    };
+}
+
+/// <summary>A signal starts it for an entity; then it waits for a second signal of the same entity.</summary>
+public sealed class SignalWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder)
+    {
+        var entityId = builder.WithVariable<Guid?>("EntityId", null);
+        builder.Root = new Sequence
+        {
+            Activities =
+            {
+                new SignalReceived { Signal = new("document.sent"), SignalEntityId = new(entityId), CanStartWorkflow = true },
+                new Notify { Role = new("Reviewer"), Title = new("A document was sent") },
+                new SignalReceived { Signal = new("document.reviewed"), EntityId = new(entityId) },
+                new Notify { Role = new("Reviewer"), Title = new("The sent document was reviewed") },
+            },
+        };
+    }
+}
+
+/// <summary>A signal starts it, then it waits two hours and notifies with a notification type of the app.</summary>
+public sealed class DelayWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new SignalReceived { Signal = new("delay.test"), CanStartWorkflow = true },
+            new global::Elsa.Scheduling.Activities.Delay(TimeSpan.FromHours(2)),
+            new Notify { Role = new("Reviewer"), Title = new("Two hours passed"), NotificationType = new("documents.reminder") },
+        },
+    };
+}
+
+/// <summary>A row another system wrote (a watched external set) changed.</summary>
+public sealed class ExternalRowWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new EntityChangedTrigger { EntityType = new("ExternalRows"), Action = new("Updated"), CanStartWorkflow = true },
+            new Notify { Role = new("Reviewer"), Title = new("An external row changed") },
+        },
+    };
+}
+
+/// <summary>A row of a set the app does not write (read through a watch).</summary>
+public sealed class ExternalRow
+{
+    public Guid Id { get; set; }
+}
+
 [DependsOn(typeof(CoworkeeWorkflowsElsaModule), typeof(CoworkeeNotificationsModule), typeof(CoworkeeIdentityModule))]
 public sealed class TestElsaModule : CoworkeeModule
 {
@@ -190,9 +272,13 @@ public sealed class TestElsaModule : CoworkeeModule
             d.Transition("Submit", "Draft", "Review");
             d.State("Review").Approval("Approved", "Rejected", a => a.Role("Reviewer"));
         }));
-        context.Services.AddCoworkeeElsa(e => e.Watch<Document>("Documents").Watch<Memo>("Memos"));
+        context.Services.AddCoworkeeElsa(e => e.Watch<Document>("Documents").Watch<Memo>("Memos").Watch<ExternalRow>("ExternalRows"));
         context.Services.AddWorkflow<ReviewWorkflow>();
         context.Services.AddWorkflow<NewDocumentWorkflow>();
+        context.Services.AddWorkflow<SwitchableWorkflow>();
+        context.Services.AddWorkflow<SignalWorkflow>();
+        context.Services.AddWorkflow<DelayWorkflow>();
+        context.Services.AddWorkflow<ExternalRowWorkflow>();
         context.Services.AddCoworkeeDbContext<ElsaTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
         context.Services.AddSingleton<OutboxProcessor<ElsaTestDbContext>>();

@@ -30,7 +30,7 @@ public sealed class RunTransition : CodeActivity
 
     protected override async ValueTask ExecuteAsync(ActivityExecutionContext context)
     {
-        await using var actor = await ElsaActor.BeginAsync(context, context.Get(RunAs));
+        await using var actor = ElsaActor.Begin(context, await ElsaActor.UserAsync(context, context.Get(RunAs)));
         var result = await actor.Services.GetRequiredService<IDispatcher>().SendAsync(
             new RunTransitionCommand(context.Get(EntityType)!, context.Get(EntityId), context.Get(Transition)!, context.Get(Comment)), context.CancellationToken);
         context.Set(State, result.IsSuccess ? result.Value.State : throw new InvalidOperationException(result.Error.Message));

@@ -14,4 +14,6 @@ public static class ElsaInputs
     public const string UserId = "UserId";
     public const string TenantId = "TenantId";
     public const string ImpersonatorId = "ImpersonatorId";
+    public const string Signal = "Signal";
+    public const string Payload = "Payload";
 }

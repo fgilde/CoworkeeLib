@@ -1281,7 +1281,9 @@
         "AddRealtimeWatch adds the table cw.RealtimeWatchMarks (where a watch a listener wants stopped): apps with a watch add a migration",
         "CoworkeeWebhooksModule depends on CoworkeeODataModule (every generated app has it)",
         "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take): own implementations and mocks add them",
-        "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters"
+        "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters",
+        "Coworkee.Workflows adds the table cw.WorkflowSwitches (switched-off Elsa workflows): apps with Coworkee.Workflows add a migration",
+        "The notification type workflow (approvals, reminders, Elsa Notify) is registered: users may switch it off or get it by mail on their notification settings"
       ],
       "manual": [
         {
@@ -1294,6 +1296,13 @@
         {
           "text": "Apps with Coworkee.Webhooks: add a migration for the webhook filters (coworkee migrations add WebhookFilters). Optional: webhooks.AddAllEntities() sends events of every entity of the app and of every set watched with AddRealtimeWatch, webhooks.WithAdminUI() offers the webhook settings to the administrators.",
           "find": "Include=\"Coworkee\\.Webhooks\"",
+          "files": [
+            "src/**/*.csproj"
+          ]
+        },
+        {
+          "text": "Apps with Coworkee.Workflows: add a migration for the table cw.WorkflowSwitches (coworkee migrations add WorkflowSwitches); with Coworkee.Workflows.Elsa the page Automated workflows (/admin/workflows) switches Elsa workflows on and off, and they stay off after a restart.",
+          "find": "Include=\"Coworkee\\.Workflows(\\.Elsa)?\"",
           "files": [
             "src/**/*.csproj"
           ]

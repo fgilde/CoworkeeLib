@@ -13,10 +13,10 @@ internal sealed class ElsaActor(AsyncServiceScope scope, IDisposable user) : IAs
     public IServiceProvider Services => scope.ServiceProvider;
 
     /// <summary>
-    /// <paramref name="userId"/> or, when empty, the user whose action started the workflow; without either, nobody in the organisation the workflow
-    /// started in (enough to notify, not to pass permission checks).
+    /// <paramref name="userId"/> or, when empty, the user who started (or last moved) the workflow; without either, nobody in the organisation the workflow
+    /// started in (enough to notify, not to pass permission checks). Pass it to <see cref="Begin"/>.
     /// </summary>
-    public static async Task<ElsaActor> BeginAsync(ActivityExecutionContext context, Guid? userId)
+    public static async Task<ImpersonatedUser> UserAsync(ActivityExecutionContext context, Guid? userId)
     {
         var scopes = context.GetRequiredService<IServiceScopeFactory>();
         var id = userId ?? ElsaValues.Guid(context, ElsaInputs.UserId);
@@ -25,8 +25,17 @@ internal sealed class ElsaActor(AsyncServiceScope scope, IDisposable user) : IAs
             : ElsaValues.Guid(context, ElsaInputs.TenantId) ?? throw new InvalidOperationException("Set Run as: the workflow was not started in an organisation.");
         // acting as the user who started the workflow keeps who was signed in as him; a "Run as" user acts on his own
         var impersonator = userId is null ? ElsaValues.Guid(context, ElsaInputs.ImpersonatorId) : null;
-        var actor = CurrentUserScope.Begin(new ImpersonatedUser(id, tenantId, impersonator));
-        return new ElsaActor(scopes.CreateAsyncScope(), actor);
+        return new ImpersonatedUser(id, tenantId, impersonator);
+    }
+
+    /// <summary>
+    /// Acts as <paramref name="user"/> until disposed. Not async on purpose: the ambient user is an AsyncLocal, which an async method would set for itself
+    /// only, so the caller and the scope's services kept whoever ran the workflow before (nobody when a timer resumed it).
+    /// </summary>
+    public static ElsaActor Begin(ActivityExecutionContext context, ImpersonatedUser user)
+    {
+        var actor = CurrentUserScope.Begin(user);
+        return new ElsaActor(context.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope(), actor);
     }
 
     private static async Task<Guid> TenantOfAsync(IServiceScopeFactory scopes, Guid userId, CancellationToken cancellationToken)

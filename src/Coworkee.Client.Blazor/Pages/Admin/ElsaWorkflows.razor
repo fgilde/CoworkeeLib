@@ -1,0 +1,117 @@
+@using Coworkee.Contracts.Workflows
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + WorkflowPermissions.Elsa)]
+
+<PageHeader Title="Automated workflows" Description="The Elsa workflows of the app, written in C# or drawn in the designer. A workflow switched off starts no new instances (running ones finish) and stays off after a restart; Publish and Retract in the designer switch it too.">
+    @if (_list?.StudioUrl is { } studio)
+    {
+        <MudButton Href="@studio" Target="_blank" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.AccountTree" Size="Size.Small" Class="flex-shrink-0" Style="white-space:nowrap"
+                   data-testid="open-designer">@L["Open designer"]</MudButton>
+    }
+</PageHeader>
+<RealtimeSubscription Topic="@SwitchTopic" OnEvent="_ => LoadAsync()" />
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-3">
+    <MudTextField T="string" @bind-Value="_filter" Immediate="true" DebounceInterval="200" Placeholder="@L["Search workflows"]" Clearable="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Density.Margin" Style="max-width:340px"
+                  data-testid="workflow-filter" />
+    <MudSpacer />
+    <MudChip T="string" Size="Density.Size" Icon="@Icons.Material.Outlined.PlayCircleOutline" Color="Color.Success" Variant="Variant.Outlined" data-testid="workflows-on">
+        @L["{0} switched on", Workflows.Count(w => w.Enabled)]
+    </MudChip>
+    <MudChip T="string" Size="Density.Size" Icon="@Icons.Material.Outlined.Autorenew" Color="Color.Primary" Variant="Variant.Outlined">@L["{0} running", Workflows.Sum(w => w.Running)]</MudChip>
+    @if (Workflows.Sum(w => w.Faulted) is > 0 and var faulted)
+    {
+        <MudChip T="string" Size="Density.Size" Icon="@Icons.Material.Outlined.ErrorOutline" Color="Color.Error" Variant="Variant.Outlined">@L["{0} failed", faulted]</MudChip>
+    }
+    <MudTooltip Text="@L["Refresh"]">
+        <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" aria-label="@L["Refresh"]" Disabled="_busy" OnClick="LoadAsync" data-testid="workflows-refresh" />
+    </MudTooltip>
+</MudStack>
+
+<MudDataGrid T="ElsaWorkflowDto" Items="Visible" Loading="_busy && _list is null" Dense="Density.Dense" Hover="true" Elevation="0" Outlined="true" data-testid="elsa-workflows">
+    <Columns>
+        <TemplateColumn T="ElsaWorkflowDto" Title="@L["Workflow"]" SortBy="w => w.Name">
+            <CellTemplate>
+                <div data-definition="@context.Item.DefinitionId" style="min-width:0">
+                    <MudText Typo="Typo.subtitle2">@context.Item.Name</MudText>
+                    @if (!string.IsNullOrWhiteSpace(context.Item.Description))
+                    {
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@context.Item.Description</MudText>
+                    }
+                    @if (context.Item.Name != context.Item.DefinitionId)
+                    {
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" Style="font-family:var(--mud-typography-default-family),monospace">@context.Item.DefinitionId</MudText>
+                    }
+                </div>
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn T="ElsaWorkflowDto" Title="@L["Origin"]" SortBy="w => w.CodeFirst">
+            <CellTemplate>
+                @if (context.Item.CodeFirst)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Code" data-testid="source-code">@L["C# code"]</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Outlined.AccountTree" Color="Color.Info" data-testid="source-designer">@L["Designer"]</MudChip>
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn T="ElsaWorkflowDto" Title="@L["Version"]" SortBy="w => w.Version">
+            <CellTemplate>
+                <MudText Typo="Typo.body2">v@(context.Item.Version)</MudText>
+                @if (context.Item.PublishedVersion is { } published && published != context.Item.Version)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["v{0} runs", published]</MudText>
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn T="ElsaWorkflowDto" Title="@L["Instances"]" SortBy="w => w.Running + w.Faulted">
+            <CellTemplate>
+                <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap">
+                    <MudTooltip Text="@L["Running or waiting (a delay, an approval, a signal)"]">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.Item.Running > 0 ? Color.Primary : Color.Default)"
+                                 Icon="@Icons.Material.Outlined.Autorenew" Href="@InstancesUrl" Target="_blank" data-testid="running">@context.Item.Running</MudChip>
+                    </MudTooltip>
+                    @if (context.Item.Faulted > 0)
+                    {
+                        <MudTooltip Text="@L["Ended with an error"]">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Icon="@Icons.Material.Outlined.ErrorOutline"
+                                     Href="@InstancesUrl" Target="_blank" data-testid="faulted">@context.Item.Faulted</MudChip>
+                        </MudTooltip>
+                    }
+                </MudStack>
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn T="ElsaWorkflowDto" Title="@L["Last switched"]" SortBy="w => w.SwitchedAt">
+            <CellTemplate>
+                @if (context.Item.SwitchedBy is { } user)
+                {
+                    <UserCard UserId="user">@context.Item.SwitchedAt?.ToLocalTime().ToString("g")</UserCard>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Never"]</MudText>
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn T="ElsaWorkflowDto" Title="@L["Active"]" SortBy="w => w.Enabled" CellStyle="white-space:nowrap">
+            <CellTemplate>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0">
+                    <MudSwitch T="bool" Value="context.Item.Enabled" ValueChanged="on => SwitchAsync(context.Item, on)" Color="Color.Success" Disabled="_busy"
+                               aria-label="@L[context.Item.Enabled ? "Switch off" : "Switch on"]" data-testid="workflow-switch" />
+                    @if (_list?.StudioUrl is { } studio)
+                    {
+                        <MudTooltip Text="@L["Open in the designer"]">
+                            <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Href="@($"{studio}/workflows/definitions/{Uri.EscapeDataString(context.Item.DefinitionId)}/edit")"
+                                           Target="_blank" aria-label="@L["Open in the designer"]" data-testid="open-in-designer" />
+                        </MudTooltip>
+                    }
+                </MudStack>
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+    <NoRecordsContent>
+        <MudText Class="mud-text-secondary pa-4">@L[string.IsNullOrWhiteSpace(_filter) ? "No automated workflows yet: write one in C# (AddWorkflow) or draw one in the designer." : "No workflow matches the search."]</MudText>
+    </NoRecordsContent>
+</MudDataGrid>

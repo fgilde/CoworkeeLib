@@ -548,6 +548,7 @@ public static class Dutch
         ["When administrators should build long running processes themselves, beyond the states declared in code."] = "Wanneer beheerders zelf langlopende processen moeten bouwen, voorbij de statussen die in code zijn gedeclareerd.",
         ["Visual designer (Elsa Studio)"] = "Visuele ontwerper (Elsa Studio)",
         ["Starts from transitions, decisions and entity changes"] = "Start bij overgangen, beslissingen en entiteitswijzigingen",
+        ["Timers, signals of the app and an on/off switch per workflow"] = "Timers, signalen van de app en een aan/uit-schakelaar per workflow",
         ["Elsa brings many packages and its own tables"] = "Elsa brengt veel pakketten en eigen tabellen mee",
         ["Elsa Studio is a separate app to run"] = "Elsa Studio is een aparte app om te draaien",
         ["Workflow designer"] = "Workflowontwerper",
