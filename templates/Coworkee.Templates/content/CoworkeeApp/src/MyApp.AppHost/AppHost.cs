@@ -2,17 +2,20 @@
 using Coworkee.Aspire.Settings;
 
 #endif
-#if (keycloak || grafana || signoz || webDataStudio || aspireUI)
+#if (keycloak || grafana || signoz || webDataStudio || aspireUI || n8n)
 using MyApp.Migrations;
 #endif
 #if (aspireUI)
 using Nextended.Aspire.Hosting.AspireUI;
 #endif
-#if (keycloak || grafana || signoz || webDataStudio || aspireUI)
+#if (withN8nSample)
+using Nextended.Aspire.Hosting.N8n.Builders;
+#endif
+#if (keycloak || grafana || signoz || webDataStudio || aspireUI || n8n || withN8nSample)
 
 #endif
 var builder = DistributedApplication.CreateBuilder(args);
-#if (grafana || signoz || webDataStudio || aspireUI)
+#if (grafana || signoz || webDataStudio || aspireUI || n8n)
 
 var administrator = DemoUsers.All.First(u => u.IsAdmin);
 #endif
@@ -56,7 +59,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #elif (database == "sqlite")
     options.UseSqlite();
 #endif
-#if (grafana || signoz || webDataStudio || aspireUI)
+#if (grafana || signoz || webDataStudio || aspireUI || n8n)
     // the tools take the sign-in of the app's administrator (LOGIN.md); a deployment takes the administrator of its parameters
     options.Administrator = new(administrator.Email, administrator.Password);
 #endif
@@ -99,6 +102,23 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (eventBus == "rabbitMq")
     // the broker of the event bus; administrators of the system tenant sign in to its management UI at the auth server
     options.UseRabbitMq();
+#endif
+#if (n8n)
+    // n8n for integrations with other systems; administrators of the system tenant sign in once at the auth server and work as its owner (LOGIN.md)
+#if (withN8nSample)
+    options.UseN8n(n8n =>
+    {
+        // the sample workflow (n8n/coworkee-products.json): new products without a description get one, written back through the API
+        n8n.WithWorkflowsFromDirectory(Path.Combine(builder.AppHostDirectory, "n8n"));
+#if (ai && aiProvider == "ollama")
+        n8n.WithEnvironment("APP_OLLAMA_MODEL", "COWORKEE_AI_MODEL".Length > 0 ? "COWORKEE_AI_MODEL" : "llama3.2");
+#endif
+    });
+    // while running, the app sends new products to it, signed (the endpoint shows on the webhooks page)
+    options.SendWebhooksToN8n("coworkee-products", "products.created");
+#else
+    options.UseN8n();
+#endif
 #endif
 #if (keycloak)
     // the same users and passwords as the app's seed (LOGIN.md)

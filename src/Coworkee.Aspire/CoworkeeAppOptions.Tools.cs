@@ -83,7 +83,7 @@ public sealed partial class CoworkeeAppOptions
 
     /// <summary>
     /// n8n, workflow automation as integration glue to other systems (ERP, mail, chat, AI chains), built by administrators in the browser without a deployment.
-    /// It knows the system: the addresses of api, web, auth server and tools as variables (<c>$env.COWORKEE_API_URL</c>, ...), a credential with an API key of
+    /// It knows the system: the addresses of api, web, auth server and tools as variables (<c>$env.APP_API_URL</c>, ...), a credential with an API key of
     /// the app and, when present, credentials for Ollama and RabbitMQ. Its data lives in a database of its own (on the app's Postgres server, else its own
     /// Postgres; SQLite with a SQLite app). With the auth server, administrators of the system organisation sign in once (oauth2-proxy, then n8n's owner;
     /// n8n's community edition has no single sign-on); webhooks and forms pass without sign-in. Deployed unless <see cref="CoworkeeTools.N8n"/> is switched off.
@@ -95,7 +95,7 @@ public sealed partial class CoworkeeAppOptions
 
     /// <summary>
     /// While the app host runs, the app sends <paramref name="events"/> (webhook event types such as <c>products.created</c>) to n8n's production webhook
-    /// <c>/webhook/{path}</c>, signed with the secret n8n reads as <c>$env.COWORKEE_WEBHOOK_SECRET</c>: the migrations keep the endpoint in the tenant of
+    /// <c>/webhook/{path}</c>, signed with the secret n8n reads as <c>$env.APP_WEBHOOK_SECRET</c>: the migrations keep the endpoint in the tenant of
     /// the administrator. Needs the webhooks module and <see cref="UseN8n"/>; a deployment adds its endpoints in the app.
     /// </summary>
     public CoworkeeAppOptions SendWebhooksToN8n(string path, params string[] events)

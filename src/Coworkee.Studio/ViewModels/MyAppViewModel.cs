@@ -80,10 +80,10 @@ public sealed partial class MyAppViewModel : ObservableObject
             {
                 links.AddRange(new[] { ("grafana", "Grafana"), ("webDataStudio", "WebDataStudio") }
                     .Where(t => On(t.Item1)).Select(t => new AppEndpoint(t.Item2, dashboard)));
-                // SigNoz is opt-in: listed only when the app turned it on
-                if (App.Options.GetValueOrDefault("signoz") == "true")
+                // SigNoz and n8n are opt-in: listed only when the app turned them on
+                foreach (var (id, title) in new[] { ("signoz", "SigNoz"), ("n8n", "n8n") }.Where(t => App.Options.GetValueOrDefault(t.Item1) == "true"))
                 {
-                    links.Add(new AppEndpoint("SigNoz", dashboard));
+                    links.Add(new AppEndpoint(title, dashboard));
                 }
             }
 

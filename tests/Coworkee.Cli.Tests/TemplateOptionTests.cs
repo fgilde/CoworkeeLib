@@ -363,6 +363,46 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task N8n_signs_in_with_the_administrator_and_brings_the_sample_workflow_with_samples_and_webhooks()
+    {
+        var sample = await template.CreateAsync("n8n-sample", "--n8n", "true", "--webhooks", "true", "--aiProvider", "ollama", "--grafana", "false", "--webDataStudio", "false");
+        var appHost = Read(sample, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldContain("using Nextended.Aspire.Hosting.N8n.Builders;");
+        appHost.ShouldContain("options.Administrator = new(administrator.Email, administrator.Password);");
+        appHost.ShouldContain("n8n.WithWorkflowsFromDirectory(Path.Combine(builder.AppHostDirectory, \"n8n\"));");
+        appHost.ShouldContain("options.SendWebhooksToN8n(\"coworkee-products\", \"products.created\");");
+        appHost.ShouldContain("APP_OLLAMA_MODEL");
+        var workflow = System.Text.Json.JsonDocument.Parse(Read(sample, "src/Shop.AppHost/n8n/coworkee-products.json")).RootElement;
+        workflow.GetProperty("active").GetBoolean().ShouldBeTrue();
+        workflow.GetProperty("name").GetString().ShouldNotContain("COWORKEE_APP_TITLE");
+        var nodes = workflow.GetProperty("nodes").EnumerateArray().ToList();
+        nodes.Single(n => n.GetProperty("type").GetString() == "n8n-nodes-base.webhook").GetProperty("parameters").GetProperty("path").GetString().ShouldBe("coworkee-products");
+        nodes.Single(n => n.GetProperty("name").GetString() == "Verify signature").GetProperty("parameters").GetProperty("jsCode").GetString()
+            .ShouldContain("$env.APP_WEBHOOK_SECRET");
+        nodes.Single(n => n.GetProperty("type").GetString() == "n8n-nodes-base.httpRequest").GetProperty("credentials").GetProperty("httpHeaderAuth").GetProperty("id").GetString()
+            .ShouldBe("coworkeeapi00001"); // CoworkeeApp.N8nApiCredentialId
+        var login = Read(sample, "LOGIN.md");
+        login.ShouldContain("*n8n-signin*");
+        login.ShouldContain("describe new products");
+        SignInInfo.Read(sample)!.Tools.ShouldContain("n8n");
+        SpecOptions.Resolve(ExistingApp.Infer(sample))["n8n"].ShouldBe("true");
+        TemplateTests.ShouldHaveNoLeftovers(sample);
+
+        // without webhooks n8n comes alone, without a sample
+        var plain = await template.CreateAsync("n8n-plain", "--samples", "false", "--n8n", "true");
+        Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseN8n();");
+        Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("SendWebhooksToN8n");
+        File.Exists(Path.Combine(plain, "src/Shop.AppHost/n8n/coworkee-products.json")).ShouldBeFalse();
+        Read(plain, "LOGIN.md").ShouldNotContain("describe new products");
+        TemplateTests.ShouldHaveNoLeftovers(plain);
+
+        var off = await template.CreateAsync("n8n-off", "--samples", "false");
+        Read(off, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("N8n");
+        Read(off, "LOGIN.md").ShouldNotContain("n8n");
+        SpecOptions.Resolve(ExistingApp.Infer(off))["n8n"].ShouldBe("false");
+    }
+
+    [Fact]
     public async Task Open_webui_comes_with_ollama_only()
     {
         var on = await template.CreateAsync("openwebui-on", "--samples", "false", "--aiProvider", "ollama", "--openWebUI", "true");

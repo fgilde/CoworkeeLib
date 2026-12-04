@@ -362,6 +362,16 @@
       "defaultValue": "false",
       "description": "AspireUI, a web UI to host and try more apps and stacks next to the app; administrators of the system tenant sign in at the app's auth server (development)."
     },
+    "n8n": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "n8n workflow automation next to the app: integrations with other systems built in the browser; it knows the app's API and tools, administrators of the system tenant sign in once at the app's auth server; with samples and webhooks a sample workflow describes new products."
+    },
+    "withN8nSample": {
+      "type": "computed",
+      "value": "(n8n && webhooks && samples)"
+    },
     "airworks": {
       "type": "parameter",
       "datatype": "bool",
@@ -1331,6 +1341,12 @@
           "condition": "(!airworks)",
           "exclude": [
             "src/MyApp.AirWorks/**"
+          ]
+        },
+        {
+          "condition": "(!withN8nSample)",
+          "exclude": [
+            "src/MyApp.AppHost/n8n/**"
           ]
         },
         {

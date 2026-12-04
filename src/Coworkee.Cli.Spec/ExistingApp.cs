@@ -71,6 +71,7 @@ public static class ExistingApp
             ["redisInsight"] = Flag(appHost.Contains("options.UseRedisInsight(", StringComparison.Ordinal)),
             ["kibana"] = Flag(appHost.Contains("options.UseKibana();", StringComparison.Ordinal)),
             ["aspireUI"] = Flag(appHost.Contains("AddAspireUI()", StringComparison.Ordinal)),
+            ["n8n"] = Flag(appHost.Contains("options.UseN8n(", StringComparison.Ordinal)),
             ["database"] = appHost.Contains("options.UseSqlServer();", StringComparison.Ordinal) ? "sqlServer" : appHost.Contains("options.UseSqlite();", StringComparison.Ordinal) ? "sqlite" : "postgres",
             ["title"] = Match(appHost, @"options\.DisplayName = ""([^""]*)"";"),
             ["logo"] = Match(appHost, @"options\.LogoUrl = ""/([^""]*)"";"),

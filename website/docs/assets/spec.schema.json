@@ -283,6 +283,11 @@
           "type": "boolean",
           "default": false
         },
+        "n8n": {
+          "description": "n8n workflow automation next to the app: integrations with other systems (ERP, CRM, mail, chat, AI chains) that administrators build and change in the browser without a deployment, with hundreds of connectors. It knows the system: the addresses of api, web app and tools as variables, a credential with an API key of the app, and Ollama and RabbitMQ when the app has them. Administrators of the system tenant sign in once at the app's auth server through oauth2-proxy and work as n8n's owner; webhooks and forms stay open to other systems. With the samples and webhooks a sample workflow gets new products, checks the signature and writes a description back through the API. The app's own business processes belong in Workflows (Elsa).",
+          "type": "boolean",
+          "default": false
+        },
         "aspireUI": {
           "description": "AspireUI, a web UI to host and try more apps and stacks next to the app, in the app host. Its apps show up on the admin page Services. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant.",
           "type": "boolean",

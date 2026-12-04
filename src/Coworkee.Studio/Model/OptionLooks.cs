@@ -50,6 +50,7 @@ public static class OptionLooks
         ["webDataStudio"] = "Icon.DatabaseEye",
         ["kibana"] = "Icon.DatabaseSearch",
         ["aspireUI"] = "Icon.Apps",
+        ["n8n"] = "Icon.CogPlay",
         ["openWebUI"] = "Icon.Chat",
         ["database"] = "Icon.Database",
         ["theme"] = "Icon.Palette",

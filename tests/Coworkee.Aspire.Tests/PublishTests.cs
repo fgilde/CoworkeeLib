@@ -159,13 +159,13 @@ public sealed class PublishTests
         compose.ShouldContain("N8N_WEBHOOK_URL: \"${DEMO_N8N_SIGNIN_URL}\"");
         compose.ShouldContain("N8N_ASPIRE_LOGIN_VERIFY_URL: \"http://n8n-signin:4180/oauth2/auth\"");
         compose.ShouldContain("N8N_ASPIRE_LOGIN_SIGNOUT_URL: \"${DEMO_AUTH_URL}/connect/endsession?client_id=demo-n8n&post_logout_redirect_uri=${DEMO_N8N_SIGNIN_URL}/oauth2/sign_out\"");
-        compose.ShouldContain("COWORKEE_API_URL: \"http://demo-api:8080\"");
+        compose.ShouldContain("APP_API_URL: \"http://demo-api:8080\"");
         compose.ShouldContain("Coworkee__ApiKeys__Provisioned__n8n__Secret: \"cwk_${DEMO_N8N_API_KEY}\"");
         compose.ShouldContain("source: \"demo-n8n-data\"");
         compose.ShouldContain("Coworkee__Services__n8n-signin__Url: \"${DEMO_N8N_SIGNIN_URL}\"");
         // the endpoints of a local run stay out of a deployment
         compose.ShouldNotContain("Coworkee__Webhooks__Provisioned");
-        compose.ShouldNotContain("COWORKEE_WEBHOOK_SECRET");
+        compose.ShouldNotContain("APP_WEBHOOK_SECRET");
         env.ShouldContain("DEMO_N8N_ENCRYPTION_KEY=");
         env.ShouldContain("DEMO_N8N_API_KEY=");
     }

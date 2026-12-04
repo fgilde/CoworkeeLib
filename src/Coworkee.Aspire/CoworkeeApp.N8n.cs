@@ -8,7 +8,7 @@ namespace Aspire.Hosting;
 public sealed partial class CoworkeeApp
 {
     /// <summary>The variable with the signing secret of the endpoints of <see cref="CoworkeeAppOptions.SendWebhooksToN8n"/> (n8n reads it as <c>$env</c>).</summary>
-    public const string N8nWebhookSecretVariable = "COWORKEE_WEBHOOK_SECRET";
+    public const string N8nWebhookSecretVariable = "APP_WEBHOOK_SECRET";
 
     /// <summary>The id of the credential with the app's API key that n8n gets (Header Auth, <c>X-Api-Key</c>); workflows refer to it by this id.</summary>
     public const string N8nApiCredentialId = "coworkeeapi00001";
@@ -153,14 +153,14 @@ public sealed partial class CoworkeeApp
         n8n.WithEnvironment(context =>
         {
             var env = context.EnvironmentVariables;
-            env["COWORKEE_APP"] = Title;
+            env["APP_NAME"] = Title;
             if (_apis.FirstOrDefault() is { } api)
             {
                 // the api as n8n reaches it (container network; plain http inside a deployment)
-                env["COWORKEE_API_URL"] = api.GetEndpoint("http");
+                env["APP_API_URL"] = api.GetEndpoint("http");
             }
 
-            foreach (var (variable, service) in new[] { ("COWORKEE_WEB_URL", Web), ("COWORKEE_AUTH_URL", AuthServer) })
+            foreach (var (variable, service) in new[] { ("APP_WEB_URL", Web), ("APP_AUTH_URL", AuthServer) })
             {
                 if (service is not null)
                 {
@@ -171,24 +171,24 @@ public sealed partial class CoworkeeApp
 
             if (N8nSignIn is { } proxy)
             {
-                env["COWORKEE_N8N_URL"] = Publishing ? ToolUrl(proxy) : proxy.GetEndpoint("http").Url;
+                env["APP_N8N_URL"] = Publishing ? ToolUrl(proxy) : proxy.GetEndpoint("http").Url;
             }
 
             if (ollama is not null)
             {
-                env["COWORKEE_OLLAMA_URL"] = new EndpointReference(ollama, "http");
+                env["APP_OLLAMA_URL"] = new EndpointReference(ollama, "http");
             }
 
             if (_redis is { } redis)
             {
-                env["COWORKEE_REDIS_HOST"] = redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Host);
-                env["COWORKEE_REDIS_PORT"] = redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Port);
+                env["APP_REDIS_HOST"] = redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Host);
+                env["APP_REDIS_PORT"] = redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Port);
             }
 
             if (RabbitMq is { } rabbitMq)
             {
-                env["COWORKEE_RABBITMQ_HOST"] = rabbitMq.Resource.PrimaryEndpoint.Property(EndpointProperty.Host);
-                env["COWORKEE_RABBITMQ_PORT"] = rabbitMq.Resource.PrimaryEndpoint.Property(EndpointProperty.Port);
+                env["APP_RABBITMQ_HOST"] = rabbitMq.Resource.PrimaryEndpoint.Property(EndpointProperty.Host);
+                env["APP_RABBITMQ_PORT"] = rabbitMq.Resource.PrimaryEndpoint.Property(EndpointProperty.Port);
             }
 
             if (_n8nWebhookSecret is { } secret)

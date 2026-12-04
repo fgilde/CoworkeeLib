@@ -111,14 +111,14 @@ public sealed class N8nTests
         await StartAsync(builder);
 
         var env = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
-        env["COWORKEE_APP"].ShouldBe("demo");
-        ((EndpointReference)env["COWORKEE_API_URL"]).Resource.Name.ShouldBe("demo-api");
-        env["COWORKEE_WEB_URL"].ShouldBe("https://localhost:8180");
-        env["COWORKEE_AUTH_URL"].ShouldBe("https://localhost:8180");
-        env["COWORKEE_N8N_URL"].ShouldBe("http://localhost:8180");
-        ((EndpointReference)env["COWORKEE_OLLAMA_URL"]).Resource.ShouldBe(ollama.Resource);
-        env.ShouldContainKey("COWORKEE_RABBITMQ_HOST");
-        env.ShouldContainKey("COWORKEE_REDIS_HOST");
+        env["APP_NAME"].ShouldBe("demo");
+        ((EndpointReference)env["APP_API_URL"]).Resource.Name.ShouldBe("demo-api");
+        env["APP_WEB_URL"].ShouldBe("https://localhost:8180");
+        env["APP_AUTH_URL"].ShouldBe("https://localhost:8180");
+        env["APP_N8N_URL"].ShouldBe("http://localhost:8180");
+        ((EndpointReference)env["APP_OLLAMA_URL"]).Resource.ShouldBe(ollama.Resource);
+        env.ShouldContainKey("APP_RABBITMQ_HOST");
+        env.ShouldContainKey("APP_REDIS_HOST");
         env.ShouldNotContainKey(CoworkeeApp.N8nWebhookSecretVariable);
 
         using var credentials = JsonDocument.Parse((string)env["N8N_ASPIRE_CREDENTIALS"]);

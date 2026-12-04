@@ -22,7 +22,7 @@ The workflow designer *myapp-elsastudio* (Elsa Studio, *Workflow designer* in th
 Visitors can also create an account on the sign-in page (setting `Account.AllowRegistration`).
 
 <!--#endif -->
-<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq") -->
+<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n) -->
 ## Development tools
 
 The administrator signs in with the same email and password to the tools the app host starts next to the app (open them from the Aspire dashboard):
@@ -50,6 +50,12 @@ The administrator signs in with the same email and password to the tools the app
 <!--#endif -->
 <!--#if (withOpenWebUI) -->
 - *openwebui*: a chat over the local models of Ollama.
+<!--#endif -->
+<!--#if (n8n) -->
+- *n8n-signin*: n8n, workflow automation for integrations with other systems. It signs in at the auth server of the app through oauth2-proxy (only administrators of the system tenant get in) and then straight on as n8n's owner, the administrator above; n8n has no sign-in per user in its community edition. Its webhooks and forms (`/webhook/...`, `/form/...`) are open to other systems. The workflows read the app's addresses with `$env.APP_API_URL`, `APP_WEB_URL`, ... and call the API with the credential *COWORKEE_APP_TITLE API* (an API key of the administrator).
+<!--#if (withN8nSample) -->
+  The workflow *COWORKEE_APP_TITLE: describe new products* gets the webhook `products.created`, checks its signature and writes a description into products created without one (with the local model when the app host runs Ollama).
+<!--#endif -->
 <!--#endif -->
 <!--#if (aspireUI) -->
 - *aspireui*: host and try more apps and stacks next to COWORKEE_APP_TITLE; what you host there also shows up on the admin page *Services* of the app. Its data lives in the volume `myapp-aspireui-data`.
