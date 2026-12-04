@@ -29,31 +29,25 @@ internal sealed class ElsaStimuli(IStimulusSender sender, ICurrentUser currentUs
             [ElsaInputs.EntityType] = e.EntityType, [ElsaInputs.EntityId] = e.EntityId, [ElsaInputs.Action] = e.Action,
         }, cancellationToken);
 
-    // triggers and workflows waiting for any such signal match the name; those waiting for one entity match the name and its id
-    public async Task HandleAsync(WorkflowSignal e, CancellationToken cancellationToken)
-    {
-        Dictionary<string, object?> Input() => new()
+    // one receiver per message (WorkflowSignals writes one message per kind): triggers by name, waiting instances of the sender's organisation
+    public Task HandleAsync(WorkflowSignal e, CancellationToken cancellationToken) =>
+        SendAsync<SignalReceived>(e.Target switch
+        {
+            WorkflowSignalTarget.Waiting => new SignalStimulus(e.Name, null, currentUser.TenantId),
+            WorkflowSignalTarget.WaitingForEntity => new SignalStimulus(e.Name, e.EntityId, currentUser.TenantId),
+            _ => new SignalStimulus(e.Name),
+        }, new()
         {
             [ElsaInputs.Signal] = e.Name, [ElsaInputs.EntityType] = e.EntityType, [ElsaInputs.EntityId] = e.EntityId, [ElsaInputs.Payload] = e.Payload,
-        };
-
-        await SendAsync<SignalReceived>(new SignalStimulus(e.Name), Input(), cancellationToken);
-        if (e.EntityId is { } entityId)
-        {
-            await SendAsync<SignalReceived>(new SignalStimulus(e.Name, entityId), Input(), cancellationToken);
-        }
-    }
+        }, cancellationToken);
 
     private async Task SendAsync<TActivity>(object stimulus, Dictionary<string, object?> input, CancellationToken cancellationToken)
         where TActivity : global::Elsa.Workflows.IActivity
     {
+        // informational only: activities act as the identity ElsaIdentity stamps from the authenticated actor, never as the input says
         input[ElsaInputs.UserId] = currentUser.UserId;
         input[ElsaInputs.TenantId] = currentUser.TenantId;
         input[ElsaInputs.ImpersonatorId] = currentUser.ImpersonatorId;
-        // the instance keeps who moved it last: a Delay or Timer resumes it without input
-        var kept = new[] { ElsaInputs.UserId, ElsaInputs.TenantId, ElsaInputs.ImpersonatorId }
-            .Where(key => input[key] is not null).ToDictionary(key => ElsaValues.PropertyPrefix + key, key => (object)input[key]!.ToString()!);
-        await sender.SendAsync(global::Elsa.Workflows.Helpers.ActivityTypeNameHelper.GenerateTypeName<TActivity>(), stimulus,
-            new StimulusMetadata { Input = input!, Properties = kept }, cancellationToken);
+        await sender.SendAsync(global::Elsa.Workflows.Helpers.ActivityTypeNameHelper.GenerateTypeName<TActivity>(), stimulus, new StimulusMetadata { Input = input! }, cancellationToken);
     }
 }

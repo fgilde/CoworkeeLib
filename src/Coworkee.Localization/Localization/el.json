@@ -2800,5 +2800,6 @@
   "{0} is switched off": "Το {0} είναι απενεργοποιημένο",
   "Workflows": "Ροές εργασίας",
   "Workflow messages and approvals": "Μηνύματα ροών εργασίας και εγκρίσεις",
-  "Origin": "Προέλευση"
+  "Origin": "Προέλευση",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Λείπει ο πίνακας cw.WorkflowSwitches: προσθέστε τη μετάβαση WorkflowSwitches. Μέχρι τότε μια απενεργοποιημένη ροή εργασίας ξεκινά ξανά μετά από επανεκκίνηση."
 }

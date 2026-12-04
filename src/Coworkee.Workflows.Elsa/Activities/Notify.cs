@@ -33,7 +33,7 @@ public sealed class Notify : CodeActivity
 
     protected override async ValueTask ExecuteAsync(ActivityExecutionContext context)
     {
-        await using var actor = ElsaActor.Begin(context, await ElsaActor.UserAsync(context, context.Get(RunAs)));
+        await using var actor = ElsaActor.Begin(context, await ElsaActor.UserAsync(context, context.Get(RunAs), needsUser: false));
         var role = context.Get(Role);
         var users = (context.Get(Users) ?? []).Concat(role is { Length: > 0 }
             ? await actor.Services.GetRequiredService<ApproverDirectory>().UsersInRoleAsync([role], context.CancellationToken)

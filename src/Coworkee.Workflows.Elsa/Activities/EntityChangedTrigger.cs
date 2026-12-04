@@ -38,7 +38,7 @@ public sealed class EntityChangedTrigger : Trigger
     private async ValueTask FinishAsync(ActivityExecutionContext context)
     {
         context.Set(EntityId, ElsaValues.Guid(context, ElsaInputs.EntityId) ?? Guid.Empty);
-        context.Set(UserId, ElsaValues.Guid(context, ElsaInputs.UserId));
+        context.Set(UserId, ElsaValues.Identity(context, ElsaInputs.UserId));
         await context.CompleteActivityAsync();
     }
 

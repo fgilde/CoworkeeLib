@@ -81,11 +81,13 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
         SwitchProviders(services);
     }
 
-    // every workflow provider hands switched-off definitions over unpublished, so they stay off after a restart; C# workflows keep their stored publication
+    // every workflow provider hands switched-off definitions over unpublished, so they stay off after a restart; C# workflows keep their stored publication;
+    // every run stamps the instance with the authenticated actor
     private static void SwitchProviders(IServiceCollection services)
     {
         Decorate<global::Elsa.Workflows.Runtime.IWorkflowsProvider>(services, (sp, inner) => new SwitchedWorkflowsProvider(inner, sp.GetRequiredService<ElsaWorkflowSwitches>()));
         Decorate<global::Elsa.Workflows.Management.IWorkflowMaterializer>(services, (_, inner) => new StoredPublicationMaterializer(inner));
+        Decorate<global::Elsa.Workflows.IWorkflowExecutionPipeline>(services, (_, inner) => ElsaIdentity.Use(inner));
     }
 
     private static void Decorate<TService>(IServiceCollection services, Func<IServiceProvider, TService, TService> decorate)
@@ -108,8 +110,8 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
         app.UseWorkflowsApi(RoutePrefix);
         (ValidatorOptions.Global.PropertyNameResolver, ValidatorOptions.Global.DisplayNameResolver) = (names, displayNames);
         var api = app.MapCoworkeeApi("/api/v1/workflows/elsa").WithTags("Workflows").RequireAuthorization();
-        api.MapGet("/studio", async (IConfiguration configuration, IPermissionChecker permissions, CancellationToken ct) =>
-            !await permissions.IsGrantedAsync(ElsaPermissions.Manage, ct) ? Results.Forbid()
+        api.MapGet("/studio", async (IConfiguration configuration, IPermissionChecker permissions, IServiceProvider services, CancellationToken ct) =>
+            !await permissions.IsGrantedAsync(ElsaPermissions.Manage, ct) || !await ElsaHost.IsHostAsync(services, ct) ? Results.Forbid()
             : configuration[$"{ElsaWorkflowOptions.Section}:StudioUrl"] is { Length: > 0 } url ? Results.Redirect(url)
             : Results.NotFound());
         api.MapGet("/definitions", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetElsaWorkflowsQuery(), ct).ToHttpResult());

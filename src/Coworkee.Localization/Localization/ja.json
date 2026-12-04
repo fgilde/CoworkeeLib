@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} はオフです",
   "Workflows": "ワークフロー",
   "Workflow messages and approvals": "ワークフローのメッセージと承認",
-  "Origin": "作成元"
+  "Origin": "作成元",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "テーブル cw.WorkflowSwitches がありません。マイグレーション WorkflowSwitches を追加してください。それまでは、オフにしたワークフローも再起動後に再び開始されます。"
 }

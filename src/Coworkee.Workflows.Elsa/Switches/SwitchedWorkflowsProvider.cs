@@ -45,13 +45,13 @@ internal sealed class StoredPublicationMaterializer(IWorkflowMaterializer inner)
     }
 }
 
-/// <summary>Publishing a definition (Studio, the workflows page) switches it on, retracting it switches it off.</summary>
+/// <summary>Publishing a definition (Studio, the workflows page) switches it on, retracting it switches it off and remembers the version that ran.</summary>
 internal sealed class WorkflowSwitchRecorder(ElsaWorkflowSwitches switches)
     : INotificationHandler<WorkflowDefinitionPublished>, INotificationHandler<WorkflowDefinitionRetracted>
 {
     public Task HandleAsync(WorkflowDefinitionPublished notification, CancellationToken cancellationToken) =>
-        switches.RecordAsync(notification.WorkflowDefinition.DefinitionId, true, cancellationToken);
+        switches.RecordAsync(notification.WorkflowDefinition.DefinitionId, true, null, cancellationToken);
 
     public Task HandleAsync(WorkflowDefinitionRetracted notification, CancellationToken cancellationToken) =>
-        switches.RecordAsync(notification.WorkflowDefinition.DefinitionId, false, cancellationToken);
+        switches.RecordAsync(notification.WorkflowDefinition.DefinitionId, false, notification.WorkflowDefinition.Version, cancellationToken);
 }

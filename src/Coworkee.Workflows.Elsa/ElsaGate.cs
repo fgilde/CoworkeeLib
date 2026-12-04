@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Workflows.Elsa;
 
-/// <summary>Authenticates requests to the Elsa API itself (the app authenticates later in the pipeline) and lets only users with the permission through.</summary>
+/// <summary>Authenticates requests to the Elsa API itself (the app authenticates later in the pipeline) and lets only users with the permission in the system organisation through.</summary>
 internal static class ElsaGate
 {
     public static async Task InvokeAsync(HttpContext context, Func<Task> next)
@@ -17,7 +17,8 @@ internal static class ElsaGate
         }
 
         context.User = result.Principal;
-        if (!await context.RequestServices.GetRequiredService<IPermissionChecker>().IsGrantedAsync(ElsaPermissions.Manage, context.RequestAborted))
+        if (!await context.RequestServices.GetRequiredService<IPermissionChecker>().IsGrantedAsync(ElsaPermissions.Manage, context.RequestAborted)
+            || !await ElsaHost.IsHostAsync(context.RequestServices, context.RequestAborted))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;

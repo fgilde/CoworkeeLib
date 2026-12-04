@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} je isključen",
   "Workflows": "Tijekovi rada",
   "Workflow messages and approvals": "Poruke tijekova rada i odobrenja",
-  "Origin": "Podrijetlo"
+  "Origin": "Podrijetlo",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Nedostaje tablica cw.WorkflowSwitches: dodajte migraciju WorkflowSwitches. Do tada se isključeni tijek rada nakon ponovnog pokretanja ponovno pokreće."
 }

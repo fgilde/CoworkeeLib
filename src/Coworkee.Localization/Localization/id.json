@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} mati",
   "Workflows": "Alur kerja",
   "Workflow messages and approvals": "Pesan alur kerja dan persetujuan",
-  "Origin": "Asal"
+  "Origin": "Asal",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Tabel cw.WorkflowSwitches tidak ada: tambahkan migrasi WorkflowSwitches. Sampai saat itu, alur kerja yang dimatikan akan berjalan lagi setelah dimulai ulang."
 }

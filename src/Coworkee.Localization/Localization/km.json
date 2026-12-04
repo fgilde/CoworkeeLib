@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} បានបិទ",
   "Workflows": "លំហូរការងារ",
   "Workflow messages and approvals": "សារលំហូរការងារ និងការអនុម័ត",
-  "Origin": "ប្រភព"
+  "Origin": "ប្រភព",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "តារាង cw.WorkflowSwitches មិនមានទេ៖ បន្ថែមការផ្ទេរ WorkflowSwitches។ រហូតដល់ពេលនោះ លំហូរការងារដែលបានបិទនឹងចាប់ផ្ដើមឡើងវិញក្រោយការចាប់ផ្ដើមឡើងវិញ។"
 }

@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Workflows;
+using Elsa.Common.Models;
+using Elsa.Workflows.Management;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Workflows.Elsa.Tests;
 
@@ -85,6 +88,98 @@ public sealed class ElsaSwitchTests(ElsaApp app) : IAsyncLifetime
             .ShouldBe(HttpStatusCode.NotFound);
         (await RowAsync()).Enabled.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task Switching_on_again_publishes_the_version_that_ran_not_a_newer_draft()
+    {
+        var definitionId = $"versioned-{Guid.NewGuid():N}";
+        await InElsaAsync(async services =>
+        {
+            var publisher = services.GetRequiredService<IWorkflowDefinitionPublisher>();
+            var definition = publisher.New(new global::Elsa.Workflows.Activities.Sequence());
+            (definition.DefinitionId, definition.Name) = (definitionId, "Versioned");
+            await publisher.PublishAsync(definition, Ct);
+            await publisher.SaveDraftAsync((await publisher.GetDraftAsync(definitionId, VersionOptions.Latest, Ct))!, Ct);
+        });
+
+        await SwitchAsync(false, definitionId);
+        var on = await SwitchAsync(true, definitionId);
+
+        (on.Version, on.PublishedVersion, on.Enabled).ShouldBe((2, (int?)1, true));
+    }
+
+    [Fact]
+    public async Task Publishing_in_Studio_reloads_the_workflow_pages_also_when_no_switch_changes()
+    {
+        var definitionId = $"published-{Guid.NewGuid():N}";
+        RecordingRealtimePublisher.Published.Clear();
+
+        await InElsaAsync(async services =>
+        {
+            var publisher = services.GetRequiredService<IWorkflowDefinitionPublisher>();
+            var definition = publisher.New(new global::Elsa.Workflows.Activities.Sequence());
+            definition.DefinitionId = definitionId;
+            await publisher.PublishAsync(definition, Ct);
+        });
+
+        RecordingRealtimePublisher.Published.ShouldContain((_setup.TenantId, "type:WorkflowSwitch"));
+        (await SwitchRowAsync(definitionId)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Without_the_table_the_page_warns_and_switching_in_Studio_still_works()
+    {
+        await RenameTableAsync("WorkflowSwitches", "WorkflowSwitchesGone");
+        try
+        {
+            var list = (await Admin.GetFromJsonAsync<ElsaWorkflowListDto>("/api/v1/workflows/elsa/definitions", Ct))!;
+            var retract = await Admin.PostAsJsonAsync($"/api/elsa/workflow-definitions/{Definition}/retract", new { }, Ct);
+            var publish = await Admin.PostAsJsonAsync($"/api/elsa/workflow-definitions/{Definition}/publish", new { }, Ct);
+
+            list.SwitchesStored.ShouldBeFalse();
+            (retract.StatusCode, publish.StatusCode).ShouldBe((HttpStatusCode.OK, HttpStatusCode.OK));
+        }
+        finally
+        {
+            await RenameTableAsync("WorkflowSwitchesGone", "WorkflowSwitches");
+        }
+
+        (await Admin.GetFromJsonAsync<ElsaWorkflowListDto>("/api/v1/workflows/elsa/definitions", Ct))!.SwitchesStored.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Only_a_missing_table_counts_as_missing()
+    {
+        Switches.ElsaWorkflowSwitches.IsMissingTable(new InvalidOperationException("x", new Microsoft.Data.Sqlite.SqliteException("SQLite Error 1: 'no such table: WorkflowSwitches'.", 1)))
+            .ShouldBeTrue();
+        Switches.ElsaWorkflowSwitches.IsMissingTable(new Npgsql.PostgresException("relation does not exist", "ERROR", "ERROR", "42P01")).ShouldBeTrue();
+        Switches.ElsaWorkflowSwitches.IsMissingTable(new Microsoft.Data.Sqlite.SqliteException("SQLite Error 5: 'database is locked'.", 5)).ShouldBeFalse();
+        Switches.ElsaWorkflowSwitches.IsMissingTable(new TimeoutException()).ShouldBeFalse();
+    }
+
+    private async Task InElsaAsync(Func<IServiceProvider, Task> action)
+    {
+        using var actor = Core.Security.CurrentUserScope.Begin(new Core.Security.ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));
+        await using var scope = app.App.Services.CreateAsyncScope();
+        await action(scope.ServiceProvider);
+    }
+
+    private Task RenameTableAsync(string from, string to) => app.InDbAsync(null, null, db => app.Provider switch
+    {
+        Contracts.Configuration.DatabaseProviders.Sqlite => db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{from}\" RENAME TO \"{to}\"", Ct),
+        Contracts.Configuration.DatabaseProviders.SqlServer => db.Database.ExecuteSqlRawAsync($"EXEC sp_rename 'cw.{from}', '{to}'", Ct),
+        _ => db.Database.ExecuteSqlRawAsync($"ALTER TABLE cw.\"{from}\" RENAME TO \"{to}\"", Ct),
+    });
+
+    private async Task<ElsaWorkflowDto> SwitchAsync(bool enabled, string definitionId)
+    {
+        var response = await Admin.PutAsJsonAsync($"/api/v1/workflows/elsa/definitions/{definitionId}/enabled", new ElsaWorkflowSwitchRequest(enabled), Ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<ElsaWorkflowDto>(Ct))!;
+    }
+
+    private Task<WorkflowSwitch?> SwitchRowAsync(string definitionId) =>
+        app.InDbAsync(null, null, db => db.Set<WorkflowSwitch>().AsNoTracking().SingleOrDefaultAsync(s => s.DefinitionId == definitionId, Ct));
 
     private async Task<ElsaWorkflowDto> SwitchAsync(bool enabled)
     {

@@ -9,6 +9,12 @@
     }
 </PageHeader>
 <RealtimeSubscription Topic="@SwitchTopic" OnEvent="_ => LoadAsync()" />
+@if (_list is { SwitchesStored: false })
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-testid="switches-not-stored">
+        @L["The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart."]
+    </MudAlert>
+}
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2" Class="mb-3">
     <MudTextField T="string" @bind-Value="_filter" Immediate="true" DebounceInterval="200" Placeholder="@L["Search workflows"]" Clearable="true"

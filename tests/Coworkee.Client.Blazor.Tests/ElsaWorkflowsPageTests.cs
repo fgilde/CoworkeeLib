@@ -71,5 +71,15 @@ public sealed class ElsaWorkflowsPageTests : ClientTestBase
         page.FindAll("[data-testid='open-designer']").ShouldBeEmpty();
     }
 
+    [Fact]
+    public void Warns_while_the_switches_cannot_be_stored()
+    {
+        _api.GetAsync(default).ReturnsForAnyArgs(new ElsaWorkflowListDto([Booking], null, SwitchesStored: false));
+        Render<MudPopoverProvider>();
+        var page = Render<ElsaWorkflows>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='switches-not-stored']").TextContent.ShouldContain("cw.WorkflowSwitches"));
+    }
+
     private static IReadOnlyList<IRenderedComponent<MudSwitch<bool>>> Switches(IRenderedComponent<ElsaWorkflows> page) => page.FindComponents<MudSwitch<bool>>();
 }

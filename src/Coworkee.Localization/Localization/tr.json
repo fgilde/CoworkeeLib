@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} kapalı",
   "Workflows": "İş akışları",
   "Workflow messages and approvals": "İş akışı mesajları ve onaylar",
-  "Origin": "Kaynak"
+  "Origin": "Kaynak",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "cw.WorkflowSwitches tablosu eksik: WorkflowSwitches geçişini ekleyin. O zamana kadar kapatılan bir iş akışı yeniden başlatmadan sonra tekrar başlar."
 }

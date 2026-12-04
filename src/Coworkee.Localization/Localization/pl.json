@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} jest wyłączony",
   "Workflows": "Przepływy pracy",
   "Workflow messages and approvals": "Wiadomości przepływów pracy i zatwierdzenia",
-  "Origin": "Pochodzenie"
+  "Origin": "Pochodzenie",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Brak tabeli cw.WorkflowSwitches: dodaj migrację WorkflowSwitches. Do tego czasu wyłączony przepływ pracy uruchomi się ponownie po restarcie."
 }

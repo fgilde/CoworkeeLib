@@ -43,7 +43,8 @@ public sealed class SignalReceived : Trigger
         }
 
         var entityId = context.Get(EntityId) is { } id && id != Guid.Empty ? id : (Guid?)null;
-        context.CreateBookmark(new SignalStimulus(context.Get(Signal)!, entityId), FinishAsync, includeActivityInstanceId: false);
+        // only signals of the instance's own organisation
+        context.CreateBookmark(new SignalStimulus(context.Get(Signal)!, entityId, ElsaValues.Identity(context, ElsaInputs.TenantId)), FinishAsync, includeActivityInstanceId: false);
     }
 
     private async ValueTask FinishAsync(ActivityExecutionContext context)
@@ -51,7 +52,7 @@ public sealed class SignalReceived : Trigger
         context.Set(SignalEntityType, ElsaValues.Text(context, ElsaInputs.EntityType));
         context.Set(SignalEntityId, ElsaValues.Guid(context, ElsaInputs.EntityId));
         context.Set(Payload, ElsaValues.Text(context, ElsaInputs.Payload));
-        context.Set(UserId, ElsaValues.Guid(context, ElsaInputs.UserId));
+        context.Set(UserId, ElsaValues.Identity(context, ElsaInputs.UserId));
         await context.CompleteActivityAsync();
     }
 }

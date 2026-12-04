@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0}이(가) 꺼졌습니다",
   "Workflows": "워크플로",
   "Workflow messages and approvals": "워크플로 메시지 및 승인",
-  "Origin": "출처"
+  "Origin": "출처",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "cw.WorkflowSwitches 테이블이 없습니다. WorkflowSwitches 마이그레이션을 추가하세요. 그때까지는 끈 워크플로가 다시 시작하면 다시 실행됩니다."
 }

@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} är avstängt",
   "Workflows": "Arbetsflöden",
   "Workflow messages and approvals": "Meddelanden och godkännanden för arbetsflöden",
-  "Origin": "Ursprung"
+  "Origin": "Ursprung",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Tabellen cw.WorkflowSwitches saknas: lägg till migreringen WorkflowSwitches. Till dess startar ett avstängt arbetsflöde igen efter en omstart."
 }

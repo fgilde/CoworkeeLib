@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} 已关闭",
   "Workflows": "工作流",
   "Workflow messages and approvals": "工作流消息和审批",
-  "Origin": "来源"
+  "Origin": "来源",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "缺少表 cw.WorkflowSwitches：请添加迁移 WorkflowSwitches。在此之前，关闭的工作流在重启后会再次启动。"
 }

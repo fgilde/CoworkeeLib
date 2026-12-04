@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,11 +16,13 @@ namespace Coworkee.Workflows.Elsa;
 /// </summary>
 internal sealed class ElsaWatchListener(ElsaWorkflowOptions options, IServiceScopeFactory scopes, TimeProvider clock) : IRealtimeWatchListener
 {
-    public ValueTask<bool> WantsAsync(Type entityType, CancellationToken cancellationToken) => ValueTask.FromResult(options.Watched.ContainsKey(entityType));
+    private readonly ConcurrentDictionary<Type, bool> _external = new();
+
+    public ValueTask<bool> WantsAsync(Type entityType, CancellationToken cancellationToken) => ValueTask.FromResult(options.Watched.ContainsKey(entityType) && IsExternal(entityType));
 
     public async Task ChangedAsync(Type entityType, IReadOnlyList<RealtimeWatchChange> changes, CancellationToken cancellationToken)
     {
-        if (!options.Watched.TryGetValue(entityType, out var name))
+        if (!options.Watched.TryGetValue(entityType, out var name) || !IsExternal(entityType))
         {
             return;
         }
@@ -56,4 +59,11 @@ internal sealed class ElsaWatchListener(ElsaWorkflowOptions options, IServiceSco
             }
         }
     }
+
+    // a type of the app's own context starts Entity changed from its saves (ElsaChangeSink): a watch on it too would start every workflow twice
+    private bool IsExternal(Type entityType) => _external.GetOrAdd(entityType, type =>
+    {
+        using var scope = scopes.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Model.FindEntityType(type) is null;
+    });
 }

@@ -12,7 +12,7 @@ Add it to the API host only: Elsa runs its own background services there. The mo
 ## What it sets up
 
 - **Database**: Elsa's workflow definitions and runtime tables live in the app's database (Postgres, SQL Server or SQLite, the same connection as the app) with Elsa's own migrations, which run when the API starts. `Coworkee:Workflows:Elsa:ConnectionString` puts them elsewhere.
-- **API**: Elsa's REST API under `/api/elsa`, reached through the BFF like the rest of the API. Only signed-in users with the permission `Workflows.Elsa.Manage` get through; Elsa's own users and roles are not used. Elsa's endpoints are left out of the app's OpenAPI document and SDKs, and the app's validation errors keep their property names (`Brand.Name`).
+- **API**: Elsa's REST API under `/api/elsa`, reached through the BFF like the rest of the API. Only signed-in users of the system tenant with the permission `Workflows.Elsa.Manage` get through (definitions and instances are global: an administrator of another tenant would change or run what all tenants depend on); Elsa's own users and roles are not used. Elsa's endpoints are left out of the app's OpenAPI document and SDKs, and the app's validation errors keep their property names (`Brand.Name`).
 - **Code-first workflows**: `services.AddWorkflow<MyWorkflow>()` registers a workflow written in C#.
 - **Timers**: Elsa's *Delay*, *Timer*, *Cron* and *Start at* run as jobs of the app's Hangfire, once however many API instances run (see [Timers](#timers)).
 - **Switches**: every workflow can be switched off and on, on the page *Automated workflows* and in Elsa Studio; a switched-off workflow stays off after a restart (see [Switching workflows on and off](#switching-workflows-on-and-off)).
@@ -32,7 +32,7 @@ Add it to the API host only: Elsa runs its own background services there. The mo
 
 Elsa's category *Scheduling* adds **Delay** (wait a time span), **Timer** (start or go on every interval), **Cron** (on a cron expression) and **Start at** (at a point in time).
 
-*Run as* is the user an activity acts as; left empty, it is the user whose action started the workflow (or the last signal, decision or change that moved it on; a timer keeps that user). Whoever may design workflows can therefore act as any user, which is why `Workflows.Elsa.Manage` belongs to administrators only. A workflow a timer started has no user: set *Run as* there.
+*Run as* is the user an activity acts as; left empty, it is the user whose action started the workflow or the last signal, decision or change that moved it on, as the app authenticated it: every start and resume stamps the instance with user, tenant and impersonator of the authenticated actor (a timer keeps the stamp). The workflow input never sets who an activity acts as, whatever Elsa's execute API is sent. *Run as* takes only active users of the instance's tenant; an instance without one (a timer started it) may run as any active user, which is why designing workflows is for the administrators of the system tenant. When the user who moved the instance was deactivated meanwhile, *Notify* notifies as the system in the instance's tenant (with a warning in the log) and *Run transition* and *Send command* refuse. A workflow a timer started has no user: set *Run as* there.
 
 Entity types whose changes start workflows are opt-in:
 
@@ -40,7 +40,7 @@ Entity types whose changes start workflows are opt-in:
 services.AddCoworkeeElsa(elsa => elsa.Watch<Product>("Products"));
 ```
 
-`Watch<T>` takes sets another system writes too: a set watched with [`AddRealtimeWatch<T>`](realtime.md#entity-changes) (the hub's shipments, say) starts *Entity changed* with *Created* or *Updated* for each row the watch finds changed, read even while no page follows the set, once however many instances find the change. Rows need a Guid key.
+`Watch<T>` takes sets another system writes too (a type of the app's own database starts the trigger from its saves only, a watch on it adds nothing): a set watched with [`AddRealtimeWatch<T>`](realtime.md#entity-changes) (the hub's shipments, say) starts *Entity changed* with *Created* or *Updated* for each row the watch finds changed, read even while no page follows the set, once however many instances find the change. Rows need a Guid key.
 
 ```csharp
 services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watch => watch.ChangedAt(s => s.DateUpdatedUtc));
@@ -58,7 +58,7 @@ Triggers are fed after the commit through the outbox: workflow transitions and d
 
 ## Timers
 
-*Delay*, *Timer*, *Cron* and *Start at* are Hangfire jobs of the app ([Background jobs](background-jobs.md)), in its shared job storage: a timer is one job, whichever API instance scheduled it, and runs on the instances that process jobs. Every instance schedules all timers again when it starts (that is how Elsa recovers them); a timer whose job still waits is left alone, under the [distributed lock](background-jobs.md#only-one-instance-at-a-time), so restarts and several replicas never run it twice. *Cron* is a recurring Hangfire job; *Timer* plans its next run when it runs (after a pause the first due time after now, no burst of missed runs). The jobs show on the Hangfire dashboard as `ElsaScheduleJob`.
+*Delay*, *Timer*, *Cron* and *Start at* are Hangfire jobs of the app ([Background jobs](background-jobs.md)), in its shared job storage: a timer is one job, whichever API instance scheduled it, and runs on the instances that process jobs. Every instance schedules all timers again when it starts (that is how Elsa recovers them); under the [distributed lock](background-jobs.md#only-one-instance-at-a-time) a timer whose job still waits is left alone and a one-time timer that already ran for its time is not scheduled again, so restarts and several replicas do not run it twice. Only the job a timer points to runs: a job Hangfire retries after its successor was planned, a job requeued on the dashboard and a job of a timer that was unscheduled meanwhile do nothing (a run that fails is retried by Hangfire like any job). A trigger's timer starts its workflow only while that version is still published; Elsa's requests reach the job whole (input, properties, variables, parent, activity). *Cron* is a recurring Hangfire job; *Timer* plans its next run when it runs (after a pause the first due time after now, no burst of missed runs). The jobs show on the Hangfire dashboard as `ElsaScheduleJob`.
 
 Elsa's clock is the app's `TimeProvider`, so a fake time in tests moves delays and timers too. With SQLite, Hangfire keeps jobs in memory: waiting timers are lost on a restart (development only).
 
@@ -94,7 +94,7 @@ internal sealed class CreateBookingHandler(AppDbContext db, IWorkflowSignals sig
 }
 ```
 
-*Signal received* with the signal's name starts a workflow (as a trigger, by name only) and outputs the entity type, the entity id, the payload as JSON and who sent it. Later in a workflow it waits; with *Entity id* set (a variable from the trigger, say) it waits for the signal of that entity only:
+*Signal received* with the signal's name starts a workflow (as a trigger, by name only) and outputs the entity type, the entity id, the payload as JSON and who sent it. Later in a workflow it waits for signals of the instance's own tenant only (a trigger starts the workflow in the sender's tenant); with *Entity id* set (a variable from the trigger, say) it waits for the signal of that entity only:
 
 ```csharp
 var bookingId = builder.WithVariable<Guid?>("BookingId", null);
@@ -124,11 +124,11 @@ internal sealed class DelaySignals(IWorkflowSignals signals, CoworkeeDbContext d
 
 ## Switching workflows on and off
 
-*Administration > System > Automated workflows* (`/admin/workflows`, permission `Workflows.Elsa.Manage`) lists every Elsa workflow: name and description, whether it is written in C# or drawn in the designer, its latest version (and the published one when they differ), the instances that run or wait and those that ended with an error, who switched it last and when, a switch and a link into Elsa Studio.
+*Administration > System > Automated workflows* (`/admin/workflows`, permission `Workflows.Elsa.Manage`, system tenant only) lists every Elsa workflow: name and description, whether it is written in C# or drawn in the designer, its latest version (and the published one when they differ), the instances that run or wait and those that ended with an error, who switched it last and when, a switch and a link into Elsa Studio.
 
 ![The page Automated workflows: four workflows, three switched on, with their instances and who switched them last](../assets/screenshots/elsa-workflows-light.webp){ .shot loading=lazy }
 
-A workflow switched off starts no new instances; running ones finish. Switching is Elsa's own *Publish* and *Retract*: the switch on the page publishes the latest version or retracts the published one, and *Publish* and *Retract* in Elsa Studio switch it just the same. The state is kept in the app's database (`cw.WorkflowSwitches`, audited: the audit log shows who switched what), because Elsa stores C# workflows again at every start and would publish them again; a C# workflow switched off stays off after a restart or deploy, on every instance. The page updates live for everyone who has it open (`WorkflowSwitch` is `[Realtime(Workflows.Elsa.Manage)]`).
+A workflow switched off starts no new instances; running ones finish. Switching is Elsa's own *Publish* and *Retract*: the switch on the page retracts the published version or publishes again the version that ran before it was switched off (a newer draft stays a draft; without one, the latest version), and *Publish* and *Retract* in Elsa Studio switch it just the same. A retry of a switch repairs a row a failed attempt left behind. The state is kept in the app's database (`cw.WorkflowSwitches`, audited: the audit log shows who switched what), because Elsa stores C# workflows again at every start and would publish them again; a C# workflow switched off stays off after a restart or deploy, on every instance. The page updates live for everyone who has it open, after every publish and retract, also from Studio. Without the table (the migration is missing) the page shows a warning, switching works until the next restart, and Studio's publish and retract keep working.
 
 ![The confirmation before a workflow is switched off, dark](../assets/screenshots/elsa-workflows-switch-off-dark.webp){ .shot loading=lazy }
 
@@ -158,9 +158,9 @@ app.Run();
 The project is `Microsoft.NET.Sdk.Web` with `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>` (it has no `.razor` files of its own, the framework scripts have to be asked for) and the package `Coworkee.Workflows.Elsa.Studio`.
 
 - **Sign-in**: the host signs in at the app's auth server like the web app, as an OIDC client of its own (`Coworkee:Bff`, the same settings as the web app, see [Clients and scopes](../security/authentication.md#clients-and-scopes)): same users, same sign-in page, Keycloak included. The tokens stay on the server; the browser only holds a session cookie.
-- **Permission**: Studio calls the Elsa API of the api (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, e.g. `https://api.example.com/api/elsa`) server side with the user's access token, so the API decides. Users without `Workflows.Elsa.Manage` see a page that says so instead of the designer.
+- **Permission**: Studio calls the Elsa API of the api (`Coworkee:Workflows:Elsa:Studio:BackendUrl`, e.g. `https://api.example.com/api/elsa`) server side with the user's access token, so the API decides. Users without `Workflows.Elsa.Manage` or outside the system tenant see a page that says so instead of the designer.
 - **Activities**: the palette shows the category *Coworkee* with the activities and triggers above; their inputs and outputs come from the API.
-- **Link**: the app's navigation entry *Workflow designer* (System group, for `Workflows.Elsa.Manage`) goes to `/api/v1/workflows/elsa/studio`, which redirects to `Coworkee:Workflows:Elsa:StudioUrl`.
+- **Link**: the app's navigation entry *Workflow designer* (System group, for `Workflows.Elsa.Manage` in the system tenant) goes to `/api/v1/workflows/elsa/studio`, which redirects to `Coworkee:Workflows:Elsa:StudioUrl`.
 
 ### In the Aspire app host
 

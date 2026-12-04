@@ -27,7 +27,7 @@ public sealed class SendCommand : CodeActivity
     {
         var type = RequestTypes.Find(context.Get(RequestType)!);
         var request = JsonSerializer.Deserialize(context.Get(Payload) ?? "{}", type, JsonSerializerOptions.Web)!;
-        await using var actor = ElsaActor.Begin(context, await ElsaActor.UserAsync(context, context.Get(RunAs)));
+        await using var actor = ElsaActor.Begin(context, await ElsaActor.UserAsync(context, context.Get(RunAs), needsUser: true));
         var result = await RequestTypes.SendAsync(actor.Services.GetRequiredService<IDispatcher>(), request, context.CancellationToken);
         context.Set(Result, JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
     }

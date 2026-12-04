@@ -1283,7 +1283,8 @@
         "IWebhooksApi.SendTestAsync returns the id of the test delivery (Task<Guid>) and IWebhooksApi has the new members GetInfoAsync, GetFilterFieldsAsync, GetDeliveryAsync and GetDeliveriesAsync(subscriptionId, take): own implementations and mocks add them",
         "WebhookRequest.FilterMode is nullable (null keeps the stored mode) and WebhookRequest.Filters null keeps the stored filters",
         "Coworkee.Workflows adds the table cw.WorkflowSwitches (switched-off Elsa workflows): apps with Coworkee.Workflows add a migration",
-        "The notification type workflow (approvals, reminders, Elsa Notify) is registered: users may switch it off or get it by mail on their notification settings"
+        "The notification type workflow (approvals, reminders, Elsa Notify) is registered: users may switch it off or get it by mail on their notification settings",
+        "Elsa (its API under /api/elsa, Studio, the page Automated workflows) is managed from the system tenant only: Workflows.Elsa.Manage in another tenant gets 403"
       ],
       "manual": [
         {

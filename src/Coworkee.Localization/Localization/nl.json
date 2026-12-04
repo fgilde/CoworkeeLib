@@ -2800,5 +2800,6 @@
   "{0} is switched off": "{0} is uitgeschakeld",
   "Workflows": "Workflows",
   "Workflow messages and approvals": "Workflowberichten en goedkeuringen",
-  "Origin": "Herkomst"
+  "Origin": "Herkomst",
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "De tabel cw.WorkflowSwitches ontbreekt: voeg de migratie WorkflowSwitches toe. Tot dan start een uitgeschakelde workflow na een herstart weer."
 }

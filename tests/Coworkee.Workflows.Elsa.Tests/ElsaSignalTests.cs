@@ -26,8 +26,12 @@ public sealed class ElsaSignalTests(ElsaApp app) : IAsyncLifetime
         var reviewer = await ReviewerAsync();
         var (mine, other) = (Guid.NewGuid(), Guid.NewGuid());
 
+        var (otherTenant, otherUser) = await app.OtherTenantAsync();
+
         await app.SignalAsync(_setup.AdminUserId, _setup.TenantId, "document.sent", mine, new { Pages = 3 });
         await app.SignalAsync(_setup.AdminUserId, _setup.TenantId, "document.reviewed", other);
+        // the same entity id from another organisation does not reach this organisation's instance
+        await app.SignalAsync(otherUser, otherTenant, "document.reviewed", mine);
 
         (await TitlesAsync(reviewer)).ShouldBe(["A document was sent"]);
 
@@ -43,6 +47,32 @@ public sealed class ElsaSignalTests(ElsaApp app) : IAsyncLifetime
 
         var failed = await app.InDbAsync(null, null, db => db.Set<OutboxMessage>().AsNoTracking().CountAsync(m => m.Error != null && m.Type.Contains("WorkflowSignal"), Ct));
         failed.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_signal_goes_out_as_one_outbox_message_per_kind_of_receiver()
+    {
+        var entityId = Guid.NewGuid();
+        using var actor = Core.Security.CurrentUserScope.Begin(new Core.Security.ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ElsaTestDbContext>();
+        await scope.ServiceProvider.GetRequiredService<Signals.IWorkflowSignals>().SendAsync("parts.counted", "Parts", entityId, cancellationToken: Ct);
+
+        var targets = db.ChangeTracker.Entries<OutboxMessage>().Select(e => System.Text.Json.JsonSerializer.Deserialize<Signals.WorkflowSignal>(e.Entity.Payload)!.Target).ToList();
+
+        targets.Order().ShouldBe([Signals.WorkflowSignalTarget.Start, Signals.WorkflowSignalTarget.Waiting, Signals.WorkflowSignalTarget.WaitingForEntity]);
+    }
+
+    [Fact]
+    public async Task A_watched_type_of_the_app_starts_workflows_from_its_saves_only_not_from_a_watch_too()
+    {
+        var listener = app.App.Services.GetServices<IRealtimeWatchListener>().OfType<ElsaWatchListener>().Single();
+        var id = Guid.NewGuid();
+
+        (await listener.WantsAsync(typeof(Document), Ct)).ShouldBeFalse();
+        await listener.ChangedAsync(typeof(Document), [new RealtimeWatchChange(id.ToString(), _setup.TenantId, "Updated", DateTimeOffset.UtcNow)], Ct);
+
+        (await app.InDbAsync(null, null, db => db.Set<OutboxMessage>().AsNoTracking().CountAsync(m => m.Payload.Contains(id.ToString()), Ct))).ShouldBe(0);
     }
 
     [Fact]

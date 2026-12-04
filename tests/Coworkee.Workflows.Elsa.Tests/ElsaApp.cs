@@ -12,6 +12,7 @@ using Coworkee.Notifications;
 using Coworkee.Testing;
 using Coworkee.Workflows.Elsa.Activities;
 using Elsa.Workflows;
+using Elsa.Extensions;
 using Elsa.Workflows.Activities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -114,6 +115,30 @@ public sealed class ElsaApp : DatabaseFixture
         await scope.ServiceProvider.GetRequiredService<ElsaTestDbContext>().SaveChangesAsync();
         await DrainOutboxAsync();
     }
+
+    /// <summary>A second organisation (not the system one) with an active user that holds Workflows.Elsa.Manage.</summary>
+    public async Task<(Guid TenantId, Guid UserId)> OtherTenantAsync()
+    {
+        _other ??= await InDbAsync(null, null, async db =>
+        {
+            var tenant = new Coworkee.Identity.Domain.Tenant { Name = "Globex", Identifier = $"globex-{Guid.NewGuid():N}" };
+            var email = $"elsa-{Guid.NewGuid():N}@globex.test";
+            var user = new Coworkee.Identity.Domain.User
+            {
+                TenantId = tenant.Id, UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant(),
+                SecurityStamp = Guid.NewGuid().ToString(), IsActive = true,
+            };
+            db.AddRange(tenant, user, new Coworkee.Identity.Domain.PermissionGrant
+            {
+                TenantId = tenant.Id, Name = Contracts.Workflows.WorkflowPermissions.Elsa, ProviderType = PermissionProviderType.User, ProviderKey = user.Id,
+            });
+            await db.SaveChangesAsync();
+            return (tenant.Id, user.Id);
+        });
+        return _other.Value;
+    }
+
+    private (Guid TenantId, Guid UserId)? _other;
 
     /// <summary>What Elsa does when the API starts: stores the workflows of the providers (code-first ones) again and indexes their triggers.</summary>
     public async Task RestartWorkflowsAsync()
@@ -254,6 +279,62 @@ public sealed class ExternalRowWorkflow : WorkflowBase
     };
 }
 
+/// <summary>Run through Elsa's execute API: notifies the users of the input "Notify", as the user of the input "RunAs" when given.</summary>
+public sealed class ExecutableWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new Notify
+            {
+                Users = new(context => Ids(context, "Notify")), RunAs = new(context => Ids(context, "RunAs").Cast<Guid?>().FirstOrDefault()),
+                Title = new("The executed workflow ran"),
+            },
+        },
+    };
+
+    private static List<Guid> Ids(global::Elsa.Expressions.Models.ExpressionExecutionContext context, string name) =>
+        context.GetWorkflowExecutionContext().Input.TryGetValue(name, out var value) && value is not null
+            ? [.. (value is System.Collections.IEnumerable items and not string ? items.Cast<object>() : [value]).Select(item => Guid.Parse(item.ToString()!))]
+            : [];
+}
+
+/// <summary>A signal starts it, a second one moves it on; then it records who it acts as.</summary>
+public sealed class MoverWorkflow : WorkflowBase
+{
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new SignalReceived { Signal = new("mover.start"), CanStartWorkflow = true },
+            new SignalReceived { Signal = new("mover.next") },
+            new CaptureActor(),
+        },
+    };
+}
+
+/// <summary>Records the user an activity of the instance acts as.</summary>
+public sealed class CaptureActor : CodeActivity
+{
+    public static readonly System.Collections.Concurrent.ConcurrentQueue<Coworkee.Core.Security.ImpersonatedUser> Seen = new();
+
+    protected override async ValueTask ExecuteAsync(ActivityExecutionContext context) =>
+        Seen.Enqueue(await ElsaActor.UserAsync(context, null, needsUser: false));
+}
+
+/// <summary>Records what is published live, then publishes.</summary>
+public sealed class RecordingRealtimePublisher(Coworkee.Realtime.IRealtimePublisher inner) : Coworkee.Realtime.IRealtimePublisher
+{
+    public static readonly System.Collections.Concurrent.ConcurrentQueue<(Guid? TenantId, string Topic)> Published = new();
+
+    public Task PublishAsync(Guid? tenantId, string topic, string type, object payload, CancellationToken cancellationToken = default)
+    {
+        Published.Enqueue((tenantId, topic));
+        return inner.PublishAsync(tenantId, topic, type, payload, cancellationToken);
+    }
+}
+
 /// <summary>A row of a set the app does not write (read through a watch).</summary>
 public sealed class ExternalRow
 {
@@ -279,6 +360,12 @@ public sealed class TestElsaModule : CoworkeeModule
         context.Services.AddWorkflow<SignalWorkflow>();
         context.Services.AddWorkflow<DelayWorkflow>();
         context.Services.AddWorkflow<ExternalRowWorkflow>();
+        context.Services.AddWorkflow<ExecutableWorkflow>();
+        context.Services.AddWorkflow<MoverWorkflow>();
+        var publisher = context.Services.Single(d => d.ServiceType == typeof(Coworkee.Realtime.IRealtimePublisher));
+        context.Services.Remove(publisher);
+        context.Services.AddSingleton<Coworkee.Realtime.IRealtimePublisher>(sp =>
+            new RecordingRealtimePublisher((Coworkee.Realtime.IRealtimePublisher)ActivatorUtilities.CreateInstance(sp, publisher.ImplementationType!)));
         context.Services.AddCoworkeeDbContext<ElsaTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
         context.Services.AddSingleton<OutboxProcessor<ElsaTestDbContext>>();

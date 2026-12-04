@@ -19,6 +19,7 @@ public sealed record ElsaWorkflowDto(
     Guid? SwitchedBy);
 
 /// <summary>The definitions and the address of Elsa Studio (null without a designer).</summary>
-public sealed record ElsaWorkflowListDto(IReadOnlyList<ElsaWorkflowDto> Workflows, string? StudioUrl);
+/// <param name="SwitchesStored">False while the table cw.WorkflowSwitches is missing: switching works until the next restart only.</param>
+public sealed record ElsaWorkflowListDto(IReadOnlyList<ElsaWorkflowDto> Workflows, string? StudioUrl, bool SwitchesStored = true);
 
 public sealed record ElsaWorkflowSwitchRequest(bool Enabled);
