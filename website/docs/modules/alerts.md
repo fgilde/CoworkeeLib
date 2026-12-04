@@ -43,10 +43,10 @@ The editor shows, a moment after every change, how many rows the rule finds now 
 ## How a rule runs
 
 - **Overdue, No update, Every matching row** are checked by the job `coworkee-alerts` every minute: each rule whose next check is due (every 15 minutes unless the rule says otherwise) runs once, tenant by tenant (active tenants only), under the distributed lock, so several instances of the API check every rule once. Each rule runs in a unit of work of its own under a lock of its own: a rule that fails (a query that times out, a set that is gone) records why (*Failed* on the rules tab, with the reason as tooltip) and waits twice its interval, then four times and so on up to a day, while the other rules go on. *Check now* on the rules tab runs a rule at once; while the job checks it, it answers *409* and you try again a moment later. A check never overwrites a rule saved while it ran: its save fails and the rule runs again at the next minute with what was saved. Checks write only the rule's state (a table of its own), never the rule and its audit stamps.
-- **Changed** rules are checked when the field changes. Rows the app saves itself feed them automatically: a save that changes a watched field writes a signal to the outbox in the same transaction; after the commit the outbox queues a background job that checks the rules, outside the outbox batch, and the job server retries it when a rule could not be checked. Rows another system writes (a hub, an ERP) never pass the app's `SaveChanges`; the app reports their changes with `IAlertSignals`, for example from the messages of that system:
+- **Changed** rules are checked when the field changes. Rows the app saves itself feed them automatically: a save that changes a watched field writes a signal to the outbox in the same transaction; after the commit the outbox queues a background job that checks the rules, outside the outbox batch, and the job server retries it when a rule could not be checked. Rows another system writes (an ERP, a carrier's tracking system) never pass the app's `SaveChanges`; the app reports their changes with `IAlertSignals`, for example from the messages of that system:
 
 ```csharp
-internal sealed class HubShipmentChangedHandler(IAlertSignals alerts) : IIntegrationEventHandler<ShipmentChanged>
+internal sealed class CarrierShipmentChangedHandler(IAlertSignals alerts) : IIntegrationEventHandler<ShipmentChanged>
 {
     public async Task HandleAsync(ShipmentChanged message, CancellationToken cancellationToken)
     {

@@ -44,12 +44,12 @@ Ein Client, der andere Eigenschaftsnamen erwartet (camelCase-JSON, Namen einer �
 ```csharp
 services.AddCoworkeeODataRoute("rt/odata", route => route
     .CamelCase()                                                       // name, isoAlpha2Code, eta
-    .Alias<IHubAudited>(e => e.DateCreatedUtc, "creationTime")         // eine Basisklasse oder ein Interface: jeder Typ damit
-    .Alias<IHubAudited>(e => e.DateUpdatedUtc, "lastModificationTime")
+    .Alias<IAuditable>(e => e.CreatedAt, "creationTime")              // eine Basisklasse oder ein Interface: jeder Typ damit
+    .Alias<IAuditable>(e => e.ModifiedAt, "lastModificationTime")
     .FacetsOnWildcardPrefer());                                        // der Standard; false baut Facetten nur für "cn.facets"
 ```
 
-`/rt/odata/Shipments?$filter=creationTime gt 2026-01-01T00:00:00Z&$orderby=creationTime&$select=name,creationTime&$expand=customer` funktioniert und antwortet mit diesen Namen; den C#-Namen einer Eigenschaft mit Alias kennt diese Route nicht. Die Route hat ein eigenes Modell aus denselben Registrierungen und läuft genau durch die Schritte von `/odata`: die Berechtigung des Sets, Zeilenfilter, `Hide` und `HideUnless`, berechnete Eigenschaften und ihre Berechtigungen, den Navigationsbereich, die Abfrageprüfungen, `$search` und Facetten. Die Regeln folgen dem C#-Member, wie er auch heißt, eine `HideUnless`-Eigenschaft mit Alias wird also abgewiesen und weggelassen wie unter ihrem eigenen Namen. Facetten auf der Route nennen Feld, Wertpfad und Optionsfilter in den Namen der Route, ihre Filter funktionieren dort also als `$filter`; auch der Facetten-Kontext-Header wird in ihnen gelesen. `ODataRoutes.Find("rt/odata").AliasOf(type, "DateCreatedUtc")` liefert den Alias für eigenes JSON, das zur Route passen soll. Zwei Member eines Typs, die denselben Namen bekämen (Groß- und Kleinschreibung zählt nicht), lassen den Start scheitern.
+`/rt/odata/Shipments?$filter=creationTime gt 2026-01-01T00:00:00Z&$orderby=creationTime&$select=name,creationTime&$expand=customer` funktioniert und antwortet mit diesen Namen; den C#-Namen einer Eigenschaft mit Alias kennt diese Route nicht. Die Route hat ein eigenes Modell aus denselben Registrierungen und läuft genau durch die Schritte von `/odata`: die Berechtigung des Sets, Zeilenfilter, `Hide` und `HideUnless`, berechnete Eigenschaften und ihre Berechtigungen, den Navigationsbereich, die Abfrageprüfungen, `$search` und Facetten. Die Regeln folgen dem C#-Member, wie er auch heißt, eine `HideUnless`-Eigenschaft mit Alias wird also abgewiesen und weggelassen wie unter ihrem eigenen Namen. Facetten auf der Route nennen Feld, Wertpfad und Optionsfilter in den Namen der Route, ihre Filter funktionieren dort also als `$filter`; auch der Facetten-Kontext-Header wird in ihnen gelesen. `ODataRoutes.Find("rt/odata").AliasOf(type, "CreatedAt")` liefert den Alias für eigenes JSON, das zur Route passen soll. Zwei Member eines Typs, die denselben Namen bekämen (Groß- und Kleinschreibung zählt nicht), lassen den Start scheitern.
 
 `/odata` bleibt, wie es ist: der Blazor-Client, Berichte, `query_data` und Client-Entities nutzen es. `query_data`, Berichte und die globale Suche nehmen nur C#-Namen, gleich über welche Route der Client liest: Ein Alias oder ein Name in lower camel case, der vom C#-Namen abweicht, beantwortet dort `400` (eine unbekannte Eigenschaft); ein Client einer umbenennenden Route übersetzt die Namen also zurück, bevor er sie aufruft. Exporte lesen die Namen einer Route mit `route=` (`/api/v1/data/Shipments/export?route=rt/odata&$filter=creationTime gt 2026-01-01T00:00:00Z`, siehe [Import und Export](import-export.md#export)); ohne ihn nehmen auch sie die C#-Namen.
 
@@ -188,7 +188,7 @@ Nicht abgedeckt: eigener Code, der ohne den Scope Navigationen auf `ODataEntityA
 
 ### Listen nach Schlüssel
 
-Eine Liste liest zuerst die Schlüssel ihrer sichtbaren Zeilen: Sieht der Benutzer höchstens `Coworkee:OData:KeyedRowLimit` Zeilen des Sets (Standard 50.000), kommen eine Zählung und ein Lesen ihrer Schlüssel vor allem anderen, und Seite, `$count`, `$apply`-Gruppen, Facetten und die Seiten einer lokalen Kopie werden unter diesen Schlüsseln gelesen, mit allen Filtern (Mandant, Soft Delete, Zeilenfilter, Navigations-Scope, `$filter`). Ein teurer Zeilenfilter (ein Organisations-Scope mit `EXISTS` über Millionen Zeilen) läuft dann einmal, für die Schlüssel, und Bedingungen, die kein Index bedient, prüfen die gelisteten Zeilen statt der ganzen Tabelle. Auf SQL Server brauchten 282 von 19.007 sichtbaren Hub-Sendungen, gefiltert nach Abholdatum, 39 s für die Zählung und 66 s für eine Seite mit 25; mit den Schlüsseln zuerst dauert die Anfrage etwa 2,5 s, und eine Seite mit 1.000 Zeilen für eine lokale Kopie 2 s statt 40 s. Ein einzelner Datensatz (`/odata/Shipments(id)`), ein Set ohne eigenen einzelnen Schlüssel und ein Set, von dem der Benutzer mehr Zeilen sieht, werden gelesen, wie sie sind. Die Zählung wird je Set und Partition (Benutzer, Mandant, Client, Gruppenauswahl) zwei Minuten gemerkt und von jedem Lesen der Schlüssel aufgefrischt; eine Listenanfrage zahlt also das Lesen der Schlüssel (etwa 0,8 s für diese 19.007 Sendungen). Die Schlüssel selbst werden bei jeder Anfrage gelesen, eine neue Zeile erscheint also sofort. `0` schaltet es ab. `query_data` des Assistenten liest per Schlüssel ohne die Zählung: Seine Schlüssel ergeben die Gesamtzahl ([die Werkzeuge des Assistenten](../modules/ai.md#werkzeuge)).
+Eine Liste liest zuerst die Schlüssel ihrer sichtbaren Zeilen: Sieht der Benutzer höchstens `Coworkee:OData:KeyedRowLimit` Zeilen des Sets (Standard 50.000), kommen eine Zählung und ein Lesen ihrer Schlüssel vor allem anderen, und Seite, `$count`, `$apply`-Gruppen, Facetten und die Seiten einer lokalen Kopie werden unter diesen Schlüsseln gelesen, mit allen Filtern (Mandant, Soft Delete, Zeilenfilter, Navigations-Scope, `$filter`). Ein teurer Zeilenfilter (ein Organisations-Scope mit `EXISTS` über Millionen Zeilen) läuft dann einmal, für die Schlüssel, und Bedingungen, die kein Index bedient, prüfen die gelisteten Zeilen statt der ganzen Tabelle. Auf SQL Server brauchten 282 von 19.007 sichtbaren Sendungen, gefiltert nach Abholdatum, 39 s für die Zählung und 66 s für eine Seite mit 25; mit den Schlüsseln zuerst dauert die Anfrage etwa 2,5 s, und eine Seite mit 1.000 Zeilen für eine lokale Kopie 2 s statt 40 s. Ein einzelner Datensatz (`/odata/Shipments(id)`), ein Set ohne eigenen einzelnen Schlüssel und ein Set, von dem der Benutzer mehr Zeilen sieht, werden gelesen, wie sie sind. Die Zählung wird je Set und Partition (Benutzer, Mandant, Client, Gruppenauswahl) zwei Minuten gemerkt und von jedem Lesen der Schlüssel aufgefrischt; eine Listenanfrage zahlt also das Lesen der Schlüssel (etwa 0,8 s für diese 19.007 Sendungen). Die Schlüssel selbst werden bei jeder Anfrage gelesen, eine neue Zeile erscheint also sofort. `0` schaltet es ab. `query_data` des Assistenten liest per Schlüssel ohne die Zählung: Seine Schlüssel ergeben die Gesamtzahl ([die Werkzeuge des Assistenten](../modules/ai.md#werkzeuge)).
 
 ```json
 { "Coworkee": { "OData": { "KeyedRowLimit": 50000 } } }
@@ -201,17 +201,17 @@ Ein Wert, der aus anderen Spalten oder anderen Tabellen berechnet wird, ist eine
 ```csharp
 internal sealed class ShipmentProperties : IODataComputedPropertySource
 {
-    private static readonly Expression<Func<CalculatedShipment, string>> Display = s => s.ShipmentNumber + " / " + s.HouseBill;
+    private static readonly Expression<Func<Shipment, string>> Display = s => s.Number + " / " + s.HouseBill;
 
     public IEnumerable<ODataComputedProperty> Properties(ODataEntityRegistry registry) =>
-        [new(typeof(CalculatedShipment), "ReferenceNumberDisplay", typeof(string), row => ODataComputedProperty.Inline(Display, row))];
+        [new(typeof(Shipment), "Reference", typeof(string), row => ODataComputedProperty.Inline(Display, row))];
 }
 
 services.AddSingleton<IODataComputedPropertySource, ShipmentProperties>();
 ```
 
 ```http
-GET /odata/CalculatedShipments?$select=Id,ReferenceNumberDisplay&$orderby=ReferenceNumberDisplay&$filter=contains(ReferenceNumberDisplay, 'HB-1')
+GET /odata/Shipments?$select=Id,Reference&$orderby=Reference&$filter=contains(Reference, 'HB-1')
 ```
 
 Ein Ausdruck über die eigenen Spalten der Zeile funktioniert auf jedem Set, auch auf einem einer [externen Datenbank](../fundamentals/persistence.md#externe-datenbanken). Eine Unterabfrage auf eine andere Tabelle nutzt `ComputedQueryRoot.Of<T>()` als Quelle; das braucht den eigenen DbContext der App. `Permission` blendet die Eigenschaft für Benutzer ohne die Berechtigung aus, `Exported` macht sie zur Exportspalte, `Facet` gibt ihr eine Facettengruppe. Eine C#-Eigenschaft nur mit Getter (`public string Display => ...`) ist keine Spalte; das OData-Modell lässt sie weg, also so einen Wert auf diesem Weg anbieten.

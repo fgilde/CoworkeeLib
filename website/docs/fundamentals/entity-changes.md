@@ -54,7 +54,7 @@ A failing subscriber is logged and never fails the save. Without subscribers not
 ## Why: the change reason
 
 ```csharp
-using (ChangeReason.Begin("Import from CW1"))
+using (ChangeReason.Begin("Import from the ERP"))
 {
     await importer.RunAsync(ct);   // every change saved inside carries the reason
 }

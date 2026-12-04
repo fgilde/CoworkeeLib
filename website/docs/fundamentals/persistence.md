@@ -80,8 +80,8 @@ using (CurrentUserScope.Begin(new ImpersonatedUser(adminId, tenantId)))
 An app can also read and write a database it does not own, for example another team's database with its own schema. Map it in a plain `DbContext` (not `CoworkeeDbContext`: that would add the library's tables and conventions), register it as usual and tell Coworkee about it:
 
 ```csharp title="MyApp.Shipping/ShippingModule.cs"
-services.AddDbContextPool<HubDbContext>(options => options.UseSqlServer(configuration.GetConnectionString("Hub")));
-services.AddCoworkeeExternalDbContext<HubDbContext>();
+services.AddDbContextPool<ShippingDbContext>(options => options.UseSqlServer(configuration.GetConnectionString("Shipping")));
+services.AddCoworkeeExternalDbContext<ShippingDbContext>();
 services.AddODataEntity<Shipment>("Shipments", ShippingPermissions.Shipments.View);
 services.AddScoped<IODataEntityFilter<Shipment>, ShipmentsOfMyCustomers>();
 ```

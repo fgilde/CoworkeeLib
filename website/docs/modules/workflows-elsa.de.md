@@ -40,11 +40,11 @@ Entitätstypen, deren Änderungen Workflows starten, werden ausdrücklich freige
 services.AddCoworkeeElsa(elsa => elsa.Watch<Product>("Products"));
 ```
 
-`Watch<T>` nimmt auch Sets, die ein anderes System schreibt (ein Typ der eigenen Datenbank der App startet den Trigger nur aus ihren Speicherungen, eine Überwachung darauf fügt nichts hinzu): Ein mit [`AddRealtimeWatch<T>`](realtime.md#anderungen-an-entities) überwachtes Set (etwa die Sendungen des Hubs) startet *Entity changed* mit *Created* oder *Updated* für jede Zeile, die die Überwachung geändert findet, gelesen auch, wenn keine Seite dem Set folgt, einmal, wie viele Instanzen die Änderung auch finden. Die Zeilen brauchen einen Guid-Schlüssel.
+`Watch<T>` nimmt auch Sets, die ein anderes System schreibt (ein Typ der eigenen Datenbank der App startet den Trigger nur aus ihren Speicherungen, eine Überwachung darauf fügt nichts hinzu): Ein mit [`AddRealtimeWatch<T>`](realtime.md#anderungen-an-entities) überwachtes Set (etwa die Lagerartikel eines ERP) startet *Entity changed* mit *Created* oder *Updated* für jede Zeile, die die Überwachung geändert findet, gelesen auch, wenn keine Seite dem Set folgt, einmal, wie viele Instanzen die Änderung auch finden. Die Zeilen brauchen einen Guid-Schlüssel.
 
 ```csharp
-services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watch => watch.ChangedAt(s => s.DateUpdatedUtc));
-services.AddCoworkeeElsa(elsa => elsa.Watch<CalculatedShipment>("Shipments"));
+services.AddRealtimeWatch<StockItem>(ErpPermissions.StockItems.View, watch => watch.ChangedAt(s => s.UpdatedAtUtc));
+services.AddCoworkeeElsa(elsa => elsa.Watch<StockItem>("StockItems"));
 ```
 
 Als Trigger starten *Workflow state reached* und *Entity changed* bei einem Übergang oder einer Änderung jedes Mandanten, und der Workflow läuft in diesem Mandanten. Weiter hinten im Workflow warten sie nur auf einen Übergang oder eine Änderung des eigenen Mandanten der Instanz. Wartende Instanzen, die vor dem Update einer App auf diese Version entstanden, werden beim Start der API dem Mandanten ihrer Instanz zugeordnet (in Portionen, einmal, egal welche Instanz es tut); eine, deren Mandant sich nicht bestimmen lässt, bleibt wie sie war und wird als Warnung protokolliert: Sie geht bei einem Übergang oder einer Änderung jedes Mandanten weiter, bis sie endet.

@@ -54,7 +54,7 @@ Ein fehlerhafter Zuhörer wird protokolliert und lässt das Speichern nie scheit
 ## Warum: der Änderungsgrund
 
 ```csharp
-using (ChangeReason.Begin("Import from CW1"))
+using (ChangeReason.Begin("Import from the ERP"))
 {
     await importer.RunAsync(ct);   // jede darin gespeicherte Änderung trägt den Grund
 }

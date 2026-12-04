@@ -1,7 +1,7 @@
 namespace Coworkee.Application.Events;
 
 /// <summary>
-/// Why things are saved: <c>using (ChangeReason.Begin("Import from CW1")) { ... }</c> puts the reason on every <see cref="EntityChange"/> and audit entry saved
+/// Why things are saved: <c>using (ChangeReason.Begin("Import from the ERP")) { ... }</c> puts the reason on every <see cref="EntityChange"/> and audit entry saved
 /// inside, also in nested calls. A request with <see cref="IHasChangeReason"/> opens the scope for its handler and its save.
 /// </summary>
 public static class ChangeReason

@@ -90,12 +90,12 @@ Jedes Set startet mit den Standardwerten, dann wirken das Attribut, die Optionen
     });
     ```
 
-    Eine Tabelle ohne `IAuditable`, hier die Sendungen einer externen Hub-Datenbank, die ein Job jede Minute neu schreibt, nennt das Datum, an dem man Änderungen erkennt, und schaut weiter zurück, weil eine Zeile dort bis zu einen Lauf nach ihrem Datum ankommt:
+    Eine Tabelle ohne `IAuditable`, hier die Lagerartikel einer externen ERP-Datenbank, die ein Job jede Minute neu schreibt, nennt das Datum, an dem man Änderungen erkennt, und schaut weiter zurück, weil eine Zeile dort bis zu einen Lauf nach ihrem Datum ankommt:
 
     ```csharp
-    services.AddCoworkeeClientEntities(o => o.For<CalculatedShipment>(s =>
+    services.AddCoworkeeClientEntities(o => o.For<StockItem>(s =>
     {
-        s.ChangedAt = [nameof(CalculatedShipment.DateUpdatedUtc)];
+        s.ChangedAt = [nameof(StockItem.UpdatedAtUtc)];
         s.Overlap = TimeSpan.FromMinutes(5);
     }));
     ```
@@ -431,7 +431,7 @@ Die Tests der Library (`CopyRoundTripTests`, `ClientEntitySnapshotTests`) schrei
 
 ### Gemessen
 
-23.177 Sendungen eines Hubs mit Tags (JSON im Speicher), Chromium, lokaler Rechner, SQL Server in Azure:
+23.177 Sendungen einer externen Datenbank mit Tags (JSON im Speicher), Chromium, lokaler Rechner, SQL Server in Azure:
 
 | | im Speicher | SQLite |
 |---|---|---|

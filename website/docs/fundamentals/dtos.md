@@ -90,7 +90,7 @@ public sealed class CatalogCodeGen : CodeGenConfig
             .Property(x => x.Country, p => p.Attribute<CountryCodeAttribute>())   // typed: [global::Coworkee.Contracts.Data.CountryCode]
             .View("BrandRow", v => v.Ignore(x => x.Description)));             // a second DTO: BrandRow
 
-        ViewDefaults(v => v.Ignore("DateCreatedUtc", "DateUpdatedUtc"));     // for every view
+        ViewDefaults(v => v.Ignore("CreatedBy", "ModifiedBy"));             // for every view
 
         Facets<Product>(f => f                                                 // facets without [ProvideFacet]
             .Facet(x => x.BrandId, o => o.Label("Brand").ValuePath("BrandId").LabelPath("Brand.Name").ValueType<Guid>())

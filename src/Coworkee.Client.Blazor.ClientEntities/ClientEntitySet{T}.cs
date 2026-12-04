@@ -16,7 +16,7 @@ public sealed class ClientEntitySet<T> : ClientEntitySet
     private const int FetchChunk = 50;
 
     // a copy in a store takes more changed rows than this many chunks as a snapshot: each chunk costs the server a read of the visible keys, so beyond
-    // about ten chunks one snapshot of the whole set is faster (CoShipee, 23,000 shipments: a snapshot about 12 s)
+    // about ten chunks one snapshot of the whole set is faster (23,000 shipments of a real app: a snapshot about 12 s)
     private const int SnapshotAfterChunks = 10;
     private const int MaxViews = 16;
 

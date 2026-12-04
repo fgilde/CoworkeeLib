@@ -80,8 +80,8 @@ using (CurrentUserScope.Begin(new ImpersonatedUser(adminId, tenantId)))
 Eine App kann auch eine Datenbank lesen und schreiben, die ihr nicht gehört, etwa die Datenbank eines anderen Teams mit eigenem Schema. Sie wird in einem einfachen `DbContext` abgebildet (nicht `CoworkeeDbContext`: der brächte die Tabellen und Konventionen der Bibliothek mit), wie üblich registriert und Coworkee bekannt gemacht:
 
 ```csharp title="MyApp.Shipping/ShippingModule.cs"
-services.AddDbContextPool<HubDbContext>(options => options.UseSqlServer(configuration.GetConnectionString("Hub")));
-services.AddCoworkeeExternalDbContext<HubDbContext>();
+services.AddDbContextPool<ShippingDbContext>(options => options.UseSqlServer(configuration.GetConnectionString("Shipping")));
+services.AddCoworkeeExternalDbContext<ShippingDbContext>();
 services.AddODataEntity<Shipment>("Shipments", ShippingPermissions.Shipments.View);
 services.AddScoped<IODataEntityFilter<Shipment>, ShipmentsOfMyCustomers>();
 ```

@@ -86,7 +86,7 @@ The arrangement is the global setting `Navigation.Items`, a JSON list in menu or
 [
   {"section": "Insights", "icon": "..."},
   {"key": "/shipments", "section": "Shipping", "title": "Shipments", "hidden": false,
-   "permissions": ["Hub.Shipment.View"], "match": "Any", "groups": ["<group id>"]},
+   "permissions": ["Shipping.Shipments.View"], "match": "Any", "groups": ["<group id>"]},
   {"key": "report:7", "target": "report:7", "section": "Insights", "title": "Volumes 2026"},
   {"key": "link:2", "href": "https://example.com", "newTab": true, "title": "Help"}
 ]

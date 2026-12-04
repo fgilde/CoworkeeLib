@@ -44,12 +44,12 @@ A client that expects other property names (camelCase JSON, names of an older AP
 ```csharp
 services.AddCoworkeeODataRoute("rt/odata", route => route
     .CamelCase()                                                       // name, isoAlpha2Code, eta
-    .Alias<IHubAudited>(e => e.DateCreatedUtc, "creationTime")         // a base class or interface: every type with it
-    .Alias<IHubAudited>(e => e.DateUpdatedUtc, "lastModificationTime")
+    .Alias<IAuditable>(e => e.CreatedAt, "creationTime")              // a base class or interface: every type with it
+    .Alias<IAuditable>(e => e.ModifiedAt, "lastModificationTime")
     .FacetsOnWildcardPrefer());                                        // the default; false builds facets for "cn.facets" only
 ```
 
-`/rt/odata/Shipments?$filter=creationTime gt 2026-01-01T00:00:00Z&$orderby=creationTime&$select=name,creationTime&$expand=customer` works and answers with these names; the C# name of an aliased property is unknown on that route. The route has its own model built from the same registrations and runs exactly the steps of `/odata`: the set's permission, row filters, `Hide` and `HideUnless`, computed properties and their permissions, the navigation scope, the query checks, `$search` and facets. The rules follow the C# member whatever it is called, so an aliased `HideUnless` property is refused and left out like under its own name. Facets on the route name their field, value path and option filters in the route's names, so their filters work as `$filter` there; the facet context header is read in them too. `ODataRoutes.Find("rt/odata").AliasOf(type, "DateCreatedUtc")` gives the alias for own JSON that should match the route. Two members of one type that end up with the same name (case does not count) fail at startup.
+`/rt/odata/Shipments?$filter=creationTime gt 2026-01-01T00:00:00Z&$orderby=creationTime&$select=name,creationTime&$expand=customer` works and answers with these names; the C# name of an aliased property is unknown on that route. The route has its own model built from the same registrations and runs exactly the steps of `/odata`: the set's permission, row filters, `Hide` and `HideUnless`, computed properties and their permissions, the navigation scope, the query checks, `$search` and facets. The rules follow the C# member whatever it is called, so an aliased `HideUnless` property is refused and left out like under its own name. Facets on the route name their field, value path and option filters in the route's names, so their filters work as `$filter` there; the facet context header is read in them too. `ODataRoutes.Find("rt/odata").AliasOf(type, "CreatedAt")` gives the alias for own JSON that should match the route. Two members of one type that end up with the same name (case does not count) fail at startup.
 
 `/odata` stays as it is: the Blazor client, reports, `query_data` and client entities use it. `query_data`, reports and the global search take C# names only, whatever route the client reads: an alias or a lower camel case name that differs from the C# name answers `400` there (an unknown property), so a client of a renaming route translates names back before it calls them. Exports read the names of a route with `route=` (`/api/v1/data/Shipments/export?route=rt/odata&$filter=creationTime gt 2026-01-01T00:00:00Z`, see [import and export](import-export.md#export)); without it they take the C# names as well.
 
@@ -188,7 +188,7 @@ Not covered: own code that composes navigations on `ODataEntityAccess.VisibleAsy
 
 ### Lists read by key
 
-A list reads the keys of its visible rows first: when the user sees at most `Coworkee:OData:KeyedRowLimit` rows of the set (default 50,000), one count and one read of their keys come before anything else, and the page, `$count`, `$apply` groups, facets and the pages of a local copy are read among those keys, with every filter still on (tenant, soft delete, row filters, the navigation scope, `$filter`). A costly row filter (a tenant scope with an `EXISTS` over millions of rows) then runs once, for the keys, and conditions no index serves test the listed rows instead of the whole table. On SQL Server, 282 of 19,007 visible hub shipments filtered by their pickup date took 39 s to count and 66 s for a page of 25; with their keys first the request takes about 2.5 s, and a page of 1,000 rows for a local copy 2 s instead of 40 s. A single record (`/odata/Shipments(id)`), a set without one key of its own and a set the user sees more rows of are read as they are. The count is remembered for two minutes per set and partition (user, tenant, client, group selection) and every read of the keys refreshes it, so a list request pays the read of the keys (about 0.8 s for those 19,007 shipments); the keys themselves are read for every request, so a new row shows at once. `0` turns it off. The assistant's `query_data` reads by key without the count: its keys give the total ([the tools of the assistant](../modules/ai.md#tools)).
+A list reads the keys of its visible rows first: when the user sees at most `Coworkee:OData:KeyedRowLimit` rows of the set (default 50,000), one count and one read of their keys come before anything else, and the page, `$count`, `$apply` groups, facets and the pages of a local copy are read among those keys, with every filter still on (tenant, soft delete, row filters, the navigation scope, `$filter`). A costly row filter (a tenant scope with an `EXISTS` over millions of rows) then runs once, for the keys, and conditions no index serves test the listed rows instead of the whole table. On SQL Server, 282 of 19,007 visible shipments filtered by their pickup date took 39 s to count and 66 s for a page of 25; with their keys first the request takes about 2.5 s, and a page of 1,000 rows for a local copy 2 s instead of 40 s. A single record (`/odata/Shipments(id)`), a set without one key of its own and a set the user sees more rows of are read as they are. The count is remembered for two minutes per set and partition (user, tenant, client, group selection) and every read of the keys refreshes it, so a list request pays the read of the keys (about 0.8 s for those 19,007 shipments); the keys themselves are read for every request, so a new row shows at once. `0` turns it off. The assistant's `query_data` reads by key without the count: its keys give the total ([the tools of the assistant](../modules/ai.md#tools)).
 
 ```json
 { "Coworkee": { "OData": { "KeyedRowLimit": 50000 } } }
@@ -201,17 +201,17 @@ A value computed from other columns, or from other tables, is an `ODataComputedP
 ```csharp
 internal sealed class ShipmentProperties : IODataComputedPropertySource
 {
-    private static readonly Expression<Func<CalculatedShipment, string>> Display = s => s.ShipmentNumber + " / " + s.HouseBill;
+    private static readonly Expression<Func<Shipment, string>> Display = s => s.Number + " / " + s.HouseBill;
 
     public IEnumerable<ODataComputedProperty> Properties(ODataEntityRegistry registry) =>
-        [new(typeof(CalculatedShipment), "ReferenceNumberDisplay", typeof(string), row => ODataComputedProperty.Inline(Display, row))];
+        [new(typeof(Shipment), "Reference", typeof(string), row => ODataComputedProperty.Inline(Display, row))];
 }
 
 services.AddSingleton<IODataComputedPropertySource, ShipmentProperties>();
 ```
 
 ```http
-GET /odata/CalculatedShipments?$select=Id,ReferenceNumberDisplay&$orderby=ReferenceNumberDisplay&$filter=contains(ReferenceNumberDisplay, 'HB-1')
+GET /odata/Shipments?$select=Id,Reference&$orderby=Reference&$filter=contains(Reference, 'HB-1')
 ```
 
 An expression over the row's own columns works on every set, also on one of an [external database](../fundamentals/persistence.md#external-databases). A subquery on another table uses `ComputedQueryRoot.Of<T>()` as its source; that needs the app's own DbContext. `Permission` hides the property from users without it, `Exported` makes it an export column, `Facet` gives it a facet group. A getter-only C# property (`public string Display => ...`) is no column; the OData model leaves it out, so expose such a value this way.

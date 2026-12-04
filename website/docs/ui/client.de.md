@@ -86,7 +86,7 @@ Die Anordnung ist die globale Einstellung `Navigation.Items`, eine JSON-Liste in
 [
   {"section": "Insights", "icon": "..."},
   {"key": "/shipments", "section": "Shipping", "title": "Sendungen", "hidden": false,
-   "permissions": ["Hub.Shipment.View"], "match": "Any", "groups": ["<Gruppen-Id>"]},
+   "permissions": ["Shipping.Shipments.View"], "match": "Any", "groups": ["<Gruppen-Id>"]},
   {"key": "report:7", "target": "report:7", "section": "Insights", "title": "Mengen 2026"},
   {"key": "link:2", "href": "https://example.com", "newTab": true, "title": "Hilfe"}
 ]

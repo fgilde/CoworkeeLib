@@ -83,7 +83,7 @@ public static class ODataServiceCollectionExtensions
     }
 
     /// <summary>
-    /// A second OData route over the same sets, e.g. <c>services.AddCoworkeeODataRoute("rt/odata", p =&gt; p.CamelCase().Alias&lt;IAudited&gt;(e =&gt; e.DateCreatedUtc, "creationTime"))</c>:
+    /// A second OData route over the same sets, e.g. <c>services.AddCoworkeeODataRoute("rt/odata", p =&gt; p.CamelCase().Alias&lt;IAuditable&gt;(e =&gt; e.CreatedAt, "creationTime"))</c>:
     /// its own model with the profile's names, and everything else of <c>/odata</c> (permissions, hidden and protected properties, row filters, navigation
     /// scope, query checks, search and facets).
     /// </summary>

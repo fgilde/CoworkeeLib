@@ -74,16 +74,16 @@ await publisher.PublishAsync(tenantId, RealtimeTopics.Type(nameof(Brand)), Realt
 Rows another system writes (an external database, a sync job) never pass the app's `SaveChanges`. Watch them by their dates instead: while someone follows `type:X` or `entity:X:{id}`, the set is read every interval and each row newer than the last look is sent as `EntityChanged` (`Created` or `Updated`), so tables, detail pages and client entity copies follow it. Following the set needs the given permission:
 
 ```csharp
-services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watch => watch
-    .ChangedAt(s => s.DateUpdatedUtc)       // indexed; set on insert too
+services.AddRealtimeWatch<StockItem>(ErpPermissions.StockItems.View, watch => watch
+    .ChangedAt(s => s.UpdatedAtUtc)         // indexed; set on insert too
     .Every(TimeSpan.FromSeconds(30))      // default
     .LookBack(TimeSpan.FromMinutes(5))    // rows that land later than their date
-    .Read((rows, _) => rows.IgnoreQueryFilters(["OrgScope"])));
+    .Read((rows, _) => rows.IgnoreQueryFilters(["Warehouse"])));
 ```
 
-Name only indexed date columns: a look reads `a > @since OR b > @since`, so one column without an index scans the whole table on every look (on a hub table of 2.3 million rows a minute instead of milliseconds). If the system sets the changed date on insert too, `ChangedAt` alone finds new rows; they then come as `Updated`. The watch reads as the system (no user), with one query per interval for all followers; nothing is read while nobody follows. Rows of an `IMultiTenant` set go to their own tenant, others to every tenant that follows. More than `MaxEvents` (200) changed rows in one look send one event for the whole set. Every instance watches for its own connections.
+Name only indexed date columns: a look reads `a > @since OR b > @since`, so one column without an index scans the whole table on every look (on a table of 2.3 million rows a minute instead of milliseconds). If the system sets the changed date on insert too, `ChangedAt` alone finds new rows; they then come as `Updated`. The watch reads as the system (no user), with one query per interval for all followers; nothing is read while nobody follows. Rows of an `IMultiTenant` set go to their own tenant, others to every tenant that follows. More than `MaxEvents` (200) changed rows in one look send one event for the whole set. Every instance watches for its own connections.
 
-A watch can be switched off and on while the app runs, e.g. to see what live updates cost: users with `Realtime.Watches.Manage` get a switch from `<RealtimeWatchSwitch EntityType="CalculatedShipment" />` (above the list), backed by `GET /api/v1/realtime/watches` and `PUT /api/v1/realtime/watches/{entityType}`. Switched off, it reads nothing; switched on, it starts from the newest rows. The switch holds per instance until a restart.
+A watch can be switched off and on while the app runs, e.g. to see what live updates cost: users with `Realtime.Watches.Manage` get a switch from `<RealtimeWatchSwitch EntityType="StockItem" />` (above the list), backed by `GET /api/v1/realtime/watches` and `PUT /api/v1/realtime/watches/{entityType}`. Switched off, it reads nothing; switched on, it starts from the newest rows. The switch holds per instance until a restart.
 
 Other modules hear what a watch finds through `IRealtimeWatchListener`: `WantsAsync(type)` keeps the watch reading while no page follows the set, `ChangedAsync(type, changes)` gets the changed rows of each look (key, tenant, created or updated, date). While a listener wants the set, a look with more than `MaxEvents` rows sends them in chunks, oldest first, up to 10,000 rows (beyond, a warning names the window), and the watch keeps its place in the table `cw.RealtimeWatchMarks` so a restart goes on from it (at most `CatchUp`, 24 hours, back). The table comes with `AddRealtimeWatch`: add a migration. [Webhooks](webhooks.md#all-entities-and-watched-sets) use it to send events of watched sets without reading them a second time, [Elsa workflows](workflows-elsa.md#activities-and-triggers) to start *Entity changed* for the sets they watch.
 

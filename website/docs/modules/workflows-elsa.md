@@ -40,11 +40,11 @@ Entity types whose changes start workflows are opt-in:
 services.AddCoworkeeElsa(elsa => elsa.Watch<Product>("Products"));
 ```
 
-`Watch<T>` takes sets another system writes too (a type of the app's own database starts the trigger from its saves only, a watch on it adds nothing): a set watched with [`AddRealtimeWatch<T>`](realtime.md#entity-changes) (the hub's shipments, say) starts *Entity changed* with *Created* or *Updated* for each row the watch finds changed, read even while no page follows the set, once however many instances find the change. Rows need a Guid key.
+`Watch<T>` takes sets another system writes too (a type of the app's own database starts the trigger from its saves only, a watch on it adds nothing): a set watched with [`AddRealtimeWatch<T>`](realtime.md#entity-changes) (the stock items of an ERP, say) starts *Entity changed* with *Created* or *Updated* for each row the watch finds changed, read even while no page follows the set, once however many instances find the change. Rows need a Guid key.
 
 ```csharp
-services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watch => watch.ChangedAt(s => s.DateUpdatedUtc));
-services.AddCoworkeeElsa(elsa => elsa.Watch<CalculatedShipment>("Shipments"));
+services.AddRealtimeWatch<StockItem>(ErpPermissions.StockItems.View, watch => watch.ChangedAt(s => s.UpdatedAtUtc));
+services.AddCoworkeeElsa(elsa => elsa.Watch<StockItem>("StockItems"));
 ```
 
 As triggers, *Workflow state reached* and *Entity changed* start on a transition or change of any tenant, and the workflow runs in that tenant. Later in a workflow they wait for a transition or change of the instance's own tenant only. Waits created before an app updated to this version are moved to their instance's tenant when the API starts (in batches, once whichever instance does it); a wait whose tenant cannot be determined stays as it was and is logged as a warning: it goes on with a transition or change of any tenant until it finishes.

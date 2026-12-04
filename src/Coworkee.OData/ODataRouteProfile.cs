@@ -29,7 +29,7 @@ public sealed class ODataRouteProfile
     }
 
     /// <summary>
-    /// The property under another name on this route, e.g. <c>p.Alias&lt;IAudited&gt;(e =&gt; e.DateCreatedUtc, "creationTime")</c>: <c>$filter</c>, <c>$orderby</c>,
+    /// The property under another name on this route, e.g. <c>p.Alias&lt;IAuditable&gt;(e =&gt; e.CreatedAt, "creationTime")</c>: <c>$filter</c>, <c>$orderby</c>,
     /// <c>$select</c>, <c>$expand</c>, facets and the output use the alias, and the CLR name is unknown on the route. <typeparamref name="T"/> may be a base
     /// class or an interface: every type of the model assignable to it gets the alias. The rules of the property (hidden, protected) stay.
     /// </summary>

@@ -36,7 +36,7 @@ Also: Zeilen, die über keine der aktiven Gruppen zum Benutzer kommen, bleiben d
 
 Die Gruppenebene entfällt für Benutzer mit `Identity.Groups.ScopeAll`, für Benutzer, die die Zeilenquelle der App als „sieht alles“ meldet, und für Benutzer ohne Gruppen. Sets ohne `IGroupRowSource<T>` nutzen die Regel „sichtbar, wenn der wirksame Filter mindestens einer Gruppe des Benutzers die Zeile durchlässt“; eine Gruppe ohne Filter lässt alles durch.
 
-**Beispiel.** Ein Systemfilter auf `CalculatedShipment` behält die Status Complete, Delivered und InProcess. Die Gruppe *Kunde A* behält zusätzlich nur Sendungen aus Hamburg oder Bremen. Die Rolle *Dispatcher* behält nur Completed. Ein Mitglied von Kunde A, das in dieser Rolle arbeitet, sieht abgeschlossene Sendungen von Kunde A aus Hamburg oder Bremen und filtert weiter wie bisher. Ein Kollege in einer anderen Gruppe verliert wegen des Filters von Kunde A keine Zeile.
+**Beispiel.** Ein Systemfilter auf `ShipmentSummary` behält die Status Complete, Delivered und InProcess. Die Gruppe *Kunde A* behält zusätzlich nur Sendungen aus Hamburg oder Bremen. Die Rolle *Dispatcher* behält nur Completed. Ein Mitglied von Kunde A, das in dieser Rolle arbeitet, sieht abgeschlossene Sendungen von Kunde A aus Hamburg oder Bremen und filtert weiter wie bisher. Ein Kollege in einer anderen Gruppe verliert wegen des Filters von Kunde A keine Zeile.
 
 ## Details und Zugriff über den Schlüssel
 
@@ -51,7 +51,7 @@ using (DataFilterScope.ByKey())
 
 ## Verknüpfte Sets
 
-Sets über dieselben Daten mit unterschiedlichen Eigenschaften (`Shipment` und `CalculatedShipment`) werden auf der Admin-Seite über ihren gemeinsamen Schlüssel verknüpft: *(Set, Eigenschaft) → Zielset*. Der Filter wird einmal geschrieben, auf dem Set, das die Eigenschaften hat. Ein verknüpftes Set wird über den Schlüssel eingeschränkt: Eine `Shipment`-Zeile ist nur sichtbar, wenn die `CalculatedShipment`-Zeile mit demselben Schlüssel die Filter des Ziels besteht (und dessen eigene Verknüpfung, Ketten funktionieren also). Beide Sets müssen im selben `DbContext` liegen, die Eigenschaft muss den Typ des Schlüssels des Ziels haben, und eine Kette von Verknüpfungen darf nicht zu einem ihrer Sets zurückführen; das Speichern lehnt jeden dieser Fälle ab. Eine Verknüpfung, deren Ziel, Eigenschaft oder Schlüssel nicht mehr existiert, schließt sicher (keine Zeilen).
+Sets über dieselben Daten mit unterschiedlichen Eigenschaften (`Shipment` und `ShipmentSummary`) werden auf der Admin-Seite über ihren gemeinsamen Schlüssel verknüpft: *(Set, Eigenschaft) → Zielset*. Der Filter wird einmal geschrieben, auf dem Set, das die Eigenschaften hat. Ein verknüpftes Set wird über den Schlüssel eingeschränkt: Eine `Shipment`-Zeile ist nur sichtbar, wenn die `ShipmentSummary`-Zeile mit demselben Schlüssel die Filter des Ziels besteht (und dessen eigene Verknüpfung, Ketten funktionieren also). Beide Sets müssen im selben `DbContext` liegen, die Eigenschaft muss den Typ des Schlüssels des Ziels haben, und eine Kette von Verknüpfungen darf nicht zu einem ihrer Sets zurückführen; das Speichern lehnt jeden dieser Fälle ab. Eine Verknüpfung, deren Ziel, Eigenschaft oder Schlüssel nicht mehr existiert, schließt sicher (keine Zeilen).
 
 ## Ungültige Filter schließen sicher
 

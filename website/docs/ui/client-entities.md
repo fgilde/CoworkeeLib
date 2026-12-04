@@ -90,12 +90,12 @@ Each set starts from the defaults, then the attribute, then the options, then it
     });
     ```
 
-    A table without `IAuditable`, here the shipments of an external hub database that a job rewrites every minute, names the date that tells what changed and looks further back, because a row lands there up to a run after its date:
+    A table without `IAuditable`, here the stock items of an external ERP database that a job rewrites every minute, names the date that tells what changed and looks further back, because a row lands there up to a run after its date:
 
     ```csharp
-    services.AddCoworkeeClientEntities(o => o.For<CalculatedShipment>(s =>
+    services.AddCoworkeeClientEntities(o => o.For<StockItem>(s =>
     {
-        s.ChangedAt = [nameof(CalculatedShipment.DateUpdatedUtc)];
+        s.ChangedAt = [nameof(StockItem.UpdatedAtUtc)];
         s.Overlap = TimeSpan.FromMinutes(5);
     }));
     ```
@@ -431,7 +431,7 @@ The library's tests (`CopyRoundTripTests`, `ClientEntitySnapshotTests`) write ev
 
 ### Measured
 
-A hub's 23,177 shipments with tags (JSON in memory), Chromium, local machine, SQL Server in Azure:
+23,177 shipments of an external database with tags (JSON in memory), Chromium, local machine, SQL Server in Azure:
 
 | | in memory | SQLite |
 |---|---|---|

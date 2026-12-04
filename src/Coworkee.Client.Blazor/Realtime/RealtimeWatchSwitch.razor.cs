@@ -23,7 +23,7 @@ public partial class RealtimeWatchSwitch
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
-    /// <summary>The watched entity type, as the topics name it (the CLR type's name, e.g. "CalculatedShipment").</summary>
+    /// <summary>The watched entity type, as the topics name it (the CLR type's name, e.g. "StockItem").</summary>
     [Parameter, EditorRequired] public string EntityType { get; set; } = null!;
 
     protected override async Task OnParametersSetAsync()
