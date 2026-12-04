@@ -10,6 +10,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - Webhooks: the column `cw.WebhookSubscriptions.FilterMode` has the default `NewStateMatches`, so a migration that adds it fills existing rows with it, not `''` (such rows read as `NewStateMatches` anyway). Apps with Coworkee.Webhooks add a migration (`coworkee migrations add WebhookFilterModeDefault`); apps already on 0.1.24 may set `''` rows with `UPDATE cw."WebhookSubscriptions" SET "FilterMode" = 'NewStateMatches' WHERE "FilterMode" = ''` (Postgres; SQL Server without the quotes).
 
+- n8n: the template's sample workflow `coworkee-products.json` strips the quotes small models put around the generated description (as the demo app's flow does). Apps that use it may take the line from the template.
+
 ## 0.1.24 (2026-12-04)
 
 ### Added

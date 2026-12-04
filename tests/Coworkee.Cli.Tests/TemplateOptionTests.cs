@@ -395,6 +395,9 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         nodes.Single(n => n.GetProperty("type").GetString() == "n8n-nodes-base.webhook").GetProperty("parameters").GetProperty("path").GetString().ShouldBe("coworkee-products");
         nodes.Single(n => n.GetProperty("name").GetString() == "Verify signature").GetProperty("parameters").GetProperty("jsCode").GetString()
             .ShouldContain("$env.APP_WEBHOOK_SECRET");
+        // small models wrap the sentence in quotes: they are stripped before the description is saved
+        nodes.Single(n => n.GetProperty("name").GetString() == "Write a description").GetProperty("parameters").GetProperty("jsCode").GetString()!
+            .ShouldContain(".trim().replace(/^[\"'“„]+|[\"'“”]+$/g, '').trim()");
         // reads the product again before it writes the description back, both with the API credential
         var calls = nodes.Where(n => n.GetProperty("type").GetString() == "n8n-nodes-base.httpRequest").ToList();
         calls.Select(n => n.GetProperty("parameters").GetProperty("method").GetString()).ShouldBe(["GET", "PUT"]);

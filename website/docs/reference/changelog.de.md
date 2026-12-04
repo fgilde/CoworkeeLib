@@ -10,6 +10,8 @@
 
 - Webhooks: Die Spalte `cw.WebhookSubscriptions.FilterMode` hat den Standardwert `NewStateMatches`, eine Migration, die sie hinzufügt, füllt vorhandene Zeilen also damit und nicht mit `''` (solche Zeilen gelten ohnehin als `NewStateMatches`). Apps mit Coworkee.Webhooks legen eine Migration an (`coworkee migrations add WebhookFilterModeDefault`); Apps, die schon auf 0.1.24 sind, können `''`-Zeilen mit `UPDATE cw."WebhookSubscriptions" SET "FilterMode" = 'NewStateMatches' WHERE "FilterMode" = ''` setzen (Postgres; SQL Server ohne die Anführungszeichen).
 
+- n8n: Der Beispiel-Workflow `coworkee-products.json` der Vorlage entfernt die Anführungszeichen, die kleine Modelle um die erzeugte Beschreibung setzen (wie der Flow der Demo-App). Apps, die ihn nutzen, können die Zeile aus der Vorlage übernehmen.
+
 ## 0.1.24 (2026-12-04)
 
 ### Hinzugefügt
