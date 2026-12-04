@@ -72,6 +72,12 @@ public sealed class WebhookMidwayTests
         // a private destination stays refused although the connection would go to the proxy
         (await Should.ThrowAsync<HttpRequestException>(() => client.GetStringAsync("http://10.0.0.5/hook", Ct))).InnerException.ShouldBeOfType<WebhookBlockedException>();
         proxy.Requests.Count.ShouldBe(1);
+
+        // https opens a tunnel: a CONNECT to the proxy that names the destination in its Host header, checked the same way
+        await Should.ThrowAsync<HttpRequestException>(() => client.GetStringAsync("https://93.184.216.34/hook", Ct)); // the fake proxy speaks no TLS
+        proxy.Requests.Last().ShouldBe("CONNECT 93.184.216.34:443 HTTP/1.1");
+        (await Should.ThrowAsync<HttpRequestException>(() => client.GetStringAsync("https://10.0.0.5/hook", Ct))).InnerException.ShouldBeOfType<WebhookBlockedException>();
+        proxy.Requests.Count.ShouldBe(2);
     }
 
     private sealed class FixedSetting(bool on) : ISettingProvider

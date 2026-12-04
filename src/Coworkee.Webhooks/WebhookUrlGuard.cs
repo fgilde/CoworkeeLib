@@ -69,14 +69,21 @@ public sealed class WebhookUrlGuard(IOptions<WebhookOptions> options, MidwayRout
     public async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, bool allowPrivate, CancellationToken cancellationToken)
     {
         var (host, port) = (context.DnsEndPoint.Host, context.DnsEndPoint.Port);
-        if (midway is { IsActive: true } && midway.IsProxy(host, port) && context.InitialRequestMessage.RequestUri is { } destination)
+        if (midway is { IsActive: true } && midway.IsProxy(host, port))
         {
-            await AllowedAddressesAsync(destination.IdnHost, allowPrivate, cancellationToken);
+            await AllowedAddressesAsync(Destination(context.InitialRequestMessage) ?? throw new WebhookBlockedException("The destination behind the proxy is unknown."),
+                allowPrivate, cancellationToken);
             return await OpenAsync(await AllowedAddressesAsync(host, allowPrivate: true, cancellationToken), port, cancellationToken);
         }
 
         return await OpenAsync(await AllowedAddressesAsync(host, allowPrivate, cancellationToken), port, cancellationToken);
     }
+
+    // an https call through the proxy opens a tunnel: a CONNECT to the proxy whose Host header names the destination; a plain http call names it in its address
+    private static string? Destination(HttpRequestMessage request) =>
+        request.Method == HttpMethod.Connect
+            ? request.Headers.Host is { } authority && Uri.TryCreate($"https://{authority}", UriKind.Absolute, out var tunnel) ? tunnel.DnsSafeHost : null
+            : request.RequestUri?.DnsSafeHost;
 
     private static async Task<IPAddress[]> AllowedAddressesAsync(string host, bool allowPrivate, CancellationToken cancellationToken)
     {
