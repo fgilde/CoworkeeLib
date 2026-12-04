@@ -29,7 +29,7 @@ Statt `AddAllEntities()` kannst du die Sets auch einzeln mit `Entity<Product>()`
 | Mit `AddRealtimeWatch` überwachte Sets (mit `AddAllEntities()` oder `Entity<T>()`) | `shipments.created`, `shipments.updated` | wie oben |
 | `IWebhookPublisher.PublishAsync(type, data)` | was du vergibst, z. B. `order.shipped` | `data`, so wie du es übergibst |
 | Workflow-Übergänge (mit `Coworkee.Workflows`) | `workflow.transitioned` | der Übergang: Entity-Typ und Id, von, nach, Übergang, Benutzer, Kommentar |
-| [Regel-Alarme](alerts.md) (mit `Coworkee.Alerts`) | `alert.raised`, `alert.cleared` | der Alarm: Regel, Schwere, Entity-Set und Id, Bezeichnung, Werte, Signal; nur für Zeilen, die der Eigentümer liest |
+| [Regelalarme](alerts.md) (mit `Coworkee.Alerts`) | `alert.raised`, `alert.cleared` | der Alarm: Regel, Schwere, Entity-Set und Id, Bezeichnung, Werte, Signal; nur für Zeilen, die der Eigentümer liest |
 | Testereignis senden | `webhook.test` | eine kurze Nachricht |
 
 Ein Endpunkt nennt die Ereignisse, die er haben will: genaue Namen, `products.*` für alle Ereignisse eines Sets oder `*` für alles. Das Testereignis kommt immer durch.

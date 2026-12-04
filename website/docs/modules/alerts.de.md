@@ -1,4 +1,4 @@
-# Regel-Alarme
+# Regelalarme
 
 `Coworkee.Alerts` behält die Daten für dich im Blick. Eine Regel wählt ein Entity-Set und eine Bedingung, zum Beispiel *Sendungen, deren Ankunft seit einem Tag überfällig ist, solange keine tatsächliche Ankunft eingetragen ist*, und nennt, wer davon erfährt. Jede Zeile, die die Regel erfüllt, löst einmal einen Alarm aus: Die Empfänger bekommen eine Benachrichtigung in der App und per Mail (wie ihre Benachrichtigungseinstellungen es sagen), der Alarm bleibt offen, bis die Zeile die Regel nicht mehr erfüllt, und kann zwischendurch bestätigt werden.
 
@@ -72,7 +72,7 @@ Die Seite *Monitoring > Alarme* (Berechtigung `Alerts.View`) listet die offenen 
 
 ## Empfänger und Benachrichtigungen
 
-Empfänger sind Benutzer, Rollen (mit den Benutzern, die sie direkt oder über eine Gruppe haben) und Gruppen (mit ihren Untergruppen); erreicht werden nur aktive Benutzer des Mandanten der Regel. Sie bekommen den Benachrichtigungstyp `alert` (*Regel-Alarme* in ihren Benachrichtigungseinstellungen: in der App, per Mail, aus), außer die Regel nennt einen anderen Typ, den deine App registriert. Die Benachrichtigung sagt *Alarm: {Regel}* und warum (*S-1001: Eta war fällig am 2026-12-01 10:00 UTC*) und führt zum Link der Regel (eine Adresse in der App, `{id}` ist die Id der Zeile, z. B. `/shipments/{id}`) oder zur Alarmseite. Wer aus einer Prüfung mehr als drei neue Alarme bekommt, erhält stattdessen eine Zusammenfassung.
+Empfänger sind Benutzer, Rollen (mit den Benutzern, die sie direkt oder über eine Gruppe haben) und Gruppen (mit ihren Untergruppen); erreicht werden nur aktive Benutzer des Mandanten der Regel. Sie bekommen den Benachrichtigungstyp `alert` (*Regelalarme* in ihren Benachrichtigungseinstellungen: in der App, per Mail, aus), außer die Regel nennt einen anderen Typ, den deine App registriert. Die Benachrichtigung sagt *Alarm: {Regel}* und warum (*S-1001: Eta war fällig am 2026-12-01 10:00 UTC*) und führt zum Link der Regel (eine Adresse in der App, `{id}` ist die Id der Zeile, z. B. `/shipments/{id}`) oder zur Alarmseite. Wer aus einer Prüfung mehr als drei neue Alarme bekommt, erhält stattdessen eine Zusammenfassung.
 
 ## Wer was sieht
 
