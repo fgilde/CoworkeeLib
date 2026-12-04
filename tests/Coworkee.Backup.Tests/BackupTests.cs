@@ -6,8 +6,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Backup.Tests;
 
-public sealed class BackupTests(BackupApp app) : IAsyncLifetime
+public sealed class BackupTests(BackupApp app) : BackupTestsBase(app);
+
+/// <summary>The backups of a SQL Server database; a backup of the other engine is refused at the restore.</summary>
+public sealed class SqlServerBackupTests(SqlServerBackupApp app, BackupApp postgres) : BackupTestsBase(app), IClassFixture<SqlServerBackupApp>
 {
+    [Fact]
+    public async Task A_backup_of_postgres_is_refused_on_sql_server()
+    {
+        var other = await postgres.SetupAsync();
+        var postgresAdmin = postgres.As(other.AdminUserId, other.TenantId);
+        var made = await (await postgresAdmin.PostAsync("/api/v1/backups", null, Ct)).Content.ReadFromJsonAsync<BackupDto>(Ct);
+        var zip = await postgresAdmin.GetByteArrayAsync($"/api/v1/backups/{made!.Id}/download", Ct);
+
+        var uploaded = await (await Admin.PostAsync("/api/v1/backups/upload?name=postgres", new ByteArrayContent(zip), Ct)).Content.ReadFromJsonAsync<BackupDto>(Ct);
+        var restore = await Admin.PostAsync($"/api/v1/backups/{uploaded!.Id}/restore", null, Ct);
+
+        restore.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await restore.Content.ReadAsStringAsync(Ct)).ShouldContain("The backup was made of a PostgreSQL database, this one is SQL Server.");
+    }
+}
+
+public abstract class BackupTestsBase(BackupApp app) : IAsyncLifetime
+{
+    private static readonly byte[] Data = [0, 1, 2, 254, 255];
+
+    private static readonly DateTimeOffset At = new(2026, 12, 4, 10, 30, 15, TimeSpan.Zero);
+
     private SetupResultDto _setup = null!;
 
     public async ValueTask InitializeAsync()
@@ -15,16 +40,16 @@ public sealed class BackupTests(BackupApp app) : IAsyncLifetime
         _setup = await app.SetupAsync();
         await app.InDbAsync(db =>
         {
-            db.AddRange(new Note { Text = "first" }, new Note { Text = "second" });
+            db.AddRange(new Note { Text = "first", Amount = 12.34m, At = At, Done = true, Count = 7, Data = Data }, new Note { Text = "second" });
             return db.SaveChangesAsync();
         });
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private HttpClient Admin => app.As(_setup.AdminUserId, _setup.TenantId);
+    protected HttpClient Admin => app.As(_setup.AdminUserId, _setup.TenantId);
 
     [Fact]
     public async Task A_restore_brings_back_every_table_as_it_was()
@@ -43,6 +68,10 @@ public sealed class BackupTests(BackupApp app) : IAsyncLifetime
 
         var texts = await app.InDbAsync(db => db.Set<Note>().OrderBy(n => n.Text).Select(n => n.Text).ToListAsync(Ct));
         texts.ShouldBe(["first", "second"]);
+        var first = await app.InDbAsync(db => db.Set<Note>().SingleAsync(n => n.Text == "first", Ct));
+        (first.Amount, first.At, first.Done, first.Count).ShouldBe((12.34m, At, true, 7));
+        first.Data.ShouldBe(Data);
+        (await app.InDbAsync(db => db.Set<Note>().SingleAsync(n => n.Text == "second", Ct))).ShouldSatisfyAllConditions(n => n.Count.ShouldBeNull(), n => n.Data.ShouldBeNull());
         (await Admin.GetFromJsonAsync<List<BackupDto>>("/api/v1/backups", Ct))!.Single().Id.ShouldBe(backup.Id);
     }
 

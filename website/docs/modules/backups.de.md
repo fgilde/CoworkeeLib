@@ -1,6 +1,6 @@
 # Datenbank-Backups
 
-`Coworkee.Backup` sichert die ganze Datenbank als ein Zip im [Dateispeicher](storage.md) und stellt sie wieder her. Das Modul braucht Postgres; bei SQL Server nutzt du dessen eigene Sicherungen, bei SQLite kopierst du die Datei.
+`Coworkee.Backup` sichert die ganze Datenbank als ein Zip im [Dateispeicher](storage.md) und stellt sie wieder her. Das Modul arbeitet mit Postgres und SQL Server (auch Azure SQL); bei SQLite kopierst du die Datei.
 
 ![Backup-Seite](../assets/screenshots/backups.png){ .shot }
 
@@ -9,10 +9,10 @@
 public sealed class MyAppDatabaseModule : CoworkeeModule;
 ```
 
-Das Modul hängt vom Speichermodul ab. Die Vorlage fügt es mit der Option `backup` (standardmäßig an) hinzu, wenn die Datenbank Postgres ist. Für eine lokale Datenbank außerhalb der App funktionieren `coworkee db backup` und `coworkee db restore` der [CLI](../getting-started/cli.md) mit jeder Datenbank.
+Das Modul hängt vom Speichermodul ab. Die Vorlage fügt es mit der Option `backup` (standardmäßig an) hinzu, wenn die Datenbank Postgres oder SQL Server ist. Für eine lokale Datenbank außerhalb der App funktionieren `coworkee db backup` und `coworkee db restore` der [CLI](../getting-started/cli.md) mit jeder Datenbank.
 
-- Jede Tabelle des Modells wird mit Postgres `COPY ... (FORMAT BINARY)` geschrieben; ein Manifest hält die Tabellen und die zuletzt angewendete Migration fest.
-- Eine Wiederherstellung ersetzt alle Tabellen in einer Transaktion. Sie lehnt Backups ab, die auf einer anderen Migration oder mit anderen Tabellen erstellt wurden.
+- Jede Tabelle des Modells wird mit Postgres `COPY ... (FORMAT BINARY)` geschrieben, auf SQL Server als ihre Zeilen in einer kompakten Binärform (in einer Snapshot-Transaktion gelesen, wenn die Datenbank Snapshot-Isolation erlaubt wie Azure SQL; berechnete und Rowversion-Spalten bleiben weg); ein Manifest hält die Tabellen, die zuletzt angewendete Migration und die Engine fest.
+- Eine Wiederherstellung ersetzt alle Tabellen in einer Transaktion. Sie lehnt Backups ab, die auf einer anderen Migration, mit anderen Tabellen oder von der anderen Engine erstellt wurden. Auf SQL Server schaltet sie die Fremdschlüssel ab, löscht alle Zeilen, lädt die Tabellen mit `SqlBulkCopy` (Identity-Werte bleiben) und prüft vor dem Commit jeden Fremdschlüssel wieder.
 - Ein heruntergeladenes Zip lässt sich mit *Backup hochladen* oder durch Ablegen auf der Liste wieder hochladen (auch in eine andere Installation): Es erscheint in der Liste und wird wie jedes Backup wiederhergestellt. Ein Upload ohne Manifest wird abgelehnt; ob es zur Datenbank passt, prüft die Wiederherstellung.
 - Nach einer Wiederherstellung werden die Caches geleert.
 - Backups enthalten alle Mandanten, deshalb sehen sie nur Benutzer des System-Mandanten mit `Backups.Manage`; andere Mandanten bekommen `403` (`backup.system_only`). Die Admin-Seite ist *Administration > System > Backups* (`/cw/admin/backups`).
@@ -29,6 +29,6 @@ Das Modul hängt vom Speichermodul ab. Die Vorlage fügt es mit der Option `back
 | `DELETE /api/v1/backups/{id}` | löschen |
 
 !!! warning "Datenbankrechte"
-    Die Wiederherstellung lädt Tabellen mit `session_replication_role = replica`, damit Fremdschlüssel beim Laden in beliebiger Reihenfolge nicht geprüft werden. Der Datenbankbenutzer braucht das Recht dazu (Superuser wie im Aspire-Setup oder eine Rolle mit diesem Recht).
+    Auf Postgres lädt die Wiederherstellung Tabellen mit `session_replication_role = replica`, damit Fremdschlüssel beim Laden in beliebiger Reihenfolge nicht geprüft werden. Der Datenbankbenutzer braucht das Recht dazu (Superuser wie im Aspire-Setup oder eine Rolle mit diesem Recht). Auf SQL Server braucht der Benutzer `ALTER` auf den Tabellen (Fremdschlüssel ab- und einschalten), wie der Eigentümer der App-Datenbank es hat.
 
 Die Tabelle `cw.DatabaseBackups` selbst gehört nicht zum Backup, die Liste übersteht also eine Wiederherstellung.

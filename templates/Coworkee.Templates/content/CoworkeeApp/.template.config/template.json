@@ -425,7 +425,7 @@
     },
     "withBackup": {
       "type": "computed",
-      "value": "(backup && database == \"postgres\")"
+      "value": "(backup && (database == \"postgres\" || database == \"sqlServer\"))"
     },
     "theme": {
       "type": "parameter",

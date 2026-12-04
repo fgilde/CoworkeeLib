@@ -176,7 +176,7 @@ public sealed class OptionTests
 
         main.Option("database").Value = "sqlite";
         main.Option("backup").IsRelevant.ShouldBeFalse();
-        main.Option("backup").UnmetText.ShouldBe("Only used with Database: PostgreSQL.");
+        main.Option("backup").UnmetText.ShouldBe("Only used with Database: PostgreSQL / SQL Server.");
         main.ToSpec().Options.ShouldNotContainKey("backup");
         main.Option("database").Note!.ShouldContain("One writer at a time");
 

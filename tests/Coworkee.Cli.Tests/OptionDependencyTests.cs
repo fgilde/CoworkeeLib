@@ -56,13 +56,13 @@ public sealed class OptionDependencyTests
     }
 
     [Fact]
-    public void The_AI_provider_needs_the_AI_assistant_and_the_database_backups_need_postgres()
+    public void The_AI_provider_needs_the_AI_assistant_and_the_database_backups_need_postgres_or_sql_server()
     {
         var spec = Spec(("ai", false), ("aiProvider", "ollama"), ("aiModel", "llama3.2"), ("database", "sqlite"), ("backup", false));
 
         SpecValidator.Warnings(spec).ShouldBe(
         [
-            "backup: ignored, it only matters with database = postgres (coworkee options).",
+            "backup: ignored, it only matters with database = postgres or sqlServer (coworkee options).",
             "aiProvider: ignored, it only matters with ai (coworkee options).",
             "aiModel: ignored, it only matters with ai (coworkee options).",
         ]);
@@ -106,7 +106,7 @@ public sealed class OptionDependencyTests
         var text = OptionsCommand.Text();
 
         text.ShouldContain("Needs: airworks (otherwise ignored)");
-        text.ShouldContain("Needs: database = postgres (otherwise ignored)");
+        text.ShouldContain("Needs: database = postgres or sqlServer (otherwise ignored)");
         foreach (var (id, url) in new Dictionary<string, string>
         {
             ["airworks"] = "https://fgilde.github.io/AirWorks/", ["aspireUI"] = "https://fgilde.github.io/AspireUI/", ["webDataStudio"] = "https://fgilde.github.io/WebDataStudio/",
