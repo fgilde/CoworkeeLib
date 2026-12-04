@@ -42,6 +42,7 @@ public static class CoworkeeClientExtensions
         services.AddHttpClient<History.IEntityHistoryApi, History.EntityHistoryApi>(client => client.BaseAddress = baseAddress);
         CommandPalette.CommandPaletteServiceCollectionExtensions.AddCommandPalette(services);
         services.AddHttpClient<Webhooks.IWebhooksApi, Webhooks.WebhooksApi>(client => client.BaseAddress = baseAddress);
+        services.AddHttpClient<Alerts.IAlertsApi, Alerts.AlertsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Retention.IRetentionApi, Retention.RetentionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<RateLimiting.IRateLimitsApi, RateLimiting.RateLimitsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Auditing.IAuditApi, Auditing.AuditApi>(client => client.BaseAddress = baseAddress);

@@ -160,7 +160,7 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
         body.GetProperty("type").GetString().ShouldBe("order.shipped");
         body.GetProperty("data").GetProperty("carrier").GetString().ShouldBe("DHL");
         var types = await Admin.GetFromJsonAsync<WebhookEventTypeDto[]>("/api/v1/webhooks/event-types", Ct);
-        types!.Select(t => t.Name).ShouldBe(["gadgets.created", "gadgets.deleted", "gadgets.updated", "order.shipped", "parcels.created", "parcels.updated", "workflow.transitioned"]);
+        types!.Select(t => t.Name).ShouldBe(["alert.cleared", "alert.raised", "gadgets.created", "gadgets.deleted", "gadgets.updated", "order.shipped", "parcels.created", "parcels.updated", "workflow.transitioned"]);
     }
 
     [Fact]
@@ -168,6 +168,32 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
     {
         (await Admin.PostAsJsonAsync("/api/v1/webhooks", new WebhookRequest("http://127.0.0.1:1/hook", ["*"]), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await Admin.PostAsJsonAsync("/api/v1/webhooks", new WebhookRequest(app.ReceiverUrl, []), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Rule_alerts_go_out_only_for_rows_the_owner_reads()
+    {
+        await SubscribeAsync(Admin, "alert.raised");
+        var lamp = await AddGadgetAsync("Lamp");
+        var secret = await AddGadgetAsync("secret");
+
+        await app.WithDbAsync(_setup.AdminUserId, _setup.TenantId, async db =>
+        {
+            foreach (var raised in new[] { new AlertRaised("Gadgets", lamp, "Late gadgets"), new AlertRaised("Gadgets", secret, "Late gadgets") })
+            {
+                db.Add(new Infrastructure.Outbox.OutboxMessage
+                {
+                    Type = typeof(AlertRaised).AssemblyQualifiedName!, Payload = JsonSerializer.Serialize(raised), OccurredAt = app.Clock.GetUtcNow(), TenantId = _setup.TenantId,
+                });
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+        await app.SettleAsync();
+
+        var body = JsonDocument.Parse(app.Received.ShouldHaveSingleItem().Body).RootElement;
+        body.GetProperty("type").GetString().ShouldBe("alert.raised");
+        body.GetProperty("data").GetProperty("entityId").GetGuid().ShouldBe(lamp);
     }
 
     private async Task RetryAllAsync()
@@ -239,3 +265,6 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
     }
 }
+
+/// <summary>Stands in for Coworkee.Alerts' event of the same name: the webhook maps domain events by type name.</summary>
+public sealed record AlertRaised(string EntityType, Guid EntityId, string RuleName) : Domain.IDomainEvent;

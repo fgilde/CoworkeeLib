@@ -1,0 +1,218 @@
+@using Coworkee.Contracts.Alerts
+@using Coworkee.Contracts.Query
+@using Coworkee.Client.Blazor.Components.Users
+@using Coworkee.Client.Blazor.Components.Groups
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="alert-rule-dialog">
+    <DialogContent>
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _problem = null" data-testid="alert-rule-problem">@_problem</MudAlert>
+        }
+        <MudGrid Spacing="4">
+            <MudItem xs="12" md="7">
+                <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4" KeepPanelsAlive="true" data-testid="alert-rule-tabs">
+                    <MudTabPanel Text="@L["Rule"]" Icon="@Icons.Material.Outlined.Rule" data-testid="tab-rule">
+                        <MudStack Spacing="3">
+                            <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Required="true" MaxLength="200" data-testid="alert-name" />
+                            <MudTextField T="string" @bind-Value="_description" Label="@L["Description"]" Variant="Variant.Outlined" MaxLength="500" Lines="2" data-testid="alert-description" />
+                            <MudSelect T="string" Value="_set" ValueChanged="SetChangedAsync" Label="@L["Entity"]" Variant="Variant.Outlined" Required="true"
+                                       HelperText="@L["The rows this rule watches."]" AnchorOrigin="Origin.BottomCenter" data-testid="alert-set">
+                                @foreach (var set in _sets)
+                                {
+                                    <MudSelectItem T="string" Value="@set">@set</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <div>
+                                <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Severity"]</MudText>
+                                <MudChipSet T="AlertSeverity" @bind-SelectedValue="_severity" SelectionMode="SelectionMode.SingleSelection"
+                                            CheckMark="true" data-testid="alert-severity">
+                                    <MudChip T="AlertSeverity" Value="AlertSeverity.Info" Color="Color.Info" Icon="@Icons.Material.Outlined.Info">@L["Info"]</MudChip>
+                                    <MudChip T="AlertSeverity" Value="AlertSeverity.Warning" Color="Color.Warning" Icon="@Icons.Material.Outlined.WarningAmber">@L["Warning"]</MudChip>
+                                    <MudChip T="AlertSeverity" Value="AlertSeverity.Critical" Color="Color.Error" Icon="@Icons.Material.Outlined.Error">@L["Critical"]</MudChip>
+                                </MudChipSet>
+                            </div>
+                            <MudPaper Outlined="true" Class="pa-3 d-flex align-center gap-3">
+                                <MudIcon Icon="@(_active ? Icons.Material.Outlined.PlayCircle : Icons.Material.Outlined.PauseCircle)" Color="@(_active ? Color.Success : Color.Default)" />
+                                <div class="flex-grow-1">
+                                    <MudText Typo="Typo.subtitle2">@L["Active"]</MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Switched off, the rule checks nothing; its open alerts stay."]</MudText>
+                                </div>
+                                <MudSwitch T="bool" @bind-Value="_active" Color="Color.Success" aria-label="@L["Active"]" data-testid="alert-active" />
+                            </MudPaper>
+                        </MudStack>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Condition"]" Icon="@Icons.Material.Outlined.Schedule" data-testid="tab-condition">
+                        <MudStack Spacing="3">
+                            <MudGrid Spacing="2">
+                                @foreach (var (kind, title, text, icon) in Kinds)
+                                {
+                                    <MudItem xs="6">
+                                        <MudPaper Outlined="true" Class="@($"pa-3 cursor-pointer {(kind == _condition ? "mud-border-primary" : "")}")" Style="@(kind == _condition ? "border-width:2px" : null)"
+                                                  @onclick="() => ConditionChanged(kind)" data-condition="@kind" aria-pressed="@(kind == _condition ? "true" : "false")">
+                                            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
+                                                <MudIcon Icon="@icon" Color="@(kind == _condition ? Color.Primary : Color.Default)" />
+                                                <div>
+                                                    <MudText Typo="Typo.subtitle2">@L[title]</MudText>
+                                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L[text]</MudText>
+                                                </div>
+                                            </MudStack>
+                                        </MudPaper>
+                                    </MudItem>
+                                }
+                            </MudGrid>
+
+                            @if (_condition != AlertCondition.None)
+                            {
+                                <MudSelect T="string" Value="_dateField" ValueChanged="v => { _dateField = v; Changed(); }" Label="@FieldLabel" Variant="Variant.Outlined" Required="true"
+                                           Disabled="@(_fields.Count == 0)" data-testid="alert-date-field">
+                                    @foreach (var field in FieldChoices)
+                                    {
+                                        <MudSelectItem T="string" Value="@field.Name">@field.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                @if (_condition == AlertCondition.Overdue)
+                                {
+                                    <MudSelect T="string" Value="_emptyField" ValueChanged="v => { _emptyField = v; Changed(); }" Label="@L["Only while this field is empty"]" Variant="Variant.Outlined"
+                                               Clearable="true" HelperText="@L["E.g. the actual arrival: once it is set, the row is no longer overdue."]" data-testid="alert-empty-field">
+                                        @foreach (var field in _fields.Where(f => f.Nullable && f.Name.IndexOf('.') < 0 && f.Name != _dateField))
+                                        {
+                                            <MudSelectItem T="string" Value="@field.Name">@field.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                }
+                                @if (UsesPeriod)
+                                {
+                                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start">
+                                        <MudNumericField T="int" Value="_periodAmount" ValueChanged="v => { _periodAmount = v; Changed(); }" Label="@PeriodLabel" Min="0" Variant="Variant.Outlined"
+                                                         Style="max-width:10rem" data-testid="alert-period" />
+                                        <MudSelect T="PeriodUnit" Value="_periodUnit" ValueChanged="v => { _periodUnit = v; Changed(); }" Variant="Variant.Outlined" Style="max-width:10rem"
+                                                   aria-label="@L["Unit"]" data-testid="alert-period-unit">
+                                            <MudSelectItem T="PeriodUnit" Value="PeriodUnit.Minutes">@L["minutes"]</MudSelectItem>
+                                            <MudSelectItem T="PeriodUnit" Value="PeriodUnit.Hours">@L["hours"]</MudSelectItem>
+                                            <MudSelectItem T="PeriodUnit" Value="PeriodUnit.Days">@L["days"]</MudSelectItem>
+                                        </MudSelect>
+                                    </MudStack>
+                                }
+                                @if (_condition == AlertCondition.Changed && SelectedIsNumber)
+                                {
+                                    <MudNumericField T="decimal?" Value="_amount" ValueChanged="v => { _amount = v; Changed(); }" Label="@L["Changes by more than"]" Min="0" Variant="Variant.Outlined"
+                                                     HelperText="@L["Empty: every change."]" Style="max-width:14rem" data-testid="alert-amount" />
+                                }
+                                @if (_condition == AlertCondition.Changed)
+                                {
+                                    <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">@L["Changes of the app's own entities are found by themselves; rows another system writes need the app to report their changes."]</MudAlert>
+                                }
+                            }
+
+                            <MudDivider />
+                            <MudText Typo="Typo.subtitle2">@L["Only rows that match"]</MudText>
+                            @if (_set is { } set)
+                            {
+                                <WebhookFilterEditor @key="set" EntitySet="@set" Value="_filter" ValueChanged="FilterChanged" LoadFields="LoadFieldsAsync" />
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Choose the entity first."]</MudText>
+                            }
+                        </MudStack>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Recipients"]" Icon="@Icons.Material.Outlined.Campaign" BadgeData="@(RecipientCount > 0 ? RecipientCount.ToString() : null)"
+                                 BadgeColor="Color.Primary" data-testid="tab-recipients">
+                        <MudStack Spacing="3">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Each recipient hears only of rows they may read themselves, in the app and by mail as their notification settings say."]</MudText>
+                            <UserPickerField Multiple="true" Values="_users" ValuesChanged="v => _users = [.. v]" Label="@L["Users"]" TestId="alert-users" />
+                            <MudSelect T="string" MultiSelection="true" SelectedValues="_roles" SelectedValuesChanged="v => _roles = [.. v]" Label="@L["Roles"]" Variant="Variant.Outlined"
+                                       Clearable="true" data-testid="alert-roles">
+                                @foreach (var role in _roleNames.Union(_roles, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    <MudSelectItem T="string" Value="@role">@role</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <GroupPickerField Value="_groups" ValueChanged="v => _groups = [.. v]" Label="@L["Groups"]" TestId="alert-groups" />
+                        </MudStack>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Advanced"]" Icon="@Icons.Material.Outlined.Tune" data-testid="tab-advanced">
+                        <MudStack Spacing="3">
+                            <MudSelect T="string" Value="_labelField" ValueChanged="v => { _labelField = v; Changed(); }" Label="@L["Name rows by"]" Variant="Variant.Outlined" Clearable="true"
+                                       HelperText="@L["Empty: a field called Name, Title, Number or the like."]" data-testid="alert-label-field">
+                                @foreach (var field in _fields.Where(f => f.Name.IndexOf('.') < 0 && !f.Protected))
+                                {
+                                    <MudSelectItem T="string" Value="@field.Name">@field.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                            @if (_condition != AlertCondition.Changed)
+                            {
+                                <MudNumericField T="int" @bind-Value="_interval" Label="@L["Check every (minutes)"]" Min="1" Max="10080" Variant="Variant.Outlined" Style="max-width:14rem"
+                                                 data-testid="alert-interval" />
+                            }
+                            <MudTextField T="string" @bind-Value="_link" Label="@L["Link of the notification"]" Variant="Variant.Outlined" MaxLength="500" Placeholder="/shipments/{id}"
+                                          HelperText="@L["An address inside the app; {id} is the row's id. Empty: the alerts page."]" data-testid="alert-link" />
+                            <MudTextField T="string" @bind-Value="_notificationType" Label="@L["Notification type"]" Variant="Variant.Outlined" MaxLength="100" Placeholder="alert"
+                                          HelperText="@L["Which notification setting of the recipients applies. Empty: Rule alerts."]" data-testid="alert-notification-type" />
+                            <MudTextField T="string" @bind-Value="_signal" Label="@L["Signal"]" Variant="Variant.Outlined" MaxLength="200"
+                                          HelperText="@L["Handed on with the alert events, e.g. to start a workflow."]" data-testid="alert-signal" />
+                        </MudStack>
+                    </MudTabPanel>
+                </MudTabs>
+            </MudItem>
+
+            <MudItem xs="12" md="5">
+                <MudPaper Outlined="true" Class="pa-4" Style="position:sticky;top:0" data-testid="alert-preview">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                        <MudIcon Icon="@Icons.Material.Outlined.Preview" Color="Color.Primary" />
+                        <MudText Typo="Typo.h6">@L["Matches now"]</MudText>
+                        <MudSpacer />
+                        @if (_previewing)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                        }
+                    </MudStack>
+                    @if (_set is null)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Choose the entity to see which rows the rule finds."]</MudText>
+                    }
+                    else if (_preview is { Problem: { } problem })
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" data-testid="alert-preview-problem">@L.Server(problem, null)</MudAlert>
+                    }
+                    else if (_previewError is { } error)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined" data-testid="alert-preview-problem">@error</MudAlert>
+                    }
+                    else if (_preview is { } preview)
+                    {
+                        <MudText Typo="Typo.h3" Color="@(preview.Count > 0 ? Color.Warning : Color.Success)" data-testid="alert-preview-count">@preview.Count</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            @(_condition == AlertCondition.Changed ? L["rows pass the filter; they alert when the field changes"] : L["rows would alert now (read with your permissions)"])
+                        </MudText>
+                        <MudList T="string" Dense="true" Class="mt-2" data-testid="alert-preview-rows">
+                            @foreach (var row in preview.Rows)
+                            {
+                                <MudListItem T="string" Icon="@Icons.Material.Outlined.ChevronRight">
+                                    <MudText Typo="Typo.body2">@(row.Label ?? row.Id.ToString())</MudText>
+                                    @if (row.Value is { } value)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@_dateField: @value</MudText>
+                                    }
+                                </MudListItem>
+                            }
+                        </MudList>
+                        @if (preview.Count > preview.Rows.Count)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["and {0} more", preview.Count - preview.Rows.Count]</MudText>
+                        }
+                    }
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" Disabled="@(_busy || !CanSave)" OnClick="SaveAsync"
+                   data-testid="alert-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>

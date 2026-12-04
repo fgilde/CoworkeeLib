@@ -1,0 +1,12 @@
+@using Coworkee.Contracts.Alerts
+
+@if (Compact)
+{
+    <MudTooltip Text="@Label">
+        <MudIcon Icon="@Icon" Color="@Color" Size="Size.Small" aria-label="@Label" data-severity="@Severity" />
+    </MudTooltip>
+}
+else
+{
+    <MudChip T="string" Size="Size.Small" Color="@Color" Icon="@Icon" Variant="Variant.Text" data-severity="@Severity">@Label</MudChip>
+}
