@@ -9,7 +9,6 @@ public sealed class ChatMentionSource(IChatApi chat, IGlobalSearchApi? search)
     public const int MaxSuggestions = 8;
     private const int MinRecordQuery = 2;
     private static readonly TimeSpan RecordTimeout = TimeSpan.FromSeconds(4);
-    private IReadOnlyList<ChatContactDto>? _people;
 
     public async Task<IEnumerable<ChatMentionItem>> SearchAsync(char denotation, string term)
     {
@@ -17,14 +16,11 @@ public sealed class ChatMentionSource(IChatApi chat, IGlobalSearchApi? search)
         return denotation == '@' ? await PeopleAsync(term) : await RecordsAsync(term);
     }
 
-    private async Task<IEnumerable<ChatMentionItem>> PeopleAsync(string term)
-    {
-        _people ??= await chat.GetContactsAsync();
-        return _people.Where(p => term.Length == 0 || p.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(p => !p.Name.StartsWith(term, StringComparison.CurrentCultureIgnoreCase)).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Take(MaxSuggestions)
+    // asks the server each time: an organisation can have thousands of people
+    private async Task<IEnumerable<ChatMentionItem>> PeopleAsync(string term) =>
+        (await chat.GetContactsAsync(term.Length == 0 ? null : term, 0, MaxSuggestions))
+            .OrderBy(p => !p.Name.StartsWith(term, StringComparison.CurrentCultureIgnoreCase))
             .Select(p => new ChatMentionItem(ChatMentionItem.User, p.UserId.ToString(), p.Name));
-    }
 
     private async Task<IEnumerable<ChatMentionItem>> RecordsAsync(string term)
     {

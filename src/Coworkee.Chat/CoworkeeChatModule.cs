@@ -48,7 +48,10 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
     public void ConfigureApplication(WebApplication app)
     {
         var chat = app.MapCoworkeeApi("/api/v1/chat").WithTags("Chat").RequireAuthorization();
-        chat.MapGet("/contacts", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetChatContactsQuery(), ct).ToHttpResult());
+        chat.MapGet("/contacts", (string? search, int? skip, int? take, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new GetChatContactsQuery(search, skip ?? 0, take ?? ChatLimits.PageSize), ct).ToHttpResult());
+        chat.MapGet("/groups", (string? search, int? skip, int? take, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new GetChatGroupsQuery(search, skip ?? 0, take ?? ChatLimits.PageSize), ct).ToHttpResult());
         chat.MapGet("/unread-count", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetChatUnreadCountQuery(), ct).ToHttpResult());
         chat.MapGet("/conversations/{userId:guid}", (Guid userId, DateTimeOffset? before, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetChatConversationQuery(userId, before), ct).ToHttpResult());
@@ -61,7 +64,12 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         chat.MapPost("/chats", (CreateChatGroupRequest body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new CreateChatGroupCommand(body.Name, body.MemberIds), ct).ToHttpResult());
         chat.MapPost("/chats/direct/{userId:guid}", (Guid userId, IDispatcher d, CancellationToken ct) => d.SendAsync(new OpenDirectChatCommand(userId), ct).ToHttpResult());
+        chat.MapPost("/chats/group/{groupId:guid}", (Guid groupId, IDispatcher d, CancellationToken ct) => d.SendAsync(new OpenGroupChatCommand(groupId), ct).ToHttpResult());
         chat.MapGet("/chats/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetChatQuery(id), ct).ToHttpResult());
+        chat.MapGet("/chats/{id:guid}/members", (Guid id, string? search, int? skip, int? take, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new GetChatMembersQuery(id, search, skip ?? 0, take ?? ChatLimits.PageSize), ct).ToHttpResult());
+        chat.MapPut("/chats/{id:guid}/members/{userId:guid}/owner", (Guid id, Guid userId, SetChatOwnerRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new SetChatOwnerCommand(id, userId, body.IsOwner), ct).ToHttpResult());
         chat.MapPut("/chats/{id:guid}/name", (Guid id, RenameChatRequest body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new RenameChatCommand(id, body.Name), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/members", (Guid id, ChatMembersRequest body, IDispatcher d, CancellationToken ct) =>

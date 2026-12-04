@@ -4,4 +4,7 @@ public static class ChatPermissions
 {
     public const string GroupName = "Chat";
     public const string Use = "Chat.Use";
+
+    /// <summary>Create free group chats with a name and people of one's choice (implies <see cref="Use"/>).</summary>
+    public const string CreateGroups = "Chat.Groups.Create";
 }

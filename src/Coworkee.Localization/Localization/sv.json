@@ -2900,5 +2900,19 @@
   "Workflows": "Arbetsflöden",
   "Workflow messages and approvals": "Meddelanden och godkännanden för arbetsflöden",
   "Origin": "Ursprung",
-  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Tabellen cw.WorkflowSwitches saknas: lägg till migreringen WorkflowSwitches. Till dess startar ett avstängt arbetsflöde igen efter en omstart."
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Tabellen cw.WorkflowSwitches saknas: lägg till migreringen WorkflowSwitches. Till dess startar ett avstängt arbetsflöde igen efter en omstart.",
+  "Search by name or email": "Sök efter namn eller e-post",
+  "Nobody found": "Ingen hittades",
+  "Show more": "Visa fler",
+  "You are in no group yet.": "Du är ännu inte med i någon grupp.",
+  "Chat open": "Chatt finns",
+  "Everyone in the group is in this chat; it follows the members of the group.": "Alla i gruppen är med i den här chatten; den följer gruppens medlemmar.",
+  "Admin": "Admin",
+  "Remove as admin": "Ta bort som admin",
+  "Make admin": "Gör till admin",
+  "Remove from the group": "Ta bort från gruppen",
+  "Chat of a group": "Chatt för en grupp",
+  "Create group chats": "Skapa gruppchattar",
+  "Chat only with people of my groups": "Chatta bara med personer i mina grupper",
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "På: man hittar och lägger bara till personer som delar en grupp med en (med undergrupper när medlemskap omfattar dem); av: alla i hyresgästen. Befintliga chattar finns kvar."
 }

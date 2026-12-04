@@ -136,13 +136,15 @@ public sealed class LiveUpdatesTests : ClientTestBase
     [Fact]
     public void The_chat_link_counts_unread_messages_live_and_clears_when_read()
     {
-        _chat.GetUnreadCountAsync(Arg.Any<CancellationToken>()).Returns(1, 2, 0);
+        _chat.GetUnreadCountAsync(Arg.Any<CancellationToken>()).Returns(1, 0);
         var badges = Services.GetRequiredService<Navigation.NavigationBadges>();
         var notifier = Render<ChatNotifier>();
         notifier.WaitForAssertion(() => badges["/chat"].ShouldBe(1));
 
+        // counted here: in the chat of a big group every member gets every message, a request each would flood the server
         Realtime.Push($"user:{Me}", ChatEvents.Message, Message(Bob, Me, "Lunch?"));
         notifier.WaitForAssertion(() => badges["/chat"].ShouldBe(2));
+        _chat.Received(1).GetUnreadCountAsync(Arg.Any<CancellationToken>());
 
         Realtime.Push($"user:{Me}", ChatEvents.Read, new ChatReadDto(Me, Bob, DateTimeOffset.UtcNow));
         notifier.WaitForAssertion(() => badges["/chat"].ShouldBe(0));

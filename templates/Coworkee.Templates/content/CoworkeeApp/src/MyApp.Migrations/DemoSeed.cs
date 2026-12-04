@@ -55,7 +55,7 @@ public static class DemoSeed
     private static string[] Shared =>
     [
 #if (chat)
-        ChatPermissions.Use,
+        ChatPermissions.Use, ChatPermissions.CreateGroups,
 #endif
 #if (reports)
         ReportPermissions.View,

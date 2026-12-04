@@ -102,7 +102,8 @@ public sealed class ChatPageTests : ClientTestBase
     [Fact]
     public async Task People_and_records_are_suggested_as_mentions()
     {
-        _api.GetContactsAsync(default).ReturnsForAnyArgs([new ChatContactDto(Bob, "Bob Builder", null, null, 0), new ChatContactDto(Guid.NewGuid(), "Carol", null, null, 0)]);
+        // the server searches the people: the editor asks for a handful per term
+        _api.GetContactsAsync("bo", 0, ChatMentionSource.MaxSuggestions, Arg.Any<CancellationToken>()).Returns([new ChatContactDto(Bob, "Bob Builder", null, null, 0)]);
         var search = new FakeGlobalSearchApi();
         var source = new ChatMentionSource(_api, search);
 

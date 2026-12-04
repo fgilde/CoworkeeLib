@@ -184,6 +184,7 @@ namespace MyApp.Infrastructure.Migrations
                     IsGroup = table.Column<bool>(type: "boolean", nullable: false),
                     Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     DirectKey = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
+                    GroupId = table.Column<Guid>(type: "uuid", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     LastMessageAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
@@ -1877,6 +1878,13 @@ namespace MyApp.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_ChatConversations_TenantId_GroupId",
+                schema: "cw",
+                table: "ChatConversations",
+                columns: new[] { "TenantId", "GroupId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ChatMembers_ConversationId_UserId",
                 schema: "cw",
                 table: "ChatMembers",
@@ -2963,6 +2971,7 @@ namespace MyApp.Infrastructure.Migrations
                     IsGroup = table.Column<bool>(type: "boolean", nullable: false),
                     Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     DirectKey = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: true),
+                    GroupId = table.Column<Guid>(type: "uuid", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     LastMessageAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
@@ -4532,6 +4541,13 @@ namespace MyApp.Infrastructure.Migrations
                 schema: "cw",
                 table: "ChatConversations",
                 columns: new[] { "TenantId", "DirectKey" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatConversations_TenantId_GroupId",
+                schema: "cw",
+                table: "ChatConversations",
+                columns: new[] { "TenantId", "GroupId" },
                 unique: true);
 
             migrationBuilder.CreateIndex(

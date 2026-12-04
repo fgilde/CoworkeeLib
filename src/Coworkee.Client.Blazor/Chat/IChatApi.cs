@@ -4,7 +4,23 @@ namespace Coworkee.Client.Blazor.Chat;
 
 public interface IChatApi
 {
-    Task<IReadOnlyList<ChatContactDto>> GetContactsAsync(CancellationToken cancellationToken = default);
+    /// <summary>The page size of people, groups and members.</summary>
+    const int PageSize = 50;
+
+    /// <summary>A page of people to chat with: those with a direct chat first, then the others by name; <paramref name="search"/> matches name and email.</summary>
+    Task<IReadOnlyList<ChatContactDto>> GetContactsAsync(string? search = null, int skip = 0, int take = PageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the user's groups whose chat he may open, by name.</summary>
+    Task<IReadOnlyList<ChatGroupDto>> GetChatGroupsAsync(string? search = null, int skip = 0, int take = PageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>The chat of one of the user's groups, created on first use.</summary>
+    Task<ChatConversationDto> OpenGroupChatAsync(Guid groupId, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the people in a chat, by name.</summary>
+    Task<IReadOnlyList<ChatMemberDto>> GetMembersAsync(Guid conversationId, string? search = null, int skip = 0, int take = PageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>Makes someone an admin of a free group chat or takes that back (admins only).</summary>
+    Task<ChatConversationDto> SetOwnerAsync(Guid conversationId, Guid userId, bool isOwner, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ChatMessageDto>> GetConversationAsync(Guid userId, DateTimeOffset? before = null, CancellationToken cancellationToken = default);
 

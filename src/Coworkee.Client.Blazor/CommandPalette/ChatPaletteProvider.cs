@@ -13,7 +13,6 @@ internal sealed class ChatPaletteProvider(IChatApi api, ChatDock dock, IDialogSe
 {
     public const string Group = "Chat";
     private const int MaxPeople = 8;
-    private IReadOnlyList<ChatContactDto>? _people;
 
     public async Task<IEnumerable<CommandPaletteItem>> GetItemsAsync(string query, CancellationToken cancellationToken)
     {
@@ -35,16 +34,18 @@ internal sealed class ChatPaletteProvider(IChatApi api, ChatDock dock, IDialogSe
         }
 
         var name = text[1..].Trim();
+        IReadOnlyList<ChatContactDto> people;
         try
         {
-            _people ??= await api.GetContactsAsync(cancellationToken);
+            // the server searches: an organisation can have thousands of people
+            people = await api.GetContactsAsync(name.Length == 0 ? null : name, 0, MaxPeople, cancellationToken);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             return [];
         }
 
-        return _people.Where(p => name.Length == 0 || p.Name.Contains(name, StringComparison.CurrentCultureIgnoreCase)).Take(MaxPeople)
+        return people
             .Select(p => new CommandPaletteItem(Group, l["Chat with {0}", p.Name])
             {
                 Icon = Icons.Material.Outlined.Chat, Matched = true, Order = 5, Keywords = p.Name, Run = () => dock.OpenWithAsync(p.UserId),

@@ -16,6 +16,7 @@ internal sealed class ChatModelContributor : IModelContributor
             conversation.Property(c => c.DirectKey).HasMaxLength(80);
             conversation.Property(c => c.LastMessageAt).IsNotAudited();
             conversation.HasIndex(c => new { c.TenantId, c.DirectKey }).IsUnique();
+            conversation.HasIndex(c => new { c.TenantId, c.GroupId }).IsUnique();
         });
         modelBuilder.Entity<ChatMember>(member =>
         {

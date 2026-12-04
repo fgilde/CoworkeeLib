@@ -11,8 +11,20 @@ internal sealed class ChatApi(HttpClient http) : ApiClientBase(http), IChatApi
     public async Task<int> GetUnreadCountAsync(CancellationToken cancellationToken = default) =>
         (await GetAsync<Contracts.Notifications.UnreadCountDto>($"{Root}/unread-count", cancellationToken)).Count;
 
-    public async Task<IReadOnlyList<ChatContactDto>> GetContactsAsync(CancellationToken cancellationToken = default) =>
-        await GetAsync<ChatContactDto[]>($"{Root}/contacts", cancellationToken);
+    public async Task<IReadOnlyList<ChatContactDto>> GetContactsAsync(string? search = null, int skip = 0, int take = IChatApi.PageSize, CancellationToken cancellationToken = default) =>
+        await GetAsync<ChatContactDto[]>($"{Root}/contacts{Query(("search", search), ("skip", Number(skip)), ("take", Number(take)))}", cancellationToken);
+
+    public async Task<IReadOnlyList<ChatGroupDto>> GetChatGroupsAsync(string? search = null, int skip = 0, int take = IChatApi.PageSize, CancellationToken cancellationToken = default) =>
+        await GetAsync<ChatGroupDto[]>($"{Root}/groups{Query(("search", search), ("skip", Number(skip)), ("take", Number(take)))}", cancellationToken);
+
+    public Task<ChatConversationDto> OpenGroupChatAsync(Guid groupId, CancellationToken cancellationToken = default) =>
+        SendAsync<ChatConversationDto>(HttpMethod.Post, $"{Root}/chats/group/{groupId}", null, cancellationToken);
+
+    public async Task<IReadOnlyList<ChatMemberDto>> GetMembersAsync(Guid conversationId, string? search = null, int skip = 0, int take = IChatApi.PageSize, CancellationToken cancellationToken = default) =>
+        await GetAsync<ChatMemberDto[]>($"{Root}/chats/{conversationId}/members{Query(("search", search), ("skip", Number(skip)), ("take", Number(take)))}", cancellationToken);
+
+    public Task<ChatConversationDto> SetOwnerAsync(Guid conversationId, Guid userId, bool isOwner, CancellationToken cancellationToken = default) =>
+        SendAsync<ChatConversationDto>(HttpMethod.Put, $"{Root}/chats/{conversationId}/members/{userId}/owner", new SetChatOwnerRequest(isOwner), cancellationToken);
 
     public async Task<IReadOnlyList<ChatMessageDto>> GetConversationAsync(Guid userId, DateTimeOffset? before = null, CancellationToken cancellationToken = default) =>
         await GetAsync<ChatMessageDto[]>($"{Root}/conversations/{userId}{Query(("before", Time(before)))}", cancellationToken);
@@ -69,6 +81,8 @@ internal sealed class ChatApi(HttpClient http) : ApiClientBase(http), IChatApi
         SendAsync(HttpMethod.Post, $"{Root}/chats/{conversationId}/typing", null, cancellationToken);
 
     private static string? Time(DateTimeOffset? time) => time?.ToString("o", CultureInfo.InvariantCulture);
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Query(params (string Name, string? Value)[] values) =>
         values.Where(v => !string.IsNullOrEmpty(v.Value)).Select(v => $"{v.Name}={Uri.EscapeDataString(v.Value!)}").ToList() is { Count: > 0 } parts

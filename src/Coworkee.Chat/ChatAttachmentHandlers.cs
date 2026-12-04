@@ -81,9 +81,9 @@ internal sealed class ChatAttachmentHandlers(
     public async Task<Result<ChatAttachmentContent>> HandleAsync(OpenChatAttachmentQuery query, CancellationToken cancellationToken)
     {
         var me = views.Me;
+        var mine = await views.MineAsync(cancellationToken);
         var attachment = await db.Set<ChatAttachment>().AsNoTracking()
-            .Where(a => a.Id == query.AttachmentId && (a.MessageId != null || a.UploadedBy == me)
-                        && db.Set<ChatMember>().Any(m => m.ConversationId == a.ConversationId && m.UserId == me))
+            .Where(a => a.Id == query.AttachmentId && (a.MessageId != null || a.UploadedBy == me) && mine.Any(c => c.Id == a.ConversationId))
             .SingleOrDefaultAsync(cancellationToken);
         var key = query.Thumbnail ? attachment?.ThumbnailKey : attachment?.BlobKey;
         if (key is null || await storage.OpenReadAsync(key, cancellationToken) is not { } content)

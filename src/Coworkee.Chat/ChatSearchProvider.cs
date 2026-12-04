@@ -29,7 +29,7 @@ internal sealed class ChatSearchProvider : IGlobalSearchProvider
             yield break;
         }
 
-        var mine = views.Memberships().Select(m => m.ConversationId);
+        var mine = (await views.MineAsync(cancellationToken)).Select(c => c.Id);
         var messages = query.Words.Aggregate(
             db.Set<ChatMessage>().Where(m => mine.Contains(m.ConversationId) && m.DeletedAt == null),
             (rows, word) => rows.Where(m => m.Text.ToLower().Contains(word.ToLower())));

@@ -7,5 +7,5 @@ using Coworkee.Core.Results;
 namespace Coworkee.Chat;
 
 [RequiresPermission(ChatPermissions.Use)]
-[Description("Lists the people of the tenant to chat with, with the last direct message and the number of unread direct messages.")]
-public sealed record GetChatContactsQuery : IQuery<Result<IReadOnlyList<ChatContactDto>>>;
+[Description("Finds people to chat with, a page at a time: those with a direct chat first (newest first), then the others by name; Search keeps the people whose name or email contains every word.")]
+public sealed record GetChatContactsQuery(string? Search = null, int Skip = 0, int Take = 50) : IQuery<Result<IReadOnlyList<ChatContactDto>>>;

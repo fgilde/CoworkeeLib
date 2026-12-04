@@ -4,6 +4,19 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+### Breaking
+
+- Chat: creating a free group chat needs the new permission `Chat.Groups.Create` (*Create group chats*, implies `Chat.Use`); give it to the roles that should keep creating groups (the template's `DemoSeed` gives it with `Chat.Use`). Only admins of a free group chat (the creator first, `ChatMember.IsOwner`) rename it and add people; before, every member did.
+- Chat: `GET /api/v1/chat/contacts` returns a page (`search`, `skip`, `take`, default 50, at most 200): people with a direct chat first, then the others by name; before, it returned every active user of the tenant. `IChatApi.GetContactsAsync(search, skip, take, cancellationToken)` replaces `GetContactsAsync(cancellationToken)`; `IChatApi` has the new members `GetChatGroupsAsync`, `OpenGroupChatAsync`, `GetMembersAsync` and `SetOwnerAsync` (own implementations add them).
+- Chat: the new column `cw.ChatConversations.GroupId` (with a unique index per tenant): apps with chat add a migration (`coworkee migrations add ChatGroups`).
+
+### Added
+
+- Chats of groups: every group of the user has a chat, created when its first member opens it (*Chat of a group*, `GET /api/v1/chat/groups`, `POST /api/v1/chat/chats/group/{groupId}`). Its members are the group's members, read at every request, so joining or leaving the group (also by import, move or user change) opens or closes the chat at once; with `Groups.MembershipIncludesSubgroups` on, members of a group are in the chats of its sub-groups too. Its name follows the group; the default group has none; `Identity.Groups.ScopeAll` opens no chat. The chat lists and the unread badge reload live when memberships change (`tenant:permissions`). See [Chat](../modules/chat.md#chats-of-groups).
+- Free group chats with admins: admins make others admins (`PUT /api/v1/chat/chats/{id}/members/{userId}/owner`, `SetChatOwnerCommand`), one admin always stays, and the longest member takes over when the last admin leaves. The members dialog lists and searches the people of any chat page by page (`GET /api/v1/chat/chats/{id}/members`), with the admin actions in free group chats.
+- Setting *Chat only with people of my groups* (`Chat.PeopleOfMyGroupsOnly`, global and per tenant, off by default): people find and add only those who share a group with them (with the groups above and below while memberships include sub-groups); holders of `Identity.Groups.ScopeAll` find everyone.
+- `ChatConversationDto.GroupId` and `MemberCount`; `ChatGroupDto`, `SetChatOwnerRequest`.
+
 ### Fixed
 
 - Elsa: its locks (migrations, trigger indexing, resuming and dispatching instances) use the app's distributed lock (the database's lock, Redis with `Coworkee:DistributedLock:Provider` = `Redis`) instead of Elsa's file lock in `App_Data/locks` of the working directory. In a container running as non-root (the .NET images run as `app`, `/app` is not writable) Elsa's tenant activation failed with *Access to the path '/app/App_Data' is denied*: no Elsa tables (*Invalid object name 'Elsa.WorkflowDefinitions'*), no C# workflows, an empty page *Automated workflows*. The file lock also held nothing across replicas; now Elsa's migrations run once while further replicas wait. No change in apps. SQL Server application locks with names over 255 characters (Elsa names locks by type names) are shortened with a hash instead of being cut, where two names shared one lock. See [Elsa workflows](../modules/workflows-elsa.md#several-instances).
@@ -11,6 +24,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 - n8n: the template's sample workflow `coworkee-products.json` strips the quotes small models put around the generated description (as the demo app's flow does). Apps that use it may take the line from the template.
 - API: a request an endpoint cannot read (`GET /api/v1/alerts/occurrences?ruleId=abc`, a body that is no JSON) answers `400` problem details with the reason (code `request.invalid`) in every environment; in Development it was a `500`, in Production a `400` without a body. Coworkee sets `RouteHandlerOptions.ThrowOnBadRequest` for that. See [HTTP API](../web/http-api.md).
 - CLI: `coworkee add` adds the template's `PackageVersion` to `Directory.Packages.props` for every package a project references that the props do not list (an app with its own props got `<CoworkeePackage Include="Coworkee.Developer" />` without a version and failed to restore with NU1010), and takes the administrator password from `LOGIN.md` when the app set its own in `DemoUsers.cs`, so the password the template generates anew no longer makes `.rej` files of `LOGIN.md` and `DemoUsers.cs`. See [Changing an existing app](../getting-started/cli.md#changing-an-existing-app).
+- Chat with thousands of people: *Chat with…* loaded and rendered every user of the tenant at once (each with an avatar, its picture and presence), which froze or crashed the browser. The people picker, `@` mentions and the command palette now search on the server a page at a time (debounced while typing, *Show more*, virtualized lists); the chat list and the members are virtualized too. The chat page and the unread badge count new messages in place instead of reloading every chat (or the unread count) for every message, and chats of groups send read marks only to the reader's own tabs.
 
 ## 0.1.24 (2026-12-04)
 

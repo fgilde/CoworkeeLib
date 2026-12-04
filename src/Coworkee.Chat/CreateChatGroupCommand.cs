@@ -6,6 +6,6 @@ using Coworkee.Core.Results;
 
 namespace Coworkee.Chat;
 
-[RequiresPermission(ChatPermissions.Use)]
-[Description("Creates a group chat with a name and the people in it; the creator is its owner.")]
+[RequiresPermission(ChatPermissions.CreateGroups)]
+[Description("Creates a group chat with a name and the people in it; the creator is its first admin.")]
 public sealed record CreateChatGroupCommand(string Name, IReadOnlyList<Guid> MemberIds) : ICommand<Result<ChatConversationDto>>;

@@ -19,6 +19,8 @@ public partial class ChatMessageView
 
     [Inject] private IDialogService Dialogs { get; set; } = null!;
 
+    [Inject] private People.UserCards Cards { get; set; } = null!;
+
     [Parameter, EditorRequired] public ChatMessageDto Message { get; set; } = null!;
 
     [Parameter, EditorRequired] public ChatConversationDto Conversation { get; set; } = null!;
@@ -37,7 +39,18 @@ public partial class ChatMessageView
 
     private bool ShowSender => Conversation.IsGroup;
 
-    private string SenderName => Conversation.Members.FirstOrDefault(m => m.UserId == Message.FromUserId)?.Name ?? string.Empty;
+    private string? _cardName;
+
+    // the chat of a group lists no members (they can be thousands): the sender's name comes from the user cards, loaded in batches
+    private string SenderName => Conversation.Members.FirstOrDefault(m => m.UserId == Message.FromUserId)?.Name ?? _cardName ?? string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ShowSender && _cardName is null && Conversation.Members.All(m => m.UserId != Message.FromUserId))
+        {
+            _cardName = (await Cards.GetAsync(Message.FromUserId))?.Name;
+        }
+    }
 
     // the others whose read mark is past the message
     private List<string> SeenBy =>

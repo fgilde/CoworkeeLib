@@ -1,0 +1,52 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="chat-members-dialog">
+    <DialogContent>
+        @if (Chat.GroupId is not null)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["Everyone in the group is in this chat; it follows the members of the group."]</MudAlert>
+        }
+        <MudTextField T="string" Value="_filter" ValueChanged="SearchAsync" Immediate="true" DebounceInterval="ChatPeopleDialog.Debounce" Placeholder="@L["Search by name or email"]"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="chat-members-filter" />
+        @if (_members is null)
+        {
+            <MudProgressLinear Indeterminate="true" Class="my-2" />
+        }
+        else
+        {
+            <div style="height:min(50vh,460px);overflow-y:auto" class="mt-2" data-testid="chat-members">
+                <MudVirtualize T="ChatMemberDto" Enabled="true" Items="_members" ItemSize="48" Context="member">
+                    <div class="d-flex align-center gap-2 pa-1" data-member="@member.UserId">
+                        <UserAvatar UserId="member.UserId" Size="Size.Small" OfferChat="@(member.UserId != Me)" />
+                        <MudText Typo="Typo.body2" Class="cw-chat-ellipsis" Style="flex:1">@member.Name</MudText>
+                        @if (member.IsOwner)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" data-testid="chat-member-admin">@L["Admin"]</MudChip>
+                        }
+                        @if (IsAdmin && member.UserId != Me)
+                        {
+                            <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Dense="true" AriaLabel="@member.Name" data-testid="chat-member-menu">
+                                <MudMenuItem Icon="@Icons.Material.Outlined.AdminPanelSettings" OnClick="() => SetOwnerAsync(member, !member.IsOwner)" data-testid="chat-member-owner">
+                                    @(member.IsOwner ? L["Remove as admin"] : L["Make admin"])
+                                </MudMenuItem>
+                                <MudMenuItem Icon="@Icons.Material.Outlined.PersonRemove" OnClick="() => RemoveAsync(member)" data-testid="chat-member-remove">@L["Remove from the group"]</MudMenuItem>
+                            </MudMenu>
+                        }
+                    </div>
+                </MudVirtualize>
+                @if (_more)
+                {
+                    <div class="d-flex justify-center pa-1">
+                        <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="MoreAsync" data-testid="chat-members-more">@L["Show more"]</MudButton>
+                    </div>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (IsAdmin)
+        {
+            <MudButton StartIcon="@Icons.Material.Outlined.PersonAdd" OnClick="AddAsync" data-testid="chat-members-add">@L["Add people"]</MudButton>
+        }
+        <MudSpacer />
+        <MudButton OnClick="() => Dialog.Close()">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -21,7 +21,10 @@ public partial class ChatNotifier : IAsyncDisposable
     private const int Preview = 80;
     private const string ChatHref = "/chat";
     private IAsyncDisposable? _subscription;
+    private IAsyncDisposable? _groups;
+    private CancellationTokenSource? _pending;
     private Guid _me;
+    private int _unread;
 
     [Inject] private RealtimeClient Realtime { get; set; } = null!;
 
@@ -51,27 +54,58 @@ public partial class ChatNotifier : IAsyncDisposable
         if (ClientUser.From(user).TryGetUserId(out _me) && await Permissions.HasAsync(ChatPermissions.Use))
         {
             _subscription = await Realtime.SubscribeAsync(RealtimeTopics.User(_me), envelope => InvokeAsync(() => ReceiveAsync(envelope)));
+            // joining or leaving a group brings or takes the unread messages of its chat
+            _groups = await Realtime.SubscribeAsync(RealtimeTopics.TenantPermissions, _ => InvokeAsync(CountSoon));
             await CountAsync();
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        _pending?.Cancel();
         if (_subscription is not null)
         {
             await _subscription.DisposeAsync();
         }
+
+        if (_groups is not null)
+        {
+            await _groups.DisposeAsync();
+        }
+    }
+
+    private void CountSoon()
+    {
+        _pending?.Cancel();
+        var pending = _pending = new CancellationTokenSource();
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(Pages.Chat.Settle, pending.Token);
+                await CountAsync();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
     }
 
     private async Task CountAsync()
     {
         try
         {
-            Badges.Set(Links.Href(ChatHref)!, await Chat.GetUnreadCountAsync());
+            Show(await Chat.GetUnreadCountAsync());
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
         }
+    }
+
+    private void Show(int unread)
+    {
+        _unread = unread;
+        Badges.Set(Links.Href(ChatHref)!, unread);
     }
 
     private async Task ReceiveAsync(RealtimeEnvelope envelope)
@@ -87,10 +121,21 @@ public partial class ChatNotifier : IAsyncDisposable
             return;
         }
 
-        await CountAsync();
-        // a new message, not an edit, reaction or deletion of an older one
-        if (message.EditedAt is not null || message.Deleted || message.Reactions.Count > 0 || DateTimeOffset.UtcNow - message.SentAt > TimeSpan.FromMinutes(1)
-            || IsOpen(message.ConversationId))
+        // a new message counts up here, not with a request: in the chat of a big group every member gets every message; a deletion asks again
+        if (message.Deleted)
+        {
+            await CountAsync();
+            return;
+        }
+
+        // a new message, not an edit or reaction of an older one
+        if (message.EditedAt is not null || message.Reactions.Count > 0)
+        {
+            return;
+        }
+
+        Show(_unread + 1);
+        if (DateTimeOffset.UtcNow - message.SentAt > TimeSpan.FromMinutes(1) || IsOpen(message.ConversationId))
         {
             return;
         }

@@ -2900,5 +2900,19 @@
   "Workflows": "Работни потоци",
   "Workflow messages and approvals": "Съобщения от работни потоци и одобрения",
   "Origin": "Произход",
-  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Таблицата cw.WorkflowSwitches липсва: добавете миграцията WorkflowSwitches. Дотогава изключен работен поток се стартира отново след рестарт."
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "Таблицата cw.WorkflowSwitches липсва: добавете миграцията WorkflowSwitches. Дотогава изключен работен поток се стартира отново след рестарт.",
+  "Search by name or email": "Търсене по име или имейл",
+  "Nobody found": "Никой не е намерен",
+  "Show more": "Покажи още",
+  "You are in no group yet.": "Все още не сте в нито една група.",
+  "Chat open": "Чатът съществува",
+  "Everyone in the group is in this chat; it follows the members of the group.": "Всички от групата са в този чат; той следва членовете на групата.",
+  "Admin": "Админ",
+  "Remove as admin": "Премахни като админ",
+  "Make admin": "Направи админ",
+  "Remove from the group": "Премахни от групата",
+  "Chat of a group": "Чат на група",
+  "Create group chats": "Създаване на групови чатове",
+  "Chat only with people of my groups": "Чат само с хора от моите групи",
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Включено: намират се и се добавят само хора, които споделят група (с подгрупите, когато членствата ги включват); изключено: всички от наемателя. Съществуващите чатове остават."
 }

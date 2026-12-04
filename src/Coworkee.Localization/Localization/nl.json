@@ -2900,5 +2900,19 @@
   "Workflows": "Workflows",
   "Workflow messages and approvals": "Workflowberichten en goedkeuringen",
   "Origin": "Herkomst",
-  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "De tabel cw.WorkflowSwitches ontbreekt: voeg de migratie WorkflowSwitches toe. Tot dan start een uitgeschakelde workflow na een herstart weer."
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "De tabel cw.WorkflowSwitches ontbreekt: voeg de migratie WorkflowSwitches toe. Tot dan start een uitgeschakelde workflow na een herstart weer.",
+  "Search by name or email": "Zoeken op naam of e-mail",
+  "Nobody found": "Niemand gevonden",
+  "Show more": "Meer tonen",
+  "You are in no group yet.": "Je zit nog in geen enkele groep.",
+  "Chat open": "Chat bestaat",
+  "Everyone in the group is in this chat; it follows the members of the group.": "Iedereen in de groep zit in deze chat; hij volgt de leden van de groep.",
+  "Admin": "Beheerder",
+  "Remove as admin": "Als beheerder verwijderen",
+  "Make admin": "Beheerder maken",
+  "Remove from the group": "Uit de groep verwijderen",
+  "Chat of a group": "Chat van een groep",
+  "Create group chats": "Groepschats aanmaken",
+  "Chat only with people of my groups": "Alleen chatten met mensen uit mijn groepen",
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Aan: je vindt en voegt alleen mensen toe die een groep met je delen (met subgroepen als lidmaatschappen die omvatten); uit: iedereen van de tenant. Bestaande chats blijven."
 }

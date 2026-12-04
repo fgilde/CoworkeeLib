@@ -10,7 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coworkee.Chat;
 
 internal sealed class ChatMessageHandlers(
-    CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, ChatEntityAccess entities, IBlobStorage storage, IServiceProvider services, TimeProvider clock)
+    CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, ChatEntityAccess entities, IBlobStorage storage, IServiceProvider services, TimeProvider clock,
+    ChatConversationHandlers conversations)
     : IHandler<GetChatMessagesQuery, Result<IReadOnlyList<ChatMessageDto>>>,
       IHandler<GetChatMessageQuery, Result<ChatMessageDto>>,
       IHandler<PostChatMessageCommand, Result<ChatMessageDto>>,
@@ -95,8 +96,9 @@ internal sealed class ChatMessageHandlers(
         db.Add(message);
         attachments.ForEach(a => a.MessageId = message.Id);
         conversation.LastMessageAt = now;
-        await db.Set<ChatMember>().Where(m => m.ConversationId == conversation.Id && m.UserId == me)
-            .ExecuteUpdateAsync(set => set.SetProperty(m => m.LastReadAt, now), cancellationToken);
+        // the own message counts as read; the chat of a group gets the writer's read mark on his first message there
+        (await db.Set<ChatMember>().SingleOrDefaultAsync(m => m.ConversationId == conversation.Id && m.UserId == me, cancellationToken)
+            ?? conversations.ReadMark(conversation, me, now)).LastReadAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await PublishAsync(message, cancellationToken);
         await NotifyMentionedAsync(message, content, cancellationToken);
@@ -176,12 +178,10 @@ internal sealed class ChatMessageHandlers(
     }
 
     /// <summary>A message of a chat the current user is in, tracked.</summary>
-    private Task<ChatMessage?> FindAsync(Guid messageId, CancellationToken cancellationToken)
+    private async Task<ChatMessage?> FindAsync(Guid messageId, CancellationToken cancellationToken)
     {
-        var me = views.Me;
-        return db.Set<ChatMessage>()
-            .Where(m => m.Id == messageId && db.Set<ChatMember>().Any(x => x.ConversationId == m.ConversationId && x.UserId == me))
-            .SingleOrDefaultAsync(cancellationToken);
+        var mine = await views.MineAsync(cancellationToken);
+        return await db.Set<ChatMessage>().Where(m => m.Id == messageId && mine.Any(c => c.Id == m.ConversationId)).SingleOrDefaultAsync(cancellationToken);
     }
 
     private async Task<ChatMessage?> OwnAsync(Guid messageId, CancellationToken cancellationToken) =>
@@ -214,9 +214,14 @@ internal sealed class ChatMessageHandlers(
             return;
         }
 
+        var named = content.Mentions.Where(m => m.Kind == ChatMentionItem.User).Select(m => Guid.Parse(m.Id)).Where(id => id != message.FromUserId).Distinct().ToList();
+        if (named.Count == 0)
+        {
+            return;
+        }
+
         var members = await views.MemberIdsAsync(message.ConversationId, cancellationToken);
-        var mentioned = content.Mentions.Where(m => m.Kind == ChatMentionItem.User).Select(m => Guid.Parse(m.Id))
-            .Where(id => id != message.FromUserId && members.Contains(id)).Distinct().ToList();
+        var mentioned = named.Where(members.Contains).ToList();
         if (mentioned.Count == 0)
         {
             return;

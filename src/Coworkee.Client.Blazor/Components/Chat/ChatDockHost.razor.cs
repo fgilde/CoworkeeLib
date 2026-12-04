@@ -100,7 +100,7 @@ public partial class ChatDockHost : IAsyncDisposable
         }
         else if (envelope.Type == ChatEvents.Conversation && envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } chat && _chats.ContainsKey(chat.Id))
         {
-            if (chat.Members.All(m => m.UserId != _me))
+            if (chat.GroupId is null && chat.Members.All(m => m.UserId != _me))
             {
                 _chats.Remove(chat.Id);
                 return Dock.CloseAsync(chat.Id);

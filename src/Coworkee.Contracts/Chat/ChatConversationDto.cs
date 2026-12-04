@@ -1,4 +1,15 @@
 namespace Coworkee.Contracts.Chat;
 
 /// <param name="Name">The group name, or the other person in a direct chat.</param>
-public sealed record ChatConversationDto(Guid Id, bool IsGroup, string Name, IReadOnlyList<ChatMemberDto> Members, string? LastMessage, DateTimeOffset? LastAt, int Unread);
+/// <param name="Members">
+/// Everyone in a direct or free group chat; empty for the chat of a group of the organisation (<see cref="GroupId"/>), whose members follow the group
+/// and can be thousands: page through them with <c>GET /api/v1/chat/chats/{id}/members</c>.
+/// </param>
+public sealed record ChatConversationDto(Guid Id, bool IsGroup, string Name, IReadOnlyList<ChatMemberDto> Members, string? LastMessage, DateTimeOffset? LastAt, int Unread)
+{
+    /// <summary>The group (organisation unit) whose chat this is; its members and name follow the group. Null for direct and free group chats.</summary>
+    public Guid? GroupId { get; init; }
+
+    /// <summary>How many people are in the chat.</summary>
+    public int MemberCount { get; init; }
+}

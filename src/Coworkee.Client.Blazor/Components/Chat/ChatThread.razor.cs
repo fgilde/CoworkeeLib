@@ -24,6 +24,7 @@ public partial class ChatThread : IAsyncDisposable
     private static readonly TimeSpan TypingShows = TimeSpan.FromSeconds(5);
 
     private readonly Dictionary<Guid, DateTimeOffset> _typing = [];
+    private readonly Dictionary<Guid, string> _names = [];
     private List<ChatMessageDto> _messages = [];
     private ChatConversationDto? _conversation;
     private ChatMessageDto? _replyTo;
@@ -48,6 +49,8 @@ public partial class ChatThread : IAsyncDisposable
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private People.UserCards Cards { get; set; } = null!;
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     [Parameter, EditorRequired] public Guid ConversationId { get; set; }
@@ -63,7 +66,7 @@ public partial class ChatThread : IAsyncDisposable
     public ChatConversationDto? Conversation => _conversation;
 
     private List<string> Typing =>
-        [.. _typing.Where(t => DateTimeOffset.UtcNow - t.Value < TypingShows).Select(t => _conversation?.Members.FirstOrDefault(m => m.UserId == t.Key)?.Name ?? string.Empty)];
+        [.. _typing.Where(t => DateTimeOffset.UtcNow - t.Value < TypingShows).Select(t => _conversation?.Members.FirstOrDefault(m => m.UserId == t.Key)?.Name ?? _names.GetValueOrDefault(t.Key, string.Empty))];
 
     protected override async Task OnInitializedAsync()
     {
@@ -180,10 +183,16 @@ public partial class ChatThread : IAsyncDisposable
                 break;
             case ChatEvents.Typing when envelope.Payload.Deserialize<ChatTypingDto>(JsonSerializerOptions.Web) is { } typing && typing.ConversationId == ConversationId:
                 _typing[typing.UserId] = DateTimeOffset.UtcNow;
+                // the chat of a group lists no members: the name comes from the user cards
+                if (_conversation?.Members.All(m => m.UserId != typing.UserId) == true && !_names.ContainsKey(typing.UserId))
+                {
+                    _names[typing.UserId] = (await Cards.GetAsync(typing.UserId))?.Name ?? string.Empty;
+                }
+
                 _ = ForgetTypingAsync();
                 break;
             case ChatEvents.Conversation when envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } conversation && conversation.Id == ConversationId:
-                _conversation = conversation.Members.Any(m => m.UserId == _me) ? conversation with { Unread = 0 } : _conversation;
+                _conversation = conversation.GroupId is not null || conversation.Members.Any(m => m.UserId == _me) ? conversation with { Unread = 0 } : _conversation;
                 break;
             default:
                 return;

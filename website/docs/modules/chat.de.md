@@ -11,7 +11,18 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 
 Das Modul hängt von den Modulen Identity, Realtime, Storage und Hintergrundjobs ab (Dateien landen im [Blob-Speicher](storage.md), ein Job löscht nie gesendete Dateien). Erwähnungen benachrichtigen über das Benachrichtigungsmodul (siehe [Realtime und Benachrichtigungen](realtime.md#benachrichtigungen)), wenn die App es hat. Die Vorlage fügt es mit der Option `chat` hinzu (standardmäßig an).
 
-Chatten braucht die Berechtigung `Chat.Use` (*Mit Personen des Mandanten chatten*); sie zeigt die Seite *Chat* (`/chat`, `?c={id}` öffnet einen Chat) in der Navigation. Chats findet auch die [globale Suche](../web/global-search.md) (Provider `chats`).
+Chatten braucht die Berechtigung `Chat.Use` (*Mit Personen des Mandanten chatten*); sie zeigt die Seite *Chat* (`/chat`, `?c={id}` öffnet einen Chat) in der Navigation. Freie Gruppenchats anlegen braucht `Chat.Groups.Create` (*Gruppenchats erstellen*, schließt `Chat.Use` ein); die Chats der eigenen Gruppen brauchen nur `Chat.Use`. Chats findet auch die [globale Suche](../web/global-search.md) (Provider `chats`).
+
+Niemand liest einen Chat, in dem er nicht ist: Keine Berechtigung (auch nicht die eines Administrators) öffnet die Nachrichten anderer.
+
+## Personen finden
+
+*Chatten mit…*, *Neue Gruppe*, *Personen hinzufügen*, `@`-Erwähnungen und `@name` in der Befehlspalette fragen alle den Server, eine Seite nach der anderen: zuerst Personen mit Direkt-Chat (neueste zuerst), dann die übrigen nach Namen, gesucht in Vorname, Nachname und E-Mail während des Tippens (nach 300 ms Pause). Die Auswahl lädt nie den ganzen Mandanten und bleibt so auch bei zehntausenden Personen schnell; *Mehr anzeigen* lädt die nächste Seite, lange Listen werden virtualisiert.
+
+Wer gefunden wird:
+
+- standardmäßig alle Aktiven des Mandanten;
+- mit der Einstellung *Nur mit Personen meiner Gruppen chatten* (`Chat.PeopleOfMyGroupsOnly`, global oder pro Mandant, standardmäßig aus) nur Personen, die eine Gruppe mit dem Benutzer teilen: Mitglieder seiner Gruppen und, solange `Groups.MembershipIncludesSubgroups` an ist, der Gruppen darüber und darunter. Die Standardgruppe (jeder neue Benutzer tritt ihr bei) zählt für niemanden. Wer `Identity.Groups.ScopeAll` hat, findet weiter alle. Bestehende Chats bleiben.
 
 ## Schreiben
 
@@ -28,7 +39,21 @@ Der Server bereinigt jede Nachricht: Es bleiben nur Formatierung, Listen, Zitate
 
 ## Gruppenchats
 
-*Neue Gruppe* fragt nach einem Namen und den Personen. Jedes Mitglied benennt die Gruppe um und fügt Personen hinzu; der Ersteller (Besitzer) entfernt andere; jeder kann austreten. Einen Direkt-Chat gibt es pro Paar genau einmal, er behält seine zwei Personen.
+Es gibt zwei Arten: freie Gruppenchats mit Namen und frei gewählten Personen, und die Chats der Gruppen, zu denen der Benutzer gehört. Einen Direkt-Chat gibt es pro Paar genau einmal, er behält seine zwei Personen.
+
+### Freie Gruppenchats
+
+*Neue Gruppe* (mit `Chat.Groups.Create`) fragt nach einem Namen und den Personen (die der Benutzer finden kann, höchstens 100 pro Chat). Der Ersteller ist der erste **Admin**. Admins benennen den Chat um, fügen Personen hinzu, entfernen sie und machen andere zu Admins (*Mitglieder* im Gruppenmenü oder `PUT …/members/{userId}/owner`); ein Chat behält immer einen Admin. Jeder kann austreten; tritt der letzte Admin aus, wird das längste Mitglied Admin. Mitglieder eines freien Gruppenchats sehen, wer eine Nachricht gelesen hat (Haken).
+
+### Chats von Gruppen
+
+*Chat einer Gruppe* listet die Gruppen des Benutzers und öffnet den Chat einer davon. Nichts wird vorab angelegt: Den Chat einer Gruppe gibt es, sobald ihr erstes Mitglied ihn öffnet; dann sehen ihn alle in der Gruppe in ihrer Liste (live).
+
+- **Mitglieder** sind die Mitglieder der Gruppe, bei jeder Anfrage gelesen: Wer der Gruppe beitritt, ist im Chat, wer sie verlässt, ist sofort draußen (auch über Importe, Verschieben und Benutzeränderungen). Chatliste und Ungelesen-Zähler laden neu, wenn sich Gruppenmitgliedschaften ändern (Realtime-Topic `tenant:permissions`).
+- **Untergruppen** folgen der Einstellung `Groups.MembershipIncludesSubgroups`, wie bei den Daten: Ist sie an, sind Mitglieder einer Gruppe auch in den Chats all ihrer Untergruppen (sie arbeiten dort ja mit); ist sie aus, sind nur direkte Mitglieder im Chat einer Gruppe. Die Standardgruppe hat keinen Chat.
+- **Name** ist der Name der Gruppe und folgt ihren Umbenennungen; Umbenennen, Hinzufügen und Entfernen werden abgelehnt (`chat.follows_group`), austreten heißt die Gruppe verlassen.
+- Tausende Mitglieder sind kein Problem: `ChatConversationDto.Members` ist beim Chat einer Gruppe leer und `MemberCount` zählt sie; *Mitglieder* blättert sie auf dem Server durch. Lesemarken gibt es pro Leser (wer den Chat nie geöffnet hat, hat alle Nachrichten ungelesen), sie werden anderen aber nicht gezeigt; Lesen schickt den anderen Mitgliedern also nichts.
+- `Identity.Groups.ScopeAll` reicht für Daten, nicht für Chats: Ein Administrator sieht nur die Chats der Gruppen, in denen er Mitglied ist.
 
 ## Mini-Chats
 
@@ -58,6 +83,7 @@ Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`,
 | Einstellung | |
 |---|---|
 | `Chat.MaxAttachmentMb` | größte Datei in MB, Standard 25 (Global, für den Client sichtbar, der vor dem Upload prüft) |
+| `Chat.PeopleOfMyGroupsOnly` | *Nur mit Personen meiner Gruppen chatten*: wer gefunden und hinzugefügt werden kann (siehe [Personen finden](#personen-finden)), standardmäßig aus (Global und Mandant) |
 | `Coworkee:Chat:UnsentAttachmentLifetime` | Konfiguration: wie lange eine hochgeladene Datei auf ihre Nachricht wartet, Standard `1.00:00:00` |
 
 | Grenze | |
@@ -65,8 +91,9 @@ Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`,
 | Text einer Nachricht | 4.000 Zeichen (Klartext), 16.000 als HTML |
 | Dateien pro Nachricht | 10 |
 | Name einer Gruppe oder Datei | 200 Zeichen |
-| Personen pro Anlegen oder Hinzufügen | weniger als 100 |
+| Personen in einem freien Gruppenchat | 100 |
 | Nachrichten pro Seite | 50 |
+| Personen, Gruppen und Mitglieder pro Seite | 50 (höchstens 200 mit `take`) |
 
 Jede Datei geht zuerst durch den [Virenscan](storage.md#virenscan) (`IVirusScanner`); ein Fund lehnt sie mit seinem Namen ab. Andere Prüfungen klinken sich als `IChatAttachmentScanner` ein; sagt ein Scanner nein, wird der Upload abgelehnt:
 
@@ -78,12 +105,16 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 
 | Endpunkt | |
 |---|---|
-| `GET /api/v1/chat/chats` | die Chats des Benutzers, neueste zuerst, mit Mitgliedern, letzter Nachricht und Zahl ungelesener |
-| `POST /api/v1/chat/chats` | legt eine Gruppe an `{ "name", "memberIds" }` |
+| `GET /api/v1/chat/chats` | die Chats des Benutzers, neueste zuerst, mit Mitgliedern (nicht bei Chats von Gruppen), Mitgliederzahl, letzter Nachricht und Zahl ungelesener |
+| `POST /api/v1/chat/chats` | legt einen freien Gruppenchat an `{ "name", "memberIds" }` (`Chat.Groups.Create`) |
 | `POST /api/v1/chat/chats/direct/{userId}` | öffnet den Direkt-Chat mit einer Person (beim ersten Mal angelegt) |
+| `GET /api/v1/chat/groups?search=&skip=&take=` | die Gruppen des Benutzers, deren Chat er öffnen darf, nach Namen, mit der Id des Chats, sobald es ihn gibt |
+| `POST /api/v1/chat/chats/group/{groupId}` | öffnet den Chat einer Gruppe des Benutzers (beim ersten Mal angelegt) |
 | `GET /api/v1/chat/chats/{id}` | ein Chat |
-| `PUT /api/v1/chat/chats/{id}/name` | benennt eine Gruppe um |
-| `POST /api/v1/chat/chats/{id}/members` · `DELETE …/members/{userId}` | Personen hinzufügen · entfernen oder austreten |
+| `GET /api/v1/chat/chats/{id}/members?search=&skip=&take=` | die Personen eines Chats nach Namen, seitenweise |
+| `PUT /api/v1/chat/chats/{id}/name` | benennt einen freien Gruppenchat um (Admins) |
+| `POST /api/v1/chat/chats/{id}/members` · `DELETE …/members/{userId}` | Personen hinzufügen (Admins) · entfernen (Admins) oder austreten |
+| `PUT /api/v1/chat/chats/{id}/members/{userId}/owner` | zum Admin machen oder zurücknehmen `{ "isOwner" }` (Admins) |
 | `GET /api/v1/chat/chats/{id}/messages?before=&search=` | 50 Nachrichten, neueste zuletzt |
 | `POST /api/v1/chat/chats/{id}/messages` | sendet `{ "html", "replyToId", "attachmentIds" }` |
 | `POST /api/v1/chat/chats/{id}/attachments?name=` | lädt eine Datei hoch (Body = Datei, `Content-Type` = ihr Typ), danach ihre Id mitsenden |
@@ -93,7 +124,8 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `GET /api/v1/chat/attachments/{id}?download=` | eine Datei, nur für Mitglieder |
 | `GET /api/v1/chat/attachments/{id}/thumbnail` | das kleine WebP eines Bildes (`hasThumbnail` des Anhangs), nur für Mitglieder |
 | `GET /api/v1/chat/unread-count` | ungelesene Nachrichten aller Chats |
-| `GET /api/v1/chat/contacts`, `GET`/`POST /api/v1/chat/conversations/{userId}`, `POST …/{userId}/read` | die Klartext-API des Direkt-Chats pro Person (AirWorks-Chat-App, Assistent) |
+| `GET /api/v1/chat/contacts?search=&skip=&take=` | Personen zum Chatten, eine Seite (Standard 50): zuerst die mit Direkt-Chat, dann nach Namen |
+| `GET`/`POST /api/v1/chat/conversations/{userId}`, `POST …/{userId}/read` | die Klartext-API des Direkt-Chats pro Person (AirWorks-Chat-App, Assistent) |
 
 `ChatMessageDto.Html` ist sicheres HTML zum Anzeigen; `Text` ist Klartext (Datensatz-Erwähnungen nur als `#`) für Vorschauen, Benachrichtigungen und die Suche. Der Assistent kann Chats auflisten, Nachrichten lesen und senden ([KI-Werkzeuge](ai.md)).
 
@@ -102,9 +134,11 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | Typ auf `user:{id}` | Inhalt |
 |---|---|
 | `chat.message` | `ChatMessageDto`: neu, bearbeitet, gelöscht oder mit Reaktion. Datensätze sind darin nicht aufgelöst (`HasEntityMentions`): lade die Nachricht, um sie mit den Rechten des Lesers zu sehen. |
-| `chat.read` | `ChatReadDto` mit `ConversationId` |
+| `chat.read` | `ChatReadDto` mit `ConversationId`; im Chat einer Gruppe nur an die eigenen Tabs des Lesers |
 | `chat.typing` | `ChatTypingDto` |
-| `chat.conversation` | `ChatConversationDto` nach Namens- oder Mitgliederänderungen |
+| `chat.conversation` | `ChatConversationDto` nach Änderungen an Name, Mitgliedern oder Admins und wenn der Chat einer Gruppe zum ersten Mal geöffnet wird |
+
+Jedes Ereignis geht an das Topic jedes Mitglieds, auch im Chat einer Gruppe mit tausenden Mitgliedern. Chatseite und Zähler zählen neue Nachrichten selbst hoch, statt für jede Nachricht den Server zu fragen.
 
 ```csharp
 await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
@@ -118,6 +152,8 @@ await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
 Der Export personenbezogener Daten hat einen Abschnitt `chat`: `messages` (was der Benutzer irgendwo gesendet und in Direkt-Chats empfangen hat), `memberships`, `reactions` und die hochgeladenen `attachments` (aufgelistet, ohne Inhalt). Das Löschen des Benutzers entfernt diese Nachrichten samt Dateien, seine Reaktionen und Mitgliedschaften; Gruppen-Chats, die er angelegt hat, bleiben für die anderen.
 
 ## Aktualisieren
+
+Seit 0.1.25 (Gruppenchats): Apps mit Chat brauchen eine Migration für die Spalte `cw.ChatConversations.GroupId` (`coworkee migrations add ChatGroups`). Freie Gruppenchats anlegen braucht `Chat.Groups.Create`: Gib es den Rollen, die `Chat.Use` hatten und weiter Gruppen anlegen sollen (das `DemoSeed` der Vorlage tut es). Nur Admins eines freien Gruppenchats benennen ihn jetzt um und fügen Personen hinzu (vorher jedes Mitglied); bestehende Chats behalten ihren Ersteller als Admin. `GET /api/v1/chat/contacts` liefert eine Seite (50) statt aller; `IChatApi.GetContactsAsync` nimmt `search`, `skip` und `take`, und `IChatApi` hat neue Member (eigene Implementierungen ergänzen sie).
 
 Seit den Vorschaubildern brauchen Apps eine Migration für die Spalte `cw.ChatAttachments.ThumbnailKey`; vorher gesendete Bilder zeigen in der Liste weiter die ganze Datei.
 

@@ -15,22 +15,33 @@ using MudBlazor.Extensions;
 
 namespace Coworkee.Client.Blazor.Pages;
 
-/// <summary>All chats of the user: direct and group chats with unread counts, one open with its members, search and group settings.</summary>
+/// <summary>
+/// All chats of the user: direct chats, free group chats and the chats of his groups with unread counts, one open with its members, search and
+/// group settings. A new message updates the list in place; renamed or changed chats and changed group memberships reload it.
+/// </summary>
 public partial class Chat : IAsyncDisposable
 {
-    private IReadOnlyList<ChatConversationDto> _chats = [];
+    /// <summary>How long the list waits for more membership changes (a group import sends many) before it reloads.</summary>
+    internal static TimeSpan Settle { get; set; } = TimeSpan.FromSeconds(1);
+
+    private List<ChatConversationDto> _chats = [];
     private ChatConversationDto? _chat;
     private string? _filter;
     private string? _search;
     private bool _searching;
+    private bool _mayCreateGroups;
     private Guid _me;
     private IAsyncDisposable? _subscription;
+    private IAsyncDisposable? _groups;
+    private CancellationTokenSource? _pending;
 
     [Inject] private IChatApi Api { get; set; } = null!;
 
     [Inject] private ChatDock Dock { get; set; } = null!;
 
     [Inject] private RealtimeClient Realtime { get; set; } = null!;
+
+    [Inject] private PermissionStore Permissions { get; set; } = null!;
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
@@ -48,10 +59,10 @@ public partial class Chat : IAsyncDisposable
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private IEnumerable<ChatConversationDto> Chats =>
-        string.IsNullOrWhiteSpace(_filter) ? _chats : _chats.Where(c => c.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase));
+    private List<ChatConversationDto> Chats =>
+        string.IsNullOrWhiteSpace(_filter) ? _chats : [.. _chats.Where(c => c.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase))];
 
-    private bool IsOwner => _chat?.Members.Any(m => m.UserId == _me && m.IsOwner) == true;
+    private bool IsOwner => _chat is { GroupId: null, IsGroup: true } && _chat.Members.Any(m => m.UserId == _me && m.IsOwner);
 
     protected override async Task OnInitializedAsync()
     {
@@ -59,8 +70,11 @@ public partial class Chat : IAsyncDisposable
         if (ClientUser.From(user).TryGetUserId(out _me))
         {
             _subscription = await Realtime.SubscribeAsync(RealtimeTopics.User(_me), envelope => InvokeAsync(() => ReceiveAsync(envelope)));
+            // joining or leaving a group, a renamed or moved group and the sub-group setting change which chats of groups the user is in
+            _groups = await Realtime.SubscribeAsync(RealtimeTopics.TenantPermissions, _ => InvokeAsync(ReloadSoon));
         }
 
+        _mayCreateGroups = await Permissions.HasAsync(ChatPermissions.CreateGroups);
         await Snackbar.RunAsync(LoadAsync);
     }
 
@@ -78,17 +92,26 @@ public partial class Chat : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _pending?.Cancel();
         if (_subscription is not null)
         {
             await _subscription.DisposeAsync();
+        }
+
+        if (_groups is not null)
+        {
+            await _groups.DisposeAsync();
         }
     }
 
     private Guid? Partner(ChatConversationDto? chat) => chat is { IsGroup: false } ? chat.Members.FirstOrDefault(m => m.UserId != _me)?.UserId : null;
 
+    // the chat of a group lists no members (they follow the group): the user is in it as long as the server sends it
+    private bool IsIn(ChatConversationDto chat) => chat.GroupId is not null || chat.Members.Any(m => m.UserId == _me);
+
     private async Task LoadAsync()
     {
-        _chats = await Api.GetChatsAsync();
+        _chats = [.. await Api.GetChatsAsync()];
         _chat = _chat is null ? null : _chats.FirstOrDefault(c => c.Id == _chat.Id) ?? _chat;
     }
 
@@ -96,6 +119,12 @@ public partial class Chat : IAsyncDisposable
     {
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = chat.Id, ["with"] = null }), replace: true);
         return ShowAsync(chat);
+    }
+
+    private void Back()
+    {
+        _chat = null;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = null, ["with"] = null }), replace: true);
     }
 
     private async Task ShowAsync(ChatConversationDto chat)
@@ -116,6 +145,14 @@ public partial class Chat : IAsyncDisposable
         if (await Dialogs.PickPeopleAsync(L["Chat with…"]) is { UserIds: [var userId] })
         {
             await Snackbar.RunAsync(async () => await SelectAsync(await Api.OpenDirectAsync(userId)));
+        }
+    }
+
+    private async Task GroupChatAsync()
+    {
+        if (await Dialogs.PickChatGroupAsync(L["Chat of a group"]) is { } group)
+        {
+            await Snackbar.RunAsync(async () => await SelectAsync(await Api.OpenGroupChatAsync(group.GroupId)));
         }
     }
 
@@ -144,13 +181,7 @@ public partial class Chat : IAsyncDisposable
         }
     }
 
-    private async Task RemoveAsync(ChatMemberDto member)
-    {
-        if (await Dialogs.ConfirmAsync(L["Remove"], L["Remove {0} from the group?", member.Name], L["Remove"], L["Cancel"], Icons.Material.Outlined.PersonRemove))
-        {
-            await Snackbar.RunAsync(() => Api.RemoveMemberAsync(_chat!.Id, member.UserId));
-        }
-    }
+    private Task MembersAsync() => Dialogs.ShowChatMembersAsync(_chat!.Name, _chat, _me);
 
     private async Task LeaveAsync()
     {
@@ -170,19 +201,31 @@ public partial class Chat : IAsyncDisposable
 
     private void SearchAsync(string? text) => _search = text;
 
-    // counts and last messages follow every chat event
-    private async Task ReceiveAsync(RealtimeEnvelope envelope)
+    private void ReloadSoon()
     {
-        if (envelope.Type is not (ChatEvents.Message or ChatEvents.Read or ChatEvents.Conversation))
+        _pending?.Cancel();
+        var pending = _pending = new CancellationTokenSource();
+        _ = InvokeAsync(async () =>
         {
-            return;
-        }
+            try
+            {
+                await Task.Delay(Settle, pending.Token);
+                await ReloadAsync();
+                // the user left the group whose chat is open
+                if (_chat is { GroupId: not null } && _chats.All(c => c.Id != _chat.Id))
+                {
+                    _chat = null;
+                    StateHasChanged();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
+    }
 
-        if (envelope.Type == ChatEvents.Conversation && envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } changed && changed.Id == _chat?.Id)
-        {
-            _chat = changed.Members.Any(m => m.UserId == _me) ? changed : null;
-        }
-
+    private async Task ReloadAsync()
+    {
         try
         {
             await LoadAsync();
@@ -192,5 +235,56 @@ public partial class Chat : IAsyncDisposable
         }
 
         StateHasChanged();
+    }
+
+    // a message of a listed chat moves it up in place: in the chat of a big group every member gets every message, so no reload per message
+    private async Task ReceiveAsync(RealtimeEnvelope envelope)
+    {
+        switch (envelope.Type)
+        {
+            case ChatEvents.Message when envelope.Payload.Deserialize<ChatMessageDto>(JsonSerializerOptions.Web) is { } message
+                                         && _chats.FindIndex(c => c.Id == message.ConversationId) is var index and >= 0:
+                var chat = _chats[index];
+                var fresh = message.EditedAt is null && !message.Deleted && message.Reactions.Count == 0 && message.SentAt >= (chat.LastAt ?? DateTimeOffset.MinValue);
+                if (fresh)
+                {
+                    _chats.RemoveAt(index);
+                    _chats.Insert(0, chat with
+                    {
+                        LastMessage = message.Text,
+                        LastAt = message.SentAt,
+                        Unread = message.FromUserId == _me ? 0 : chat.Unread + 1,
+                    });
+                }
+                else if (message.Deleted && chat.LastAt == message.SentAt)
+                {
+                    await ReloadAsync();
+                    return;
+                }
+
+                StateHasChanged();
+                break;
+            case ChatEvents.Read when envelope.Payload.Deserialize<ChatReadDto>(JsonSerializerOptions.Web) is { } read
+                                      && _chats.FindIndex(c => c.Id == read.ConversationId) is var position and >= 0:
+                if (read.ReaderId == _me)
+                {
+                    _chats[position] = _chats[position] with { Unread = 0 };
+                    StateHasChanged();
+                }
+
+                break;
+            case ChatEvents.Conversation when envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } changed:
+                if (changed.Id == _chat?.Id)
+                {
+                    _chat = IsIn(changed) ? changed : null;
+                }
+
+                await ReloadAsync();
+                break;
+            case ChatEvents.Message or ChatEvents.Read:
+                // a chat the list does not show yet
+                await ReloadAsync();
+                break;
+        }
     }
 }

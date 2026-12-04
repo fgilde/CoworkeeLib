@@ -34,16 +34,18 @@ public sealed class ChatConversationTests(ChatApp app) : IAsyncLifetime
     private HttpClient Carol => app.As(_carol.Id, _setup.TenantId);
 
     [Fact]
-    public async Task Groups_are_named_by_their_members_and_only_the_owner_removes_others()
+    public async Task Groups_are_named_by_their_admins_and_only_admins_add_or_remove_others()
     {
         var group = await CreateGroupAsync("Lunch", _bob.Id);
         group.Members.Select(m => (m.UserId, m.IsOwner)).ShouldBe([(_setup.AdminUserId, true), (_bob.Id, false)], ignoreOrder: true);
         (await Carol.GetAsync($"/api/v1/chat/chats/{group.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
-        (await Bob.PutAsJsonAsync($"/api/v1/chat/chats/{group.Id}/name", new RenameChatRequest("Team lunch"), Ct)).EnsureSuccessStatusCode();
-        (await Bob.PostAsJsonAsync($"/api/v1/chat/chats/{group.Id}/members", new ChatMembersRequest([_carol.Id]), Ct)).EnsureSuccessStatusCode();
+        (await Bob.PutAsJsonAsync($"/api/v1/chat/chats/{group.Id}/name", new RenameChatRequest("Team lunch"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await Bob.PostAsJsonAsync($"/api/v1/chat/chats/{group.Id}/members", new ChatMembersRequest([_carol.Id]), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await Admin.PutAsJsonAsync($"/api/v1/chat/chats/{group.Id}/name", new RenameChatRequest("Team lunch"), Ct)).EnsureSuccessStatusCode();
+        (await Admin.PostAsJsonAsync($"/api/v1/chat/chats/{group.Id}/members", new ChatMembersRequest([_carol.Id]), Ct)).EnsureSuccessStatusCode();
         var seen = (await Carol.GetFromJsonAsync<List<ChatConversationDto>>("/api/v1/chat/chats", Ct))!.ShouldHaveSingleItem();
-        (seen.Name, seen.IsGroup, seen.Members.Count).ShouldBe(("Team lunch", true, 3));
+        (seen.Name, seen.IsGroup, seen.Members.Count, seen.MemberCount, seen.GroupId).ShouldBe(("Team lunch", true, 3, 3, (Guid?)null));
 
         (await Bob.DeleteAsync($"/api/v1/chat/chats/{group.Id}/members/{_carol.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await Admin.DeleteAsync($"/api/v1/chat/chats/{group.Id}/members/{_carol.Id}", Ct)).EnsureSuccessStatusCode();

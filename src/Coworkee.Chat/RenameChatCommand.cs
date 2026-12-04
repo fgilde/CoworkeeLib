@@ -7,5 +7,5 @@ using Coworkee.Core.Results;
 namespace Coworkee.Chat;
 
 [RequiresPermission(ChatPermissions.Use)]
-[Description("Renames a group chat the signed-in user is a member of.")]
+[Description("Renames a free group chat; only its admins do this.")]
 public sealed record RenameChatCommand(Guid ConversationId, string Name) : ICommand<Result<ChatConversationDto>>;

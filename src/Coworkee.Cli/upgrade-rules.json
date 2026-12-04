@@ -1353,7 +1353,10 @@
     {
       "version": "0.1.25",
       "breaking": [
-        "cw.WebhookSubscriptions.FilterMode has the default value NewStateMatches: apps with Coworkee.Webhooks add a migration"
+        "cw.WebhookSubscriptions.FilterMode has the default value NewStateMatches: apps with Coworkee.Webhooks add a migration",
+        "Chat: creating a free group chat needs the new permission Chat.Groups.Create (implies Chat.Use); only admins of a free group chat (ChatMember.IsOwner, the creator first) rename it and add people",
+        "Chat: GET /api/v1/chat/contacts returns a page (search, skip, take; default 50, at most 200) instead of every user; IChatApi.GetContactsAsync(search, skip, take, cancellationToken) replaces GetContactsAsync(cancellationToken) and IChatApi has the new members GetChatGroupsAsync, OpenGroupChatAsync, GetMembersAsync and SetOwnerAsync",
+        "Chat: the new column cw.ChatConversations.GroupId (chats of groups): apps with Coworkee.Chat add a migration"
       ],
       "manual": [
         {
@@ -1361,6 +1364,30 @@
           "find": "Include=\"Coworkee\\.Webhooks\"",
           "files": [
             "src/**/*.csproj"
+          ]
+        },
+        {
+          "text": "Apps with Coworkee.Chat: add a migration for the chats of groups (coworkee migrations add ChatGroups); the column cw.ChatConversations.GroupId is nullable, existing chats need no data.",
+          "find": "CoworkeeChatModule",
+          "files": [
+            "src/**/*.cs"
+          ]
+        },
+        {
+          "text": "Give Chat.Groups.Create (ChatPermissions.CreateGroups) to the roles that should keep creating free group chats, e.g. next to ChatPermissions.Use in DemoSeed; without it users still chat directly and in the chats of their groups.",
+          "find": "ChatPermissions\\.Use|\"Chat\\.Use\"",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.json"
+          ],
+          "unless": "Chat\\.Groups\\.Create|ChatPermissions\\.CreateGroups"
+        },
+        {
+          "text": "Callers of IChatApi.GetContactsAsync(cancellationToken) pass search, skip and take first (GetContactsAsync(null, 0, 50, cancellationToken)); own IChatApi implementations and mocks add GetChatGroupsAsync, OpenGroupChatAsync, GetMembersAsync and SetOwnerAsync.",
+          "find": "GetContactsAsync\\(|[:,]\\s*IChatApi\\b|For<IChatApi>",
+          "files": [
+            "src/**/*.cs",
+            "tests/**/*.cs"
           ]
         }
       ]

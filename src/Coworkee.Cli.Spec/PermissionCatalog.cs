@@ -12,7 +12,7 @@ public static class PermissionCatalog
             "DataFilters.ManageSystem", "DataFilters.ManageTenant", "DataFilters.ManageGroups", "DataFilters.ManageRoles", "DataFilters.Bypass",
         ]),
         ("auditing", ["Audit.View"]),
-        ("chat", ["Chat.Use"]),
+        ("chat", ["Chat.Use", "Chat.Groups.Create"]),
         ("reports", ["Reports.View", "Reports.Manage", "Reports.Share", "Reports.Dashboard"]),
         ("ai", ["Ai.Chat", "Ai.Audit"]),
         ("backup", ["Backups.Manage"]),

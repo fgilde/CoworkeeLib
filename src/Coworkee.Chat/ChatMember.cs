@@ -10,7 +10,7 @@ public sealed class ChatMember : Entity, IMultiTenant
 
     public Guid UserId { get; set; }
 
-    /// <summary>The creator of a group: the only one who removes others.</summary>
+    /// <summary>An admin of a free group chat: renames it, adds and removes people and makes others admins; the creator is the first.</summary>
     public bool IsOwner { get; set; }
 
     public DateTimeOffset JoinedAt { get; set; }

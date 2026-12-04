@@ -13,18 +13,30 @@ internal sealed class ChatHandlers(CoworkeeDbContext db, ChatViews views, ChatCo
       IHandler<SendChatMessageCommand, Result<ChatMessageDto>>,
       IHandler<MarkChatReadCommand, Result>
 {
+    // never the whole organisation: the people with a direct chat (as many as the user has chats) first, then a page of the others by name
     public async Task<Result<IReadOnlyList<ChatContactDto>>> HandleAsync(GetChatContactsQuery query, CancellationToken cancellationToken)
     {
         var me = views.Me;
-        var people = await views.People().Where(u => u.Id != me).Select(u => new { u.Id, u.FirstName, u.LastName, u.Email }).ToListAsync(cancellationToken);
-        var direct = (await views.ConversationsAsync(db.Set<ChatConversation>().Where(c => !c.IsGroup), cancellationToken))
-            .ToDictionary(c => c.Members.FirstOrDefault(m => m.UserId != me)?.UserId ?? Guid.Empty);
-        return people
-            .Select(p => (Person: p, Chat: direct.GetValueOrDefault(p.Id)))
-            .Select(x => new ChatContactDto(x.Person.Id, ChatViews.Name(x.Person.FirstName, x.Person.LastName, x.Person.Email), x.Chat?.LastMessage, x.Chat?.LastAt, x.Chat?.Unread ?? 0))
-            .OrderByDescending(c => c.LastAt)
-            .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+        var people = ChatViews.Matching((await views.PeopleAsync(cancellationToken)).Where(u => u.Id != me), query.Search);
+        var direct = (await views.ConversationsAsync(db.Set<ChatConversation>().Where(c => !c.IsGroup && c.LastMessageAt != null), cancellationToken))
+            .Select(c => (Chat: c, UserId: c.Members.FirstOrDefault(m => m.UserId != me)?.UserId ?? Guid.Empty))
             .ToList();
+        var partnerIds = direct.Select(d => d.UserId).ToList();
+        var partners = await people.Where(u => partnerIds.Contains(u.Id)).Select(u => u.Id).ToListAsync(cancellationToken);
+        var recent = direct.Where(d => partners.Contains(d.UserId))
+            .Select(d => new ChatContactDto(d.UserId, d.Chat.Name, d.Chat.LastMessage, d.Chat.LastAt, d.Chat.Unread))
+            .OrderByDescending(c => c.LastAt).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var page = recent.Skip(query.Skip).Take(query.Take).ToList();
+        if (page.Count < query.Take)
+        {
+            var others = await ChatViews.ByName(people.Where(u => !partners.Contains(u.Id)))
+                .Skip(Math.Max(0, query.Skip - recent.Count)).Take(query.Take - page.Count)
+                .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email }).ToListAsync(cancellationToken);
+            page.AddRange(others.Select(u => new ChatContactDto(u.Id, ChatViews.Name(u.FirstName, u.LastName, u.Email), null, null, 0)));
+        }
+
+        return page;
     }
 
     public async Task<Result<IReadOnlyList<ChatMessageDto>>> HandleAsync(GetChatConversationQuery query, CancellationToken cancellationToken)

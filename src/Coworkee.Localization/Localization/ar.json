@@ -2900,5 +2900,19 @@
   "Workflows": "سير العمل",
   "Workflow messages and approvals": "رسائل سير العمل والموافقات",
   "Origin": "المصدر",
-  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "الجدول cw.WorkflowSwitches غير موجود: أضف الترحيل WorkflowSwitches. حتى ذلك الحين، يبدأ سير العمل الموقف مرة أخرى بعد إعادة التشغيل."
+  "The table cw.WorkflowSwitches is missing: add the migration WorkflowSwitches. Until then a switched-off workflow starts again after a restart.": "الجدول cw.WorkflowSwitches غير موجود: أضف الترحيل WorkflowSwitches. حتى ذلك الحين، يبدأ سير العمل الموقف مرة أخرى بعد إعادة التشغيل.",
+  "Search by name or email": "البحث بالاسم أو البريد الإلكتروني",
+  "Nobody found": "لم يتم العثور على أحد",
+  "Show more": "عرض المزيد",
+  "You are in no group yet.": "لست في أي مجموعة بعد.",
+  "Chat open": "الدردشة موجودة",
+  "Everyone in the group is in this chat; it follows the members of the group.": "كل أعضاء المجموعة في هذه الدردشة؛ وهي تتبع أعضاء المجموعة.",
+  "Admin": "مشرف",
+  "Remove as admin": "إزالة كمشرف",
+  "Make admin": "تعيين كمشرف",
+  "Remove from the group": "إزالة من المجموعة",
+  "Chat of a group": "دردشة مجموعة",
+  "Create group chats": "إنشاء دردشات جماعية",
+  "Chat only with people of my groups": "الدردشة فقط مع أشخاص مجموعاتي",
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "مفعّل: يُعثر ويُضاف فقط من يشاركك مجموعة (مع المجموعات الفرعية عندما تشملها العضويات)؛ معطّل: الجميع في المستأجر. تبقى الدردشات الحالية."
 }

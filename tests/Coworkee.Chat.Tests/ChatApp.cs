@@ -133,7 +133,16 @@ public sealed class TestChatModule : CoworkeeModule
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
         context.Services.AddGlobalSearchProvider<TestRecordProvider>();
         context.Services.AddSingleton<Coworkee.Storage.IVirusScanner, EicarScanner>();
+        context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch, TestSubgroupSwitch>();
     }
+}
+
+/// <summary>The setting Groups.MembershipIncludesSubgroups without the account module: on unless a test switches it off.</summary>
+public sealed class TestSubgroupSwitch : Coworkee.Identity.Groups.ISubgroupMembershipSwitch
+{
+    public static bool Enabled { get; set; } = true;
+
+    public Task<bool> IsEnabledAsync(CancellationToken cancellationToken) => Task.FromResult(Enabled);
 }
 
 /// <summary>An app's own virus scanner: content with EICAR is a finding.</summary>

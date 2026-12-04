@@ -9,4 +9,7 @@ internal static class ChatLimits
     public const int MaxAttachments = 10;
     public const int MaxMembers = 100;
     public const int DefaultAttachmentMb = 25;
+    public const int SearchLength = 200;
+    public const int PageSize = 50;
+    public const int MaxPageSize = 200;
 }

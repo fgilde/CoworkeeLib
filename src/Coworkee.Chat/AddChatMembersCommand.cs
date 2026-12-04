@@ -7,5 +7,5 @@ using Coworkee.Core.Results;
 namespace Coworkee.Chat;
 
 [RequiresPermission(ChatPermissions.Use)]
-[Description("Adds people to a group chat the signed-in user is a member of.")]
+[Description("Adds people to a free group chat; only its admins do this.")]
 public sealed record AddChatMembersCommand(Guid ConversationId, IReadOnlyList<Guid> UserIds) : ICommand<Result<ChatConversationDto>>;

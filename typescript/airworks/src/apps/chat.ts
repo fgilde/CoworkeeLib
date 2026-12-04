@@ -31,8 +31,7 @@ export const chatApp = (coworkee: Coworkee): CoworkeeApp => ({
     let messages: Message[] = [];
 
     const renderContacts = () => {
-      const text = search.value.toLowerCase();
-      contactsList.innerHTML = contacts.filter((contact) => contact.name.toLowerCase().includes(text)).map((contact) => `<li><button data-user="${esc(contact.userId)}" aria-current="${contact.userId === partner}">
+      contactsList.innerHTML = contacts.map((contact) => `<li><button data-user="${esc(contact.userId)}" aria-current="${contact.userId === partner}">
           <span class="cw-presence ${online.has(contact.userId) ? 'on' : ''}" title="${esc(t(online.has(contact.userId) ? 'Online' : 'Offline'))}"></span>
           <span class="cw-grow"><strong>${esc(contact.name)}</strong><br/><small class="cw-muted">${esc(contact.lastMessage ?? '')}</small></span>
           ${Number(contact.unread) > 0 ? `<span class="cw-badge">${esc(contact.unread)}</span>` : ''}</button></li>`).join('')
@@ -44,7 +43,10 @@ export const chatApp = (coworkee: Coworkee): CoworkeeApp => ({
       list.scrollTop = list.scrollHeight;
     };
     const loadContacts = async () => {
-      const [loaded, present] = await Promise.all([request<Contact[]>(`${chat}/contacts`), request<string[]>('/api/v1/realtime/presence').catch(() => [])]);
+      // the server searches and pages: an organisation can have thousands of people
+      const text = search.value.trim();
+      const query = text ? `?search=${encodeURIComponent(text)}` : '';
+      const [loaded, present] = await Promise.all([request<Contact[]>(`${chat}/contacts${query}`), request<string[]>('/api/v1/realtime/presence').catch(() => [])]);
       contacts = loaded;
       online = new Set(present);
       renderContacts();
@@ -66,7 +68,11 @@ export const chatApp = (coworkee: Coworkee): CoworkeeApp => ({
       const id = (event.target as Element).closest<HTMLElement>('[data-user]')?.dataset.user;
       if (id) void open(id).catch((error) => coworkee.notify(errorText(error), 'error'));
     });
-    search.addEventListener('input', renderContacts);
+    let typing: ReturnType<typeof setTimeout> | undefined;
+    search.addEventListener('input', () => {
+      clearTimeout(typing);
+      typing = setTimeout(() => void loadContacts().catch((error) => coworkee.notify(errorText(error), 'error')), 300);
+    });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const input = form.querySelector('textarea')!;
