@@ -1,3 +1,4 @@
+using Coworkee.Contracts.Webhooks;
 using Coworkee.Infrastructure.Auditing;
 using Coworkee.Infrastructure.Persistence;
 using System.Text.Json;
@@ -30,7 +31,8 @@ internal sealed class WebhookModelContributor : IModelContributor
                         filters => new Dictionary<string, string>(filters, StringComparer.OrdinalIgnoreCase)));
             // rows from before the filters get "{}" (a migration of an existing table may still fill them with "", which reads as no filters too)
             subscription.Property(s => s.Filters).HasDefaultValueSql("'{}'");
-            subscription.Property(s => s.FilterMode).HasConversion<string>().HasMaxLength(20);
+            // a migration adding the column to existing rows fills them with the default, not ""
+            subscription.Property(s => s.FilterMode).HasConversion<string>().HasMaxLength(20).HasDefaultValue(WebhookFilterMode.NewStateMatches);
             subscription.HasIndex(s => new { s.TenantId, s.IsActive });
         });
         modelBuilder.Entity<WebhookDelivery>(delivery =>

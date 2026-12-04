@@ -1349,6 +1349,21 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.25",
+      "breaking": [
+        "cw.WebhookSubscriptions.FilterMode has the default value NewStateMatches: apps with Coworkee.Webhooks add a migration"
+      ],
+      "manual": [
+        {
+          "text": "Apps with Coworkee.Webhooks: add a migration for the default of cw.WebhookSubscriptions.FilterMode (coworkee migrations add WebhookFilterModeDefault); apps that added FilterMode with 0.1.24 may set rows with '' to 'NewStateMatches' in it (migrationBuilder.Sql), they read as NewStateMatches anyway",
+          "find": "Include=\"Coworkee\\.Webhooks\"",
+          "files": [
+            "src/**/*.csproj"
+          ]
+        }
+      ]
     }
   ]
 }

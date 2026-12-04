@@ -8,6 +8,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - Elsa: its locks (migrations, trigger indexing, resuming and dispatching instances) use the app's distributed lock (the database's lock, Redis with `Coworkee:DistributedLock:Provider` = `Redis`) instead of Elsa's file lock in `App_Data/locks` of the working directory. In a container running as non-root (the .NET images run as `app`, `/app` is not writable) Elsa's tenant activation failed with *Access to the path '/app/App_Data' is denied*: no Elsa tables (*Invalid object name 'Elsa.WorkflowDefinitions'*), no C# workflows, an empty page *Automated workflows*. The file lock also held nothing across replicas; now Elsa's migrations run once while further replicas wait. No change in apps. SQL Server application locks with names over 255 characters (Elsa names locks by type names) are shortened with a hash instead of being cut, where two names shared one lock. See [Elsa workflows](../modules/workflows-elsa.md#several-instances).
 
+- Webhooks: the column `cw.WebhookSubscriptions.FilterMode` has the default `NewStateMatches`, so a migration that adds it fills existing rows with it, not `''` (such rows read as `NewStateMatches` anyway). Apps with Coworkee.Webhooks add a migration (`coworkee migrations add WebhookFilterModeDefault`); apps already on 0.1.24 may set `''` rows with `UPDATE cw."WebhookSubscriptions" SET "FilterMode" = 'NewStateMatches' WHERE "FilterMode" = ''` (Postgres; SQL Server without the quotes).
+
 ## 0.1.24 (2026-12-04)
 
 ### Added

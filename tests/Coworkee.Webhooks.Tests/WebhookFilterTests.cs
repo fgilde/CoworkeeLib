@@ -34,6 +34,14 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
         QueryJson.Serialize(new QueryGroup { Children = [new QueryRule { Field = "Name", Operator = op, Value = name }] });
 
     [Fact]
+    public async Task The_filter_mode_column_defaults_to_new_state_matches_so_a_migration_fills_existing_rows()
+    {
+        var script = await app.WithDbAsync(null, _setup.TenantId, db => Task.FromResult(db.Database.GenerateCreateScript()));
+
+        script.Split('\n').Single(l => l.Contains("FilterMode", StringComparison.Ordinal)).ShouldContain("'NewStateMatches'");
+    }
+
+    [Fact]
     public async Task New_state_matches_sends_created_and_updated_rows_that_pass()
     {
         await SubscribeAsync(Admin, ["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") });

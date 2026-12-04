@@ -8,6 +8,8 @@
 
 - Elsa: Seine Sperren (Migrationen, Indizieren der Trigger, Fortsetzen und Verteilen von Instanzen) nutzen die verteilte Sperre der App (die Sperre der Datenbank, Redis mit `Coworkee:DistributedLock:Provider` = `Redis`) statt Elsas Dateisperre in `App_Data/locks` des Arbeitsverzeichnisses. In einem Container ohne Root-Rechte (die .NET-Images laufen als `app`, `/app` ist nicht beschreibbar) schlug Elsas Mandantenaktivierung mit *Access to the path '/app/App_Data' is denied* fehl: keine Elsa-Tabellen (*Invalid object name 'Elsa.WorkflowDefinitions'*), keine C#-Workflows, eine leere Seite *Automatisierte Workflows*. Die Dateisperre galt außerdem nicht über Replikate hinweg; jetzt laufen Elsas Migrationen einmal, während weitere Replikate warten. Keine Änderung in Apps. SQL-Server-Application-Locks mit Namen über 255 Zeichen (Elsa benennt Sperren nach Typnamen) werden mit einem Hash gekürzt statt abgeschnitten, wodurch sich zwei Namen eine Sperre teilten. Siehe [Elsa-Workflows](../modules/workflows-elsa.md#mehrere-instanzen).
 
+- Webhooks: Die Spalte `cw.WebhookSubscriptions.FilterMode` hat den Standardwert `NewStateMatches`, eine Migration, die sie hinzufügt, füllt vorhandene Zeilen also damit und nicht mit `''` (solche Zeilen gelten ohnehin als `NewStateMatches`). Apps mit Coworkee.Webhooks legen eine Migration an (`coworkee migrations add WebhookFilterModeDefault`); Apps, die schon auf 0.1.24 sind, können `''`-Zeilen mit `UPDATE cw."WebhookSubscriptions" SET "FilterMode" = 'NewStateMatches' WHERE "FilterMode" = ''` setzen (Postgres; SQL Server ohne die Anführungszeichen).
+
 ## 0.1.24 (2026-12-04)
 
 ### Hinzugefügt
