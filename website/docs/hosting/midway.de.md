@@ -38,7 +38,7 @@ Die Dienste bekommen die Adressen von Midway vom AppHost (`Coworkee:Midway`):
 | `CaptureUrl` | der Capture-Listener |
 | `RouteOutgoingRequests` | der Standardwert der Einstellung unten (`false`) |
 
-Damit zeigt *Administration > Einstellungen* die Gruppe **Midway** mit der Einstellung **Ausgehende Aufrufe über Midway leiten** (`Midway.RouteOutgoingRequests`, global, standardmäßig aus). Ohne sie (kein Midway im AppHost, oder ein Deployment ohne Midway) gibt es die Einstellung nicht, und nichts läuft über Midway.
+Damit zeigt der Reiter *System* unter *Administration > Einstellungen* die Gruppe **Midway** mit der Einstellung **Ausgehende Aufrufe über Midway leiten** (`Midway.RouteOutgoingRequests`, global, standardmäßig aus). Ohne sie (kein Midway im AppHost, oder ein Deployment ohne Midway) gibt es die Einstellung nicht, und nichts läuft über Midway.
 
 Eingeschaltet schicken die Clients von `IHttpClientFactory` in jedem Dienst ihre Aufrufe über den Forward-Proxy von Midway: Webhook-Zustellungen, Aufrufe externer APIs, alles, was der Code der App mit einem Client der Factory sendet. Das gilt zur Laufzeit, ohne Neustart: Jeder Dienst liest die Einstellung alle paar Sekunden (sofort auf der Instanz, die gespeichert hat, über Redis auf den anderen). Aufrufe innerhalb des Systems gehen direkt hinaus: Loopback, Hostnamen ohne Punkt (`demo-api`), `*.internal`, `*.local` und Midway selbst. Mit `new HttpClient()` gebaute Clients sind nicht betroffen; `MidwayRouting.Attach(handler)` gibt so einem Handler denselben Schalter.
 
