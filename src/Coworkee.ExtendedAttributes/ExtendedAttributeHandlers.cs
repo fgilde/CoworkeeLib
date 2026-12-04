@@ -76,7 +76,8 @@ internal sealed class ExtendedAttributeHandlers(
         attribute.Type = dto.Type;
         attribute.Text = dto.Type == ExtendedAttributeType.Text ? dto.Text : null;
         attribute.Decimal = dto.Type == ExtendedAttributeType.Decimal ? dto.Decimal : null;
-        attribute.DateTime = dto.Type == ExtendedAttributeType.DateTime ? dto.DateTime : null;
+        // stored in UTC: the editor sends the browser's offset, which Postgres' timestamptz refuses
+        attribute.DateTime = dto.Type == ExtendedAttributeType.DateTime ? dto.DateTime?.ToUniversalTime() : null;
         attribute.Json = dto.Type == ExtendedAttributeType.Json ? dto.Json : null;
         attribute.Group = dto.Group;
         attribute.Description = dto.Description;

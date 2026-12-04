@@ -41,6 +41,15 @@ public sealed class ExtendedAttributeTests(AttributesApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_date_with_the_offset_of_the_browser_is_saved_as_the_same_moment_in_utc()
+    {
+        var saved = await SaveAsync(new ExtendedAttributeDto { Key = "Delivered", Type = ExtendedAttributeType.DateTime, DateTime = new DateTimeOffset(2026, 12, 3, 9, 30, 0, TimeSpan.FromHours(1)) });
+
+        saved.Single().DateTime.ShouldBe(new DateTimeOffset(2026, 12, 3, 8, 30, 0, TimeSpan.Zero));
+        saved.Single().DateTime!.Value.Offset.ShouldBe(TimeSpan.Zero);
+    }
+
+    [Fact]
     public async Task Bad_input_unknown_entities_and_missing_permissions_are_rejected()
     {
         (await PutAsync(new ExtendedAttributeDto { Key = "A" }, new ExtendedAttributeDto { Key = "a" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
