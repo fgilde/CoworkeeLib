@@ -74,7 +74,8 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
 
         popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(true);
 
-        model.GroupIds.Count.ShouldBe(SaveReportRequest.MaxGroups + 1);
+        // the check adds the sub-groups after the change event has rendered
+        dialogs.WaitForAssertion(() => model.GroupIds.Count.ShouldBe(SaveReportRequest.MaxGroups + 1));
         dialogs.WaitForAssertion(() => dialogs.Find(Apply).HasAttribute("disabled").ShouldBeTrue());
         var count = dialogs.Find("[data-testid='report-share-count']");
         count.TextContent.ShouldContain($"At most {SaveReportRequest.MaxGroups} groups.");
