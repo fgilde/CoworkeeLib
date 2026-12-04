@@ -18,7 +18,8 @@ internal static partial class OptionApplier
             var hive = options.Hive ?? await InstallAsync(solution, Path.Combine(work, "hive"), options.TemplateSource, cancellationToken);
             var before = await GenerateAsync(current, Path.Combine(work, "before"), hive, cancellationToken);
             var after = await GenerateAsync(target, Path.Combine(work, "after"), hive, cancellationToken);
-            if (AdminPassword(solution.Root) is { } password)
+            // the template generates a new password each time: both outputs get the app's (or one of them), so it is no change to merge
+            if ((AdminPassword(solution.Root) ?? AdminPassword(before)) is { } password)
             {
                 UsePassword(before, password);
                 UsePassword(after, password);
@@ -32,6 +33,11 @@ internal static partial class OptionApplier
             }
 
             var rejects = TemplateMerge.Apply(solution.Root, plan);
+            foreach (var id in AddPackageVersions(solution.Root, after))
+            {
+                Console.WriteLine($"package  Directory.Packages.props: {id}");
+            }
+
             AppState.Write(solution.Root, target);
             if (options.Migration)
             {
@@ -106,10 +112,47 @@ internal static partial class OptionApplier
         }
     }
 
-    /// <summary>The generated administrator password of the app: both template outputs get it, so DemoUsers.cs and LOGIN.md differ in nothing else.</summary>
-    private static string? AdminPassword(string root) =>
-        Directory.EnumerateFiles(Path.Combine(root, "src"), "DemoUsers.cs", SearchOption.AllDirectories).FirstOrDefault() is { } file
-        && SeedPassword().Match(File.ReadAllText(file)) is { Success: true } match ? match.Value : null;
+    /// <summary>
+    /// The generated administrator password of the app, from DemoUsers.cs or, where the app set its own there, LOGIN.md:
+    /// both template outputs get it, so DemoUsers.cs and LOGIN.md differ in nothing else.
+    /// </summary>
+    internal static string? AdminPassword(string root) =>
+        new[] { Directory.EnumerateFiles(Path.Combine(root, "src"), "DemoUsers.cs", SearchOption.AllDirectories).FirstOrDefault(), Path.Combine(root, "LOGIN.md") }
+            .Where(File.Exists).Select(f => SeedPassword().Match(File.ReadAllText(f!))).FirstOrDefault(m => m.Success)?.Value;
+
+    /// <summary>
+    /// Adds the template's PackageVersion of every package a project references that Directory.Packages.props does not list
+    /// (the props of an app rarely merge cleanly; without the version the restore fails with NU1010). Returns the packages added.
+    /// </summary>
+    internal static IReadOnlyList<string> AddPackageVersions(string root, string template)
+    {
+        var props = Path.Combine(root, "Directory.Packages.props");
+        var templateProps = Path.Combine(template, "Directory.Packages.props");
+        if (!File.Exists(props) || !File.Exists(templateProps))
+        {
+            return [];
+        }
+
+        var text = File.ReadAllText(props);
+        var listed = PackageVersion().Matches(text);
+        var known = listed.Select(m => m.Groups["id"].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var offered = PackageVersion().Matches(File.ReadAllText(templateProps)).DistinctBy(m => m.Groups["id"].Value, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(m => m.Groups["id"].Value, m => m.Groups["element"].Value, StringComparer.OrdinalIgnoreCase);
+        var missing = Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
+            .Where(f => !Path.GetRelativePath(root, f).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(d => d is "bin" or "obj" or "node_modules"))
+            .SelectMany(f => PackageReference().Matches(File.ReadAllText(f)).Select(m => m.Groups["id"].Value))
+            .Where(id => !known.Contains(id) && offered.ContainsKey(id)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        if (missing.Count == 0 || listed.Count == 0)
+        {
+            return [];
+        }
+
+        var last = listed[^1];
+        var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var lines = string.Concat(missing.Select(id => newline + last.Groups["indent"].Value + offered[id]));
+        File.WriteAllText(props, text.Insert(last.Index + last.Length, lines));
+        return missing;
+    }
 
     private static void UsePassword(string folder, string password)
     {
@@ -127,6 +170,12 @@ internal static partial class OptionApplier
 
     [GeneratedRegex("<CoworkeeVersion>([^<]+)</CoworkeeVersion>")]
     private static partial Regex CoworkeeVersion();
+
+    [GeneratedRegex(@"^(?<indent>[ \t]*)(?<element><PackageVersion\s+Include=""(?<id>[^""]+)""[^>]*/>)", RegexOptions.Multiline)]
+    private static partial Regex PackageVersion();
+
+    [GeneratedRegex(@"<(?:CoworkeePackage|PackageReference)\s+Include=""(?<id>[^""]+)""")]
+    private static partial Regex PackageReference();
 
     [GeneratedRegex("Cw1![0-9a-fA-F]{32}")]
     private static partial Regex SeedPassword();

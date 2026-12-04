@@ -7,12 +7,10 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Fixed
 
 - Elsa: its locks (migrations, trigger indexing, resuming and dispatching instances) use the app's distributed lock (the database's lock, Redis with `Coworkee:DistributedLock:Provider` = `Redis`) instead of Elsa's file lock in `App_Data/locks` of the working directory. In a container running as non-root (the .NET images run as `app`, `/app` is not writable) Elsa's tenant activation failed with *Access to the path '/app/App_Data' is denied*: no Elsa tables (*Invalid object name 'Elsa.WorkflowDefinitions'*), no C# workflows, an empty page *Automated workflows*. The file lock also held nothing across replicas; now Elsa's migrations run once while further replicas wait. No change in apps. SQL Server application locks with names over 255 characters (Elsa names locks by type names) are shortened with a hash instead of being cut, where two names shared one lock. See [Elsa workflows](../modules/workflows-elsa.md#several-instances).
-
 - Webhooks: the column `cw.WebhookSubscriptions.FilterMode` has the default `NewStateMatches`, so a migration that adds it fills existing rows with it, not `''` (such rows read as `NewStateMatches` anyway). Apps with Coworkee.Webhooks add a migration (`coworkee migrations add WebhookFilterModeDefault`); apps already on 0.1.24 may set `''` rows with `UPDATE cw."WebhookSubscriptions" SET "FilterMode" = 'NewStateMatches' WHERE "FilterMode" = ''` (Postgres; SQL Server without the quotes).
-
 - n8n: the template's sample workflow `coworkee-products.json` strips the quotes small models put around the generated description (as the demo app's flow does). Apps that use it may take the line from the template.
-
 - API: a request an endpoint cannot read (`GET /api/v1/alerts/occurrences?ruleId=abc`, a body that is no JSON) answers `400` problem details with the reason (code `request.invalid`) in every environment; in Development it was a `500`, in Production a `400` without a body. Coworkee sets `RouteHandlerOptions.ThrowOnBadRequest` for that. See [HTTP API](../web/http-api.md).
+- CLI: `coworkee add` adds the template's `PackageVersion` to `Directory.Packages.props` for every package a project references that the props do not list (an app with its own props got `<CoworkeePackage Include="Coworkee.Developer" />` without a version and failed to restore with NU1010), and takes the administrator password from `LOGIN.md` when the app set its own in `DemoUsers.cs`, so the password the template generates anew no longer makes `.rej` files of `LOGIN.md` and `DemoUsers.cs`. See [Changing an existing app](../getting-started/cli.md#changing-an-existing-app).
 
 ## 0.1.24 (2026-12-04)
 
