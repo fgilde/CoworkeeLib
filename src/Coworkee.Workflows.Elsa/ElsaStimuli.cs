@@ -10,12 +10,19 @@ namespace Coworkee.Workflows.Elsa;
 internal sealed class ElsaStimuli(IStimulusSender sender, ICurrentUser currentUser)
     : IDomainEventHandler<WorkflowTransitioned>, IDomainEventHandler<ApprovalDecided>, IDomainEventHandler<EntityChanged>, IDomainEventHandler<WorkflowSignal>
 {
-    public Task HandleAsync(WorkflowTransitioned e, CancellationToken cancellationToken) =>
-        SendAsync<WorkflowStateReached>(new StateStimulus(e.EntityType, e.To), new()
+    // waiting instances of the transition's tenant first, then the triggers (and waits from before the upgrade whose tenant was unknown); a retry after a
+    // failed trigger send meets no wait any more, which Elsa consumed
+    public async Task HandleAsync(WorkflowTransitioned e, CancellationToken cancellationToken)
+    {
+        Dictionary<string, object?> Input() => new()
         {
             [ElsaInputs.EntityType] = e.EntityType, [ElsaInputs.EntityId] = e.EntityId, [ElsaInputs.From] = e.From, [ElsaInputs.To] = e.To,
             [ElsaInputs.Transition] = e.Transition, [ElsaInputs.Comment] = e.Comment,
-        }, cancellationToken);
+        };
+
+        await SendAsync<WorkflowStateReached>(new TenantStateStimulus(e.EntityType, e.To, currentUser.TenantId), Input(), cancellationToken);
+        await SendAsync<WorkflowStateReached>(new StateStimulus(e.EntityType, e.To), Input(), cancellationToken);
+    }
 
     public Task HandleAsync(ApprovalDecided e, CancellationToken cancellationToken) =>
         SendAsync<WaitForApproval>(new ApprovalStimulus(e.EntityType, e.EntityId), new()
@@ -23,11 +30,13 @@ internal sealed class ElsaStimuli(IStimulusSender sender, ICurrentUser currentUs
             [ElsaInputs.EntityType] = e.EntityType, [ElsaInputs.EntityId] = e.EntityId, [ElsaInputs.Status] = e.Status.ToString(), [ElsaInputs.Comment] = e.Comment,
         }, cancellationToken);
 
-    public Task HandleAsync(EntityChanged e, CancellationToken cancellationToken) =>
-        SendAsync<EntityChangedTrigger>(new EntityChangeStimulus(e.EntityType, e.Action), new()
-        {
-            [ElsaInputs.EntityType] = e.EntityType, [ElsaInputs.EntityId] = e.EntityId, [ElsaInputs.Action] = e.Action,
-        }, cancellationToken);
+    public async Task HandleAsync(EntityChanged e, CancellationToken cancellationToken)
+    {
+        Dictionary<string, object?> Input() => new() { [ElsaInputs.EntityType] = e.EntityType, [ElsaInputs.EntityId] = e.EntityId, [ElsaInputs.Action] = e.Action };
+
+        await SendAsync<EntityChangedTrigger>(new TenantEntityChangeStimulus(e.EntityType, e.Action, currentUser.TenantId), Input(), cancellationToken);
+        await SendAsync<EntityChangedTrigger>(new EntityChangeStimulus(e.EntityType, e.Action), Input(), cancellationToken);
+    }
 
     // one receiver per message (WorkflowSignals writes one message per kind): triggers by name, waiting instances of the sender's organisation
     public Task HandleAsync(WorkflowSignal e, CancellationToken cancellationToken) =>

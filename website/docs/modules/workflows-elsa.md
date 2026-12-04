@@ -47,6 +47,8 @@ services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watc
 services.AddCoworkeeElsa(elsa => elsa.Watch<CalculatedShipment>("Shipments"));
 ```
 
+As triggers, *Workflow state reached* and *Entity changed* start on a transition or change of any tenant, and the workflow runs in that tenant. Later in a workflow they wait for a transition or change of the instance's own tenant only. Waits created before an app updated to this version are moved to their instance's tenant when the API starts (in batches, once whichever instance does it); a wait whose tenant cannot be determined stays as it was and is logged as a warning: it goes on with a transition or change of any tenant until it finishes.
+
 Triggers are fed after the commit through the outbox: workflow transitions and decisions (the domain events of the workflows module) and the changes of watched entities, which are written to the outbox in the same transaction. Nothing is lost when Elsa is busy, and a failing workflow does not roll back the user's change.
 
 **Query OData** calls the app's own OData endpoint over HTTP with a personal API key of a service user, so that user's permissions apply:

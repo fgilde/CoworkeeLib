@@ -116,7 +116,7 @@ public sealed class ElsaApp : DatabaseFixture
         await DrainOutboxAsync();
     }
 
-    /// <summary>A second organisation (not the system one) with an active user that holds Workflows.Elsa.Manage.</summary>
+    /// <summary>A second organisation (not the system one) with an active user that holds Workflows.Elsa.Manage and may run workflow transitions.</summary>
     public async Task<(Guid TenantId, Guid UserId)> OtherTenantAsync()
     {
         _other ??= await InDbAsync(null, null, async db =>
@@ -128,10 +128,9 @@ public sealed class ElsaApp : DatabaseFixture
                 TenantId = tenant.Id, UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant(),
                 SecurityStamp = Guid.NewGuid().ToString(), IsActive = true,
             };
-            db.AddRange(tenant, user, new Coworkee.Identity.Domain.PermissionGrant
-            {
-                TenantId = tenant.Id, Name = Contracts.Workflows.WorkflowPermissions.Elsa, ProviderType = PermissionProviderType.User, ProviderKey = user.Id,
-            });
+            db.AddRange(tenant, user);
+            db.AddRange(new[] { Contracts.Workflows.WorkflowPermissions.Elsa, Contracts.Workflows.WorkflowPermissions.View, Contracts.Workflows.WorkflowPermissions.Transition }
+                .Select(name => new Coworkee.Identity.Domain.PermissionGrant { TenantId = tenant.Id, Name = name, ProviderType = PermissionProviderType.User, ProviderKey = user.Id }));
             await db.SaveChangesAsync();
             return (tenant.Id, user.Id);
         });
@@ -300,6 +299,38 @@ public sealed class ExecutableWorkflow : WorkflowBase
             : [];
 }
 
+/// <summary>A signal starts it, then it waits until a document of its tenant reaches review.</summary>
+public sealed class StateWaitWorkflow : WorkflowBase
+{
+    public const string Title = "A document reached review while the workflow waited";
+
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new SignalReceived { Signal = new("state.wait"), CanStartWorkflow = true },
+            new WorkflowStateReached { EntityType = new("Documents"), State = new("Review") },
+            new Notify { Role = new("Reviewer"), Title = new(Title) },
+        },
+    };
+}
+
+/// <summary>A signal starts it, then it waits until a document of its tenant is created.</summary>
+public sealed class ChangeWaitWorkflow : WorkflowBase
+{
+    public const string Title = "A document was created while the workflow waited";
+
+    protected override void Build(IWorkflowBuilder builder) => builder.Root = new Sequence
+    {
+        Activities =
+        {
+            new SignalReceived { Signal = new("change.wait"), CanStartWorkflow = true },
+            new EntityChangedTrigger { EntityType = new("Documents"), Action = new("Created") },
+            new Notify { Role = new("Reviewer"), Title = new(Title) },
+        },
+    };
+}
+
 /// <summary>A signal starts it, a second one moves it on; then it records who it acts as.</summary>
 public sealed class MoverWorkflow : WorkflowBase
 {
@@ -362,6 +393,8 @@ public sealed class TestElsaModule : CoworkeeModule
         context.Services.AddWorkflow<ExternalRowWorkflow>();
         context.Services.AddWorkflow<ExecutableWorkflow>();
         context.Services.AddWorkflow<MoverWorkflow>();
+        context.Services.AddWorkflow<StateWaitWorkflow>();
+        context.Services.AddWorkflow<ChangeWaitWorkflow>();
         var publisher = context.Services.Single(d => d.ServiceType == typeof(Coworkee.Realtime.IRealtimePublisher));
         context.Services.Remove(publisher);
         context.Services.AddSingleton<Coworkee.Realtime.IRealtimePublisher>(sp =>

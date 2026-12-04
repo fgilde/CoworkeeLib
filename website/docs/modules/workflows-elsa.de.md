@@ -47,6 +47,8 @@ services.AddRealtimeWatch<CalculatedShipment>(HubPermissions.Shipment.View, watc
 services.AddCoworkeeElsa(elsa => elsa.Watch<CalculatedShipment>("Shipments"));
 ```
 
+Als Trigger starten *Workflow state reached* und *Entity changed* bei einem Übergang oder einer Änderung jedes Mandanten, und der Workflow läuft in diesem Mandanten. Weiter hinten im Workflow warten sie nur auf einen Übergang oder eine Änderung des eigenen Mandanten der Instanz. Wartende Instanzen, die vor dem Update einer App auf diese Version entstanden, werden beim Start der API dem Mandanten ihrer Instanz zugeordnet (in Portionen, einmal, egal welche Instanz es tut); eine, deren Mandant sich nicht bestimmen lässt, bleibt wie sie war und wird als Warnung protokolliert: Sie geht bei einem Übergang oder einer Änderung jedes Mandanten weiter, bis sie endet.
+
 Die Trigger werden nach dem Commit über die Outbox versorgt: Übergänge und Entscheidungen (die Domain-Events des Workflow-Moduls) und die Änderungen beobachteter Entitäten, die in derselben Transaktion in die Outbox geschrieben werden. Nichts geht verloren, wenn Elsa beschäftigt ist, und ein scheiternder Workflow rollt die Änderung des Benutzers nicht zurück.
 
 **Query OData** ruft den eigenen OData-Endpunkt der App über HTTP mit einem persönlichen API-Schlüssel eines Dienstbenutzers auf, es gelten also dessen Berechtigungen:

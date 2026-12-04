@@ -32,7 +32,8 @@ public sealed class WorkflowStateReached : Trigger
             return;
         }
 
-        context.CreateBookmark(Stimulus(context.ExpressionExecutionContext), FinishAsync, includeActivityInstanceId: false);
+        // a running instance goes on only for its own tenant; the trigger above starts on any tenant's
+        context.CreateBookmark(new TenantStateStimulus(context.Get(EntityType)!, context.Get(State)!, ElsaValues.Identity(context, ElsaInputs.TenantId)), FinishAsync, includeActivityInstanceId: false);
     }
 
     private async ValueTask FinishAsync(ActivityExecutionContext context)

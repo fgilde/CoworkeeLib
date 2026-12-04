@@ -79,6 +79,7 @@ internal sealed class ElsaWorkflowHandlers(
             current = remembered is { } version && version != latest.Version ? await FindAsync(request.DefinitionId, VersionOptions.SpecificVersion(version), cancellationToken) : null;
             if (current is not null)
             {
+                // without Elsa's publish checks (WorkflowDefinitionPublishing): this version passed them when it was published before
                 current.IsPublished = true;
                 await definitions.SaveAsync(current, cancellationToken);
                 await notifications.SendAsync(new WorkflowDefinitionPublished(current, new AffectedWorkflows([])), cancellationToken);

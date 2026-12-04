@@ -78,6 +78,7 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
         });
         services.AddSingleton<global::Elsa.Common.ISystemClock>(sp => new ElsaClock(sp.GetRequiredService<TimeProvider>()));
         services.AddNotificationHandler<WorkflowSwitchRecorder>();
+        services.AddStartupTask<ElsaTenantWaits>();
         SwitchProviders(services);
     }
 
