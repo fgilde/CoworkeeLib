@@ -34,7 +34,7 @@ public sealed class AiReportTests : ReportingTestBase
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     [Fact]
-    public void Create_with_ai_offers_examples_from_the_sources_and_opens_the_result_unsaved()
+    public async Task Create_with_ai_offers_examples_from_the_sources_and_opens_the_result_unsaved()
     {
         Reports.GenerateAsync(default!, default).ReturnsForAnyArgs(Generated);
         var popovers = Render<MudBlazor.MudPopoverProvider>();
@@ -45,13 +45,13 @@ public sealed class AiReportTests : ReportingTestBase
         var examples = dialogs.WaitForElements("[data-testid='report-ai-example']");
         examples.Count.ShouldBe(1);
         examples[0].TextContent.ShouldContain("Sales orders");
-        examples[0].Click();
+        await examples[0].ClickAsync();
         dialogs.Find("[data-testid='report-ai-generate']").Click();
 
         list.WaitForAssertion(() => Nav.Uri.ShouldEndWith("reports/new"));
-        Reports.Received().GenerateAsync(Arg.Is<GenerateReportRequest>(r => r.Prompt.Contains("Sales orders") && r.Current == null), Arg.Any<CancellationToken>());
+        _ = Reports.Received().GenerateAsync(Arg.Is<GenerateReportRequest>(r => r.Prompt.Contains("Sales orders") && r.Current == null), Arg.Any<CancellationToken>());
         Services.GetRequiredService<ReportDrafts>().Take()!.Definition.Widgets.Count.ShouldBe(2);
-        Reports.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
+        _ = Reports.DidNotReceiveWithAnyArgs().CreateAsync(default!, default);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class AiReportTests : ReportingTestBase
     }
 
     [Fact]
-    public void Asking_ai_to_change_a_report_replaces_its_widgets_and_undo_brings_them_back()
+    public async Task Asking_ai_to_change_a_report_replaces_its_widgets_and_undo_brings_them_back()
     {
         var report = new ReportDto(Id, "Sales", null, null, ReportVisibility.Private, [], "Ada", true, false,
             new ReportDefinition { Widgets = [new ReportWidget { Id = "k", Type = WidgetType.Markdown, Options = new() { Text = "Mine" } }] }, DateTimeOffset.UtcNow);
@@ -83,18 +83,18 @@ public sealed class AiReportTests : ReportingTestBase
         var page = Render<ReportPage>(p => p.Add(x => x.Id, Id));
 
         page.WaitForElement("[data-testid='report-ai-change']").Click();
-        dialogs.WaitForElement("[data-testid='report-ai-prompt']").Input("Two notes instead");
+        await dialogs.WaitForElement("[data-testid='report-ai-prompt']").InputAsync("Two notes instead");
         dialogs.Find("[data-testid='report-ai-generate']").Click();
 
         page.WaitForAssertion(() => page.FindAll(".grid-stack-item").Count.ShouldBe(2));
-        Reports.Received().GenerateAsync(Arg.Is<GenerateReportRequest>(r => r.Current!.Widgets.Single().Id == "k"), Arg.Any<CancellationToken>());
+        _ = Reports.Received().GenerateAsync(Arg.Is<GenerateReportRequest>(r => r.Current!.Widgets.Single().Id == "k"), Arg.Any<CancellationToken>());
         page.Find("[data-testid='undo']").Click();
         page.WaitForAssertion(() => page.FindAll(".grid-stack-item").Count.ShouldBe(1));
-        Reports.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default);
+        _ = Reports.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!, default);
     }
 
     [Fact]
-    public void Errors_of_the_server_stay_in_the_dialog()
+    public async Task Errors_of_the_server_stay_in_the_dialog()
     {
         Reports.GenerateAsync(default!, default).ThrowsAsyncForAnyArgs(new ApiException(400, "validation",
             new Dictionary<string, string[]> { ["Prompt"] = ["The AI model gave no usable report after 3 tries: Sales has no field 'Nope'."] }));
@@ -103,7 +103,7 @@ public sealed class AiReportTests : ReportingTestBase
         var list = Render<Reports>();
 
         list.WaitForElement("[data-testid='report-create-ai']").Click();
-        dialogs.WaitForElement("[data-testid='report-ai-prompt']").Input("Something");
+        await dialogs.WaitForElement("[data-testid='report-ai-prompt']").InputAsync("Something");
         dialogs.Find("[data-testid='report-ai-generate']").Click();
 
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='report-ai-error']").TextContent.ShouldContain("no field 'Nope'"));

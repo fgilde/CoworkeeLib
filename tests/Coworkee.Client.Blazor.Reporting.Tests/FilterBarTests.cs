@@ -16,7 +16,7 @@ public sealed class FilterBarTests : ReportingTestBase
     private static readonly ReportWidget Chart = new() { Id = "c", Type = WidgetType.Chart, Query = new WidgetQuery { EntitySet = "SalesOrders", DateField = "OrderDate" } };
 
     [Fact]
-    public void Facets_of_the_reports_sets_come_from_OData_and_narrow_every_widget_of_the_set()
+    public async Task Facets_of_the_reports_sets_come_from_OData_and_narrow_every_widget_of_the_set()
     {
         var region = new FacetGroupDto("region", "Region", "Region", FacetKind.CheckboxList, FacetOperator.Or,
             [new FacetOptionDto(JsonSerializer.SerializeToElement("North"), "North", true, 7, "Region eq 'North'")], true, 0);
@@ -26,14 +26,14 @@ public sealed class FilterBarTests : ReportingTestBase
         var bar = Render<ReportFilterBar>(p => p.Add(x => x.State, state));
 
         bar.WaitForElement("[data-facet='region'] [data-testid='facet-button']").Click();
-        popovers.WaitForElement("[data-option=\"Region eq 'North'\"]").Click();
+        await popovers.WaitForElement("[data-option=\"Region eq 'North'\"]").ClickAsync();
 
         state.FilterFor(Chart.Query!, "other").ShouldBe("Region eq 'North'");
         bar.WaitForElement("[data-testid='facet-chips']");
     }
 
     [Fact]
-    public void The_filter_bar_merges_facets_by_key_across_sets()
+    public async Task The_filter_bar_merges_facets_by_key_across_sets()
     {
         var costs = new ReportSourceDto("Costs", "Costs", [new ReportFieldDto("Region", "Region", ReportFieldKind.Text)]);
         var region = new FacetGroupDto("region", "Region", "Region", FacetKind.CheckboxList, FacetOperator.Or,
@@ -46,7 +46,7 @@ public sealed class FilterBarTests : ReportingTestBase
 
         bar.WaitForAssertion(() => bar.FindAll("[data-facet='region']").Count.ShouldBe(1));
         bar.Find("[data-facet='region'] [data-testid='facet-button']").Click();
-        popovers.WaitForElement("[data-option=\"Region eq 'North'\"]").Click();
+        await popovers.WaitForElement("[data-option=\"Region eq 'North'\"]").ClickAsync();
 
         state.Definition.Filters.ShouldHaveSingleItem().Field.ShouldBe("Region");
         state.FilterFor(costsWidget.Query!).ShouldBe("Region eq 'North'");
@@ -171,7 +171,7 @@ public sealed class FilterBarTests : ReportingTestBase
     }
 
     [Fact]
-    public void A_value_of_a_field_without_facet_is_a_filter_with_its_field_and_narrows_the_other_counts()
+    public async Task A_value_of_a_field_without_facet_is_a_filter_with_its_field_and_narrows_the_other_counts()
     {
         var popovers = Render<MudBlazor.MudPopoverProvider>();
         OData.QueryAsync<JsonElement>("Shipments", Arg.Is<Data.ODataQuery>(q => q.Facets), Arg.Any<CancellationToken>()).Returns(new ODataPage<JsonElement>([], 0, [Group("region", "Region", "North")]));
@@ -179,14 +179,14 @@ public sealed class FilterBarTests : ReportingTestBase
         var state = Shipping(new ReportDefinition { Widgets = [ShipmentChart], FacetFields = ["Region", "Carrier"] });
         var bar = Render<ReportFilterBar>(p => p.Add(x => x.State, state));
         bar.WaitForElement("[data-facet='Carrier'] [data-testid='facet-button']").Click();
-        popovers.WaitForElement("[data-option=\"Carrier eq 'Maersk'\"]").Click();
+        await popovers.WaitForElement("[data-option=\"Carrier eq 'Maersk'\"]").ClickAsync();
 
         state.Definition.Filters.ShouldHaveSingleItem().Field.ShouldBe("Carrier");
         state.FilterFor(ShipmentChart.Query!).ShouldBe("Carrier eq 'Maersk'");
         // the region counts see the carrier; the carrier's own values do not
         bar.WaitForAssertion(() => OData.Received().QueryAsync<JsonElement>("Shipments",
             Arg.Is<Data.ODataQuery>(q => q.Facets && q.Filter == "Carrier eq 'Maersk'" && q.FacetContext!.Groups.ContainsKey("Carrier")), Arg.Any<CancellationToken>()));
-        Reports.Received().QueryAsync(Arg.Is<ReportQueryRequest>(r => r.GroupBy!.Field == "Carrier" && r.Filter == null), Arg.Any<CancellationToken>());
+        _ = Reports.Received().QueryAsync(Arg.Is<ReportQueryRequest>(r => r.GroupBy!.Field == "Carrier" && r.Filter == null), Arg.Any<CancellationToken>());
     }
 
     [Fact]

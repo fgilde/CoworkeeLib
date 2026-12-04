@@ -57,16 +57,16 @@ public sealed class ThresholdTests : ReportingTestBase
     }
 
     [Fact]
-    public void The_editor_builds_bands_from_the_target()
+    public async Task The_editor_builds_bands_from_the_target()
     {
         var widget = new ReportWidget { Type = WidgetType.Kpi, Query = new WidgetQuery { EntitySet = "SalesOrders" }, Options = new() { Target = 200, HigherIsBetter = false } };
         var editor = Render<ThresholdEditor>(p => p.Add(x => x.Widget, widget).Add(x => x.State, State(widget)));
 
-        editor.Find("[data-testid='thresholds-from-target']").Click();
+        await editor.Find("[data-testid='thresholds-from-target']").ClickAsync();
 
         widget.Options.Thresholds.Select(t => t.Color).ShouldBe(["success", "warning", "error"]);
         editor.FindAll("[data-testid='threshold']").Count.ShouldBe(3);
-        editor.FindAll("[data-testid='threshold']")[0].QuerySelector("[data-color='warning']")!.Click();
+        await editor.FindAll("[data-testid='threshold']")[0].QuerySelector("[data-color='warning']")!.ClickAsync();
         widget.Options.Thresholds[0].Color.ShouldBe("warning");
     }
 }

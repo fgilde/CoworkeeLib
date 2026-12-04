@@ -93,4 +93,34 @@ public sealed class ReportNavigationTargetsTests : ReportingTestBase
 
         changes.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task Disposed_while_it_subscribes_it_follows_no_signals_afterwards()
+    {
+        Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>? push = null;
+        var started = new TaskCompletionSource();
+        Services.AddScoped<INavigationTargetProvider, ReportNavigationTargets>();
+        var connection = Services.GetRequiredService<Realtime.IRealtimeConnection>();
+        connection.When(c => c.OnEvent(Arg.Any<Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>>())).Do(call => push = call.Arg<Action<Coworkee.Contracts.Realtime.RealtimeEnvelope>>());
+        connection.StartAsync().Returns(started.Task);
+        Reports.GetReportsAsync(default).ReturnsForAnyArgs([]);
+        var provider = Provider();
+        var changes = 0;
+        provider.Changed += () => changes++;
+        var topic = Coworkee.Contracts.Realtime.RealtimeTopics.Type("Report");
+
+        await provider.PickableAsync(TestContext.Current.CancellationToken);
+        await ((IAsyncDisposable)provider).DisposeAsync();
+        started.SetResult();
+
+        // the subscription made after the disposal is ended right away
+        for (var waited = 0; !connection.ReceivedCalls().Any(c => c.GetArguments().SequenceEqual([Coworkee.Contracts.Realtime.RealtimeHubMethods.Unsubscribe, topic])); waited += 50)
+        {
+            waited.ShouldBeLessThan(5000, "the subscription made after the disposal stays");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        push!(new Coworkee.Contracts.Realtime.RealtimeEnvelope(topic, Coworkee.Contracts.Realtime.RealtimeEventTypes.EntityChanged, System.Text.Json.JsonSerializer.SerializeToElement(new { })));
+        changes.ShouldBe(0);
+    }
 }

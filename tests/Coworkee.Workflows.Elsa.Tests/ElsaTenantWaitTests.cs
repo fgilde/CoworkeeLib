@@ -29,13 +29,16 @@ public sealed class ElsaTenantWaitTests(ElsaApp app) : IAsyncLifetime
     public async Task A_wait_for_a_state_goes_on_only_for_a_transition_of_its_own_tenant()
     {
         var reviewer = await ReviewerAsync();
-        await app.SignalAsync(_setup.AdminUserId, _setup.TenantId, "state.wait");
+        var wait = await StartWaitAsync();
 
         await SubmitInOtherTenantAsync();
+        (await InstanceStatusAsync(wait)).ShouldBe(WorkflowStatus.Running);
         (await TitlesAsync(reviewer, StateWaitWorkflow.Title)).ShouldBeEmpty();
 
+        // the instance, not the number of notifications: a wait another test leaves in the tenant goes on with this transition as well
         await SubmitAsync(_setup.AdminUserId, _setup.TenantId);
-        (await TitlesAsync(reviewer, StateWaitWorkflow.Title)).Count.ShouldBe(1);
+        (await InstanceStatusAsync(wait)).ShouldBe(WorkflowStatus.Finished);
+        (await TitlesAsync(reviewer, StateWaitWorkflow.Title)).ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -60,12 +63,58 @@ public sealed class ElsaTenantWaitTests(ElsaApp app) : IAsyncLifetime
         // nobody waits yet: Elsa would keep the stimulus in its bookmark queue for ten minutes and resume a wait stored later with it
         await SubmitAsync(_setup.AdminUserId, _setup.TenantId);
         var reviewer = await ReviewerAsync();
-        await app.SignalAsync(_setup.AdminUserId, _setup.TenantId, "state.wait");
+        var wait = await StartWaitAsync();
 
-        // what Elsa's queue worker does after every saved bookmark or instance and every ten seconds
-        await InScopeAsync(services => services.GetRequiredService<IBookmarkQueueProcessor>().ProcessAsync(Ct));
+        await ProcessQueueAsync();
 
+        (await InstanceStatusAsync(wait)).ShouldBe(WorkflowStatus.Running);
         (await TitlesAsync(reviewer, StateWaitWorkflow.Title)).ShouldBeEmpty();
+
+        // a transition after it began moves it on (and leaves no wait behind for the other tests)
+        await SubmitAsync(_setup.AdminUserId, _setup.TenantId);
+        (await InstanceStatusAsync(wait)).ShouldBe(WorkflowStatus.Finished);
+    }
+
+    [Fact]
+    public async Task A_transition_while_the_wait_is_being_stored_still_moves_it_on()
+    {
+        var reviewer = await ReviewerAsync();
+        var wait = await StartWaitAsync();
+        // the run that began to wait has not committed yet: its wait is not in the store when the transition comes
+        var bookmark = await StoredWaitAsync(wait);
+        await InScopeAsync(async services => await services.GetRequiredService<IBookmarkStore>().DeleteAsync(new BookmarkFilter { BookmarkId = bookmark.Id }, Ct));
+
+        await SubmitAsync(_setup.AdminUserId, _setup.TenantId);
+        await InScopeAsync(async services => await services.GetRequiredService<IBookmarkStore>().SaveAsync(bookmark, Ct));
+        await ProcessQueueAsync();
+
+        (await InstanceStatusAsync(wait)).ShouldBe(WorkflowStatus.Finished);
+        (await TitlesAsync(reviewer, StateWaitWorkflow.Title)).ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_queued_transition_is_dropped_after_its_lifetime()
+    {
+        // nobody waits: the transition is queued for a wait that may still be being stored
+        await SubmitAsync(_setup.AdminUserId, _setup.TenantId);
+        List<string> queued = null!;
+        await InScopeAsync(async services =>
+        {
+            var store = services.GetRequiredService<IBookmarkQueueStore>();
+            var items = (await store.FindManyAsync(new BookmarkQueueFilter(), Ct)).Where(i => ElsaBookmarkQueue.SentAt(i.Options) is not null).ToList();
+            items.ShouldNotBeEmpty();
+            queued = [.. items.Select(i => i.Id)];
+            foreach (var item in items)
+            {
+                item.CreatedAt -= ElsaBookmarkQueue.Lifetime + TimeSpan.FromSeconds(1);
+                await store.SaveAsync(item, Ct);
+            }
+        });
+
+        await ProcessQueueAsync();
+
+        await InScopeAsync(async services =>
+            (await services.GetRequiredService<IBookmarkQueueStore>().FindManyAsync(new BookmarkQueueFilter { Ids = queued }, Ct)).ShouldBeEmpty());
     }
 
     [Fact]
@@ -92,17 +141,13 @@ public sealed class ElsaTenantWaitTests(ElsaApp app) : IAsyncLifetime
     // a wait of a new instance, set back to what waits looked like before: the trigger's stimulus (and, for keepTenant false, no stamped tenant)
     private async Task<StoredBookmark> LegacyWaitAsync(bool keepTenant)
     {
-        // the instance this signal starts, not the newest by time: other tests leave waits of the same workflow, and two can share a timestamp
-        var before = (await RunningWaitsAsync()).Select(i => i.Id).ToHashSet();
-        await app.SignalAsync(_setup.AdminUserId, _setup.TenantId, "state.wait");
-        StoredBookmark bookmark = null!;
+        var waitId = await StartWaitAsync();
+        var bookmark = await StoredWaitAsync(waitId);
         await InScopeAsync(async services =>
         {
             var store = services.GetRequiredService<IBookmarkStore>();
             var instances = services.GetRequiredService<IWorkflowInstanceStore>();
-            var waiting = (await instances.FindManyAsync(new WorkflowInstanceFilter { DefinitionId = nameof(StateWaitWorkflow), WorkflowStatus = WorkflowStatus.Running }, Ct))
-                .Single(i => !before.Contains(i.Id));
-            bookmark = (await store.FindManyAsync(new BookmarkFilter { WorkflowInstanceId = waiting.Id, Name = StateReached }, Ct)).Single();
+            var waiting = (await instances.FindAsync(new WorkflowInstanceFilter { Id = waitId }, Ct))!;
             var legacy = new StateStimulus("Documents", "Review");
             var hash = Hash(legacy);
             foreach (var kept in waiting.WorkflowState.Bookmarks.Where(b => b.Id == bookmark.Id))
@@ -121,6 +166,25 @@ public sealed class ElsaTenantWaitTests(ElsaApp app) : IAsyncLifetime
         });
         return bookmark;
     }
+
+    // the instance this signal starts, not the newest by time: other tests leave waits of the same workflow, and two can share a timestamp
+    private async Task<string> StartWaitAsync()
+    {
+        var before = (await RunningWaitsAsync()).Select(i => i.Id).ToHashSet();
+        await app.SignalAsync(_setup.AdminUserId, _setup.TenantId, "state.wait");
+        return (await RunningWaitsAsync()).Single(i => !before.Contains(i.Id)).Id;
+    }
+
+    private async Task<StoredBookmark> StoredWaitAsync(string instanceId)
+    {
+        StoredBookmark bookmark = null!;
+        await InScopeAsync(async services => bookmark = (await services.GetRequiredService<IBookmarkStore>()
+            .FindManyAsync(new BookmarkFilter { WorkflowInstanceId = instanceId, Name = StateReached }, Ct)).Single());
+        return bookmark;
+    }
+
+    // what Elsa's queue worker does after every saved bookmark or instance and every ten seconds
+    private Task ProcessQueueAsync() => InScopeAsync(services => services.GetRequiredService<IBookmarkQueueProcessor>().ProcessAsync(Ct));
 
     private async Task<List<global::Elsa.Workflows.Management.Entities.WorkflowInstance>> RunningWaitsAsync()
     {

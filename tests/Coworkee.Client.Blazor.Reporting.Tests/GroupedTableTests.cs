@@ -152,21 +152,21 @@ public sealed class GroupedTableTests : ReportingTestBase
     }
 
     [Fact]
-    public void The_designer_moves_value_columns()
+    public async Task The_designer_moves_value_columns()
     {
         var widget = Lanes();
         Render<MudPopoverProvider>();
         var settings = Render<WidgetSettings>(p => p.Add(x => x.Widget, widget).Add(x => x.State, StateOf(widget)));
 
         settings.FindAll("[data-testid='column-order']").Count.ShouldBe(4);
-        settings.FindAll("[data-testid='column-order'] button[aria-label='Move up']")[3].Click();
+        await settings.FindAll("[data-testid='column-order'] button[aria-label='Move up']")[3].ClickAsync();
         widget.Options.ColumnOrder.ShouldBe(["Count", "Revenue", "Returned", "Average Total"]);
-        settings.FindAll("[data-testid='column-order'] button[aria-label='Move down']")[0].Click();
+        await settings.FindAll("[data-testid='column-order'] button[aria-label='Move down']")[0].ClickAsync();
         widget.Options.ColumnOrder.ShouldBe(["Revenue", "Count", "Returned", "Average Total"]);
     }
 
     [Fact]
-    public void The_designer_edits_group_fields_and_hidden_columns()
+    public async Task The_designer_edits_group_fields_and_hidden_columns()
     {
         var widget = Lanes("Revenue desc");
         var changes = 0;
@@ -177,13 +177,13 @@ public sealed class GroupedTableTests : ReportingTestBase
 
         // group fields: add, change, reorder and remove
         settings.FindAll("[data-testid='group-field']").Count.ShouldBe(2);
-        settings.Find("[data-testid='add-group-field']").Click();
+        await settings.Find("[data-testid='add-group-field']").ClickAsync();
         widget.Query!.GroupFields.ShouldBe(["Region", "Status", "OrderDate"]);
         settings.InvokeAsync(() => Select("group-field-path", 2).ValueChanged.InvokeAsync("Customer/Name")).GetAwaiter().GetResult();
         widget.Query.GroupFields.ShouldBe(["Region", "Status", "Customer/Name"]);
-        settings.FindAll("[data-testid='group-field'] button[aria-label='Move up']")[2].Click();
+        await settings.FindAll("[data-testid='group-field'] button[aria-label='Move up']")[2].ClickAsync();
         widget.Query.GroupFields.ShouldBe(["Region", "Customer/Name", "Status"]);
-        settings.FindAll("[data-testid='group-field'] button[aria-label='Remove']")[0].Click();
+        await settings.FindAll("[data-testid='group-field'] button[aria-label='Remove']")[0].ClickAsync();
         widget.Query.GroupFields.ShouldBe(["Customer/Name", "Status"]);
 
         // hidden columns: grouped but not shown
@@ -191,13 +191,13 @@ public sealed class GroupedTableTests : ReportingTestBase
         widget.Options.HiddenColumns.ShouldBe(["Status", "Revenue"]);
 
         // order: a second column, then descending
-        settings.Find("[data-testid='add-sort']").Click();
+        await settings.Find("[data-testid='add-sort']").ClickAsync();
         settings.InvokeAsync(() => Select("sort-column", 1).ValueChanged.InvokeAsync("Count")).GetAwaiter().GetResult();
-        settings.FindAll("[data-testid='sort'] [data-testid='sort-direction']")[1].Click();
+        await settings.FindAll("[data-testid='sort'] [data-testid='sort-direction']")[1].ClickAsync();
         widget.Query.OrderBy.ShouldBe("Revenue desc, Count desc");
 
         // values: a further one
-        settings.Find("[data-testid='add-aggregate']").Click();
+        await settings.Find("[data-testid='add-aggregate']").ClickAsync();
         widget.Query.Aggregates.Count.ShouldBe(4);
 
         // joins are shown as chips and can be removed, not added (R21)
@@ -333,11 +333,12 @@ public sealed class GroupedTableTests : ReportingTestBase
         var table = Show(Lanes());
         table.WaitForAssertion(() => table.FindAll("[data-testid='grouped-row']").Count.ShouldBe(1));
 
+        // not awaited: the click waits for the sort that is still loading
         table.Find("th button[data-column='2']").Click();
 
+        table.WaitForAssertion(() => table.Find("[data-testid='grouped-table']").ClassList.ShouldContain("cw-grouped-reloading"));
         table.FindAll("[data-testid='grouped-row']").Single().TextContent.ShouldContain("North");
         table.FindAll(".cw-grouped-skeleton").ShouldBeEmpty();
-        table.Find("[data-testid='grouped-table']").ClassList.ShouldContain("cw-grouped-reloading");
         sorted.SetResult(Page(false, Row("South", "Open", 1, 1, 1, 1)));
         table.WaitForAssertion(() => table.FindAll("[data-testid='grouped-row']").Single().TextContent.ShouldContain("South"));
         table.Find("[data-testid='grouped-table']").ClassList.ShouldNotContain("cw-grouped-reloading");

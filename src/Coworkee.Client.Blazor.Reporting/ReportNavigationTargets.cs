@@ -14,6 +14,7 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
 {
     private Task? _subscribing;
     private readonly List<IAsyncDisposable> _subscriptions = [];
+    private bool _disposed;
 
     public string Kind => "report";
 
@@ -36,12 +37,28 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var subscription in _subscriptions)
+        lock (_subscriptions)
+        {
+            _disposed = true;
+        }
+
+        await UnsubscribeAsync();
+    }
+
+    // the subscribing runs in the background: the list is taken under the lock, so a subscription added meanwhile is not lost or enumerated while it changes
+    private async Task UnsubscribeAsync()
+    {
+        IAsyncDisposable[] subscriptions;
+        lock (_subscriptions)
+        {
+            subscriptions = [.. _subscriptions];
+            _subscriptions.Clear();
+        }
+
+        foreach (var subscription in subscriptions)
         {
             await subscription.DisposeAsync();
         }
-
-        _subscriptions.Clear();
     }
 
     private async Task<IReadOnlyList<ReportSummaryDto>> ReportsAsync(CancellationToken ct)
@@ -58,17 +75,29 @@ public sealed class ReportNavigationTargets(IReportsApi api, ReportingOptions op
             // a report changed, or roles and groups did (the sharing to roles and groups reaches other users then)
             foreach (var topic in new[] { RealtimeTopics.Type("Report"), RealtimeTopics.TenantPermissions, RealtimeTopics.GlobalPermissions })
             {
-                _subscriptions.Add(await realtime.SubscribeAsync(topic, _ =>
+                var subscription = await realtime.SubscribeAsync(topic, _ =>
                 {
                     Changed?.Invoke();
                     return Task.CompletedTask;
-                }));
+                });
+                lock (_subscriptions)
+                {
+                    if (!_disposed)
+                    {
+                        _subscriptions.Add(subscription);
+                        continue;
+                    }
+                }
+
+                // disposed while subscribing
+                await subscription.DisposeAsync();
+                return;
             }
         }
         catch (Exception exception)
         {
             // the next use tries again, with every topic
-            await DisposeAsync();
+            await UnsubscribeAsync();
             _subscribing = null;
             logger.LogWarning(exception, "The report navigation entries do not follow realtime signals");
         }

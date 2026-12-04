@@ -30,33 +30,35 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
         return (dialogs, popovers, model);
     }
 
+    // the events are awaited: a plain Change or Click only queues the event while the popover service renders on the dispatcher, and the assertions after it
+    // saw the model from before (CI)
     [Fact]
-    public void Sharing_picks_groups_from_the_tree_and_shows_chips()
+    public async Task Sharing_picks_groups_from_the_tree_and_shows_chips()
     {
         var (dialogs, popovers, model) = OpenPicker();
         const string Chips = "[data-testid='report-share-groups'] .mud-chip";
 
-        popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(true);
-        popovers.Find($"[data-group-check='{Berlin.Id}']").Change(true);
+        await popovers.Find($"[data-group-check='{Hamburg.Id}']").ChangeAsync(true);
+        await popovers.Find($"[data-group-check='{Berlin.Id}']").ChangeAsync(true);
 
         model.GroupIds.ShouldContain(Hamburg.Id);
         model.GroupIds.ShouldContain(Berlin.Id);
         model.GroupIds.ShouldContain(Harbour.Id); // sub-groups are included by default
         dialogs.WaitForAssertion(() => dialogs.FindAll(Chips).Count.ShouldBe(3));
 
-        dialogs.FindAll(Chips).Single(c => c.TextContent.Contains("Berlin")).QuerySelector(".mud-chip-close-button")!.Click();
+        await dialogs.FindAll(Chips).Single(c => c.TextContent.Contains("Berlin")).QuerySelector(".mud-chip-close-button")!.ClickAsync();
         dialogs.WaitForAssertion(() => dialogs.FindAll(Chips).Count.ShouldBe(2));
         model.GroupIds.ShouldNotContain(Berlin.Id);
         model.GroupIds.ShouldContain(Hamburg.Id);
     }
 
     [Fact]
-    public void Without_sub_groups_only_the_checked_group_is_stored()
+    public async Task Without_sub_groups_only_the_checked_group_is_stored()
     {
         var (dialogs, popovers, model) = OpenPicker();
 
-        popovers.Find("[data-testid='report-share-include-subgroups']").Change(false);
-        popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(true);
+        await popovers.Find("[data-testid='report-share-include-subgroups']").ChangeAsync(false);
+        await popovers.Find($"[data-group-check='{Hamburg.Id}']").ChangeAsync(true);
 
         model.GroupIds.ShouldBe([Hamburg.Id]);
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-testid='report-share-groups'] .mud-chip").Count.ShouldBe(1));
@@ -64,7 +66,7 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
     }
 
     [Fact]
-    public void A_parent_whose_subtree_exceeds_the_limit_blocks_apply()
+    public async Task A_parent_whose_subtree_exceeds_the_limit_blocks_apply()
     {
         // the parent and as many sub-groups as a report may be shared with: one more than allowed
         List<ReportGroupDto> units = [.. Enumerable.Range(1, SaveReportRequest.MaxGroups).Select(i => new ReportGroupDto(Guid.NewGuid(), Hamburg.Id, $"00001.{i:D5}", $"Unit {i:D3}"))];
@@ -72,19 +74,18 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
         const string Apply = "[data-testid='report-settings-ok']";
         dialogs.Find(Apply).HasAttribute("disabled").ShouldBeFalse();
 
-        popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(true);
+        await popovers.Find($"[data-group-check='{Hamburg.Id}']").ChangeAsync(true);
 
-        // the check adds the sub-groups after the change event has rendered
-        dialogs.WaitForAssertion(() => model.GroupIds.Count.ShouldBe(SaveReportRequest.MaxGroups + 1));
-        dialogs.WaitForAssertion(() => dialogs.Find(Apply).HasAttribute("disabled").ShouldBeTrue());
+        model.GroupIds.Count.ShouldBe(SaveReportRequest.MaxGroups + 1);
+        dialogs.Find(Apply).HasAttribute("disabled").ShouldBeTrue();
         var count = dialogs.Find("[data-testid='report-share-count']");
         count.TextContent.ShouldContain($"At most {SaveReportRequest.MaxGroups} groups.");
         count.TextContent.ShouldContain($"{SaveReportRequest.MaxGroups + 1} of {SaveReportRequest.MaxGroups} groups");
         count.ClassList.ShouldContain("mud-error-text");
 
         // without the sub-groups it fits again
-        popovers.Find("[data-testid='report-share-include-subgroups']").Change(false);
-        popovers.Find($"[data-group-check='{Hamburg.Id}']").Change(false);
-        dialogs.WaitForAssertion(() => dialogs.Find(Apply).HasAttribute("disabled").ShouldBeFalse());
+        await popovers.Find("[data-testid='report-share-include-subgroups']").ChangeAsync(false);
+        await popovers.Find($"[data-group-check='{Hamburg.Id}']").ChangeAsync(false);
+        dialogs.Find(Apply).HasAttribute("disabled").ShouldBeFalse();
     }
 }

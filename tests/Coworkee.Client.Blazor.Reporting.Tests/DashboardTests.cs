@@ -76,7 +76,7 @@ public sealed class DashboardTests : ReportingTestBase
     }
 
     [Fact]
-    public void The_report_list_marks_the_dashboard_and_sets_another_report_as_mine()
+    public async Task The_report_list_marks_the_dashboard_and_sets_another_report_as_mine()
     {
         Reports.GetReportsAsync(default).ReturnsForAnyArgs(
         [
@@ -90,9 +90,9 @@ public sealed class DashboardTests : ReportingTestBase
 
         list.WaitForAssertion(() => list.Find("[data-report='Sales'] [data-testid='report-is-dashboard']"));
         list.FindAll("[data-report='Stock'] .mud-menu button").Last().Click();
-        popovers.WaitForElement("[data-testid='dashboard-mine']").Click();
+        await popovers.WaitForElement("[data-testid='dashboard-mine']").ClickAsync();
 
-        Reports.Received().SetDashboardAsync(Stock, false, Arg.Any<CancellationToken>());
+        _ = Reports.Received().SetDashboardAsync(Stock, false, Arg.Any<CancellationToken>());
         list.WaitForAssertion(() => list.Find("[data-report='Stock'] [data-testid='report-is-dashboard']"));
         popovers.Markup.ShouldNotContain("dashboard-organisation", customMessage: "the organisation's dashboard needs Reports.Dashboard");
     }

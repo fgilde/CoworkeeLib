@@ -82,7 +82,7 @@ public sealed class WidgetTests : ReportingTestBase
     }
 
     [Fact]
-    public void A_pivot_lays_series_out_as_columns_with_totals_and_clicks_filter_the_report()
+    public async Task A_pivot_lays_series_out_as_columns_with_totals_and_clicks_filter_the_report()
     {
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Rows(("North", "Open", 2), ("North", "Shipped", 3), ("South", "Open", 4)));
         var widget = new ReportWidget
@@ -95,7 +95,7 @@ public sealed class WidgetTests : ReportingTestBase
 
         pivot.WaitForAssertion(() => pivot.FindAll("[data-testid='pivot'] tbody tr").Count.ShouldBe(2));
         pivot.FindAll("[data-testid='pivot'] tfoot td").Select(c => c.TextContent).ShouldBe(["6", "3", "9"]);
-        pivot.FindAll(".cw-pivot-cell")[1].Click();
+        await pivot.FindAll(".cw-pivot-cell")[1].ClickAsync();
 
         state.CrossFilters.ShouldHaveSingleItem().Filter.ShouldBe("Region eq 'North' and Status eq Shop.Status'Shipped'");
     }
@@ -120,7 +120,7 @@ public sealed class WidgetTests : ReportingTestBase
     }
 
     [Fact]
-    public void Clicking_chips_toggles_a_multi_value_cross_filter()
+    public async Task Clicking_chips_toggles_a_multi_value_cross_filter()
     {
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Rows(("Air", null, 25), ("Sea", null, 75)));
         var widget = Chips(new ValueIcon("Air", MudBlazor.Icons.Material.Outlined.Flight), new ValueIcon("Sea", MudBlazor.Icons.Material.Outlined.DirectionsBoat));
@@ -129,8 +129,8 @@ public sealed class WidgetTests : ReportingTestBase
         chips.WaitForAssertion(() => chips.FindAll("[data-testid='chip']").Count.ShouldBe(2));
 
         chips.FindAll("[data-testid='chip']").ShouldAllBe(c => c.TagName == "BUTTON" || c.GetAttribute("tabindex") == "0");
-        chips.FindAll("[data-testid='chip']")[0].Click();
-        chips.FindAll("[data-testid='chip']")[1].Click();
+        await chips.FindAll("[data-testid='chip']")[0].ClickAsync();
+        await chips.FindAll("[data-testid='chip']")[1].ClickAsync();
 
         var cross = state.CrossFilters.ShouldHaveSingleItem();
         cross.Filter.ShouldBe("(Region eq 'Air') or (Region eq 'Sea')");
@@ -140,12 +140,12 @@ public sealed class WidgetTests : ReportingTestBase
         chips.FindAll("[data-testid='chip']").Select(c => c.GetAttribute("aria-pressed")).ShouldBe(["true", "true"]);
         chips.FindAll("[data-testid='chip']").Select(c => c.TextContent.Trim()).ShouldBe(["25 % Air", "75 % Sea"]);
 
-        chips.FindAll("[data-testid='chip']")[0].Click();
+        await chips.FindAll("[data-testid='chip']")[0].ClickAsync();
 
         state.CrossFilters.ShouldHaveSingleItem().Filter.ShouldBe("Region eq 'Sea'");
         chips.FindAll("[data-testid='chip']").Select(c => c.GetAttribute("aria-pressed")).ShouldBe(["false", "true"]);
 
-        chips.FindAll("[data-testid='chip']")[1].Click();
+        await chips.FindAll("[data-testid='chip']")[1].ClickAsync();
 
         state.CrossFilters.ShouldBeEmpty();
     }
@@ -174,7 +174,7 @@ public sealed class WidgetTests : ReportingTestBase
         new([.. rows.Select(r => new ReportQueryRow(new ReportKey(r.Value, r.Label, r.Filter), null, [r.Count]))], 1);
 
     [Fact]
-    public void Chips_of_an_enum_field_match_member_names_and_filter_with_the_enum_literal()
+    public async Task Chips_of_an_enum_field_match_member_names_and_filter_with_the_enum_literal()
     {
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Keyed(("Open", "Still open", "Status eq Shop.Status'Open'", 1), ("Shipped", "On its way", "Status eq Shop.Status'Shipped'", 3)));
         var widget = new ReportWidget
@@ -186,7 +186,7 @@ public sealed class WidgetTests : ReportingTestBase
         var chips = Render<WidgetHost>(p => p.Add(x => x.Widget, widget).Add(x => x.State, state));
         chips.WaitForAssertion(() => chips.FindAll("[data-testid='chip']").Select(c => c.TextContent.Trim()).ShouldBe(["75 % On its way", "25 % Still open"]));
 
-        chips.FindAll("[data-testid='chip']")[0].Click();
+        await chips.FindAll("[data-testid='chip']")[0].ClickAsync();
 
         var cross = state.CrossFilters.ShouldHaveSingleItem();
         cross.Filter.ShouldBe("Status eq Shop.Status'Shipped'");
@@ -194,7 +194,7 @@ public sealed class WidgetTests : ReportingTestBase
     }
 
     [Fact]
-    public void A_chip_with_an_empty_value_stands_for_rows_without_one()
+    public async Task A_chip_with_an_empty_value_stands_for_rows_without_one()
     {
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Keyed((null, string.Empty, "Region eq null", 1), ("North", "North", "Region eq 'North'", 1)));
         var widget = Chips(new ValueIcon(string.Empty, MudBlazor.Icons.Material.Outlined.Label));
@@ -202,21 +202,21 @@ public sealed class WidgetTests : ReportingTestBase
         var chips = Render<WidgetHost>(p => p.Add(x => x.Widget, widget).Add(x => x.State, state));
         chips.WaitForAssertion(() => chips.FindAll("[data-testid='chip']").Select(c => c.TextContent.Trim()).ShouldBe(["50 % (empty)"]));
 
-        chips.Find("[data-testid='chip']").Click();
+        await chips.Find("[data-testid='chip']").ClickAsync();
 
         state.CrossFilters.ShouldHaveSingleItem().Filter.ShouldBe("Region eq null");
     }
 
     [Fact]
-    public void Selected_values_that_leave_the_data_are_dropped_from_the_filter()
+    public async Task Selected_values_that_leave_the_data_are_dropped_from_the_filter()
     {
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Rows(("Air", null, 25), ("Sea", null, 75)));
         var widget = Chips(new ValueIcon("Air", MudBlazor.Icons.Material.Outlined.Flight), new ValueIcon("Sea", MudBlazor.Icons.Material.Outlined.DirectionsBoat));
         var state = State(widget);
         var chips = Render<WidgetHost>(p => p.Add(x => x.Widget, widget).Add(x => x.State, state));
         chips.WaitForAssertion(() => chips.FindAll("[data-testid='chip']").Count.ShouldBe(2));
-        chips.FindAll("[data-testid='chip']")[0].Click();
-        chips.FindAll("[data-testid='chip']")[1].Click();
+        await chips.FindAll("[data-testid='chip']")[0].ClickAsync();
+        await chips.FindAll("[data-testid='chip']")[1].ClickAsync();
 
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Rows(("Air", null, 10)));
         state.Refresh();
@@ -231,7 +231,7 @@ public sealed class WidgetTests : ReportingTestBase
     }
 
     [Fact]
-    public void Chips_of_a_split_chart_sum_each_value_over_all_series()
+    public async Task Chips_of_a_split_chart_sum_each_value_over_all_series()
     {
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Rows(("Air", "Open", 10), ("Sea", "Shipped", 30), ("Air", "Shipped", 10)));
         var widget = Chips(new ValueIcon("Air", MudBlazor.Icons.Material.Outlined.Flight), new ValueIcon("Sea", MudBlazor.Icons.Material.Outlined.DirectionsBoat));
@@ -239,7 +239,7 @@ public sealed class WidgetTests : ReportingTestBase
         var state = State(widget);
         var chips = Render<WidgetHost>(p => p.Add(x => x.Widget, widget).Add(x => x.State, state));
         chips.WaitForAssertion(() => chips.FindAll("[data-testid='chip']").Select(c => c.TextContent.Trim()).ShouldBe(["40 % Air", "60 % Sea"]));
-        chips.FindAll("[data-testid='chip']")[1].Click();
+        await chips.FindAll("[data-testid='chip']")[1].ClickAsync();
 
         Reports.QueryAsync(default!, default).ReturnsForAnyArgs(Rows(("Air", "Open", 10), ("Sea", "Shipped", 10)));
         state.Refresh();

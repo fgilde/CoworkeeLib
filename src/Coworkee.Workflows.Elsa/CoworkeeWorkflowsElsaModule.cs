@@ -83,13 +83,16 @@ public sealed class CoworkeeWorkflowsElsaModule : CoworkeeModule, IWebModule
     }
 
     // every workflow provider hands switched-off definitions over unpublished, so they stay off after a restart; C# workflows keep their stored publication;
-    // every run stamps the instance with the authenticated actor; the app's stimuli that met no wait are not queued for waits stored later
+    // every run stamps the instance with the authenticated actor; the app's stimuli that met no wait stay queued only for waits that began before them
     private static void SwitchProviders(IServiceCollection services)
     {
         Decorate<global::Elsa.Workflows.Runtime.IWorkflowsProvider>(services, (sp, inner) => new SwitchedWorkflowsProvider(inner, sp.GetRequiredService<ElsaWorkflowSwitches>()));
         Decorate<global::Elsa.Workflows.Management.IWorkflowMaterializer>(services, (_, inner) => new StoredPublicationMaterializer(inner));
         Decorate<global::Elsa.Workflows.IWorkflowExecutionPipeline>(services, (_, inner) => ElsaIdentity.Use(inner));
-        Decorate<global::Elsa.Workflows.Runtime.IBookmarkQueue>(services, (_, inner) => new ElsaBookmarkQueue(inner));
+        Decorate<global::Elsa.Workflows.Runtime.IBookmarkQueue>(services, (sp, inner) => new ElsaBookmarkQueue(inner, sp.GetRequiredService<global::Elsa.Common.ISystemClock>()));
+        Decorate<global::Elsa.Workflows.Runtime.IWorkflowResumer>(services, (sp, inner) => new ElsaQueuedStimulusResumer(inner, sp.GetRequiredService<global::Elsa.Workflows.Runtime.IBookmarkStore>()));
+        Decorate<global::Elsa.Workflows.Runtime.IBookmarkQueueProcessor>(services, (sp, inner) => new ElsaBookmarkQueueProcessor(inner,
+            sp.GetRequiredService<global::Elsa.Workflows.Runtime.IBookmarkQueueStore>(), sp.GetRequiredService<global::Elsa.Common.ISystemClock>()));
     }
 
     private static void Decorate<TService>(IServiceCollection services, Func<IServiceProvider, TService, TService> decorate)

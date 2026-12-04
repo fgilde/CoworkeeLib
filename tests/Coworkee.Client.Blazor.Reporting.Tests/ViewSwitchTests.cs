@@ -82,15 +82,15 @@ public sealed class ViewSwitchTests : ReportingTestBase
     }
 
     [Fact]
-    public void A_new_alternative_starts_as_a_copy_of_the_widget_and_can_be_moved()
+    public async Task A_new_alternative_starts_as_a_copy_of_the_widget_and_can_be_moved()
     {
         var widget = Chart();
         var editor = Render<ViewSwitchEditor>(p => p.Add(x => x.Widget, widget).Add(x => x.State, State(widget)));
 
-        editor.Find("[data-testid='add-metric']").Click();
+        await editor.Find("[data-testid='add-metric']").ClickAsync();
         editor.FindAll("[data-testid='metric-alternative']").Count.ShouldBe(2);
         widget.Options.Metrics[1].Aggregates.ShouldHaveSingleItem().Function.ShouldBe(AggregateFunction.Count);
-        editor.FindAll("[data-testid='metric-alternative']")[1].QuerySelector("button[aria-label='Move up']")!.Click();
+        await editor.FindAll("[data-testid='metric-alternative']")[1].QuerySelector("button[aria-label='Move up']")!.ClickAsync();
 
         widget.Options.Metrics[0].Label.ShouldBe("Count");
         widget.Options.Metrics[1].Label.ShouldBe("Revenue");
