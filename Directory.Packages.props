@@ -71,8 +71,8 @@
     <PackageVersion Include="Nextended.ResponseFilters.AspNetCore" Version="10.1.72" />
     <PackageVersion Include="Nextended.Aspire.Hosting.Grafana" Version="10.1.72" />
     <PackageVersion Include="Nextended.Aspire.Hosting.SigNoz" Version="10.1.72" />
-    <PackageVersion Include="Nextended.Aspire.Hosting.N8n" Version="10.1.73-midway.5" />
-    <PackageVersion Include="Nextended.Aspire.Hosting.Midway" Version="10.1.73-midway.5" />
+    <PackageVersion Include="Nextended.Aspire.Hosting.N8n" Version="10.1.73-midway.6" />
+    <PackageVersion Include="Nextended.Aspire.Hosting.Midway" Version="10.1.73-midway.6" />
     <PackageVersion Include="Nextended.Aspire.Hosting.WebDataStudio" Version="10.1.72" />
     <PackageVersion Include="Nextended.Aspire.Hosting.AspireUI" Version="10.1.72" />
     <PackageVersion Include="MudBlazor" Version="9.14.0" />
