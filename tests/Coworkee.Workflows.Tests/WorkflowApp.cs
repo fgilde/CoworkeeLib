@@ -261,6 +261,16 @@ public sealed class TestWorkflowModule : CoworkeeModule
                 e.State("Review").Approval(c => c.Entity.Amount > 1000 ? "Finance review" : "Approved", "Rejected", a => a.Role("Manager").ApprovedTo("Finance review", "Approved"));
                 e.State("Finance review").Approval("Approved", "Rejected", a => a.Role("Finance"));
             })
+            .Entity<Expense>("Requests", e =>
+            {
+                // deadline and four eyes from the entity (stand in for the app's settings: the amount is the deadline in hours, four eyes above 1), the
+                // escalation from its title (stands in for an on-call list)
+                e.Initial("Draft");
+                e.Transition("Submit", "Draft", "Review");
+                e.State("Review").Approval("Approved", "Rejected", a => a.Role("Manager")
+                    .Options(c => Task.FromResult(new ApprovalOptions(TimeSpan.FromHours((double)((Expense)c.Entity).Amount), FourEyes: ((Expense)c.Entity).Amount > 1)))
+                    .EscalateToUsersFrom(c => Task.FromResult<IReadOnlyList<Guid>>([Guid.Parse(((Expense)c.Entity).Title)])));
+            })
             .Entity<Expense>("Leaves", e =>
             {
                 // the title holds the approver: stands in for "the manager of the requester"

@@ -29,6 +29,7 @@ public static class OptionLooks
         ["elsa"] = "Icon.CogPlay",
         ["elsaStudio"] = "Icon.Magic",
         ["webhooks"] = "Icon.Webhook",
+        ["alerts"] = "Icon.Bell",
         ["cms"] = "Icon.File",
         ["developerPortal"] = "Icon.FileCode",
         ["retention"] = "Icon.Delete",

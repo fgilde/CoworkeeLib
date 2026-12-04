@@ -29,6 +29,7 @@ Statt `AddAllEntities()` kannst du die Sets auch einzeln mit `Entity<Product>()`
 | Mit `AddRealtimeWatch` überwachte Sets (mit `AddAllEntities()` oder `Entity<T>()`) | `shipments.created`, `shipments.updated` | wie oben |
 | `IWebhookPublisher.PublishAsync(type, data)` | was du vergibst, z. B. `order.shipped` | `data`, so wie du es übergibst |
 | Workflow-Übergänge (mit `Coworkee.Workflows`) | `workflow.transitioned` | der Übergang: Entity-Typ und Id, von, nach, Übergang, Benutzer, Kommentar |
+| [Regelalarme](alerts.md) (mit `Coworkee.Alerts`) | `alert.raised`, `alert.cleared` | der Alarm: Regel, Schwere, Entity-Set und Id, Bezeichnung, Werte, Signal; nur für Zeilen, die der Eigentümer liest |
 | Testereignis senden | `webhook.test` | eine kurze Nachricht |
 
 Ein Endpunkt nennt die Ereignisse, die er haben will: genaue Namen, `products.*` für alle Ereignisse eines Sets oder `*` für alles. Das Testereignis kommt immer durch.
@@ -50,7 +51,7 @@ internal sealed class ShipOrderHandler(CoworkeeDbContext db, IWebhookPublisher w
 
 Außerhalb eines Commands rufst du `SaveChangesAsync` selbst auf. Das Ereignis landet in derselben Transaktion in der Outbox; ein zurückgerollter Command sendet also nichts.
 
-Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne dass sich die Module kennen: `Coworkee:Webhooks:DomainEvents` ordnet dem Typnamen eines Domain Events einen Ereignistyp zu (`WorkflowTransitioned` → `workflow.transitioned` ist voreingestellt). Trägt so ein Ereignis `EntityType` und `EntityId` eines OData-Sets, erreicht es nur Besitzer, die diese Entity sehen dürfen.
+Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne dass sich die Module kennen: `Coworkee:Webhooks:DomainEvents` ordnet dem Typnamen eines Domain Events einen Ereignistyp zu (`WorkflowTransitioned` → `workflow.transitioned`, `AlertRaised` → `alert.raised` und `AlertCleared` → `alert.cleared` sind voreingestellt). Trägt so ein Ereignis `EntityType` und `EntityId` eines OData-Sets, erreicht es nur Besitzer, die diese Entity sehen dürfen. Ein Ereignis, das `IEntityRowEvent` (Coworkee.Domain) implementiert, nennt die Felder der Zeile, deren Werte es zeigt: Besitzer, die nicht alle lesen dürfen, bekommen es ohne diese Werte (`WithoutFieldValues()`), und eines mit `WhenRowIsGone` geht auch hinaus, wenn die Zeile gelöscht wurde, ohne die Werte, an Besitzer, die das Set lesen.
 
 ## Alle Entitäten und überwachte Sets
 
@@ -160,7 +161,7 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `LogBodyLimit` | `4096` | Zeichen von Anfrage und Antwort im Protokoll |
 | `LogRetentionDays` | `30` | ein täglicher Job löscht ältere Zustellungen (`0` behält sie); mit [Aufbewahrung](retention.md) der Standard von `Retention.webhook-deliveries.Days` |
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
-| `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
+| `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned", "AlertRaised": "alert.raised", "AlertCleared": "alert.cleared" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
 | `Filters` | `true` | Endpunkte dürfen Filter anlegen und ändern; aus gelten gespeicherte Filter weiter |
 | `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort die Webhook-Adresse seines n8n ein, nur im lokalen Lauf (nie im Deployment), und mit [Midway](../hosting/midway.md) die Adresse seines Capture-Listeners (`Coworkee:Midway:CaptureUrl`, vom Webhook-Modul selbst ergänzt, auch im Deployment); sie gilt für diese Adresse in jeder Organisation |
 | `Provisioned:{name}` | | Endpunkte, die die Migrationen in der System-Organisation halten: `Url`, `Events`, `Secret`, `Owner` (ein Benutzername dort; die Ereignisse tragen, was er lesen darf), `Description` (Standard `{name} (provisioned)`). Über Beschreibung oder Adresse ohne Port wiedergefunden und aktualisiert, Duplikate entfernt; von einem Admin abgeschaltet bleiben sie aus. `SendWebhooksToN8n` des AppHosts setzt sie |

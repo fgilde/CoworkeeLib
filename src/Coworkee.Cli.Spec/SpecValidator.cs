@@ -72,9 +72,9 @@ public static partial class SpecValidator
             errors.Add("options.workflows: an entity has a workflow, so the option cannot be off.");
         }
 
-        if (SpecOptions.IsSet(spec, "backup") && values["backup"] == "true" && values["database"] != "postgres")
+        if (SpecOptions.IsSet(spec, "backup") && values["backup"] == "true" && values["database"] is not ("postgres" or "sqlServer"))
         {
-            errors.Add("options.backup: database backups from the admin pages need the postgres database.");
+            errors.Add("options.backup: database backups from the admin pages need the postgres or sqlServer database.");
         }
 
         Ai(errors, values);

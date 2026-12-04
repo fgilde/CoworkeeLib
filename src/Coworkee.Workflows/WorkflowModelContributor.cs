@@ -50,5 +50,12 @@ internal sealed class WorkflowModelContributor : IModelContributor
             approver.Property(a => a.Comment).HasMaxLength(WorkflowLimits.Comment);
             approver.HasIndex(a => new { a.UserId, a.Approved });
         });
+
+        modelBuilder.Entity<WorkflowSwitch>(entity =>
+        {
+            entity.ToTable("WorkflowSwitches", "cw");
+            entity.Property(s => s.DefinitionId).HasMaxLength(WorkflowSwitch.DefinitionIdLength);
+            entity.HasIndex(s => s.DefinitionId).IsUnique();
+        });
     }
 }

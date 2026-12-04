@@ -1,26 +1,43 @@
 using System.IO.Compression;
 using System.Text.Json;
 using Coworkee.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace Coworkee.Backup;
 
-/// <summary>Every table of the model as Postgres binary COPY data in one zip, next to a manifest with the migration it fits.</summary>
+/// <summary>
+/// Every table of the model in one zip, next to a manifest with the migration it fits and the engine it came from: Postgres binary COPY data, or the rows
+/// of SQL Server (<see cref="SqlServerCopy"/>). A backup restores onto the same engine only.
+/// </summary>
 internal sealed class DatabaseCopy(CoworkeeDbContext db)
 {
     private const string ManifestEntry = "manifest.json";
 
+    public const string Postgres = "postgres";
+
+    public const string SqlServer = "sqlServer";
+
     public async Task<BackupManifest> WriteAsync(Stream zip, CancellationToken cancellationToken)
     {
-        var manifest = new BackupManifest(await MigrationAsync(cancellationToken), Tables());
-        var connection = await OpenAsync(cancellationToken);
+        var engine = Engine();
+        var manifest = new BackupManifest(await MigrationAsync(cancellationToken), Tables(engine), engine);
+        await db.Database.OpenConnectionAsync(cancellationToken);
         using var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true);
         await using (var entry = archive.CreateEntry(ManifestEntry).Open())
         {
             await JsonSerializer.SerializeAsync(entry, manifest, cancellationToken: cancellationToken);
         }
 
+        if (db.Database.GetDbConnection() is SqlConnection sql)
+        {
+            await SqlServerCopy.WriteAsync(sql, archive, manifest.Tables, cancellationToken);
+            return manifest;
+        }
+
+        var connection = Npgsql();
         foreach (var table in manifest.Tables)
         {
             await using var entry = archive.CreateEntry(table, CompressionLevel.Fastest).Open();
@@ -36,7 +53,13 @@ internal sealed class DatabaseCopy(CoworkeeDbContext db)
     {
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
         var manifest = await ManifestAsync(archive, cancellationToken);
-        if (manifest is null || !manifest.Tables.ToHashSet().SetEquals(Tables()) || manifest.Tables.Any(t => archive.GetEntry(t) is null))
+        var engine = Engine();
+        if (manifest is not null && (manifest.Engine ?? Postgres) != engine)
+        {
+            return $"The backup was made of a {Name(manifest.Engine ?? Postgres)} database, this one is {Name(engine)}.";
+        }
+
+        if (manifest is null || !manifest.Tables.ToHashSet().SetEquals(Tables(engine)) || manifest.Tables.Any(t => archive.GetEntry(t) is null))
         {
             return "The backup does not contain the tables of this database.";
         }
@@ -46,8 +69,16 @@ internal sealed class DatabaseCopy(CoworkeeDbContext db)
             return $"The backup was made at migration '{manifest.Migration}', the database is at '{await MigrationAsync(cancellationToken)}'.";
         }
 
-        var connection = await OpenAsync(cancellationToken);
+        await db.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (db.Database.GetDbConnection() is SqlConnection sql)
+        {
+            await SqlServerCopy.RestoreAsync(sql, (SqlTransaction)transaction.GetDbTransaction(), archive, manifest.Tables, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return null;
+        }
+
+        var connection = Npgsql();
         // ponytail: replica mode skips foreign key triggers while tables load in any order; needs a superuser or the table owner with that right
         await ExecuteAsync(connection, "SET LOCAL session_replication_role = replica", cancellationToken);
         await ExecuteAsync(connection, $"TRUNCATE {string.Join(", ", manifest.Tables)}", cancellationToken);
@@ -87,11 +118,20 @@ internal sealed class DatabaseCopy(CoworkeeDbContext db)
         return await JsonSerializer.DeserializeAsync<BackupManifest>(stream, cancellationToken: cancellationToken) is { Tables: not null } manifest ? manifest : null;
     }
 
-    private List<string> Tables() =>
+    private string Engine() => db.Database.GetDbConnection() switch
+    {
+        SqlConnection => SqlServer,
+        NpgsqlConnection => Postgres,
+        _ => throw new NotSupportedException("Database backups need PostgreSQL or SQL Server; copy the SQLite file instead."),
+    };
+
+    private static string Name(string engine) => engine == SqlServer ? "SQL Server" : "PostgreSQL";
+
+    private List<string> Tables(string engine) =>
     [
         .. db.Model.GetEntityTypes()
             .Where(t => t.GetTableName() is not null && t.GetViewName() is null && t.ClrType != typeof(DatabaseBackup))
-            .Select(t => $"\"{t.GetSchema() ?? "public"}\".\"{t.GetTableName()}\"")
+            .Select(t => engine == SqlServer ? SqlServerCopy.Quote(t.GetSchema(), t.GetTableName()!) : $"\"{t.GetSchema() ?? "public"}\".\"{t.GetTableName()}\"")
             .Distinct()
             .Order(StringComparer.Ordinal),
     ];
@@ -99,13 +139,7 @@ internal sealed class DatabaseCopy(CoworkeeDbContext db)
     private async Task<string?> MigrationAsync(CancellationToken cancellationToken) =>
         (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).LastOrDefault();
 
-    private async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)
-    {
-        var connection = db.Database.GetDbConnection() as NpgsqlConnection
-            ?? throw new NotSupportedException("Database backups need PostgreSQL; use the backups of SQL Server or copy the SQLite file.");
-        await db.Database.OpenConnectionAsync(cancellationToken);
-        return connection;
-    }
+    private NpgsqlConnection Npgsql() => (NpgsqlConnection)db.Database.GetDbConnection();
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
     {

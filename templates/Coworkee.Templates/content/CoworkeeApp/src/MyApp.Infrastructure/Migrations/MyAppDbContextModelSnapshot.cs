@@ -506,7 +506,8 @@ namespace MyApp.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal?>("Decimal")
-                        .HasColumnType("numeric");
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)

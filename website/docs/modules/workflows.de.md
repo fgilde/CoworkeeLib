@@ -27,7 +27,7 @@ public sealed class MyAppCatalogModule : CoworkeeModule
 
 ## Datenbank
 
-Das Modul bringt die Tabellen `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (mit `RequestedBy`, wer den Übergang in die Genehmigung ausgeführt hat) und `cw.WorkflowApprovers` mit; leg nach dem Hinzufügen eine Migration in der App an.
+Das Modul bringt die Tabellen `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (mit `RequestedBy`, wer den Übergang in die Genehmigung ausgeführt hat), `cw.WorkflowApprovers` und `cw.WorkflowSwitches` (welche [Elsa-Workflows](workflows-elsa.md#workflows-ein-und-ausschalten) abgeschaltet sind) mit; leg nach dem Hinzufügen eine Migration in der App an.
 
 ## Zustände und Übergänge
 
@@ -39,7 +39,7 @@ Das Modul bringt die Tabellen `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.Workfl
 
 Angeboten werden nur Übergänge, deren Bedingungen erfüllt sind, und der Server prüft sie beim Ausführen noch einmal.
 
-Aus einem eigenen Command führen `WorkflowEngine.LoadAsync(entityType, id, ct)` und `RunAsync(subject, transition, comment, ct)` einen Übergang aus. `LoadAsync` nimmt optional ein `WorkflowAccess`: `See` (Standard: nur Benutzer, die die Zeile über ihr OData-Set sehen), `SeeOrDecide` (auch die Genehmigenden ihrer offenen Genehmigung) oder `System` (keine Prüfung, für Jobs). Eine Entität, die der Command gerade hinzugefügt hat (noch nicht gespeichert), wird im Change Tracker gefunden, so legt ein Command einen Datensatz an und führt seinen ersten Übergang in einer Unit of Work aus: Datensatz, Workflow-Zeile, Historie und Genehmigung werden zusammen gespeichert, ein abgelehnter Übergang speichert nichts davon. Eine solche neue Entität überspringt die Sichtbarkeitsprüfung ihres OData-Sets, denn der Command, der sie hinzugefügt hat, hat schon entschieden. Ihre `Include(...)`-Referenzen werden über den Fremdschlüssel geladen, wenn der Command nur die ID gesetzt hat (`CategoryId`, nicht `Category`); tiefere Pfade und Collections bleiben, wie der Command sie gesetzt hat.
+Aus einem eigenen Command führen `WorkflowEngine.LoadAsync(entityType, id, ct)` und `RunAsync(subject, transition, comment, ct)` einen Übergang aus. `LoadAsync` nimmt optional ein `WorkflowAccess`: `See` (Standard: nur Benutzer, die die Zeile über ihr OData-Set sehen), `SeeOrDecide` (auch die Genehmigenden ihrer offenen Genehmigung) oder `System` (keine Prüfung, für Jobs). Eine Entität, die der Command gerade hinzugefügt hat (noch nicht gespeichert), wird im Change Tracker gefunden, so legt ein Command einen Datensatz an und führt seinen ersten Übergang in einer Unit of Work aus: Datensatz, Workflow-Zeile, Historie und Genehmigung werden zusammen gespeichert, ein abgelehnter Übergang speichert nichts davon. Weitere Übergänge in derselben Unit of Work (`LoadAsync` erneut, dann `RunAsync`) nehmen die Workflow-Zeile, die der erste hinzugefügt hat. Eine solche neue Entität überspringt die Sichtbarkeitsprüfung ihres OData-Sets, denn der Command, der sie hinzugefügt hat, hat schon entschieden. Ihre `Include(...)`-Referenzen werden über den Fremdschlüssel geladen, wenn der Command nur die ID gesetzt hat (`CategoryId`, nicht `Category`); tiefere Pfade und Collections bleiben, wie der Command sie gesetzt hat.
 
 ```csharp
 db.Add(leave);
@@ -53,6 +53,14 @@ Ein Zustand mit `Approval(approved, rejected, ...)` fordert beim Betreten eine G
 
 - **Genehmigende**: `Role(...)` (die Mitglieder zum Zeitpunkt des Starts) `User(...)` und `UsersFrom(context => ...)`, das die Genehmigenden beim Start aus der Entität ermittelt (etwa die Führungskraft der antragstellenden Person oder ersatzweise eine Rolle über `context.UsersInRoleAsync`). Standardmäßig reicht eine Entscheidung; `All()` wartet auf alle. Eine Ablehnung entscheidet immer. `NotByRequester()` hält die Person, die den Übergang ausgelöst hat, aus dem Kreis heraus (Vier-Augen-Prinzip), auch wenn bei der Eskalation die Eskalationsrolle hinzukommt. Eine Rolle, die ein Workflow nennt, behält ihren Namen: Umbenennen und Löschen werden abgelehnt ([Rollen umbenennen](../security/permissions.md#rollen-umbenennen-und-ihre-benutzer-verschieben)).
 - **Frist**: `DueIn(...)` mit `RemindAfter(...)` (eine Erinnerung an alle, die noch nicht entschieden haben) und `EscalateTo(role)`: Bei Fristablauf kommen die Mitglieder dieser Rolle dazu, und eine Person davon entscheidet allein. `OnTimeout(state)` lässt die Genehmigung stattdessen verfallen und schaltet den Workflow weiter.
+- **Aus den Einstellungen oder der Entität**: `Options(context => ...)` wählt Frist, Erinnerung und Vier-Augen-Prinzip pro Entität, wenn die Genehmigung startet (und das Vier-Augen-Prinzip noch einmal bei Fristablauf), etwa aus den Einstellungen der App für die Gruppe der Entität; ein Wert, den es offen lässt (null), fällt auf `DueIn`, `RemindAfter` und `NotByRequester` zurück. `EscalateToUsersFrom(context => ...)` findet die Benutzer, die bei Fristablauf dazukommen (eine Bereitschaftsliste aus den Einstellungen), zusammen mit `EscalateTo`:
+
+    ```csharp
+    booking.State("Awaiting approval").Approval("Approved", "Rejected", approval => approval
+        .UsersFrom(context => policies.ApproversAsync(context))
+        .Options(async context => await policies.ApprovalOptionsAsync(context))      // new(Deadline: TimeSpan.FromHours(8), FourEyes: true)
+        .EscalateToUsersFrom(context => policies.EscalationAsync(context)));
+    ```
 - Nach der Entscheidung wechselt der Workflow von selbst in den genehmigten oder abgelehnten Zustand. Wer den Zustand über einen Übergang verlässt (z. B. *Withdraw*), bricht die offene Genehmigung ab.
 - **Genehmigungsziel aus der Entität**: Der genehmigte (und optional der abgelehnte) Zustand wird bei der Entscheidung gewählt, so deckt ein einziger Einreichen-Übergang eine zweite Stufe für große Beträge ab:
 
@@ -65,7 +73,7 @@ Ein Zustand mit `Approval(approved, rejected, ...)` fordert beim Betreten eine G
 
     `ApprovedTo(...)`/`RejectedTo(...)` zählen jeden Zustand auf, den die Wahl liefern darf; ohne sie startet der Workflow nicht (so kennen Filter, Facetten und der Designer jeden Zustand), und eine Entscheidung, die einen nicht aufgeführten Zustand wählt, schlägt fehl. Der Kontext enthält die Entität, den Kommentar der Entscheidung und wer entschieden hat. Historie, Posteingang, Domain-Events und Elsa-Trigger sehen den gewählten Zustand wie einen festen.
 
-Erinnerungen und Fristen erledigt der wiederkehrende Job `workflow-deadlines` (alle fünf Minuten; `Coworkee:Workflows:DeadlineCron` ändert das). Er läuft über `TenantJobRunner` einmal je aktiver Mandant; ein Fehler in einem Mandanten wird protokolliert, die anderen laufen weiter. Genehmigende bekommen In-App-Benachrichtigungen, wenn eine Genehmigung startet, wenn sie überfällig ist und als Erinnerung.
+Erinnerungen und Fristen erledigt der wiederkehrende Job `workflow-deadlines` (alle fünf Minuten; `Coworkee:Workflows:DeadlineCron` ändert das). Er läuft über `TenantJobRunner` einmal je aktiver Mandant; ein Fehler in einem Mandanten wird protokolliert, die anderen laufen weiter. Genehmigende bekommen Benachrichtigungen, wenn eine Genehmigung startet, wenn sie überfällig ist und als Erinnerung. Sie haben den Benachrichtigungstyp `workflow` (*Workflow-Nachrichten und Genehmigungen*, Kategorie *Workflows*), den jeder Benutzer in seinen Benachrichtigungseinstellungen festlegt: in der App (Standard), zusätzlich per Mail oder aus. Im Code nennt ihn `WorkflowNotifications.Type`.
 
 ## Historie, Audit und Echtzeit
 

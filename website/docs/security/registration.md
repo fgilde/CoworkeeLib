@@ -107,7 +107,7 @@ Documents asked for without any store never stop the auth server (an admin turns
 | `Login:AllowUserName` | the password form takes the user name as well as the email |
 | `Login:AllowedEmails` | patterns an address must match to sign in, with a password or externally; empty allows all |
 
-Accounts whose email is not confirmed cannot sign in with a password.
+Accounts whose email is not confirmed cannot sign in with a password. Inactive accounts (waiting for activation or deactivated) get neither a session nor tokens, with no sign-in method: password, passkey, external provider, refresh token, API key or impersonation. The right password of an inactive account shows *This account is not active yet or was deactivated.*, a wrong one the usual *Email or password is not correct.*; the security log records the reason `Inactive`. Administrators find such accounts on **Administration > Users** (column *Active*) or through the link of the notification *New registration*, and activate them there; the user then gets a mail that the account is ready.
 
 ### Sign-in methods at runtime
 

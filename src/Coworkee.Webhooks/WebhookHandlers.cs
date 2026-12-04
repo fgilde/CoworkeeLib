@@ -56,7 +56,7 @@ internal sealed class WebhookHandlers(
         var fields = new List<DataFilterFieldDto>();
         foreach (var field in await EntityQueryRules.FieldsAsync(services, set, query.Paths, cancellationToken))
         {
-            if (await WebhookEntityData.UnreadableAsync(services, set, [field.Name], cancellationToken) is null)
+            if (await EntityQueryRules.UnreadableAsync(services, set, [field.Name], cancellationToken) is null)
             {
                 fields.Add(field);
             }

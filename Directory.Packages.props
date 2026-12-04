@@ -123,6 +123,7 @@
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <PackageVersion Include="Elsa" Version="3.9.0" />
     <PackageVersion Include="Elsa.Workflows.Api" Version="3.9.0" />
+    <PackageVersion Include="Elsa.Scheduling" Version="3.9.0" />
     <PackageVersion Include="Elsa.Persistence.EFCore.PostgreSql" Version="3.9.0" />
     <PackageVersion Include="Elsa.Persistence.EFCore.SqlServer" Version="3.9.0" />
     <PackageVersion Include="Elsa.Persistence.EFCore.Sqlite" Version="3.9.0" />

@@ -7,7 +7,8 @@ namespace Coworkee.Cli.Apps;
 /// <summary>The rules of upgrade-rules.json (shipped inside the CLI): breaking changes, automatic renames and bumps, manual steps per version.</summary>
 internal static class UpgradeRules
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip };
+    // a key twice in one rule (a lost "},{" in a merge) fails the load instead of silently keeping the last one
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowDuplicateProperties = false };
 
     public static IReadOnlyList<VersionRules> All { get; } = Load();
 

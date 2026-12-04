@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261202183913_Initial")]
+    [Migration("20261204124501_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -509,7 +509,8 @@ namespace MyApp.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal?>("Decimal")
-                        .HasColumnType("numeric");
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
@@ -3857,7 +3858,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261202183913_Initial")]
+    [Migration("20261204124501_Initial")]
     partial class Initial
     {
         /// <inheritdoc />

@@ -116,7 +116,7 @@
           "default": true
         },
         "backup": {
-          "description": "Backups and restore of the database from the admin pages. Only used with database = postgres.",
+          "description": "Backups and restore of the database from the admin pages. Only used with database = postgres or sqlServer.",
           "type": "boolean",
           "default": true
         },
@@ -157,6 +157,11 @@
         },
         "webhooks": {
           "description": "Outgoing webhooks: admins register endpoints that get signed events about entity changes, workflow transitions and the app's own events, with retries and a delivery log. Every entity of the app sends events, filters per endpoint and a settings page for the administrators.",
+          "type": "boolean",
+          "default": false
+        },
+        "alerts": {
+          "description": "Rule alerts: administrators pick an entity and a condition (rows that match a filter, a date that is overdue, no update for days, a field that changed too much) and who hears of it; recipients get notifications in the app and by mail for the rows they may read, open alerts are acknowledged and end by themselves. Only used with notifications.",
           "type": "boolean",
           "default": false
         },

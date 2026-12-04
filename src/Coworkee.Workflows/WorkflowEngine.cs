@@ -33,7 +33,9 @@ public sealed class WorkflowEngine(
             return NotFound;
         }
 
-        var item = await db.Set<WorkflowItem>().SingleOrDefaultAsync(i => i.EntityType == entityType && i.EntityId == entityId, cancellationToken);
+        // an item this unit of work added (a new entity's first transition) is not in the database yet: a second transition takes the same one
+        var item = db.Set<WorkflowItem>().Local.FirstOrDefault(i => i.EntityType == entityType && i.EntityId == entityId)
+            ?? await db.Set<WorkflowItem>().SingleOrDefaultAsync(i => i.EntityType == entityType && i.EntityId == entityId, cancellationToken);
         if (item is null)
         {
             item = new WorkflowItem { TenantId = currentUser.TenantId!.Value, EntityType = entityType, EntityId = entityId, State = workflow.InitialState!, ChangedAt = clock.GetUtcNow() };
@@ -142,7 +144,14 @@ public sealed class WorkflowEngine(
             }
             else
             {
-                var added = (await directory.UsersInRoleAsync(step.EscalationRoles, cancellationToken)).Where(u => approval.Approvers.All(a => a.UserId != u) && !(step.FourEyes && u == approval.RequestedBy)).ToList();
+                var fourEyes = (await step.OptionsFor(context)).FourEyes == true;
+                var escalation = (await directory.UsersInRoleAsync(step.EscalationRoles, cancellationToken)).ToList();
+                foreach (var resolve in step.EscalationResolvers)
+                {
+                    escalation.AddRange(await resolve(context));
+                }
+
+                var added = escalation.Distinct().Where(u => approval.Approvers.All(a => a.UserId != u) && !(fourEyes && u == approval.RequestedBy)).ToList();
                 // added explicitly: with its id already set EF would take a new approver found through the collection for an existing one
                 db.AddRange(added.Select(u => new WorkflowApprover { ApprovalId = approval.Id, UserId = u, Escalation = true }));
                 AddStep(subject.Item, WorkflowStepKind.Escalated, subject.Item.State, null, null, null, null);
@@ -228,7 +237,8 @@ public sealed class WorkflowEngine(
             users.AddRange(await resolve(context));
         }
 
-        users = users.Distinct().Where(u => !step.FourEyes || u != requester).ToList();
+        var chosen = await step.OptionsFor(context);
+        users = users.Distinct().Where(u => chosen.FourEyes != true || u != requester).ToList();
         var approval = new WorkflowApproval
         {
             TenantId = subject.Item.TenantId,
@@ -241,8 +251,8 @@ public sealed class WorkflowEngine(
             RequestedBy = requester,
             Status = ApprovalStatus.Pending,
             CreatedAt = now,
-            DueAt = now + step.Deadline,
-            RemindAt = now + step.Reminder,
+            DueAt = now + chosen.Deadline,
+            RemindAt = now + chosen.Reminder,
         };
         approval.Approvers.AddRange(users.Select(u => new WorkflowApprover { ApprovalId = approval.Id, UserId = u }));
         db.Add(approval);

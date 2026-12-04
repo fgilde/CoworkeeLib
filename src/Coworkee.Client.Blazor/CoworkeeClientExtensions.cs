@@ -34,6 +34,7 @@ public static class CoworkeeClientExtensions
         services.AddHttpClient<Workflows.IWorkflowApi, Workflows.WorkflowApi>(client => client.BaseAddress = baseAddress);
         services.AddScoped<Workflows.WorkflowCommands>();
         services.AddScoped<Workflows.WorkflowStates>();
+        services.AddHttpClient<Workflows.IElsaWorkflowsApi, Workflows.ElsaWorkflowsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Features.IFeaturesApi, Features.FeaturesApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Data.ClientValuesApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Security.IClientsApi, Security.ClientsApi>(client => client.BaseAddress = baseAddress);
@@ -42,6 +43,7 @@ public static class CoworkeeClientExtensions
         services.AddHttpClient<History.IEntityHistoryApi, History.EntityHistoryApi>(client => client.BaseAddress = baseAddress);
         CommandPalette.CommandPaletteServiceCollectionExtensions.AddCommandPalette(services);
         services.AddHttpClient<Webhooks.IWebhooksApi, Webhooks.WebhooksApi>(client => client.BaseAddress = baseAddress);
+        services.AddHttpClient<Alerts.IAlertsApi, Alerts.AlertsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Retention.IRetentionApi, Retention.RetentionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<RateLimiting.IRateLimitsApi, RateLimiting.RateLimitsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Auditing.IAuditApi, Auditing.AuditApi>(client => client.BaseAddress = baseAddress);

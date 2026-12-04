@@ -52,6 +52,15 @@ public sealed class UpgradeTests
     }
 
     [Fact]
+    public void Apps_with_extended_attributes_are_told_to_add_the_decimal_migration()
+    {
+        var rule = UpgradeRules.All.Single(r => r.Version == "0.1.24").Manual!.Single(m => m.Text.Contains("cw.ExtendedAttributes.Decimal"));
+
+        Regex.IsMatch("""<PackageReference Include="Coworkee.ExtendedAttributes" />""", rule.Find).ShouldBeTrue();
+        Regex.IsMatch("""<PackageReference Include="Coworkee.ExtendedAttributesX" />""", rule.Find).ShouldBeFalse();
+    }
+
+    [Fact]
     public void Every_version_with_breaking_changes_in_the_changelog_has_rules()
     {
         var changelog = File.ReadAllText(Path.Combine(Dotnet.RepositoryRoot(), "website", "docs", "reference", "changelog.md")).ReplaceLineEndings("\n");

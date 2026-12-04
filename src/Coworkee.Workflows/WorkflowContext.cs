@@ -35,7 +35,7 @@ public class WorkflowContext(object entity)
     /// <summary>Sends an in-app notification with a link to the entity; title and body are English texts with {0} for the entity's title.</summary>
     public Task NotifyAsync(IEnumerable<Guid> userIds, string title, string? body = null) =>
         Services.GetService<INotifier>() is { } notifier
-            ? notifier.NotifyLocalizedAsync(userIds, "workflow", title, body, [Title, To], Link, CancellationToken)
+            ? notifier.NotifyLocalizedAsync(userIds, WorkflowNotifications.Type, title, body, [Title, To], Link, CancellationToken)
             : Task.CompletedTask;
 
     /// <summary>The active users of the organisation with the role, directly or through a group.</summary>

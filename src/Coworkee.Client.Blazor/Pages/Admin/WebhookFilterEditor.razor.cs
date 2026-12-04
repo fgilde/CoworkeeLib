@@ -8,7 +8,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
-/// <summary>The filter of one entity set of a webhook: the query builder of the data filters over the properties the current user reads.</summary>
+/// <summary>
+/// The filter of one entity set of a webhook (or of an alert rule, with <see cref="LoadFields"/>): the query builder of the data filters over the properties
+/// the current user reads.
+/// </summary>
 public partial class WebhookFilterEditor
 {
     private IReadOnlyList<QueryField>? _fields;
@@ -29,6 +32,9 @@ public partial class WebhookFilterEditor
 
     [Parameter] public EventCallback<QueryGroup> ValueChanged { get; set; }
 
+    /// <summary>Where the fields come from (set, deeper paths); null asks the webhooks API.</summary>
+    [Parameter] public Func<string, IReadOnlyCollection<string>, Task<IReadOnlyList<Contracts.DataFilters.DataFilterFieldDto>>>? LoadFields { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
         if (_loaded == EntitySet)
@@ -40,7 +46,8 @@ public partial class WebhookFilterEditor
         var helper = new FilterFields(Services, L, Logger);
         try
         {
-            var fields = helper.Of(await Api.GetFilterFieldsAsync(EntitySet, FilterFields.DeeperPaths([], Value)));
+            var paths = FilterFields.DeeperPaths([], Value);
+            var fields = helper.Of(LoadFields is { } load ? await load(EntitySet, paths) : await Api.GetFilterFieldsAsync(EntitySet, paths));
             _fields = FilterFields.WithUnresolved(fields, Value);
             await helper.LabelKeysAsync(Value);
         }

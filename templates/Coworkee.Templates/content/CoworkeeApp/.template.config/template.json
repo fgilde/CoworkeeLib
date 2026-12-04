@@ -151,6 +151,16 @@
       "defaultValue": "false",
       "description": "Outgoing webhooks with signed deliveries, retries and a delivery log (Coworkee.Webhooks); every entity sends events, with filters per endpoint and a settings page for the administrators."
     },
+    "alerts": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Rule alerts on any entity: overdue, stale or changed rows notify the people who need to know, with open alerts, acknowledgement and history (Coworkee.Alerts); needs --notifications."
+    },
+    "withAlerts": {
+      "type": "computed",
+      "value": "(alerts && notifications)"
+    },
     "cms": {
       "type": "parameter",
       "datatype": "bool",
@@ -431,7 +441,7 @@
     },
     "withBackup": {
       "type": "computed",
-      "value": "(backup && database == \"postgres\")"
+      "value": "(backup && (database == \"postgres\" || database == \"sqlServer\"))"
     },
     "theme": {
       "type": "parameter",
@@ -1183,7 +1193,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !cms && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !cms && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [

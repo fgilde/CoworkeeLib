@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Coworkee.Application.Authorization;
+using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Modularity;
@@ -116,6 +117,7 @@ public sealed class TestAttributesModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)
     {
+        context.Services.AddMessagingFromAssembly(typeof(TestAttributesModule).Assembly);
         context.Services.AddSingleton<IModelContributor, NoteModelContributor>();
         context.Services.AddSingleton<IPermissionDefinitionContributor, NotePermissions>();
         context.Services.AddExtendedAttributes<Note>("Notes", AttributesApp.ViewNotes, AttributesApp.EditNotes);

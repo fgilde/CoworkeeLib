@@ -9,7 +9,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Coworkee.Workflows.Elsa.Studio.Areas.ElsaStudio.Pages;
 
-/// <summary>Signs the visitor in and lets only users the Elsa API accepts (permission Workflows.Elsa.Manage) into the designer.</summary>
+/// <summary>Signs the visitor in and lets only users the Elsa API accepts (permission Workflows.Elsa.Manage in the system tenant) into the designer.</summary>
 public sealed class HostModel(IHttpClientFactory clients, IConfiguration configuration) : PageModel
 {
     public string StylesBundle { get; } = $"{Assembly.GetEntryAssembly()?.GetName().Name}.styles.css";
@@ -37,7 +37,7 @@ public sealed class HostModel(IHttpClientFactory clients, IConfiguration configu
                     ContentType = "text/html; charset=utf-8",
                     Content = "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Workflow designer</title></head>"
                         + "<body style=\"font-family:sans-serif;margin:3rem\"><h1>Workflow designer</h1>"
-                        + "<p>Your account lacks the permission <code>Workflows.Elsa.Manage</code>. Ask an administrator for it.</p></body></html>",
+                        + "<p>Your account lacks the permission <code>Workflows.Elsa.Manage</code>, or it is not an account of the system tenant (Elsa workflows are global). Ask an administrator of the system tenant.</p></body></html>",
                 };
             default:
                 return Page();

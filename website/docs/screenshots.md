@@ -70,6 +70,16 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Automated workflows: Elsa workflows with their instances and switches (Teal)](assets/screenshots/elsa-workflows-light.webp){ loading=lazy }
+<figcaption>Automated workflows: Elsa workflows with their instances and switches (Teal)</figcaption>
+</figure>
+
+<figure markdown>
+![Switching an Elsa workflow off, dark](assets/screenshots/elsa-workflows-switch-off-dark.webp){ loading=lazy }
+<figcaption>Switching an Elsa workflow off, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Rate limits on a phone (Slate), dark](assets/screenshots/rate-limits-phone-dark.webp){ loading=lazy }
 <figcaption>Rate limits on a phone (Slate), dark</figcaption>
 </figure>

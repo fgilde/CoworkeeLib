@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Workflows.Tests;
 
-public sealed record AddSubmittedExpense(string Title, decimal Amount, string EntityType = "Expenses", Guid? CategoryId = null) : ICommand<Result<Guid>>;
+public sealed record AddSubmittedExpense(string Title, decimal Amount, string EntityType = "Expenses", Guid? CategoryId = null, bool Withdraw = false) : ICommand<Result<Guid>>;
 
 /// <summary>Adds an expense and submits it in the same unit of work: nothing is saved before the dispatcher saves once.</summary>
 internal sealed class AddSubmittedExpenseHandler(CoworkeeDbContext db, WorkflowEngine workflows, ICurrentUser currentUser) : IHandler<AddSubmittedExpense, Result<Guid>>
@@ -25,6 +25,13 @@ internal sealed class AddSubmittedExpenseHandler(CoworkeeDbContext db, WorkflowE
         }
 
         var submitted = await workflows.RunAsync(subject.Value, "Submit", null, cancellationToken);
+        if (submitted.IsSuccess && command.Withdraw)
+        {
+            // a second transition in the same unit of work loads the workflow again: it finds the item the first one added
+            var again = await workflows.LoadAsync(command.EntityType, expense.Id, cancellationToken);
+            submitted = again.IsSuccess ? await workflows.RunAsync(again.Value, "Withdraw", null, cancellationToken) : again.Error!;
+        }
+
         return submitted.IsSuccess ? expense.Id : submitted.Error!;
     }
 }
@@ -45,6 +52,20 @@ public sealed class WorkflowSameUnitOfWorkTests(WorkflowApp app)
         status.Approval.ShouldNotBeNull();
         status.History.ShouldNotBeEmpty();
         (await app.ExpenseAsync(id)).Status.ShouldBe("Review");
+    }
+
+    [Fact]
+    public async Task A_new_entity_takes_several_transitions_in_one_unit_of_work()
+    {
+        var setup = await app.SetupAsync();
+
+        var id = await SendAsync(setup, new AddSubmittedExpense("Monitor", 250, Withdraw: true));
+
+        var status = await app.As(setup.AdminUserId, setup.TenantId).GetFromJsonAsync<WorkflowStatusDto>($"/api/v1/workflows/Expenses/{id}", Ct);
+        status!.State.ShouldBe("Draft");
+        status.Approval.ShouldBeNull();
+        status.History.Where(h => h.Kind == WorkflowStepKind.Transition).Select(h => h.To).ShouldBe(["Review", "Draft"]);
+        (await app.ExpenseAsync(id)).Status.ShouldBe("Draft");
     }
 
     [Fact]

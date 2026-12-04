@@ -96,27 +96,9 @@ public sealed class ElsaTests(ElsaApp app) : IAsyncLifetime
 
     private async Task<List<string>> TitlesAsync(Guid userId) => [.. (await app.NotificationsAsync()).Where(n => n.UserId == userId).Select(n => n.Title)];
 
-    private async Task<Guid> CreateUserAsync(string email, string role, params string[] permissions)
-    {
-        var user = await ReadAsync<UserDto>(await Admin.PostAsJsonAsync("/api/v1/identity/users", new CreateUserRequest(email, "Passw0rd!x", null, null), Ct));
-        var roles = (await Admin.GetFromJsonAsync<List<RoleDto>>("/api/v1/identity/roles", Ct))!;
-        var roleId = roles.FirstOrDefault(r => r.Name == role)?.Id ?? await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/roles", new RoleRequest(role, null), Ct));
-        (await Admin.PutAsJsonAsync($"/api/v1/identity/permissions/grants/Role/{roleId}", new NameListRequest(permissions), Ct)).EnsureSuccessStatusCode();
-        (await Admin.PutAsJsonAsync($"/api/v1/identity/users/{user.Id}/roles", new IdListRequest([roleId]), Ct)).EnsureSuccessStatusCode();
-        return user.Id;
-    }
+    private Task<Guid> CreateUserAsync(string email, string role, params string[] permissions) => new ElsaUsers(app, _setup).CreateAsync(email, role, permissions);
 
     private Task<Guid> CreateReviewerAsync(string email) => CreateUserAsync(email, "Reviewer", WorkflowPermissions.View);
-
-    private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
-    {
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new InvalidOperationException($"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
-        }
-
-        return (await response.Content.ReadFromJsonAsync<T>())!;
-    }
 
     public sealed record Brand(string Name);
 

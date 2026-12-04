@@ -84,13 +84,16 @@ internal sealed class ExtendedAttributeHandlers(
         attribute.IsActive = dto.IsActive;
     }
 
-    private static ExtendedAttributeDto ToDto(ExtendedAttribute a) => new()
+    // the column has 18 places (Postgres and SQL Server return 12.000000000000000000): drop the trailing zeros
+    internal static decimal? Trimmed(decimal? value) => value / 1.000000000000000000000000000000000m;
+
+    internal static ExtendedAttributeDto ToDto(ExtendedAttribute a) => new()
     {
         Id = a.Id,
         Key = a.Key,
         Type = a.Type,
         Text = a.Text,
-        Decimal = a.Decimal,
+        Decimal = Trimmed(a.Decimal),
         DateTime = a.DateTime,
         Json = a.Json,
         Group = a.Group,

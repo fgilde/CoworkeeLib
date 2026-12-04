@@ -29,6 +29,7 @@ Instead of `AddAllEntities()` you may name the sets one by one with `Entity<Prod
 | Sets watched with `AddRealtimeWatch` (with `AddAllEntities()` or `Entity<T>()`) | `shipments.created`, `shipments.updated` | as above |
 | `IWebhookPublisher.PublishAsync(type, data)` | what you name, e.g. `order.shipped` | `data` as you pass it |
 | Workflow transitions (with `Coworkee.Workflows`) | `workflow.transitioned` | the transition: entity type and id, from, to, transition, user, comment |
+| [Rule alerts](alerts.md) (with `Coworkee.Alerts`) | `alert.raised`, `alert.cleared` | the alert: rule, severity, entity set and id, label, values, signal; only for rows the owner reads |
 | Send test event | `webhook.test` | a short message |
 
 An endpoint lists the events it wants: exact names, `products.*` for every event of a set, or `*` for all. The test event always goes through.
@@ -50,7 +51,7 @@ internal sealed class ShipOrderHandler(CoworkeeDbContext db, IWebhookPublisher w
 
 Outside a command, call `SaveChangesAsync` yourself. The event is written to the outbox in the same transaction, so a rolled back command sends nothing.
 
-Other modules' domain events can become webhook events too, without a reference between the modules: `Coworkee:Webhooks:DomainEvents` maps the type name of a domain event to an event type (`WorkflowTransitioned` → `workflow.transitioned` is the default). A mapped event that carries `EntityType` and `EntityId` of an OData set only reaches owners who can see that entity.
+Other modules' domain events can become webhook events too, without a reference between the modules: `Coworkee:Webhooks:DomainEvents` maps the type name of a domain event to an event type (`WorkflowTransitioned` → `workflow.transitioned`, `AlertRaised` → `alert.raised` and `AlertCleared` → `alert.cleared` are the defaults). A mapped event that carries `EntityType` and `EntityId` of an OData set only reaches owners who can see that entity. An event that implements `IEntityRowEvent` (Coworkee.Domain) names the fields of the row its data shows: owners who may not read all of them get it without those values (`WithoutFieldValues()`), and one with `WhenRowIsGone` still goes out, without the values, when the row was deleted, to owners who read the set.
 
 ## All entities and watched sets
 
@@ -160,7 +161,7 @@ Endpoints may not reach into your own network:
 | `LogBodyLimit` | `4096` | characters of request and response in the log |
 | `LogRetentionDays` | `30` | a daily job deletes older deliveries (`0` keeps them); with [Retention](retention.md) the default of `Retention.webhook-deliveries.Days` |
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
-| `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned" }` | domain events of other modules that become webhook events |
+| `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned", "AlertRaised": "alert.raised", "AlertCleared": "alert.cleared" }` | domain events of other modules that become webhook events |
 | `Filters` | `true` | endpoints may add and change filters; off, stored filters keep applying |
 | `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there in a local run only (never in a deployment), and with [Midway](../hosting/midway.md) the address of its capture listener (`Coworkee:Midway:CaptureUrl`, added by the webhooks module itself, also in a deployment); it applies to that address in every organisation |
 | `Provisioned:{name}` | | endpoints the migrations keep in the system organisation: `Url`, `Events`, `Secret`, `Owner` (a user name there; the events carry what it may read), `Description` (default `{name} (provisioned)`). Found again by the description or the address without its port and updated, duplicates removed; switched off by an admin they stay off. `SendWebhooksToN8n` of the app host sets them |

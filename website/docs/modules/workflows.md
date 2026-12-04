@@ -27,7 +27,7 @@ public sealed class MyAppCatalogModule : CoworkeeModule
 
 ## Database
 
-The module adds the tables `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (with `RequestedBy`, who ran the transition into the approval) and `cw.WorkflowApprovers`; create a migration in the app after adding it.
+The module adds the tables `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowApprovals` (with `RequestedBy`, who ran the transition into the approval), `cw.WorkflowApprovers` and `cw.WorkflowSwitches` (which [Elsa workflows](workflows-elsa.md#switching-workflows-on-and-off) are switched off); create a migration in the app after adding it.
 
 ## States and transitions
 
@@ -39,7 +39,7 @@ The module adds the tables `cw.WorkflowItems`, `cw.WorkflowSteps`, `cw.WorkflowA
 
 Only the transitions whose guards pass are offered to the user, and the server checks them again when one runs.
 
-From your own command, `WorkflowEngine.LoadAsync(entityType, id, ct)` and `RunAsync(subject, transition, comment, ct)` run a transition. `LoadAsync` takes an optional `WorkflowAccess`: `See` (the default: only users who see the row through its OData set), `SeeOrDecide` (also the approvers of its open approval) or `System` (no check, for jobs). An entity the command has just added (not saved yet) is found in the change tracker, so a command can create a record and run its first transition in one unit of work: the record, the workflow row, its history and the approval are saved together, and a refused transition saves none of them. Such a new entity skips the visibility check of its OData set, since the command that added it already decided. Its `Include(...)` references are loaded through the foreign key when the command set only the id (`CategoryId`, not `Category`); deeper paths and collections stay as the command left them.
+From your own command, `WorkflowEngine.LoadAsync(entityType, id, ct)` and `RunAsync(subject, transition, comment, ct)` run a transition. `LoadAsync` takes an optional `WorkflowAccess`: `See` (the default: only users who see the row through its OData set), `SeeOrDecide` (also the approvers of its open approval) or `System` (no check, for jobs). An entity the command has just added (not saved yet) is found in the change tracker, so a command can create a record and run its first transition in one unit of work: the record, the workflow row, its history and the approval are saved together, and a refused transition saves none of them. Further transitions in the same unit of work (`LoadAsync` again, then `RunAsync`) take the workflow row the first one added. Such a new entity skips the visibility check of its OData set, since the command that added it already decided. Its `Include(...)` references are loaded through the foreign key when the command set only the id (`CategoryId`, not `Category`); deeper paths and collections stay as the command left them.
 
 ```csharp
 db.Add(leave);
@@ -53,6 +53,14 @@ A state with `Approval(approved, rejected, ...)` asks for an approval when the w
 
 - **Approvers**: `Role(...)` (the members at the moment the approval starts) `User(...)` and `UsersFrom(context => ...)`, which finds approvers from the entity when the approval starts (for example the manager of the requester, or a fallback role through `context.UsersInRoleAsync`). One decision is enough by default; `All()` waits for every approver. A rejection always decides. `NotByRequester()` keeps the person who ran the transition out of the approvers (four eyes), also when the escalation role joins. A role a workflow names keeps its name: renaming or deleting it is refused ([renaming roles](../security/permissions.md#renaming-roles-and-moving-their-users)).
 - **Deadline**: `DueIn(...)` with `RemindAfter(...)` (one reminder to whoever has not decided yet) and `EscalateTo(role)`: at the deadline the members of that role join and one of them decides alone. `OnTimeout(state)` lets the approval expire and moves the workflow on instead.
+- **From the settings or the entity**: `Options(context => ...)` chooses deadline, reminder and four eyes per entity when the approval starts (and four eyes again at its deadline), e.g. from the app's settings for the entity's group; a value it leaves null falls back to `DueIn`, `RemindAfter` and `NotByRequester`. `EscalateToUsersFrom(context => ...)` finds the users who join at the deadline (an on-call list from the settings), together with `EscalateTo`:
+
+    ```csharp
+    booking.State("Awaiting approval").Approval("Approved", "Rejected", approval => approval
+        .UsersFrom(context => policies.ApproversAsync(context))
+        .Options(async context => await policies.ApprovalOptionsAsync(context))      // new(Deadline: TimeSpan.FromHours(8), FourEyes: true)
+        .EscalateToUsersFrom(context => policies.EscalationAsync(context)));
+    ```
 - Once decided, the workflow moves to the approved or rejected state by itself. Leaving the state through a transition (e.g. *Withdraw*) cancels the open approval.
 - **Approval target from the entity**: the approved (and optionally rejected) state is chosen when the approval is decided, so one submit transition covers a second step for large amounts:
 
@@ -65,7 +73,7 @@ A state with `Approval(approved, rejected, ...)` asks for an approval when the w
 
     `ApprovedTo(...)`/`RejectedTo(...)` list every state the choice may return; the workflow refuses to start without them (so filters, facets and the designer know every state), and a decision that chooses an unlisted state fails. The context has the entity, the decision's comment and who decided. History, inbox, domain events and Elsa triggers see the chosen state like a fixed one.
 
-The reminders and deadlines are handled by the recurring job `workflow-deadlines` (every five minutes; `Coworkee:Workflows:DeadlineCron` changes it). It runs once per active tenant through `TenantJobRunner`, so an error in one tenant is logged and the others go on. Approvers get in-app notifications when an approval starts, when it is overdue and as a reminder.
+The reminders and deadlines are handled by the recurring job `workflow-deadlines` (every five minutes; `Coworkee:Workflows:DeadlineCron` changes it). It runs once per active tenant through `TenantJobRunner`, so an error in one tenant is logged and the others go on. Approvers get notifications when an approval starts, when it is overdue and as a reminder. They are of the notification type `workflow` (*Workflow messages and approvals*, category *Workflows*), which every user sets on the notification settings: in the app (the default), by mail too, or off. `WorkflowNotifications.Type` names it in code.
 
 ## History, audit and realtime
 

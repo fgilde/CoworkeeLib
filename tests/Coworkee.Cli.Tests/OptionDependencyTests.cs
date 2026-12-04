@@ -22,7 +22,7 @@ public sealed class OptionDependencyTests
     public void Options_that_only_make_sense_with_another_one_say_so()
     {
         OptionCatalog.All.Where(o => o.DependsOn is not null).Select(o => o.Id)
-            .ShouldBe(["airworksPackages", "airworksLauncher", "backup", "elsa", "elsaStudio", "aiProvider", "aiModel", "aiEndpoint", "redisCommander", "redisInsight", "kibana", "openWebUI", "signInMedia", "signInMediaSide", "signInPanelFill", "signInBackgroundDim", "signInSurface", "signInAnimation", "signInTilt", "signInLogoSize", "deployResourceGroupPrefix", "deployLocation", "deployBranches", "deployTeardown"]);
+            .ShouldBe(["airworksPackages", "airworksLauncher", "backup", "elsa", "elsaStudio", "alerts", "aiProvider", "aiModel", "aiEndpoint", "redisCommander", "redisInsight", "kibana", "openWebUI", "signInMedia", "signInMediaSide", "signInPanelFill", "signInBackgroundDim", "signInSurface", "signInAnimation", "signInTilt", "signInLogoSize", "deployResourceGroupPrefix", "deployLocation", "deployBranches", "deployTeardown"]);
         foreach (var option in OptionCatalog.All.Where(o => o.DependsOn is not null))
         {
             var parent = OptionCatalog.Find(option.DependsOn!.Option).ShouldNotBeNull(option.Id);
@@ -56,13 +56,13 @@ public sealed class OptionDependencyTests
     }
 
     [Fact]
-    public void The_AI_provider_needs_the_AI_assistant_and_the_database_backups_need_postgres()
+    public void The_AI_provider_needs_the_AI_assistant_and_the_database_backups_need_postgres_or_sql_server()
     {
         var spec = Spec(("ai", false), ("aiProvider", "ollama"), ("aiModel", "llama3.2"), ("database", "sqlite"), ("backup", false));
 
         SpecValidator.Warnings(spec).ShouldBe(
         [
-            "backup: ignored, it only matters with database = postgres (coworkee options).",
+            "backup: ignored, it only matters with database = postgres or sqlServer (coworkee options).",
             "aiProvider: ignored, it only matters with ai (coworkee options).",
             "aiModel: ignored, it only matters with ai (coworkee options).",
         ]);
@@ -106,7 +106,7 @@ public sealed class OptionDependencyTests
         var text = OptionsCommand.Text();
 
         text.ShouldContain("Needs: airworks (otherwise ignored)");
-        text.ShouldContain("Needs: database = postgres (otherwise ignored)");
+        text.ShouldContain("Needs: database = postgres or sqlServer (otherwise ignored)");
         foreach (var (id, url) in new Dictionary<string, string>
         {
             ["airworks"] = "https://fgilde.github.io/AirWorks/", ["aspireUI"] = "https://fgilde.github.io/AspireUI/", ["webDataStudio"] = "https://fgilde.github.io/WebDataStudio/",
@@ -133,7 +133,7 @@ public sealed class OptionDependencyTests
         var defaults = SpecSummary.Lines(Spec());
 
         defaults.ShouldContain("Library modules on:  auditing, notifications, chat, reports, ai, backup, retention");
-        defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, cms, developerPortal, extendedAttributes, elasticsearch, eventBus, clientEntities");
+        defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, alerts, cms, developerPortal, extendedAttributes, elasticsearch, eventBus, clientEntities");
         defaults.ShouldContain("Own modules: -");
     }
 

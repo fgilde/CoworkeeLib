@@ -86,9 +86,13 @@ public sealed class LoginModel(
         var user = await users.FindByEmailAsync(Input.Email) ?? (AllowUserName ? await users.FindByNameAsync(Input.Email) : null);
         if (user is null || !MaySignIn(user))
         {
-            await securityLog.WriteAsync(new SecurityLogEntry(SecurityActions.SignIn, user?.Id, user?.TenantId, false, user is null ? "UnknownUser" : "NotAllowed",
-                new { login = Input.Email, method = "password" }));
-            ErrorMessage = T("Email or password is not correct.");
+            // the right password of an account that waits for activation (or was deactivated) learns why; the check counts towards the lockout
+            var inactive = user is { IsActive: false } && Wildcards.Allows(options.Value.Login.AllowedEmails, user.Email)
+                           && (await signIn.CheckPasswordSignInAsync(user, Input.Password, lockoutOnFailure: true)).Succeeded;
+            await db.SaveChangesAsync();
+            await securityLog.WriteAsync(new SecurityLogEntry(SecurityActions.SignIn, user?.Id, user?.TenantId, false,
+                user is null ? "UnknownUser" : inactive ? "Inactive" : "NotAllowed", new { login = Input.Email, method = "password" }));
+            ErrorMessage = T(inactive ? "This account is not active yet or was deactivated." : "Email or password is not correct.");
             return Page();
         }
 
