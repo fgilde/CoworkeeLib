@@ -1407,6 +1407,23 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.29",
+      "breaking": [
+        "Webhooks: Webhooks.Manage covers only the user's own endpoints (list, deliveries, secret, test, redelivery, change, delete); the new Webhooks.ManageAll covers every endpoint of the tenant as Webhooks.Manage did before (the admin role holds it). The owner of an endpoint is its creator, changing it no longer takes it over. WebhookSubscriptionDto has OwnerId and Owner, WebhookInfoDto has AllEndpoints: regenerate OpenAPI snapshots and SDKs."
+      ],
+      "manual": [
+        {
+          "text": "Roles granted Webhooks.Manage now see only their own endpoints: grant WebhookPermissions.ManageAll to those that should keep managing every endpoint of the tenant.",
+          "find": "Webhook(s|Permissions)\\.Manage\\b",
+          "files": [
+            "src/**/*.cs",
+            "src/**/*.json"
+          ],
+          "unless": "ManageAll"
+        }
+      ]
     }
   ]
 }

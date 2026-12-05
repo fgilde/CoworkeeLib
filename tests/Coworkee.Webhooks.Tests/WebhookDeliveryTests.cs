@@ -93,6 +93,54 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Without_manage_all_a_user_reaches_only_his_own_endpoints_and_their_deliveries()
+    {
+        var alice = app.As(await CreateUserAsync("alice@acme.test", WebhookPermissions.Manage, GadgetPermissions.View), _setup.TenantId);
+        await SubscribeAsync(alice, "gadgets.created", "?alice");
+        await SubscribeAsync(Admin, "gadgets.created", "?admin");
+        await AddGadgetAsync("Lamp");
+        await app.SettleAsync();
+        var admins = (await WebhooksAsync()).Single(w => w.Url.EndsWith("?admin", StringComparison.Ordinal));
+        var adminDelivery = (await DeliveriesAsync()).Single(d => d.SubscriptionId == admins.Id);
+
+        var own = (await alice.GetFromJsonAsync<WebhookSubscriptionDto[]>("/api/v1/webhooks", Ct))!.ShouldHaveSingleItem();
+        own.Url.ShouldEndWith("?alice");
+        (await alice.GetFromJsonAsync<WebhookDeliveryDto[]>("/api/v1/webhooks/deliveries", Ct))!.ShouldHaveSingleItem().SubscriptionId.ShouldBe(own.Id);
+        (await alice.GetFromJsonAsync<WebhookInfoDto>("/api/v1/webhooks/info", Ct))!.AllEndpoints.ShouldBeFalse();
+        // the admin's endpoint and what it was sent are not there for her, whatever she asks
+        (await alice.GetAsync($"/api/v1/webhooks/{admins.Id}/secret", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await alice.GetAsync($"/api/v1/webhooks/deliveries/{adminDelivery.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await alice.GetFromJsonAsync<WebhookDeliveryDto[]>($"/api/v1/webhooks/deliveries?subscriptionId={admins.Id}", Ct))!.ShouldBeEmpty();
+        (await alice.PostAsync($"/api/v1/webhooks/deliveries/{adminDelivery.Id}/redeliver", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await alice.PostAsync($"/api/v1/webhooks/{admins.Id}/test", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await alice.PostAsync($"/api/v1/webhooks/{admins.Id}/rotate-secret", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await alice.PutAsJsonAsync($"/api/v1/webhooks/{admins.Id}", new WebhookRequest(app.ReceiverUrl + "?stolen", ["gadgets.*"]), Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await alice.DeleteAsync($"/api/v1/webhooks/{admins.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await WebhooksAsync()).Single(w => w.Id == admins.Id).Url.ShouldEndWith("?admin");
+    }
+
+    [Fact]
+    public async Task Who_manages_every_endpoint_sees_the_owners_and_changing_one_does_not_take_it_over()
+    {
+        var aliceId = await CreateUserAsync("alice@acme.test", WebhookPermissions.Manage, GadgetPermissions.View);
+        await SubscribeAsync(app.As(aliceId, _setup.TenantId), "gadgets.created", "?alice");
+        var hers = (await WebhooksAsync()).ShouldHaveSingleItem();
+        hers.OwnerId.ShouldBe(aliceId);
+        hers.Owner.ShouldNotBeNullOrEmpty();
+        (await Admin.GetFromJsonAsync<WebhookInfoDto>("/api/v1/webhooks/info", Ct))!.AllEndpoints.ShouldBeTrue();
+
+        (await Admin.PutAsJsonAsync($"/api/v1/webhooks/{hers.Id}", new WebhookRequest(app.ReceiverUrl + "?changed", ["gadgets.created"], "by the admin"), Ct)).EnsureSuccessStatusCode();
+        await AddGadgetAsync("Lamp");
+        await app.SettleAsync();
+
+        (await WebhooksAsync()).ShouldHaveSingleItem().OwnerId.ShouldBe(aliceId);
+        // still shaped by what she may read: no price
+        var received = app.Received.ShouldHaveSingleItem();
+        received.Query.ShouldBe("?changed");
+        JsonDocument.Parse(received.Body).RootElement.GetProperty("data").TryGetProperty("price", out _).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Failed_deliveries_back_off_and_switch_the_endpoint_off_after_repeated_failures()
     {
         app.ReceiverStatus = 500;

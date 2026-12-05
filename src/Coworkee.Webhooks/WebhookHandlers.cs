@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
+using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
+using Coworkee.Application.Privacy;
 using Coworkee.Contracts.DataFilters;
 using Coworkee.Contracts.Query;
 using Coworkee.Contracts.Webhooks;
@@ -15,7 +17,7 @@ namespace Coworkee.Webhooks;
 
 internal sealed class WebhookHandlers(
     CoworkeeDbContext db, ICurrentUser currentUser, WebhookSecrets secrets, IOptions<WebhookOptions> options, WebhookSettings settings, WebhookEntities entities,
-    ODataEntityRegistry registry, IServiceProvider services, TimeProvider clock)
+    ODataEntityRegistry registry, IServiceProvider services, TimeProvider clock, IPermissionChecker permissions, IUserDirectory users)
     : IHandler<GetWebhooksQuery, Result<IReadOnlyList<WebhookSubscriptionDto>>>,
       IHandler<GetWebhookInfoQuery, Result<WebhookInfoDto>>,
       IHandler<GetWebhookFilterFieldsQuery, Result<IReadOnlyList<DataFilterFieldDto>>>,
@@ -34,11 +36,16 @@ internal sealed class WebhookHandlers(
 
     private Guid Me => currentUser.UserId ?? throw new InvalidOperationException("Webhooks are managed by signed-in users.");
 
-    public async Task<Result<IReadOnlyList<WebhookSubscriptionDto>>> HandleAsync(GetWebhooksQuery query, CancellationToken cancellationToken) =>
-        (await db.Set<WebhookSubscription>().AsNoTracking().OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken)).Select(ToDto).ToList();
+    public async Task<Result<IReadOnlyList<WebhookSubscriptionDto>>> HandleAsync(GetWebhooksQuery query, CancellationToken cancellationToken)
+    {
+        var list = await (await EndpointsAsync(cancellationToken)).AsNoTracking().OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken);
+        var owners = await users.GetDisplayNamesAsync([.. list.Select(s => s.OwnerId).Distinct()], cancellationToken);
+        return list.Select(s => ToDto(s) with { Owner = owners.GetValueOrDefault(s.OwnerId) }).ToList();
+    }
 
     public async Task<Result<WebhookInfoDto>> HandleAsync(GetWebhookInfoQuery query, CancellationToken cancellationToken) =>
-        new WebhookInfoDto((await settings.CurrentAsync(cancellationToken)).Filters, options.Value.AdminUI, WebhookMidway.CaptureUrl(services));
+        new WebhookInfoDto((await settings.CurrentAsync(cancellationToken)).Filters, options.Value.AdminUI, WebhookMidway.CaptureUrl(services),
+            await permissions.IsGrantedAsync(WebhookPermissions.ManageAll, cancellationToken));
 
     public async Task<Result<IReadOnlyList<DataFilterFieldDto>>> HandleAsync(GetWebhookFilterFieldsQuery query, CancellationToken cancellationToken)
     {
@@ -106,6 +113,12 @@ internal sealed class WebhookHandlers(
             return error;
         }
 
+        // the endpoint of an erased user has no owner to read as: whoever saves it takes it over
+        if (subscription.OwnerId == PersonalDataSubject.ErasedUserId)
+        {
+            subscription.OwnerId = Me;
+        }
+
         if (command.Request.Secret is { } secret)
         {
             subscription.ProtectedSecret = secrets.Protect(secret);
@@ -143,7 +156,7 @@ internal sealed class WebhookHandlers(
     }
 
     public async Task<Result<WebhookSecretDto>> HandleAsync(GetWebhookSecretQuery query, CancellationToken cancellationToken) =>
-        await db.Set<WebhookSubscription>().AsNoTracking().FirstOrDefaultAsync(s => s.Id == query.Id, cancellationToken) is { } subscription
+        await (await EndpointsAsync(cancellationToken)).AsNoTracking().FirstOrDefaultAsync(s => s.Id == query.Id, cancellationToken) is { } subscription
             ? new WebhookSecretDto(subscription.Id, secrets.Unprotect(subscription.ProtectedSecret))
             : NotFound;
 
@@ -164,13 +177,13 @@ internal sealed class WebhookHandlers(
     }
 
     public async Task<Result<IReadOnlyList<WebhookDeliveryDto>>> HandleAsync(GetWebhookDeliveriesQuery query, CancellationToken cancellationToken) =>
-        await Deliveries(db.Set<WebhookDelivery>().AsNoTracking()
+        await Deliveries((await DeliveriesAsync(cancellationToken)).AsNoTracking()
             .Where(d => query.SubscriptionId == null || d.SubscriptionId == query.SubscriptionId)
             .OrderByDescending(d => d.CreatedAt).Take(query.Take))
             .ToListAsync(cancellationToken);
 
     public async Task<Result<WebhookDeliveryDto>> HandleAsync(GetWebhookDeliveryQuery query, CancellationToken cancellationToken) =>
-        await Deliveries(db.Set<WebhookDelivery>().AsNoTracking().Where(d => d.Id == query.Id)).FirstOrDefaultAsync(cancellationToken) is { } delivery
+        await Deliveries((await DeliveriesAsync(cancellationToken)).AsNoTracking().Where(d => d.Id == query.Id)).FirstOrDefaultAsync(cancellationToken) is { } delivery
             ? delivery
             : Error.NotFound("webhooks.delivery_not_found", "There is no such delivery.");
 
@@ -180,7 +193,7 @@ internal sealed class WebhookHandlers(
 
     public async Task<Result<Guid>> HandleAsync(RedeliverWebhookCommand command, CancellationToken cancellationToken)
     {
-        if (await db.Set<WebhookDelivery>().AsNoTracking().FirstOrDefaultAsync(d => d.Id == command.DeliveryId, cancellationToken) is not { } delivery)
+        if (await (await DeliveriesAsync(cancellationToken)).AsNoTracking().FirstOrDefaultAsync(d => d.Id == command.DeliveryId, cancellationToken) is not { } delivery)
         {
             return Error.NotFound("webhooks.delivery_not_found", "There is no such delivery.");
         }
@@ -190,10 +203,25 @@ internal sealed class WebhookHandlers(
         return again.Id;
     }
 
-    private Task<WebhookSubscription?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Set<WebhookSubscription>().FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+    private async Task<WebhookSubscription?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        await (await EndpointsAsync(cancellationToken)).FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
-    // whoever saves the endpoint owns it: the data it receives is what he may read
+    // the endpoints the user manages: his own, every one of the tenant with Webhooks.ManageAll; someone else's endpoint is not found, its deliveries neither
+    private async Task<IQueryable<WebhookSubscription>> EndpointsAsync(CancellationToken cancellationToken)
+    {
+        var me = Me;
+        return await permissions.IsGrantedAsync(WebhookPermissions.ManageAll, cancellationToken)
+            ? db.Set<WebhookSubscription>()
+            : db.Set<WebhookSubscription>().Where(s => s.OwnerId == me);
+    }
+
+    private async Task<IQueryable<WebhookDelivery>> DeliveriesAsync(CancellationToken cancellationToken)
+    {
+        var endpoints = await EndpointsAsync(cancellationToken);
+        return db.Set<WebhookDelivery>().Where(d => endpoints.Any(s => s.Id == d.SubscriptionId));
+    }
+
+    // the creator owns the endpoint (set on create, kept on changes): the data it receives is what he may read
     private void Apply(WebhookSubscription subscription, WebhookRequest request)
     {
         subscription.Url = request.Url.Trim();
@@ -209,7 +237,6 @@ internal sealed class WebhookHandlers(
                 StringComparer.OrdinalIgnoreCase);
         }
         subscription.FilterMode = request.FilterMode ?? subscription.FilterMode;
-        subscription.OwnerId = Me;
         if (request.IsActive && !subscription.IsActive)
         {
             subscription.ConsecutiveFailures = 0;
@@ -228,6 +255,6 @@ internal sealed class WebhookHandlers(
     private static WebhookSubscriptionDto ToDto(WebhookSubscription s) =>
         new(s.Id, s.Url, s.Description, s.Events, s.IsActive, s.ConsecutiveFailures, s.DisabledAt, s.CreatedAt)
         {
-            PreviousSecretUntil = s.PreviousSecretUntil, Filters = s.Filters, FilterMode = s.FilterMode,
+            PreviousSecretUntil = s.PreviousSecretUntil, Filters = s.Filters, FilterMode = s.FilterMode, OwnerId = s.OwnerId,
         };
 }

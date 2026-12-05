@@ -10,4 +10,10 @@ public sealed record WebhookSubscriptionDto(
     public IReadOnlyDictionary<string, string> Filters { get; init; } = new Dictionary<string, string>();
 
     public WebhookFilterMode FilterMode { get; init; }
+
+    /// <summary>Who created the endpoint: it receives what this user may read.</summary>
+    public Guid OwnerId { get; init; }
+
+    /// <summary>The owner's display name.</summary>
+    public string? Owner { get; init; }
 }

@@ -30,7 +30,7 @@ public sealed class WebhookSubscription : AuditedEntity, IMultiTenant
 
     public bool IsActive { get; set; } = true;
 
-    /// <summary>Who saved the endpoint last: event data is shaped by what this user may read.</summary>
+    /// <summary>Who created the endpoint: event data is shaped by what this user may read. Someone else who changes it (Webhooks.ManageAll) does not take it over.</summary>
     public Guid OwnerId { get; set; }
 
     public int ConsecutiveFailures { get; set; }

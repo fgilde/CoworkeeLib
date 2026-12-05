@@ -2,6 +2,14 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Breaking
+
+- Webhooks: `Webhooks.Manage` umfasst nur noch die eigenen Endpunkte des Benutzers (Liste, Zustellungen, Secret, Test, erneutes Zustellen, Ändern, Löschen); ein fremder wird nicht gefunden. Das neue `Webhooks.ManageAll` (schließt `Webhooks.Manage` ein) umfasst wie bisher `Webhooks.Manage` alle Endpunkte des Mandanten; die Admin-Rolle hat es, andere Rollen, die weiter alle Endpunkte sehen sollen, bekommen es zugewiesen (`coworkee update` weist darauf hin). Bisher konnte, wer `Webhooks.Manage` hatte, das Zustelllog jedes Endpunkts lesen und damit Zeilen, die dessen Besitzer lesen durfte, er selbst aber nicht; jetzt können auch Benutzer, die nur die Zeilen ihrer Gruppe sehen, gefahrlos `Webhooks.Manage` bekommen.
+- Webhooks: Besitzer eines Endpunkts ist, wer ihn angelegt hat, Ändern übernimmt ihn nicht mehr (bisher wurde Besitzer, wer zuletzt speicherte, und ein Administrator, der den Endpunkt eines Benutzers änderte, weitete dessen Daten auf die eigenen Berechtigungen aus). Den Endpunkt eines gelöschten Benutzers übernimmt weiterhin, wer ihn speichert. `WebhookSubscriptionDto` hat `OwnerId` und `Owner`, `WebhookInfoDto` hat `AllEndpoints`; die Liste zeigt Inhabern von `Webhooks.ManageAll` die Spalte *Besitzer*.
+- Texte: "Manage webhook endpoints and read their deliveries" -> "Manage own webhook endpoints and read their deliveries", neu "Manage every webhook endpoint of the tenant"; "...they receive only what the person who saved them may read." -> "...they receive only what the person who created them may read."
+
 ## 0.1.28 (2026-12-05)
 
 ### Breaking

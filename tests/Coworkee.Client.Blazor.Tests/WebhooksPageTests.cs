@@ -44,6 +44,19 @@ public sealed class WebhooksPageTests : ClientTestBase
     }
 
     [Fact]
+    public void Only_who_manages_every_endpoint_sees_the_owners()
+    {
+        _webhooks.GetAsync(default).ReturnsForAnyArgs([new WebhookSubscriptionDto(WebhookId, Url, "ERP", ["products.*"], true, 0, null, DateTimeOffset.UtcNow) { Owner = "Grace Hopper" }]);
+        var own = Render<Pages.Admin.Webhooks>();
+        own.WaitForAssertion(() => own.Find($"[data-testid='status-{Url}']"));
+        own.FindAll(".webhook-owner").ShouldBeEmpty();
+
+        _webhooks.GetInfoAsync(default).ReturnsForAnyArgs(new WebhookInfoDto(true, false, AllEndpoints: true));
+        var all = Render<Pages.Admin.Webhooks>();
+        all.WaitForAssertion(() => all.Find(".webhook-owner").TextContent.Trim().ShouldBe("Grace Hopper"));
+    }
+
+    [Fact]
     public async Task Test_events_and_redeliveries_go_to_the_api()
     {
         var page = Render<Pages.Admin.Webhooks>();

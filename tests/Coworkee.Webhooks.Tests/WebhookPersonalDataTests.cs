@@ -45,6 +45,12 @@ public sealed class WebhookPersonalDataTests(WebhooksApp app) : IAsyncLifetime
         (his.OwnerId, his.IsActive, his.DisabledAt.HasValue).ShouldBe((PersonalDataSubject.ErasedUserId, false, true));
         var admins = endpoints["https://admin.test/hook"];
         (admins.OwnerId, admins.IsActive).ShouldBe((_setup.AdminUserId, true));
+
+        // saving it again makes the administrator its owner and switches it back on
+        (await app.As(_setup.AdminUserId, _setup.TenantId).PutAsJsonAsync($"/api/v1/webhooks/{his.Id}", new Contracts.Webhooks.WebhookRequest(his.Url, ["*"]), Ct))
+            .EnsureSuccessStatusCode();
+        var saved = await app.WithDbAsync(null, _setup.TenantId, db => db.Set<WebhookSubscription>().SingleAsync(s => s.Id == his.Id, Ct));
+        (saved.OwnerId, saved.IsActive).ShouldBe((_setup.AdminUserId, true));
     }
 
     private WebhookSubscription Endpoint(string url, Guid owner) =>
