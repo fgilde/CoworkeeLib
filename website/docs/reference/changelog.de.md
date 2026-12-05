@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Behoben
+
+- Elsa: Workflows starteten nicht mehr, wenn die API vor ihrer Datenbank hochkam (Tests, die die Datenbank nach dem Host anlegen, Apps, deren API vor den Migrationen startet): Elsas Starttasks (seine Migrationen, die Trigger-Indizierung) nahmen die Datenbanksperre der App (0.1.25), die an der fehlenden Datenbank scheiterte, und Elsa führt sie nie wieder aus. Die Datenbanksperre (`IDistributedLock`) sperrt jetzt nichts, solange die Datenbank fehlt (SQL Server 4060, Postgres 3D000); die Migrationen von EF Core sperren selbst.
+
 ## 0.1.25 (2026-12-05)
 
 ### Breaking

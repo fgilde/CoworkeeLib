@@ -29,4 +29,22 @@ public sealed class DistributedLockTests(DatabaseFixture database)
         await using var second = await waiting;
         second.ShouldNotBeNull();
     }
+
+    [Fact]
+    public async Task Before_the_database_exists_the_lock_is_given_and_guards_nothing()
+    {
+        string? missing = database.Provider switch
+        {
+            Coworkee.Contracts.Configuration.DatabaseProviders.SqlServer => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(database.ConnectionString) { InitialCatalog = "not_created" }.ConnectionString,
+            Coworkee.Contracts.Configuration.DatabaseProviders.Postgres => new Npgsql.NpgsqlConnectionStringBuilder(database.ConnectionString) { Database = "not_created" }.ConnectionString,
+            _ => null,
+        };
+        Assert.SkipWhen(missing is null, "SQLite creates its file on open");
+        await using var provider = database.CreateServices(new TestCurrentUser(), TimeProvider.System, connectionString: missing);
+        var locks = provider.GetRequiredService<IDistributedLock>();
+
+        await using var held = await locks.AcquireAsync("elsa:migrations", TimeSpan.Zero, Ct);
+
+        held.ShouldNotBeNull();
+    }
 }

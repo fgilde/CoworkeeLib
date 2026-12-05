@@ -20,14 +20,14 @@ public sealed class DatabaseFixture : Coworkee.Testing.DatabaseFixture
         await scope.ServiceProvider.GetRequiredService<TestDbContext>().Database.EnsureCreatedAsync();
     }
 
-    public ServiceProvider CreateServices(ICurrentUser user, TimeProvider clock, Action<IServiceCollection>? configure = null)
+    public ServiceProvider CreateServices(ICurrentUser user, TimeProvider clock, Action<IServiceCollection>? configure = null, string? connectionString = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(user);
         services.AddSingleton(clock);
         services.AddSingleton<IModelContributor, TestModelContributor>();
-        services.AddCoworkeeDbContext<TestDbContext>((_, options) => options.UseCoworkeeDatabase(Provider, ConnectionString));
+        services.AddCoworkeeDbContext<TestDbContext>((_, options) => options.UseCoworkeeDatabase(Provider, connectionString ?? ConnectionString));
         configure?.Invoke(services);
         return services.BuildServiceProvider();
     }

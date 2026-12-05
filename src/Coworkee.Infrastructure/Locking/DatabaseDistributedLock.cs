@@ -30,7 +30,18 @@ internal sealed class DatabaseDistributedLock(IServiceScopeFactory scopes) : IDi
         name = provider == DatabaseProviders.SqlServer ? SqlServerResource(name) : name;
         try
         {
-            await connection.OpenAsync(cancellationToken);
+            try
+            {
+                await connection.OpenAsync(cancellationToken);
+            }
+            catch (DbException e) when (DatabaseMissing(e))
+            {
+                // nothing to guard before the database exists, and whoever creates it (EF Core's migrations) takes its own lock; Elsa's startup tasks
+                // (its migrations create the database) would otherwise fail once at the start of an app whose database comes later and never run again
+                await connection.DisposeAsync();
+                return new Unheld();
+            }
+
             var handle = await PollAsync(
                 async () => await ExecuteAsync(connection, sql.TryLock, name, cancellationToken) ? new Handle(connection, sql.Unlock, name) : null,
                 timeout, cancellationToken);
@@ -46,6 +57,15 @@ internal sealed class DatabaseDistributedLock(IServiceScopeFactory scopes) : IDi
             await connection.DisposeAsync();
             throw;
         }
+    }
+
+    // SQL Server 4060 "Cannot open database", Postgres 3D000 invalid_catalog_name
+    private static bool DatabaseMissing(DbException e) =>
+        e is Microsoft.Data.SqlClient.SqlException { Number: 4060 } || e.SqlState == "3D000";
+
+    private sealed class Unheld : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private static readonly (string TryLock, string Unlock) PostgresSql =

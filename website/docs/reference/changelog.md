@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- Elsa: workflows started no more when the API came up before its database existed (tests that create the database after the host, apps whose API starts before the migrations): Elsa's startup tasks (its migrations, trigger indexing) took the app's database lock (0.1.25), which failed on the missing database, and Elsa never runs them again. The database lock (`IDistributedLock`) now holds nothing until the database exists (SQL Server 4060, Postgres 3D000); EF Core's migrations lock themselves.
+
 ## 0.1.25 (2026-12-05)
 
 ### Breaking
