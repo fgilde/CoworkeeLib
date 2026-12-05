@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Fixed
+
+- Webhook-Seite: Die Spalte *Besitzer* stand hinter den Aktionen (sie kam erst dazu, sobald die Seite wusste, dass der Benutzer alle Endpunkte sehen darf); jetzt steht sie neben der Adresse. *Erneut zustellen* bei den Zustellungen ist wie die Endpunkt-Aktionen ein Icon-Button mit Tooltip, sein Text ragt in schmalen Listen nicht mehr heraus.
+
 ## 0.1.29 (2026-12-05)
 
 ### Breaking

@@ -51,9 +51,14 @@ public sealed class WebhooksPageTests : ClientTestBase
         own.WaitForAssertion(() => own.Find($"[data-testid='status-{Url}']"));
         own.FindAll(".webhook-owner").ShouldBeEmpty();
 
-        _webhooks.GetInfoAsync(default).ReturnsForAnyArgs(new WebhookInfoDto(true, false, AllEndpoints: true));
+        // the information arrives after the first render, as from the server
+        var info = new TaskCompletionSource<WebhookInfoDto>();
+        _webhooks.GetInfoAsync(default).ReturnsForAnyArgs(info.Task);
         var all = Render<Pages.Admin.Webhooks>();
+        info.SetResult(new WebhookInfoDto(true, false, AllEndpoints: true));
         all.WaitForAssertion(() => all.Find(".webhook-owner").TextContent.Trim().ShouldBe("Grace Hopper"));
+        // next to the address, not behind the actions
+        all.Find("[data-testid='webhooks'] .webhook-owner").ParentElement!.Children.ToList().FindIndex(c => c.ClassList.Contains("webhook-owner")).ShouldBe(1);
     }
 
     [Fact]

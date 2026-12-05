@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- Webhooks page: the column *Owner* stood behind the actions (it was added once the page knew the user may see every endpoint); it stands next to the address now. *Redeliver* in the deliveries is an icon button with a tooltip like the endpoint actions, its text no longer runs out of narrow lists.
+
 ## 0.1.29 (2026-12-05)
 
 ### Breaking
