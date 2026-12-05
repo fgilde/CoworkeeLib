@@ -298,6 +298,18 @@ public sealed class DeployCommandTests
         values["SHOP_SIGNOZ_SECRET"].Length.ShouldBe(40);
     }
 
+    [Theory]
+    [InlineData("shop-n8n-encryption-key")]
+    [InlineData("shop-n8n-api-key")]
+    [InlineData("shop-openwebui-secret-key")]
+    [InlineData("shop-keycloak-client-secret")]
+    public void Azure_generates_the_keys_and_secrets_of_the_tools(string parameter)
+    {
+        AzureDeploy.Generated(parameter).ShouldBeTrue();
+        var key = parameter.ToUpperInvariant().Replace('-', '_');
+        ComposeEnv.Generate([key], "Shop")[key].ShouldNotBeNullOrEmpty();
+    }
+
     [Fact]
     public void Values_of_an_earlier_run_and_set_values_are_kept()
     {

@@ -240,8 +240,10 @@ internal static partial class AzureDeploy
         return values;
     }
 
-    private static bool Generated(string name) =>
+    // -key: n8n's encryption and API key, Open WebUI's secret key (Container Apps refuses an empty secret)
+    internal static bool Generated(string name) =>
         name.EndsWith("-admin-email", StringComparison.Ordinal) || name.EndsWith("-password", StringComparison.Ordinal) || name.EndsWith("-secret", StringComparison.Ordinal)
+        || name.EndsWith("-key", StringComparison.Ordinal)
         || name.EndsWith("-token", StringComparison.Ordinal) || name.EndsWith("-certificate", StringComparison.Ordinal) || name.Contains("-push-", StringComparison.Ordinal)
         || name.Contains("-smtp-", StringComparison.Ordinal);
 

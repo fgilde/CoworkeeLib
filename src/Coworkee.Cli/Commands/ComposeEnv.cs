@@ -64,7 +64,8 @@ internal static class ComposeEnv
         _ when comment?.StartsWith("# Default container port", StringComparison.Ordinal) == true => "8080",
         _ when key.EndsWith("_SIGNING_CERTIFICATE", StringComparison.Ordinal) => Certificate($"{appName} token signing", X509KeyUsageFlags.DigitalSignature),
         _ when key.EndsWith("_ENCRYPTION_CERTIFICATE", StringComparison.Ordinal) => Certificate($"{appName} token encryption", X509KeyUsageFlags.KeyEncipherment),
-        _ when key.EndsWith("_PASSWORD", StringComparison.Ordinal) || key.EndsWith("_TOKEN", StringComparison.Ordinal) || key.EndsWith("_SECRET", StringComparison.Ordinal) =>
+        _ when key.EndsWith("_PASSWORD", StringComparison.Ordinal) || key.EndsWith("_TOKEN", StringComparison.Ordinal) || key.EndsWith("_SECRET", StringComparison.Ordinal)
+            || key.EndsWith("_SECRET_KEY", StringComparison.Ordinal) =>
             Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(20)),
         _ => string.Empty,
     };
