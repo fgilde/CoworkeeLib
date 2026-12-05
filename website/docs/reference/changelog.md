@@ -2,6 +2,14 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Breaking
+
+- Webhooks: `Webhooks.Manage` covers only the user's own endpoints (list, deliveries, secret, test, redelivery, change, delete); someone else's is not found. The new `Webhooks.ManageAll` (implies `Webhooks.Manage`) covers every endpoint of the tenant as `Webhooks.Manage` did before; the admin role holds it, other roles that should keep seeing every endpoint get it granted (`coworkee update` points at it). Before, a holder of `Webhooks.Manage` could read the delivery log of every endpoint, and with it rows its owner was allowed to read but he was not; now users who see only their group's rows can be given `Webhooks.Manage` safely.
+- Webhooks: the owner of an endpoint is the user who created it, changing it no longer takes it over (before, whoever saved it last became the owner, and an administrator who changed a user's endpoint widened its data to his own permissions). The endpoint of an erased user is still taken over by whoever saves it. `WebhookSubscriptionDto` has `OwnerId` and `Owner`, `WebhookInfoDto` has `AllEndpoints`; the list shows the column *Owner* to holders of `Webhooks.ManageAll`.
+- Texts: "Manage webhook endpoints and read their deliveries" -> "Manage own webhook endpoints and read their deliveries", new "Manage every webhook endpoint of the tenant"; "...they receive only what the person who saved them may read." -> "...they receive only what the person who created them may read."
+
 ## 0.1.28 (2026-12-05)
 
 ### Breaking

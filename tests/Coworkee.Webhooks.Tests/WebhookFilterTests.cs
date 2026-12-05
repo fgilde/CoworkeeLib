@@ -213,7 +213,7 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
 
             // switched off, filters are refused and the page hides them
             await SetAsync(WebhookSettingNames.Filters, "false");
-            (await Admin.GetFromJsonAsync<WebhookInfoDto>("/api/v1/webhooks/info", Ct)).ShouldBe(new WebhookInfoDto(false, true));
+            (await Admin.GetFromJsonAsync<WebhookInfoDto>("/api/v1/webhooks/info", Ct)).ShouldBe(new WebhookInfoDto(false, true, AllEndpoints: true));
             (await Admin.PostAsJsonAsync("/api/v1/webhooks", Request(["gadgets.*"], new Dictionary<string, string> { ["Gadgets"] = NameIs("Lamp") }), Ct)).StatusCode
                 .ShouldBe(HttpStatusCode.BadRequest);
 
@@ -227,7 +227,7 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
             await SetAsync(WebhookSettingNames.Filters, null);
         }
 
-        (await Admin.GetFromJsonAsync<WebhookInfoDto>("/api/v1/webhooks/info", Ct)).ShouldBe(new WebhookInfoDto(true, true));
+        (await Admin.GetFromJsonAsync<WebhookInfoDto>("/api/v1/webhooks/info", Ct)).ShouldBe(new WebhookInfoDto(true, true, AllEndpoints: true));
     }
 
     [Fact]

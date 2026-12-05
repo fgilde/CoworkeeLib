@@ -25,7 +25,7 @@ public static class PermissionCatalog
         ]),
         ("workflows", ["Workflows.View", "Workflows.Transition"]),
         ("elsa", ["Workflows.Elsa.Manage"]),
-        ("webhooks", ["Webhooks.Manage"]),
+        ("webhooks", ["Webhooks.Manage", "Webhooks.ManageAll"]),
         ("alerts", ["Alerts.View", "Alerts.Manage"]),
         ("cms", ["Cms.Manage"]),
         ("samples", [

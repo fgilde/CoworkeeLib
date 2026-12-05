@@ -79,7 +79,7 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 
 `id` is the event; it stays the same for every retry and for a redelivery, so receivers can drop duplicates. `tenant` is the tenant.
 
-**The data is what the owner of the endpoint may read.** The owner is whoever saved the endpoint last. An entity event is read through the entity set as that person: without the set's permission, or when a row filter (`IODataEntityFilter<T>`) hides the row, the endpoint gets nothing for it; hidden properties of the set and response filters (`ResponseFilter<T>`) apply as in the API, and navigation properties are left out. A hard deleted entity is sent as its id only. Data of `PublishAsync` is sent as it is, so leave out what not every admin may read.
+**The data is what the owner of the endpoint may read.** The owner is whoever created the endpoint; someone else who changes it (with `Webhooks.ManageAll`) does not take it over, so the data does not widen to the editor's permissions. An entity event is read through the entity set as that person: without the set's permission, or when a row filter (`IODataEntityFilter<T>`) hides the row, the endpoint gets nothing for it; hidden properties of the set and response filters (`ResponseFilter<T>`) apply as in the API, and navigation properties are left out. A hard deleted entity is sent as its id only. Data of `PublishAsync` is sent as it is, so leave out what not every admin may read.
 
 ## Filters
 
@@ -109,7 +109,11 @@ POST /api/v1/webhooks
 
 ## The admin page
 
-*Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries:
+*Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries.
+
+**Who sees which endpoints.** `Webhooks.Manage` is for one's own endpoints: the list, the deliveries, the secret, test events, redeliveries, changing and deleting cover only the endpoints the user created. Someone else's endpoint is not found (404), its deliveries are not listed. So a user who may read only his group's rows can be given `Webhooks.Manage`: his endpoints receive only those rows, and he never sees what another endpoint was sent. `Webhooks.ManageAll` (implies `Webhooks.Manage`, the tenant's administrators hold it through the admin role) covers every endpoint of the tenant; the list then has the column *Owner*.
+
+The page:
 
 - **Add endpoint** and the pencil open the endpoint dialog with its tabs:
     - *Endpoint*: address, description (at most 500 characters) and *Active*.
@@ -129,7 +133,7 @@ The list of endpoints updates live when someone else changes one.
 
 The secret, the request and response bodies and the endpoints stay out of the AI tools and the MCP server. While someone is signed in as another user, adding and changing endpoints is refused (`auth.impersonating`).
 
-The [personal data export](../security/privacy.md) has a section `webhooks` with the endpoints the user saved last. Erasing the user keeps them, switched off and owned by the erased-user placeholder, since deliveries were shaped by his permissions; saving such an endpoint again makes the administrator its owner and switches it back on.
+The [personal data export](../security/privacy.md) has a section `webhooks` with the endpoints the user created. Erasing the user keeps them, switched off and owned by the erased-user placeholder, since deliveries were shaped by his permissions; saving such an endpoint again makes the administrator its owner and switches it back on.
 
 ![The tab Events: entities with created, updated and deleted chips, the domain events in their own group](../assets/screenshots/webhooks-dialog-events-light.webp){ .shot loading=lazy }
 
@@ -315,10 +319,10 @@ An *IF* node on `{{$json.type}}` then sends `products.created` one way and `orde
 | `POST /api/v1/webhooks/{id}/rotate-secret` | a new secret, answered once; the old one signs next to it for `SecretGracePeriod` (`previousSecretUntil` in the list) |
 | `POST /api/v1/webhooks/{id}/test` | queue a test event, answers with the id of its delivery |
 | `GET /api/v1/webhooks/event-types` | known event types with `kind` (`Entity`, `App`, `Domain`), `entitySet`, `action` and `watched` |
-| `GET /api/v1/webhooks/info` | `{ "filters", "settings" }`: filters allowed, settings offered |
+| `GET /api/v1/webhooks/info` | `{ "filters", "settings", "midwayCaptureUrl", "allEndpoints" }`: filters allowed, settings offered, Midway's capture address, the caller sees every endpoint |
 | `GET /api/v1/webhooks/fields/{entitySet}?path=` | the properties a filter on the set may name, without those the caller may not read |
 | `GET /api/v1/webhooks/deliveries?subscriptionId=&take=` | the latest deliveries (`take` 1 to 200, default 50) |
 | `GET /api/v1/webhooks/deliveries/{id}` | one delivery (the endpoint dialog follows the test delivery with it) |
 | `POST /api/v1/webhooks/deliveries/{id}/redeliver` | send a delivery again |
 
-All of them need `Webhooks.Manage`. An own `secret` is a `whsec_…` secret or at least 16 characters.
+All of them need `Webhooks.Manage` and reach only the caller's own endpoints and their deliveries; with `Webhooks.ManageAll` every endpoint of the tenant (the list then carries `ownerId` and `owner`). An own `secret` is a `whsec_…` secret or at least 16 characters.

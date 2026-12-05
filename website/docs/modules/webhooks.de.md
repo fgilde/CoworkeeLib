@@ -79,7 +79,7 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 
 `id` ist das Ereignis; es bleibt bei jeder Wiederholung und bei einer erneuten Zustellung gleich, so kann der Empfänger Doppelte verwerfen. `tenant` ist der Mandant.
 
-**Die Daten sind das, was der Besitzer des Endpunkts lesen darf.** Besitzer ist, wer den Endpunkt zuletzt gespeichert hat. Ein Entity-Ereignis wird als diese Person über das Entity-Set gelesen: Fehlt ihr die Berechtigung des Sets oder blendet ein Zeilenfilter (`IODataEntityFilter<T>`) die Zeile aus, bekommt der Endpunkt dafür nichts; versteckte Properties des Sets und Response-Filter (`ResponseFilter<T>`) wirken wie in der API, Navigation Properties bleiben weg. Eine hart gelöschte Entity kommt nur mit ihrer Id. Daten aus `PublishAsync` gehen unverändert raus, lass also weg, was nicht jeder Admin lesen darf.
+**Die Daten sind das, was der Besitzer des Endpunkts lesen darf.** Besitzer ist, wer den Endpunkt angelegt hat; wer ihn sonst ändert (mit `Webhooks.ManageAll`), übernimmt ihn nicht, die Daten weiten sich also nicht auf dessen Berechtigungen aus. Ein Entity-Ereignis wird als diese Person über das Entity-Set gelesen: Fehlt ihr die Berechtigung des Sets oder blendet ein Zeilenfilter (`IODataEntityFilter<T>`) die Zeile aus, bekommt der Endpunkt dafür nichts; versteckte Properties des Sets und Response-Filter (`ResponseFilter<T>`) wirken wie in der API, Navigation Properties bleiben weg. Eine hart gelöschte Entity kommt nur mit ihrer Id. Daten aus `PublishAsync` gehen unverändert raus, lass also weg, was nicht jeder Admin lesen darf.
 
 ## Filter
 
@@ -109,7 +109,11 @@ POST /api/v1/webhooks
 
 ## Die Admin-Seite
 
-*Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen:
+*Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen.
+
+**Wer welche Endpunkte sieht.** `Webhooks.Manage` gilt für die eigenen Endpunkte: Liste, Zustellungen, Secret, Testereignisse, erneutes Zustellen, Ändern und Löschen umfassen nur die Endpunkte, die der Benutzer angelegt hat. Ein fremder Endpunkt wird nicht gefunden (404), seine Zustellungen erscheinen nicht. Ein Benutzer, der nur die Zeilen seiner Gruppe lesen darf, kann also `Webhooks.Manage` bekommen: Seine Endpunkte erhalten nur diese Zeilen, und was an andere Endpunkte ging, sieht er nie. `Webhooks.ManageAll` (schließt `Webhooks.Manage` ein, die Administratoren des Mandanten haben es über die Admin-Rolle) umfasst alle Endpunkte des Mandanten; die Liste hat dann die Spalte *Besitzer*.
+
+Die Seite:
 
 - **Endpunkt hinzufügen** und der Stift öffnen den Endpunkt-Dialog mit seinen Reitern:
     - *Endpunkt*: Adresse, Beschreibung (höchstens 500 Zeichen) und *Aktiv*.
@@ -129,7 +133,7 @@ Die Liste der Endpunkte aktualisiert sich live, wenn jemand anderes einen änder
 
 Geheimnis, Bodies von Anfrage und Antwort und die Endpunkte bleiben außerhalb der KI-Tools und des MCP-Servers. Solange jemand als anderer Benutzer angemeldet ist, werden Anlegen und Ändern von Endpunkten abgelehnt (`auth.impersonating`).
 
-Der [Export personenbezogener Daten](../security/privacy.md) hat einen Abschnitt `webhooks` mit den Endpunkten, die der Benutzer zuletzt gespeichert hat. Das Löschen des Benutzers behält sie, abgeschaltet und im Besitz des Platzhalters für gelöschte Benutzer, da Zustellungen nach seinen Berechtigungen geformt wurden; erneutes Speichern macht den Administrator zum Eigentümer und schaltet den Endpunkt wieder ein.
+Der [Export personenbezogener Daten](../security/privacy.md) hat einen Abschnitt `webhooks` mit den Endpunkten, die der Benutzer angelegt hat. Das Löschen des Benutzers behält sie, abgeschaltet und im Besitz des Platzhalters für gelöschte Benutzer, da Zustellungen nach seinen Berechtigungen geformt wurden; erneutes Speichern macht den Administrator zum Eigentümer und schaltet den Endpunkt wieder ein.
 
 ![Der Tab Ereignisse: Entitäten mit Chips für created, updated und deleted, die Domain-Ereignisse in einer eigenen Gruppe](../assets/screenshots/webhooks-dialog-events-light.webp){ .shot loading=lazy }
 
@@ -315,10 +319,10 @@ Ein *IF*-Knoten auf `{{$json.type}}` schickt danach `products.created` in die ei
 | `POST /api/v1/webhooks/{id}/rotate-secret` | ein neues Geheimnis, einmal in der Antwort; das alte signiert für `SecretGracePeriod` daneben (`previousSecretUntil` in der Liste) |
 | `POST /api/v1/webhooks/{id}/test` | ein Testereignis einreihen, antwortet mit der ID seiner Zustellung |
 | `GET /api/v1/webhooks/event-types` | bekannte Ereignistypen mit `kind` (`Entity`, `App`, `Domain`), `entitySet`, `action` und `watched` |
-| `GET /api/v1/webhooks/info` | `{ "filters", "settings" }`: Filter erlaubt, Einstellungen angeboten |
+| `GET /api/v1/webhooks/info` | `{ "filters", "settings", "midwayCaptureUrl", "allEndpoints" }`: Filter erlaubt, Einstellungen angeboten, Capture-Adresse von Midway, der Aufrufer sieht alle Endpunkte |
 | `GET /api/v1/webhooks/fields/{entitySet}?path=` | die Eigenschaften, die ein Filter auf dem Set nennen darf, ohne die, die der Aufrufer nicht lesen darf |
 | `GET /api/v1/webhooks/deliveries?subscriptionId=&take=` | die letzten Zustellungen (`take` 1 bis 200, Standard 50) |
 | `GET /api/v1/webhooks/deliveries/{id}` | eine Zustellung (der Endpunkt-Dialog verfolgt damit die Testzustellung) |
 | `POST /api/v1/webhooks/deliveries/{id}/redeliver` | eine Zustellung noch einmal senden |
 
-Alle brauchen `Webhooks.Manage`. Ein eigenes `secret` ist ein `whsec_…`-Geheimnis oder mindestens 16 Zeichen lang.
+Alle brauchen `Webhooks.Manage` und erreichen nur die eigenen Endpunkte des Aufrufers und deren Zustellungen; mit `Webhooks.ManageAll` alle Endpunkte des Mandanten (die Liste trägt dann `ownerId` und `owner`). Ein eigenes `secret` ist ein `whsec_…`-Geheimnis oder mindestens 16 Zeichen lang.
