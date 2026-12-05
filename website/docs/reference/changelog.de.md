@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Behoben
+
+- `coworkee deploy azure` erzeugt auch die Schlüssel der Tools (`<app>-n8n-encryption-key`, `<app>-n8n-api-key`, `<app>-openwebui-secret-key`): mit n8n schlug das Deployment fehl (`ContainerAppSecretInvalid`: Container Apps lehnt ein leeres Secret ab). `coworkee deploy compose` erzeugt auch den Secret Key von Open WebUI.
+
 ## 0.1.26 (2026-12-05)
 
 ### Behoben
