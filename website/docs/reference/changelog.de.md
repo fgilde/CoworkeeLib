@@ -2,6 +2,16 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Breaking
+
+- Midway meldet sich selbst am Auth-Server an (OpenID Connect, Client `{app}-midway`, nur Administratoren des System-Mandanten, als Admins von Midway) statt hinter oauth2-proxy: die Ressource `midway-signin` entfällt, Dashboard und Seite *Dienste* verlinken `midway`, ein Deployment veröffentlicht Midway selbst (auf Azure `https://midway.<Umgebungsdomain>`, mit Compose `127.0.0.1:8104`). Apps ändern die Zeile `midway-signin` ihrer `LOGIN.md` (`coworkee update` weist darauf hin). Das Image ist auf `ghcr.io/fgilde/midway:v0.1.5` festgelegt (`CoworkeeApp.MidwayImageTag`).
+
+### Behoben
+
+- Der Capture-Listener von Midway war von außerhalb eines Deployments nicht erreichbar: sein eigener Port ist intern (Azure Container Apps veröffentlicht einen HTTP-Port pro App), und vor allem anderen stand der Anmelde-Proxy. Midway 0.1.5 antwortet auf dem Port der Oberfläche unter `/capture/{Listener}/...` ohne Anmeldung; `Coworkee:Midway:CaptureUrl` ist dieser Pfad (`{Midway}/capture/capture`), sodass Webhooks anderer Systeme und `curl` ihn unter der öffentlichen Adresse von Midway erreichen, und *An Midway senden* im Endpunkt-Dialog geht ebenfalls dorthin. Die Webhooks vertrauen genau diesem Pfad, nicht Oberfläche oder API von Midway daneben.
+
 ## 0.1.27 (2026-12-05)
 
 ### Behoben
