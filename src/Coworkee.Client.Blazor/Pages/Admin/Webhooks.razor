@@ -17,11 +17,8 @@
                 <code>@context.Item.Url</code><br /><MudText Typo="Typo.caption" Color="Color.Secondary">@context.Item.Description</MudText>
             </CellTemplate>
         </PropertyColumn>
-        @if (_info.AllEndpoints)
-        {
-            @* everyone else sees only his own endpoints *@
-            <PropertyColumn Property="w => w.Owner" Title="@L["Owner"]" CellClass="webhook-owner" />
-        }
+        @* hidden, not left out: a column added after the first render would land behind the actions; everyone else sees only his own endpoints *@
+        <PropertyColumn Property="w => w.Owner" Title="@L["Owner"]" CellClass="webhook-owner" Hidden="!_info.AllEndpoints" />
         <TemplateColumn T="WebhookSubscriptionDto" Title="@L["Events"]" Sortable="false">
             <CellTemplate>
                 @foreach (var name in context.Item.Events)
@@ -98,7 +95,10 @@
         <PropertyColumn Property="d => d.Attempts" Title="@L["Attempts"]" />
         <TemplateColumn T="WebhookDeliveryDto" Sortable="false" CellStyle="text-align:right">
             <CellTemplate>
-                <MudButton Size="Size.Small" Disabled="_busy" OnClick="() => RedeliverAsync(context.Item)" data-testid="@($"redeliver-{context.Item.Id}")">@L["Redeliver"]</MudButton>
+                <MudTooltip Text="@L["Redeliver"]">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Replay" Size="Size.Small" aria-label="@L["Redeliver"]" Disabled="_busy"
+                                   OnClick="() => RedeliverAsync(context.Item)" data-testid="@($"redeliver-{context.Item.Id}")" />
+                </MudTooltip>
             </CellTemplate>
         </TemplateColumn>
     </Columns>
