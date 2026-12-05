@@ -102,7 +102,7 @@ public sealed partial class CoworkeeAppOptions
     /// Midway, a debugging proxy like Fiddler: its UI shows every request it passes on, with headers and bodies, and its rules pause, change, mock, delay
     /// and fail them. The services get its forward proxy (<c>Coworkee:Midway</c>): an administrator of the system organisation switches the setting
     /// <c>Midway.RouteOutgoingRequests</c> on to send their outgoing HTTP calls through it (off by default), and its capture listener is a target for webhook
-    /// tests. With the auth server administrators of the system organisation sign in through oauth2-proxy (<c>midway-signin</c>); without it a deployment
+    /// tests. With the auth server administrators of the system organisation sign in there through Midway's own OpenID Connect sign-in; without it a deployment
     /// leaves Midway out. Its data (rules, settings and the certificate authority HTTPS is decrypted with) lives in a volume. Deployed unless
     /// <see cref="CoworkeeTools.Midway"/> is switched off; its listeners stay inside the environment.
     /// </summary>

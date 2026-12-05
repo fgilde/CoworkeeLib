@@ -677,7 +677,7 @@ public static class Portuguese
         ["Rules: pause, edit, mock, delay or fail calls"] = "Regras: pausar, editar, simular, atrasar ou fazer falhar chamadas",
         ["A capture listener as webhook test target"] = "Um listener de captura como destino para testes de webhooks",
         ["Same sign-in as the app, administrators only"] = "O mesmo início de sessão que a aplicação, só administradores",
-        ["Two more containers (Midway, oauth2-proxy)"] = "Dois contentores a mais (Midway, oauth2-proxy)",
+        ["One more container (Midway)"] = "Um contentor a mais (Midway)",
         ["Records tokens and personal data of the calls while switched on"] = "Regista tokens e dados pessoais das chamadas enquanto está ligado",
         ["Only clients of IHttpClientFactory go through it"] = "Só os clientes de IHttpClientFactory passam por ele",
         ["AspireUI"] = "AspireUI",

@@ -20,12 +20,11 @@ Was der AppHost startet:
 
 | Ressource | |
 |---|---|
-| `midway` | Midway (Image `ghcr.io/fgilde/midway`) mit Oberfläche und API, einem Forward-Proxy (Listener `outbound`, HTTPS entschlüsselt) und einem Capture-Listener (`capture`, beantwortet jeden Aufruf mit `200 {"ok":true}`). Sein Datenverzeichnis (Regeln, Einstellungen und die Zertifizierungsstelle, mit der HTTPS entschlüsselt wird) liegt im Volume der App, damit die CA gleich bleibt |
-| `midway-signin` | oauth2-proxy vor der Oberfläche, der Weg für Browser |
+| `midway` | Midway (Image `ghcr.io/fgilde/midway:v0.1.5`, `CoworkeeApp.MidwayImageTag`) mit Oberfläche und API, einem Forward-Proxy (Listener `outbound`, HTTPS entschlüsselt) und einem Capture-Listener (`capture`, beantwortet jeden Aufruf mit `200 {"ok":true}`, auch auf dem Port der Oberfläche unter `/capture/capture/...`). Sein Datenverzeichnis (Regeln, Einstellungen und die Zertifizierungsstelle, mit der HTTPS entschlüsselt wird) liegt im Volume der App, damit die CA gleich bleibt |
 
 ## Anmeldung
 
-Die Oberfläche von Midway ist nur über seinen Anmelde-Proxy erreichbar, wie Kibana, Redis Commander und Prometheus: oauth2-proxy meldet den Browser am Auth-Server der App an, und nur Administratoren des System-Mandanten kommen hinein (der Client `{app}-midway` ist `SystemAdministratorsOnly`, die Sitzung wird alle fünf Minuten neu geprüft). Midway selbst läuft ohne eigene Anmeldung; API und Listener sind nur im Netzwerk der App erreichbar. Siehe [Tools melden sich am Auth-Server an](aspire.md#tools-melden-sich-am-auth-server-an).
+Midway meldet den Browser selbst am Auth-Server der App an (OpenID Connect, wie Grafana und WebDataStudio): Nur Administratoren des System-Mandanten kommen hinein, als Admins von Midway (der Client `{app}-midway` ist `SystemAdministratorsOnly`; `MIDWAY_OIDC_ADMINS=admin`, alle anderen weist `MIDWAY_OIDC_DEFAULT_ROLE=none` ab, und `MIDWAY_REQUIRE_AUTH` lässt Midway ohne Anmeldung nicht starten). Die Anmeldung schützt nur Oberfläche und API. Der Capture-Pfad `/capture/capture/...` unter derselben Adresse bleibt offen, damit andere Systeme ihre Webhooks dorthin schicken können, ebenso die Zertifizierungsstelle (`/api/ca.crt`). Siehe [Tools melden sich am Auth-Server an](aspire.md#tools-melden-sich-am-auth-server-an).
 
 ![Wer Midway öffnet, landet auf der Anmeldeseite der App (dem Auth-Server), dunkel](../assets/screenshots/tools-signin-dark.webp){ .shot loading=lazy }
 
@@ -37,7 +36,7 @@ Die Dienste bekommen die Adressen von Midway vom AppHost (`Coworkee:Midway`):
 |---|---|
 | `Url` | Oberfläche und API von Midway, wie die Dienste sie erreichen; die Zertifizierungsstelle kommt von `{Url}/api/ca.crt` |
 | `ProxyUrl` | der Forward-Proxy |
-| `CaptureUrl` | der Capture-Listener |
+| `CaptureUrl` | der Capture-Listener auf dem Port der Oberfläche (`{Url}/capture/capture`) |
 | `RouteOutgoingRequests` | der Standardwert der Einstellung unten (`false`) |
 
 Damit zeigt der Reiter *System* der Einstellungsseite (*Administration > System > App-Einstellungen* in einer generierten App, `/cw/admin/settings`) die Gruppe **Midway** mit der Einstellung **Ausgehende Aufrufe über Midway leiten** (`Midway.RouteOutgoingRequests`, global, standardmäßig aus). Ohne sie (kein Midway im AppHost, oder ein Deployment ohne Midway) gibt es die Einstellung nicht, und nichts läuft über Midway.
@@ -71,11 +70,11 @@ Midway geht mit, wenn die App einen Auth-Server hat (`--without midway` lässt e
 
 | Ziel | |
 |---|---|
-| Azure Container Apps | die Oberfläche ist der Ingress der Container-App, nur intern (`https://midway.internal.<Umgebungsdomain>`); `midway-signin` ist die einzige externe Adresse (`Coworkee__Services__midway-signin__Url` nennt sie auf der Seite *Dienste*). Forward-Proxy und Capture-Listener sind `additionalPortMappings` mit reinem TCP (ein HTTP-Ingress reicht `CONNECT` nicht weiter), nur intern: `http://midway:9000` und `http://midway:9001` innerhalb der Umgebung. Ein Replikat, das Datenverzeichnis auf Azure Files |
-| Docker Compose | `midway` gibt seine Ports nur im Compose-Netz frei; `midway-signin` lauscht auf `127.0.0.1:8104` für den Reverse-Proxy davor. Daten in `<app>-midway-data` |
+| Azure Container Apps | die Oberfläche ist der externe Ingress der Container-App (`https://midway.<Umgebungsdomain>`, auf der Seite *Dienste* gelistet), mit ihrer Anmeldung; Webhooks anderer Systeme gehen an `https://midway.<Umgebungsdomain>/capture/capture/...`. Forward-Proxy und der eigene Port des Capture-Listeners sind `additionalPortMappings` mit reinem TCP (ein HTTP-Ingress reicht `CONNECT` nicht weiter), nur intern: `http://midway:9000` und `http://midway:9001` innerhalb der Umgebung. Ein Replikat, das Datenverzeichnis auf Azure Files |
+| Docker Compose | `midway` lauscht mit seiner Oberfläche auf `127.0.0.1:8104` für den Reverse-Proxy davor, seine Listener nur im Compose-Netz. Daten in `<app>-midway-data` |
 
 ## Grenzen
 
 - Nur Clients von `IHttpClientFactory` laufen über Midway (und Handler, die `MidwayRouting.Attach` bekommen); eine Bibliothek mit eigenem `HttpClient` ruft direkt hinaus.
-- Midway läuft hinter seinem Proxy ohne eigene Anmeldung: Dienste im Netzwerk der App können seine API lesen. Halten Sie das Netzwerk der App geschlossen.
-- Das Image ist `ghcr.io/fgilde/midway:latest`, bei jedem Start neu geladen; für ein Deployment, das sich nicht von selbst ändern soll, pinnen Sie einen Tag mit `UseMidway(m => m.WithImageTag("..."))`.
+- Der Capture-Pfad nimmt Aufrufe von jedem an, der die Adresse von Midway kennt; was dort ankommt, wird wie jeder Aufruf aufgezeichnet. Seine Antwort ist immer die feste des Listeners.
+- Der Image-Tag ist fest (`v0.1.5`); `UseMidway(m => m.WithImageTag("..."))` nimmt einen anderen.

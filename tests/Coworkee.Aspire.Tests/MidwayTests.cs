@@ -5,7 +5,7 @@ using Nextended.Aspire.Hosting.Midway;
 
 namespace Coworkee.Aspire.Tests;
 
-/// <summary>UseMidway: Midway behind its sign-in proxy, its listeners, the addresses the services get, and a deployment that keeps the listeners inside.</summary>
+/// <summary>UseMidway: Midway with its own sign-in at the auth server, its listeners, the addresses the services get, and a deployment that keeps the listeners inside.</summary>
 public sealed class MidwayTests
 {
     private static async Task StartAsync(IDistributedApplicationBuilder builder)
@@ -53,16 +53,20 @@ public sealed class MidwayTests
     }
 
     [Fact]
-    public async Task Midway_signs_in_through_its_proxy_and_the_services_get_its_api_forward_proxy_and_capture_listener()
+    public async Task Midway_signs_in_at_the_auth_server_itself_and_the_services_get_its_api_forward_proxy_and_capture_path()
     {
         var builder = DistributedApplication.CreateBuilder();
         var app = builder.AddCoworkeeApp("demo", o => o.UseMidway()).AddProjects();
         await StartAsync(builder);
 
-        var proxy = builder.Resources.Single(r => r.Name == "midway-signin");
-        var proxyEnv = await RedisToolsTests.Environment((IResourceWithEnvironment)proxy);
-        proxyEnv["OAUTH2_PROXY_UPSTREAMS"].ShouldBe("{midway.bindings.http.url}");
-        proxyEnv["OAUTH2_PROXY_CLIENT_ID"].ShouldBe("demo-midway");
+        builder.Resources.ShouldNotContain(r => r.Name == "midway-signin");
+        var midway = await RedisToolsTests.Environment(app.Midway!.Resource);
+        midway["MIDWAY_OIDC_CLIENT_ID"].ShouldBe("demo-midway");
+        midway["MIDWAY_OIDC_ADMINS"].ShouldBe("admin");
+        midway["MIDWAY_OIDC_DEFAULT_ROLE"].ShouldBe("none");
+        midway["MIDWAY_REQUIRE_AUTH"].ShouldBe("true");
+        midway.Keys.ShouldContain("MIDWAY_OIDC_CLIENT_SECRET");
+        app.Midway.Resource.Annotations.OfType<ContainerImageAnnotation>().Single().Tag.ShouldBe(CoworkeeApp.MidwayImageTag);
         var auth = await RedisToolsTests.Environment(app.AuthServer!.Resource);
         var client = auth.Single(e => e.Value == "demo-midway").Key.Replace("__ClientId", "", StringComparison.Ordinal);
         auth[$"{client}__SystemAdministratorsOnly"].ShouldBe("true");
@@ -72,44 +76,43 @@ public sealed class MidwayTests
             var env = await RedisToolsTests.Environment(service);
             env["Coworkee__Midway__Url"].ShouldBe("{midway.bindings.http.url}");
             env["Coworkee__Midway__ProxyUrl"].ShouldBe("{midway.bindings.outbound.url}");
-            env["Coworkee__Midway__CaptureUrl"].ShouldBe("{midway.bindings.capture.url}");
+            env["Coworkee__Midway__CaptureUrl"].ShouldBe("{midway.bindings.http.url}/capture/capture");
         }
-
-        // the services page lists the proxy, not Midway itself
-        (await RedisToolsTests.Environment(app.Apis[0].Resource)).Keys.ShouldNotContain("Coworkee__Services__midway__Url");
     }
 
     [Fact]
-    public async Task On_azure_the_ui_is_reached_through_the_sign_in_proxy_only_and_the_listeners_are_internal_tcp_ports()
+    public async Task On_azure_the_ui_and_the_capture_path_are_public_and_the_listeners_internal_tcp_ports()
     {
         var output = await PublishFolderAsync("azure", o => o.UseMidway());
 
         var midway = Bicep(output, "midway");
-        midway.ShouldMatch(@"ingress: \{\s+external: false\s+targetPort: 8080\s+transport: 'http'\s+additionalPortMappings: \[\s+\{\s+external: false\s+targetPort: 9000\s+\}\s+\{\s+external: false\s+targetPort: 9001");
+        midway.ShouldMatch(@"ingress: \{\s+external: true\s+targetPort: 8080\s+transport: 'http'\s+additionalPortMappings: \[\s+\{\s+external: false\s+targetPort: 9000\s+\}\s+\{\s+external: false\s+targetPort: 9001");
         midway.ShouldContain("value: 'true'"); // DecryptHttps
+        midway.ShouldContain("ASPNETCORE_FORWARDEDHEADERS_ENABLED");
+        midway.ShouldContain("MIDWAY_OIDC_CLIENT_ID");
+        midway.ShouldContain($"midway:{CoworkeeApp.MidwayImageTag}");
         // the CA has to stay the same across revisions: a volume, one replica
         midway.ShouldContain("mountPath: '/data'");
         midway.ShouldContain("maxReplicas: 1");
-        Bicep(output, "midway-signin").ShouldMatch("external: true");
+        Directory.EnumerateFiles(output, "midway-signin.bicep", SearchOption.AllDirectories).ShouldBeEmpty();
         var api = Bicep(output, "demo-api");
         api.ShouldContain("value: 'http://midway:9000'");
-        api.ShouldContain("value: 'http://midway:9001'");
+        api.ShouldContain("/capture/capture");
         api.ShouldContain("name: 'Coworkee__Midway__Url'");
-        api.ShouldContain("Coworkee__Services__midway-signin__Url");
     }
 
     [Fact]
-    public async Task With_docker_compose_only_the_sign_in_proxy_gets_a_port()
+    public async Task With_docker_compose_midway_gets_the_port_of_its_ui()
     {
         var output = await PublishFolderAsync("compose", o => o.UseMidway());
         var compose = await File.ReadAllTextAsync(Path.Combine(output, "docker-compose.yaml"), TestContext.Current.CancellationToken);
 
         var midway = Service(compose, "midway");
-        midway.ShouldNotContain("ports:");
         midway.ShouldContain("source: \"demo-midway-data\"");
-        compose.ShouldContain("127.0.0.1:8104:4180");
+        midway.ShouldContain("127.0.0.1:8104:8080");
+        compose.ShouldNotContain("midway-signin");
         Service(compose, "demo-api").ShouldContain("Coworkee__Midway__ProxyUrl: \"http://midway:9000\"");
-        Service(compose, "demo-api").ShouldContain("Coworkee__Midway__CaptureUrl: \"http://midway:9001\"");
+        Service(compose, "demo-api").ShouldContain("Coworkee__Midway__CaptureUrl: \"http://midway:8080/capture/capture\"");
     }
 
     [Fact]
@@ -120,7 +123,8 @@ public sealed class MidwayTests
 
         written.ShouldContain("ghcr.io/fgilde/midway");
         written.ShouldContain("Coworkee__Midway__ProxyUrl");
-        written.ShouldContain("midway-signin");
+        written.ShouldContain("MIDWAY_OIDC_CLIENT_ID");
+        written.ShouldNotContain("midway-signin");
     }
 
     [Fact]

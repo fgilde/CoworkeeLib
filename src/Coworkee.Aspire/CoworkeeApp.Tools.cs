@@ -83,7 +83,7 @@ public sealed partial class CoworkeeApp
 
         if (Midway is { } midway)
         {
-            AddSignInProxy(CoworkeeTools.Midway, "Midway", midway.Resource.HttpEndpoint);
+            AddMidwaySignIn(midway);
         }
     }
 

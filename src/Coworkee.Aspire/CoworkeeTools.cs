@@ -17,7 +17,7 @@ public static class CoworkeeTools
     /// <summary>n8n of <see cref="CoworkeeAppOptions.UseN8n"/>; the browser reaches it through <c>n8n-signin</c>.</summary>
     public const string N8n = "n8n";
 
-    /// <summary>Midway of <see cref="CoworkeeAppOptions.UseMidway"/>, the debugging proxy; the browser reaches it through <c>midway-signin</c>.</summary>
+    /// <summary>Midway of <see cref="CoworkeeAppOptions.UseMidway"/>, the debugging proxy; it signs the browser in at the auth server itself.</summary>
     public const string Midway = "midway";
 
     /// <summary>Redis Commander of <see cref="CoworkeeAppOptions.UseRedisCommander"/>; the browser reaches it through <c>rediscommander-signin</c>.</summary>
@@ -84,8 +84,8 @@ public static class CoworkeeTools
         "prometheus-signin" => 8102,
         // n8n behind its sign-in proxy, or itself without the auth server
         N8n or "n8n-signin" => 8103,
-        // Midway's UI behind its sign-in proxy; its listeners stay inside
-        Midway or "midway-signin" => 8104,
+        // Midway's UI with its own sign-in; its listeners stay inside
+        Midway => 8104,
         _ => 8095,
     };
 }

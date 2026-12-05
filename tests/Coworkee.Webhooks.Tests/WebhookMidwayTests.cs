@@ -18,10 +18,10 @@ public sealed class WebhookMidwayTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static ServiceProvider Webhooks(bool midway)
+    private static ServiceProvider Webhooks(bool midway, string capture = "http://midway:9001")
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(midway
-            ? new Dictionary<string, string?> { ["Coworkee:Midway:Url"] = "http://midway:8080", ["Coworkee:Midway:ProxyUrl"] = "http://midway:9000", ["Coworkee:Midway:CaptureUrl"] = "http://midway:9001" }
+            ? new Dictionary<string, string?> { ["Coworkee:Midway:Url"] = "http://midway:8080", ["Coworkee:Midway:ProxyUrl"] = "http://midway:9000", ["Coworkee:Midway:CaptureUrl"] = capture }
             : []).Build();
         var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration);
         new CoworkeeWebhooksModule().ConfigureServices(new ModuleServiceContext(services, configuration));
@@ -41,6 +41,20 @@ public sealed class WebhookMidwayTests
         guard.Check("http://midway:9000/webhooks").ShouldNotBeNull("the forward proxy");
         guard.Check("http://midway:8080/api/exchanges").ShouldNotBeNull("the API");
         guard.Check("http://other:9001/webhooks").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void The_capture_path_on_the_port_of_midways_ui_is_trusted_but_not_the_ui_and_api_beside_it()
+    {
+        using var provider = Webhooks(midway: true, capture: "http://midway:8080/capture/capture");
+        var options = provider.GetRequiredService<IOptions<WebhookOptions>>();
+        var guard = new WebhookUrlGuard(options);
+
+        options.Value.TrustedUrls.ShouldBe(["http://midway:8080/capture/capture/"]);
+        WebhookMidway.CaptureUrl(provider).ShouldBe("http://midway:8080/capture/capture/webhooks");
+        guard.Check("http://midway:8080/capture/capture/webhooks").ShouldBeNull();
+        guard.Check("http://midway:8080/api/exchanges").ShouldNotBeNull("the API");
+        guard.Check("http://midway:8080/capture/capturex/webhooks").ShouldNotBeNull("another listener's name");
     }
 
     [Fact]

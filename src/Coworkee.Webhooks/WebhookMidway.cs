@@ -10,6 +10,6 @@ internal static class WebhookMidway
     /// <summary>The test target the endpoint dialog offers (<c>{CaptureUrl}/webhooks</c>), or null without Midway.</summary>
     public static string? CaptureUrl(IServiceProvider services) =>
         services.GetService<IOptions<CoworkeeMidwayOptions>>()?.Value is { IsWired: true, CaptureUrl: { } url } && Uri.TryCreate(url, UriKind.Absolute, out var capture)
-            ? capture.GetLeftPart(UriPartial.Authority) + "/webhooks"
+            ? capture.AbsoluteUri.TrimEnd('/') + "/webhooks"
             : null;
 }

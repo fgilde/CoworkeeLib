@@ -1391,6 +1391,22 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.28",
+      "breaking": [
+        "Midway signs in at the auth server itself (OpenID Connect, administrators of the system tenant only): the resource midway-signin (oauth2-proxy) is gone, the dashboard and the Services page link midway. Its capture listener also answers on the UI's port under /capture/capture/... without sign-in, which is Coworkee:Midway:CaptureUrl now and reaches it from outside (image ghcr.io/fgilde/midway:v0.1.5)."
+      ],
+      "manual": [
+        {
+          "text": "LOGIN.md: the tool is called midway now, with its own sign-in at the auth server; its capture path /capture/capture/... takes webhooks without sign-in.",
+          "find": "midway-signin",
+          "files": [
+            "LOGIN.md",
+            "*.md"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -677,7 +677,7 @@ public static class Dutch
         ["Rules: pause, edit, mock, delay or fail calls"] = "Regels: aanroepen pauzeren, bewerken, simuleren, vertragen of laten mislukken",
         ["A capture listener as webhook test target"] = "Een capture-listener als doel voor webhooktests",
         ["Same sign-in as the app, administrators only"] = "Dezelfde aanmelding als de app, alleen beheerders",
-        ["Two more containers (Midway, oauth2-proxy)"] = "Twee extra containers (Midway, oauth2-proxy)",
+        ["One more container (Midway)"] = "Eén extra container (Midway)",
         ["Records tokens and personal data of the calls while switched on"] = "Legt tokens en persoonsgegevens van de aanroepen vast zolang het aanstaat",
         ["Only clients of IHttpClientFactory go through it"] = "Alleen clients van IHttpClientFactory gaan erdoor",
         ["AspireUI"] = "AspireUI",

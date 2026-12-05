@@ -140,7 +140,7 @@ public sealed class AddTemplateTests(TemplateFixture template)
             new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
 
         File.ReadAllText(appHost).ShouldContain("options.UseMidway();");
-        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldContain("*midway-signin*");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldContain("- *midway*: Midway");
         var added = AppState.Read(solution).Spec;
         SpecOptions.Resolve(added)["midway"].ShouldBe("true");
 

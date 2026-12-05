@@ -58,7 +58,7 @@ The administrator signs in with the same email and password to the tools the app
 <!--#endif -->
 <!--#endif -->
 <!--#if (midway) -->
-- *midway-signin*: Midway, a debugging proxy. It signs in at the auth server of the app through oauth2-proxy (only administrators of the system tenant get in). The setting *Route outgoing requests through Midway* (*Administration > Settings*, tab *System*, off by default) sends the outgoing calls of the services through it, HTTPS decrypted; the webhook dialog offers its capture listener as a test target. Midway records headers and bodies: switch the setting off again after debugging.
+- *midway*: Midway, a debugging proxy. It signs in at the auth server of the app itself (only administrators of the system tenant get in); its capture path `/capture/capture/...` takes webhooks without sign-in. The setting *Route outgoing requests through Midway* (*Administration > Settings*, tab *System*, off by default) sends the outgoing calls of the services through it, HTTPS decrypted; the webhook dialog offers its capture listener as a test target. Midway records headers and bodies: switch the setting off again after debugging.
 <!--#endif -->
 <!--#if (aspireUI) -->
 - *aspireui*: host and try more apps and stacks next to COWORKEE_APP_TITLE; what you host there also shows up on the admin page *Services* of the app. Its data lives in the volume `myapp-aspireui-data`.

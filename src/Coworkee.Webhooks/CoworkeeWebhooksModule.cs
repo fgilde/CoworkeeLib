@@ -32,7 +32,8 @@ public sealed class CoworkeeWebhooksModule : CoworkeeModule, IWebModule
             {
                 if (midway.Value.IsWired && Uri.TryCreate(midway.Value.CaptureUrl, UriKind.Absolute, out var capture))
                 {
-                    webhooks.TrustedUrls = [.. webhooks.TrustedUrls, capture.GetLeftPart(UriPartial.Authority) + "/"];
+                    // the capture path only (Midway's UI and API share its host and port)
+                    webhooks.TrustedUrls = [.. webhooks.TrustedUrls, capture.AbsoluteUri.TrimEnd('/') + "/"];
                 }
             });
         services.AddOptions<CoworkeeMidwayOptions>().BindConfiguration(CoworkeeMidwayOptions.Section);

@@ -102,7 +102,7 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
 
         if (On("midway"))
         {
-            containers.AddRange(["Midway", "oauth2-proxy"]);
+            containers.Add("Midway");
         }
 
         var packages = BasePackages.Concat(OptionCatalog.All

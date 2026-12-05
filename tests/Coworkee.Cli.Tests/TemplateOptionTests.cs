@@ -428,7 +428,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     {
         var on = await template.CreateAsync("midway-on", "--samples", "false", "--midway", "true");
         Read(on, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseMidway();");
-        Read(on, "LOGIN.md").ShouldContain("*midway-signin*");
+        Read(on, "LOGIN.md").ShouldContain("- *midway*: Midway");
         SignInInfo.Read(on)!.Tools.ShouldContain("Midway");
         SpecOptions.Resolve(ExistingApp.Infer(on))["midway"].ShouldBe("true");
         TemplateTests.ShouldHaveNoLeftovers(on);
