@@ -367,7 +367,7 @@ The personal data export has a section `chat`: `messages` (what the user sent an
 
 ## Upgrading
 
-Since 0.1.34 (calls): apps with chat add a migration for `cw.ChatCalls`, `cw.ChatCallParticipants` and the column `cw.ChatMessages.CallId` (`coworkee migrations add ChatCalls`). Calls need `options.UseChatCalls()` in the app host (the app's own LiveKit server; or `Coworkee:Chat:Calls` for another one) and `Chat.Calls` for the roles that call; without them nothing changes. `ChatConversationDto` and `ChatMessageDto` have new members: regenerate OpenAPI snapshots and SDKs.
+Since 0.1.36 (calls): apps with chat add a migration for `cw.ChatCalls`, `cw.ChatCallParticipants` and the column `cw.ChatMessages.CallId` (`coworkee migrations add ChatCalls`). Calls need `options.UseChatCalls()` in the app host (the app's own LiveKit server; or `Coworkee:Chat:Calls` for another one) and `Chat.Calls` for the roles that call; without them nothing changes. `ChatConversationDto` and `ChatMessageDto` have new members: regenerate OpenAPI snapshots and SDKs.
 
 Since 0.1.31 (hiding chats): apps with chat add a migration for the column `cw.ChatMembers.HiddenAt` (`coworkee migrations add ChatHidden`); nothing is hidden before. Own implementations of `IChatApi` add `FindPeopleAsync` and `HideAsync`.
 

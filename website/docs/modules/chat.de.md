@@ -367,7 +367,7 @@ Der Export personenbezogener Daten hat einen Abschnitt `chat`: `messages` (was d
 
 ## Aktualisieren
 
-Seit 0.1.34 (Anrufe): Apps mit Chat fügen eine Migration für `cw.ChatCalls`, `cw.ChatCallParticipants` und die Spalte `cw.ChatMessages.CallId` hinzu (`coworkee migrations add ChatCalls`). Anrufe brauchen `options.UseChatCalls()` im App-Host (der eigene LiveKit-Server der App; oder `Coworkee:Chat:Calls` für einen anderen) und `Chat.Calls` für die Rollen, die anrufen; ohne beides ändert sich nichts. `ChatConversationDto` und `ChatMessageDto` haben neue Member: OpenAPI-Snapshots und SDKs neu erzeugen.
+Seit 0.1.36 (Anrufe): Apps mit Chat fügen eine Migration für `cw.ChatCalls`, `cw.ChatCallParticipants` und die Spalte `cw.ChatMessages.CallId` hinzu (`coworkee migrations add ChatCalls`). Anrufe brauchen `options.UseChatCalls()` im App-Host (der eigene LiveKit-Server der App; oder `Coworkee:Chat:Calls` für einen anderen) und `Chat.Calls` für die Rollen, die anrufen; ohne beides ändert sich nichts. `ChatConversationDto` und `ChatMessageDto` haben neue Member: OpenAPI-Snapshots und SDKs neu erzeugen.
 
 Seit 0.1.31 (Chats ausblenden): Apps mit Chat fügen eine Migration für die Spalte `cw.ChatMembers.HiddenAt` hinzu (`coworkee migrations add ChatHidden`); ausgeblendet ist vorher nichts. Eigene Implementierungen von `IChatApi` ergänzen `FindPeopleAsync` und `HideAsync`.
 
