@@ -384,9 +384,12 @@ public partial class Chat : IAsyncDisposable
 
         if (_active == conversationId)
         {
-            // the dock brings another tab to the front and says so
+            // the dock brings another tab to the front and says so; a window of its own keeps its address
             _active = null;
-            Navigate(null);
+            if (!Solo)
+            {
+                Navigate(null);
+            }
         }
     }
 
@@ -437,10 +440,11 @@ public partial class Chat : IAsyncDisposable
     // the chat left the list: left or hidden here or in another tab; a window of its own has nothing left to show and closes
     private async Task Drop(Guid conversationId)
     {
+        var solo = Solo;
         _chats.RemoveAll(c => c.Id == conversationId);
         _details.Remove(conversationId);
         Remove(conversationId);
-        if (Solo)
+        if (solo)
         {
             try
             {

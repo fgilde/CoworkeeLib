@@ -1,0 +1,269 @@
+using System.Security.Claims;
+using Bunit;
+using Coworkee.Client.Blazor.Chat;
+using Coworkee.Client.Blazor.Components;
+using Coworkee.Client.Blazor.Components.Chat;
+using Coworkee.Contracts.Chat;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
+using MudBlazor.Extensions.Components;
+using MudBlazor.Services;
+using NSubstitute;
+
+namespace Coworkee.Client.Blazor.Tests;
+
+/// <summary>The chat page as dock (list and chats as panels), its fallback on phones, windows of their own and the chat on its own (/chat/app).</summary>
+public sealed class ChatDockLayoutTests : ClientTestBase
+{
+    private const string ChatModule = "./_content/Coworkee.Client.Blazor/chat.js";
+    private static readonly Guid Me = Guid.CreateVersion7();
+    private static readonly Guid Bob = Guid.CreateVersion7();
+    private static readonly Guid LunchId = Guid.CreateVersion7();
+    private readonly Guid _bobChat = ChatPageTests.Chat(0).Id;
+
+    public ChatDockLayoutTests()
+    {
+        AddAuthorization().SetAuthorized("Ada").SetClaims(new Claim("sub", Me.ToString())).SetPolicies(Security.PermissionPolicy.For(ChatPermissions.Use));
+        Api.GetMyPermissionsAsync(default).ReturnsForAnyArgs([ChatPermissions.Use]);
+        ChatApi.GetChatsAsync(default).ReturnsForAnyArgs([ChatPageTests.Chat(0), Lunch()]);
+        ChatApi.GetChatAsync(_bobChat, default).ReturnsForAnyArgs(ChatPageTests.Chat(0));
+        ChatApi.GetChatAsync(LunchId, default).ReturnsForAnyArgs(Lunch());
+        ChatApi.GetMessagesAsync(default, null, null, default).ReturnsForAnyArgs([ChatPageTests.Message(Bob, "<p>Hi</p>", "Hi")]);
+        JSInterop.SetupVoid("localStorage.setItem", _ => true).SetVoidResult();
+    }
+
+    private static ChatConversationDto Lunch() =>
+        new(LunchId, true, "Lunch", [new ChatMemberDto(Me, "Ada", null, true), new ChatMemberDto(Bob, "Bob Builder", null, false)], null, DateTimeOffset.UtcNow.AddMinutes(-2), 0)
+        {
+            MemberCount = 2,
+        };
+
+    private FakeRealtimeConnection Realtime => Services.GetRequiredService<FakeRealtimeConnection>();
+
+    private static IRenderedComponent<MudExDockItem>? Panel(IRenderedComponent<Pages.Chat> page, string id) =>
+        page.FindComponents<MudExDockItem>().SingleOrDefault(i => i.Instance.Id == id);
+
+    private static async Task OpenAsync(IRenderedComponent<Pages.Chat> page, Guid conversation)
+    {
+        await page.Find($"[data-conversation='{conversation}']").ClickAsync(new());
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.PanelId(conversation)).ShouldNotBeNull());
+        // dockview reports the panel it added
+        var layout = page.FindComponent<MudExDockLayout>().Instance;
+        await page.InvokeAsync(() => layout.OnPanelAdded.InvokeAsync(Pages.Chat.PanelId(conversation)));
+    }
+
+    [Fact]
+    public async Task The_list_and_every_open_chat_are_panels_a_new_chat_joins_the_tab_in_front_and_closing_the_last_brings_the_hint_back()
+    {
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+
+        var list = Panel(page, Pages.Chat.ListPanel)!.Instance;
+        list.CanClose.ShouldBeFalse();
+        list.Renderer.ShouldBe(DockRendererMode.Always);
+        Panel(page, Pages.Chat.EmptyPanel).ShouldNotBeNull();
+        page.Find("[data-testid='chat-empty']").TextContent.ShouldContain("Pick a chat or start a new one.");
+
+        // the first chat joins the hint's tab, which then goes, so the list keeps its width
+        await OpenAsync(page, _bobChat);
+        Panel(page, Pages.Chat.PanelId(_bobChat))!.Instance.StackWith.ShouldBe(Pages.Chat.EmptyPanel);
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.EmptyPanel).ShouldBeNull());
+
+        // the next one becomes a tab beside the chat in front
+        await OpenAsync(page, LunchId);
+        Panel(page, Pages.Chat.PanelId(LunchId))!.Instance.Title.ShouldBe("Lunch");
+        Panel(page, Pages.Chat.PanelId(LunchId))!.Instance.StackWith.ShouldBe(Pages.Chat.PanelId(_bobChat));
+        page.FindAll("[data-testid='chat-head']").Count.ShouldBe(2);
+        page.FindAll("[data-testid='chat-popout']").Count.ShouldBe(2);
+        page.Find($"[data-conversation='{LunchId}']").ClassList.ShouldContain("mud-selected-item");
+
+        // tabs closed in the dock
+        var layout = page.FindComponent<MudExDockLayout>().Instance;
+        await page.InvokeAsync(() => layout.OnPanelRemoved.InvokeAsync(Pages.Chat.PanelId(LunchId)));
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.PanelId(LunchId)).ShouldBeNull());
+        await page.InvokeAsync(() => layout.OnActiveChanged.InvokeAsync(Pages.Chat.PanelId(_bobChat)));
+        page.Find($"[data-conversation='{_bobChat}']").ClassList.ShouldContain("mud-selected-item");
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldContain($"c={_bobChat}");
+
+        await page.InvokeAsync(() => layout.OnPanelRemoved.InvokeAsync(Pages.Chat.PanelId(_bobChat)));
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.EmptyPanel).ShouldNotBeNull());
+        page.FindAll("[data-testid='chat-head']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_chat_in_a_tab_behind_another_marks_nothing_read_shows_the_count_on_its_tab_and_catches_up_when_it_comes_to_the_front()
+    {
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        await OpenAsync(page, _bobChat);
+        await OpenAsync(page, LunchId);
+        await page.InvokeAsync(() => page.Instance.ShownPanels([Pages.Chat.ListPanel, Pages.Chat.PanelId(LunchId)]));
+        ChatApi.ClearReceivedCalls();
+
+        Realtime.Push($"user:{Me}", ChatEvents.Message, ChatPageTests.Message(Bob, "<p>Behind you</p>", "Behind you") with { SentAt = DateTimeOffset.UtcNow.AddMinutes(1) });
+
+        page.WaitForAssertion(() => page.Find($"[data-panel='{_bobChat}'] [data-testid='chat-messages']").TextContent.ShouldContain("Behind you"));
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.PanelId(_bobChat))!.Instance.Title.ShouldBe("Bob Builder (1)"));
+        await ChatApi.DidNotReceive().MarkChatReadAsync(_bobChat, Arg.Any<CancellationToken>());
+
+        await page.InvokeAsync(() => page.Instance.ShownPanels([Pages.Chat.ListPanel, Pages.Chat.PanelId(_bobChat)]));
+        await WaitUntilAsync(() => ChatApi.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(IChatApi.MarkChatReadAsync) && (Guid)c.GetArguments()[0]! == _bobChat));
+    }
+
+    [Fact]
+    public async Task A_chat_pops_out_into_a_window_of_its_own_and_leaves_the_dock_a_blocked_window_keeps_it()
+    {
+        var module = JSInterop.SetupModule(ChatModule);
+        module.Setup<bool>("popOut", _ => true).SetResult(true);
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        await OpenAsync(page, _bobChat);
+
+        await page.Find("[data-testid='chat-popout']").ClickAsync(new());
+
+        var call = module.Invocations["popOut"].Single();
+        call.Arguments[0].ShouldBe($"http://localhost/chat/app?c={_bobChat}&solo=1");
+        call.Arguments[1].ShouldBe($"cw-chat-{_bobChat:N}");
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.PanelId(_bobChat)).ShouldBeNull());
+
+        // the list's button opens the whole chat on its own
+        await page.Find("[data-testid='chat-app']").ClickAsync(new());
+        module.Invocations["popOut"].Last().Arguments[0].ShouldBe("http://localhost/chat/app");
+        module.Invocations["popOut"].Last().Arguments[1].ShouldBe("cw-chat-app");
+    }
+
+    [Fact]
+    public async Task A_window_the_browser_blocks_leaves_the_chat_where_it_is()
+    {
+        JSInterop.SetupModule(ChatModule).Setup<bool>("popOut", _ => true).SetResult(false);
+        var snackbars = Render<MudSnackbarProvider>();
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        await OpenAsync(page, _bobChat);
+
+        await page.Find("[data-testid='chat-popout']").ClickAsync(new());
+
+        snackbars.WaitForAssertion(() => snackbars.Markup.ShouldContain("The window could not be opened. Allow pop-ups for this site."));
+        Panel(page, Pages.Chat.PanelId(_bobChat)).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task A_mini_chat_pops_out_into_a_window_of_its_own()
+    {
+        var module = JSInterop.SetupModule(ChatModule);
+        module.Setup<bool>("popOut", _ => true).SetResult(true);
+        var dock = Render<ChatDockHost>();
+        var windows = Services.GetRequiredService<ChatDock>();
+        dock.WaitForAssertion(() => windows.Available.ShouldBeTrue());
+        await dock.InvokeAsync(() => windows.OpenAsync(_bobChat));
+        dock.WaitForAssertion(() => dock.Find($"[data-window='{_bobChat}']"));
+
+        await dock.Find("[data-testid='chat-window-popout']").ClickAsync(new());
+
+        var call = module.Invocations["popOut"].Single();
+        call.Arguments.ShouldBe([$"http://localhost/chat/app?c={_bobChat}&solo=1", $"cw-chat-{_bobChat:N}", 460, 700]);
+        dock.WaitForAssertion(() => dock.FindAll($"[data-window='{_bobChat}']").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public async Task Without_the_page_of_the_chat_on_its_own_nothing_offers_a_window_of_its_own()
+    {
+        var options = new CoworkeeClientOptions();
+        options.Pages.Disable("chat-app");
+        Services.AddSingleton(options);
+        foreach (var library in Navigation.LibraryPages.All)
+        {
+            Services.AddSingleton(library);
+        }
+
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        await OpenAsync(page, _bobChat);
+
+        page.FindAll("[data-testid='chat-popout']").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-app']").ShouldBeEmpty();
+        Services.GetRequiredService<ChatDock>().CanPopOut.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task On_a_phone_the_page_shows_the_list_or_one_chat_with_a_way_back()
+    {
+        var viewport = Substitute.For<IBrowserViewportService>();
+        viewport.SubscribeAsync(Arg.Any<Guid>(), Arg.Any<Action<BrowserViewportEventArgs>>(), Arg.Any<ResizeOptions?>(), Arg.Any<bool>()).Returns(call =>
+        {
+            call.Arg<Action<BrowserViewportEventArgs>>()(new BrowserViewportEventArgs(Guid.Empty, new BrowserWindowSize { Width = 390, Height = 844 }, Breakpoint.Xs, true));
+            return Task.CompletedTask;
+        });
+        Services.AddSingleton(viewport);
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-dock-layout']").ShouldBeEmpty());
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        page.Find(".mud-grid").ClassList.ShouldContain("cw-chat-page");
+
+        await page.Find($"[data-conversation='{_bobChat}']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-title']").TextContent.ShouldBe("Bob Builder"));
+        page.Find("[data-testid='chat-filter']").Closest(".mud-grid-item")!.ClassList.ShouldContain("d-none");
+        page.FindAll("[data-testid='chat-popout']").ShouldBeEmpty();
+
+        await page.Find("[data-testid='chat-back']").ClickAsync(new());
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-title']").ShouldBeEmpty());
+        page.Find("[data-testid='chat-filter']").Closest(".mud-grid-item")!.ClassList.ShouldNotContain("d-none");
+    }
+
+    [Fact]
+    public void The_chat_on_its_own_leaves_out_the_navigation_and_the_page_header()
+    {
+        foreach (var library in Navigation.LibraryPages.All)
+        {
+            Services.AddSingleton(library);
+        }
+
+        var pages = Services.GetRequiredService<Navigation.CoworkeePages>();
+        pages.Href(ChatDock.AppPath).ShouldBe("/chat/app");
+        pages.Match("/chat/app")!.Page.Key.ShouldBe("chat-app");
+        var page = Render<Pages.ChatApp>();
+
+        Services.GetRequiredService<LayoutState>().Bare.ShouldBeTrue();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        page.FindAll("[data-testid='page-header']").ShouldBeEmpty();
+        page.Find("[data-testid='chat-dock-layout']").ClassList.ShouldContain("cw-chat-standalone");
+        page.FindAll("[data-testid='chat-app']").ShouldBeEmpty("it is on its own already");
+    }
+
+    [Fact]
+    public void One_chat_on_its_own_shows_only_that_chat_without_mini_chat_or_another_window()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/chat/app?c={_bobChat}&solo=1");
+        var page = Render<Pages.ChatApp>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-solo'] [data-testid='chat-title']").TextContent.ShouldBe("Bob Builder"));
+        page.FindAll("[data-conversation]").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-to-dock']").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-popout']").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-back']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_chat_on_its_own_closes_its_window_when_the_chat_is_hidden_in_another_tab()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/chat/app?c={_bobChat}&solo=1");
+        var page = Render<Pages.ChatApp>();
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-solo'] [data-testid='chat-title']"));
+
+        Realtime.Push($"user:{Me}", ChatEvents.Hidden, new ChatHiddenDto(_bobChat));
+
+        page.WaitForAssertion(() => JSInterop.Invocations["close"].ShouldNotBeEmpty());
+        page.FindAll("[data-testid='chat-title']").ShouldBeEmpty();
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        condition().ShouldBeTrue();
+    }
+}

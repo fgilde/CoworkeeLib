@@ -101,14 +101,16 @@ public sealed class ChatHideAndLayoutTests : ClientTestBase
         page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(3));
         await page.Find($"[data-conversation='{SalesChatId}']").ClickAsync(new());
 
-        // no fixed height: the grid takes the room below the page header, its panels follow it
-        page.Find(".mud-grid").ClassList.ShouldContain("cw-chat-page");
-        page.FindAll(".mud-paper").ShouldAllBe(p => (p.GetAttribute("style") ?? string.Empty).IndexOf("vh", StringComparison.Ordinal) < 0);
+        // no fixed height: the dock takes the room below the page header (the main content is as high as the window), its panels follow it
+        page.Find("[data-testid='chat-dock-layout']").ClassList.ShouldContain("cw-chat-page");
+        page.FindAll(".mud-paper, .cw-chat-pane").ShouldAllBe(p => (p.GetAttribute("style") ?? string.Empty).IndexOf("vh", StringComparison.Ordinal) < 0);
         page.Markup.ShouldContain(".cw-page > .cw-chat-page { flex: 1 1 0;");
+        page.Markup.ShouldContain(".cw-main:has(.cw-chat-page) { height: calc(100dvh - env(safe-area-inset-top, 0px)); min-height: 0; }");
 
         // the search gives way and the buttons move below it; in the head only the title gives way
         page.Find(".cw-chat-tools .cw-chat-filter");
-        page.FindAll(".cw-chat-tools > .cw-chat-tool-buttons button").Count.ShouldBe(2);
+        page.FindAll(".cw-chat-tools > .cw-chat-tool-buttons button").Count.ShouldBe(3);
+        page.Find(".cw-chat-tools > .cw-chat-tool-buttons [data-testid='chat-app']");
         var head = page.Find("[data-testid='chat-head']");
         head.ClassList.ShouldContain("cw-chat-head");
         head.QuerySelector(".cw-chat-title")!.TextContent.ShouldBe("Sales and marketing of the northern region");
