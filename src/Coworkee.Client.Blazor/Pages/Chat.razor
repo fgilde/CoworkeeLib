@@ -23,6 +23,14 @@
     .cw-chat-head > .cw-chat-title { flex: 1 1 auto; min-width: 48px; }
     .cw-chat-head > :not(.cw-chat-title) { flex: none; }
     .cw-chat-head .cw-chat-count { white-space: nowrap; }
+    /* panels side by side get narrow: the head gives up the member avatars and the count before its buttons */
+    .cw-chat-panel { container-type: inline-size; }
+    .cw-chat-head .cw-chat-members-icon { display: none; }
+    @@container (max-width: 480px) {
+        .cw-chat-head .cw-chat-avatars { display: none !important; }
+        .cw-chat-head .cw-chat-members-icon { display: inline-block; }
+        .cw-chat-head .cw-chat-count { display: none; }
+    }
 </style>
 @* the list uses the chat's classes (ellipsis, rows) also while no chat is open *@
 <style>@Coworkee.Client.Blazor.Chat.ChatStyles.Css</style>

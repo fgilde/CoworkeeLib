@@ -13,17 +13,15 @@
                 <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="MembersAsync" aria-label="@L["Show members"]" data-testid="chat-members-open">
                     @if (Chat.GroupId is null)
                     {
-                        <MudAvatarGroup Max="4" Spacing="2" MaxSize="Size.Small" Class="d-none d-lg-flex mr-1">
+                        <MudAvatarGroup Max="4" Spacing="2" MaxSize="Size.Small" Class="d-none d-lg-flex mr-1 cw-chat-avatars">
                             @foreach (var member in Chat.Members.Take(4))
                             {
                                 <UserAvatar UserId="member.UserId" Size="Size.Small" OfferChat="false" />
                             }
                         </MudAvatarGroup>
                     }
-                    else
-                    {
-                        <MudIcon Icon="@Icons.Material.Outlined.Groups" Size="Size.Small" Class="mr-1" />
-                    }
+                    @* in a narrow panel only the icon stays (the members are behind the button anyway) *@
+                    <MudIcon Icon="@Icons.Material.Outlined.Groups" Size="Size.Small" Class="@(Chat.GroupId is null ? "mr-1 cw-chat-members-icon" : "mr-1")" />
                     <MudText Typo="Typo.caption" Class="cw-chat-count" data-testid="chat-member-count">@L["{0} members", Chat.MemberCount]</MudText>
                 </MudButton>
             </MudTooltip>

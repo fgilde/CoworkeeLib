@@ -117,6 +117,11 @@ public sealed class ChatHideAndLayoutTests : ClientTestBase
         page.Find("[data-testid='chat-members-open']").GetAttribute("aria-label").ShouldBe("Show members");
         page.Find("[data-testid='chat-member-count']").ClassList.ShouldContain("cw-chat-count");
         page.Markup.ShouldContain(".cw-chat-head .cw-chat-count { white-space: nowrap; }");
+        // a narrow panel (chats side by side) drops the count and keeps the buttons
+        page.Markup.ShouldContain(".cw-chat-panel { container-type: inline-size; }");
+        page.Markup.ShouldContain("@container (max-width: 480px)");
+        page.Markup.ShouldContain(".cw-chat-head .cw-chat-count { display: none; }");
+        head.QuerySelector("[data-testid='chat-members-open'] .mud-icon-root").ShouldNotBeNull();
         page.Find("[data-testid='chat-menu']");
     }
 

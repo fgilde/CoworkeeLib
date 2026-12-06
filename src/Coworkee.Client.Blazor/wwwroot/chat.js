@@ -139,8 +139,16 @@ export async function watchDock(layout, dotnet) {
             dotnet.invokeMethodAsync('ShownPanels', ids).catch(() => { });
         }
     };
-    layout.__cwChatWatch?.dispose();
-    layout.__cwChatWatch = api.onDidLayoutChange(report);
+    // a panel dragged into a new group keeps its render overlay where the old group was until the
+    // grid is measured again (dockview, renderer 'always'); measure once the move is done
+    const remeasure = () => setTimeout(() => {
+        const box = layout.containerRef?.getBoundingClientRect();
+        if (box?.width && box?.height) {
+            try { api.layout(Math.round(box.width), Math.round(box.height), true); } catch { }
+        }
+    });
+    layout.__cwChatWatch?.forEach(d => d?.dispose?.());
+    layout.__cwChatWatch = [api.onDidLayoutChange(report), api.onDidMovePanel?.(remeasure), api.onDidAddGroup?.(remeasure)];
     report();
     return true;
 }
