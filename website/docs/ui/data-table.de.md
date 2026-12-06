@@ -385,11 +385,11 @@ Gruppiert scrollt jede offene Gruppe für sich (siehe [Gruppen des ganzen Ergebn
 Die Zeilen warten nie auf die Gesamtzahl. Eine Seite fragt den Server ohne `$count`: Bei einer großen Menge mit einem selektiven Filter kann das Zählen weit länger dauern als die ersten Zeilen zu finden (gemessen: 0,1 s für 25 Zeilen, 51 s für dieselben Zeilen mit `$count=true`).
 
 - Eine erste Seite mit weniger Zeilen als die Seitengröße ist die Gesamtzahl: Es wird nicht gezählt.
-- Sonst zählt eine eigene Anfrage (`$top=0&$count=true`, gleicher Filter) im Hintergrund. Solange zeigt der Pager *1-25 von vielen*, *Weiter* öffnet die nächste Seite und *Letzte Seite* bleibt aus; endloses Scrollen wächst um die Blöcke, die gekommen sind, und zeigt *50+ Zeilen* unter den Zeilen. Kommt die Anzahl, zeigen Pager oder Gesamtzahl sie, ohne die Zeilen neu zu laden.
+- Sonst zählt eine eigene Anfrage (`$top=0&$count=true`, gleicher Filter) im Hintergrund. Solange zeigt der Pager *1-25 von vielen*, *Weiter* öffnet die nächste Seite und *Letzte Seite* ist deaktiviert; endloses Scrollen wächst um die Blöcke, die gekommen sind, und zeigt *50+ Zeilen* unter den Zeilen. Kommt die Anzahl, zeigen Pager oder Gesamtzahl sie, ohne die Zeilen neu zu laden.
 - Eine Seite nach der letzten Zeile (die Zeilen endeten genau mit einer Seite) geht zurück auf die letzte Seite.
 - Sortieren und Blättern behalten die Anzahl ihres Filters. Ein neuer Filter, eine Suche oder eine Facettenauswahl beendet eine noch laufende Zählung, ihre eigene Gesamtzahl gewinnt. Neu laden (Speichern, Löschen, eine Realtime-Änderung) zählt neu und zeigt bis zur neuen Anzahl die alte.
 - `TotalCount` und `TotalCountChanged` tragen nur echte Gesamtzahlen: Sie ändern sich, wenn die Zählung (oder eine kurze Seite) sie ergeben hat.
-- Eine [Client-Entity](client-entities.md), die im Browser antwortet, zählt wie bisher mit den Zeilen; Gruppen zählen wie bisher mit ihrer Gruppenanfrage, Karten mit ihrer ersten Seite; Exporte fragen nach keiner Anzahl.
+- Eine [Client-Entity](client-entities.md), die im Browser antwortet, zählt wie bisher mit den Zeilen; Karten zeigen ihre erste Seite sofort, *Mehr laden* bleibt, bis die Gesamtzahl erreicht ist; Gruppen zählen wie bisher mit ihrer Gruppenanfrage; Exporte fragen nach keiner Anzahl.
 
 Nichts einzustellen: Es ist das Verhalten jeder Tabelle.
 

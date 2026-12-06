@@ -6,11 +6,11 @@
 
 ### Changed
 
-- Datentabellen: Die Zeilen warten nie auf die Gesamtzahl. Seiten fragen ohne `$count`; eine kurze erste Seite ist die Gesamtzahl, sonst zählt eine eigene Anfrage (`$top=0&$count=true`) im Hintergrund. Bis sie da ist, zeigt der Pager *1-25 von vielen* (nächste Seite offen, letzte Seite aus) und endloses Scrollen *50+ Zeilen*; dann erscheint die Gesamtzahl, ohne die Zeilen neu zu laden. Ein neuerer Filter beendet eine ältere Zählung, Neuladen zeigt die alte Gesamtzahl bis zur neuen, Sortieren und Blättern behalten die Anzahl ihres Filters. `TotalCountChanged` meldet nur echte Gesamtzahlen. Lokale Kopien von Client-Entities zählen wie bisher mit den Zeilen. In Apps ist nichts zu ändern. Siehe [Datentabellen](../ui/data-table.de.md#die-gesamtzahl).
+- Datentabellen: Die Zeilen warten nie auf die Gesamtzahl. Seiten fragen ohne `$count`; eine kurze erste Seite ist die Gesamtzahl, sonst zählt eine eigene Anfrage (`$top=0&$count=true`) im Hintergrund. Bis sie da ist, zeigt der Pager *1-25 von vielen* (nächste Seite offen, letzte Seite deaktiviert) und endloses Scrollen *50+ Zeilen*; Karten erscheinen und laden nach, ohne auf sie zu warten; dann erscheint die Gesamtzahl, ohne die Zeilen neu zu laden. Ein neuerer Filter beendet eine ältere Zählung, Neuladen zeigt die alte Gesamtzahl bis zur neuen, Sortieren und Blättern behalten die Anzahl ihres Filters. `TotalCountChanged` meldet nur echte Gesamtzahlen. Lokale Kopien von Client-Entities zählen wie bisher mit den Zeilen. Der Pager von `CoworkeeDataTable` hat eigene Navigationsknöpfe neben Seitengröße und Bereich von MudBlazor (gleiches Aussehen). In Apps ist nichts zu ändern. Siehe [Datentabellen](../ui/data-table.de.md#die-gesamtzahl).
 
 ### Fixed
 
-- Polnische Texte: Fünf Texte hatten ihr führendes *W* verloren (*iidok*, *iięcej*, ...).
+- Polnische Texte: Sechs Texte hatten ihr führendes *W* verloren (*iidok*, *iięcej*, ...).
 
 ## 0.1.32 (2026-12-06)
 

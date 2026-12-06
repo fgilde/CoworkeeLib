@@ -112,6 +112,13 @@ public partial class CoworkeeDataTable<T>
     // the count arrived after the rows: the pager or the total below the rows show it, the rows stay
     private void ShowCount()
     {
+        if (CardsShown)
+        {
+            // "Load more" below the cards follows the total
+            StateHasChanged();
+            return;
+        }
+
         if (Endless)
         {
             _total?.Refresh();

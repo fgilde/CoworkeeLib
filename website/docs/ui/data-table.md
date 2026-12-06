@@ -385,11 +385,11 @@ Grouped, each open group scrolls on its own (see [groups of the whole result](#c
 The rows never wait for the total. A page asks the server without `$count`: on a large set with a selective filter, counting can take far longer than finding the first rows (measured: 0.1 s for 25 rows, 51 s for the same rows with `$count=true`).
 
 - A first page with fewer rows than the page size is the total: no count is asked for.
-- Otherwise one request of its own (`$top=0&$count=true`, same filter) counts in the background. Meanwhile the pager shows *1-25 of many*, *next* opens the following page and *last page* stays off; endless scrolling grows by the chunks that came and shows *50+ rows* below the rows. When the count arrives, the pager or the total shows it without loading the rows again.
+- Otherwise one request of its own (`$top=0&$count=true`, same filter) counts in the background. Meanwhile the pager shows *1-25 of many*, *next* opens the following page and *last page* is disabled; endless scrolling grows by the chunks that came and shows *50+ rows* below the rows. When the count arrives, the pager or the total shows it without loading the rows again.
 - A page after the last row (the rows ended right at a page) goes back to the last page.
 - Sorting and paging keep the count of their filter. A new filter, search or facet choice ends a count still running, its own total wins. A reload (save, delete, a realtime change) counts again and keeps showing the old total until the new one arrives.
 - `TotalCount` and `TotalCountChanged` carry only real totals: they change when the count (or a short page) told it.
-- A [client entity](client-entities.md) answering in the browser counts with the rows as before; groups count with their groups request, cards with their first page, as before; exports ask for no count.
+- A [client entity](client-entities.md) answering in the browser counts with the rows as before; cards show their first page at once and *Load more* stays until the total is reached; groups count with their groups request, as before; exports ask for no count.
 
 Nothing to configure: it is the behavior of every table.
 

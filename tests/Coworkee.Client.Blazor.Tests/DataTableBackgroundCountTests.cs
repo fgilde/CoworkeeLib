@@ -30,7 +30,7 @@ public sealed class DataTableBackgroundCountTests : ClientTestBase
         _odata.Counts.Single().Answer.Task.IsCompleted.ShouldBeFalse("the count is still held");
         _odata.Rows.ShouldAllBe(q => !q.Count, "the rows ask for no count");
         table.WaitForAssertion(() => Info(table).ShouldBe("1-25 of many"));
-        table.Find(".cw-pager-counting");
+        table.Find("[data-testid='pager-last']").HasAttribute("disabled").ShouldBeTrue("the last page is not known yet");
         table.FindAll(".mud-table-pagination-actions button")[2].HasAttribute("disabled").ShouldBeFalse("the next page opens");
     }
 
@@ -42,7 +42,6 @@ public sealed class DataTableBackgroundCountTests : ClientTestBase
         var table = Pager(p => p.Add(t => t.TotalCountChanged, EventCallback.Factory.Create<long>(this, counts.Add)));
 
         table.WaitForAssertion(() => Info(table).ShouldBe("1-10 of 10"));
-        table.FindAll(".cw-pager-counting").ShouldBeEmpty();
         _odata.Queries.ShouldAllBe(q => !q.Count);
         table.WaitForAssertion(() => counts.ShouldBe([10]));
     }
@@ -59,10 +58,51 @@ public sealed class DataTableBackgroundCountTests : ClientTestBase
         await table.InvokeAsync(() => _odata.Counts.Single().Answer.SetResult(100));
 
         table.WaitForAssertion(() => Info(table).ShouldBe("1-25 of 100"));
-        table.FindAll(".cw-pager-counting").ShouldBeEmpty();
         _odata.Rows.Count.ShouldBe(1, "the rows stay");
         counts.ShouldBe([100]);
         table.Instance.TotalCount.ShouldBe(100);
+    }
+
+    [Fact]
+    public async Task The_last_page_button_is_disabled_until_the_count_arrives()
+    {
+        var table = Pager();
+        table.WaitForAssertion(() => _odata.Counts.Count.ShouldBe(1));
+        var last = table.Find("[data-testid='pager-last']");
+        last.HasAttribute("disabled").ShouldBeTrue("disabled, not only looking so: no click and no keyboard reach it");
+        last.GetAttribute("aria-label").ShouldBe("Last page");
+
+        await table.InvokeAsync(() => _odata.Counts.Single().Answer.SetResult(100));
+
+        table.WaitForAssertion(() => table.Find("[data-testid='pager-last']").HasAttribute("disabled").ShouldBeFalse());
+        table.Find("[data-testid='pager-last']").Click();
+        table.WaitForAssertion(() => Info(table).ShouldBe("76-100 of 100"));
+        table.Find("[data-testid='pager-last']").HasAttribute("disabled").ShouldBeTrue("on the last page");
+    }
+
+    [Fact]
+    public async Task Cards_render_before_the_count_and_load_more_until_the_total()
+    {
+        _odata.Total = 50;
+        var counts = new List<long>();
+        RenderFragment<Row> card = r => builder => builder.AddContent(0, r.Name);
+        var table = Pager(p => p.Add(t => t.ItemTemplate, card).Add(t => t.View, DataTableView.Cards)
+            .Add(t => t.TotalCountChanged, EventCallback.Factory.Create<long>(this, counts.Add)));
+
+        table.WaitForAssertion(() => table.FindAll("[data-testid='table-card']").Count.ShouldBe(25));
+        table.WaitForAssertion(() => _odata.Counts.Count.ShouldBe(1));
+        _odata.Counts.Single().Answer.Task.IsCompleted.ShouldBeFalse("the cards did not wait for the count");
+        _odata.Rows.ShouldAllBe(q => !q.Count);
+        table.Find("[data-testid='cards-more']");
+
+        await table.InvokeAsync(() => _odata.Counts.Single().Answer.SetResult(50));
+        table.WaitForAssertion(() => counts.ShouldBe([50]));
+        _odata.Rows.Count.ShouldBe(1, "the cards stay");
+        table.Find("[data-testid='cards-more']");
+
+        await table.InvokeAsync(() => table.Find("[data-testid='cards-more']").Click());
+        table.WaitForAssertion(() => table.FindAll("[data-testid='table-card']").Count.ShouldBe(50));
+        table.FindAll("[data-testid='cards-more']").ShouldBeEmpty();
     }
 
     [Fact]
