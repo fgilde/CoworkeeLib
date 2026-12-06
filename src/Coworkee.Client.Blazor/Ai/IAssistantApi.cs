@@ -16,8 +16,11 @@ public interface IAssistantApi
 
     Task DeleteSessionAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>The answer as it arrives; the last event carries the saved message or the error. <paramref name="ui"/> is what the user sees.</summary>
-    IAsyncEnumerable<AiStreamEvent> SendAsync(Guid id, string text, AiUiContext? ui, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The answer as it arrives; the last event carries the saved message or the error. <paramref name="ui"/> is what the user sees, <paramref name="files"/>
+    /// go to the model with this message only.
+    /// </summary>
+    IAsyncEnumerable<AiStreamEvent> SendAsync(Guid id, string text, AiUiContext? ui, IReadOnlyList<AiFileDto>? files = null, CancellationToken cancellationToken = default);
 
     IAsyncEnumerable<AiStreamEvent> ConfirmAsync(Guid id, bool approve, AiUiContext? ui, CancellationToken cancellationToken = default);
 

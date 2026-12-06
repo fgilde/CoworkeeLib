@@ -1,0 +1,41 @@
+@* one conversation with the assistant: the messages, the streamed answer and the composer; the assistant window and the AI chats of the chat page show it *@
+<div class="cw-ai-chat" data-testid="assistant-conversation">
+    <div class="cw-ai-messages" @ref="_scroller" data-testid="assistant-messages">
+        @if (_messages.Count == 0 && _streaming is null)
+        {
+            <div class="cw-ai-empty" data-testid="assistant-empty">
+                <MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.body2" Class="mt-2">@L[Options.AssistantHint]</MudText>
+            </div>
+        }
+        @foreach (var message in _messages)
+        {
+            <AssistantMessage @key="message.Id" Message="message" Notes="NotesOf(message.Id)" Waiting="@(!_busy && ReferenceEquals(message, _messages[^1]))" OnDecide="DecideAsync" />
+        }
+        @if (_streaming is not null)
+        {
+            <AssistantMessage Message="Streamed" Notes="_streamNotes" Streaming="true" />
+        }
+    </div>
+    @if (_files.Count > 0)
+    {
+        <div class="cw-ai-files" data-testid="assistant-files">
+            @foreach (var file in _files)
+            {
+                <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.AttachFile" OnClose="() => _files.Remove(file)" Disabled="_busy" data-file="@file.Name">@file.Name</MudChip>
+            }
+        </div>
+    }
+    <div class="cw-ai-composer">
+        <MudTooltip Text="@L["Give files to the AI"]">
+            <label class="@($"cw-ai-attach mud-icon-button {(_busy ? "mud-disabled" : null)}")" aria-label="@L["Give files to the AI"]" data-testid="assistant-attach">
+                <MudIcon Icon="@Icons.Material.Outlined.AttachFile" Size="Size.Small" />
+                <InputFile OnChange="PickedAsync" multiple disabled="@_busy" accept="image/*,application/pdf,text/*,.md,.csv,.json,.xml,.yaml,.yml,.log" style="display:none" />
+            </label>
+        </MudTooltip>
+        <textarea class="cw-ai-input" rows="1" @ref="_textarea" @bind="_input" @bind:event="oninput" maxlength="20000" placeholder="@L["Ask the assistant…"]"
+                  aria-label="@L["Message"]" disabled="@_busy" data-testid="assistant-input"></textarea>
+        <MudIconButton Icon="@Icons.Material.Filled.Send" Color="Color.Primary" Variant="Variant.Filled" aria-label="@L["Send"]" OnClick="SendAsync"
+                       Disabled="@(_busy || (string.IsNullOrWhiteSpace(_input) && _files.Count == 0))" data-testid="assistant-send" />
+    </div>
+</div>

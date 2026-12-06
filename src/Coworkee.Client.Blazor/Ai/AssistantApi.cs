@@ -22,8 +22,8 @@ internal sealed class AssistantApi(HttpClient http) : ApiClientBase(http), IAssi
 
     public Task DeleteSessionAsync(Guid id, CancellationToken cancellationToken = default) => SendAsync(HttpMethod.Delete, $"{Sessions}/{id}", null, cancellationToken);
 
-    public IAsyncEnumerable<AiStreamEvent> SendAsync(Guid id, string text, AiUiContext? ui, CancellationToken cancellationToken = default) =>
-        StreamAsync<AiStreamEvent>($"{Sessions}/{id}/messages", new AiSendRequest(text, ui), cancellationToken);
+    public IAsyncEnumerable<AiStreamEvent> SendAsync(Guid id, string text, AiUiContext? ui, IReadOnlyList<AiFileDto>? files = null, CancellationToken cancellationToken = default) =>
+        StreamAsync<AiStreamEvent>($"{Sessions}/{id}/messages", new AiSendRequest(text, ui, files), cancellationToken);
 
     public IAsyncEnumerable<AiStreamEvent> ConfirmAsync(Guid id, bool approve, AiUiContext? ui, CancellationToken cancellationToken = default) =>
         StreamAsync<AiStreamEvent>($"{Sessions}/{id}/confirm", new AiConfirmRequest(approve, ui), cancellationToken);

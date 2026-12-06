@@ -57,6 +57,10 @@ internal static class AssistantStyles
         .cw-ai-input { flex: 1; resize: none; max-height: 160px; min-height: 40px; padding: 9px 12px; border-radius: 12px; font: inherit; color: var(--mud-palette-text-primary);
           background: var(--mud-palette-background); border: 1px solid var(--mud-palette-lines-inputs); outline: none; field-sizing: content; }
         .cw-ai-input:focus { border-color: var(--mud-palette-primary); }
+        .cw-ai-files { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px 0; }
+        .cw-ai-attach { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 40px; border-radius: 50%; cursor: pointer; color: var(--mud-palette-action-default); }
+        .cw-ai-attach:hover { background: var(--mud-palette-action-default-hover); }
+        .cw-ai-attach.mud-disabled { pointer-events: none; opacity: .5; }
         .cw-ai-empty { margin: auto; text-align: center; max-width: 320px; color: var(--mud-palette-text-secondary); }
         """;
 }
