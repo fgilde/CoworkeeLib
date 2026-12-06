@@ -2,7 +2,7 @@
 
 Mit `Coworkee.Webhooks` erfahren andere Systeme, was in deiner App passiert, ohne ständig nachzufragen. Admins eines Mandanten tragen Endpunkte ein; jeder Endpunkt bekommt für die Ereignisse, die er ausgewählt hat, einen signierten `POST`. Ereignisse sind Änderungen an den Entity-Sets, die du freischaltest, Workflow-Übergänge und Ereignisse, die dein eigener Code veröffentlicht.
 
-![Die Webhook-Seite: Endpunkte mit Ereignissen, Filter-Markierung und Zustand, darunter die letzten Zustellungen (Slate)](../assets/screenshots/webhooks-endpoints-light.webp){ .shot loading=lazy }
+![Die Webhook-Seite eines Administrators: Endpunkte mit Besitzer, Ereignissen und Zustand, darunter die letzten Zustellungen (MyApp)](../assets/screenshots/webhooks-endpoints-light.webp){ .shot loading=lazy }
 
 Mit der CLI: `coworkee new Shop --webhooks true` (standardmäßig aus; die generierte App sendet Ereignisse aller Entitäten und bietet die Einstellungen an). Von Hand:
 
@@ -112,6 +112,8 @@ POST /api/v1/webhooks
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen.
 
 **Wer welche Endpunkte sieht.** `Webhooks.Manage` gilt für die eigenen Endpunkte: Liste, Zustellungen, Secret, Testereignisse, erneutes Zustellen, Ändern und Löschen umfassen nur die Endpunkte, die der Benutzer angelegt hat. Ein fremder Endpunkt wird nicht gefunden (404), seine Zustellungen erscheinen nicht. Ein Benutzer, der nur die Zeilen seiner Gruppe lesen darf, kann also `Webhooks.Manage` bekommen: Seine Endpunkte erhalten nur diese Zeilen, und was an andere Endpunkte ging, sieht er nie. `Webhooks.ManageAll` (schließt `Webhooks.Manage` ein, die Administratoren des Mandanten haben es über die Admin-Rolle) umfasst alle Endpunkte des Mandanten; die Liste hat dann die Spalte *Besitzer*.
+
+![Dieselbe Seite für Grace, die nur Webhooks.Manage hat: ihr eigener Endpunkt, keine Besitzer-Spalte, keine Einstellungen](../assets/screenshots/webhooks-own-endpoints-light.webp){ .shot loading=lazy }
 
 Die Seite:
 

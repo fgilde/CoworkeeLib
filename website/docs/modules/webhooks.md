@@ -2,7 +2,7 @@
 
 `Coworkee.Webhooks` lets other systems hear about what happens in your app without polling. Admins of a tenant register endpoints; each endpoint gets a signed `POST` for the events it chose. Events are changes of the entity sets you opt in, workflow transitions, and events your own code publishes.
 
-![The webhook page: endpoints with their events, filter mark and state, below them the latest deliveries (Slate)](../assets/screenshots/webhooks-endpoints-light.webp){ .shot loading=lazy }
+![The webhook page of an administrator: endpoints with owner, events and state, below them the latest deliveries (MyApp)](../assets/screenshots/webhooks-endpoints-light.webp){ .shot loading=lazy }
 
 With the CLI: `coworkee new Shop --webhooks true` (off by default; the generated app sends events of every entity and offers the settings). By hand:
 
@@ -112,6 +112,8 @@ POST /api/v1/webhooks
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries.
 
 **Who sees which endpoints.** `Webhooks.Manage` is for one's own endpoints: the list, the deliveries, the secret, test events, redeliveries, changing and deleting cover only the endpoints the user created. Someone else's endpoint is not found (404), its deliveries are not listed. So a user who may read only his group's rows can be given `Webhooks.Manage`: his endpoints receive only those rows, and he never sees what another endpoint was sent. `Webhooks.ManageAll` (implies `Webhooks.Manage`, the tenant's administrators hold it through the admin role) covers every endpoint of the tenant; the list then has the column *Owner*.
+
+![The same page for Grace, who holds only Webhooks.Manage: her own endpoint, no owner column, no settings](../assets/screenshots/webhooks-own-endpoints-light.webp){ .shot loading=lazy }
 
 The page:
 
