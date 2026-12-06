@@ -2926,5 +2926,13 @@
   "Show members": "Покажи членовете",
   "Hide chat": "Скрий чата",
   "Hidden until the next message.": "Скрит до следващото съобщение.",
-  "Hidden until someone mentions you.": "Скрит, докато някой не ви спомене."
+  "Hidden until someone mentions you.": "Скрит, докато някой не ви спомене.",
+  "Give files to the AI": "Дай файлове на ИИ",
+  "At most {0} files per message.": "Най-много {0} файла на съобщение.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} е твърде голям: най-много {1} MB на файл и {2} MB на съобщение.",
+  "{0} could not be read.": "{0} не можа да бъде прочетен.",
+  "New AI chat": "Нов чат с ИИ",
+  "AI chat": "Чат с ИИ",
+  "Delete AI chat": "Изтрий чата с ИИ",
+  "Thinking…": "Мисли…"
 }

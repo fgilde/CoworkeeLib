@@ -2926,5 +2926,13 @@
   "Show members": "Leden tonen",
   "Hide chat": "Chat verbergen",
   "Hidden until the next message.": "Verborgen tot het volgende bericht.",
-  "Hidden until someone mentions you.": "Verborgen tot iemand je noemt."
+  "Hidden until someone mentions you.": "Verborgen tot iemand je noemt.",
+  "Give files to the AI": "Bestanden aan de AI geven",
+  "At most {0} files per message.": "Maximaal {0} bestanden per bericht.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} is te groot: maximaal {1} MB per bestand en {2} MB per bericht.",
+  "{0} could not be read.": "{0} kon niet worden gelezen.",
+  "New AI chat": "Nieuwe AI-chat",
+  "AI chat": "AI-chat",
+  "Delete AI chat": "AI-chat verwijderen",
+  "Thinking…": "Denkt na…"
 }

@@ -2926,5 +2926,13 @@
   "Show members": "Εμφάνιση μελών",
   "Hide chat": "Απόκρυψη συνομιλίας",
   "Hidden until the next message.": "Κρυφή μέχρι το επόμενο μήνυμα.",
-  "Hidden until someone mentions you.": "Κρυφή μέχρι να σας αναφέρει κάποιος."
+  "Hidden until someone mentions you.": "Κρυφή μέχρι να σας αναφέρει κάποιος.",
+  "Give files to the AI": "Δώστε αρχεία στην ΤΝ",
+  "At most {0} files per message.": "Το πολύ {0} αρχεία ανά μήνυμα.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "Το {0} είναι πολύ μεγάλο: το πολύ {1} MB ανά αρχείο και {2} MB ανά μήνυμα.",
+  "{0} could not be read.": "Δεν ήταν δυνατή η ανάγνωση του {0}.",
+  "New AI chat": "Νέα συνομιλία ΤΝ",
+  "AI chat": "Συνομιλία ΤΝ",
+  "Delete AI chat": "Διαγραφή συνομιλίας ΤΝ",
+  "Thinking…": "Σκέφτεται…"
 }

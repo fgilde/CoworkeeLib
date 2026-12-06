@@ -2926,5 +2926,13 @@
   "Show members": "구성원 보기",
   "Hide chat": "채팅 숨기기",
   "Hidden until the next message.": "다음 메시지가 올 때까지 숨겨집니다.",
-  "Hidden until someone mentions you.": "누군가 회원님을 언급할 때까지 숨겨집니다."
+  "Hidden until someone mentions you.": "누군가 회원님을 언급할 때까지 숨겨집니다.",
+  "Give files to the AI": "AI에 파일 전달",
+  "At most {0} files per message.": "메시지당 최대 {0}개 파일입니다.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0}이(가) 너무 큽니다. 파일당 최대 {1}MB, 메시지당 최대 {2}MB입니다.",
+  "{0} could not be read.": "{0}을(를) 읽을 수 없습니다.",
+  "New AI chat": "새 AI 채팅",
+  "AI chat": "AI 채팅",
+  "Delete AI chat": "AI 채팅 삭제",
+  "Thinking…": "생각 중…"
 }

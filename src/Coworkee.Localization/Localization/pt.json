@@ -2926,5 +2926,13 @@
   "Show members": "Mostrar membros",
   "Hide chat": "Ocultar conversa",
   "Hidden until the next message.": "Oculta até a próxima mensagem.",
-  "Hidden until someone mentions you.": "Oculta até que alguém mencione você."
+  "Hidden until someone mentions you.": "Oculta até que alguém mencione você.",
+  "Give files to the AI": "Dar arquivos à IA",
+  "At most {0} files per message.": "No máximo {0} arquivos por mensagem.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} é grande demais: no máximo {1} MB por arquivo e {2} MB por mensagem.",
+  "{0} could not be read.": "Não foi possível ler {0}.",
+  "New AI chat": "Novo chat de IA",
+  "AI chat": "Chat de IA",
+  "Delete AI chat": "Excluir chat de IA",
+  "Thinking…": "Pensando…"
 }

@@ -2926,5 +2926,13 @@
   "Show members": "メンバーを表示",
   "Hide chat": "チャットを非表示",
   "Hidden until the next message.": "次のメッセージまで非表示です。",
-  "Hidden until someone mentions you.": "誰かがあなたをメンションするまで非表示です。"
+  "Hidden until someone mentions you.": "誰かがあなたをメンションするまで非表示です。",
+  "Give files to the AI": "AI にファイルを渡す",
+  "At most {0} files per message.": "1 件のメッセージにつき最大 {0} ファイルです。",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} は大きすぎます。1 ファイル最大 {1} MB、1 メッセージ最大 {2} MB です。",
+  "{0} could not be read.": "{0} を読み取れませんでした。",
+  "New AI chat": "新しい AI チャット",
+  "AI chat": "AI チャット",
+  "Delete AI chat": "AI チャットを削除",
+  "Thinking…": "考え中…"
 }

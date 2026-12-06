@@ -2926,5 +2926,13 @@
   "Show members": "Zobrazit členy",
   "Hide chat": "Skrýt chat",
   "Hidden until the next message.": "Skryto do další zprávy.",
-  "Hidden until someone mentions you.": "Skryto, dokud vás někdo nezmíní."
+  "Hidden until someone mentions you.": "Skryto, dokud vás někdo nezmíní.",
+  "Give files to the AI": "Předat soubory AI",
+  "At most {0} files per message.": "Nejvýše {0} souborů na zprávu.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} je příliš velký: nejvýše {1} MB na soubor a {2} MB na zprávu.",
+  "{0} could not be read.": "{0} nelze přečíst.",
+  "New AI chat": "Nový chat s AI",
+  "AI chat": "Chat s AI",
+  "Delete AI chat": "Smazat chat s AI",
+  "Thinking…": "Přemýšlí…"
 }

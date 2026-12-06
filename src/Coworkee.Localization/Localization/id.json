@@ -2926,5 +2926,13 @@
   "Show members": "Tampilkan anggota",
   "Hide chat": "Sembunyikan chat",
   "Hidden until the next message.": "Disembunyikan sampai pesan berikutnya.",
-  "Hidden until someone mentions you.": "Disembunyikan sampai seseorang menyebut Anda."
+  "Hidden until someone mentions you.": "Disembunyikan sampai seseorang menyebut Anda.",
+  "Give files to the AI": "Berikan file ke AI",
+  "At most {0} files per message.": "Paling banyak {0} file per pesan.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} terlalu besar: paling banyak {1} MB per file dan {2} MB per pesan.",
+  "{0} could not be read.": "{0} tidak dapat dibaca.",
+  "New AI chat": "Obrolan AI baru",
+  "AI chat": "Obrolan AI",
+  "Delete AI chat": "Hapus obrolan AI",
+  "Thinking…": "Berpikir…"
 }

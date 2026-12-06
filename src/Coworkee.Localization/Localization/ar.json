@@ -2926,5 +2926,13 @@
   "Show members": "عرض الأعضاء",
   "Hide chat": "إخفاء الدردشة",
   "Hidden until the next message.": "مخفية حتى الرسالة التالية.",
-  "Hidden until someone mentions you.": "مخفية حتى يشير إليك أحد."
+  "Hidden until someone mentions you.": "مخفية حتى يشير إليك أحد.",
+  "Give files to the AI": "إعطاء ملفات للذكاء الاصطناعي",
+  "At most {0} files per message.": "{0} ملفات كحد أقصى لكل رسالة.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} كبير جدًا: {1} ميغابايت كحد أقصى لكل ملف و{2} ميغابايت لكل رسالة.",
+  "{0} could not be read.": "تعذرت قراءة {0}.",
+  "New AI chat": "محادثة ذكاء اصطناعي جديدة",
+  "AI chat": "محادثة ذكاء اصطناعي",
+  "Delete AI chat": "حذف محادثة الذكاء الاصطناعي",
+  "Thinking…": "يفكر…"
 }
