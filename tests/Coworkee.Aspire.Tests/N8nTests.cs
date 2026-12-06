@@ -148,6 +148,38 @@ public sealed class N8nTests
     }
 
     [Fact]
+    public async Task The_api_gets_n8ns_address_and_a_key_of_its_api_that_writes_credentials_only()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.UseN8n()).AddProjects();
+        await StartAsync(builder);
+
+        var api = await RedisToolsTests.Callbacks(builder, app.Apis[0].Resource);
+        ((EndpointReference)api["Coworkee__N8n__Url"]).Resource.ShouldBe(app.N8n!.Resource);
+        ((IManifestExpressionProvider)api["Coworkee__N8n__ApiKey"]).ValueExpression.ShouldBe("n8n_api_{demo-n8n-public-api-key.value}");
+
+        // n8n keeps the same value as a key of its owner, limited to credentials; the setup hides it from $env
+        var env = await RedisToolsTests.Callbacks(builder, app.N8n!.Resource);
+        ((IManifestExpressionProvider)env["N8N_ASPIRE_API_KEY"]).ValueExpression.ShouldBe("n8n_api_{demo-n8n-public-api-key.value}");
+        env["N8N_ASPIRE_API_KEY_LABEL"].ShouldBe("demo services");
+        env["N8N_ASPIRE_API_KEY_SCOPES"].ShouldBe("credential:create,credential:update,credential:delete");
+
+        // the web app and the migrations write no credentials
+        (await RedisToolsTests.Callbacks(builder, app.Migrations!.Resource)).ShouldNotContainKey("Coworkee__N8n__ApiKey");
+    }
+
+    [Fact]
+    public async Task Without_n8n_the_api_gets_no_n8n_address()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", _ => { }).AddProjects();
+        await StartAsync(builder);
+
+        builder.Resources.OfType<ParameterResource>().ShouldNotContain(p => p.Name.Contains("n8n", StringComparison.Ordinal));
+        (await RedisToolsTests.Callbacks(builder, app.Apis[0].Resource)).Keys.ShouldNotContain(k => k.StartsWith("Coworkee__N8n__", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_local_run_sends_the_named_webhooks_to_n8n_and_trusts_its_address()
     {
         var builder = DistributedApplication.CreateBuilder();

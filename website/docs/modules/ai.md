@@ -189,6 +189,8 @@ The page writes the AI settings. They are global only, so no tenant switches the
 | `Ai.LocalQueryTimeout` | seconds the server waits for the browser's local answer before it runs the read itself, `4` by default, 1 to 30 |
 | `Mcp.Enabled` | the [MCP server](mcp.md) at runtime, `true` by default; needs no provider |
 
+With [n8n](../hosting/n8n.md#ai-models-in-n8n) of the app host, provider, endpoint and key also go into a credential of n8n, so its AI nodes use the same provider; clearing the key deletes it there.
+
 ```json
 {
   "Coworkee": {

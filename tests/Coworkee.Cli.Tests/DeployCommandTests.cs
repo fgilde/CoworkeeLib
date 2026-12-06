@@ -301,6 +301,7 @@ public sealed class DeployCommandTests
     [Theory]
     [InlineData("shop-n8n-encryption-key")]
     [InlineData("shop-n8n-api-key")]
+    [InlineData("shop-n8n-public-api-key")]
     [InlineData("shop-openwebui-secret-key")]
     [InlineData("shop-keycloak-client-secret")]
     public void Azure_generates_the_keys_and_secrets_of_the_tools(string parameter)

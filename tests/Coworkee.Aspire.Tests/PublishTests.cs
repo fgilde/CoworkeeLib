@@ -165,6 +165,10 @@ public sealed class PublishTests
         compose.ShouldContain("N8N_ASPIRE_LOGIN_SIGNOUT_URL: \"${DEMO_AUTH_URL}/connect/endsession?client_id=demo-n8n&post_logout_redirect_uri=${DEMO_N8N_SIGNIN_URL}/oauth2/sign_out\"");
         compose.ShouldContain("APP_API_URL: \"http://demo-api:8080\"");
         compose.ShouldContain("Coworkee__ApiKeys__Provisioned__n8n__Secret: \"cwk_${DEMO_N8N_API_KEY}\"");
+        // the api writes n8n's credential of the AI settings with a key of n8n's API, n8n keeps the same key
+        compose.ShouldContain("Coworkee__N8n__Url: \"http://n8n:5678\"");
+        compose.ShouldContain("Coworkee__N8n__ApiKey: \"n8n_api_${DEMO_N8N_PUBLIC_API_KEY}\"");
+        compose.ShouldContain("N8N_ASPIRE_API_KEY: \"n8n_api_${DEMO_N8N_PUBLIC_API_KEY}\"");
         compose.ShouldContain("source: \"demo-n8n-data\"");
         compose.ShouldContain("Coworkee__Services__n8n-signin__Url: \"${DEMO_N8N_SIGNIN_URL}\"");
         // the endpoints of a local run stay out of a deployment
@@ -173,6 +177,7 @@ public sealed class PublishTests
         compose.ShouldNotContain("APP_WEBHOOK_SECRET");
         env.ShouldContain("DEMO_N8N_ENCRYPTION_KEY=");
         env.ShouldContain("DEMO_N8N_API_KEY=");
+        env.ShouldContain("DEMO_N8N_PUBLIC_API_KEY=");
         // with the sign-in proxy n8n has no public address of its own
         env.ShouldNotContain("DEMO_N8N_URL=");
     }
@@ -210,6 +215,9 @@ public sealed class PublishTests
         bicep.ShouldContain("volumeMounts");
         var written = string.Join("\n", Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Select(File.ReadAllText));
         written.ShouldContain("Coworkee__Services__n8n-signin__Url");
+        written.ShouldContain("Coworkee__N8n__ApiKey");
+        // the api and n8n get the same generated secret (a secret of the container apps)
+        written.ShouldContain("value: 'n8n_api_${demo_n8n_public_api_key_value}'");
     }
 
     [Fact]

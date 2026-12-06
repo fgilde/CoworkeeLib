@@ -189,6 +189,8 @@ Die Seite schreibt die KI-Einstellungen. Es gibt sie nur global, damit kein Mand
 | `Ai.LocalQueryTimeout` | Sekunden, die der Server auf die lokale Antwort des Browsers wartet, bevor er die Abfrage selbst ausführt, standardmäßig `4`, 1 bis 30 |
 | `Mcp.Enabled` | der [MCP-Server](mcp.md) zur Laufzeit, standardmäßig `true`; braucht keinen Anbieter |
 
+Mit [n8n](../hosting/n8n.md#ki-modelle-in-n8n) des AppHosts kommen Anbieter, Endpunkt und Schlüssel auch in Zugangsdaten von n8n, damit seine KI-Knoten denselben Anbieter nutzen; ein geleerter Schlüssel löscht sie dort.
+
 ```json
 {
   "Coworkee": {

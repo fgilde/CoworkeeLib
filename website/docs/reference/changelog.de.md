@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Added
+
+- n8n: die API hält in n8n Zugangsdaten, die zu den KI-Einstellungen passen (Anthropic, OpenAI und OpenAI-kompatible Server, Azure OpenAI, Gemini, Mistral, Groq, DeepSeek, OpenRouter, xAI; feste Ids wie `coworkeeanthro01`), geschrieben bei ihrem Start und nach jedem Speichern von Anbieter, Endpunkt oder Schlüssel, gelöscht, wenn der Schlüssel geleert wird; die KI-Knoten von n8n nutzen den Anbieter der App. Der AppHost gibt n8n einen auf Zugangsdaten beschränkten Schlüssel seiner öffentlichen API (neuer Parameter `{app}-n8n-public-api-key`, von `coworkee deploy` erzeugt wie die anderen n8n-Schlüssel) und der API `Coworkee:N8n:Url` und `Coworkee:N8n:ApiKey`. Braucht Nextended 10.1.74 (`WithOwnerApiKey`). Siehe [n8n](../hosting/n8n.md#ki-modelle-in-n8n).
+
 ## 0.1.30 (2026-12-06)
 
 ### Fixed

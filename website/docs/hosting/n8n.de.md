@@ -89,6 +89,30 @@ Ohne `WithN8nPermissions` erreicht der Schlüssel nur, was jeder angemeldete Ben
 
 `$env` zeigt kein Geheimnis: der Startbefehl gibt n8n Datenbankpasswort, Verschlüsselungsschlüssel und den Hash des Besitzerpassworts als Dateien (`DB_POSTGRESDB_PASSWORD_FILE`, `N8N_ENCRYPTION_KEY_FILE`, ...) und entfernt die Variablen, zusammen mit seinen eigenen (Passwort des Besitzers, Werte der Zugangsdaten, Admin des Datenbankservers). Die Datei-Knoten von n8n erreichen nur `~/.n8n-files`, sein Execute-Command-Knoten ist aus, Workflows lesen diese Dateien also auch nicht.
 
+## KI-Modelle in n8n
+
+Die KI-Knoten von n8n (Anthropic Chat Model, OpenAI Chat Model, AI Agent, ...) arbeiten mit Anbieter und Schlüssel der [KI-Einstellungen](../modules/ai.md#einstellungen) der App: die API schreibt passende Zugangsdaten, *{Anbieter} (AI settings)*, in n8n, wenn sie startet und nach jedem Speichern von Anbieter, Endpunkt oder Schlüssel auf der KI-Seite. Workflows wählen sie im Knoten oder verweisen über ihre feste Id darauf:
+
+| Anbieter der KI-Einstellungen | n8n-Zugangsdaten (Typ) | Id |
+|---|---|---|
+| Anthropic | Anthropic (`anthropicApi`: Schlüssel, Adresse) | `coworkeeanthro01` |
+| OpenAI, Together AI, Fireworks AI, LM Studio mit Schlüssel, Custom | OpenAI (`openAiApi`: Schlüssel, Basisadresse) | `coworkeeopenai01` |
+| Azure OpenAI | Azure OpenAI (`azureOpenAiApi`: Schlüssel, Ressourcenname und Endpunkt aus der Endpunkt-Einstellung) | `coworkeeazureai1` |
+| Google Gemini | Google Gemini (`googlePalmApi`) | `coworkeegemini01` |
+| Mistral | Mistral Cloud (`mistralCloudApi`) | `coworkeemistral1` |
+| Groq | Groq (`groqApi`) | `coworkeegroq0001` |
+| DeepSeek | DeepSeek (`deepSeekApi`) | `coworkeedeepsek1` |
+| OpenRouter | OpenRouter (`openRouterApi`) | `coworkeeopenrtr1` |
+| xAI Grok | xAI (`xAiApi`) | `coworkeexai00001` |
+
+Ein geleerter Schlüssel oder ein Anbieter ohne Schlüssel (Ollama, LM Studio) löscht die Zugangsdaten; ein anderer Anbieter löscht die des alten Typs und schreibt die des neuen, ein für Anthropic gebauter Workflow zeigt seine Zugangsdaten also als fehlend, sobald die App auf OpenAI umgestellt ist. Änderungen im Editor von n8n ersetzt das nächste Speichern oder der nächste Start. Den Schlüssel gibt es dann zweimal: in den Einstellungen der App und in den Zugangsdaten von n8n (jeweils mit eigenem Schlüssel verschlüsselt), und jeder, der in n8n arbeitet, kann ihn in Workflows nutzen; ein öffentlicher Trigger, dessen Workflow ihn nutzt, verbraucht das KI-Budget der App für jeden, der ihn aufruft.
+
+Wie er dorthin kommt: der AppHost gibt n8n einen Schlüssel für n8ns eigene öffentliche API, der als Besitzer von n8n handelt, aber nur Zugangsdaten anlegen, ändern und löschen darf (`{app}-n8n-public-api-key`, in n8n bei jedem Start als *{App} services* gehalten, `WithOwnerApiKey` von Nextended), und gibt der API die Adresse von n8n und diesen Schlüssel (`Coworkee:N8n:Url`, `Coworkee:N8n:ApiKey`). Ein Change-Sink bemerkt das bestätigte Speichern von `Ai.Provider`, `Ai.Endpoint` oder `Ai.ApiKey`, ein Hintergrunddienst der API schreibt die Zugangsdaten (`/api/v1/credentials`). Ohne n8n hat die API keine der beiden Einstellungen und schreibt nichts. Solange n8n nicht erreichbar ist (es startet nach der API), versucht die API es alle 30 Sekunden erneut; eine Ablehnung wird mit der Meldung von n8n protokolliert, nie mit dem Schlüssel.
+
+!!! note "Grenzen"
+    - Ein Endpunkt der Anbieter, die n8n mit fester Adresse kennt (Gemini, Mistral, Groq, DeepSeek, OpenRouter, xAI), zusätzliche Header und der Schlüssel-Header werden nicht übernommen. Ollama bekommt stattdessen die Zugangsdaten *Ollama* des AppHosts.
+    - Nur die API schreibt die Zugangsdaten, auch mit mehreren Instanzen (jede schreibt beim Start dasselbe).
+
 ## Der Beispiel-Workflow
 
 Mit `--n8n`, `--samples` und `--webhooks` legt die Vorlage `src/MyApp.AppHost/n8n/coworkee-products.json` an und:
@@ -146,7 +170,7 @@ options.UseN8n(n8n => n8n
 
 n8n geht wie die anderen Tools mit (`coworkee deploy … --without n8n` lässt es weg): n8n nur im Netzwerk, der Anmelde-Proxy mit der öffentlichen Adresse `{app}-n8n-signin-url` (Docker Compose `127.0.0.1:8103`), Webhooks und Formulare ebenfalls unter dieser Adresse. Seine Daten liegen in `{app}-n8n-data`, die Datenbank auf dem Postgres-Server der App (Rolle `n8n` und Datenbank legt der Startbefehl von n8n an, auch wo Aspire keine Datenbanken anlegt) oder, neben SQL Server, im SQLite von n8n in diesem Volume. Auf Azure Container Apps bekommt n8n 1 CPU und 2 GiB, prüft die Rechte seiner Einstellungsdatei nicht (Azure Files zeigt jede Datei als 0777), und sein Volume wird wie jedes Azure-Files-Volume der App mit `nobrl` eingehängt, so behält SQLite seine Daten über Neustarts (eine Replik). n8n vertraut dort zwei Proxys (`N8N_PROXY_HOPS=2`: Ingress oder Reverse Proxy, dann oauth2-proxy), im lokalen Lauf einem.
 
-Die Parameter `{app}-n8n-encryption-key`, `{app}-n8n-api-key` und `{app}-n8n-db-password` erzeugt `coworkee deploy` einmal und behält sie. Ohne Auth-Server bekommt n8n selbst die öffentliche Adresse `{app}-n8n-url` (Compose `127.0.0.1:8103`) mit der Anmeldung seines Besitzers. Administrator und Besitzer von n8n sind die Parameter `{app}-admin-email` und `-admin-password`; Auto-Anmeldung, verwalteter Besitzer und Zugangsdaten kommen ohne Bind-Mounts aus und funktionieren deshalb in jedem Deployment-Ziel.
+Die Parameter `{app}-n8n-encryption-key`, `{app}-n8n-api-key`, `{app}-n8n-public-api-key` und `{app}-n8n-db-password` erzeugt `coworkee deploy` einmal und behält sie. Ohne Auth-Server bekommt n8n selbst die öffentliche Adresse `{app}-n8n-url` (Compose `127.0.0.1:8103`) mit der Anmeldung seines Besitzers. Administrator und Besitzer von n8n sind die Parameter `{app}-admin-email` und `-admin-password`; Auto-Anmeldung, verwalteter Besitzer und Zugangsdaten kommen ohne Bind-Mounts aus und funktionieren deshalb in jedem Deployment-Ziel.
 
 ## Die App kennt n8n
 
