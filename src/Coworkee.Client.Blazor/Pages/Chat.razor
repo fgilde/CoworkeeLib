@@ -38,6 +38,7 @@
 </style>
 @* the list uses the chat's classes (ellipsis, rows) also while no chat is open *@
 <style>@Coworkee.Client.Blazor.Chat.ChatStyles.Css</style>
+<style>@Coworkee.Client.Blazor.Chat.ChatStyles.CallCss</style>
 @if (Standalone)
 {
     <PageTitle>@StandaloneTitle</PageTitle>
@@ -225,8 +226,17 @@ else
                     }
                     <div style="min-width:0;flex:1">
                         <MudText Typo="Typo.body2" Class="cw-chat-ellipsis d-block" Style="@(chat.Unread > 0 ? "font-weight:600" : null)">@chat.Name</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary cw-chat-ellipsis d-block">@chat.LastMessage</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary cw-chat-ellipsis d-block">@(chat.LastCall is { } lastCall ? ChatCallText.Of(lastCall, L) : chat.LastMessage)</MudText>
                     </div>
+                    @if (Calls.Running(chat.Id, chat.Call) is { } running)
+                    {
+                        @* a call runs in this chat: the panel's head joins it *@
+                        <MudTooltip Text="@L["Call running ({0} in it)", running.Participants.Count]">
+                            <span class="d-inline-flex align-center gap-1 mud-success-text" data-testid="chat-call-running">
+                                <MudIcon Icon="@Icons.Material.Filled.Call" Size="Size.Small" /><span class="cw-call-live"></span>
+                            </span>
+                        </MudTooltip>
+                    }
                     @if (chat.Unread > 0)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Primary">@chat.Unread</MudChip>

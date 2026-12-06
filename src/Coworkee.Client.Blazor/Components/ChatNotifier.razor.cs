@@ -145,7 +145,7 @@ public partial class ChatNotifier : IAsyncDisposable
         }
 
         var name = message.FromUserId == ChatAi.UserId ? L["Assistant"] : (await Cards.GetAsync(message.FromUserId))?.Name ?? L["Someone"];
-        var text = message.Text.Length > Preview ? message.Text[..Preview] + "…" : message.Text;
+        var text = message.Call is { } call ? ChatCallText.Of(call, L) : message.Text.Length > Preview ? message.Text[..Preview] + "…" : message.Text;
         Snackbar.Add(L["{0}: {1}", name, text], Severity.Info, options =>
         {
             options.Action = L["Open chat"];

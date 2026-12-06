@@ -36,6 +36,9 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<People.Presence>();
         Services.AddScoped<Navigation.NavigationBadges>();
         Services.AddSingleton(ChatApi);
+        ChatCallApi.GetStatusAsync(default).ReturnsForAnyArgs(new Contracts.Chat.ChatCallStatusDto(false));
+        Services.AddSingleton(ChatCallApi);
+        Services.AddScoped<Chat.ChatCalls>();
         Services.AddSingleton(Substitute.For<Ai.IAssistantApi>());
         Services.AddScoped<Ai.AssistantState>();
         Services.AddScoped<Ai.AssistantUiContext>();
@@ -82,6 +85,9 @@ public abstract class ClientTestBase : BunitContext
     protected ICoworkeeApi Api { get; } = Substitute.For<ICoworkeeApi>();
 
     protected Chat.IChatApi ChatApi { get; } = Substitute.For<Chat.IChatApi>();
+
+    /// <summary>Calls are off unless a test says otherwise (<see cref="Contracts.Chat.ChatCallStatusDto"/>).</summary>
+    protected Chat.IChatCallApi ChatCallApi { get; } = Substitute.For<Chat.IChatCallApi>();
 
     protected Captcha.ICaptchaApi Captchas { get; } = Substitute.For<Captcha.ICaptchaApi>();
 

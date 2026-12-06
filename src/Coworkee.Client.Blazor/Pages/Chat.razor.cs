@@ -99,6 +99,8 @@ public partial class Chat : IAsyncDisposable
 
     [Inject] private ChatPresence Presence { get; set; } = null!;
 
+    [Inject] private ChatCalls Calls { get; set; } = null!;
+
     [Inject] private IServiceProvider Services { get; set; } = null!;
 
     /// <summary>The chat to open, e.g. from a notification.</summary>
@@ -164,6 +166,9 @@ public partial class Chat : IAsyncDisposable
         }
 
         Pwa.Changed += Refresh;
+        // the list shows which chats have a call running
+        Calls.Changed += Refresh;
+        await Calls.StartAsync(_me);
         _mayCreateGroups = await Permissions.HasAsync(ChatPermissions.CreateGroups);
         await Snackbar.RunAsync(LoadAsync);
         // the AI chats are there when the assistant is configured and the user may use it
@@ -280,6 +285,7 @@ public partial class Chat : IAsyncDisposable
     {
         _pending?.Cancel();
         Pwa.Changed -= Refresh;
+        Calls.Changed -= Refresh;
         await Presence.ShowAsync([]);
         if (_subscription is not null)
         {
@@ -817,6 +823,7 @@ public partial class Chat : IAsyncDisposable
                     _chats.Insert(0, chat with
                     {
                         LastMessage = message.Text,
+                        LastCall = message.Call,
                         LastAt = message.SentAt,
                         Unread = message.FromUserId == _me ? 0 : chat.Unread + 1,
                     });

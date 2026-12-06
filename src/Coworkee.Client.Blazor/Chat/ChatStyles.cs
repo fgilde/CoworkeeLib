@@ -65,6 +65,10 @@ internal static class ChatStyles
         .cw-chat-ai-working .cw-ai-typing span:nth-child(2) { animation-delay: .2s; }
         .cw-chat-ai-working .cw-ai-typing span:nth-child(3) { animation-delay: .4s; }
         @keyframes cw-chat-ai-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+        .cw-chat-call { align-self: center; display: inline-flex; align-items: center; gap: 6px; max-width: 92%; margin: 4px 0; padding: 3px 12px; border-radius: 14px; font-size: .8rem;
+          background: var(--mud-palette-background-gray); color: var(--mud-palette-text-primary); }
+        .cw-chat-call .mud-icon-root { color: var(--mud-palette-success); }
+        .cw-chat-call.missed .mud-icon-root { color: var(--mud-palette-error); }
         .cw-chat-person { cursor: pointer; border-radius: 6px; }
         .cw-chat-person:hover { background: var(--mud-palette-action-default-hover); }
         .cw-chat-dock { position: fixed; bottom: var(--cw-edge-bottom, 0px); inset-inline-end: calc(96px + var(--cw-edge-end, 0px)); z-index: 1140; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px; pointer-events: none; }
@@ -78,6 +82,63 @@ internal static class ChatStyles
           .cw-chat-dock { right: 8px; left: 8px; justify-content: flex-start; flex-wrap: wrap-reverse; }
           .cw-chat-window { width: auto; flex: 1 1 140px; }
           .cw-chat-window.open { position: fixed; inset: 0; height: auto; width: auto; border-radius: 0; z-index: 1400; }
+        }
+        """;
+
+    /// <summary>The ring and the stage of calls: the stage is dark in every theme (video reads best on it), its accents are the theme's.</summary>
+    public const string CallCss = """
+        .cw-call-live { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mud-palette-success); animation: cw-call-blink 1.4s ease-in-out infinite; }
+        .cw-call-join .cw-call-live { background: currentColor; margin-inline-start: 6px; }
+        .cw-call-join .mud-button-label { white-space: nowrap; }
+        @keyframes cw-call-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+        @keyframes cw-call-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mud-palette-success) 60%, transparent); } 70% { box-shadow: 0 0 0 14px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+        @keyframes cw-call-in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .cw-call-ring { position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); inset-inline-end: 16px; z-index: 1500; display: flex; align-items: center; gap: 12px;
+          width: 400px; max-width: calc(100vw - 32px); padding: 12px 14px; border-radius: 14px; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary);
+          box-shadow: var(--mud-elevation-16); border-inline-start: 4px solid var(--mud-palette-success); animation: cw-call-in .25s ease-out; }
+        .cw-call-ring > .mud-avatar { flex: none; animation: cw-call-pulse 1.6s infinite; }
+        .cw-call-ring-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .cw-call-ring-actions { flex: none; display: flex; gap: 6px; }
+        .cw-call-stage { position: fixed; z-index: 1450; bottom: calc(16px + var(--cw-edge-bottom, 0px)); inset-inline-start: calc(16px + var(--cw-edge-start, 0px));
+          width: 420px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: #18181b; color: #f4f4f5;
+          box-shadow: 0 12px 40px rgba(0,0,0,.45); animation: cw-call-in .2s ease-out; }
+        .cw-call-stage.expanded { inset: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px 12px; width: auto; max-width: none; }
+        .cw-call-stage.minimized { width: 340px; }
+        .cw-call-stage:fullscreen { inset: 0; border-radius: 0; }
+        .cw-call-head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; min-height: 40px; }
+        .cw-call-head .mud-icon-button, .cw-call-head .mud-typography { color: inherit; }
+        .cw-call-title { min-width: 0; }
+        .cw-call-time, .cw-call-count { flex: none; font-size: .75rem; opacity: .75; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 2px; }
+        .cw-call-grid { display: grid; gap: 6px; padding: 0 8px; height: 250px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+        .cw-call-stage.expanded .cw-call-grid { flex: 1; height: auto; min-height: 0; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+        .cw-call-grid.with-screen { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-template-rows: minmax(0, 3fr); grid-auto-rows: minmax(0, 1fr); }
+        .cw-call-stage.expanded .cw-call-grid.with-screen { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-template-rows: minmax(0, 4fr); }
+        .cw-call-grid.with-screen .cw-call-tile.screen { grid-column: 1 / -1; }
+        .cw-call-tile { position: relative; min-height: 0; overflow: hidden; border-radius: 10px; background: #27272a; display: flex; align-items: center; justify-content: center;
+          outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .15s; }
+        .cw-call-tile.speaking { outline-color: var(--mud-palette-success); }
+        .cw-call-video { position: absolute; inset: 0; }
+        .cw-call-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .cw-call-video.mirror video { transform: scaleX(-1); }
+        .cw-call-tile.screen { background: #000; }
+        .cw-call-tile.screen .cw-call-video video { object-fit: contain; }
+        .cw-call-avatar { position: relative; display: flex; }
+        .cw-call-tile.speaking .cw-call-avatar .mud-avatar { animation: cw-call-pulse 1.2s infinite; }
+        .cw-call-name { position: absolute; inset-inline-start: 6px; bottom: 6px; max-width: calc(100% - 12px); display: flex; align-items: center; gap: 4px; padding: 1px 8px;
+          border-radius: 10px; font-size: .75rem; background: rgba(0,0,0,.6); color: #fff; }
+        .cw-call-status { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 28px; padding: 4px 8px 0; font-size: .8rem; opacity: .85; }
+        .cw-call-controls { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px; }
+        .cw-call-controls .mud-icon-button { color: #fff; background: rgba(255,255,255,.12); }
+        .cw-call-controls .mud-icon-button:hover { background: rgba(255,255,255,.22); }
+        .cw-call-controls .mud-icon-button.off { background: var(--mud-palette-error); }
+        .cw-call-controls .mud-icon-button.on { background: var(--mud-palette-primary); }
+        .cw-call-controls .mud-icon-button.leave { background: var(--mud-palette-error); padding-inline: 18px; border-radius: 24px; }
+        @media (max-width: 600px) {
+          .cw-call-stage, .cw-call-stage.expanded { inset: env(safe-area-inset-top, 0px) 0 0 0; width: auto; max-width: none; border-radius: 0; }
+          .cw-call-stage .cw-call-grid { flex: 1; height: auto; min-height: 0; }
+          .cw-call-stage.minimized { inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px; border-radius: 14px; }
+          .cw-call-screen-button { display: none !important; }
+          .cw-call-ring { inset-inline: 8px; width: auto; max-width: none; }
         }
         """;
 }
