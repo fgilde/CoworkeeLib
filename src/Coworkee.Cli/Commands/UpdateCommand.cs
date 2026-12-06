@@ -24,8 +24,31 @@ internal static partial class UpdateCommand
             ? CoworkeeVersion().Replace(packagesProps, $"<CoworkeeVersion>{version}</CoworkeeVersion>", 1)
             : throw new CliException("Directory.Packages.props has no <CoworkeeVersion>.");
 
+    /// <summary>
+    /// Raises the app's own Nextended pins (Nextended.CodeGen, Nextended.Aspire.Hosting.*, ...) that are older than the Nextended version the Coworkee
+    /// packages depend on; a lower pin fails the restore with NU1605. Newer pins stay.
+    /// </summary>
+    public static (string Props, IReadOnlyList<string> Raised) RaiseNextended(string packagesProps, string nextended)
+    {
+        var raised = new List<string>();
+        var props = NextendedPin().Replace(packagesProps, m =>
+        {
+            if (!System.Version.TryParse(m.Groups["v"].Value, out var pinned) || !System.Version.TryParse(nextended, out var needed) || pinned >= needed)
+            {
+                return m.Value;
+            }
+
+            raised.Add($"{m.Groups["id"].Value} {m.Groups["v"].Value} -> {nextended}");
+            return m.Value.Replace($"\"{m.Groups["v"].Value}\"", $"\"{nextended}\"");
+        });
+        return (props, raised);
+    }
+
+    /// <summary>The Nextended version Coworkee.Core <paramref name="version"/> depends on, from its nuspec.</summary>
+    public static string? NextendedOf(string nuspec) => NuspecNextended().Match(nuspec) is { Success: true } m ? m.Groups["v"].Value : null;
+
     /// <summary>Moves the app in <paramref name="root"/> from its version to <paramref name="version"/>: version, rules, manual steps.</summary>
-    public static int Upgrade(string root, string version, bool dryRun)
+    public static int Upgrade(string root, string version, bool dryRun, string? nextended = null)
     {
         var props = Path.Combine(root, "Directory.Packages.props");
         var from = OptionApplier.Version(root);
@@ -39,12 +62,23 @@ internal static partial class UpdateCommand
             }
         }
 
+        var updated = SetVersion(File.ReadAllText(props), version);
+        var raised = (IReadOnlyList<string>)[];
+        if (nextended is not null)
+        {
+            (updated, raised) = RaiseNextended(updated, nextended);
+        }
+
         if (!dryRun)
         {
-            File.WriteAllText(props, SetVersion(File.ReadAllText(props), version));
+            File.WriteAllText(props, updated);
         }
 
         Console.WriteLine($"{(dryRun ? "Would set" : "Set")} Coworkee {from ?? "?"} -> {version} in Directory.Packages.props.");
+        foreach (var pin in raised)
+        {
+            Console.WriteLine($"{(dryRun ? "would raise" : "raised")} {pin} (Coworkee {version} needs Nextended {nextended})");
+        }
         foreach (var change in UpgradeRules.Apply(root, rules, dryRun))
         {
             Console.WriteLine($"{(dryRun ? "would change" : "changed")} {change}");
@@ -74,7 +108,22 @@ internal static partial class UpdateCommand
     {
         var root = Solution.Find(Environment.CurrentDirectory).Root;
         var version = result.GetValue(Version) ?? Latest(await FetchVersionsAsync(cancellationToken), result.GetValue(Prerelease));
-        return Upgrade(root, version, result.GetValue(DryRun));
+        return Upgrade(root, version, result.GetValue(DryRun), await FetchNextendedAsync(version, cancellationToken));
+    }
+
+    // the Nextended version of that Coworkee version; without it (offline) the pins stay and the restore names a pin that is too low
+    private static async Task<string?> FetchNextendedAsync(string version, CancellationToken cancellationToken)
+    {
+        using var http = new HttpClient();
+        try
+        {
+            return NextendedOf(await http.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/coworkee.core/{version.ToLowerInvariant()}/coworkee.core.nuspec", cancellationToken));
+        }
+        catch (HttpRequestException exception)
+        {
+            Console.WriteLine($"Could not read the Nextended version of Coworkee {version} ({exception.Message}); Nextended pins are not checked.");
+            return null;
+        }
     }
 
     private static async Task<string[]> FetchVersionsAsync(CancellationToken cancellationToken)
@@ -92,6 +141,12 @@ internal static partial class UpdateCommand
 
     [GeneratedRegex("<CoworkeeVersion>[^<]*</CoworkeeVersion>")]
     private static partial Regex CoworkeeVersion();
+
+    [GeneratedRegex("""<PackageVersion\s+Include="(?<id>Nextended\.[^"]+)"\s+Version="(?<v>[0-9.]+)"\s*/>""")]
+    private static partial Regex NextendedPin();
+
+    [GeneratedRegex("""<dependency\s+id="Nextended\.Core"\s+version="\[?(?<v>[0-9.]+)""", RegexOptions.IgnoreCase)]
+    private static partial Regex NuspecNextended();
 
     private sealed record VersionIndex(string[] Versions);
 }
