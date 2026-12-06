@@ -37,7 +37,16 @@ public partial class ChatMessageView
 
     private bool Mine => Message.FromUserId == Me;
 
-    private bool ShowSender => Conversation.IsGroup;
+    private bool FromAi => Message.FromUserId == ChatAi.UserId;
+
+    // the assistant could not answer: its message says why
+    private bool Failed => FromAi && Message.Text.StartsWith(ChatAi.FailurePrefix, StringComparison.Ordinal);
+
+    // an answer of the assistant: the one who asked and the owners of the chat (of a free group chat, of the group of a group's chat) delete it
+    private bool MayDelete => Mine || (FromAi && (Message.ReplyTo?.FromUserId == Me || Conversation.OwnsGroup
+        || (Conversation is { IsGroup: true, GroupId: null } && Conversation.Members.Any(m => m.UserId == Me && m.IsOwner))));
+
+    private bool ShowSender => Conversation.IsGroup && !FromAi;
 
     private string? _cardName;
 

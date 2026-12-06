@@ -172,6 +172,10 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
         var names = await NamesAsync(members.Select(m => m.UserId), cancellationToken);
         var groupIds = conversations.Where(c => c.GroupId is not null).Select(c => c.GroupId!.Value).ToList();
         var groupNames = await db.Set<UserGroup>().AsNoTracking().Where(g => groupIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, cancellationToken);
+        // for the reader only: a message to all members leaves it out
+        var ownGroups = onlyMine && groupIds.Count > 0
+            ? await db.Set<UserGroupMember>().Where(m => groupIds.Contains(m.GroupId) && m.UserId == me && m.IsOwner).Select(m => m.GroupId).ToListAsync(cancellationToken)
+            : [];
         // ponytail: one count per group chat in the list; a grouped query when people sit in hundreds of group chats
         var groupSizes = new Dictionary<Guid, int>();
         foreach (var groupId in groupIds)
@@ -200,6 +204,7 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
                 {
                     GroupId = c.GroupId,
                     MemberCount = c.GroupId is { } id ? groupSizes.GetValueOrDefault(id) : people.Count,
+                    OwnsGroup = c.GroupId is { } owned && ownGroups.Contains(owned),
                 };
             })
             .OrderByDescending(c => c.LastAt ?? DateTimeOffset.MinValue)

@@ -2926,5 +2926,16 @@
   "Show members": "显示成员",
   "Hide chat": "隐藏聊天",
   "Hidden until the next message.": "隐藏到下一条消息。",
-  "Hidden until someone mentions you.": "隐藏到有人提到你。"
+  "Hidden until someone mentions you.": "隐藏到有人提到你。",
+  "Give files to the AI": "将文件交给 AI",
+  "At most {0} files per message.": "每条消息最多 {0} 个文件。",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} 太大：每个文件最多 {1} MB，每条消息最多 {2} MB。",
+  "{0} could not be read.": "无法读取 {0}。",
+  "New AI chat": "新建 AI 聊天",
+  "AI chat": "AI 聊天",
+  "Delete AI chat": "删除 AI 聊天",
+  "Thinking…": "思考中…",
+  "Answer aborted, please ask again.": "回答已中断，请重新提问。",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "短时间内向助手提问过多。请稍候再问。",
+  "The picture could not be read: the AI model does not understand pictures.": "无法读取图片：该 AI 模型不理解图片。"
 }

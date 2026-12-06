@@ -115,6 +115,29 @@ Ways to open one: *Open as mini chat* on the chat page, the command palette (**C
 
 A mention notifies only **members** of the chat (type `chat.mention`, link `/chat?c={id}`, which opens the mini chat). Mentioning someone outside the chat links to the person but sends nothing: the person could not read the message anyway. New messages without a mention show a snackbar in the app (no persistent notification), unless the chat is on screen in one of the user's windows (see [Panels, windows and the chat app](#panels-windows-and-the-chat-app)).
 
+## The assistant in a chat
+
+![The assistant answers in a chat of people](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
+
+With the [assistant](ai.md) active, `@AI` brings it into any chat: the mention list offers *AI* first (with a sparkle in the Quill editor) to everyone who may use it (`Ai.Chat`); others never see it. A message that mentions it gets an answer **in the chat**, from the sender *Assistant* with an *AI* chip and its own avatar, as a reply to the question, for every member at once and live in every open tab. While it works, every member sees *Thinking…* and then the answer as it is written; when it cannot answer (no connection, the model fails, the asker left the chat) a message with a warning sign says why instead.
+
+It reads the last 30 messages of the chat before the question (at most about 20,000 characters, files of earlier messages only by name) and the question itself with its files (see [Files for the AI](ai.md#files-for-the-ai)); the answer goes back as Markdown rendered to the chat's safe HTML (no raw HTML, no mentions, links checked like any message). Nobody edits it; it counts as a new message like any other. The one who asked deletes it, as do the admins of a free group chat and the owners of the group of a group's chat (the chat has no moderation permission of its own); the others do not see *Delete* on it, and the server refuses them (`403`, `chat.not_your_answer`). An admin deletes only the assistant's answers this way, never the words of the others.
+
+!!! warning "The assistant answers with the rights of the one who mentioned it"
+    The answer runs as the user who wrote `@AI`, with his permissions, groups and data filters, and every member of the chat reads it. Someone with more rights can therefore show data in a group chat that others in it could not open themselves. The assistant is told to share only what the question needs, but the rule is the mentioning user's responsibility: in chats with people of fewer rights, ask for what everyone may see. In a chat it only **reads** (queries and searches; no tool that changes data, as nobody could confirm it there); for changes it points to an AI chat of one's own. Its tool calls are audited as the mentioning user (channel `chat`).
+
+A new message with the mention triggers it, and so does an edit that adds `@AI` to a message the assistant has not answered yet: **one answer per message**, so editing an answered (or still answering) question, or one whose answer was deleted, asks nothing again. The text `@AI` without the mention item never triggers it.
+
+`@AI` counts against the [rate limit](../security/rate-limiting.md) of the assistant (policy `ai`, 30 a minute per user by default) in the same counter as the assistant window: over it, the answer is a warning *Too many questions to the assistant in a short time. Please wait a moment and ask again.* and the model is not asked. The rule changes on the *Rate limits* page like any rule of the policy. Pictures sent to a model that does not read pictures are left out on a second try instead of failing the answer, and the answer ends with *The picture could not be read: the AI model does not understand pictures.* (see [Files for the AI](ai.md#files-for-the-ai)).
+
+The answer runs in the API process after the message is saved, under the distributed lock (`IDistributedLock`): with several API instances one message still gets one answer. A restart in the middle loses it: at the next start the API answers every mention of the last 7 days that has no answer and that no other instance answers right now with *Answer aborted, please ask again.*, and open chats load again once their connection is back, so no chat keeps showing *Thinking…*. The warnings of the assistant show in the reader's language.
+
+### AI chats
+
+![An AI chat as a panel beside a chat of people](../assets/screenshots/chat-ai-panel-dark.webp){ .shot }
+
+The conversations of the [assistant window](ai.md#the-assistant-window) also show in the chat list, mixed in by date and marked with the *AI* chip: the same conversations (`AiChatSession`), not a copy, so a question asked in the window shows here and the other way round. *New AI chat* above the list opens a draft: a panel of the dock like any chat (title with a sparkle), with the assistant's tools, confirmations for changes and [files](ai.md#files-for-the-ai), but nothing is stored and nothing joins the list until the first message creates the conversation, with the id the draft was shown with, so the panel stays where it is. A draft closed before that leaves nothing behind; *New AI chat* again brings the open draft to the front. Once created it has `?ai={id}` in the address, is kept in the arrangement and opens in a window of its own like any chat (`/chat/app?ai={id}&solo=1`, one window per AI chat; the panel leaves the dock). Its menu renames and deletes it; a deleted AI chat closes its own window; a rename or delete in another tab or in the window reaches the panel at once. On phones it opens full screen with a back arrow. Without the assistant (switched off, or no `Ai.Chat`) there is neither the button nor AI chats in the list. The floating button of the assistant stays away from the chat page, where it would cover the send button; `Ctrl+I` still opens the window.
+
 ## Settings and hooks
 
 | Setting | |
@@ -166,7 +189,7 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `GET /api/v1/chat/people?search=&take=` | people to mention among the same people, best matches first (default 8, at most 50); without `search` like `contacts` |
 | `GET`/`POST /api/v1/chat/conversations/{userId}`, `POST …/{userId}/read` | the plain text direct chat API by person (AirWorks chat app, assistant) |
 
-`ChatMessageDto.Html` is safe HTML to show; `Text` is plain text (record mentions only as `#`), used for previews, notifications and the search. The assistant can list chats, read and send messages ([AI tools](ai.md)).
+`ChatMessageDto.Html` is safe HTML to show; `Text` is plain text (record mentions only as `#`), used for previews, notifications and the search. The assistant can list chats, read and send messages ([AI tools](ai.md)). `ChatConversationDto.OwnsGroup` says whether the reader owns the group of a group's chat (and so may delete the assistant's answers there); it is set only in what he loads himself, `chat.conversation` to all members carries `false`.
 
 ## Live events
 
@@ -177,6 +200,7 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `chat.typing` | `ChatTypingDto` |
 | `chat.conversation` | `ChatConversationDto` after name, member or admin changes, when the chat of a group is opened for the first time, and to the user alone when he opens a chat he had hidden |
 | `chat.hidden` | `ChatHiddenDto` to the user alone when he hid a chat: his other tabs drop it. Messages of a hidden chat are not sent to him until it is back. |
+| `chat.ai` | `ChatAiStateDto` while the assistant answers an `@AI` question (`ReplyToId` = the question, `Text` = the answer so far, `Done`); its answer then comes as `chat.message` from `ChatAi.UserId` |
 
 Each event goes to the topic of each member, also in the chat of a group with thousands of members. The chat page and the badge count new messages in place instead of asking the server for every message.
 

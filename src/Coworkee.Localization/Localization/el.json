@@ -2926,5 +2926,16 @@
   "Show members": "Εμφάνιση μελών",
   "Hide chat": "Απόκρυψη συνομιλίας",
   "Hidden until the next message.": "Κρυφή μέχρι το επόμενο μήνυμα.",
-  "Hidden until someone mentions you.": "Κρυφή μέχρι να σας αναφέρει κάποιος."
+  "Hidden until someone mentions you.": "Κρυφή μέχρι να σας αναφέρει κάποιος.",
+  "Give files to the AI": "Δώστε αρχεία στην ΤΝ",
+  "At most {0} files per message.": "Το πολύ {0} αρχεία ανά μήνυμα.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "Το {0} είναι πολύ μεγάλο: το πολύ {1} MB ανά αρχείο και {2} MB ανά μήνυμα.",
+  "{0} could not be read.": "Δεν ήταν δυνατή η ανάγνωση του {0}.",
+  "New AI chat": "Νέα συνομιλία ΤΝ",
+  "AI chat": "Συνομιλία ΤΝ",
+  "Delete AI chat": "Διαγραφή συνομιλίας ΤΝ",
+  "Thinking…": "Σκέφτεται…",
+  "Answer aborted, please ask again.": "Η απάντηση διακόπηκε, ρωτήστε ξανά.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Πάρα πολλές ερωτήσεις στον βοηθό σε σύντομο χρόνο. Περιμένετε λίγο και ρωτήστε ξανά.",
+  "The picture could not be read: the AI model does not understand pictures.": "Η εικόνα δεν ήταν δυνατό να διαβαστεί: το μοντέλο AI δεν κατανοεί εικόνες."
 }

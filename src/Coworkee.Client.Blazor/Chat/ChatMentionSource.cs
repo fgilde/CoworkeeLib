@@ -4,11 +4,12 @@ using Coworkee.Contracts.Chat;
 namespace Coworkee.Client.Blazor.Chat;
 
 /// <summary>
-/// Suggestions of the chat editor: <c>@</c> people (the server searches the people <i>Chat with…</i> finds, best matches first), <c>#</c> records of the
+/// Suggestions of the chat editor: <c>@</c> people (the server searches the people <i>Chat with…</i> finds, best matches first) and the assistant, <c>#</c> records of the
 /// global search the user may see. The editor asks on every key: a search waits for a pause, and a newer one answers for the older ones still running,
 /// so a slow answer to "@a" never replaces the list for "@anna".
 /// </summary>
-public sealed class ChatMentionSource(IChatApi chat, IGlobalSearchApi? search)
+/// <param name="assistant">Whether the user may mention the assistant (<see cref="ChatAi.Mention"/>, offered first for <c>@</c>, <c>@a</c>, <c>@ai</c>); null offers it never.</param>
+public sealed class ChatMentionSource(IChatApi chat, IGlobalSearchApi? search, Func<Task<bool>>? assistant = null)
 {
     public const int MaxSuggestions = 8;
     private const int MinRecordQuery = 2;
@@ -56,9 +57,14 @@ public sealed class ChatMentionSource(IChatApi chat, IGlobalSearchApi? search)
         }
     }
 
-    private async Task<IEnumerable<ChatMentionItem>> PeopleAsync(string term) =>
-        (await chat.FindPeopleAsync(term.Length == 0 ? null : term, MaxSuggestions))
+    private async Task<IEnumerable<ChatMentionItem>> PeopleAsync(string term)
+    {
+        var people = (await chat.FindPeopleAsync(term.Length == 0 ? null : term, MaxSuggestions))
             .Select(p => new ChatMentionItem(ChatMentionItem.User, p.UserId.ToString(), p.Name));
+        return ChatAi.Mention.Label.StartsWith(term, StringComparison.OrdinalIgnoreCase) && assistant is not null && await assistant()
+            ? [ChatAi.Mention, .. people.Take(MaxSuggestions - 1)]
+            : people;
+    }
 
     private async Task<IEnumerable<ChatMentionItem>> RecordsAsync(string term)
     {

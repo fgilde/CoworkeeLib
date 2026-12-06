@@ -55,6 +55,7 @@ public sealed class CoworkeeAiModule : CoworkeeModule, IWebModule
         services.AddScoped<AiConnections>();
         services.AddSingleton<AiConnectionProbe>();
         services.AddScoped<Application.Ai.IAiTextGenerator, AiTextGenerator>();
+        services.AddScoped<Application.Ai.IAiChatResponder, AiChatResponder>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, AiPersonalData>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, AiSessionPersonalData>();
         services.AddHttpClient(AiChat.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5));
@@ -88,7 +89,7 @@ public sealed class CoworkeeAiModule : CoworkeeModule, IWebModule
             d.SendAsync(new GetAiToolCalls(page, channel), ct).ToHttpResult());
         ai.MapGet("/sessions", (string? search, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetAiSessions(search), ct).ToHttpResult());
         ai.MapGet("/sessions/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetAiSession(id), ct).ToHttpResult());
-        ai.MapPost("/sessions", (AiSessionRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateAiSession(body.Title), ct).ToHttpResult());
+        ai.MapPost("/sessions", (AiSessionRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new CreateAiSession(body.Title, body.Id), ct).ToHttpResult());
         ai.MapPut("/sessions/{id:guid}", (Guid id, AiSessionRequest body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new RenameAiSession(id, body.Title ?? string.Empty), ct).ToHttpResult());
         ai.MapDelete("/sessions/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeleteAiSession(id), ct).ToHttpResult());

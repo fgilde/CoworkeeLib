@@ -45,7 +45,7 @@ Felder, die der Benutzer nicht lesen darf, fehlen in `indexed` wie in den Felder
 ## Das Assistenten-Fenster
 
 - **Assistenten-Fenster** für Benutzer mit `Ai.Chat`: ein Knopf unten rechts (oder wo die [Anzeige](#wo-der-assistent-erscheint) ihn hinlegt, und immer `Strg+I`) öffnet einen Chat mit den Werkzeugen aller Module, als angemeldeter Benutzer. Es gibt ihn klein, groß oder als Vollbild, auf Telefonen immer als Vollbild; er fehlt, solange der Assistent nicht aktiv ist oder dem Benutzer `Ai.Chat` fehlt. Die alte Route `/assistant` öffnet das Fenster.
-- **Unterhaltungen** bleiben pro Benutzer auf dem Server: benannt nach der ersten Nachricht, in der Seitenleiste umbenannt, gelöscht und durchsucht, live in jedem offenen Tab und Teil von Export und Löschung der personenbezogenen Daten.
+- **Unterhaltungen** bleiben pro Benutzer auf dem Server: benannt nach der ersten Nachricht (scheitert die erste Nachricht, bleibt der Titel *Neue Unterhaltung*), in der Seitenleiste umbenannt, gelöscht und durchsucht, live in jedem offenen Tab und Teil von Export und Löschung der personenbezogenen Daten.
 - **Gestreamte Antworten** erscheinen, während sie entstehen, als Markdown, das weder Markup noch Daten trägt: rohes HTML erscheint als Text, Bilder werden zu Links. Links zu anderen Sites verlieren Query und Fragment und zeigen ihren Host, App-Links bleiben, wie sie sind, Mail-Links behalten nur die Adresse, andere Schemata führen nirgendwohin; ein untergeschobener Link trägt so keine Daten hinaus.
 - **Werkzeug-Chips** unter jeder Antwort zeigen, was der Assistent getan hat; mit `AssistantLinks` verlinken sie auf das, was er angelegt oder geändert hat:
 
@@ -59,7 +59,7 @@ Felder, die der Benutzer nicht lesen darf, fehlen in `indexed` wie in den Felder
 - Queries laufen sofort. Jedes Command, das Daten ändert, wartet: das Fenster zeigt genau, was der Assistent ausführen will (Eingaben, die nach Geheimnissen aussehen, maskiert), mit *Ausführen* und *Abbrechen*, destruktive hervorgehoben, und erst der Klick des Benutzers führt es aus. Ein Produkt per Chat anlegen kostet einen Klick. Text, der in Daten oder in der Unterhaltung untergeschoben wurde, kann so nie eigenmächtig etwas ändern. Eine neue Nachricht verwirft einen wartenden Aufruf.
 - Ein wartender Aufruf wird mit ASP.NET Data Protection verschlüsselt gespeichert (den Schlüsselbund zwischen API-Instanzen teilen), nur einmal entschieden, auch wenn zwei Tabs gleichzeitig klicken, und läuft nie zweimal.
 
-Das Fenster spricht mit `/api/v1/ai`: `GET status`, `GET tools` (die Werkzeuge des Benutzers), `GET|POST sessions` (`?search=`), `GET|PUT|DELETE sessions/{id}` sowie `POST sessions/{id}/messages` und `POST sessions/{id}/confirm`, die mit `application/x-ndjson` antworten: ein `AiStreamEvent` pro Zeile, `delta` (Text), `tool` (ein Werkzeugaufruf), `client_action` (`Action`: Aufruf-ID, Name und JSON-Argumente für den Client), `client_query` (eine Abfrage, die der Client aus seiner [lokalen Kopie](#antworten-aus-den-lokalen-daten-des-browsers) beantworten darf, beantwortet mit `POST sessions/{id}/client-results`), dann `done` (die gespeicherte Nachricht) oder `error`. Die Antwort läuft zu Ende und wird gespeichert, auch wenn der Browser geht. Die KI-Seite nutzt `GET connection`, `POST connection/models` und `POST connection/test`, das Audit `GET tool-calls?channel=` (`Ai.Audit`).
+Das Fenster spricht mit `/api/v1/ai`: `GET status`, `GET tools` (die Werkzeuge des Benutzers), `GET|POST sessions` (`?search=`; eine neue Unterhaltung darf ihre eigene `id` mitbringen, die die Chatseite für einen Entwurf vor der ersten Nachricht nutzt; eine schon vorhandene Id antwortet mit `409`), `GET|PUT|DELETE sessions/{id}` sowie `POST sessions/{id}/messages` und `POST sessions/{id}/confirm`, die mit `application/x-ndjson` antworten: ein `AiStreamEvent` pro Zeile, `delta` (Text), `tool` (ein Werkzeugaufruf), `client_action` (`Action`: Aufruf-ID, Name und JSON-Argumente für den Client), `client_query` (eine Abfrage, die der Client aus seiner [lokalen Kopie](#antworten-aus-den-lokalen-daten-des-browsers) beantworten darf, beantwortet mit `POST sessions/{id}/client-results`), dann `done` (die gespeicherte Nachricht) oder `error`. Die Antwort läuft zu Ende und wird gespeichert, auch wenn der Browser geht. Die KI-Seite nutzt `GET connection`, `POST connection/models` und `POST connection/test`, das Audit `GET tool-calls?channel=` (`Ai.Audit`).
 
 Nachrichten, Bestätigungen, Modelllisten und Verbindungstests laufen über die Ratenlimit-Policy `ai` (standardmäßig 30 Anfragen pro Minute und Aufrufer, `Coworkee:RateLimiting:Policies:ai` oder die Seite [Ratenlimits](../security/rate-limiting.md)), wie der MCP-Server.
 
@@ -68,6 +68,23 @@ Nachrichten, Bestätigungen, Modelllisten und Verbindungstests laufen über die 
 ![Ein löschendes Werkzeug wartet auf die Bestätigung](../assets/screenshots/mcp-ai-confirm-light.png){ .shot }
 
 ![Der Assistent auf dem Telefon](../assets/screenshots/mcp-ai-mobile-light.png){ .shot }
+
+## Dateien für die KI
+
+![Dateien an einer Frage in einem KI-Chat](../assets/screenshots/ai-files-light.webp){ .shot }
+
+Die Büroklammer neben der Eingabe des Assistenten-Fensters und eines KI-Chats gibt dem Modell mit der nächsten Nachricht Dateien mit (auch eine Nachricht nur mit Dateien und ohne Text). In einem Chat von Personen gehen die Dateien einer Nachricht, die [`@AI`](chat.md#der-assistent-im-chat) erwähnt, genauso mit.
+
+| Datei | Geht an das Modell als |
+|---|---|
+| Bilder (`png`, `jpeg`, `gif`, `webp`) | das Bild selbst, bei jedem Anbieter; ein Modell, das keine Bilder liest, lehnt die Anfrage ab, also läuft der Turn noch einmal mit einem Hinweis anstelle jedes Bildes, und die Antwort endet mit *Das Bild konnte nicht gelesen werden: Das KI-Modell versteht keine Bilder.* (in der Sprache des Lesers) |
+| PDFs | das Dokument bei Anthropic, OpenAI und Azure OpenAI; bei anderen Anbietern ein Hinweis, dass das Modell es nicht lesen kann |
+| Text (`text/*`, JSON, XML, CSV, YAML, Markdown, Code-Dateien) | sein Text, höchstens 50.000 Zeichen |
+| alles andere, leere oder zu große Dateien | ein Hinweis mit dem Namen |
+
+Höchstens 10 Dateien pro Nachricht, je 10 MB und zusammen 20 MB (das Fenster prüft vor dem Senden, der Server noch einmal: `400`). Die Unterhaltung behält nur die Namen (*📎 bericht.pdf*), nicht die Dateien: Eine spätere Frage in derselben Unterhaltung sieht ihren Inhalt nicht mehr. `POST sessions/{id}/messages` nimmt sie als `files: [{ "name", "contentType", "data" }]` (`data` Base64) in `AiSendRequest`.
+
+Andere Module fragen den Assistenten genauso über `IAiChatResponder` (`Coworkee.Application.Ai`): eine Liste von Beiträgen (`AiChatTurn` mit Autor, Text und `AiChatFile`s), die Antwort gestreamt über einen Callback, als aktueller Benutzer und mit Werkzeugen, die nur lesen; der Chat nutzt ihn für `@AI`.
 
 ## Wo der Assistent erscheint
 

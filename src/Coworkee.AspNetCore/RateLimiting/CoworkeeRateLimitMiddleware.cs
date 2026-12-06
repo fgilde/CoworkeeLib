@@ -60,15 +60,15 @@ internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLim
         await next(context);
     }
 
-    private static string CounterKey(RateLimitRuleDto rule, ICurrentUser caller, HttpContext context) =>
+    internal static string CounterKey(RateLimitRuleDto rule, ICurrentUser caller, HttpContext? context) =>
         $"{rule.Name}:{rule.Algorithm}:{(long)rule.Window.TotalSeconds}:{Partition(rule, caller, context)}";
 
-    private static string Partition(RateLimitRuleDto rule, ICurrentUser caller, HttpContext context) =>
-        rule.Partition == RateLimitPartition.IpAddress ? Ip(context.Connection.RemoteIpAddress)
+    private static string Partition(RateLimitRuleDto rule, ICurrentUser caller, HttpContext? context) =>
+        rule.Partition == RateLimitPartition.IpAddress && context is not null ? Ip(context.Connection.RemoteIpAddress)
         : caller.ApiKeyId is { } key ? $"key:{key}"
         : caller.UserId is { } user ? $"user:{user}"
         : caller.ClientId is { } client ? $"client:{caller.TenantId}:{client}"
-        : Ip(context.Connection.RemoteIpAddress);
+        : Ip(context?.Connection.RemoteIpAddress);
 
     // an IPv6 caller usually holds a whole /64 (one subnet per line), so it counts as one: otherwise each of its addresses had the full budget.
     // An IPv4 address mapped into IPv6 counts as the IPv4 address

@@ -2926,5 +2926,16 @@
   "Show members": "Покажи членовете",
   "Hide chat": "Скрий чата",
   "Hidden until the next message.": "Скрит до следващото съобщение.",
-  "Hidden until someone mentions you.": "Скрит, докато някой не ви спомене."
+  "Hidden until someone mentions you.": "Скрит, докато някой не ви спомене.",
+  "Give files to the AI": "Дай файлове на ИИ",
+  "At most {0} files per message.": "Най-много {0} файла на съобщение.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} е твърде голям: най-много {1} MB на файл и {2} MB на съобщение.",
+  "{0} could not be read.": "{0} не можа да бъде прочетен.",
+  "New AI chat": "Нов чат с ИИ",
+  "AI chat": "Чат с ИИ",
+  "Delete AI chat": "Изтрий чата с ИИ",
+  "Thinking…": "Мисли…",
+  "Answer aborted, please ask again.": "Отговорът е прекъснат, моля, попитайте отново.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Твърде много въпроси към асистента за кратко време. Моля, изчакайте малко и попитайте отново.",
+  "The picture could not be read: the AI model does not understand pictures.": "Изображението не можа да бъде прочетено: AI моделът не разбира изображения."
 }

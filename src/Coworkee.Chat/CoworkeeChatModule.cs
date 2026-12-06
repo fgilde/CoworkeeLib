@@ -35,12 +35,14 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         services.AddScoped<ChatEntityAccess>();
         services.AddScoped<ChatConversationHandlers>();
         services.AddScoped<ChatMessageHandlers>();
+        services.AddScoped<ChatAiAnswers>();
         services.AddSingleton<IModelContributor, ChatModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, ChatPermissionDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, ChatSettingDefinitions>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, ChatPersonalData>();
         services.AddGlobalSearchProvider<ChatSearchProvider>();
         services.AddHostedService<ChatLegacyMessages>();
+        services.AddHostedService<ChatAiAborted>();
         services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.Section);
         services.AddRecurringJob<ChatAttachmentCleanup>(ChatAttachmentCleanup.Id, "23 * * * *");
     }

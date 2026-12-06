@@ -40,6 +40,8 @@ public sealed class AiChat(
 
     public static readonly TimeSpan MaxDuration = TimeSpan.FromMinutes(10);
 
+    private const string ProviderFailed = "ai.provider";
+
     // ponytail: per process guard against parallel chats of one user; a distributed rate limit when scaled out
     private static readonly ConcurrentDictionary<Guid, byte> Running = new();
 
@@ -75,7 +77,7 @@ public sealed class AiChat(
     /// </summary>
     internal async Task<Result<AiTurn>> RunAsync(
         AiConnection connection, IReadOnlyList<ChatMessage> history, Func<CancellationToken, Task<AiResume?>>? resume, Func<AiStreamEvent, Task> emit,
-        AiUiContext? ui, CancellationToken cancellationToken, Guid? session = null)
+        AiUiContext? ui, CancellationToken cancellationToken, Guid? session = null, AiTurnOptions? options = null)
     {
         var userId = currentUser.UserId!.Value;
         if (!Running.TryAdd(userId, 0))
@@ -89,9 +91,25 @@ public sealed class AiChat(
             deadline.CancelAfter(MaxDuration);
             // decided inside the guard: a second confirmation finds the calls already done
             var resumed = resume is null ? null : await resume(deadline.Token);
-            return resume is not null && resumed is null
-                ? Error.Conflict("ai.nothing_to_confirm", "Nothing waits for a confirmation.")
-                : await LoopAsync(connection, history, resumed, emit, ui, session, deadline.Token);
+            if (resume is not null && resumed is null)
+            {
+                return Error.Conflict("ai.nothing_to_confirm", "Nothing waits for a confirmation.");
+            }
+
+            var turn = await LoopAsync(connection, history, resumed, emit, ui, session, options, deadline.Token);
+            // a model that does not read pictures refuses the whole request: once more without them, and the answer says so
+            if (turn.Error?.Code == ProviderFailed && AiFiles.WithoutPictures(history) is { } withoutPictures)
+            {
+                turn = await LoopAsync(connection, withoutPictures, resumed, emit, ui, session, options, deadline.Token);
+                if (turn.IsSuccess)
+                {
+                    var note = $"_{AiNotes.PicturesUnread}_";
+                    await emit(new AiStreamEvent(AiStreamEvent.Delta, Text: (turn.Value.Text.Length > 0 ? "\n\n" : string.Empty) + note));
+                    turn = turn.Value with { Text = Append(new StringBuilder(turn.Value.Text), note) };
+                }
+            }
+
+            return turn;
         }
         finally
         {
@@ -101,16 +119,22 @@ public sealed class AiChat(
 
     private async Task<Result<AiTurn>> LoopAsync(
         AiConnection connection, IReadOnlyList<ChatMessage> history, AiResume? resume, Func<AiStreamEvent, Task> emit, AiUiContext? ui, Guid? session,
-        CancellationToken cancellationToken)
+        AiTurnOptions? turn, CancellationToken cancellationToken)
     {
         var rounds = Math.Clamp(await settings.GetAsync<int>(AiSettings.MaxToolRounds, cancellationToken), 1, 20);
         var tools = await runner.AvailableAsync(cancellationToken);
+        if (turn?.ReadOnly == true)
+        {
+            // no confirmation in a chat of people: only the tools that read
+            tools = [.. tools.Where(t => t.ReadOnly)];
+        }
+
         var clientActions = AiUiPrompt.Actions(ui, tools);
         var options = new ChatOptions
         {
             Tools = [.. tools.Select(ToTool), .. clientActions.Select(a => AIFunctionFactory.CreateDeclaration(a.Name, a.Description, a.Parameters!.Value))],
         };
-        List<ChatMessage> messages = [new(ChatRole.System, SystemPrompt + AiUiPrompt.Build(ui)), .. history, .. resume?.Messages ?? []];
+        List<ChatMessage> messages = [new(ChatRole.System, SystemPrompt + turn?.Instructions + AiUiPrompt.Build(ui)), .. history, .. resume?.Messages ?? []];
         var calls = new List<AiToolCallDto>(resume?.Calls ?? []);
         var text = new StringBuilder();
         using var client = clients.Create(connection);
@@ -136,7 +160,7 @@ public sealed class AiChat(
             {
                 logger.LogWarning(exception, "The AI provider failed");
                 return calls.Count == 0 && text.Length == 0
-                    ? Error.Unexpected("ai.provider", "The AI provider could not answer. Check the AI settings or try again later.")
+                    ? Error.Unexpected(ProviderFailed, "The AI provider could not answer. Check the AI settings or try again later.")
                     : new AiTurn(Append(text, "The AI provider stopped answering. The actions listed below were already carried out."), "provider_error", calls, null);
             }
 

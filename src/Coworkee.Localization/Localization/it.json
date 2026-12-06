@@ -2926,5 +2926,16 @@
   "Show members": "Mostra membri",
   "Hide chat": "Nascondi chat",
   "Hidden until the next message.": "Nascosta fino al prossimo messaggio.",
-  "Hidden until someone mentions you.": "Nascosta finché qualcuno non ti menziona."
+  "Hidden until someone mentions you.": "Nascosta finché qualcuno non ti menziona.",
+  "Give files to the AI": "Dai file all'IA",
+  "At most {0} files per message.": "Al massimo {0} file per messaggio.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} è troppo grande: al massimo {1} MB per file e {2} MB per messaggio.",
+  "{0} could not be read.": "Impossibile leggere {0}.",
+  "New AI chat": "Nuova chat IA",
+  "AI chat": "Chat IA",
+  "Delete AI chat": "Elimina chat IA",
+  "Thinking…": "Sta pensando…",
+  "Answer aborted, please ask again.": "Risposta interrotta, chiedi di nuovo.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Troppe domande all'assistente in poco tempo. Attendi un momento e chiedi di nuovo.",
+  "The picture could not be read: the AI model does not understand pictures.": "Impossibile leggere l'immagine: il modello di IA non comprende le immagini."
 }

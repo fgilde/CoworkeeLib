@@ -95,9 +95,15 @@ public sealed class ChatDock(IChatApi api, IJSRuntime js, NavigationManager navi
     /// Opens one chat, or without <paramref name="conversationId"/> the whole chat, in a browser window of its own without the app's navigation.
     /// A window already open for it comes to the front. False when the browser blocked the window.
     /// </summary>
-    public async Task<bool> PopOutAsync(Guid? conversationId = null)
+    public Task<bool> PopOutAsync(Guid? conversationId = null) =>
+        conversationId is { } id ? PopOutAsync($"{AppPath}?c={id}&solo=1", $"cw-chat-{id:N}", 460, 700) : PopOutAsync(AppPath, "cw-chat-app", 1100, 760);
+
+    /// <summary>As <see cref="PopOutAsync(Guid?)"/>, for an AI chat (a conversation of the assistant).</summary>
+    public Task<bool> PopOutAiAsync(Guid sessionId) => PopOutAsync($"{AppPath}?ai={sessionId}&solo=1", $"cw-chat-ai-{sessionId:N}", 460, 700);
+
+    private async Task<bool> PopOutAsync(string path, string window, int width, int height)
     {
-        if (links.Href(conversationId is { } id ? $"{AppPath}?c={id}&solo=1" : AppPath) is not { } href)
+        if (links.Href(path) is not { } href)
         {
             return false;
         }
@@ -105,8 +111,7 @@ public sealed class ChatDock(IChatApi api, IJSRuntime js, NavigationManager navi
         try
         {
             await using var module = await js.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/chat.js");
-            return await module.InvokeAsync<bool>("popOut", navigation.ToAbsoluteUri(href).ToString(), conversationId is { } chat ? $"cw-chat-{chat:N}" : "cw-chat-app",
-                conversationId is null ? 1100 : 460, conversationId is null ? 760 : 700);
+            return await module.InvokeAsync<bool>("popOut", navigation.ToAbsoluteUri(href).ToString(), window, width, height);
         }
         catch (JSException)
         {

@@ -2926,5 +2926,16 @@
   "Show members": "Üyeleri göster",
   "Hide chat": "Sohbeti gizle",
   "Hidden until the next message.": "Bir sonraki mesaja kadar gizli.",
-  "Hidden until someone mentions you.": "Biri sizden bahsedene kadar gizli."
+  "Hidden until someone mentions you.": "Biri sizden bahsedene kadar gizli.",
+  "Give files to the AI": "Yapay zekâya dosya ver",
+  "At most {0} files per message.": "Mesaj başına en fazla {0} dosya.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} çok büyük: dosya başına en fazla {1} MB ve mesaj başına {2} MB.",
+  "{0} could not be read.": "{0} okunamadı.",
+  "New AI chat": "Yeni yapay zekâ sohbeti",
+  "AI chat": "Yapay zekâ sohbeti",
+  "Delete AI chat": "Yapay zekâ sohbetini sil",
+  "Thinking…": "Düşünüyor…",
+  "Answer aborted, please ask again.": "Yanıt iptal edildi, lütfen tekrar sorun.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Kısa sürede asistana çok fazla soru soruldu. Lütfen biraz bekleyip tekrar sorun.",
+  "The picture could not be read: the AI model does not understand pictures.": "Görsel okunamadı: Yapay zekâ modeli görselleri anlamıyor."
 }

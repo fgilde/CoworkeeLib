@@ -1,10 +1,18 @@
 <div class="@($"cw-chat-row {(Mine ? "mine" : "theirs")}")" data-message="@Message.Id">
-    @if (!Mine)
+    @if (FromAi)
+    {
+        <MudAvatar Size="Size.Small" Class="cw-chat-ai-avatar" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /></MudAvatar>
+    }
+    else if (!Mine)
     {
         <UserAvatar UserId="Message.FromUserId" Size="Size.Small" />
     }
-    <div class="cw-chat-bubble @(Message.Deleted ? "deleted" : null)">
-        @if (ShowSender && !Mine)
+    <div class="@($"cw-chat-bubble {(Message.Deleted ? "deleted" : null)} {(FromAi ? "ai" : null)} {(Failed ? "failed" : null)}")" data-ai="@(FromAi ? "true" : null)">
+        @if (FromAi)
+        {
+            <div class="cw-chat-sender" data-testid="chat-ai-sender">@L["Assistant"] <span class="cw-chat-ai-chip">@ChatAi.Mention.Label</span></div>
+        }
+        else if (ShowSender && !Mine)
         {
             <div class="cw-chat-sender">@SenderName</div>
         }
@@ -18,7 +26,15 @@
         }
         else
         {
-            <div class="cw-chat-html">@((MarkupString)ChatMarkup.Prepare(Message.Html, Links, L["restricted"]))</div>
+            @if (Failed)
+            {
+                @* the server's reasons are English; known ones show in the reader's language *@
+                <div class="cw-chat-html" data-testid="chat-ai-failure">@(ChatAi.FailurePrefix + L[Message.Text[ChatAi.FailurePrefix.Length..]])</div>
+            }
+            else
+            {
+                <div class="cw-chat-html">@((MarkupString)(FromAi ? AiNotes.Localize(ChatMarkup.Prepare(Message.Html, Links, L["restricted"]), t => L[t]) : ChatMarkup.Prepare(Message.Html, Links, L["restricted"])))</div>
+            }
             @foreach (var file in Message.Attachments)
             {
                 @if (file.IsImage)
@@ -72,6 +88,9 @@
             @if (Mine)
             {
                 <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => Edit.InvokeAsync(Message)" data-testid="chat-edit">@L["Edit"]</MudMenuItem>
+            }
+            @if (MayDelete)
+            {
                 <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="() => Delete.InvokeAsync(Message)" data-testid="chat-delete">@L["Delete"]</MudMenuItem>
             }
         </MudMenu>

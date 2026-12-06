@@ -115,6 +115,29 @@ So öffnest du einen: *Als Mini-Chat öffnen* auf der Chatseite, die Befehlspale
 
 Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`, Link `/chat?c={id}`, der den Mini-Chat öffnet). Wer außerhalb des Chats erwähnt wird, bekommt einen Link auf seine Person, aber keine Benachrichtigung: Er könnte die Nachricht ohnehin nicht lesen. Neue Nachrichten ohne Erwähnung zeigen eine Snackbar in der App (keine dauerhafte Benachrichtigung), außer der Chat ist in einem der Fenster des Benutzers zu sehen (siehe [Panels, Fenster und die Chat-App](#panels-fenster-und-die-chat-app)).
 
+## Der Assistent im Chat
+
+![Der Assistent antwortet in einem Chat von Personen](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
+
+Ist der [Assistent](ai.md) aktiv, holt `@AI` ihn in jeden Chat: Die Erwähnungsliste bietet *AI* an erster Stelle an (im Quill-Editor mit Funkeln), allen, die ihn nutzen dürfen (`Ai.Chat`); andere sehen ihn nie. Eine Nachricht, die ihn erwähnt, bekommt eine Antwort **im Chat**, vom Absender *Assistent* mit dem Chip *AI* und eigenem Avatar, als Antwort auf die Frage, für alle Mitglieder zugleich und live in jedem offenen Tab. Während er arbeitet, sehen alle Mitglieder *Denkt nach…* und dann die Antwort, während sie entsteht; kann er nicht antworten (keine Verbindung, das Modell scheitert, der Fragende hat den Chat verlassen), sagt eine Nachricht mit Warnzeichen stattdessen, warum.
+
+Er liest die letzten 30 Nachrichten des Chats vor der Frage (höchstens etwa 20.000 Zeichen, Dateien früherer Nachrichten nur mit Namen) und die Frage selbst mit ihren Dateien (siehe [Dateien für die KI](ai.md#dateien-fur-die-ki)); die Antwort kommt als Markdown zurück, gerendert zum sicheren HTML des Chats (kein rohes HTML, keine Erwähnungen, Links geprüft wie in jeder Nachricht). Niemand bearbeitet sie; sie zählt als neue Nachricht wie jede andere. Löschen darf sie, wer gefragt hat, außerdem die Admins eines freien Gruppenchats und die Besitzer der Gruppe beim Chat einer Gruppe (eine eigene Moderationsberechtigung hat der Chat nicht); die anderen sehen bei ihr kein *Löschen*, und der Server lehnt ab (`403`, `chat.not_your_answer`). Ein Admin löscht so nur Antworten des Assistenten, nie die Worte der anderen.
+
+!!! warning "Der Assistent antwortet mit den Rechten dessen, der ihn erwähnt hat"
+    Die Antwort läuft als der Benutzer, der `@AI` geschrieben hat, mit seinen Berechtigungen, Gruppen und Datenfiltern, und jedes Mitglied des Chats liest sie. Wer mehr Rechte hat, kann so in einem Gruppenchat Daten zeigen, die andere darin selbst nicht öffnen könnten. Der Assistent ist angewiesen, nur zu teilen, was die Frage braucht, die Verantwortung liegt aber beim Erwähnenden: In Chats mit Personen mit weniger Rechten frag nach dem, was alle sehen dürfen. Im Chat **liest** er nur (Abfragen und Suchen; kein Werkzeug, das Daten ändert, denn dort könnte niemand bestätigen); für Änderungen verweist er auf einen eigenen KI-Chat. Seine Werkzeugaufrufe werden als der erwähnende Benutzer protokolliert (Kanal `chat`).
+
+Eine neue Nachricht mit der Erwähnung löst ihn aus, ebenso eine Bearbeitung, die `@AI` zu einer Nachricht hinzufügt, die der Assistent noch nicht beantwortet hat: **eine Antwort je Nachricht**, das Bearbeiten einer beantworteten (oder gerade beantworteten) Frage oder einer, deren Antwort gelöscht wurde, fragt also nicht erneut. Der Text `@AI` ohne das Erwähnungselement löst ihn nie aus.
+
+`@AI` zählt gegen das [Ratenlimit](../security/rate-limiting.md) des Assistenten (Policy `ai`, standardmäßig 30 pro Minute je Benutzer), im selben Zähler wie das Assistenten-Fenster: Darüber ist die Antwort eine Warnung *Zu viele Fragen an den Assistenten in kurzer Zeit. Bitte kurz warten und erneut fragen.*, und das Modell wird nicht gefragt. Die Regel ändert sich auf der Seite *Ratenlimits* wie jede Regel der Policy. Bilder an ein Modell, das keine Bilder liest, fallen bei einem zweiten Versuch weg, statt die Antwort scheitern zu lassen, und die Antwort endet mit *Das Bild konnte nicht gelesen werden: Das KI-Modell versteht keine Bilder.* (siehe [Dateien für die KI](ai.md#dateien-fur-die-ki)).
+
+Die Antwort läuft im API-Prozess, nachdem die Nachricht gespeichert ist, unter dem verteilten Lock (`IDistributedLock`): Auch mit mehreren API-Instanzen bekommt eine Nachricht genau eine Antwort. Ein Neustart mittendrin verliert sie: Beim nächsten Start beantwortet die API jede Erwähnung der letzten 7 Tage ohne Antwort, die gerade keine andere Instanz beantwortet, mit *Antwort abgebrochen, bitte erneut fragen.*, und offene Chats laden neu, sobald ihre Verbindung zurück ist, so dass kein Chat dauerhaft *Denkt nach…* zeigt. Die Warnungen des Assistenten erscheinen in der Sprache des Lesers.
+
+### KI-Chats
+
+![Ein KI-Chat als Panel neben einem Chat von Personen](../assets/screenshots/chat-ai-panel-dark.webp){ .shot }
+
+Die Unterhaltungen des [Assistenten-Fensters](ai.md#das-assistenten-fenster) erscheinen auch in der Chatliste, nach Datum einsortiert und mit dem Chip *AI* gekennzeichnet: dieselben Unterhaltungen (`AiChatSession`), keine Kopie, eine Frage im Fenster erscheint also hier und umgekehrt. *Neuer KI-Chat* über der Liste öffnet einen Entwurf: ein Panel des Docks wie jeder Chat (Titel mit Funkeln), mit den Werkzeugen des Assistenten, Bestätigungen für Änderungen und [Dateien](ai.md#dateien-fur-die-ki), aber gespeichert wird nichts und in die Liste kommt nichts, bis die erste Nachricht die Unterhaltung anlegt, mit der Id, mit der der Entwurf gezeigt wurde, so dass das Panel bleibt, wo es ist. Ein vorher geschlossener Entwurf hinterlässt nichts; *Neuer KI-Chat* erneut holt den offenen Entwurf nach vorn. Einmal angelegt hat er `?ai={id}` in der Adresse, ist Teil der gemerkten Anordnung und öffnet sich wie jeder Chat in einem eigenen Fenster (`/chat/app?ai={id}&solo=1`, ein Fenster je KI-Chat; das Panel verlässt das Dock). Sein Menü benennt ihn um und löscht ihn; ein gelöschter KI-Chat schließt sein eigenes Fenster; Umbenennen oder Löschen in einem anderen Tab oder im Fenster erreicht das Panel sofort. Auf dem Handy öffnet er sich als Vollbild mit Zurück-Pfeil. Ohne Assistent (abgeschaltet oder ohne `Ai.Chat`) gibt es weder den Button noch KI-Chats in der Liste. Der schwebende Button des Assistenten bleibt der Chatseite fern, wo er den Senden-Button verdecken würde; `Strg+I` öffnet das Fenster weiterhin.
+
 ## Einstellungen und Erweiterungen
 
 | Einstellung | |
@@ -166,7 +189,7 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `GET /api/v1/chat/people?search=&take=` | Personen zum Erwähnen unter denselben Personen, beste Treffer zuerst (Standard 8, höchstens 50); ohne `search` wie `contacts` |
 | `GET`/`POST /api/v1/chat/conversations/{userId}`, `POST …/{userId}/read` | die Klartext-API des Direkt-Chats pro Person (AirWorks-Chat-App, Assistent) |
 
-`ChatMessageDto.Html` ist sicheres HTML zum Anzeigen; `Text` ist Klartext (Datensatz-Erwähnungen nur als `#`) für Vorschauen, Benachrichtigungen und die Suche. Der Assistent kann Chats auflisten, Nachrichten lesen und senden ([KI-Werkzeuge](ai.md)).
+`ChatMessageDto.Html` ist sicheres HTML zum Anzeigen; `Text` ist Klartext (Datensatz-Erwähnungen nur als `#`) für Vorschauen, Benachrichtigungen und die Suche. Der Assistent kann Chats auflisten, Nachrichten lesen und senden ([KI-Werkzeuge](ai.md)). `ChatConversationDto.OwnsGroup` sagt, ob der Leser die Gruppe beim Chat einer Gruppe besitzt (und dort Antworten des Assistenten löschen darf); gesetzt nur in dem, was er selbst lädt, `chat.conversation` an alle Mitglieder trägt `false`.
 
 ## Live-Ereignisse
 
@@ -177,6 +200,7 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `chat.typing` | `ChatTypingDto` |
 | `chat.conversation` | `ChatConversationDto` nach Änderungen an Name, Mitgliedern oder Admins, wenn der Chat einer Gruppe zum ersten Mal geöffnet wird, und nur an den Benutzer, wenn er einen ausgeblendeten Chat wieder öffnet |
 | `chat.hidden` | `ChatHiddenDto` nur an den Benutzer, wenn er einen Chat ausgeblendet hat: seine anderen Tabs entfernen ihn. Nachrichten eines ausgeblendeten Chats gehen nicht an ihn, bis er zurück ist. |
+| `chat.ai` | `ChatAiStateDto`, während der Assistent eine `@AI`-Frage beantwortet (`ReplyToId` = die Frage, `Text` = die Antwort bis jetzt, `Done`); seine Antwort kommt dann als `chat.message` von `ChatAi.UserId` |
 
 Jedes Ereignis geht an das Topic jedes Mitglieds, auch im Chat einer Gruppe mit tausenden Mitgliedern. Chatseite und Zähler zählen neue Nachrichten selbst hoch, statt für jede Nachricht den Server zu fragen.
 

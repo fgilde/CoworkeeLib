@@ -19,32 +19,8 @@
     <div class="cw-ai-body">
         @if (SessionsVisible)
         {
-            <AssistantSessions Sessions="_sessions" Current="_session?.Id" Disabled="_busy" OnSelect="SelectAsync" OnRename="RenameAsync" OnDelete="DeleteAsync" OnSearch="SearchAsync" />
+            <AssistantSessions Sessions="_sessions" Current="_session?.Id" Disabled="_busy" OnSelect="Select" OnRename="RenameAsync" OnDelete="DeleteAsync" OnSearch="SearchAsync" />
         }
-        <div class="cw-ai-chat">
-            <div class="cw-ai-messages" @ref="_scroller" data-testid="assistant-messages">
-                @if (_messages.Count == 0 && _streaming is null)
-                {
-                    <div class="cw-ai-empty" data-testid="assistant-empty">
-                        <MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Large" Color="Color.Primary" />
-                        <MudText Typo="Typo.body2" Class="mt-2">@L[Options.AssistantHint]</MudText>
-                    </div>
-                }
-                @foreach (var message in _messages)
-                {
-                    <AssistantMessage @key="message.Id" Message="message" Notes="NotesOf(message.Id)" Waiting="@(!_busy && ReferenceEquals(message, _messages[^1]))" OnDecide="DecideAsync" />
-                }
-                @if (_streaming is not null)
-                {
-                    <AssistantMessage Message="Streamed" Notes="_streamNotes" Streaming="true" />
-                }
-            </div>
-            <div class="cw-ai-composer">
-                <textarea class="cw-ai-input" rows="1" @ref="_textarea" @bind="_input" @bind:event="oninput" maxlength="20000" placeholder="@L["Ask the assistant…"]"
-                          aria-label="@L["Message"]" disabled="@_busy" data-testid="assistant-input"></textarea>
-                <MudIconButton Icon="@Icons.Material.Filled.Send" Color="Color.Primary" Variant="Variant.Filled" aria-label="@L["Send"]" OnClick="SendAsync"
-                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_input))" data-testid="assistant-send" />
-            </div>
-        </div>
+        <AssistantConversation @ref="_conversation" Session="_session" SessionChanged="SessionChangedAsync" BusyChanged="b => _busy = b" />
     </div>
 </section>

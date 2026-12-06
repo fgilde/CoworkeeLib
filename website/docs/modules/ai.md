@@ -45,7 +45,7 @@ Fields the user may not read stay out of `indexed` like out of the fields.
 ## The assistant window
 
 - **Assistant window** for users with `Ai.Chat`: a button at the bottom right (or wherever the [display](#where-the-assistant-shows) puts it, and always `Ctrl+I`) opens a chat with the tools of all modules, as the signed-in user. It comes small, large or full screen, and full screen on phones; it is not there while the assistant is not active or the user lacks `Ai.Chat`. The old `/assistant` route opens the window.
-- **Conversations** stay on the server per user: titled after the first message, renamed, deleted and searched in the side bar, live in every open tab, and part of the personal data export and erasure.
+- **Conversations** stay on the server per user: titled after the first message (a first message that fails leaves the title *New conversation*), renamed, deleted and searched in the side bar, live in every open tab, and part of the personal data export and erasure.
 - **Streamed answers** appear as they are written, as Markdown that cannot carry markup or data: raw HTML shows as text and images become links. Links to other sites lose query and fragment and show their host, app links stay as they are, mail links keep only the address, and other schemes go nowhere, so a planted link cannot carry data away.
 - **Tool chips** under each answer show what the assistant did; with `AssistantLinks` they link to what it created or changed:
 
@@ -59,7 +59,7 @@ Fields the user may not read stay out of `indexed` like out of the fields.
 - Queries run at once. Every command, which changes data, waits: the window shows exactly what the assistant wants to run (inputs that look like secrets masked) with *Run* and *Cancel*, destructive ones highlighted, and only the user's click runs it. Creating a product by chat takes one click. Text planted in data or in the conversation can therefore never change anything on its own. A new message cancels a waiting call.
 - A waiting call is stored encrypted with ASP.NET Data Protection (share the key ring between API instances), decided once even when two tabs click at the same time, and never runs twice.
 
-The window talks to `/api/v1/ai`: `GET status`, `GET tools` (the user's tools), `GET|POST sessions` (`?search=`), `GET|PUT|DELETE sessions/{id}`, and `POST sessions/{id}/messages` and `POST sessions/{id}/confirm`, which answer with `application/x-ndjson`: one `AiStreamEvent` per line, `delta` (text), `tool` (a tool call), `client_action` (`Action`: call id, name and JSON arguments for the client), `client_query` (a read the client may answer from its [local copy](#answers-from-the-browsers-local-data), answered with `POST sessions/{id}/client-results`), then `done` (the saved message) or `error`. The answer runs to its end and is saved even when the browser goes away. The AI page uses `GET connection`, `POST connection/models` and `POST connection/test`; the audit `GET tool-calls?channel=` (`Ai.Audit`).
+The window talks to `/api/v1/ai`: `GET status`, `GET tools` (the user's tools), `GET|POST sessions` (`?search=`; a new conversation may bring its own `id`, which the chat page uses for a draft shown before its first message; an id that exists already answers `409`), `GET|PUT|DELETE sessions/{id}`, and `POST sessions/{id}/messages` and `POST sessions/{id}/confirm`, which answer with `application/x-ndjson`: one `AiStreamEvent` per line, `delta` (text), `tool` (a tool call), `client_action` (`Action`: call id, name and JSON arguments for the client), `client_query` (a read the client may answer from its [local copy](#answers-from-the-browsers-local-data), answered with `POST sessions/{id}/client-results`), then `done` (the saved message) or `error`. The answer runs to its end and is saved even when the browser goes away. The AI page uses `GET connection`, `POST connection/models` and `POST connection/test`; the audit `GET tool-calls?channel=` (`Ai.Audit`).
 
 Messages, confirmations, model lists and connection tests go through the rate limit policy `ai` (30 requests a minute per caller by default, `Coworkee:RateLimiting:Policies:ai` or the page [Rate limits](../security/rate-limiting.md)), like the MCP server.
 
@@ -68,6 +68,23 @@ Messages, confirmations, model lists and connection tests go through the rate li
 ![A destructive tool waits for confirmation](../assets/screenshots/mcp-ai-confirm-light.png){ .shot }
 
 ![The assistant on a phone](../assets/screenshots/mcp-ai-mobile-light.png){ .shot }
+
+## Files for the AI
+
+![Files attached to a question in an AI chat](../assets/screenshots/ai-files-light.webp){ .shot }
+
+The paper clip next to the input of the assistant window and of an AI chat gives files to the model with the next message (also a message with files and no text). In a chat of people, the files of a message that mentions [`@AI`](chat.md#the-assistant-in-a-chat) go along the same way.
+
+| File | Goes to the model as |
+|---|---|
+| pictures (`png`, `jpeg`, `gif`, `webp`) | the picture itself, for every provider; a model that does not read pictures refuses the request, so the turn runs once more with a note in place of each picture, and the answer ends with *The picture could not be read: the AI model does not understand pictures.* (in the reader's language) |
+| PDFs | the document with Anthropic, OpenAI and Azure OpenAI; with other providers a note that the model cannot read it |
+| text (`text/*`, JSON, XML, CSV, YAML, Markdown, code files) | its text, at most 50,000 characters |
+| anything else, empty or too large files | a note with the name |
+
+At most 10 files per message, 10 MB each and 20 MB together (the window checks before sending, the server again: `400`). The conversation keeps only the names (*📎 report.pdf*), not the files: a later question in the same conversation no longer sees their content. `POST sessions/{id}/messages` takes them as `files: [{ "name", "contentType", "data" }]` (`data` Base64) in `AiSendRequest`.
+
+Other modules ask the assistant the same way through `IAiChatResponder` (`Coworkee.Application.Ai`): a list of turns (`AiChatTurn` with author, text and `AiChatFile`s), the answer streamed through a callback, as the current user and with read-only tools; the chat uses it for `@AI`.
 
 ## Where the assistant shows
 

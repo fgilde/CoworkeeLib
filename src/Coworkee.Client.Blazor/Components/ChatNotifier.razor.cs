@@ -144,7 +144,7 @@ public partial class ChatNotifier : IAsyncDisposable
             return;
         }
 
-        var name = (await Cards.GetAsync(message.FromUserId))?.Name ?? L["Someone"];
+        var name = message.FromUserId == ChatAi.UserId ? L["Assistant"] : (await Cards.GetAsync(message.FromUserId))?.Name ?? L["Someone"];
         var text = message.Text.Length > Preview ? message.Text[..Preview] + "…" : message.Text;
         Snackbar.Add(L["{0}: {1}", name, text], Severity.Info, options =>
         {

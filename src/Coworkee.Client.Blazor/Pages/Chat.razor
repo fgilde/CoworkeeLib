@@ -13,6 +13,8 @@
     /* phones: the one item on screen (the list or the chat) is as high as the page, a long chat scrolls inside instead of growing the page */
     .cw-chat-page > .mud-grid-item { height: 100%; min-height: 0; }
     .cw-chat-page > .mud-grid-item > .mud-paper { height: 100%; width: 100%; min-height: 0; }
+    /* the page has AI chats of its own: the floating button of the assistant would cover the send button at the bottom right (Ctrl+I still opens the window) */
+    body:has(.cw-chat-page) .cw-ai-fab { display: none; }
     .cw-chat-docked { width: 100%; }
     .cw-chat-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 8px; box-sizing: border-box; }
     .cw-chat-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 16px; text-align: center; }
@@ -49,7 +51,11 @@ else
     @* one chat in a window of its own *@
     <div class="cw-chat-page cw-chat-standalone" data-testid="chat-solo">
         <MudPaper Outlined="true" Class="cw-chat-pane" Style="height:100%">
-            @if (Details(_active) is { } chat)
+            @if (AiChat(_active) is { } ai)
+            {
+                <ChatAiPanel @key="ai.Id" Session="ai" Changed="UpdateAi" Gone="DropAi" />
+            }
+            else if (Details(_active) is { } chat)
             {
                 <ChatPanel @key="chat.Id" Chat="chat" Me="_me" ShowMiniChat="false" Changed="Update" Gone="Drop" />
             }
@@ -90,12 +96,27 @@ else if (_wide)
                the dock, which builds its saved arrangement from them *@
             @foreach (var id in _open)
             {
-                if (!InDock(id) || Details(id) is not { } chat)
+                if (!InDock(id))
                 {
                     continue;
                 }
 
-                <MudExDockItem @key="id" Id="@PanelId(id)" Title="@TabTitle(chat)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
+                if (AiChat(id) is { } ai)
+                {
+                    <MudExDockItem @key="id" Id="@AiPanelId(id)" Title="@TitleOf(id)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
+                        <div class="cw-chat-pane">
+                            <ChatAiPanel Session="ai" Draft="@(_aiDraft == id)" PoppedOut="Close" Changed="UpdateAi" Gone="DropAi" />
+                        </div>
+                    </MudExDockItem>
+                    continue;
+                }
+
+                if (Details(id) is not { } chat)
+                {
+                    continue;
+                }
+
+                <MudExDockItem @key="id" Id="@PanelId(id)" Title="@TitleOf(id)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
                     <div class="cw-chat-pane">
                         <ChatPanel Chat="chat" Me="_me" Visible="IsShown(id)" ShowMiniChat="!Standalone" PoppedOut="Close" Changed="Update" Gone="Drop" />
                     </div>
@@ -108,10 +129,18 @@ else
 {
     @* phones: the list, or one chat with a way back *@
     <MudGrid Spacing="2" Class="@($"cw-chat-page {(Standalone ? "cw-chat-standalone" : null)}")">
-        <MudItem xs="12" Class="@(Details(_active) is null ? "d-flex" : "d-none")">
+        <MudItem xs="12" Class="@(Details(_active) is null && AiChat(_active) is null ? "d-flex" : "d-none")">
             <MudPaper Outlined="true" Class="pa-2 d-flex flex-column">@List</MudPaper>
         </MudItem>
-        @if (Details(_active) is { } chat)
+        @if (AiChat(_active) is { } ai)
+        {
+            <MudItem xs="12" Class="d-flex">
+                <MudPaper Outlined="true" Class="pa-3 d-flex flex-column">
+                    <ChatAiPanel @key="ai.Id" Session="ai" Draft="@(_aiDraft == ai.Id)" Back="Back" Changed="UpdateAi" Gone="DropAi" />
+                </MudPaper>
+            </MudItem>
+        }
+        else if (Details(_active) is { } chat)
         {
             <MudItem xs="12" Class="d-flex">
                 <MudPaper Outlined="true" Class="pa-3 d-flex flex-column">
@@ -135,6 +164,12 @@ else
                 <MudTooltip Text="@L["Chat of a group"]">
                     <MudIconButton Icon="@Icons.Material.Outlined.Groups" OnClick="GroupChatAsync" aria-label="@L["Chat of a group"]" data-testid="chat-open-group" />
                 </MudTooltip>
+                @if (_aiAvailable)
+                {
+                    <MudTooltip Text="@L["New AI chat"]">
+                        <MudIconButton Icon="@Icons.Material.Outlined.AutoAwesome" OnClick="NewAiChatAsync" aria-label="@L["New AI chat"]" data-testid="chat-new-ai" />
+                    </MudTooltip>
+                }
                 @if (_mayCreateGroups)
                 {
                     <MudTooltip Text="@L["New group"]">
@@ -156,11 +191,26 @@ else
             </div>
         </div>
         <div style="flex:1;overflow:auto;min-height:0" data-testid="chat-contacts">
-            @if (Chats.Count == 0)
+            @if (Entries.Count == 0)
             {
                 <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L["No chats yet. Start one with a person or a group."]</MudText>
             }
-            <MudVirtualize T="ChatConversationDto" Enabled="true" Items="Chats" ItemSize="56" Context="chat">
+            <MudVirtualize T="ChatListEntry" Enabled="true" Items="Entries" ItemSize="56" Context="entry">
+                @if (entry.Ai is { } ai)
+                {
+                    @* an AI chat: the AI's avatar and mark, no unread count *@
+                    <div class="@($"cw-chat-person d-flex align-center gap-2 pa-2 {(ai.Id == _active ? "mud-selected-item mud-primary-hover" : null)}")" data-ai-chat="@ai.Id"
+                         @onclick="() => SelectAiAsync(ai)">
+                        <MudAvatar Size="Size.Small" Class="cw-chat-ai-avatar"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /></MudAvatar>
+                        <div style="min-width:0;flex:1">
+                            <MudText Typo="Typo.body2" Class="cw-chat-ellipsis d-block">@ChatAiPanel.TitleOf(ai, L)</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary cw-chat-ellipsis d-block">@L["AI chat"]</MudText>
+                        </div>
+                        <span class="cw-chat-ai-chip">@ChatAi.Mention.Label</span>
+                    </div>
+                }
+                else if (entry.Chat is { } chat)
+                {
                 <div class="@($"cw-chat-person d-flex align-center gap-2 pa-2 {(chat.Id == _active ? "mud-selected-item mud-primary-hover" : null)}")" data-conversation="@chat.Id"
                      data-contact="@(chat.IsGroup ? null : Partner(chat))" @onclick="() => SelectAsync(chat)">
                     @if (!chat.IsGroup && Partner(chat) is { } partner)
@@ -182,6 +232,7 @@ else
                         <MudChip T="string" Size="Size.Small" Color="Color.Primary">@chat.Unread</MudChip>
                     }
                 </div>
+                }
             </MudVirtualize>
         </div>
     </text>;

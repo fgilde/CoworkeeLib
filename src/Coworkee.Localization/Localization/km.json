@@ -2926,5 +2926,16 @@
   "Show members": "បង្ហាញសមាជិក",
   "Hide chat": "លាក់ការជជែក",
   "Hidden until the next message.": "បានលាក់រហូតដល់សារបន្ទាប់។",
-  "Hidden until someone mentions you.": "បានលាក់រហូតដល់មាននរណាម្នាក់លើកឡើងអ្នក។"
+  "Hidden until someone mentions you.": "បានលាក់រហូតដល់មាននរណាម្នាក់លើកឡើងអ្នក។",
+  "Give files to the AI": "ផ្ដល់ឯកសារទៅ AI",
+  "At most {0} files per message.": "យ៉ាងច្រើន {0} ឯកសារក្នុងមួយសារ។",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} ធំពេក៖ យ៉ាងច្រើន {1} MB ក្នុងមួយឯកសារ និង {2} MB ក្នុងមួយសារ។",
+  "{0} could not be read.": "មិនអាចអាន {0} បានទេ។",
+  "New AI chat": "ការជជែក AI ថ្មី",
+  "AI chat": "ការជជែក AI",
+  "Delete AI chat": "លុបការជជែក AI",
+  "Thinking…": "កំពុងគិត…",
+  "Answer aborted, please ask again.": "ចម្លើយត្រូវបានបោះបង់ សូមសួរម្តងទៀត។",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "សំណួរច្រើនពេកទៅកាន់ជំនួយការក្នុងរយៈពេលខ្លី។ សូមរង់ចាំបន្តិច ហើយសួរម្តងទៀត។",
+  "The picture could not be read: the AI model does not understand pictures.": "មិនអាចអានរូបភាពបានទេ៖ ម៉ូដែល AI មិនយល់រូបភាពទេ។"
 }

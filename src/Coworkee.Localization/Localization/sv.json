@@ -2926,5 +2926,16 @@
   "Show members": "Visa medlemmar",
   "Hide chat": "Dölj chatt",
   "Hidden until the next message.": "Dold till nästa meddelande.",
-  "Hidden until someone mentions you.": "Dold tills någon nämner dig."
+  "Hidden until someone mentions you.": "Dold tills någon nämner dig.",
+  "Give files to the AI": "Ge filer till AI:n",
+  "At most {0} files per message.": "Högst {0} filer per meddelande.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} är för stor: högst {1} MB per fil och {2} MB per meddelande.",
+  "{0} could not be read.": "{0} kunde inte läsas.",
+  "New AI chat": "Ny AI-chatt",
+  "AI chat": "AI-chatt",
+  "Delete AI chat": "Ta bort AI-chatt",
+  "Thinking…": "Tänker…",
+  "Answer aborted, please ask again.": "Svaret avbröts, fråga igen.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "För många frågor till assistenten på kort tid. Vänta en stund och fråga igen.",
+  "The picture could not be read: the AI model does not understand pictures.": "Bilden kunde inte läsas: AI-modellen förstår inte bilder."
 }

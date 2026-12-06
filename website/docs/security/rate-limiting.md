@@ -69,7 +69,7 @@ The named policies of earlier versions are **built-in rules**. Without changes a
 | Rule | Default | Applied to |
 |---|---|---|
 | `auth` | 60 per minute | sign-in, registration and password pages of the auth server, `POST /api/v1/identity/me/email`, `PUT /api/v1/identity/me/password` |
-| `ai` | 30 per minute | assistant sessions (`/api/v1/ai/sessions`), listing models and testing an AI connection, `/mcp` |
+| `ai` | 30 per minute | assistant sessions (`/api/v1/ai/sessions`), listing models and testing an AI connection, `/mcp`, and every [`@AI` in a chat](../modules/chat.md#the-assistant-in-a-chat) |
 | `apiKeys` | 10 per minute | creating API keys (`POST /api/v1/identity/api-keys`) |
 | `upload` | 120 per minute | nothing built in; for your upload endpoints |
 | `tokens` | 120 per minute | anonymous token links: temporary file and attachment links, export downloads |
@@ -97,6 +97,15 @@ The configuration keys are still honoured; they change the built-in rules or add
 ```
 
 `Enabled: false` leaves the middleware out; the page keeps the rules and says that nothing is limited. On the page a built-in rule shows *Built-in* (the library's values), *Configured* (values from the configuration), *Built-in, changed* (an administrator changed it; *Reset to default* brings back the library or configuration values, *Reset built-in rules* all of them, both ask first) or *Orphaned* (a change of a policy the configuration no longer has, or of `global` once it is unset: not applied, delete it). Administrators change a built-in rule's limit, window, algorithm, partition, switch and note; its target stays, and it has no audience: more for chosen roles is an own rule on the same policy. A built-in rule cannot be deleted.
+
+Work that does not come as a request of its own counts against a policy with `RateLimitPolicyCounter.AcquireAsync(services, policy, caller, ct)`: the same rule and counter as the policy's endpoints for that caller, `null` when allowed, otherwise how long to wait (rules for all routes do not count there). The chat counts every `@AI` this way against `ai`:
+
+```csharp
+if (await RateLimitPolicyCounter.AcquireAsync(services, CoworkeeRateLimitOptions.Ai, currentUser, ct) is { } wait)
+{
+    return Error.Conflict("reports.busy", $"Try again in {wait.TotalSeconds:0} seconds.");
+}
+```
 
 The token endpoint is not limited: behind the backend for frontend all refreshes come from one address.
 

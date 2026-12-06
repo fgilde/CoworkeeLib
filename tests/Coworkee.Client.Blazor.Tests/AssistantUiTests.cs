@@ -107,7 +107,7 @@ public sealed class AssistantUiTests : ClientTestBase
         var session = new AiSessionDto(Guid.NewGuid(), "Dark", DateTimeOffset.Now);
         var answer = new AiMessageDto(Guid.NewGuid(), "assistant", "Done.", [], [], null, DateTimeOffset.Now);
         _api.CreateSessionAsync(default).ReturnsForAnyArgs(session);
-        _api.SendAsync(session.Id, "dark please", Arg.Any<AiUiContext?>(), Arg.Any<CancellationToken>()).Returns(Stream(
+        _api.SendAsync(session.Id, "dark please", Arg.Any<AiUiContext?>(), Arg.Any<IReadOnlyList<AiFileDto>?>(), Arg.Any<CancellationToken>()).Returns(Stream(
             new AiStreamEvent(AiStreamEvent.ClientAction, Action: new AiClientActionCall("c1", "set_color_mode", """{"mode":"dark"}""")),
             new AiStreamEvent(AiStreamEvent.ClientAction, Action: new AiClientActionCall("c2", "beam_me_up", "{}")),
             new AiStreamEvent(AiStreamEvent.Done, Message: answer)));
@@ -125,7 +125,7 @@ public sealed class AssistantUiTests : ClientTestBase
         notes[1].TextContent.ShouldContain("beam_me_up");
         notes[1].GetAttribute("data-succeeded").ShouldBe("false");
         Services.GetRequiredService<ThemeService>().Mode.ShouldBe("dark");
-        _api.Received(1).SendAsync(session.Id, "dark please", Arg.Is<AiUiContext?>(u => u!.Actions!.Any(a => a.Name == "set_color_mode")), Arg.Any<CancellationToken>());
+        _api.Received(1).SendAsync(session.Id, "dark please", Arg.Is<AiUiContext?>(u => u!.Actions!.Any(a => a.Name == "set_color_mode")), Arg.Any<IReadOnlyList<AiFileDto>?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class AssistantUiTests : ClientTestBase
         var session = new AiSessionDto(Guid.NewGuid(), "Count", DateTimeOffset.Now);
         var answer = new AiMessageDto(Guid.NewGuid(), "assistant", "One.", [], [], null, DateTimeOffset.Now);
         _api.CreateSessionAsync(default).ReturnsForAnyArgs(session);
-        _api.SendAsync(session.Id, "how many?", Arg.Any<AiUiContext?>(), Arg.Any<CancellationToken>()).Returns(Stream(
+        _api.SendAsync(session.Id, "how many?", Arg.Any<AiUiContext?>(), Arg.Any<IReadOnlyList<AiFileDto>?>(), Arg.Any<CancellationToken>()).Returns(Stream(
             [.. queries.Select(q => new AiStreamEvent(AiStreamEvent.ClientQuery, Action: q)), new AiStreamEvent(AiStreamEvent.Done, Message: answer)]));
         _api.GetSessionAsync(session.Id, default).ReturnsForAnyArgs(new AiSessionDetailDto(session.Id, "Count", DateTimeOffset.Now, [answer]));
         var window = Render<AssistantWindow>();

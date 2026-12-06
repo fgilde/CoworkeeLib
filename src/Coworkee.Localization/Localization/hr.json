@@ -2926,5 +2926,16 @@
   "Show members": "Prikaži članove",
   "Hide chat": "Sakrij razgovor",
   "Hidden until the next message.": "Skriveno do sljedeće poruke.",
-  "Hidden until someone mentions you.": "Skriveno dok vas netko ne spomene."
+  "Hidden until someone mentions you.": "Skriveno dok vas netko ne spomene.",
+  "Give files to the AI": "Predaj datoteke AI-ju",
+  "At most {0} files per message.": "Najviše {0} datoteka po poruci.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} je prevelika: najviše {1} MB po datoteci i {2} MB po poruci.",
+  "{0} could not be read.": "{0} nije moguće pročitati.",
+  "New AI chat": "Novi AI chat",
+  "AI chat": "AI chat",
+  "Delete AI chat": "Izbriši AI chat",
+  "Thinking…": "Razmišlja…",
+  "Answer aborted, please ask again.": "Odgovor je prekinut, molimo pitajte ponovno.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Previše pitanja asistentu u kratkom vremenu. Pričekajte trenutak i pitajte ponovno.",
+  "The picture could not be read: the AI model does not understand pictures.": "Slika se nije mogla pročitati: AI model ne razumije slike."
 }

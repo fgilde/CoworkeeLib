@@ -205,6 +205,11 @@ public sealed class FakeClaude : HttpMessageHandler
 
     public void Text(string text) => Enqueue("end_turn", new JsonObject { ["type"] = "text", ["text"] = text });
 
+    /// <summary>The next request is refused as the API refuses what the model cannot take (400 invalid_request_error).</summary>
+    public void Refuse(string message) => _responses.Enqueue(RefusedPrefix + message);
+
+    private const string RefusedPrefix = "!refused:";
+
     public void ToolUse(params (string Name, JsonObject Input)[] uses) => ToolUseStopping("tool_use", uses);
 
     public void ToolUseStopping(string stopReason, params (string Name, JsonObject Input)[] uses) =>
@@ -240,7 +245,14 @@ public sealed class FakeClaude : HttpMessageHandler
 
         var sent = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!.AsObject();
         Requests.Enqueue(sent);
-        if (!_responses.TryDequeue(out var body))
+        if (_responses.TryDequeue(out var refused) && refused.StartsWith(RefusedPrefix, StringComparison.Ordinal))
+        {
+            var error = new JsonObject { ["type"] = "error", ["error"] = new JsonObject { ["type"] = "invalid_request_error", ["message"] = refused[RefusedPrefix.Length..] } };
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(error.ToJsonString(), Encoding.UTF8, "application/json") };
+        }
+
+        var body = refused;
+        if (body is null)
         {
             return new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("""{"type":"error","error":{"type":"api_error","message":"no answer queued"}}""") };
         }

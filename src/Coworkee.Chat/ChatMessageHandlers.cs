@@ -1,6 +1,7 @@
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Chat;
 using Coworkee.Core.Results;
+using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Notifications;
 using Coworkee.Storage;
@@ -103,7 +104,33 @@ internal sealed class ChatMessageHandlers(
         await db.SaveChangesAsync(cancellationToken);
         await PublishAsync(message, cancellationToken);
         await NotifyMentionedAsync(message, content, cancellationToken);
+        if (content.Mentions.Any(m => m.Kind == ChatMentionItem.Ai))
+        {
+            services.GetRequiredService<ChatAiAnswers>().Start(message);
+        }
+
         return await views.MessageAsync(message, true, cancellationToken);
+    }
+
+    /// <summary>The assistant's answer to <paramref name="replyToId"/>, from <see cref="ChatAi.UserId"/>; it brings a hidden direct chat back like any message.</summary>
+    public async Task PostFromAiAsync(ChatConversation conversation, ChatContent content, Guid replyToId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var message = new ChatMessage
+        {
+            TenantId = conversation.TenantId,
+            ConversationId = conversation.Id,
+            FromUserId = ChatAi.UserId,
+            Html = content.Html,
+            Text = content.Text,
+            ReplyToId = replyToId,
+            SentAt = now,
+        };
+        db.Add(message);
+        conversation.LastMessageAt = now;
+        await ShowAgainAsync(conversation, content, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await PublishAsync(message, cancellationToken);
     }
 
     public async Task<Result<ChatMessageDto>> HandleAsync(EditChatMessageCommand command, CancellationToken cancellationToken)
@@ -130,14 +157,31 @@ internal sealed class ChatMessageHandlers(
         message.EditedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await PublishAsync(message, cancellationToken);
+        // @AI added by the edit: one answer per message, never a second one for an edit of an answered (or still answering) mention
+        if (content.Mentions.Any(m => m.Kind == ChatMentionItem.Ai) && services.GetRequiredService<ChatAiAnswers>() is var answers
+            && !await answers.AnsweredAsync(message.Id, cancellationToken))
+        {
+            answers.Start(message);
+        }
+
         return await views.MessageAsync(message, true, cancellationToken);
     }
 
     public async Task<Result> HandleAsync(DeleteChatMessageCommand command, CancellationToken cancellationToken)
     {
-        if (await OwnAsync(command.MessageId, cancellationToken) is not { } message)
+        if (await FindAsync(command.MessageId, cancellationToken) is not { DeletedAt: null } message)
         {
-            return await FindAsync(command.MessageId, cancellationToken) is null ? ChatErrors.MessageNotFound : ChatErrors.NotYours;
+            return ChatErrors.MessageNotFound;
+        }
+
+        if (message.FromUserId == ChatAi.UserId && !await MayDeleteAnswerAsync(message, cancellationToken))
+        {
+            return ChatErrors.NotYourAnswer;
+        }
+
+        if (message.FromUserId != ChatAi.UserId && message.FromUserId != views.Me)
+        {
+            return ChatErrors.NotYours;
         }
 
         var attachments = await db.Set<ChatAttachment>().Where(a => a.MessageId == message.Id).ToListAsync(cancellationToken);
@@ -183,6 +227,21 @@ internal sealed class ChatMessageHandlers(
     {
         var mine = await views.MineAsync(cancellationToken);
         return await db.Set<ChatMessage>().Where(m => m.Id == messageId && mine.Any(c => c.Id == m.ConversationId)).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    // an answer of the assistant: the one who asked, the owners of a free group chat, the owners of the group of a group's chat
+    private async Task<bool> MayDeleteAnswerAsync(ChatMessage answer, CancellationToken cancellationToken)
+    {
+        var me = views.Me;
+        if (answer.ReplyToId is { } question && await db.Set<ChatMessage>().AnyAsync(m => m.Id == question && m.FromUserId == me, cancellationToken))
+        {
+            return true;
+        }
+
+        var conversation = await db.Set<ChatConversation>().AsNoTracking().SingleAsync(c => c.Id == answer.ConversationId, cancellationToken);
+        return conversation.GroupId is { } groupId
+            ? await db.Set<UserGroupMember>().AnyAsync(m => m.GroupId == groupId && m.UserId == me && m.IsOwner, cancellationToken)
+            : conversation.IsGroup && await db.Set<ChatMember>().AnyAsync(m => m.ConversationId == conversation.Id && m.UserId == me && m.IsOwner, cancellationToken);
     }
 
     private async Task<ChatMessage?> OwnAsync(Guid messageId, CancellationToken cancellationToken) =>

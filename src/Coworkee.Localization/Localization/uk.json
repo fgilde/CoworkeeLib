@@ -2926,5 +2926,16 @@
   "Show members": "Показати учасників",
   "Hide chat": "Приховати чат",
   "Hidden until the next message.": "Приховано до наступного повідомлення.",
-  "Hidden until someone mentions you.": "Приховано, доки хтось вас не згадає."
+  "Hidden until someone mentions you.": "Приховано, доки хтось вас не згадає.",
+  "Give files to the AI": "Передати файли ШІ",
+  "At most {0} files per message.": "Не більше {0} файлів в одному повідомленні.",
+  "{0} is too large: at most {1} MB per file and {2} MB per message.": "{0} завеликий: не більше {1} МБ на файл і {2} МБ на повідомлення.",
+  "{0} could not be read.": "Не вдалося прочитати {0}.",
+  "New AI chat": "Новий чат зі ШІ",
+  "AI chat": "Чат зі ШІ",
+  "Delete AI chat": "Видалити чат зі ШІ",
+  "Thinking…": "Думає…",
+  "Answer aborted, please ask again.": "Відповідь перервано, будь ласка, запитайте ще раз.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Забагато запитань до асистента за короткий час. Зачекайте трохи й запитайте знову.",
+  "The picture could not be read: the AI model does not understand pictures.": "Не вдалося прочитати зображення: модель ШІ не розуміє зображень."
 }

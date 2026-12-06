@@ -130,6 +130,30 @@ public sealed class RateLimitingTests
     }
 
     [Fact]
+    public async Task Work_without_a_request_of_its_own_counts_in_the_policys_counter_of_the_same_user()
+    {
+        await using var app = await StartAsync(new() { ["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = "2" });
+        var client = app.GetTestClient();
+        var user = Guid.NewGuid();
+        var caller = new FixedUser(user);
+
+        (await SendAsync(client, user, null)).ShouldBe(HttpStatusCode.OK);
+        (await RateLimitPolicyCounter.AcquireAsync(app.Services, CoworkeeRateLimitOptions.Ai, caller, Ct)).ShouldBeNull();
+        // the request and the work used up the window together
+        (await RateLimitPolicyCounter.AcquireAsync(app.Services, CoworkeeRateLimitOptions.Ai, caller, Ct)).ShouldNotBeNull().ShouldBeGreaterThan(TimeSpan.Zero);
+        (await SendAsync(client, user, null)).ShouldBe(HttpStatusCode.TooManyRequests);
+        // another user, another policy and rules for all routes do not count here
+        (await RateLimitPolicyCounter.AcquireAsync(app.Services, CoworkeeRateLimitOptions.Ai, new FixedUser(Guid.NewGuid()), Ct)).ShouldBeNull();
+        (await RateLimitPolicyCounter.AcquireAsync(app.Services, "unknown", caller, Ct)).ShouldBeNull();
+
+        await using var disabled = await StartAsync(new() { ["Coworkee:RateLimiting:Enabled"] = "false", ["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = "1" });
+        for (var i = 0; i < 3; i++)
+        {
+            (await RateLimitPolicyCounter.AcquireAsync(disabled.Services, CoworkeeRateLimitOptions.Ai, caller, Ct)).ShouldBeNull();
+        }
+    }
+
+    [Fact]
     public async Task Rules_apply_from_the_next_request_on_without_a_restart()
     {
         var source = new SwappableRules();
@@ -359,6 +383,15 @@ public sealed class RateLimitingTests
         public RateLimitRuleSet Rules { get; set; } = new([]);
 
         public ValueTask<RateLimitRuleSet> GetAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Rules);
+    }
+
+    private sealed record FixedUser(Guid? UserId) : ICurrentUser
+    {
+        public Guid? TenantId => null;
+
+        public bool IsAuthenticated => true;
+
+        public IReadOnlyCollection<string> Roles => [];
     }
 
     /// <summary>X-User and X-Key headers stand for a signed-in user and his API key.</summary>
