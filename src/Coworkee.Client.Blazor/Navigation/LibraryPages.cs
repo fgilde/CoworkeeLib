@@ -52,6 +52,7 @@ internal static class LibraryPages
         new("elsa-workflows", typeof(ElsaWorkflows), "admin/workflows"),
         new("assistant", typeof(Assistant), "assistant"),
         new("chat", typeof(Pages.Chat), "chat"),
+        new("chat-app", typeof(ChatApp), "chat/app"),
         new("person", typeof(Person), "people/{Id:guid}"),
         new("files", typeof(Pages.Files), "files"),
         new("notifications", typeof(Notifications), "notifications"),

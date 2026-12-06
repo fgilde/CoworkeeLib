@@ -3,6 +3,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Chat;
 using Coworkee.Client.Blazor.Components.Chat;
 using Coworkee.Client.Blazor.Components.Data;
+using Coworkee.Client.Blazor.Layout;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Realtime;
 using Coworkee.Client.Blazor.Security;
@@ -10,30 +11,55 @@ using Coworkee.Contracts.Chat;
 using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Extensions;
+using MudBlazor.Extensions.Components;
 
 namespace Coworkee.Client.Blazor.Pages;
 
 /// <summary>
-/// All chats of the user: direct chats, free group chats and the chats of his groups with unread counts, one open with its members, search and
-/// group settings. A new message updates the list in place; renamed or changed chats and changed group memberships reload it.
+/// All chats of the user: direct chats, free group chats and the chats of his groups with unread counts. On wide screens the list and every open
+/// chat are panels of a dock (side by side, as tabs, each also in a window of its own); on phones the list or one chat. A new message updates the
+/// list in place; renamed or changed chats and changed group memberships reload it. <see cref="Standalone"/> is the chat on its own (/chat/app),
+/// with <c>?solo=1</c> only the chat of <c>?c=</c>.
 /// </summary>
 public partial class Chat : IAsyncDisposable
 {
+    internal const string ListPanel = "chat-list";
+    internal const string EmptyPanel = "chat-none";
+    private const string PanelPrefix = "chat-";
+
     /// <summary>How long the list waits for more membership changes (a group import sends many) before it reloads.</summary>
     internal static TimeSpan Settle { get; set; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long the open chats wait for the dock's script before they show without it.</summary>
+    internal static TimeSpan DockWait { get; set; } = TimeSpan.FromSeconds(10);
+
+    private readonly Guid _viewport = Guid.NewGuid();
+    private readonly List<Guid> _open = [];
+    private readonly Dictionary<Guid, ChatConversationDto> _details = [];
+    private readonly Dictionary<Guid, string> _titles = [];
     private List<ChatConversationDto> _chats = [];
-    private ChatConversationDto? _chat;
+    private Guid? _active;
     private string? _filter;
-    private string? _search;
-    private bool _searching;
     private bool _mayCreateGroups;
+    private bool _loading = true;
     private Guid _me;
     private IAsyncDisposable? _subscription;
     private IAsyncDisposable? _groups;
     private CancellationTokenSource? _pending;
+
+    // the dock: shown on wide screens, ready once dockview runs (chats added before would land beside it), the panel a new chat joins as tab
+    private bool _wide = true;
+    private bool _dockReady;
+    private bool _placeholder = true;
+    private string? _stackWith;
+    private HashSet<string>? _shown;
+    private MudExDockLayout? _layout;
+    private MudExDockLayout? _watched;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Chat>? _self;
 
     [Inject] private IChatApi Api { get; set; } = null!;
 
@@ -51,18 +77,37 @@ public partial class Chat : IAsyncDisposable
 
     [Inject] private NavigationManager Nav { get; set; } = null!;
 
+    [Inject] private IBrowserViewportService Viewport { get; set; } = null!;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    [Inject] private PwaService Pwa { get; set; } = null!;
+
     /// <summary>The chat to open, e.g. from a notification.</summary>
     [SupplyParameterFromQuery(Name = "c")] public Guid? Conversation { get; set; }
 
     /// <summary>The person whose direct chat to open; it is created on first use.</summary>
     [SupplyParameterFromQuery(Name = "with")] public Guid? With { get; set; }
 
+    /// <summary>"1": only the chat of <see cref="Conversation"/>, in a window of its own (needs <see cref="Standalone"/>).</summary>
+    [SupplyParameterFromQuery(Name = "solo")] public string? SoloQuery { get; set; }
+
+    /// <summary>The chat on its own without page header (the layout leaves out its navigation): fills the window, offers installing it as an app.</summary>
+    [Parameter] public bool Standalone { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool Solo => Standalone && SoloQuery == "1" && (Conversation is not null || With is not null);
+
+    private string StandaloneTitle => Solo && Details(_active) is { } chat ? chat.Name : L["Chat"];
 
     private List<ChatConversationDto> Chats =>
         string.IsNullOrWhiteSpace(_filter) ? _chats : [.. _chats.Where(c => c.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase))];
 
-    private bool IsOwner => _chat is { GroupId: null, IsGroup: true } && _chat.Members.Any(m => m.UserId == _me && m.IsOwner);
+    internal static string PanelId(Guid conversationId) => PanelPrefix + conversationId.ToString("N");
+
+    private static Guid? ConversationOf(string? panelId) =>
+        panelId is not null && panelId.StartsWith(PanelPrefix, StringComparison.Ordinal) && Guid.TryParseExact(panelId[PanelPrefix.Length..], "N", out var id) ? id : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -74,25 +119,45 @@ public partial class Chat : IAsyncDisposable
             _groups = await Realtime.SubscribeAsync(RealtimeTopics.TenantPermissions, _ => InvokeAsync(ReloadSoon));
         }
 
+        Pwa.Changed += Refresh;
         _mayCreateGroups = await Permissions.HasAsync(ChatPermissions.CreateGroups);
         await Snackbar.RunAsync(LoadAsync);
     }
 
     protected override async Task OnParametersSetAsync()
     {
-        if (With is { } with && Partner(_chat) != with)
+        if (With is { } with && Partner(Details(_active)) != with)
         {
             await Snackbar.RunAsync(async () => await ShowAsync(await Api.OpenDirectAsync(with)));
         }
-        else if (Conversation is { } id && _chat?.Id != id)
+        else if (Conversation is { } id && _active != id)
         {
             await Snackbar.RunAsync(async () => await ShowAsync(_chats.FirstOrDefault(c => c.Id == id) ?? await Api.GetChatAsync(id)));
         }
+
+        _loading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !Solo)
+        {
+            await Viewport.SubscribeAsync(_viewport, FollowViewport, new MudBlazor.Services.ResizeOptions { NotifyOnBreakpointOnly = true }, fireImmediately: true);
+        }
+
+        if (_layout is { } layout && layout != _watched)
+        {
+            _watched = layout;
+            _ = WatchAsync(layout);
+        }
+
+        await RetitleAsync();
     }
 
     public async ValueTask DisposeAsync()
     {
         _pending?.Cancel();
+        Pwa.Changed -= Refresh;
         if (_subscription is not null)
         {
             await _subscription.DisposeAsync();
@@ -102,43 +167,248 @@ public partial class Chat : IAsyncDisposable
         {
             await _groups.DisposeAsync();
         }
+
+        try
+        {
+            await Viewport.UnsubscribeAsync(_viewport);
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        _self?.Dispose();
     }
+
+    /// <summary>Called by chat.js with the panels on screen: the front tab of every group of the dock.</summary>
+    [JSInvokable]
+    public Task ShownPanels(string[] ids) => InvokeAsync(() =>
+    {
+        _shown = [.. ids];
+        StateHasChanged();
+    });
 
     private Guid? Partner(ChatConversationDto? chat) => chat is { IsGroup: false } ? chat.Members.FirstOrDefault(m => m.UserId != _me)?.UserId : null;
 
     // the chat of a group lists no members (they follow the group): the user is in it as long as the server sends it
     private bool IsIn(ChatConversationDto chat) => chat.GroupId is not null || chat.Members.Any(m => m.UserId == _me);
 
-    private async Task LoadAsync()
+    // the list knows the latest name; a chat opened by a link may not be on it (hidden)
+    private ChatConversationDto? Details(Guid? id) => id is { } key ? _chats.FirstOrDefault(c => c.Id == key) ?? _details.GetValueOrDefault(key) : null;
+
+    private bool IsShown(Guid id) => _shown is null || _shown.Contains(PanelId(id));
+
+    private string TabTitle(ChatConversationDto chat) =>
+        _chats.FirstOrDefault(c => c.Id == chat.Id)?.Unread is > 0 and var unread ? $"{chat.Name} ({unread})" : chat.Name;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void FollowViewport(BrowserViewportEventArgs args)
     {
-        _chats = [.. await Api.GetChatsAsync()];
-        _chat = _chat is null ? null : _chats.FirstOrDefault(c => c.Id == _chat.Id) ?? _chat;
+        // an unknown window size (no browser to measure) counts as wide
+        var wide = args.Breakpoint is not (Breakpoint.Xs or Breakpoint.Sm) || !(args.BrowserWindowSize?.Width > 0);
+        if (wide == _wide)
+        {
+            return;
+        }
+
+        _wide = wide;
+        if (wide)
+        {
+            // a new dock: it shows the chats once its script runs
+            _dockReady = false;
+            _placeholder = true;
+            _shown = null;
+            _titles.Clear();
+        }
+        else if (_active is { } active)
+        {
+            // one chat at a time: the one in front
+            _open.RemoveAll(id => id != active);
+        }
+        else
+        {
+            _open.Clear();
+        }
+
+        InvokeAsync(StateHasChanged);
     }
+
+    // dockview loads on its own after the layout rendered; chats added before it runs would not join the tab of the placeholder
+    private async Task WatchAsync(MudExDockLayout layout)
+    {
+        try
+        {
+            var created = layout.WaitReferenceCreatedAsync();
+            if (await Task.WhenAny(created, Task.Delay(DockWait)) == created && await created is { } reference)
+            {
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/chat.js");
+                _self ??= DotNetObjectReference.Create(this);
+                await _module.InvokeAsync<bool>("watchDock", reference, _self);
+            }
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+        }
+
+        if (layout == _layout)
+        {
+            _dockReady = true;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // dockview takes a tab's title once; a renamed chat or new unread messages change it there
+    private async Task RetitleAsync()
+    {
+        if (!_dockReady || _module is null || _layout?.JsReference is not { } reference)
+        {
+            return;
+        }
+
+        foreach (var id in _open)
+        {
+            if (Details(id) is not { } chat)
+            {
+                continue;
+            }
+
+            var title = TabTitle(chat);
+            if (_titles.TryGetValue(id, out var shown) && shown != title)
+            {
+                try
+                {
+                    await _module.InvokeVoidAsync("retitle", reference, PanelId(id), title);
+                }
+                catch (JSException)
+                {
+                }
+            }
+
+            _titles[id] = title;
+        }
+    }
+
+    private async Task LoadAsync() => _chats = [.. await Api.GetChatsAsync()];
 
     private Task SelectAsync(ChatConversationDto chat)
     {
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = chat.Id, ["with"] = null }), replace: true);
+        Navigate(chat.Id);
         return ShowAsync(chat);
     }
 
+    private void Navigate(Guid? conversationId) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = conversationId, ["with"] = null }), replace: true);
+
     private void Back()
     {
-        _chat = null;
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = null, ["with"] = null }), replace: true);
+        if (_active is { } active)
+        {
+            _open.Remove(active);
+        }
+
+        _active = null;
+        Navigate(null);
     }
 
+    // opens the chat as panel (a tab beside the chat in front) or brings its panel to the front; on a phone it replaces the open one
     private async Task ShowAsync(ChatConversationDto chat)
     {
-        _chat = chat;
-        _search = null;
-        _searching = false;
+        _details[chat.Id] = chat;
         if (_chats.All(c => c.Id != chat.Id))
         {
             await LoadAsync();
         }
 
+        if (!_wide || Solo)
+        {
+            _open.Clear();
+        }
+
+        if (!_open.Contains(chat.Id))
+        {
+            _stackWith = _placeholder ? EmptyPanel : _active is { } active && _open.Contains(active) ? PanelId(active) : null;
+            _open.Add(chat.Id);
+        }
+        else if (_wide && _dockReady && _layout?.JsReference is not null)
+        {
+            await _layout.ActivatePanelAsync(PanelId(chat.Id));
+        }
+
+        _active = chat.Id;
         StateHasChanged();
     }
+
+    private Task PanelAdded(string id)
+    {
+        // the first chat joined the placeholder's tab, which may go now without the dock giving its room to the list
+        if (_placeholder && ConversationOf(id) is not null)
+        {
+            _placeholder = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // a tab closed in the dock
+    private void PanelRemoved(string id)
+    {
+        if (ConversationOf(id) is { } conversation)
+        {
+            Remove(conversation);
+        }
+    }
+
+    private void PanelActivated(string? id)
+    {
+        if (ConversationOf(id) is { } conversation && conversation != _active && _open.Contains(conversation))
+        {
+            _active = conversation;
+            Navigate(conversation);
+        }
+    }
+
+    // the chat moved to a window of its own
+    private void Close(Guid conversationId) => Remove(conversationId);
+
+    private void Remove(Guid conversationId)
+    {
+        _titles.Remove(conversationId);
+        if (_open.Remove(conversationId) && _open.Count == 0)
+        {
+            _placeholder = true;
+        }
+
+        if (_active == conversationId)
+        {
+            // the dock brings another tab to the front and says so
+            _active = null;
+            Navigate(null);
+        }
+    }
+
+    private void Update(ChatConversationDto chat)
+    {
+        _details[chat.Id] = chat;
+        var index = _chats.FindIndex(c => c.Id == chat.Id);
+        if (index >= 0)
+        {
+            _chats[index] = chat;
+        }
+    }
+
+    private async Task PopOutAllAsync()
+    {
+        if (!await Dock.PopOutAsync())
+        {
+            Snackbar.Add(L["The window could not be opened. Allow pop-ups for this site."], Severity.Warning);
+        }
+    }
+
+    private Task InstallAsync() => Pwa.InstallAsync();
 
     private async Task NewChatAsync()
     {
@@ -164,63 +434,23 @@ public partial class Chat : IAsyncDisposable
         }
     }
 
-    private async Task RenameAsync()
-    {
-        var name = await Dialogs.PromptAsync(L["Rename"], L["Group name"], _chat!.Name, L["Save"], L["Cancel"], canConfirm: n => !string.IsNullOrWhiteSpace(n));
-        if (!string.IsNullOrWhiteSpace(name))
-        {
-            await Snackbar.RunAsync(async () => _chat = await Api.RenameAsync(_chat.Id, name.Trim()));
-        }
-    }
-
-    private async Task AddMembersAsync()
-    {
-        if (await Dialogs.PickPeopleAsync(L["Add people"], multiple: true, exclude: [.. _chat!.Members.Select(m => m.UserId)]) is { } pick)
-        {
-            await Snackbar.RunAsync(async () => _chat = await Api.AddMembersAsync(_chat.Id, pick.UserIds));
-        }
-    }
-
-    private Task MembersAsync() => Dialogs.ShowChatMembersAsync(_chat!.Name, _chat, _me);
-
-    private async Task LeaveAsync()
-    {
-        if (await Dialogs.ConfirmAsync(L["Leave group"], L["Leave {0}? You will no longer see its messages.", _chat!.Name], L["Leave"], L["Cancel"], Icons.Material.Outlined.Logout)
-            && await Snackbar.RunAsync(() => Api.RemoveMemberAsync(_chat.Id, _me)))
-        {
-            _chat = null;
-            await Snackbar.RunAsync(LoadAsync);
-        }
-    }
-
-    // a direct chat comes back with the next message, the chat of a group when someone mentions the user; both when he opens it again
-    private async Task HideAsync()
-    {
-        var chat = _chat!;
-        if (await Snackbar.RunAsync(() => Api.HideAsync(chat.Id)))
-        {
-            Drop(chat.Id);
-            Snackbar.Add(chat.IsGroup ? L["Hidden until someone mentions you."] : L["Hidden until the next message."], Severity.Info);
-        }
-    }
-
-    // the chat left the list: hidden here or in another tab
-    private void Drop(Guid conversationId)
+    // the chat left the list: left or hidden here or in another tab; a window of its own has nothing left to show and closes
+    private async Task Drop(Guid conversationId)
     {
         _chats.RemoveAll(c => c.Id == conversationId);
-        if (_chat?.Id == conversationId)
+        _details.Remove(conversationId);
+        Remove(conversationId);
+        if (Solo)
         {
-            Back();
+            try
+            {
+                await JS.InvokeVoidAsync("close");
+            }
+            catch (JSException)
+            {
+            }
         }
     }
-
-    private void ToggleSearch()
-    {
-        _searching = !_searching;
-        _search = null;
-    }
-
-    private void SearchAsync(string? text) => _search = text;
 
     private void ReloadSoon()
     {
@@ -232,12 +462,14 @@ public partial class Chat : IAsyncDisposable
             {
                 await Task.Delay(Settle, pending.Token);
                 await ReloadAsync();
-                // the user left the group whose chat is open
-                if (_chat is { GroupId: not null } && _chats.All(c => c.Id != _chat.Id))
+                // the user left groups whose chats are open
+                foreach (var id in _open.Where(id => _details.GetValueOrDefault(id) is { GroupId: not null } && _chats.All(c => c.Id != id)).ToList())
                 {
-                    _chat = null;
-                    StateHasChanged();
+                    _details.Remove(id);
+                    Remove(id);
                 }
+
+                StateHasChanged();
             }
             catch (OperationCanceledException)
             {
@@ -295,15 +527,24 @@ public partial class Chat : IAsyncDisposable
 
                 break;
             case ChatEvents.Conversation when envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } changed:
-                if (changed.Id == _chat?.Id)
+                if (_details.ContainsKey(changed.Id))
                 {
-                    _chat = IsIn(changed) ? changed : null;
+                    if (IsIn(changed))
+                    {
+                        _details[changed.Id] = changed;
+                    }
+                    else
+                    {
+                        // taken out of the chat
+                        _details.Remove(changed.Id);
+                        Remove(changed.Id);
+                    }
                 }
 
                 await ReloadAsync();
                 break;
             case ChatEvents.Hidden when envelope.Payload.Deserialize<ChatHiddenDto>(JsonSerializerOptions.Web) is { } hidden:
-                Drop(hidden.ConversationId);
+                await Drop(hidden.ConversationId);
                 StateHasChanged();
                 break;
             case ChatEvents.Message or ChatEvents.Read:

@@ -94,3 +94,57 @@ export function scrollToEnd(element) {
         element.scrollTop = element.scrollHeight;
     }
 }
+
+// A chat in a window of its own: a window of that name comes to the front instead of loading again.
+export function popOut(url, name, width, height) {
+    const features = `popup=yes,width=${width},height=${height}`;
+    let target = null;
+    try {
+        target = window.open('', name, features);
+    } catch {
+        target = null;
+    }
+    if (!target) {
+        return false;
+    }
+    let blank = true;
+    try {
+        blank = target.location.href === 'about:blank';
+    } catch {
+        blank = true;
+    }
+    if (blank) {
+        target.location.href = url;
+    }
+    target.focus();
+    return true;
+}
+
+// The chat page's dock (MudExDockLayout): which chats show (the front tab of every group) and the tab titles. Waits for dockview,
+// which the layout loads on its own; false when it never comes (no browser, failed script).
+export async function watchDock(layout, dotnet) {
+    for (let i = 0; i < 100 && !layout?.api; i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const api = layout?.api;
+    if (!api) {
+        return false;
+    }
+    let shown = null;
+    const report = () => {
+        const ids = api.groups.map(g => g.activePanel?.id).filter(Boolean).sort();
+        const key = ids.join('|');
+        if (key !== shown) {
+            shown = key;
+            dotnet.invokeMethodAsync('ShownPanels', ids).catch(() => { });
+        }
+    };
+    layout.__cwChatWatch?.dispose();
+    layout.__cwChatWatch = api.onDidLayoutChange(report);
+    report();
+    return true;
+}
+
+export function retitle(layout, id, title) {
+    layout?.api?.getPanel(id)?.api?.setTitle(title);
+}

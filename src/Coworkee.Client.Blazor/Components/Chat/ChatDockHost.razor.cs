@@ -33,6 +33,8 @@ public partial class ChatDockHost : IAsyncDisposable
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private MudBlazor.ISnackbar Snackbar { get; set; } = null!;
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -60,6 +62,19 @@ public partial class ChatDockHost : IAsyncDisposable
         if (_subscription is not null)
         {
             await _subscription.DisposeAsync();
+        }
+    }
+
+    // the mini chat moves into a window of its own
+    private async Task PopOutAsync(Guid conversationId)
+    {
+        if (await Dock.PopOutAsync(conversationId))
+        {
+            await Dock.CloseAsync(conversationId);
+        }
+        else
+        {
+            Snackbar.Add(L["The window could not be opened. Allow pop-ups for this site."], MudBlazor.Severity.Warning);
         }
     }
 

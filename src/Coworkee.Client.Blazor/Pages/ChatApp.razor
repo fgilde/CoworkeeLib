@@ -1,0 +1,5 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + ChatPermissions.Use)]
+
+@* the chat on its own: no app bar, navigation, footer or mini chats; installable as an app of its own (the server links the chat's manifest here) *@
+<PwaPrompts />
+<Chat Standalone="true" />

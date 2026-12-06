@@ -1,14 +1,24 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + ChatPermissions.Use)]
+@using MudBlazor.Extensions.Components
 
-@* the chat fills the window below the page header (the layout's page is a flex column for it); without the library's layout it keeps a height of its own *@
+@* the chat fills the window below the page header: in the library's layout the main content is exactly as high as the window then (the footer
+   stays below); in an own layout it keeps a height of its own, on its own (/chat/app) it fills the window *@
 <style>
+    .cw-main:has(.cw-chat-page) { height: calc(100dvh - env(safe-area-inset-top, 0px)); min-height: 0; }
+    .cw-main:has(.cw-chat-page) > .cw-page { flex: 1 1 0; min-height: 0; }
     .cw-page:has(> .cw-chat-page) { display: flex; flex-direction: column; }
-    .cw-chat-page { height: 75vh; min-height: 420px; }
+    .cw-chat-page { height: 75vh; min-height: 360px; }
     .cw-page > .cw-chat-page { flex: 1 1 0; height: auto; }
+    .cw-chat-page.cw-chat-standalone { height: calc(100dvh - 16px); }
     .cw-chat-page > .mud-grid-item > .mud-paper { height: 100%; width: 100%; }
+    .cw-chat-docked { width: 100%; }
+    .cw-chat-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 8px; box-sizing: border-box; }
+    .cw-chat-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 16px; text-align: center; }
     .cw-chat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
     .cw-chat-tools > .cw-chat-filter { flex: 1 1 120px; min-width: 0; }
     .cw-chat-tools > .cw-chat-tool-buttons { display: flex; margin-inline-start: auto; }
+    .cw-chat-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+    .cw-chat-panel-body { flex: 1; min-height: 0; }
     .cw-chat-head { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; min-width: 0; }
     .cw-chat-head > .cw-chat-title { flex: 1 1 auto; min-width: 48px; }
     .cw-chat-head > :not(.cw-chat-title) { flex: none; }
@@ -16,15 +26,97 @@
 </style>
 @* the list uses the chat's classes (ellipsis, rows) also while no chat is open *@
 <style>@Coworkee.Client.Blazor.Chat.ChatStyles.Css</style>
-<PageHeader Title="Chat" Description="Direct and group chats with the people of your tenant." />
-<MudGrid Spacing="2" Class="cw-chat-page">
-    <MudItem xs="12" md="4" Class="@(_chat is null ? null : "d-none d-md-flex")">
-        <MudPaper Outlined="true" Class="pa-2 d-flex flex-column">
-            @* the search takes the room the buttons leave; in a narrow column they move below it instead of running out of the panel *@
-            <div class="cw-chat-tools">
-                <MudTextField T="string" @bind-Value="_filter" Immediate="true" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
-                              Variant="Variant.Outlined" Margin="Margin.Dense" Class="cw-chat-filter" data-testid="chat-filter" />
-                <div class="cw-chat-tool-buttons">
+@if (Standalone)
+{
+    <PageTitle>@StandaloneTitle</PageTitle>
+}
+else
+{
+    <PageHeader Title="Chat" Description="Direct and group chats with the people of your tenant." />
+}
+@if (Solo)
+{
+    @* one chat in a window of its own *@
+    <div class="cw-chat-page cw-chat-standalone" data-testid="chat-solo">
+        <MudPaper Outlined="true" Class="cw-chat-pane" Style="height:100%">
+            @if (Details(_active) is { } chat)
+            {
+                <ChatPanel @key="chat.Id" Chat="chat" Me="_me" ShowMiniChat="false" Changed="Update" Gone="Drop" />
+            }
+            else if (_loading)
+            {
+                <MudProgressLinear Indeterminate="true" />
+            }
+            else
+            {
+                <MudText Class="mud-text-secondary ma-auto">@L["Pick a chat or start a new one."]</MudText>
+            }
+        </MudPaper>
+    </div>
+}
+else if (_wide)
+{
+    @* the list and every open chat are panels: side by side, as tabs, resized and moved as the user likes; each chat also in a window of its own *@
+    <div class="@($"cw-chat-page cw-chat-docked {(Standalone ? "cw-chat-standalone" : null)}")" data-testid="chat-dock-layout">
+        <MudExDockLayout @ref="_layout" Id="cw-chat" ContainerStyle="height:100%;width:100%;" OnPanelAdded="PanelAdded" OnPanelRemoved="PanelRemoved"
+                         OnActiveChanged="PanelActivated">
+            <MudExDockItem Id="@ListPanel" Title="@L["Chats"]" CanClose="false" InitialWidth="320" MinimumWidth="240" Renderer="DockRendererMode.Always">
+                <div class="cw-chat-pane">@List</div>
+            </MudExDockItem>
+            @if (_placeholder)
+            {
+                <MudExDockItem Id="@EmptyPanel" Title="@L["Chat"]" CanClose="false" Renderer="DockRendererMode.Always">
+                    <div class="cw-chat-empty" data-testid="chat-empty">
+                        <MudIcon Icon="@Icons.Material.Outlined.Forum" Size="Size.Large" Class="mud-text-secondary" />
+                        <MudText Class="mud-text-secondary">@L["Pick a chat or start a new one."]</MudText>
+                    </div>
+                </MudExDockItem>
+            }
+            @* the chats stay last and new ones are only appended: dockview took the nodes before them out of their place *@
+            @if (_dockReady)
+            {
+                @foreach (var id in _open)
+                {
+                    if (Details(id) is not { } chat)
+                    {
+                        continue;
+                    }
+
+                    <MudExDockItem @key="id" Id="@PanelId(id)" Title="@TabTitle(chat)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
+                        <div class="cw-chat-pane">
+                            <ChatPanel Chat="chat" Me="_me" Visible="IsShown(id)" ShowMiniChat="!Standalone" PoppedOut="Close" Changed="Update" Gone="Drop" />
+                        </div>
+                    </MudExDockItem>
+                }
+            }
+        </MudExDockLayout>
+    </div>
+}
+else
+{
+    @* phones: the list, or one chat with a way back *@
+    <MudGrid Spacing="2" Class="@($"cw-chat-page {(Standalone ? "cw-chat-standalone" : null)}")">
+        <MudItem xs="12" Class="@(Details(_active) is null ? "d-flex" : "d-none")">
+            <MudPaper Outlined="true" Class="pa-2 d-flex flex-column">@List</MudPaper>
+        </MudItem>
+        @if (Details(_active) is { } chat)
+        {
+            <MudItem xs="12" Class="d-flex">
+                <MudPaper Outlined="true" Class="pa-3 d-flex flex-column">
+                    <ChatPanel @key="chat.Id" Chat="chat" Me="_me" ShowMiniChat="!Standalone" Back="Back" Changed="Update" Gone="Drop" />
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+@code {
+    private RenderFragment List => @<text>
+        @* the search takes the room the buttons leave; in a narrow column they move below it instead of running out of the panel *@
+        <div class="cw-chat-tools">
+            <MudTextField T="string" @bind-Value="_filter" Immediate="true" Placeholder="@L["Search"]" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Class="cw-chat-filter" data-testid="chat-filter" />
+            <div class="cw-chat-tool-buttons">
                 <MudTooltip Text="@L["Chat with…"]">
                     <MudIconButton Icon="@Icons.Material.Outlined.MapsUgc" OnClick="NewChatAsync" aria-label="@L["Chat with…"]" data-testid="chat-new" />
                 </MudTooltip>
@@ -37,105 +129,48 @@
                         <MudIconButton Icon="@Icons.Material.Outlined.GroupAdd" OnClick="NewGroupAsync" aria-label="@L["New group"]" data-testid="chat-new-group" />
                     </MudTooltip>
                 }
-                </div>
-            </div>
-            <div style="flex:1;overflow:auto" data-testid="chat-contacts">
-                @if (Chats.Count == 0)
+                @if (Standalone && Pwa.CanInstall)
                 {
-                    <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L["No chats yet. Start one with a person or a group."]</MudText>
+                    <MudTooltip Text="@L["Install the chat as an app"]">
+                        <MudIconButton Icon="@Icons.Material.Outlined.InstallDesktop" OnClick="InstallAsync" aria-label="@L["Install the chat as an app"]" data-testid="chat-install" />
+                    </MudTooltip>
                 }
-                <MudVirtualize T="ChatConversationDto" Enabled="true" Items="Chats" ItemSize="56" Context="chat">
-                    <div class="@($"cw-chat-person d-flex align-center gap-2 pa-2 {(chat.Id == _chat?.Id ? "mud-selected-item mud-primary-hover" : null)}")" data-conversation="@chat.Id"
-                         data-contact="@(chat.IsGroup ? null : Partner(chat))" @onclick="() => SelectAsync(chat)">
-                        @if (!chat.IsGroup && Partner(chat) is { } partner)
-                        {
-                            <UserAvatar UserId="partner" Size="Size.Small" OfferChat="false" />
-                        }
-                        else
-                        {
-                            <MudAvatar Size="Size.Small" Color="@(chat.GroupId is null ? Color.Primary : Color.Secondary)">
-                                <MudIcon Icon="@(chat.GroupId is null ? Icons.Material.Outlined.Forum : Icons.Material.Outlined.Groups)" Size="Size.Small" />
-                            </MudAvatar>
-                        }
-                        <div style="min-width:0;flex:1">
-                            <MudText Typo="Typo.body2" Class="cw-chat-ellipsis d-block" Style="@(chat.Unread > 0 ? "font-weight:600" : null)">@chat.Name</MudText>
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary cw-chat-ellipsis d-block">@chat.LastMessage</MudText>
-                        </div>
-                        @if (chat.Unread > 0)
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Primary">@chat.Unread</MudChip>
-                        }
-                    </div>
-                </MudVirtualize>
+                else if (!Standalone && _wide && Dock.CanPopOut)
+                {
+                    <MudTooltip Text="@L["Open the chat in its own window"]">
+                        <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" OnClick="PopOutAllAsync" aria-label="@L["Open the chat in its own window"]" data-testid="chat-app" />
+                    </MudTooltip>
+                }
             </div>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="12" md="8" Class="@(_chat is null ? "d-none d-md-flex" : null)">
-        <MudPaper Outlined="true" Class="pa-3 d-flex flex-column">
-            @if (_chat is null)
+        </div>
+        <div style="flex:1;overflow:auto;min-height:0" data-testid="chat-contacts">
+            @if (Chats.Count == 0)
             {
-                <MudText Class="mud-text-secondary ma-auto">@L["Pick a chat or start a new one."]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-2">@L["No chats yet. Start one with a person or a group."]</MudText>
             }
-            else
-            {
-                @* every part but the title keeps its size and the title gives way with an ellipsis: nothing runs out of the panel *@
-                <div class="cw-chat-head" data-testid="chat-head">
-                    <MudIconButton Icon="@Icons.Material.Outlined.ArrowBack" Class="d-flex d-md-none" OnClick="Back" aria-label="@L["Back"]" data-testid="chat-back" />
-                    <MudText Typo="Typo.h6" Class="cw-chat-ellipsis cw-chat-title" data-testid="chat-title">@_chat.Name</MudText>
-                    @if (_chat.IsGroup)
+            <MudVirtualize T="ChatConversationDto" Enabled="true" Items="Chats" ItemSize="56" Context="chat">
+                <div class="@($"cw-chat-person d-flex align-center gap-2 pa-2 {(chat.Id == _active ? "mud-selected-item mud-primary-hover" : null)}")" data-conversation="@chat.Id"
+                     data-contact="@(chat.IsGroup ? null : Partner(chat))" @onclick="() => SelectAsync(chat)">
+                    @if (!chat.IsGroup && Partner(chat) is { } partner)
                     {
-                        <MudTooltip Text="@L["Show members"]">
-                            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="MembersAsync" aria-label="@L["Show members"]" data-testid="chat-members-open">
-                                @if (_chat.GroupId is null)
-                                {
-                                    <MudAvatarGroup Max="4" Spacing="2" MaxSize="Size.Small" Class="d-none d-lg-flex mr-1">
-                                        @foreach (var member in _chat.Members.Take(4))
-                                        {
-                                            <UserAvatar UserId="member.UserId" Size="Size.Small" OfferChat="false" />
-                                        }
-                                    </MudAvatarGroup>
-                                }
-                                else
-                                {
-                                    <MudIcon Icon="@Icons.Material.Outlined.Groups" Size="Size.Small" Class="mr-1" />
-                                }
-                                <MudText Typo="Typo.caption" Class="cw-chat-count" data-testid="chat-member-count">@L["{0} members", _chat.MemberCount]</MudText>
-                            </MudButton>
-                        </MudTooltip>
+                        <UserAvatar UserId="partner" Size="Size.Small" OfferChat="false" />
                     }
-                    @if (_searching)
+                    else
                     {
-                        <MudTextField T="string" Value="_search" ValueChanged="SearchAsync" Placeholder="@L["Search in this chat"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                      DebounceInterval="300" Immediate="true" AutoFocus="true" Style="max-width:220px" data-testid="chat-search" />
+                        <MudAvatar Size="Size.Small" Color="@(chat.GroupId is null ? Color.Primary : Color.Secondary)">
+                            <MudIcon Icon="@(chat.GroupId is null ? Icons.Material.Outlined.Forum : Icons.Material.Outlined.Groups)" Size="Size.Small" />
+                        </MudAvatar>
                     }
-                    <MudIconButton Icon="@(_searching ? Icons.Material.Outlined.SearchOff : Icons.Material.Outlined.Search)" OnClick="ToggleSearch" aria-label="@L["Search in this chat"]" />
-                    <MudIconButton Icon="@Icons.Material.Outlined.PictureInPictureAlt" Class="d-none d-sm-flex" OnClick="() => Dock.OpenAsync(_chat.Id)" aria-label="@L["Open as mini chat"]"
-                                   title="@L["Open as mini chat"]" data-testid="chat-to-dock" />
-                    <MudMenu Icon="@Icons.Material.Outlined.MoreVert" AriaLabel="@L["More"]" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
-                             data-testid="chat-menu">
-                        @if (_chat.IsGroup)
-                        {
-                            <MudMenuItem Icon="@Icons.Material.Outlined.People" OnClick="MembersAsync" data-testid="chat-members">@L["Members"]</MudMenuItem>
-                        }
-                        @if (IsOwner)
-                        {
-                            <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="RenameAsync" data-testid="chat-rename">@L["Rename"]</MudMenuItem>
-                            <MudMenuItem Icon="@Icons.Material.Outlined.PersonAdd" OnClick="AddMembersAsync" data-testid="chat-add-members">@L["Add people"]</MudMenuItem>
-                        }
-                        @if (_chat is { IsGroup: true, GroupId: null })
-                        {
-                            <MudMenuItem Icon="@Icons.Material.Outlined.Logout" OnClick="LeaveAsync" data-testid="chat-leave">@L["Leave group"]</MudMenuItem>
-                        }
-                        else
-                        {
-                            <MudMenuItem Icon="@Icons.Material.Outlined.VisibilityOff" OnClick="HideAsync" data-testid="chat-hide">@L["Hide chat"]</MudMenuItem>
-                        }
-                    </MudMenu>
+                    <div style="min-width:0;flex:1">
+                        <MudText Typo="Typo.body2" Class="cw-chat-ellipsis d-block" Style="@(chat.Unread > 0 ? "font-weight:600" : null)">@chat.Name</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary cw-chat-ellipsis d-block">@chat.LastMessage</MudText>
+                    </div>
+                    @if (chat.Unread > 0)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Primary">@chat.Unread</MudChip>
+                    }
                 </div>
-                <div style="flex:1;min-height:0">
-                    <ChatThread @key="_chat.Id" ConversationId="_chat.Id" Search="@(_searching ? _search : null)" />
-                </div>
-            }
-        </MudPaper>
-    </MudItem>
-</MudGrid>
+            </MudVirtualize>
+        </div>
+    </text>;
+}
