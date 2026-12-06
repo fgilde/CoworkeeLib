@@ -16,7 +16,12 @@ public sealed class ElsaDesignerTests(ElsaApp app) : IAsyncLifetime
 {
     private SetupResultDto _setup = null!;
 
-    public async ValueTask InitializeAsync() => _setup = await app.SetupAsync();
+    public async ValueTask InitializeAsync()
+    {
+        _setup = await app.SetupAsync();
+        // changes earlier tests of the shared tenant left in the outbox (ChangeGoldenTests updates documents) would start the workflows published here
+        await app.DrainOutboxAsync();
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
