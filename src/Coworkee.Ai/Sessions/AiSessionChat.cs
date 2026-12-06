@@ -56,7 +56,7 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
         var question = Add(session, "user", Question(request.Text, files));
         if (session.Title == AiSessionHandlers.NewTitle)
         {
-            session.Title = Title(question.Text);
+            session.Title = Title(string.IsNullOrWhiteSpace(request.Text) ? question.Text : request.Text); // the names of the files only when there is no text
         }
 
         await db.SaveChangesAsync(cancellationToken);

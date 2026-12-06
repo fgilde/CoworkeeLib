@@ -51,6 +51,8 @@ public sealed class AiChatFilesTests(AiApp app) : IAsyncLifetime
 
         var kept = (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!.Messages;
         kept[0].Text.ShouldBe("What is in these?\n\n📎 dot.png, plan.pdf, notes.txt, archive.zip");
+        // the title is the question, not the names of its files
+        (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!.Title.ShouldBe("What is in these?");
 
         // the next question carries no files: the model has its answer about them
         app.Claude.Text("Yes.");
@@ -66,6 +68,7 @@ public sealed class AiChatFilesTests(AiApp app) : IAsyncLifetime
         app.Claude.Text("A dot.");
         (await AiApp.StreamAsync(Admin, session, new AiSendRequest("", null, [File("dot.png", "image/png", Png)])))[^1].Message!.Text.ShouldBe("A dot.");
         (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!.Messages[0].Text.ShouldBe("📎 dot.png");
+        (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!.Title.ShouldBe("📎 dot.png");
 
         var many = Enumerable.Range(0, AiFiles.MaxFiles + 1).Select(i => File($"{i}.png", "image/png", Png)).ToList();
         (await SendAsync(session, many)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);

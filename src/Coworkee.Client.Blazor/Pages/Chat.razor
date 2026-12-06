@@ -13,6 +13,8 @@
     /* phones: the one item on screen (the list or the chat) is as high as the page, a long chat scrolls inside instead of growing the page */
     .cw-chat-page > .mud-grid-item { height: 100%; min-height: 0; }
     .cw-chat-page > .mud-grid-item > .mud-paper { height: 100%; width: 100%; min-height: 0; }
+    /* the page has AI chats of its own: the floating button of the assistant would cover the send button at the bottom right (Ctrl+I still opens the window) */
+    body:has(.cw-chat-page) .cw-ai-fab { display: none; }
     .cw-chat-docked { width: 100%; }
     .cw-chat-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 8px; box-sizing: border-box; }
     .cw-chat-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 16px; text-align: center; }
