@@ -88,8 +88,23 @@ public sealed class ElsaTenantWaitTests(ElsaApp app) : IAsyncLifetime
         await InScopeAsync(async services => await services.GetRequiredService<IBookmarkStore>().SaveAsync(bookmark, Ct));
         await ProcessQueueAsync();
 
-        (await InstanceStatusAsync(wait)).ShouldBe(WorkflowStatus.Finished);
+        // Elsa's own queue worker may take the stimulus first: then the run goes on in the background
+        (await FinishedAsync(wait)).ShouldBe(WorkflowStatus.Finished);
         (await TitlesAsync(reviewer, StateWaitWorkflow.Title)).ShouldNotBeEmpty();
+    }
+
+    private async Task<WorkflowStatus> FinishedAsync(string instanceId)
+    {
+        for (var tries = 0; ; tries++)
+        {
+            var status = await InstanceStatusAsync(instanceId);
+            if (status == WorkflowStatus.Finished || tries == 100)
+            {
+                return status;
+            }
+
+            await Task.Delay(100, Ct);
+        }
     }
 
     [Fact]
