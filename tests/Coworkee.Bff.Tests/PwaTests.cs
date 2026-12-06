@@ -44,6 +44,52 @@ public sealed class PwaTests
     }
 
     [Fact]
+    public async Task The_chat_on_its_own_is_a_second_app_with_its_own_name_scope_and_icon()
+    {
+        await using var app = await StartAsync();
+
+        using var response = await app.GetTestClient().GetAsync("/bff/pwa/chat.webmanifest", Ct);
+
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/manifest+json");
+        var manifest = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        manifest.GetProperty("id").GetString().ShouldBe("/chat/app");
+        manifest.GetProperty("name").GetString().ShouldBe("Demo Shop Chat");
+        manifest.GetProperty("short_name").GetString().ShouldBe("Chat");
+        manifest.GetProperty("start_url").GetString().ShouldBe("/chat/app");
+        manifest.GetProperty("scope").GetString().ShouldBe("/chat/app");
+        manifest.GetProperty("display").GetString().ShouldBe("standalone");
+        manifest.GetProperty("theme_color").GetString().ShouldBe("#0b3d91");
+        var icon = manifest.GetProperty("icons").EnumerateArray().Single();
+        icon.GetProperty("src").GetString().ShouldBe("/bff/pwa/chat-icon");
+        icon.GetProperty("type").GetString().ShouldBe("image/svg+xml");
+
+        using var svg = await app.GetTestClient().GetAsync("/bff/pwa/chat-icon", Ct);
+        svg.Content.Headers.ContentType!.MediaType.ShouldBe("image/svg+xml");
+        var markup = await svg.Content.ReadAsStringAsync(Ct);
+        markup.ShouldStartWith("<svg");
+        markup.ShouldContain("fill=\"#0b3d91\"");
+    }
+
+    [Theory]
+    [InlineData("/chat/app", "/bff/pwa/chat.webmanifest", "/bff/pwa/chat-icon")]
+    [InlineData("/chat/app/", "/bff/pwa/chat.webmanifest", "/bff/pwa/chat-icon")]
+    [InlineData("/chat", "/manifest.webmanifest", "/bff/pwa/icon")]
+    [InlineData("/chat/application", "/manifest.webmanifest", "/bff/pwa/icon")]
+    public async Task Pages_of_the_chat_on_its_own_link_the_chats_manifest(string path, string manifest, string icon)
+    {
+        await using var app = await StartAsync();
+        await using var renderer = new HtmlRenderer(app.Services, NullLoggerFactory.Instance);
+        var context = new DefaultHttpContext { RequestServices = app.Services };
+        context.Request.Path = path;
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<Host>(
+            ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(Host.Context)] = context }))).ToHtmlString());
+
+        html.ShouldContain($"<link rel=\"manifest\" href=\"{manifest}\" crossorigin=\"use-credentials\" />");
+        html.ShouldContain($"<link rel=\"apple-touch-icon\" href=\"{icon}\" />");
+    }
+
+    [Fact]
     public async Task Without_a_theme_logo_the_manifest_lists_the_apps_icons_with_their_sizes()
     {
         await using var app = await StartAsync(Screen with { Theme = Screen.Theme! with { Logo = null } }, new()
