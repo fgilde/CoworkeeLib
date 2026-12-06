@@ -169,7 +169,7 @@ public partial class Chat : IAsyncDisposable
         {
             try
             {
-                _aiAvailable = (await ai.GetStatusAsync()).Available;
+                _aiAvailable = (await ai.GetStatusAsync())?.Available == true;
                 await LoadAiAsync();
             }
             catch (Exception exception) when (exception is ApiException or HttpRequestException)

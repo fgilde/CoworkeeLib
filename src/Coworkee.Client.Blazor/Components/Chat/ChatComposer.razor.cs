@@ -85,7 +85,7 @@ public partial class ChatComposer : IAsyncDisposable
     {
         try
         {
-            return (await ai.GetStatusAsync()).Available;
+            return (await ai.GetStatusAsync())?.Available == true;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
