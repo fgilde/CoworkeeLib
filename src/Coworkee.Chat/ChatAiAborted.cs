@@ -10,8 +10,10 @@ namespace Coworkee.Chat;
 
 /// <summary>
 /// At start answers the mentions of the assistant whose answer was lost when the server stopped (<see cref="ChatAiAnswers"/> answers in process):
-/// a note to ask again, so no chat keeps showing the assistant thinking. Mentions older than <see cref="MaxAge"/> stay as they are.
+/// a note to ask again, so no chat keeps showing the assistant thinking. Mentions older than <see cref="MaxAge"/> stay as they are, and so do answers
+/// another instance writes right now (it holds <see cref="ChatAiAnswers.Lock"/>).
 /// </summary>
+// ponytail: a mention saved in the milliseconds before its instance takes the lock gets the note instead of the answer; a row per started answer if that ever shows
 internal sealed class ChatAiAborted(IServiceScopeFactory scopes, TimeProvider clock, ILogger<ChatAiAborted> logger) : IHostedService
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);

@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Coworkee.Application;
 using Coworkee.Application.Ai;
 using Coworkee.Contracts.Chat;
 using Coworkee.Contracts.Identity;
@@ -266,6 +267,31 @@ public sealed class ChatAiTests(ChatApp app) : IAsyncLifetime
         // the tabs that still show it thinking stop
         await WaitAsync(() => events.Any(e => e.Type == ChatEvents.Ai && e.Payload.Deserialize<ChatAiStateDto>(JsonSerializerOptions.Web) is { Done: true } s && s.ReplyToId == lost.Id));
         events.ShouldContain(e => e.Type == ChatEvents.Message && e.Payload.Deserialize<ChatMessageDto>(JsonSerializerOptions.Web)!.FromUserId == ChatAi.UserId);
+    }
+
+    [Fact]
+    public async Task An_answer_another_instance_writes_is_neither_started_again_nor_aborted()
+    {
+        var chat = await OpenDirectAsync(Admin, _bob.Id);
+        var message = await PostAsync(Bob, chat.Id, "<p>how many orders?</p>");
+        var scopes = app.App.Services.GetRequiredService<IServiceScopeFactory>();
+        // another instance answers the message: it holds the lock across all instances
+        var held = await app.App.Services.GetRequiredService<IDistributedLock>().AcquireAsync(ChatAiAnswers.Lock(message.Id), TimeSpan.FromSeconds(5), Ct);
+        held.ShouldNotBeNull();
+        await using (held)
+        {
+            (await Bob.PutAsJsonAsync($"/api/v1/chat/messages/{message.Id}", new EditChatMessageRequest($"<p>{ChatAiMentions.Ai()} how many orders?</p>"), Ct))
+                .EnsureSuccessStatusCode();
+            await ChatAiAborted.AnswerAsync(scopes, TimeProvider.System, Ct);
+            await Task.Delay(300, Ct);
+            FakeAiResponder.Calls.ShouldBe(0);
+            (await MessagesAsync(Bob, chat.Id)).ShouldNotContain(m => m.FromUserId == ChatAi.UserId);
+        }
+
+        // that instance went away without an answer: the next start says so
+        await ChatAiAborted.AnswerAsync(scopes, TimeProvider.System, Ct);
+        (await MessagesAsync(Bob, chat.Id)).Where(m => m.FromUserId == ChatAi.UserId).ShouldHaveSingleItem().Text.ShouldBe(ChatAi.FailurePrefix + ChatAi.Aborted);
+        FakeAiResponder.Calls.ShouldBe(0);
     }
 
     private ChatMessage Message(Guid chatId, ChatContent content, DateTimeOffset at) =>

@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
+using Coworkee.Application;
 using Coworkee.Application.Ai;
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.Chat;
@@ -20,7 +20,7 @@ namespace Coworkee.Chat;
 /// </summary>
 internal sealed class ChatAiAnswers(
     IServiceScopeFactory scopes, ICurrentUser currentUser, ChatViews views, ChatBroadcast broadcast, CoworkeeDbContext db, IBlobStorage storage, IServiceProvider services,
-    ChatMessageHandlers messages, ILogger<ChatAiAnswers> logger)
+    ChatMessageHandlers messages, IDistributedLock locks, ILogger<ChatAiAnswers> logger)
 {
     /// <summary>The most messages before the mention (and including it) the assistant reads.</summary>
     public const int MaxHistory = 30;
@@ -31,39 +31,36 @@ internal sealed class ChatAiAnswers(
     /// <summary>How often the text so far goes out while the answer is written.</summary>
     internal static TimeSpan WritingEvery { get; set; } = TimeSpan.FromMilliseconds(400);
 
-    // the mentions answered in this process right now: an edit that adds @AI again while the answer runs starts no second one
-    private static readonly ConcurrentDictionary<Guid, byte> Running = new();
+    /// <summary>The lock of the answer to <paramref name="messageId"/>, held across all instances while it is written.</summary>
+    internal static string Lock(Guid messageId) => $"coworkee:chat:ai:{messageId:N}";
 
-    /// <summary>Starts the answer to <paramref name="mention"/> as the current user and returns at once; false when its answer runs already.</summary>
-    public bool Start(ChatMessage mention)
+    /// <summary>
+    /// Starts the answer to <paramref name="mention"/> as the current user and returns at once. One answer per message across all instances: an edit
+    /// that adds @AI again while the answer runs (here or on another instance), or after it came, starts no second one.
+    /// </summary>
+    public void Start(ChatMessage mention)
     {
         var (conversationId, messageId) = (mention.ConversationId, mention.Id);
-        if (!Running.TryAdd(messageId, 0))
-        {
-            return false;
-        }
-
         var asker = CurrentUserScope.Capture(currentUser);
-        // ponytail: in process, like the assistant window's turns; an answer running while the server stops is lost, the next start says so
-        // (ChatAiAborted). With several API instances one starting would also abort the answers another is writing: a lease per answer then
+        // the answer runs in this process: one that runs while its instance stops is lost, the next start of any instance says so (ChatAiAborted)
         _ = Task.Run(async () =>
         {
             using var acting = CurrentUserScope.Begin(asker);
             await using var scope = scopes.CreateAsyncScope();
             try
             {
-                await scope.ServiceProvider.GetRequiredService<ChatAiAnswers>().AnswerAsync(conversationId, messageId, CancellationToken.None);
+                await using var held = await locks.AcquireAsync(Lock(messageId), TimeSpan.Zero);
+                var answers = scope.ServiceProvider.GetRequiredService<ChatAiAnswers>();
+                if (held is not null && !await answers.AnsweredAsync(messageId, CancellationToken.None))
+                {
+                    await answers.AnswerAsync(conversationId, messageId, CancellationToken.None);
+                }
             }
             catch (Exception exception)
             {
                 logger.LogError(exception, "The assistant could not answer message {MessageId} in chat {ConversationId}", messageId, conversationId);
             }
-            finally
-            {
-                Running.TryRemove(messageId, out _);
-            }
         });
-        return true;
     }
 
     /// <summary>Whether the assistant answered <paramref name="messageId"/> already (also with a failure, also when the answer was deleted since).</summary>
@@ -73,6 +70,13 @@ internal sealed class ChatAiAnswers(
     /// <summary>The answer to a mention whose answer was lost when the server stopped: a note to ask again, as the current user (the one who asked).</summary>
     public async Task AbortedAsync(Guid conversationId, Guid messageId, CancellationToken cancellationToken)
     {
+        // held: another instance writes the answer right now; answered: it came meanwhile
+        await using var held = await locks.AcquireAsync(Lock(messageId), TimeSpan.Zero, cancellationToken);
+        if (held is null || await AnsweredAsync(messageId, cancellationToken))
+        {
+            return;
+        }
+
         // he may have left the chat since: the note goes there all the same
         if (await db.Set<ChatConversation>().SingleOrDefaultAsync(c => c.Id == conversationId, cancellationToken) is not { } conversation)
         {

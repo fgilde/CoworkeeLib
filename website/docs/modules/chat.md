@@ -130,7 +130,7 @@ A new message with the mention triggers it, and so does an edit that adds `@AI` 
 
 `@AI` counts against the [rate limit](../security/rate-limiting.md) of the assistant (policy `ai`, 30 a minute per user by default) in the same counter as the assistant window: over it, the answer is a warning *Too many questions to the assistant in a short time. Please wait a moment and ask again.* and the model is not asked. The rule changes on the *Rate limits* page like any rule of the policy. Pictures sent to a model that does not read pictures are left out on a second try instead of failing the answer, and the answer ends with *The picture could not be read: the AI model does not understand pictures.* (see [Files for the AI](ai.md#files-for-the-ai)).
 
-The answer runs in the API process after the message is saved. A restart in the middle loses it: at the next start the API answers every mention of the last 7 days that has no answer with *Answer aborted, please ask again.*, and open chats load again once their connection is back, so no chat keeps showing *Thinking…*. The warnings of the assistant show in the reader's language.
+The answer runs in the API process after the message is saved, under the distributed lock (`IDistributedLock`): with several API instances one message still gets one answer. A restart in the middle loses it: at the next start the API answers every mention of the last 7 days that has no answer and that no other instance answers right now with *Answer aborted, please ask again.*, and open chats load again once their connection is back, so no chat keeps showing *Thinking…*. The warnings of the assistant show in the reader's language.
 
 ### AI chats
 
