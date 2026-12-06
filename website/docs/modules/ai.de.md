@@ -69,6 +69,23 @@ Nachrichten, Bestätigungen, Modelllisten und Verbindungstests laufen über die 
 
 ![Der Assistent auf dem Telefon](../assets/screenshots/mcp-ai-mobile-light.png){ .shot }
 
+## Dateien für die KI
+
+![Dateien an einer Frage in einem KI-Chat](../assets/screenshots/ai-files-light.webp){ .shot }
+
+Die Büroklammer neben der Eingabe des Assistenten-Fensters und eines KI-Chats gibt dem Modell mit der nächsten Nachricht Dateien mit (auch eine Nachricht nur mit Dateien und ohne Text). In einem Chat von Personen gehen die Dateien einer Nachricht, die [`@AI`](chat.md#der-assistent-im-chat) erwähnt, genauso mit.
+
+| Datei | Geht an das Modell als |
+|---|---|
+| Bilder (`png`, `jpeg`, `gif`, `webp`) | das Bild selbst, bei jedem Anbieter (ein Modell ohne Bildverständnis antwortet mit einer Fehlermeldung) |
+| PDFs | das Dokument bei Anthropic, OpenAI und Azure OpenAI; bei anderen Anbietern ein Hinweis, dass das Modell es nicht lesen kann |
+| Text (`text/*`, JSON, XML, CSV, YAML, Markdown, Code-Dateien) | sein Text, höchstens 50.000 Zeichen |
+| alles andere, leere oder zu große Dateien | ein Hinweis mit dem Namen |
+
+Höchstens 10 Dateien pro Nachricht, je 10 MB und zusammen 20 MB (das Fenster prüft vor dem Senden, der Server noch einmal: `400`). Die Unterhaltung behält nur die Namen (*📎 bericht.pdf*), nicht die Dateien: Eine spätere Frage in derselben Unterhaltung sieht ihren Inhalt nicht mehr. `POST sessions/{id}/messages` nimmt sie als `files: [{ "name", "contentType", "data" }]` (`data` Base64) in `AiSendRequest`.
+
+Andere Module fragen den Assistenten genauso über `IAiChatResponder` (`Coworkee.Application.Ai`): eine Liste von Beiträgen (`AiChatTurn` mit Autor, Text und `AiChatFile`s), die Antwort gestreamt über einen Callback, als aktueller Benutzer und mit Werkzeugen, die nur lesen; der Chat nutzt ihn für `@AI`.
+
 ## Wo der Assistent erscheint
 
 Die globale Einstellung `Ai.Display` legt fest, wo Benutzer den Assistenten finden; Administratoren setzen sie unter **Administration > Benutzeroberfläche > Kopfzeile** (`/cw/admin/header`), die KI-Seite verlinkt dorthin. `Ai.Enabled` entscheidet weiterhin, ob der Assistent überhaupt da ist, und `Strg+I` öffnet ihn in jedem Modus.

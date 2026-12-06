@@ -115,6 +115,25 @@ So öffnest du einen: *Als Mini-Chat öffnen* auf der Chatseite, die Befehlspale
 
 Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`, Link `/chat?c={id}`, der den Mini-Chat öffnet). Wer außerhalb des Chats erwähnt wird, bekommt einen Link auf seine Person, aber keine Benachrichtigung: Er könnte die Nachricht ohnehin nicht lesen. Neue Nachrichten ohne Erwähnung zeigen eine Snackbar in der App (keine dauerhafte Benachrichtigung), außer der Chat ist in einem der Fenster des Benutzers zu sehen (siehe [Panels, Fenster und die Chat-App](#panels-fenster-und-die-chat-app)).
 
+## Der Assistent im Chat
+
+![Der Assistent antwortet in einem Chat von Personen](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
+
+Ist der [Assistent](ai.md) aktiv, holt `@AI` ihn in jeden Chat: Die Erwähnungsliste bietet *AI* an erster Stelle an (mit Funkeln, als Assistent gekennzeichnet), allen, die ihn nutzen dürfen (`Ai.Chat`); andere sehen ihn nie. Eine Nachricht, die ihn erwähnt, bekommt eine Antwort **im Chat**, vom Absender *Assistent* mit dem Chip *AI* und eigenem Avatar, als Antwort auf die Frage, für alle Mitglieder zugleich und live in jedem offenen Tab. Während er arbeitet, sehen alle Mitglieder *Denkt nach…* und dann die Antwort, während sie entsteht; kann er nicht antworten (keine Verbindung, das Modell scheitert, der Fragende hat den Chat verlassen), sagt eine Nachricht mit Warnzeichen stattdessen, warum.
+
+Er liest die letzten 30 Nachrichten des Chats vor der Frage (höchstens etwa 20.000 Zeichen, Dateien früherer Nachrichten nur mit Namen) und die Frage selbst mit ihren Dateien (siehe [Dateien für die KI](ai.md#dateien-fur-die-ki)); die Antwort kommt als Markdown zurück, gerendert zum sicheren HTML des Chats (kein rohes HTML, keine Erwähnungen, Links geprüft wie in jeder Nachricht). Niemand bearbeitet sie; sie zählt als neue Nachricht wie jede andere.
+
+!!! warning "Der Assistent antwortet mit den Rechten dessen, der ihn erwähnt hat"
+    Die Antwort läuft als der Benutzer, der `@AI` geschrieben hat, mit seinen Berechtigungen, Gruppen und Datenfiltern, und jedes Mitglied des Chats liest sie. Wer mehr Rechte hat, kann so in einem Gruppenchat Daten zeigen, die andere darin selbst nicht öffnen könnten. Der Assistent ist angewiesen, nur zu teilen, was die Frage braucht, die Verantwortung liegt aber beim Erwähnenden: In Chats mit Personen mit weniger Rechten frag nach dem, was alle sehen dürfen. Im Chat **liest** er nur (Abfragen und Suchen; kein Werkzeug, das Daten ändert, denn dort könnte niemand bestätigen); für Änderungen verweist er auf einen eigenen KI-Chat. Seine Werkzeugaufrufe werden als der erwähnende Benutzer protokolliert (Kanal `chat`).
+
+Nur eine neue Nachricht löst ihn aus (eine Bearbeitung, die `@AI` hinzufügt, nicht), der Text `@AI` ohne das Erwähnungselement ebenso wenig. Die Antwort läuft im API-Prozess, nachdem die Nachricht gespeichert ist; ein Neustart mittendrin verliert sie (die Zeile *Denkt nach…* verschwindet beim Neuladen).
+
+### KI-Chats
+
+![Ein KI-Chat als Panel neben einem Chat von Personen](../assets/screenshots/chat-ai-panel-dark.webp){ .shot }
+
+Die Unterhaltungen des [Assistenten-Fensters](ai.md#das-assistenten-fenster) erscheinen auch in der Chatliste, nach Datum einsortiert und mit dem Chip *AI* gekennzeichnet: dieselben Unterhaltungen (`AiChatSession`), keine Kopie, eine Frage im Fenster erscheint also hier und umgekehrt. *Neuer KI-Chat* über der Liste startet einen; er öffnet sich als Panel des Docks wie jeder Chat (Titel mit Funkeln, `?ai={id}` in der Adresse, Teil der gemerkten Anordnung), mit den Werkzeugen des Assistenten, Bestätigungen für Änderungen und [Dateien](ai.md#dateien-fur-die-ki). Sein Menü benennt ihn um und löscht ihn; Umbenennen oder Löschen in einem anderen Tab oder im Fenster erreicht das Panel sofort. Auf dem Handy öffnet er sich als Vollbild mit Zurück-Pfeil. Ohne Assistent (abgeschaltet oder ohne `Ai.Chat`) gibt es weder den Button noch KI-Chats in der Liste.
+
 ## Einstellungen und Erweiterungen
 
 | Einstellung | |
@@ -177,6 +196,7 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `chat.typing` | `ChatTypingDto` |
 | `chat.conversation` | `ChatConversationDto` nach Änderungen an Name, Mitgliedern oder Admins, wenn der Chat einer Gruppe zum ersten Mal geöffnet wird, und nur an den Benutzer, wenn er einen ausgeblendeten Chat wieder öffnet |
 | `chat.hidden` | `ChatHiddenDto` nur an den Benutzer, wenn er einen Chat ausgeblendet hat: seine anderen Tabs entfernen ihn. Nachrichten eines ausgeblendeten Chats gehen nicht an ihn, bis er zurück ist. |
+| `chat.ai` | `ChatAiStateDto`, während der Assistent eine `@AI`-Frage beantwortet (`ReplyToId` = die Frage, `Text` = die Antwort bis jetzt, `Done`); seine Antwort kommt dann als `chat.message` von `ChatAi.UserId` |
 
 Jedes Ereignis geht an das Topic jedes Mitglieds, auch im Chat einer Gruppe mit tausenden Mitgliedern. Chatseite und Zähler zählen neue Nachrichten selbst hoch, statt für jede Nachricht den Server zu fragen.
 

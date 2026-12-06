@@ -69,6 +69,23 @@ Messages, confirmations, model lists and connection tests go through the rate li
 
 ![The assistant on a phone](../assets/screenshots/mcp-ai-mobile-light.png){ .shot }
 
+## Files for the AI
+
+![Files attached to a question in an AI chat](../assets/screenshots/ai-files-light.webp){ .shot }
+
+The paper clip next to the input of the assistant window and of an AI chat gives files to the model with the next message (also a message with files and no text). In a chat of people, the files of a message that mentions [`@AI`](chat.md#the-assistant-in-a-chat) go along the same way.
+
+| File | Goes to the model as |
+|---|---|
+| pictures (`png`, `jpeg`, `gif`, `webp`) | the picture itself, for every provider (a model without vision answers with an error message) |
+| PDFs | the document with Anthropic, OpenAI and Azure OpenAI; with other providers a note that the model cannot read it |
+| text (`text/*`, JSON, XML, CSV, YAML, Markdown, code files) | its text, at most 50,000 characters |
+| anything else, empty or too large files | a note with the name |
+
+At most 10 files per message, 10 MB each and 20 MB together (the window checks before sending, the server again: `400`). The conversation keeps only the names (*📎 report.pdf*), not the files: a later question in the same conversation no longer sees their content. `POST sessions/{id}/messages` takes them as `files: [{ "name", "contentType", "data" }]` (`data` Base64) in `AiSendRequest`.
+
+Other modules ask the assistant the same way through `IAiChatResponder` (`Coworkee.Application.Ai`): a list of turns (`AiChatTurn` with author, text and `AiChatFile`s), the answer streamed through a callback, as the current user and with read-only tools; the chat uses it for `@AI`.
+
 ## Where the assistant shows
 
 The global setting `Ai.Display` decides where users find the assistant; administrators set it under **Administration > User interface > Header** (`/cw/admin/header`), the AI page links there. `Ai.Enabled` still decides whether the assistant is there at all, and `Ctrl+I` opens it in every mode.
