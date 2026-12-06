@@ -25,6 +25,8 @@ public partial class ChatThread : IAsyncDisposable
 
     private readonly Dictionary<Guid, DateTimeOffset> _typing = [];
     private readonly Dictionary<Guid, string> _names = [];
+    // the answers the assistant works on, by the message it answers
+    private readonly Dictionary<Guid, ChatAiStateDto> _ai = [];
     private List<ChatMessageDto> _messages = [];
     private ChatConversationDto? _conversation;
     private ChatMessageDto? _replyTo;
@@ -90,6 +92,7 @@ public partial class ChatThread : IAsyncDisposable
             _replyTo = null;
             _editing = null;
             _typing.Clear();
+            _ai.Clear();
             await Snackbar.RunAsync(LoadAsync);
         }
         else if (Visible && !_shown)
@@ -180,6 +183,11 @@ public partial class ChatThread : IAsyncDisposable
                 // records are only resolved with the reader's rights: such a message is loaded again
                 Upsert(message.HasEntityMentions && !message.Deleted ? await Api.GetMessageAsync(message.Id) : message);
                 _typing.Remove(message.FromUserId);
+                if (message.FromUserId == ChatAi.UserId && message.ReplyTo is { } answered)
+                {
+                    _ai.Remove(answered.Id);
+                }
+
                 if (message.FromUserId != _me)
                 {
                     await MarkReadAsync();
@@ -201,6 +209,18 @@ public partial class ChatThread : IAsyncDisposable
                 }
 
                 _ = ForgetTypingAsync();
+                break;
+            case ChatEvents.Ai when envelope.Payload.Deserialize<ChatAiStateDto>(JsonSerializerOptions.Web) is { } working && working.ConversationId == ConversationId:
+                if (working.Done)
+                {
+                    _ai.Remove(working.ReplyToId);
+                }
+                else
+                {
+                    _ai[working.ReplyToId] = working;
+                    _scroll = true;
+                }
+
                 break;
             case ChatEvents.Conversation when envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } conversation && conversation.Id == ConversationId:
                 _conversation = conversation.GroupId is not null || conversation.Members.Any(m => m.UserId == _me) ? conversation with { Unread = 0 } : _conversation;

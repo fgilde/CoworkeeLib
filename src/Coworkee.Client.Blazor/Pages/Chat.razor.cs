@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Coworkee.Client.Blazor.Ai;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Chat;
 using Coworkee.Client.Blazor.Components.Chat;
@@ -7,10 +8,12 @@ using Coworkee.Client.Blazor.Layout;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Realtime;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Chat;
 using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Extensions;
@@ -30,6 +33,8 @@ public partial class Chat : IAsyncDisposable
     internal const int ListWidth = 340;
     internal const string EmptyPanel = "chat-none";
     private const string PanelPrefix = "chat-";
+    // AI chats share the prefix of chats: chat.js keeps every arrangement with a chat in it
+    private const string AiPanelPrefix = "chat-ai-";
 
     /// <summary>How long the list waits for more membership changes (a group import sends many) before it reloads.</summary>
     internal static TimeSpan Settle { get; set; } = TimeSpan.FromSeconds(1);
@@ -41,7 +46,10 @@ public partial class Chat : IAsyncDisposable
     private readonly List<Guid> _open = [];
     private readonly Dictionary<Guid, ChatConversationDto> _details = [];
     private readonly Dictionary<Guid, string> _titles = [];
+    private readonly Dictionary<Guid, AiSessionDto> _aiDetails = [];
     private List<ChatConversationDto> _chats = [];
+    private List<AiSessionDto> _aiChats = [];
+    private bool _aiAvailable;
     private Guid? _active;
     private string? _filter;
     private bool _mayCreateGroups;
@@ -89,11 +97,16 @@ public partial class Chat : IAsyncDisposable
 
     [Inject] private ChatPresence Presence { get; set; } = null!;
 
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
     /// <summary>The chat to open, e.g. from a notification.</summary>
     [SupplyParameterFromQuery(Name = "c")] public Guid? Conversation { get; set; }
 
     /// <summary>The person whose direct chat to open; it is created on first use.</summary>
     [SupplyParameterFromQuery(Name = "with")] public Guid? With { get; set; }
+
+    /// <summary>The AI chat (a conversation of the assistant) to open.</summary>
+    [SupplyParameterFromQuery(Name = "ai")] public Guid? AiConversation { get; set; }
 
     /// <summary>"1": only the chat of <see cref="Conversation"/>, in a window of its own (needs <see cref="Standalone"/>).</summary>
     [SupplyParameterFromQuery(Name = "solo")] public string? SoloQuery { get; set; }
@@ -110,10 +123,33 @@ public partial class Chat : IAsyncDisposable
     private List<ChatConversationDto> Chats =>
         string.IsNullOrWhiteSpace(_filter) ? _chats : [.. _chats.Where(c => c.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase))];
 
+    // chats and AI chats in one list, the latest first
+    private List<ChatListEntry> Entries =>
+    [
+        .. Chats.Select(c => new ChatListEntry(c, null, c.LastAt))
+            .Concat(_aiChats.Where(a => string.IsNullOrWhiteSpace(_filter) || ChatAiPanel.TitleOf(a, L).Contains(_filter, StringComparison.CurrentCultureIgnoreCase))
+                .Select(a => new ChatListEntry(null, a, a.UpdatedAt)))
+            .OrderByDescending(e => e.At ?? DateTimeOffset.MinValue),
+    ];
+
+    /// <summary>One line of the list: a chat or an AI chat.</summary>
+    public sealed record ChatListEntry(ChatConversationDto? Chat, AiSessionDto? Ai, DateTimeOffset? At);
+
     internal static string PanelId(Guid conversationId) => PanelPrefix + conversationId.ToString("N");
+
+    internal static string AiPanelId(Guid sessionId) => AiPanelPrefix + sessionId.ToString("N");
+
+    // the panel of an open chat or AI chat
+    private string PanelOf(Guid id) => _aiDetails.ContainsKey(id) ? AiPanelId(id) : PanelId(id);
 
     private static Guid? ConversationOf(string? panelId) =>
         panelId is not null && panelId.StartsWith(PanelPrefix, StringComparison.Ordinal) && Guid.TryParseExact(panelId[PanelPrefix.Length..], "N", out var id) ? id : null;
+
+    private static Guid? AiOf(string? panelId) =>
+        panelId is not null && panelId.StartsWith(AiPanelPrefix, StringComparison.Ordinal) && Guid.TryParseExact(panelId[AiPanelPrefix.Length..], "N", out var id) ? id : null;
+
+    // an AI chat that is open or on the list
+    private AiSessionDto? AiChat(Guid? id) => id is { } key ? _aiChats.FirstOrDefault(a => a.Id == key) ?? _aiDetails.GetValueOrDefault(key) : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,6 +164,20 @@ public partial class Chat : IAsyncDisposable
         Pwa.Changed += Refresh;
         _mayCreateGroups = await Permissions.HasAsync(ChatPermissions.CreateGroups);
         await Snackbar.RunAsync(LoadAsync);
+        // the AI chats are there when the assistant is configured and the user may use it
+        if (Services.GetService<IAssistantApi>() is { } ai)
+        {
+            try
+            {
+                _aiAvailable = (await ai.GetStatusAsync()).Available;
+                await LoadAiAsync();
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                _aiAvailable = false;
+            }
+        }
+
         // the arrangement belongs to the dock; a phone starts with the list
         if (!Solo && _wide)
         {
@@ -154,25 +204,39 @@ public partial class Chat : IAsyncDisposable
         {
         }
 
-        if (ChatPanelLayout.Restore(json, ListPanel, id => ConversationOf(id) is { } chat && _chats.Any(c => c.Id == chat)) is not { } layout)
+        if (ChatPanelLayout.Restore(json, ListPanel, id => (AiOf(id) is { } ai && _aiChats.Any(a => a.Id == ai)) || (ConversationOf(id) is { } chat && _chats.Any(c => c.Id == chat)))
+            is not { } layout)
         {
             return;
         }
 
         _restore = layout;
-        foreach (var chat in layout.Panels.Select(ConversationOf).OfType<Guid>())
+        foreach (var panel in layout.Panels)
         {
-            _open.Add(chat);
-            _restored.Add(chat);
-            _details[chat] = _chats.First(c => c.Id == chat);
+            if (AiOf(panel) is { } ai)
+            {
+                _aiDetails[ai] = _aiChats.First(a => a.Id == ai);
+            }
+            else if (ConversationOf(panel) is { } chat)
+            {
+                _details[chat] = _chats.First(c => c.Id == chat);
+            }
+            else
+            {
+                continue;
+            }
+
+            var id = AiOf(panel) ?? ConversationOf(panel)!.Value;
+            _open.Add(id);
+            _restored.Add(id);
             // the saved tab titles are old (unread counts): the first look at the dock sets them again
-            _titles[chat] = string.Empty;
+            _titles[id] = string.Empty;
         }
 
         _placeholder = false;
         // nothing counts as in front (and is marked read) before the dock says which tabs are
         _shown = [];
-        _active = ConversationOf(layout.Active) is { } active && _open.Contains(active) ? active : _open[^1];
+        _active = (AiOf(layout.Active) ?? ConversationOf(layout.Active)) is { } active && _open.Contains(active) ? active : _open[^1];
     }
 
     protected override async Task OnParametersSetAsync()
@@ -184,6 +248,10 @@ public partial class Chat : IAsyncDisposable
         else if (Conversation is { } id && _active != id)
         {
             await Snackbar.RunAsync(async () => await ShowAsync(_chats.FirstOrDefault(c => c.Id == id) ?? await Api.GetChatAsync(id)));
+        }
+        else if (AiConversation is { } ai && _active != ai && AiChat(ai) is { } session)
+        {
+            await ShowAiAsync(session);
         }
 
         _loading = false;
@@ -252,7 +320,7 @@ public partial class Chat : IAsyncDisposable
     // the list knows the latest name; a chat opened by a link may not be on it (hidden)
     private ChatConversationDto? Details(Guid? id) => id is { } key ? _chats.FirstOrDefault(c => c.Id == key) ?? _details.GetValueOrDefault(key) : null;
 
-    private bool IsShown(Guid id) => _shown is null || _shown.Contains(PanelId(id));
+    private bool IsShown(Guid id) => _shown is null || _shown.Contains(PanelOf(id));
 
     // a chat joins the dock once dockview runs, a saved one with it
     private bool InDock(Guid id) => _dockReady || _restored.Contains(id);
@@ -266,6 +334,9 @@ public partial class Chat : IAsyncDisposable
 
     private string TabTitle(ChatConversationDto chat) =>
         _chats.FirstOrDefault(c => c.Id == chat.Id)?.Unread is > 0 and var unread ? $"{chat.Name} ({unread})" : chat.Name;
+
+    // the tab of an open chat or AI chat
+    private string TitleOf(Guid id) => AiChat(id) is { } ai ? "✨ " + ChatAiPanel.TitleOf(ai, L) : Details(id) is { } chat ? TabTitle(chat) : string.Empty;
 
     private void Refresh() => InvokeAsync(StateHasChanged);
 
@@ -319,7 +390,7 @@ public partial class Chat : IAsyncDisposable
                     // the address names the chat to show, also when the saved arrangement had another one in front
                     if (_restore is not null && _active is { } active && _open.Contains(active))
                     {
-                        await layout.ActivatePanelAsync(PanelId(active));
+                        await layout.ActivatePanelAsync(PanelOf(active));
                     }
 
                     watched = true;
@@ -336,7 +407,7 @@ public partial class Chat : IAsyncDisposable
             if (!watched && _shown is { Count: 0 })
             {
                 // nobody tells which tabs of the saved arrangement are in front: the one the page has in front is
-                _shown = _active is { } front ? [PanelId(front)] : null;
+                _shown = _active is { } front ? [PanelOf(front)] : null;
             }
 
             await InvokeAsync(StateHasChanged);
@@ -353,17 +424,17 @@ public partial class Chat : IAsyncDisposable
 
         foreach (var id in _open)
         {
-            if (Details(id) is not { } chat)
+            var title = TitleOf(id);
+            if (title.Length == 0)
             {
                 continue;
             }
 
-            var title = TabTitle(chat);
             if (_titles.TryGetValue(id, out var shown) && shown != title)
             {
                 try
                 {
-                    await _module.InvokeVoidAsync("retitle", reference, PanelId(id), title);
+                    await _module.InvokeVoidAsync("retitle", reference, PanelOf(id), title);
                 }
                 catch (JSException)
                 {
@@ -376,6 +447,14 @@ public partial class Chat : IAsyncDisposable
 
     private async Task LoadAsync() => _chats = [.. await Api.GetChatsAsync()];
 
+    private async Task LoadAiAsync()
+    {
+        if (_aiAvailable && Services.GetService<IAssistantApi>() is { } ai)
+        {
+            _aiChats = [.. await ai.GetSessionsAsync(null)];
+        }
+    }
+
     private Task SelectAsync(ChatConversationDto chat)
     {
         Navigate(chat.Id);
@@ -383,7 +462,77 @@ public partial class Chat : IAsyncDisposable
     }
 
     private void Navigate(Guid? conversationId) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = conversationId, ["with"] = null }), replace: true);
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = conversationId, ["with"] = null, ["ai"] = null }), replace: true);
+
+    private void NavigateAi(Guid sessionId) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["c"] = null, ["with"] = null, ["ai"] = sessionId }), replace: true);
+
+    private Task SelectAiAsync(AiSessionDto session)
+    {
+        NavigateAi(session.Id);
+        return ShowAiAsync(session);
+    }
+
+    // as ShowAsync, for an AI chat
+    private async Task ShowAiAsync(AiSessionDto session)
+    {
+        _aiDetails[session.Id] = session;
+        if (!_wide || Solo)
+        {
+            _open.Clear();
+        }
+
+        if (!_open.Contains(session.Id))
+        {
+            _stackWith = _placeholder ? EmptyPanel : _active is { } active && _open.Contains(active) ? PanelOf(active) : null;
+            _open.Add(session.Id);
+        }
+        else if (_wide && _dockReady && _layout?.JsReference is not null)
+        {
+            await _layout.ActivatePanelAsync(AiPanelId(session.Id));
+        }
+
+        _active = session.Id;
+        StateHasChanged();
+    }
+
+    private async Task NewAiChatAsync()
+    {
+        if (Services.GetService<IAssistantApi>() is not { } ai)
+        {
+            return;
+        }
+
+        await Snackbar.RunAsync(async () =>
+        {
+            var session = await ai.CreateSessionAsync();
+            _aiChats.Insert(0, session);
+            await SelectAiAsync(session);
+        });
+    }
+
+    // renamed here, or a new title after the first answer
+    private void UpdateAi(AiSessionDto session)
+    {
+        _aiDetails[session.Id] = session;
+        var index = _aiChats.FindIndex(a => a.Id == session.Id);
+        if (index >= 0)
+        {
+            _aiChats[index] = session;
+        }
+        else
+        {
+            _aiChats.Insert(0, session);
+        }
+    }
+
+    // deleted here or in another tab
+    private void DropAi(Guid sessionId)
+    {
+        _aiChats.RemoveAll(a => a.Id == sessionId);
+        _aiDetails.Remove(sessionId);
+        Remove(sessionId);
+    }
 
     private void Back()
     {
@@ -412,7 +561,7 @@ public partial class Chat : IAsyncDisposable
 
         if (!_open.Contains(chat.Id))
         {
-            _stackWith = _placeholder ? EmptyPanel : _active is { } active && _open.Contains(active) ? PanelId(active) : null;
+            _stackWith = _placeholder ? EmptyPanel : _active is { } active && _open.Contains(active) ? PanelOf(active) : null;
             _open.Add(chat.Id);
         }
         else if (_wide && _dockReady && _layout?.JsReference is not null)
@@ -427,7 +576,7 @@ public partial class Chat : IAsyncDisposable
     private Task PanelAdded(string id)
     {
         // the first chat joined the placeholder's tab, which may go now without the dock giving its room to the list
-        if (_placeholder && ConversationOf(id) is not null)
+        if (_placeholder && (ConversationOf(id) is not null || AiOf(id) is not null))
         {
             _placeholder = false;
         }
@@ -438,7 +587,7 @@ public partial class Chat : IAsyncDisposable
     // a tab closed in the dock
     private void PanelRemoved(string id)
     {
-        if (ConversationOf(id) is { } conversation)
+        if ((AiOf(id) ?? ConversationOf(id)) is { } conversation)
         {
             Remove(conversation);
         }
@@ -447,7 +596,12 @@ public partial class Chat : IAsyncDisposable
     private void PanelActivated(string? id)
     {
         // a restored arrangement brings its own front tab while it builds; the address wins (the dock is told once it runs)
-        if (_dockReady && ConversationOf(id) is { } conversation && conversation != _active && _open.Contains(conversation))
+        if (_dockReady && AiOf(id) is { } ai && ai != _active && _open.Contains(ai))
+        {
+            _active = ai;
+            NavigateAi(ai);
+        }
+        else if (_dockReady && ConversationOf(id) is { } conversation && conversation != _active && _open.Contains(conversation))
         {
             _active = conversation;
             Navigate(conversation);
@@ -577,9 +731,42 @@ public partial class Chat : IAsyncDisposable
         StateHasChanged();
     }
 
+    private async Task ReceiveAiAsync(EntityChangedPayload change)
+    {
+        try
+        {
+            await LoadAiAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return;
+        }
+
+        if (Guid.TryParse(change.EntityId, out var id) && _aiDetails.ContainsKey(id))
+        {
+            if (_aiChats.FirstOrDefault(a => a.Id == id) is { } session)
+            {
+                _aiDetails[id] = session;
+            }
+            else if (change.IsDeleted)
+            {
+                DropAi(id);
+            }
+        }
+
+        StateHasChanged();
+    }
+
     // a message of a listed chat moves it up in place: in the chat of a big group every member gets every message, so no reload per message
     private async Task ReceiveAsync(RealtimeEnvelope envelope)
     {
+        // an AI chat started, answered, renamed or deleted here or in another tab
+        if (EntityChangedPayload.From(envelope) is { EntityType: "AiChatSession" } change)
+        {
+            await ReceiveAiAsync(change);
+            return;
+        }
+
         switch (envelope.Type)
         {
             case ChatEvents.Message when envelope.Payload.Deserialize<ChatMessageDto>(JsonSerializerOptions.Web) is { } message

@@ -47,6 +47,22 @@ internal static class ChatStyles
         .cw-chat-editor .ProseMirror p.is-editor-empty:first-child::before { position: absolute; inset-inline: 0; float: none; height: auto; pointer-events: none; }
         .cw-chat-editor .ProseMirror p.is-editor-empty:first-child::before, .cw-chat-editor .ql-editor.ql-blank::before { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cw-chat-thread.compact .cw-chat-editor .ql-toolbar, .cw-chat-thread.compact .cw-chat-editor .tt-toolbar { display: none; }
+        /* the assistant: its own avatar, a bubble with an accent, its mention in the AI colors; one look in messages, the editor, the list and its suggestions */
+        .cw-chat-ai-avatar { flex: none; color: var(--mud-palette-primary-text) !important;
+          background: linear-gradient(135deg, var(--mud-palette-primary), var(--mud-palette-secondary, var(--mud-palette-primary-darken))) !important; }
+        .cw-chat-bubble.ai { background: color-mix(in srgb, var(--mud-palette-primary) 9%, var(--mud-palette-surface)); border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent); }
+        .cw-chat-bubble.ai.failed { background: color-mix(in srgb, var(--mud-palette-warning) 12%, var(--mud-palette-surface)); border-color: var(--mud-palette-warning); }
+        .cw-chat-bubble.ai .cw-chat-sender { display: inline-flex; align-items: center; gap: 4px; }
+        .cw-chat-bubble.ai .mud-markdown-body p:last-child { margin-bottom: 0; }
+        .cw-chat-html .cw-mention.cw-ai, .cw-chat-editor span.mention[data-id="ai"], .ql-mention-list-item[data-id="ai"] { color: var(--mud-palette-primary-text);
+          background: linear-gradient(135deg, var(--mud-palette-primary), var(--mud-palette-secondary, var(--mud-palette-primary-darken))); border-radius: 8px; }
+        .ql-mention-list-item[data-id="ai"]::before { content: "✨ "; }
+        .cw-chat-ai-chip { font-size: .65rem; font-weight: 700; letter-spacing: .04em; padding: 0 5px; border-radius: 6px; color: var(--mud-palette-primary-text);
+          background: linear-gradient(135deg, var(--mud-palette-primary), var(--mud-palette-secondary, var(--mud-palette-primary-darken))); }
+        .cw-chat-ai-working .cw-ai-typing span { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; background: currentColor; animation: cw-chat-ai-dot 1.2s infinite; }
+        .cw-chat-ai-working .cw-ai-typing span:nth-child(2) { animation-delay: .2s; }
+        .cw-chat-ai-working .cw-ai-typing span:nth-child(3) { animation-delay: .4s; }
+        @keyframes cw-chat-ai-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
         .cw-chat-person { cursor: pointer; border-radius: 6px; }
         .cw-chat-person:hover { background: var(--mud-palette-action-default-hover); }
         .cw-chat-dock { position: fixed; bottom: var(--cw-edge-bottom, 0px); inset-inline-end: calc(96px + var(--cw-edge-end, 0px)); z-index: 1140; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px; pointer-events: none; }

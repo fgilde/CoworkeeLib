@@ -1,10 +1,18 @@
 <div class="@($"cw-chat-row {(Mine ? "mine" : "theirs")}")" data-message="@Message.Id">
-    @if (!Mine)
+    @if (FromAi)
+    {
+        <MudAvatar Size="Size.Small" Class="cw-chat-ai-avatar" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /></MudAvatar>
+    }
+    else if (!Mine)
     {
         <UserAvatar UserId="Message.FromUserId" Size="Size.Small" />
     }
-    <div class="cw-chat-bubble @(Message.Deleted ? "deleted" : null)">
-        @if (ShowSender && !Mine)
+    <div class="@($"cw-chat-bubble {(Message.Deleted ? "deleted" : null)} {(FromAi ? "ai" : null)} {(Failed ? "failed" : null)}")" data-ai="@(FromAi ? "true" : null)">
+        @if (FromAi)
+        {
+            <div class="cw-chat-sender" data-testid="chat-ai-sender">@L["Assistant"] <span class="cw-chat-ai-chip">@ChatAi.Mention.Label</span></div>
+        }
+        else if (ShowSender && !Mine)
         {
             <div class="cw-chat-sender">@SenderName</div>
         }

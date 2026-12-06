@@ -75,8 +75,22 @@ public partial class ChatComposer : IAsyncDisposable
 
     protected override void OnInitialized()
     {
-        var mentions = new ChatMentionSource(Api, Services.GetService<Search.IGlobalSearchApi>());
+        // asked once per composer: the assistant is configured and the user may use it
+        var assistant = Services.GetService<Coworkee.Client.Blazor.Ai.IAssistantApi>() is { } ai ? new Lazy<Task<bool>>(() => AssistantAvailableAsync(ai)) : null;
+        var mentions = new ChatMentionSource(Api, Services.GetService<Search.IGlobalSearchApi>(), assistant is null ? null : () => assistant.Value);
         _modules = [new MentionModule<ChatMentionItem>(mentions.SearchAsync, '@', '#')];
+    }
+
+    private static async Task<bool> AssistantAvailableAsync(Coworkee.Client.Blazor.Ai.IAssistantApi ai)
+    {
+        try
+        {
+            return (await ai.GetStatusAsync()).Available;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return false;
+        }
     }
 
     protected override async Task OnParametersSetAsync()

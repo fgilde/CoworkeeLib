@@ -37,7 +37,12 @@ public partial class ChatMessageView
 
     private bool Mine => Message.FromUserId == Me;
 
-    private bool ShowSender => Conversation.IsGroup;
+    private bool FromAi => Message.FromUserId == ChatAi.UserId;
+
+    // the assistant could not answer: its message says why
+    private bool Failed => FromAi && Message.Text.StartsWith(ChatAi.FailurePrefix, StringComparison.Ordinal);
+
+    private bool ShowSender => Conversation.IsGroup && !FromAi;
 
     private string? _cardName;
 
