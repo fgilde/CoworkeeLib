@@ -2,6 +2,18 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- Chat page: on wide screens the list and every open chat are panels of a `MudExDockLayout` (MudBlazor.Extensions): chats open as tabs beside the chat in front, can be dragged side by side, resized and closed. A chat in a tab behind another marks nothing read until it comes to the front and shows its unread count on the tab. Phones keep the list or one chat with a back arrow. See [Chat](../modules/chat.md#panels-windows-and-the-chat-app).
+- Chat: *Open in own window* in the head of a chat and of a mini chat moves it into a browser window of its own (`/chat/app?c={id}&solo=1`), *Open the chat in its own window* above the list opens the whole chat there. The windows are pages of their own with their own realtime connection, so they stay live when the page that opened them navigates or closes. `ChatDock.PopOutAsync(conversationId?)` and `ChatDock.CanPopOut` open them from own components.
+- Chat app: `/chat/app` (new library page key `chat-app`) is the chat without navigation, filling the window. Its pages link their own web manifest (`/bff/pwa/chat.webmanifest`, icon `/bff/pwa/chat-icon`, name *{App} Chat*, scope `/chat/app`), so Chrome and Edge install the chat as a second app beside the app (*Install the chat as an app* above the list once the browser offers it). Needs the installable app (`CoworkeePwa`); nothing to change in apps that have it.
+
+### Changed
+
+- Chat page: it takes exactly the room below the page header down to the footer (the main content of the library's layout is as high as the window while the chat page shows); before, the panels could leave empty room below or push the page beyond the window. The head of a chat, its actions (members, rename, add people, leave, hide) and search moved from the page into the component `ChatPanel`; `ChatThread` has the new parameter `Visible`.
+
 ## 0.1.31 (2026-12-06)
 
 ### Breaking

@@ -40,6 +40,7 @@ Die Komponente verlinkt das Web-Manifest und färbt die Titelleiste des Browsers
 | `/service-worker.js` | Der Service Worker; seine Version folgt den statischen Dateien der App, jedes Deployment bringt also einen neuen. |
 | `/bff/pwa/icon` | Das Icon: das Logo des Themes oder das eingestellte Icon. |
 | `/bff/pwa/offline` | Die Seite ohne Netz, im Theme und in der Sprache des Benutzers. |
+| `/bff/pwa/chat.webmanifest`, `/bff/pwa/chat-icon` | Der [Chat als eigene App](../modules/chat.md#der-chat-als-eigene-app): Seiten unter `/chat/app` verlinken stattdessen dieses Manifest, so installiert sich der Chat als zweite App. |
 
 Name und Icon kommen aus der Konfiguration; Aspire setzt beides aus `DisplayName` und `LogoUrl`:
 

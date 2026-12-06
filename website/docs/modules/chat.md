@@ -11,9 +11,30 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 
 The module depends on the identity, realtime, storage and background job modules (files go to the [blob storage](storage.md), a job deletes unsent files). Mentions notify through the notifications module (see [Realtime and notifications](realtime.md#notifications)) when the app has it. The template adds it with the option `chat` (on by default).
 
-Chatting needs the permission `Chat.Use` (*Chat with people of the tenant*); it shows the page *Chat* (`/chat`, `?c={id}` opens a chat) in the navigation. The page fills the window below its header in the library's layout (in an own layout 75% of the window). Creating free group chats needs `Chat.Groups.Create` (*Create group chats*, implies `Chat.Use`); the chats of the user's own groups need nothing more than `Chat.Use`. Chats are also found by the [global search](../web/global-search.md) (provider `chats`).
+Chatting needs the permission `Chat.Use` (*Chat with people of the tenant*); it shows the page *Chat* (`/chat`, `?c={id}` opens a chat) in the navigation. The page fills the window below its header in the library's layout (in an own layout 75% of the window); see [Panels, windows and the chat app](#panels-windows-and-the-chat-app). Creating free group chats needs `Chat.Groups.Create` (*Create group chats*, implies `Chat.Use`); the chats of the user's own groups need nothing more than `Chat.Use`. Chats are also found by the [global search](../web/global-search.md) (provider `chats`).
 
 Nobody reads a chat he is not in: no permission (not even an administrator's) opens the messages of others.
+
+## Panels, windows and the chat app
+
+![Chat page with two chats side by side](../assets/screenshots/chat-panels-light.webp){ .shot }
+
+On wide screens (from the `md` breakpoint, 960 px) the chat page is a [`MudExDockLayout`](https://www.mudex.org/) of MudBlazor.Extensions: the list and every open chat are panels.
+
+- A chat picked in the list opens as a tab beside the chat in front; a chat already open comes to the front. Drag a tab to the side of another panel to show chats side by side, resize panels at their borders, close a chat with the cross of its tab. The list cannot be closed.
+- A chat in a tab behind another marks nothing read: its messages stay unread (the tab shows their number, *Bob (2)*) until it comes to the front.
+- *Open in own window* in the head of a chat moves it into a browser window of its own and takes it out of the dock. The window shows only that chat (`/chat/app?c={id}&solo=1`); opening the same chat again brings its window to the front. *Open the chat in its own window* above the list opens the whole chat there (`/chat/app`). Hiding or leaving the chat closes its window.
+- On phones the page shows the list or one chat with a back arrow, as before.
+
+The windows are separate pages of the app, not moved parts of the chat page: each signs in with the same cookie, has its own realtime connection and gets every message, read mark and change live, also after the window that opened it navigated elsewhere or closed. Dialogs, menus and the mention list open in the window itself. Browsers that block pop-ups show *The window could not be opened. Allow pop-ups for this site.*
+
+![The chat on its own, installed as an app](../assets/screenshots/chat-app-dark.webp){ .shot }
+
+### The chat as an app of its own
+
+`/chat/app` (library page key `chat-app`) is the chat without the app bar, navigation, footer, mini chats and assistant, filling the window. Its pages link a web manifest of their own (`/bff/pwa/chat.webmanifest`: id, `start_url` and `scope` `/chat/app`, name *{App} Chat*, short name *Chat*, a speech bubble on the colour of the app bar as icon from `/bff/pwa/chat-icon`), so Chrome and Edge install it as a second app beside the app itself: the install icon in the address bar on `/chat/app`, or *Install the chat as an app* above the list once the browser offers it. Installed, it has its own window, taskbar icon and start menu entry, and opens straight into the chat.
+
+It needs the [installable app](../ui/phones-and-pwa.md#installable-app) (`CoworkeePwa` in `App.razor`, template option `pwa`); without it `/chat/app` works in the browser but cannot be installed. Turning off the page (`Pages.Disable("chat-app")`) also removes the window buttons of the chat page and the mini chats.
 
 ## Finding people
 
@@ -73,16 +94,18 @@ Hiding and leaving reach the user's other tabs at once: the list drops the chat,
 Chats also open as mini chats in a dock at the bottom right, left of the assistant button, up to three at once:
 
 - the header minimizes a window to its bar (with the number of new messages), *Open in the chat* moves it to the chat page, the cross closes it;
+- *Open in own window* moves it into a browser window of its own (see [Panels, windows and the chat app](#panels-windows-and-the-chat-app));
 - the open windows are kept per user in the browser and come back after a reload;
 - on a phone an open mini chat fills the screen.
 
 Ways to open one: *Open as mini chat* on the chat page, the command palette (**Chat with…** picks a person; `@name` lists matching people directly), a click on any avatar of another person (*Chat* or *Profile*), the *Chat* button on the person page, the snackbar of a new message and a mention notification. Without the dock on screen (an own layout) these go to the chat page instead.
 
-`ChatDock` (scoped) opens chats from your own components:
+`ChatDock` (scoped) opens chats from your own components, as mini chat or in a window of its own:
 
 ```csharp
 @inject ChatDock Dock
 <MudButton OnClick="() => Dock.OpenWithAsync(customer.ContactUserId)">Chat</MudButton>
+<MudButton OnClick="() => Dock.PopOutAsync(chatId)">Open in own window</MudButton> @* false: the browser blocked the window *@
 ```
 
 ## Mentions and notifications

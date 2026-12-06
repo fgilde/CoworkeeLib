@@ -2,6 +2,18 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Added
+
+- Chatseite: Auf breiten Bildschirmen sind die Liste und jeder offene Chat Panels eines `MudExDockLayout` (MudBlazor.Extensions): Chats öffnen sich als Tabs neben dem Chat im Vordergrund, lassen sich nebeneinander ziehen, in der Größe ändern und schließen. Ein Chat in einem Tab hinter einem anderen markiert nichts als gelesen, bis er nach vorn kommt, und zeigt seine Zahl ungelesener Nachrichten im Tab. Smartphones behalten die Liste oder einen Chat mit Zurück-Pfeil. Siehe [Chat](../modules/chat.md#panels-fenster-und-die-chat-app).
+- Chat: *In eigenem Fenster öffnen* im Kopf eines Chats und eines Mini-Chats verschiebt ihn in ein eigenes Browserfenster (`/chat/app?c={id}&solo=1`), *Den Chat in einem eigenen Fenster öffnen* über der Liste öffnet dort den ganzen Chat. Die Fenster sind eigene Seiten mit eigener Realtime-Verbindung und bleiben live, wenn die Seite, die sie geöffnet hat, weiternavigiert oder geschlossen wird. `ChatDock.PopOutAsync(conversationId?)` und `ChatDock.CanPopOut` öffnen sie aus eigenen Komponenten.
+- Chat-App: `/chat/app` (neuer Seitenschlüssel `chat-app` der Bibliothek) ist der Chat ohne Navigation, fensterfüllend. Seine Seiten verlinken ein eigenes Web-Manifest (`/bff/pwa/chat.webmanifest`, Icon `/bff/pwa/chat-icon`, Name *{App} Chat*, Scope `/chat/app`), daher installieren Chrome und Edge den Chat als zweite App neben der App (*Den Chat als App installieren* über der Liste, sobald der Browser es anbietet). Braucht die installierbare App (`CoworkeePwa`); Apps, die sie haben, ändern nichts.
+
+### Changed
+
+- Chatseite: Sie nimmt genau den Platz unter dem Seitenkopf bis zur Fußzeile ein (der Hauptinhalt des Layouts der Bibliothek ist so hoch wie das Fenster, solange die Chatseite zu sehen ist); vorher konnten die Panels unten leeren Platz lassen oder die Seite über das Fenster hinaus schieben. Kopf eines Chats, seine Aktionen (Mitglieder, Umbenennen, Personen hinzufügen, Verlassen, Ausblenden) und die Suche sind von der Seite in die Komponente `ChatPanel` gewandert; `ChatThread` hat den neuen Parameter `Visible`.
+
 ## 0.1.31 (2026-12-06)
 
 ### Breaking
