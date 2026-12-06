@@ -57,6 +57,8 @@ internal static class ChatStyles
         .cw-chat-html .cw-mention.cw-ai, .cw-chat-editor span.mention[data-id="ai"], .ql-mention-list-item[data-id="ai"] { color: var(--mud-palette-primary-text);
           background: linear-gradient(135deg, var(--mud-palette-primary), var(--mud-palette-secondary, var(--mud-palette-primary-darken))); border-radius: 8px; }
         .ql-mention-list-item[data-id="ai"]::before { content: "✨ "; }
+        /* MudEx: the TipTap editor's suggestion rows (.tt-mention-item) carry no data-id, so the assistant's row there looks like a person's; style it
+           like the Quill row above once MudBlazor.Extensions renders the id */
         .cw-chat-ai-chip { font-size: .65rem; font-weight: 700; letter-spacing: .04em; padding: 0 5px; border-radius: 6px; color: var(--mud-palette-primary-text);
           background: linear-gradient(135deg, var(--mud-palette-primary), var(--mud-palette-secondary, var(--mud-palette-primary-darken))); }
         .cw-chat-ai-working .cw-ai-typing span { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; background: currentColor; animation: cw-chat-ai-dot 1.2s infinite; }

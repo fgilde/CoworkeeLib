@@ -2934,5 +2934,8 @@
   "New AI chat": "Obrolan AI baru",
   "AI chat": "Obrolan AI",
   "Delete AI chat": "Hapus obrolan AI",
-  "Thinking…": "Berpikir…"
+  "Thinking…": "Berpikir…",
+  "Answer aborted, please ask again.": "Jawaban dibatalkan, silakan tanyakan lagi.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Terlalu banyak pertanyaan kepada asisten dalam waktu singkat. Tunggu sebentar lalu tanyakan lagi.",
+  "The picture could not be read: the AI model does not understand pictures.": "Gambar tidak dapat dibaca: model AI tidak memahami gambar."
 }

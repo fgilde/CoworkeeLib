@@ -2934,5 +2934,8 @@
   "New AI chat": "新建 AI 聊天",
   "AI chat": "AI 聊天",
   "Delete AI chat": "删除 AI 聊天",
-  "Thinking…": "思考中…"
+  "Thinking…": "思考中…",
+  "Answer aborted, please ask again.": "回答已中断，请重新提问。",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "短时间内向助手提问过多。请稍候再问。",
+  "The picture could not be read: the AI model does not understand pictures.": "无法读取图片：该 AI 模型不理解图片。"
 }

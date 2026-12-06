@@ -54,7 +54,8 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
         }
 
         var question = Add(session, "user", Question(request.Text, files));
-        if (session.Title == AiSessionHandlers.NewTitle)
+        var first = session.Title == AiSessionHandlers.NewTitle;
+        if (first)
         {
             session.Title = Title(string.IsNullOrWhiteSpace(request.Text) ? question.Text : request.Text); // the names of the files only when there is no text
         }
@@ -74,6 +75,11 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
             {
                 session.Messages.Remove(question);
                 db.Remove(question);
+                // the question is gone, so is the title it gave
+                if (first)
+                {
+                    session.Title = AiSessionHandlers.NewTitle;
+                }
             }
 
             return await FinishAsync(session, turn);

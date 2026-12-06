@@ -51,7 +51,11 @@ else
     @* one chat in a window of its own *@
     <div class="cw-chat-page cw-chat-standalone" data-testid="chat-solo">
         <MudPaper Outlined="true" Class="cw-chat-pane" Style="height:100%">
-            @if (Details(_active) is { } chat)
+            @if (AiChat(_active) is { } ai)
+            {
+                <ChatAiPanel @key="ai.Id" Session="ai" Changed="UpdateAi" Gone="DropAi" />
+            }
+            else if (Details(_active) is { } chat)
             {
                 <ChatPanel @key="chat.Id" Chat="chat" Me="_me" ShowMiniChat="false" Changed="Update" Gone="Drop" />
             }
@@ -101,7 +105,7 @@ else if (_wide)
                 {
                     <MudExDockItem @key="id" Id="@AiPanelId(id)" Title="@TitleOf(id)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
                         <div class="cw-chat-pane">
-                            <ChatAiPanel Session="ai" Changed="UpdateAi" Gone="DropAi" />
+                            <ChatAiPanel Session="ai" Draft="@(_aiDraft == id)" PoppedOut="Close" Changed="UpdateAi" Gone="DropAi" />
                         </div>
                     </MudExDockItem>
                     continue;
@@ -132,7 +136,7 @@ else
         {
             <MudItem xs="12" Class="d-flex">
                 <MudPaper Outlined="true" Class="pa-3 d-flex flex-column">
-                    <ChatAiPanel @key="ai.Id" Session="ai" Back="Back" Changed="UpdateAi" Gone="DropAi" />
+                    <ChatAiPanel @key="ai.Id" Session="ai" Draft="@(_aiDraft == ai.Id)" Back="Back" Changed="UpdateAi" Gone="DropAi" />
                 </MudPaper>
             </MudItem>
         }

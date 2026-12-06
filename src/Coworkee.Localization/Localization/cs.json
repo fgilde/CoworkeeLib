@@ -2934,5 +2934,8 @@
   "New AI chat": "Nový chat s AI",
   "AI chat": "Chat s AI",
   "Delete AI chat": "Smazat chat s AI",
-  "Thinking…": "Přemýšlí…"
+  "Thinking…": "Přemýšlí…",
+  "Answer aborted, please ask again.": "Odpověď byla přerušena, zeptejte se prosím znovu.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Příliš mnoho otázek na asistenta v krátké době. Chvíli počkejte a zeptejte se znovu.",
+  "The picture could not be read: the AI model does not understand pictures.": "Obrázek nelze přečíst: model AI nerozumí obrázkům."
 }

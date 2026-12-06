@@ -12,4 +12,10 @@ public sealed record ChatConversationDto(Guid Id, bool IsGroup, string Name, IRe
 
     /// <summary>How many people are in the chat.</summary>
     public int MemberCount { get; init; }
+
+    /// <summary>
+    /// The reader owns the group of this group's chat: he may delete answers of the assistant here, like the owners of a free group chat
+    /// (<see cref="ChatMemberDto.IsOwner"/>). Only in what he loads himself; false in messages to all members.
+    /// </summary>
+    public bool OwnsGroup { get; init; }
 }

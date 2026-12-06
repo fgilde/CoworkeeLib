@@ -30,6 +30,9 @@ public sealed class ChatApp : DatabaseFixture
 {
     private readonly string _blobs = Path.Combine(Path.GetTempPath(), "coworkee-chat-tests", Guid.NewGuid().ToString("N"));
 
+    /// <summary>The assistant's rate limit here (policy <c>ai</c> per minute), small enough for a test to use it up.</summary>
+    public const int AiPermitLimit = 4;
+
     public WebApplication App { get; private set; } = null!;
 
     public override async ValueTask InitializeAsync()
@@ -43,6 +46,7 @@ public sealed class ChatApp : DatabaseFixture
         builder.Configuration["Coworkee:Storage:FileSystem:Root"] = _blobs;
         builder.Configuration["Coworkee:Jobs:ConnectionStringName"] = "test";
         builder.Configuration["Coworkee:Jobs:RunServer"] = "false";
+        builder.Configuration["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = AiPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture);
         builder.AddCoworkee<TestChatModule>();
         builder.Services.AddTestAuthentication();
         App = builder.Build();

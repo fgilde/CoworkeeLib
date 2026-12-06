@@ -14,8 +14,8 @@ internal sealed class AssistantApi(HttpClient http) : ApiClientBase(http), IAssi
 
     public Task<AiSessionDetailDto> GetSessionAsync(Guid id, CancellationToken cancellationToken = default) => GetAsync<AiSessionDetailDto>($"{Sessions}/{id}", cancellationToken);
 
-    public Task<AiSessionDto> CreateSessionAsync(CancellationToken cancellationToken = default) =>
-        SendAsync<AiSessionDto>(HttpMethod.Post, Sessions, new AiSessionRequest(null), cancellationToken);
+    public Task<AiSessionDto> CreateSessionAsync(Guid? id = null, CancellationToken cancellationToken = default) =>
+        SendAsync<AiSessionDto>(HttpMethod.Post, Sessions, new AiSessionRequest(null, id), cancellationToken);
 
     public Task RenameSessionAsync(Guid id, string title, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"{Sessions}/{id}", new AiSessionRequest(title), cancellationToken);

@@ -2934,5 +2934,8 @@
   "New AI chat": "新しい AI チャット",
   "AI chat": "AI チャット",
   "Delete AI chat": "AI チャットを削除",
-  "Thinking…": "考え中…"
+  "Thinking…": "考え中…",
+  "Answer aborted, please ask again.": "回答が中断されました。もう一度質問してください。",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "短時間にアシスタントへの質問が多すぎます。少し待ってからもう一度質問してください。",
+  "The picture could not be read: the AI model does not understand pictures.": "画像を読み取れませんでした: この AI モデルは画像を理解できません。"
 }

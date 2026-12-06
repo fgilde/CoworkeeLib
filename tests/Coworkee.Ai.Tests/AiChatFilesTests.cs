@@ -137,6 +137,76 @@ public sealed class AiChatFilesTests(AiApp app) : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task A_model_that_cannot_read_pictures_answers_once_more_without_them_and_the_answer_says_so()
+    {
+        var session = await AiApp.NewSessionAsync(Admin);
+        app.Claude.Refuse("This model does not support image input.");
+        app.Claude.Text("The notes say: buy milk.");
+
+        var events = await AiApp.StreamAsync(Admin, session, new AiSendRequest("What is in these?", null,
+            [File("dot.png", "image/png", Png), File("notes.txt", "text/plain", Encoding.UTF8.GetBytes("buy milk"))]));
+
+        var note = $"_{AiNotes.PicturesUnread}_";
+        events.ShouldNotContain(e => e.Type == AiStreamEvent.Error);
+        events[^1].Message!.Text.ShouldBe("The notes say: buy milk.\n\n" + note);
+        string.Concat(events.Where(e => e.Type == AiStreamEvent.Delta).Select(e => e.Text)).ShouldBe("The notes say: buy milk.\n\n" + note);
+        var retried = app.Claude.Requests.Last()["messages"]!.AsArray()[^1]!["content"]!.AsArray();
+        retried.Select(c => c!["type"]!.GetValue<string>()).ShouldBe(["text", "text", "text"]);
+        retried[1]!["text"]!.GetValue<string>().ShouldContain("dot.png");
+        app.Claude.Requests.Count.ShouldBe(2);
+        (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!.Messages[^1].Text.ShouldEndWith(note);
+
+        // mentioned in a chat the same
+        app.Claude.Refuse("This model does not support image input.");
+        app.Claude.Text("A picture I cannot see.");
+        var reply = await AnswerAsync(_setup.AdminUserId, [new AiChatTurn("Bob", "@AI what is this?", Files: [new AiChatFile("dot.png", "image/png", Png)])], []);
+        reply.ShouldBe(new AiChatReply("A picture I cannot see.\n\n" + note));
+
+        // without pictures there is nothing to leave out: the failure stays
+        app.Claude.Refuse("Bad request.");
+        (await AnswerAsync(_setup.AdminUserId, [new AiChatTurn("Bob", "@AI hi")], [])).Error.ShouldNotBeNull();
+        app.Claude.Requests.Count.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task A_failed_first_question_leaves_the_conversation_as_new_with_its_title()
+    {
+        var session = await AiApp.NewSessionAsync(Admin);
+        app.Claude.Refuse("Bad request.");
+
+        var events = await AiApp.AskAsync(Admin, session, "Which orders are late?");
+
+        events[^1].Type.ShouldBe(AiStreamEvent.Error);
+        var kept = (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!;
+        (kept.Title, kept.Messages.Count).ShouldBe(("New conversation", 0));
+
+        // a later failure keeps the title of the first question
+        app.Claude.Text("Two.");
+        await AiApp.AskAsync(Admin, session, "How many orders?");
+        app.Claude.Refuse("Bad request.");
+        await AiApp.AskAsync(Admin, session, "And late?");
+        (await Admin.GetFromJsonAsync<AiSessionDetailDto>($"/api/v1/ai/sessions/{session}", Ct))!.Title.ShouldBe("How many orders?");
+    }
+
+    [Fact]
+    public async Task A_conversation_takes_the_id_its_draft_was_shown_with_and_no_id_twice()
+    {
+        var id = Guid.CreateVersion7();
+
+        var created = await (await Admin.PostAsJsonAsync("/api/v1/ai/sessions", new AiSessionRequest(null, id), Ct)).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<AiSessionDto>(Ct);
+
+        created!.Id.ShouldBe(id);
+        (await Admin.PostAsJsonAsync("/api/v1/ai/sessions", new AiSessionRequest(null, id), Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        // of another user neither: his conversation is not taken over
+        var other = app.As(await app.UserAsync(Admin, AiPermissions.Chat), _setup.TenantId);
+        (await other.PostAsJsonAsync("/api/v1/ai/sessions", new AiSessionRequest(null, id), Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await other.GetAsync($"/api/v1/ai/sessions/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await Admin.PostAsJsonAsync("/api/v1/ai/sessions", new AiSessionRequest(null, Guid.Empty), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var nobody = app.As(await app.UserAsync(Admin), _setup.TenantId);
+        (await nobody.PostAsJsonAsync("/api/v1/ai/sessions", new AiSessionRequest(null, Guid.CreateVersion7()), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     private async Task<AiChatReply> AnswerAsync(Guid userId, IReadOnlyList<AiChatTurn> history, List<string> deltas)
     {
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(userId, _setup.TenantId));

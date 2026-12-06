@@ -49,6 +49,8 @@ public partial class Chat : IAsyncDisposable
     private readonly Dictionary<Guid, AiSessionDto> _aiDetails = [];
     private List<ChatConversationDto> _chats = [];
     private List<AiSessionDto> _aiChats = [];
+    // the AI chat opened with "New AI chat" before its first message creates it (with this id); it is on no list
+    private Guid? _aiDraft;
     private bool _aiAvailable;
     private Guid? _active;
     private string? _filter;
@@ -116,9 +118,9 @@ public partial class Chat : IAsyncDisposable
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private bool Solo => Standalone && SoloQuery == "1" && (Conversation is not null || With is not null);
+    private bool Solo => Standalone && SoloQuery == "1" && (Conversation is not null || With is not null || AiConversation is not null);
 
-    private string StandaloneTitle => Solo && Details(_active) is { } chat ? chat.Name : L["Chat"];
+    private string StandaloneTitle => !Solo ? L["Chat"] : AiChat(_active) is { } ai ? ChatAiPanel.TitleOf(ai, L) : Details(_active)?.Name ?? L["Chat"];
 
     private List<ChatConversationDto> Chats =>
         string.IsNullOrWhiteSpace(_filter) ? _chats : [.. _chats.Where(c => c.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase))];
@@ -502,22 +504,26 @@ public partial class Chat : IAsyncDisposable
 
     private async Task NewAiChatAsync()
     {
-        if (Services.GetService<IAssistantApi>() is not { } ai)
+        if (Services.GetService<IAssistantApi>() is null)
         {
             return;
         }
 
-        await Snackbar.RunAsync(async () =>
-        {
-            var session = await ai.CreateSessionAsync();
-            _aiChats.Insert(0, session);
-            await SelectAiAsync(session);
-        });
+        // one draft at a time: "New AI chat" again brings it to the front
+        var draft = AiChat(_aiDraft) ?? new AiSessionDto(Guid.CreateVersion7(), ChatAiPanel.NewTitle, DateTimeOffset.Now);
+        _aiDraft = draft.Id;
+        await ShowAiAsync(draft);
     }
 
     // renamed here, or a new title after the first answer
     private void UpdateAi(AiSessionDto session)
     {
+        // the first message created the draft
+        if (_aiDraft == session.Id)
+        {
+            _aiDraft = null;
+        }
+
         _aiDetails[session.Id] = session;
         var index = _aiChats.FindIndex(a => a.Id == session.Id);
         if (index >= 0)
@@ -531,11 +537,16 @@ public partial class Chat : IAsyncDisposable
     }
 
     // deleted here or in another tab
-    private void DropAi(Guid sessionId)
+    private async Task DropAi(Guid sessionId)
     {
+        var solo = Solo;
         _aiChats.RemoveAll(a => a.Id == sessionId);
         _aiDetails.Remove(sessionId);
         Remove(sessionId);
+        if (solo)
+        {
+            await CloseWindowAsync();
+        }
     }
 
     private void Back()
@@ -543,6 +554,11 @@ public partial class Chat : IAsyncDisposable
         if (_active is { } active)
         {
             _open.Remove(active);
+            if (_aiDraft == active)
+            {
+                _aiDraft = null;
+                _aiDetails.Remove(active);
+            }
         }
 
         _active = null;
@@ -617,6 +633,13 @@ public partial class Chat : IAsyncDisposable
 
     private void Remove(Guid conversationId)
     {
+        // a draft closed before its first message is gone
+        if (_aiDraft == conversationId)
+        {
+            _aiDraft = null;
+            _aiDetails.Remove(conversationId);
+        }
+
         _titles.Remove(conversationId);
         if (_open.Remove(conversationId) && _open.Count == 0)
         {
@@ -687,13 +710,18 @@ public partial class Chat : IAsyncDisposable
         Remove(conversationId);
         if (solo)
         {
-            try
-            {
-                await JS.InvokeVoidAsync("close");
-            }
-            catch (JSException)
-            {
-            }
+            await CloseWindowAsync();
+        }
+    }
+
+    private async Task CloseWindowAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("close");
+        }
+        catch (JSException)
+        {
         }
     }
 
@@ -746,6 +774,12 @@ public partial class Chat : IAsyncDisposable
             return;
         }
 
+        // the draft's first message created it (in this tab or, with the same id, nowhere else)
+        if (_aiDraft is { } draft && _aiChats.Any(a => a.Id == draft))
+        {
+            _aiDraft = null;
+        }
+
         if (Guid.TryParse(change.EntityId, out var id) && _aiDetails.ContainsKey(id))
         {
             if (_aiChats.FirstOrDefault(a => a.Id == id) is { } session)
@@ -754,7 +788,7 @@ public partial class Chat : IAsyncDisposable
             }
             else if (change.IsDeleted)
             {
-                DropAi(id);
+                await DropAi(id);
             }
         }
 

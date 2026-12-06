@@ -82,13 +82,13 @@ public sealed class ChatAiPageTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Ai_chats_are_listed_marked_started_renamed_by_their_answers_and_deleted()
+    public async Task Ai_chats_are_listed_marked_started_as_draft_created_by_their_first_message_renamed_by_their_answers_and_deleted()
     {
         var old = new AiSessionDto(Guid.CreateVersion7(), "Plan the summer party", DateTimeOffset.UtcNow.AddDays(-1));
-        var fresh = new AiSessionDto(Guid.CreateVersion7(), ChatAiPanelTitle, DateTimeOffset.UtcNow);
         _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([old]);
-        _assistant.CreateSessionAsync(default).ReturnsForAnyArgs(fresh);
+        _assistant.CreateSessionAsync(default, default).ReturnsForAnyArgs(call => new AiSessionDto(call.Arg<Guid?>()!.Value, ChatAiPanelTitle, DateTimeOffset.UtcNow));
         _assistant.GetSessionAsync(default, default).ReturnsForAnyArgs(call => new AiSessionDetailDto(call.Arg<Guid>(), "x", DateTimeOffset.UtcNow, []));
+        _assistant.SendAsync(default, default!, default, default, default).ReturnsForAnyArgs(Events(new AiStreamEvent(AiStreamEvent.Delta, Text: "Five.")));
         var dialogs = Render<MudDialogProvider>();
         var popover = Render<MudPopoverProvider>();
         var page = Render<Pages.Chat>();
@@ -99,29 +99,45 @@ public sealed class ChatAiPageTests : ClientTestBase
 
         await page.Find("[data-testid='chat-new-ai']").ClickAsync(new());
 
-        await _assistant.Received(1).CreateSessionAsync(Arg.Any<CancellationToken>());
-        page.WaitForAssertion(() => page.Find($"[data-ai-panel='{fresh.Id}'] [data-testid='assistant-conversation']"));
-        page.Find($"[data-ai-panel='{fresh.Id}'] [data-testid='chat-title']").TextContent.ShouldBe("New conversation");
+        // a draft: nothing is created, listed, renamed, deleted or opened in a window of its own before its first message
+        page.WaitForAssertion(() => page.Find("[data-ai-panel] [data-testid='assistant-conversation']"));
+        var draft = Guid.Parse(page.Find("[data-ai-panel]").GetAttribute("data-ai-panel")!);
+        await _assistant.DidNotReceiveWithAnyArgs().CreateSessionAsync(default, default);
+        page.FindAll("[data-ai-chat]").Count.ShouldBe(1);
+        page.FindAll($"[data-ai-panel='{draft}'] [data-testid='chat-ai-menu']").ShouldBeEmpty();
+        page.FindAll($"[data-ai-panel='{draft}'] [data-testid='chat-ai-popout']").ShouldBeEmpty();
+        page.Find($"[data-ai-panel='{draft}'] [data-testid='chat-title']").TextContent.ShouldBe("New conversation");
         // its panel has an id of its own: the dock activates, retitles and keeps it by that id
-        var panel = page.FindComponents<MudBlazor.Extensions.Components.MudExDockItem>().Single(i => i.Instance.Id == Pages.Chat.AiPanelId(fresh.Id));
+        var panel = page.FindComponents<MudBlazor.Extensions.Components.MudExDockItem>().Single(i => i.Instance.Id == Pages.Chat.AiPanelId(draft));
         panel.Instance.Title.ShouldBe("✨ New conversation");
-        page.Find($"[data-ai-chat='{fresh.Id}']");
+        // "New AI chat" again brings the same draft to the front
+        await page.Find("[data-testid='chat-new-ai']").ClickAsync(new());
+        page.FindAll("[data-ai-panel]").Count.ShouldBe(1);
+
+        page.Find($"[data-ai-panel='{draft}'] [data-testid='assistant-input']").Input("How many orders?");
+        await page.Find($"[data-ai-panel='{draft}'] [data-testid='assistant-send']").ClickAsync(new());
+
+        // created with the draft's id: the same panel, now on the list with its menu
+        await _assistant.Received(1).CreateSessionAsync(draft, Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => page.Find($"[data-ai-chat='{draft}']"));
+        page.Find($"[data-ai-panel='{draft}'] [data-testid='chat-ai-menu']");
+        page.FindAll("[data-ai-panel]").Count.ShouldBe(1);
 
         // another tab answered its first question: the server named it
-        _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([fresh with { Title = "Orders this week" }, old]);
-        Realtime.Push(RealtimeTopics.User(Me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("AiChatSession", fresh.Id.ToString(), EntityChangedPayload.Updated, []));
-        page.WaitForAssertion(() => page.Find($"[data-ai-panel='{fresh.Id}'] [data-testid='chat-title']").TextContent.ShouldBe("Orders this week"));
+        _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([new AiSessionDto(draft, "Orders this week", DateTimeOffset.UtcNow), old]);
+        Realtime.Push(RealtimeTopics.User(Me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("AiChatSession", draft.ToString(), EntityChangedPayload.Updated, []));
+        page.WaitForAssertion(() => page.Find($"[data-ai-panel='{draft}'] [data-testid='chat-title']").TextContent.ShouldBe("Orders this week"));
 
-        await page.Find($"[data-ai-panel='{fresh.Id}'] [data-testid='chat-ai-menu'] button").ClickAsync(new());
+        await page.Find($"[data-ai-panel='{draft}'] [data-testid='chat-ai-menu'] button").ClickAsync(new());
         popover.WaitForAssertion(() => popover.Find("[data-testid='chat-ai-delete']"));
         var deleting = popover.Find("[data-testid='chat-ai-delete']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
         await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
         await deleting;
 
-        await _assistant.Received(1).DeleteSessionAsync(fresh.Id, Arg.Any<CancellationToken>());
-        page.WaitForAssertion(() => page.FindAll($"[data-ai-panel='{fresh.Id}']").ShouldBeEmpty());
-        page.FindAll($"[data-ai-chat='{fresh.Id}']").ShouldBeEmpty();
+        await _assistant.Received(1).DeleteSessionAsync(draft, Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => page.FindAll($"[data-ai-panel='{draft}']").ShouldBeEmpty());
+        page.FindAll($"[data-ai-chat='{draft}']").ShouldBeEmpty();
 
         // deleted in another tab
         await page.Find($"[data-ai-chat='{old.Id}']").ClickAsync(new());
@@ -129,6 +145,127 @@ public sealed class ChatAiPageTests : ClientTestBase
         _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([]);
         Realtime.Push(RealtimeTopics.User(Me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("AiChatSession", old.Id.ToString(), EntityChangedPayload.Deleted, []));
         page.WaitForAssertion(() => page.FindAll($"[data-ai-panel='{old.Id}']").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public async Task A_draft_closed_before_its_first_message_leaves_nothing_behind()
+    {
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-new-ai']"));
+        await page.Find("[data-testid='chat-new-ai']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-ai-panel]"));
+        var draft = Guid.Parse(page.Find("[data-ai-panel]").GetAttribute("data-ai-panel")!);
+
+        var layout = page.FindComponent<MudBlazor.Extensions.Components.MudExDockLayout>().Instance;
+        await page.InvokeAsync(() => layout.OnPanelRemoved.InvokeAsync(Pages.Chat.AiPanelId(draft)));
+
+        page.WaitForAssertion(() => page.FindAll("[data-ai-panel]").ShouldBeEmpty());
+        await page.Find("[data-testid='chat-new-ai']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-ai-panel]").GetAttribute("data-ai-panel").ShouldNotBe(draft.ToString()));
+        await _assistant.DidNotReceiveWithAnyArgs().CreateSessionAsync(default, default);
+    }
+
+    [Fact]
+    public async Task An_ai_chat_opens_in_a_window_of_its_own_and_leaves_the_dock()
+    {
+        var plans = new AiSessionDto(Guid.CreateVersion7(), "Plan the summer party", DateTimeOffset.UtcNow);
+        _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([plans]);
+        _assistant.GetSessionAsync(default, default).ReturnsForAnyArgs(new AiSessionDetailDto(plans.Id, plans.Title, DateTimeOffset.UtcNow, []));
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/chat.js");
+        module.Setup<bool>("popOut", _ => true).SetResult(true);
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.Find($"[data-ai-chat='{plans.Id}']"));
+        await page.Find($"[data-ai-chat='{plans.Id}']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find($"[data-ai-panel='{plans.Id}']"));
+
+        await page.Find($"[data-ai-panel='{plans.Id}'] [data-testid='chat-ai-popout']").ClickAsync(new());
+
+        module.Invocations["popOut"].Single().Arguments.ShouldBe([$"http://localhost/chat/app?ai={plans.Id}&solo=1", $"cw-chat-ai-{plans.Id:N}", 460, 700]);
+        page.WaitForAssertion(() => page.FindAll($"[data-ai-panel='{plans.Id}']").ShouldBeEmpty());
+        page.Find($"[data-ai-chat='{plans.Id}']");
+    }
+
+    [Fact]
+    public void An_ai_chat_on_its_own_shows_only_that_chat_and_closes_its_window_when_deleted_elsewhere()
+    {
+        var plans = new AiSessionDto(Guid.CreateVersion7(), "Plan the summer party", DateTimeOffset.UtcNow);
+        _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([plans]);
+        _assistant.GetSessionAsync(default, default).ReturnsForAnyArgs(new AiSessionDetailDto(plans.Id, plans.Title, DateTimeOffset.UtcNow, []));
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo($"/chat/app?ai={plans.Id}&solo=1");
+
+        var page = Render<Pages.ChatApp>();
+
+        page.WaitForAssertion(() => page.Find($"[data-testid='chat-solo'] [data-ai-panel='{plans.Id}'] [data-testid='chat-title']").TextContent.ShouldBe("Plan the summer party"));
+        page.FindAll("[data-conversation]").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-ai-popout']").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-back']").ShouldBeEmpty();
+
+        _assistant.GetSessionsAsync(default, default).ReturnsForAnyArgs([]);
+        Realtime.Push(RealtimeTopics.User(Me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("AiChatSession", plans.Id.ToString(), EntityChangedPayload.Deleted, []));
+        page.WaitForAssertion(() => JSInterop.Invocations["close"].ShouldNotBeEmpty());
+    }
+
+    [Fact]
+    public async Task The_one_who_asked_and_the_owners_of_the_chat_may_delete_an_answer_the_others_not()
+    {
+        var mine = ChatPageTests.Message(Me, "<p>@AI mine</p>", "@AI mine");
+        var bobs = ChatPageTests.Message(Bob, "<p>@AI his</p>", "@AI his");
+        var direct = ChatPageTests.Chat(0);
+        var group = direct with { IsGroup = true, Members = [new ChatMemberDto(Me, "Ada", null, true), new ChatMemberDto(Bob, "Bob", null, false)] };
+        var ownGroup = direct with { IsGroup = true, Members = [], GroupId = Guid.CreateVersion7(), OwnsGroup = true };
+        var popover = Render<MudPopoverProvider>();
+        async Task<bool> MayDeleteAsync(ChatMessageDto message, ChatConversationDto chat)
+        {
+            var view = Render<Components.Chat.ChatMessageView>(p => p.Add(v => v.Message, message).Add(v => v.Conversation, chat).Add(v => v.Me, Me));
+            await view.Find("[data-testid='chat-actions'] button").ClickAsync(new());
+            popover.WaitForAssertion(() => popover.Find("[data-testid='chat-reply']"));
+            var may = popover.FindAll("[data-testid='chat-delete']").Count == 1;
+            await view.Find("[data-testid='chat-actions'] button").ClickAsync(new());
+            popover.WaitForAssertion(() => popover.FindAll("[data-testid='chat-reply']").ShouldBeEmpty());
+            return may;
+        }
+
+        (await MayDeleteAsync(Answer(mine), direct)).ShouldBeTrue();
+        (await MayDeleteAsync(Answer(bobs), direct)).ShouldBeFalse();
+        (await MayDeleteAsync(bobs, group)).ShouldBeFalse("an owner deletes the assistant's answers, not the words of the others");
+        (await MayDeleteAsync(Answer(bobs), group)).ShouldBeTrue();
+        (await MayDeleteAsync(Answer(bobs), group with { Members = [new ChatMemberDto(Me, "Ada", null, false)] })).ShouldBeFalse();
+        (await MayDeleteAsync(Answer(bobs), ownGroup)).ShouldBeTrue();
+        (await MayDeleteAsync(Answer(bobs), ownGroup with { OwnsGroup = false })).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Back_online_after_a_restart_the_chat_loads_again_and_stops_showing_the_assistant_thinking()
+    {
+        var question = ChatPageTests.Message(Me, "<p>@AI how many?</p>", "@AI how many?");
+        ChatApi.GetMessagesAsync(default, null, null, default).ReturnsForAnyArgs([question]);
+        var thread = Render<Components.Chat.ChatThread>(p => p.Add(t => t.ConversationId, ChatPageTests.Chat(0).Id));
+        thread.WaitForAssertion(() => thread.Find($"[data-message='{question.Id}']"));
+        Realtime.Push(RealtimeTopics.User(Me), ChatEvents.Ai, new ChatAiStateDto(question.ConversationId, question.Id, Me, string.Empty, false));
+        thread.WaitForAssertion(() => thread.Find("[data-testid='chat-ai-working']"));
+
+        var aborted = Answer(question) with { Text = ChatAi.FailurePrefix + ChatAi.Aborted, Html = "<p>" + ChatAi.FailurePrefix + ChatAi.Aborted + "</p>" };
+        ChatApi.GetMessagesAsync(default, null, null, default).ReturnsForAnyArgs([question, aborted]);
+        thread.InvokeAsync(Realtime.ReconnectAsync);
+
+        thread.WaitForAssertion(() => thread.FindAll("[data-testid='chat-ai-working']").ShouldBeEmpty());
+        thread.Find("[data-testid='chat-ai-failure']").TextContent.ShouldBe(ChatAi.FailurePrefix + "Answer aborted, please ask again.");
+        thread.Find("[data-ai='true']").ClassList.ShouldContain("failed");
+    }
+
+    private static ChatMessageDto Answer(ChatMessageDto question) =>
+        new(Guid.CreateVersion7(), ChatAi.UserId, null, "Answer to " + question.Text, question.SentAt.AddSeconds(1), null)
+        {
+            ConversationId = question.ConversationId, Html = $"<p>Answer to {question.Text}</p>", ReplyTo = new ChatReplyDto(question.Id, question.FromUserId, question.Text),
+        };
+
+    private static async IAsyncEnumerable<AiStreamEvent> Events(params AiStreamEvent[] events)
+    {
+        foreach (var item in events)
+        {
+            await Task.Yield();
+            yield return item;
+        }
     }
 
     [Fact]

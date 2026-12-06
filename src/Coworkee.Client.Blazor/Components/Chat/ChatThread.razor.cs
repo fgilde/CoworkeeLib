@@ -81,6 +81,8 @@ public partial class ChatThread : IAsyncDisposable
         {
             _subscription = await Realtime.SubscribeAsync(RealtimeTopics.User(_me), envelope => InvokeAsync(() => ReceiveAsync(envelope)));
         }
+
+        Realtime.Reconnected += ReconnectedAsync;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -122,17 +124,32 @@ public partial class ChatThread : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Realtime.Reconnected -= ReconnectedAsync;
         if (_subscription is not null)
         {
             await _subscription.DisposeAsync();
         }
     }
 
+    // messages of the time without connection are missing, and an answer of the assistant the server stopped writing (a restart) never says it is
+    // done: the chat loads again, where the answer or the note to ask again is
+    private Task ReconnectedAsync() => InvokeAsync(async () =>
+    {
+        await Snackbar.RunAsync(LoadAsync);
+        StateHasChanged();
+    });
+
     private async Task LoadAsync()
     {
         _conversation = await Api.GetChatAsync(ConversationId);
         var page = await Api.GetMessagesAsync(ConversationId, null, string.IsNullOrWhiteSpace(Search) ? null : Search);
         _messages = [.. page];
+        // answers that are there now
+        foreach (var answered in _messages.Where(m => m.FromUserId == ChatAi.UserId && m.ReplyTo is not null).Select(m => m.ReplyTo!.Id))
+        {
+            _ai.Remove(answered);
+        }
+
         _more = page.Count >= PageSize;
         _scroll = true;
         await MarkReadAsync();
@@ -223,7 +240,10 @@ public partial class ChatThread : IAsyncDisposable
 
                 break;
             case ChatEvents.Conversation when envelope.Payload.Deserialize<ChatConversationDto>(JsonSerializerOptions.Web) is { } conversation && conversation.Id == ConversationId:
-                _conversation = conversation.GroupId is not null || conversation.Members.Any(m => m.UserId == _me) ? conversation with { Unread = 0 } : _conversation;
+                // the owner of the group is the reader's own: a message to all members does not carry it
+                _conversation = conversation.GroupId is not null || conversation.Members.Any(m => m.UserId == _me)
+                    ? conversation with { Unread = 0, OwnsGroup = _conversation?.OwnsGroup == true }
+                    : _conversation;
                 break;
             default:
                 return;

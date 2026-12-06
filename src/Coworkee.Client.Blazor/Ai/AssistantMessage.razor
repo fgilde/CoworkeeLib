@@ -8,7 +8,7 @@
         @if (Message.Text.Length > 0)
         {
             <div class="cw-ai-bubble" data-testid="assistant-answer">
-                <MudMarkdown Value="@Message.Text" MarkdownPipeline="AssistantMarkdown.Pipeline" />
+                <MudMarkdown Value="@AiNotes.Localize(Message.Text, t => L[t])" MarkdownPipeline="AssistantMarkdown.Pipeline" />
             </div>
         }
         @if (Streaming)

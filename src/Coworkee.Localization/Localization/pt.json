@@ -2934,5 +2934,8 @@
   "New AI chat": "Novo chat de IA",
   "AI chat": "Chat de IA",
   "Delete AI chat": "Excluir chat de IA",
-  "Thinking…": "Pensando…"
+  "Thinking…": "Pensando…",
+  "Answer aborted, please ask again.": "Resposta interrompida, pergunte novamente.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Perguntas demais ao assistente em pouco tempo. Aguarde um momento e pergunte novamente.",
+  "The picture could not be read: the AI model does not understand pictures.": "Não foi possível ler a imagem: o modelo de IA não entende imagens."
 }

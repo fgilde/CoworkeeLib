@@ -38,10 +38,16 @@ internal sealed class AiSessionHandlers(CoworkeeDbContext db, ICurrentUser curre
             : new AiSessionDetailDto(session.Id, session.Title, session.UpdatedAt, [.. session.Messages.OrderBy(m => m.At).Select(m => m.ToDto())]);
     }
 
-    public Task<Result<AiSessionDto>> HandleAsync(CreateAiSession command, CancellationToken cancellationToken)
+    public async Task<Result<AiSessionDto>> HandleAsync(CreateAiSession command, CancellationToken cancellationToken)
     {
+        // of another user too: an id is never taken over
+        if (command.Id is { } id && await db.Set<AiChatSession>().IgnoreQueryFilters().AnyAsync(s => s.Id == id, cancellationToken))
+        {
+            return Error.Conflict("ai.session_exists", "This conversation exists already.");
+        }
+
         var now = clock.GetUtcNow();
-        var session = new AiChatSession
+        var session = new AiChatSession(command.Id ?? Guid.CreateVersion7())
         {
             TenantId = currentUser.TenantId ?? Guid.Empty,
             UserId = currentUser.UserId!.Value,
@@ -50,7 +56,7 @@ internal sealed class AiSessionHandlers(CoworkeeDbContext db, ICurrentUser curre
             UpdatedAt = now,
         };
         db.Add(session);
-        return Task.FromResult<Result<AiSessionDto>>(session.ToDto());
+        return session.ToDto();
     }
 
     public async Task<Result> HandleAsync(RenameAiSession command, CancellationToken cancellationToken)

@@ -7,6 +7,12 @@ namespace Coworkee.Ai.Sessions;
 [NotAudited]
 public sealed class AiChatSession : Entity, IMultiTenant, IHasRealtimeTopics
 {
+    public AiChatSession()
+    {
+    }
+
+    public AiChatSession(Guid id) => Id = id;
+
     public Guid TenantId { get; set; }
 
     public Guid UserId { get; set; }

@@ -61,6 +61,26 @@ internal static class AiFiles
         }
     }
 
+    /// <summary>The messages with a note in place of each picture; null when they hold none.</summary>
+    public static List<ChatMessage>? WithoutPictures(IReadOnlyList<ChatMessage> messages)
+    {
+        if (!messages.Any(m => m.Contents.Any(IsPicture)))
+        {
+            return null;
+        }
+
+        return
+        [
+            .. messages.Select(m => m.Contents.Any(IsPicture)
+                ? new ChatMessage(m.Role, [.. m.Contents.Select(c => IsPicture(c)
+                    ? new TextContent($"[The picture \"{((DataContent)c).Name}\" was attached, but this AI model cannot read pictures.]")
+                    : c)])
+                : m),
+        ];
+    }
+
+    private static bool IsPicture(AIContent content) => content is DataContent data && data.HasTopLevelMediaType("image");
+
     // ponytail: by protocol and provider; OpenAI compatible servers differ per model, the rest gets a note instead of a refused request
     private static bool ReadsPdf(AiConnection connection) =>
         connection.Info?.Protocol is AiProtocol.Anthropic or AiProtocol.AzureOpenAI || connection.Provider == AiProviderCatalog.OpenAI;

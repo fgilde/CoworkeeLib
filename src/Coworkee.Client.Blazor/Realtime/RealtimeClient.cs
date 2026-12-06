@@ -121,13 +121,19 @@ public sealed class RealtimeClient(IRealtimeConnection connection, IServiceProvi
 
     private bool _wired;
 
+    /// <summary>
+    /// The hub is back after the connection dropped (the server restarted, the network was gone), topics subscribed again: events of the time between
+    /// are lost, so what shows them may load again.
+    /// </summary>
+    public event Func<Task>? Reconnected;
+
     private async Task<bool> StartAsync()
     {
         if (!_wired)
         {
             _wired = true;
             connection.OnEvent(Dispatch);
-            connection.Reconnected += ResubscribeAsync;
+            connection.Reconnected += BackAsync;
         }
 
         if (await TryStartAsync())
@@ -155,8 +161,24 @@ public sealed class RealtimeClient(IRealtimeConnection connection, IServiceProvi
                     _started = Task.FromResult(true);
                 }
 
-                await ResubscribeAsync();
+                await BackAsync();
                 return;
+            }
+        }
+    }
+
+    private async Task BackAsync()
+    {
+        await ResubscribeAsync();
+        foreach (var handler in Reconnected?.GetInvocationList().Cast<Func<Task>>() ?? [])
+        {
+            try
+            {
+                await handler();
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // one component's reload does not stop the others
             }
         }
     }

@@ -10,12 +10,20 @@
         <MudAvatar Size="Size.Small" Class="cw-chat-ai-avatar mr-1" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" /></MudAvatar>
         <MudText Typo="Typo.h6" Class="cw-chat-ellipsis cw-chat-title" data-testid="chat-title">@ChatAiPanel.TitleOf(Session, L)</MudText>
         <span class="cw-chat-ai-chip" title="@L["AI chat"]">@ChatAi.Mention.Label</span>
+        @if (PoppedOut.HasDelegate && !Draft && Dock.CanPopOut)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Class="d-none d-sm-flex" OnClick="PopOutAsync" aria-label="@L["Open in own window"]"
+                           title="@L["Open in own window"]" data-testid="chat-ai-popout" />
+        }
+        @if (!Draft)
+        {
         <MudMenu Icon="@Icons.Material.Outlined.MoreVert" AriaLabel="@L["More"]" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" data-testid="chat-ai-menu">
             <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="RenameAsync" data-testid="chat-ai-rename">@L["Rename"]</MudMenuItem>
             <MudMenuItem Icon="@Icons.Material.Outlined.DeleteForever" OnClick="DeleteAsync" data-testid="chat-ai-delete">@L["Delete AI chat"]</MudMenuItem>
         </MudMenu>
+        }
     </div>
     <div class="cw-chat-panel-body" style="display:flex;min-height:0">
-        <AssistantConversation Session="Session" SessionChanged="Changed" AutoFocus="false" />
+        <AssistantConversation Session="@(Draft ? null : Session)" DraftId="@(Draft ? Session.Id : null)" SessionChanged="Changed" AutoFocus="Draft" />
     </div>
 </div>

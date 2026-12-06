@@ -2934,5 +2934,8 @@
   "New AI chat": "Νέα συνομιλία ΤΝ",
   "AI chat": "Συνομιλία ΤΝ",
   "Delete AI chat": "Διαγραφή συνομιλίας ΤΝ",
-  "Thinking…": "Σκέφτεται…"
+  "Thinking…": "Σκέφτεται…",
+  "Answer aborted, please ask again.": "Η απάντηση διακόπηκε, ρωτήστε ξανά.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Πάρα πολλές ερωτήσεις στον βοηθό σε σύντομο χρόνο. Περιμένετε λίγο και ρωτήστε ξανά.",
+  "The picture could not be read: the AI model does not understand pictures.": "Η εικόνα δεν ήταν δυνατό να διαβαστεί: το μοντέλο AI δεν κατανοεί εικόνες."
 }

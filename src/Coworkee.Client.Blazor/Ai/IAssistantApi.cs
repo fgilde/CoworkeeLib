@@ -10,7 +10,8 @@ public interface IAssistantApi
 
     Task<AiSessionDetailDto> GetSessionAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<AiSessionDto> CreateSessionAsync(CancellationToken cancellationToken = default);
+    /// <summary>A new conversation; <paramref name="id"/> is its id when the client chose one (a draft shown before its first message).</summary>
+    Task<AiSessionDto> CreateSessionAsync(Guid? id = null, CancellationToken cancellationToken = default);
 
     Task RenameSessionAsync(Guid id, string title, CancellationToken cancellationToken = default);
 

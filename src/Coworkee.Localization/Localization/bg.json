@@ -2934,5 +2934,8 @@
   "New AI chat": "Нов чат с ИИ",
   "AI chat": "Чат с ИИ",
   "Delete AI chat": "Изтрий чата с ИИ",
-  "Thinking…": "Мисли…"
+  "Thinking…": "Мисли…",
+  "Answer aborted, please ask again.": "Отговорът е прекъснат, моля, попитайте отново.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "Твърде много въпроси към асистента за кратко време. Моля, изчакайте малко и попитайте отново.",
+  "The picture could not be read: the AI model does not understand pictures.": "Изображението не можа да бъде прочетено: AI моделът не разбира изображения."
 }

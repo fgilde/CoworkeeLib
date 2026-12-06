@@ -42,6 +42,7 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         services.AddScoped<Application.Privacy.IPersonalDataContributor, ChatPersonalData>();
         services.AddGlobalSearchProvider<ChatSearchProvider>();
         services.AddHostedService<ChatLegacyMessages>();
+        services.AddHostedService<ChatAiAborted>();
         services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.Section);
         services.AddRecurringJob<ChatAttachmentCleanup>(ChatAttachmentCleanup.Id, "23 * * * *");
     }

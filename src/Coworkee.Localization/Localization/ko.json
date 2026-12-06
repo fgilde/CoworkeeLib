@@ -2934,5 +2934,8 @@
   "New AI chat": "새 AI 채팅",
   "AI chat": "AI 채팅",
   "Delete AI chat": "AI 채팅 삭제",
-  "Thinking…": "생각 중…"
+  "Thinking…": "생각 중…",
+  "Answer aborted, please ask again.": "답변이 중단되었습니다. 다시 질문해 주세요.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "짧은 시간에 어시스턴트에게 너무 많은 질문을 했습니다. 잠시 후 다시 질문해 주세요.",
+  "The picture could not be read: the AI model does not understand pictures.": "이미지를 읽을 수 없습니다: AI 모델이 이미지를 이해하지 못합니다."
 }

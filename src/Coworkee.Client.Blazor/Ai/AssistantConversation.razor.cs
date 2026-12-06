@@ -74,6 +74,9 @@ public partial class AssistantConversation : IAsyncDisposable
     /// <summary>The conversation to show; null for a new one, created with its first message.</summary>
     [Parameter] public AiSessionDto? Session { get; set; }
 
+    /// <summary>With no <see cref="Session"/>: the id the first message creates the conversation with (a draft the page shows already).</summary>
+    [Parameter] public Guid? DraftId { get; set; }
+
     /// <summary>The conversation was created or changed here (a new title after the first answer).</summary>
     [Parameter] public EventCallback<AiSessionDto> SessionChanged { get; set; }
 
@@ -247,7 +250,7 @@ public partial class AssistantConversation : IAsyncDisposable
 
     private async Task<AiSessionDto> CreateAsync()
     {
-        var session = await Api.CreateSessionAsync(_closed.Token);
+        var session = await Api.CreateSessionAsync(DraftId, _closed.Token);
         _loaded = session;
         await SessionChanged.InvokeAsync(session);
         return session;

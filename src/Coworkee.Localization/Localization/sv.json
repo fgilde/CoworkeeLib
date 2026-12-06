@@ -2934,5 +2934,8 @@
   "New AI chat": "Ny AI-chatt",
   "AI chat": "AI-chatt",
   "Delete AI chat": "Ta bort AI-chatt",
-  "Thinking…": "Tänker…"
+  "Thinking…": "Tänker…",
+  "Answer aborted, please ask again.": "Svaret avbröts, fråga igen.",
+  "Too many questions to the assistant in a short time. Please wait a moment and ask again.": "För många frågor till assistenten på kort tid. Vänta en stund och fråga igen.",
+  "The picture could not be read: the AI model does not understand pictures.": "Bilden kunde inte läsas: AI-modellen förstår inte bilder."
 }

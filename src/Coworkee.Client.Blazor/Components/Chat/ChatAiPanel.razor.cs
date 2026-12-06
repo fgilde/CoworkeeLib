@@ -1,5 +1,6 @@
 using Coworkee.Client.Blazor.Ai;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Chat;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Ai;
@@ -26,7 +27,18 @@ public partial class ChatAiPanel
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private ChatDock Dock { get; set; } = null!;
+
     [Parameter, EditorRequired] public AiSessionDto Session { get; set; } = null!;
+
+    /// <summary>
+    /// <see cref="Session"/> does not exist yet: the first message creates it with its id. Until then there is nothing to rename, delete or open in a
+    /// window of its own.
+    /// </summary>
+    [Parameter] public bool Draft { get; set; }
+
+    /// <summary>The AI chat opened in a window of its own; offered only when set.</summary>
+    [Parameter] public EventCallback<Guid> PoppedOut { get; set; }
 
     /// <summary>Shows the back arrow (one chat at a time on a phone).</summary>
     [Parameter] public EventCallback Back { get; set; }
@@ -39,6 +51,18 @@ public partial class ChatAiPanel
 
     /// <summary>The title to show: the first question, or "New conversation" in the user's language.</summary>
     public static string TitleOf(AiSessionDto session, CoworkeeLocalizer l) => session.Title == NewTitle ? l[NewTitle] : session.Title;
+
+    private async Task PopOutAsync()
+    {
+        if (await Dock.PopOutAiAsync(Session.Id))
+        {
+            await PoppedOut.InvokeAsync(Session.Id);
+        }
+        else
+        {
+            Snackbar.Add(L["The window could not be opened. Allow pop-ups for this site."], Severity.Warning);
+        }
+    }
 
     private async Task RenameAsync()
     {
