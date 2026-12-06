@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-### Behoben
+### Fixed
 
 - `coworkee update` hebt die eigenen Nextended-Pins der App in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) an, die älter sind als die Nextended-Version der neuen Coworkee-Pakete (aus der Nuspec von `Coworkee.Core`); bisher ließ ein zurückgebliebener Pin den Restore mit NU1605 scheitern (zum Beispiel `Nextended.Aspire.Hosting.AspireUI` 10.1.73 mit Coworkee 0.1.31). Neuere Pins bleiben; offline bleiben die Pins mit einem Hinweis ungeprüft.
 
