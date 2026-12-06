@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- Assistant: answers that take longer than 10 seconds (slow or local models) no longer break off. The name check the template put into the service defaults never matched, so the standard resilience handler still ran on the `Coworkee.Ai` client. The AI module now takes its client out of that handler itself. **Apps:** remove the `if (http.Name != "Coworkee.Ai")` block from `ServiceDefaults/Extensions.cs` and call `http.AddStandardResilienceHandler();` for every client again; a `AddHttpClient("Coworkee.Ai").RemoveAllResilienceHandlers()` the app added itself can go too.
+
 ## 0.1.34 (2026-12-06)
 
 ### Added
