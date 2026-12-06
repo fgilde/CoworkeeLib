@@ -16,6 +16,10 @@
 
 - Chatseite: Sie nimmt genau den Platz unter dem Seitenkopf bis zur Fußzeile ein (der Hauptinhalt des Layouts der Bibliothek ist so hoch wie das Fenster, solange die Chatseite zu sehen ist); vorher konnten die Panels unten leeren Platz lassen oder die Seite über das Fenster hinaus schieben. Kopf eines Chats, seine Aktionen (Mitglieder, Umbenennen, Personen hinzufügen, Verlassen, Ausblenden) und die Suche sind von der Seite in die Komponente `ChatPanel` gewandert; `ChatThread` hat den neuen Parameter `Visible`.
 
+### Fixed
+
+- `coworkee update` hebt die eigenen Nextended-Pins der App in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) an, die älter sind als die Nextended-Version der neuen Coworkee-Pakete (aus der Nuspec von `Coworkee.Core`); bisher ließ ein zurückgebliebener Pin den Restore mit NU1605 scheitern (zum Beispiel `Nextended.Aspire.Hosting.AspireUI` 10.1.73 mit Coworkee 0.1.31). Neuere Pins bleiben; offline bleiben die Pins mit einem Hinweis ungeprüft.
+
 ## 0.1.31 (2026-12-06)
 
 ### Breaking

@@ -16,6 +16,10 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - Chat page: it takes exactly the room below the page header down to the footer (the main content of the library's layout is as high as the window while the chat page shows); before, the panels could leave empty room below or push the page beyond the window. The head of a chat, its actions (members, rename, add people, leave, hide) and search moved from the page into the component `ChatPanel`; `ChatThread` has the new parameter `Visible`.
 
+### Fixed
+
+- `coworkee update` raises the app's own Nextended pins in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) that are older than the Nextended version of the new Coworkee packages (read from the nuspec of `Coworkee.Core`); before, a pin left behind failed the restore with NU1605 (for example `Nextended.Aspire.Hosting.AspireUI` 10.1.73 with Coworkee 0.1.31). Newer pins stay; offline the pins stay unchecked with a note.
+
 ## 0.1.31 (2026-12-06)
 
 ### Breaking

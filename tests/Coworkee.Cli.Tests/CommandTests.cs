@@ -97,6 +97,31 @@ public sealed class CommandTests
     }
 
     [Fact]
+    public void Update_raises_the_apps_own_Nextended_pins_below_the_version_Coworkee_needs()
+    {
+        const string props = """
+            <Project>
+              <PackageVersion Include="Nextended.Aspire.Hosting.AspireUI" Version="10.1.73" />
+              <PackageVersion Include="Nextended.CodeGen" Version="10.1.9" />
+              <PackageVersion Include="Nextended.Core" Version="10.2.0" />
+              <PackageVersion Include="MudBlazor" Version="9.0.0" />
+            </Project>
+            """;
+
+        var (raised, pins) = UpdateCommand.RaiseNextended(props, "10.1.74");
+
+        raised.ShouldContain("""Include="Nextended.Aspire.Hosting.AspireUI" Version="10.1.74" """.TrimEnd());
+        raised.ShouldContain("""Include="Nextended.CodeGen" Version="10.1.74" """.TrimEnd());
+        raised.ShouldContain("""Include="Nextended.Core" Version="10.2.0" """.TrimEnd());
+        raised.ShouldContain("""Include="MudBlazor" Version="9.0.0" """.TrimEnd());
+        pins.ShouldBe(["Nextended.Aspire.Hosting.AspireUI 10.1.73 -> 10.1.74", "Nextended.CodeGen 10.1.9 -> 10.1.74"]);
+
+        UpdateCommand.NextendedOf("""<dependency id="Nextended.Core" version="10.1.74" exclude="Build,Analyzers" />""").ShouldBe("10.1.74");
+        UpdateCommand.NextendedOf("""<dependency id="Nextended.Core" version="[10.1.74, )" />""").ShouldBe("10.1.74");
+        UpdateCommand.NextendedOf("<dependencies />").ShouldBeNull();
+    }
+
+    [Fact]
     public void Doctor_compares_the_sdk_with_global_json()
     {
         DoctorCommand.RequiredSdk("""{ "sdk": { "version": "10.0.300" } }""").ShouldBe("10.0.300");
