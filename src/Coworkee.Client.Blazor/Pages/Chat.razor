@@ -99,7 +99,7 @@ else if (_wide)
 
                 if (AiChat(id) is { } ai)
                 {
-                    <MudExDockItem @key="id" Id="@PanelId(id)" Title="@TitleOf(id)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
+                    <MudExDockItem @key="id" Id="@AiPanelId(id)" Title="@TitleOf(id)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
                         <div class="cw-chat-pane">
                             <ChatAiPanel Session="ai" Changed="UpdateAi" Gone="DropAi" />
                         </div>

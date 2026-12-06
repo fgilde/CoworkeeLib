@@ -102,6 +102,9 @@ public sealed class ChatAiPageTests : ClientTestBase
         await _assistant.Received(1).CreateSessionAsync(Arg.Any<CancellationToken>());
         page.WaitForAssertion(() => page.Find($"[data-ai-panel='{fresh.Id}'] [data-testid='assistant-conversation']"));
         page.Find($"[data-ai-panel='{fresh.Id}'] [data-testid='chat-title']").TextContent.ShouldBe("New conversation");
+        // its panel has an id of its own: the dock activates, retitles and keeps it by that id
+        var panel = page.FindComponents<MudBlazor.Extensions.Components.MudExDockItem>().Single(i => i.Instance.Id == Pages.Chat.AiPanelId(fresh.Id));
+        panel.Instance.Title.ShouldBe("✨ New conversation");
         page.Find($"[data-ai-chat='{fresh.Id}']");
 
         // another tab answered its first question: the server named it
