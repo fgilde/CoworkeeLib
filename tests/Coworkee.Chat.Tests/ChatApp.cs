@@ -134,6 +134,7 @@ public sealed class TestChatModule : CoworkeeModule
         context.Services.AddGlobalSearchProvider<TestRecordProvider>();
         context.Services.AddSingleton<Coworkee.Storage.IVirusScanner, EicarScanner>();
         context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch, TestSubgroupSwitch>();
+        context.Services.AddScoped<Coworkee.Application.Ai.IAiChatResponder, FakeAiResponder>();
     }
 }
 

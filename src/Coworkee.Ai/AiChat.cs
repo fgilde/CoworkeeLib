@@ -75,7 +75,7 @@ public sealed class AiChat(
     /// </summary>
     internal async Task<Result<AiTurn>> RunAsync(
         AiConnection connection, IReadOnlyList<ChatMessage> history, Func<CancellationToken, Task<AiResume?>>? resume, Func<AiStreamEvent, Task> emit,
-        AiUiContext? ui, CancellationToken cancellationToken, Guid? session = null)
+        AiUiContext? ui, CancellationToken cancellationToken, Guid? session = null, AiTurnOptions? options = null)
     {
         var userId = currentUser.UserId!.Value;
         if (!Running.TryAdd(userId, 0))
@@ -91,7 +91,7 @@ public sealed class AiChat(
             var resumed = resume is null ? null : await resume(deadline.Token);
             return resume is not null && resumed is null
                 ? Error.Conflict("ai.nothing_to_confirm", "Nothing waits for a confirmation.")
-                : await LoopAsync(connection, history, resumed, emit, ui, session, deadline.Token);
+                : await LoopAsync(connection, history, resumed, emit, ui, session, options, deadline.Token);
         }
         finally
         {
@@ -101,16 +101,22 @@ public sealed class AiChat(
 
     private async Task<Result<AiTurn>> LoopAsync(
         AiConnection connection, IReadOnlyList<ChatMessage> history, AiResume? resume, Func<AiStreamEvent, Task> emit, AiUiContext? ui, Guid? session,
-        CancellationToken cancellationToken)
+        AiTurnOptions? turn, CancellationToken cancellationToken)
     {
         var rounds = Math.Clamp(await settings.GetAsync<int>(AiSettings.MaxToolRounds, cancellationToken), 1, 20);
         var tools = await runner.AvailableAsync(cancellationToken);
+        if (turn?.ReadOnly == true)
+        {
+            // no confirmation in a chat of people: only the tools that read
+            tools = [.. tools.Where(t => t.ReadOnly)];
+        }
+
         var clientActions = AiUiPrompt.Actions(ui, tools);
         var options = new ChatOptions
         {
             Tools = [.. tools.Select(ToTool), .. clientActions.Select(a => AIFunctionFactory.CreateDeclaration(a.Name, a.Description, a.Parameters!.Value))],
         };
-        List<ChatMessage> messages = [new(ChatRole.System, SystemPrompt + AiUiPrompt.Build(ui)), .. history, .. resume?.Messages ?? []];
+        List<ChatMessage> messages = [new(ChatRole.System, SystemPrompt + turn?.Instructions + AiUiPrompt.Build(ui)), .. history, .. resume?.Messages ?? []];
         var calls = new List<AiToolCallDto>(resume?.Calls ?? []);
         var text = new StringBuilder();
         using var client = clients.Create(connection);

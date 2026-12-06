@@ -22,4 +22,10 @@ public static class ChatEvents
     /// When it comes back he gets a <see cref="Message"/> (someone wrote or mentioned him) or a <see cref="Conversation"/> (he opened it again).
     /// </summary>
     public const string Hidden = "chat.hidden";
+
+    /// <summary>
+    /// Sent on the topic "user:{id}" of every member with a <see cref="ChatAiStateDto"/> while the assistant answers a message that mentions it:
+    /// first without text (thinking), then with the text so far, at the end with <see cref="ChatAiStateDto.Done"/>.
+    /// </summary>
+    public const string Ai = "chat.ai";
 }

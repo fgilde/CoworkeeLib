@@ -103,7 +103,33 @@ internal sealed class ChatMessageHandlers(
         await db.SaveChangesAsync(cancellationToken);
         await PublishAsync(message, cancellationToken);
         await NotifyMentionedAsync(message, content, cancellationToken);
+        if (content.Mentions.Any(m => m.Kind == ChatMentionItem.Ai))
+        {
+            services.GetRequiredService<ChatAiAnswers>().Start(message);
+        }
+
         return await views.MessageAsync(message, true, cancellationToken);
+    }
+
+    /// <summary>The assistant's answer to <paramref name="replyToId"/>, from <see cref="ChatAi.UserId"/>; it brings a hidden direct chat back like any message.</summary>
+    public async Task PostFromAiAsync(ChatConversation conversation, ChatContent content, Guid replyToId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var message = new ChatMessage
+        {
+            TenantId = conversation.TenantId,
+            ConversationId = conversation.Id,
+            FromUserId = ChatAi.UserId,
+            Html = content.Html,
+            Text = content.Text,
+            ReplyToId = replyToId,
+            SentAt = now,
+        };
+        db.Add(message);
+        conversation.LastMessageAt = now;
+        await ShowAgainAsync(conversation, content, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await PublishAsync(message, cancellationToken);
     }
 
     public async Task<Result<ChatMessageDto>> HandleAsync(EditChatMessageCommand command, CancellationToken cancellationToken)

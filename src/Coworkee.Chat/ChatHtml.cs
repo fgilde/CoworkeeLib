@@ -5,6 +5,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using Coworkee.Contracts.Chat;
 using Ganss.Xss;
+using Markdig;
 
 namespace Coworkee.Chat;
 
@@ -40,6 +41,28 @@ internal static class ChatHtml
         }
 
         return new ChatContent(body.InnerHtml.Trim(), PlainText(body), mentions);
+    }
+
+    private static readonly MarkdownPipeline Markdown = new MarkdownPipelineBuilder().UseEmphasisExtras().UseAutoLinks().UseSoftlineBreakAsHardlineBreak().DisableHtml().Build();
+
+    /// <summary>
+    /// Markdown (the assistant's answers) as content of a message: raw HTML in it stays text, the sanitizer keeps what a message may have; an answer too long
+    /// for a message is cut off.
+    /// </summary>
+    public static ChatContent FromMarkdown(string markdown)
+    {
+        var text = markdown.Trim();
+        for (var length = Math.Min(text.Length, ChatLimits.TextLength); length > 0; length /= 2)
+        {
+            var part = length < text.Length ? text[..length].TrimEnd() + " …" : text;
+            var content = Parse(Markdig.Markdown.ToHtml(part, Markdown));
+            if (content.Html.Length <= ChatLimits.HtmlLength)
+            {
+                return content with { Mentions = [] };
+            }
+        }
+
+        return Parse(FromText(text.Length > 1000 ? text[..1000] + " …" : text)) with { Mentions = [] };
     }
 
     /// <summary>A plain text message (the API without formatting) as HTML.</summary>
@@ -85,6 +108,14 @@ internal static class ChatHtml
             return person;
         }
 
+        if (mention.Kind == ChatMentionItem.Ai)
+        {
+            var ai = document.CreateElement("span");
+            ai.ClassName = "cw-mention cw-ai";
+            ai.TextContent = "@" + ChatAi.Mention.Label;
+            return ai;
+        }
+
         if (visible is null || !visible(mention))
         {
             var hidden = document.CreateElement("span");
@@ -117,6 +148,7 @@ internal static class ChatHtml
             return mention switch
             {
                 { Kind: ChatMentionItem.User, Id: var id, Label: { Length: > 0 } } when Guid.TryParse(id, out _) => mention with { Provider = null, Url = null, Icon = null },
+                { Kind: ChatMentionItem.Ai } => ChatAi.Mention,
                 { Kind: ChatMentionItem.Entity, Id: { Length: > 0 and <= 200 }, Provider: { Length: > 0 and <= 100 }, Label: { Length: > 0 } } =>
                     mention with { Url = IsLocal(mention.Url) ? mention.Url : null, Icon = null },
                 _ => null,
@@ -132,7 +164,7 @@ internal static class ChatHtml
     private static bool IsLocal(string? url) =>
         url is { Length: > 1 and <= 500 } && url[0] == '/' && url[1] != '/' && url[1] != '\\' && !url.Contains(':', StringComparison.Ordinal);
 
-    private static string Denotation(ChatMentionItem mention) => mention.Kind == ChatMentionItem.User ? "@" : "#";
+    private static string Denotation(ChatMentionItem mention) => mention.Kind is ChatMentionItem.User or ChatMentionItem.Ai ? "@" : "#";
 
     private static IElement Canonical(IDocument document, string denotation, ChatMentionItem mention)
     {
@@ -167,7 +199,7 @@ internal static class ChatHtml
             switch (child)
             {
                 case IElement { TagName: "SPAN" } span when span.ClassList.Contains("mention"):
-                    text.Append(Read(span) is { Kind: ChatMentionItem.User } person ? "@" + person.Label : "#");
+                    text.Append(Read(span) is { Kind: ChatMentionItem.User or ChatMentionItem.Ai } person ? "@" + person.Label : "#");
                     break;
                 case IElement { TagName: "BR" }:
                     text.Append('\n');

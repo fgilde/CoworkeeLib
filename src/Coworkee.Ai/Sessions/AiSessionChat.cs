@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Coworkee.Application.Ai;
 using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Ai;
 using Coworkee.Core.Results;
@@ -24,9 +25,15 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
 
     public async Task<IResult> SendAsync(Guid sessionId, AiSendRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request?.Text) || request.Text.Length > AiChat.MaxMessageLength)
+        if (request is null || (string.IsNullOrWhiteSpace(request.Text) && request.Files is not { Count: > 0 }) || request.Text?.Length > AiChat.MaxMessageLength)
         {
             return Error.Validation(nameof(request.Text), $"Write 1 to {AiChat.MaxMessageLength} characters.").ToProblem();
+        }
+
+        if (Files(request.Files) is not { } files)
+        {
+            return Error.Validation(nameof(request.Files),
+                $"Send at most {AiFiles.MaxFiles} files of up to {AiFiles.MaxBytes / 1024 / 1024} MB each, {AiFiles.MaxTotalBytes / 1024 / 1024} MB together.").ToProblem();
         }
 
         var connection = await chat.ConnectAsync(cancellationToken);
@@ -46,7 +53,7 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
             waiting.Decision = AiDecisions.Declined;
         }
 
-        var question = Add(session, "user", request.Text.Trim());
+        var question = Add(session, "user", Question(request.Text, files));
         if (session.Title == AiSessionHandlers.NewTitle)
         {
             session.Title = Title(question.Text);
@@ -55,7 +62,14 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
         await db.SaveChangesAsync(cancellationToken);
         return new AiStreamResult(async emit =>
         {
-            var turn = await chat.RunAsync(connection.Value, History(session, before: null), null, emit, request.Ui, CancellationToken.None, session.Id);
+            var history = History(session, before: null);
+            if (files.Count > 0 && history.Count > 0)
+            {
+                // the files go with this question only; the conversation keeps their names
+                history[^1] = new ChatMessage(ChatRole.User, [new TextContent(history[^1].Text), .. AiFiles.Contents(files, connection.Value)]);
+            }
+
+            var turn = await chat.RunAsync(connection.Value, history, null, emit, request.Ui, CancellationToken.None, session.Id);
             if (turn.Error is not null)
             {
                 session.Messages.Remove(question);
@@ -175,6 +189,52 @@ internal sealed class AiSessionChat(AiChat chat, CoworkeeDbContext db, ICurrentU
         }
 
         return [.. history.SkipWhile(m => m.Role != "user").Select(m => new ChatMessage(m.Role == "user" ? ChatRole.User : ChatRole.Assistant, m.Text))];
+    }
+
+    /// <summary>The files of a message, null when there are too many, one is too large or not Base64.</summary>
+    private static List<AiChatFile>? Files(IReadOnlyList<AiFileDto>? files)
+    {
+        if (files is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        if (files.Count > AiFiles.MaxFiles)
+        {
+            return null;
+        }
+
+        var decoded = new List<AiChatFile>();
+        foreach (var file in files)
+        {
+            if (string.IsNullOrWhiteSpace(file?.Name) || file.Name.Length > 200 || file.Data is null || file.Data.Length > (AiFiles.MaxBytes / 3 + 1) * 4)
+            {
+                return null;
+            }
+
+            var bytes = new byte[file.Data.Length * 3 / 4 + 3];
+            if (!Convert.TryFromBase64String(file.Data, bytes, out var length) || length == 0 || length > AiFiles.MaxBytes)
+            {
+                return null;
+            }
+
+            decoded.Add(new AiChatFile(Path.GetFileName(file.Name.Trim()), string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType.Trim(),
+                bytes.AsMemory(0, length)));
+        }
+
+        return decoded.Sum(f => (long)f.Content.Length) > AiFiles.MaxTotalBytes ? null : decoded;
+    }
+
+    private static string Question(string? text, List<AiChatFile> files)
+    {
+        var question = text?.Trim() ?? string.Empty;
+        if (files.Count == 0)
+        {
+            return question;
+        }
+
+        var names = "📎 " + string.Join(", ", files.Select(f => f.Name));
+        return question.Length == 0 ? names : $"{question}\n\n{names}";
     }
 
     private static string Title(string text)

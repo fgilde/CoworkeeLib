@@ -35,6 +35,7 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         services.AddScoped<ChatEntityAccess>();
         services.AddScoped<ChatConversationHandlers>();
         services.AddScoped<ChatMessageHandlers>();
+        services.AddScoped<ChatAiAnswers>();
         services.AddSingleton<IModelContributor, ChatModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, ChatPermissionDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, ChatSettingDefinitions>();
