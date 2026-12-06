@@ -36,6 +36,8 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         services.AddScoped<ChatConversationHandlers>();
         services.AddScoped<ChatMessageHandlers>();
         services.AddScoped<ChatAiAnswers>();
+        services.AddScoped<ChatCalls>();
+        services.AddHttpClient<LiveKit>(LiveKit.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<IModelContributor, ChatModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, ChatPermissionDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, ChatSettingDefinitions>();
@@ -45,6 +47,7 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         services.AddHostedService<ChatAiAborted>();
         services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.Section);
         services.AddRecurringJob<ChatAttachmentCleanup>(ChatAttachmentCleanup.Id, "23 * * * *");
+        services.AddRecurringJob<ChatCallSweep>(ChatCallSweep.Id, "* * * * *");
     }
 
     public void ConfigureApplication(WebApplication app)
@@ -87,6 +90,11 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         chat.MapPost("/chats/{id:guid}/read", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new MarkChatReadByIdCommand(id), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/hide", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new HideChatCommand(id), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/typing", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new ChatTypingCommand(id), ct).ToHttpResult());
+        chat.MapGet("/calls/status", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetChatCallStatusQuery(), ct).ToHttpResult());
+        chat.MapPost("/chats/{id:guid}/call", (Guid id, JoinChatCallRequest? body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new JoinChatCallCommand(id, body?.Video ?? false), ct).ToHttpResult());
+        chat.MapPost("/chats/{id:guid}/call/leave", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new LeaveChatCallCommand(id), ct).ToHttpResult());
+        chat.MapPost("/chats/{id:guid}/call/decline", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new DeclineChatCallCommand(id), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/attachments", UploadAsync);
         chat.MapGet("/attachments/{id:guid}", ContentAsync);
         chat.MapGet("/attachments/{id:guid}/thumbnail", ThumbnailAsync);

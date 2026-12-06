@@ -185,8 +185,12 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
 
         var last = await db.Set<ChatMessage>().AsNoTracking().Where(m => ids.Contains(m.ConversationId))
             .GroupBy(m => m.ConversationId)
-            .Select(g => g.OrderByDescending(m => m.SentAt).Select(m => new { m.ConversationId, m.Text, m.SentAt, m.DeletedAt }).First())
+            .Select(g => g.OrderByDescending(m => m.SentAt).Select(m => new { m.ConversationId, m.Text, m.SentAt, m.DeletedAt, m.CallId }).First())
             .ToDictionaryAsync(m => m.ConversationId, cancellationToken);
+        var callIds = last.Values.Where(m => m.CallId is not null).Select(m => m.CallId!.Value).ToList();
+        var calls = await db.Set<ChatCall>().AsNoTracking().Where(c => (ids.Contains(c.ConversationId) && c.EndedAt == null) || callIds.Contains(c.Id)).ToListAsync(cancellationToken);
+        var runningIds = calls.Where(c => c.EndedAt is null).Select(c => c.Id).ToList();
+        var inCalls = await db.Set<ChatCallParticipant>().AsNoTracking().Where(p => runningIds.Contains(p.CallId)).ToListAsync(cancellationToken);
         var unread = await Unread(db.Set<ChatMessage>().Where(m => ids.Contains(m.ConversationId)), me)
             .GroupBy(m => m.ConversationId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
         return conversations
@@ -205,6 +209,10 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
                     GroupId = c.GroupId,
                     MemberCount = c.GroupId is { } id ? groupSizes.GetValueOrDefault(id) : people.Count,
                     OwnsGroup = c.GroupId is { } owned && ownGroups.Contains(owned),
+                    Call = calls.FirstOrDefault(x => x.ConversationId == c.Id && x.EndedAt is null) is { } call
+                        ? ChatCalls.ToDto(call, inCalls.Where(p => p.CallId == call.Id), ChatCalls.Rings(c))
+                        : null,
+                    LastCall = lastMessage is { DeletedAt: null, CallId: { } lastCall } && calls.FirstOrDefault(x => x.Id == lastCall) is { } ended ? ChatCalls.Summary(ended) : null,
                 };
             })
             .OrderByDescending(c => c.LastAt ?? DateTimeOffset.MinValue)
@@ -244,6 +252,8 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
         var mentions = messages.Where(m => m.DeletedAt is null).ToDictionary(m => m.Id, m => ChatHtml.Mentions(m.Html));
         var names = await NamesAsync(mentions.Values.SelectMany(l => l).Where(m => m.Kind == ChatMentionItem.User).Select(m => Guid.Parse(m.Id)), cancellationToken);
         var visible = resolveEntities ? await entities.CheckAsync(mentions.Values.SelectMany(l => l), cancellationToken) : null;
+        var callIds = messages.Where(m => m.CallId is not null).Select(m => m.CallId!.Value).ToList();
+        Dictionary<Guid, ChatCall> calls = callIds.Count == 0 ? [] : await db.Set<ChatCall>().AsNoTracking().Where(c => callIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
 
         return
         [
@@ -274,6 +284,7 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
                         : null,
                     Reactions = [.. reactions.Where(r => r.MessageId == m.Id).GroupBy(r => r.Emoji).Select(g => new ChatReactionDto(g.Key, [.. g.Select(r => r.UserId)]))],
                     Attachments = [.. attachments.Where(a => a.MessageId == m.Id).OrderBy(a => a.UploadedAt).Select(ToDto)],
+                    Call = m.CallId is { } callId && calls.GetValueOrDefault(callId) is { } call ? ChatCalls.Summary(call) : null,
                 };
             }),
         ];

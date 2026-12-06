@@ -133,6 +133,29 @@ internal sealed class ChatMessageHandlers(
         await PublishAsync(message, cancellationToken);
     }
 
+    /// <summary>
+    /// The message of a call that ended, from the one who started it (<see cref="ChatMessage.CallId"/>); a missed call brings a hidden direct chat back
+    /// like any message. Nobody edits or deletes it.
+    /// </summary>
+    public async Task PostCallAsync(ChatConversation conversation, ChatCall call, string text, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var message = new ChatMessage
+        {
+            TenantId = conversation.TenantId,
+            ConversationId = conversation.Id,
+            FromUserId = call.StartedBy,
+            Text = text,
+            CallId = call.Id,
+            SentAt = now,
+        };
+        db.Add(message);
+        conversation.LastMessageAt = now;
+        await ShowAgainAsync(conversation, new ChatContent(string.Empty, text, []), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await PublishAsync(message, cancellationToken);
+    }
+
     public async Task<Result<ChatMessageDto>> HandleAsync(EditChatMessageCommand command, CancellationToken cancellationToken)
     {
         if (await OwnAsync(command.MessageId, cancellationToken) is not { } message)
@@ -179,7 +202,7 @@ internal sealed class ChatMessageHandlers(
             return ChatErrors.NotYourAnswer;
         }
 
-        if (message.FromUserId != ChatAi.UserId && message.FromUserId != views.Me)
+        if ((message.FromUserId != ChatAi.UserId && message.FromUserId != views.Me) || message.CallId is not null)
         {
             return ChatErrors.NotYours;
         }
@@ -245,7 +268,7 @@ internal sealed class ChatMessageHandlers(
     }
 
     private async Task<ChatMessage?> OwnAsync(Guid messageId, CancellationToken cancellationToken) =>
-        await FindAsync(messageId, cancellationToken) is { DeletedAt: null } message && message.FromUserId == views.Me ? message : null;
+        await FindAsync(messageId, cancellationToken) is { DeletedAt: null, CallId: null } message && message.FromUserId == views.Me ? message : null;
 
     // the sender must see every record he mentions; otherwise a forged mention would carry a label he made up
     private async Task<bool> MayMentionAsync(ChatContent content, CancellationToken cancellationToken)

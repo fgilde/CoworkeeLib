@@ -35,6 +35,22 @@ internal sealed class ChatModelContributor : IModelContributor
             message.HasIndex(m => new { m.ConversationId, m.SentAt });
             message.HasIndex(m => new { m.TenantId, m.FromUserId, m.ToUserId, m.SentAt });
         });
+        // who joins and leaves a call is no change worth an audit entry; the call's message stays
+        modelBuilder.Entity<ChatCall>(call =>
+        {
+            call.ToTable("ChatCalls", "cw");
+            call.Metadata.IsNotAudited();
+            call.HasIndex(c => c.ConversationId).IsUnique().HasFilter("\"EndedAt\" IS NULL");
+            call.HasIndex(c => c.EndedAt);
+        });
+        modelBuilder.Entity<ChatCallParticipant>(participant =>
+        {
+            participant.ToTable("ChatCallParticipants", "cw");
+            participant.Metadata.IsNotAudited();
+            participant.Ignore(p => p.InCall);
+            participant.HasIndex(p => new { p.CallId, p.UserId }).IsUnique();
+            participant.HasIndex(p => new { p.TenantId, p.UserId });
+        });
         modelBuilder.Entity<ChatReaction>(reaction =>
         {
             reaction.ToTable("ChatReactions", "cw");

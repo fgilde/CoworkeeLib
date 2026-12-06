@@ -10,4 +10,7 @@ public static class ChatSettings
     /// also the groups above and below); off (default), everyone active in the organisation.
     /// </summary>
     public const string PeopleOfMyGroupsOnly = "Chat.PeopleOfMyGroupsOnly";
+
+    /// <summary>Calls in the chats (default on); they also need LiveKit configured on the server (<c>Coworkee:Chat:Calls</c>).</summary>
+    public const string CallsEnabled = "Chat.CallsEnabled";
 }

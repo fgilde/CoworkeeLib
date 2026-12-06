@@ -34,6 +34,12 @@ internal sealed class ChatPersonalData(CoworkeeDbContext db, IBlobStorage storag
                 .Select(r => new { r.MessageId, r.Emoji }).ToListAsync(cancellationToken),
             Attachments = await db.Set<ChatAttachment>().IgnoreQueryFilters().AsNoTracking().Where(a => a.UploadedBy == userId).OrderBy(a => a.UploadedAt)
                 .Select(a => new { a.ConversationId, a.MessageId, a.Name, a.ContentType, a.Size, a.UploadedAt }).ToListAsync(cancellationToken),
+            Calls = await (from participant in db.Set<ChatCallParticipant>().IgnoreQueryFilters().AsNoTracking()
+                           join call in db.Set<ChatCall>().IgnoreQueryFilters() on participant.CallId equals call.Id
+                           where participant.UserId == userId
+                           orderby call.StartedAt
+                           select new { call.ConversationId, call.StartedAt, call.EndedAt, StartedByMe = call.StartedBy == userId, participant.JoinedAt, participant.LeftAt, participant.DeclinedAt })
+                .ToListAsync(cancellationToken),
         };
     }
 
@@ -50,6 +56,12 @@ internal sealed class ChatPersonalData(CoworkeeDbContext db, IBlobStorage storag
         }
 
         await attachments.ExecuteDeleteAsync(cancellationToken);
+        // his part in calls goes; the calls of his direct chats go with the chats, those he started elsewhere stay for the others as of an erased user
+        var directCalls = db.Set<ChatCall>().IgnoreQueryFilters().Where(c => direct.Contains(c.ConversationId));
+        await db.Set<ChatCallParticipant>().IgnoreQueryFilters().Where(p => p.UserId == userId || directCalls.Any(c => c.Id == p.CallId)).ExecuteDeleteAsync(cancellationToken);
+        await directCalls.ExecuteDeleteAsync(cancellationToken);
+        await db.Set<ChatCall>().IgnoreQueryFilters().Where(c => c.StartedBy == userId)
+            .ExecuteUpdateAsync(c => c.SetProperty(x => x.StartedBy, PersonalDataSubject.ErasedUserId), cancellationToken);
         await db.Set<ChatReaction>().IgnoreQueryFilters().Where(r => r.UserId == userId || messages.Any(m => m.Id == r.MessageId)).ExecuteDeleteAsync(cancellationToken);
         await messages.ExecuteDeleteAsync(cancellationToken);
         await db.Set<ChatMember>().IgnoreQueryFilters().Where(m => m.UserId == userId || direct.Contains(m.ConversationId)).ExecuteDeleteAsync(cancellationToken);
