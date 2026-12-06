@@ -200,6 +200,8 @@ public sealed class ChatDockLayoutTests : ClientTestBase
         page.WaitForAssertion(() => page.FindAll("[data-testid='chat-dock-layout']").ShouldBeEmpty());
         page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
         page.Find(".mud-grid").ClassList.ShouldContain("cw-chat-page");
+        // a long chat scrolls inside the page height instead of growing the page
+        page.Markup.ShouldContain(".cw-chat-page > .mud-grid-item { height: 100%; min-height: 0; }");
 
         await page.Find($"[data-conversation='{_bobChat}']").ClickAsync(new());
         page.WaitForAssertion(() => page.Find("[data-testid='chat-title']").TextContent.ShouldBe("Bob Builder"));
