@@ -450,10 +450,12 @@ public sealed class ServiceDirectoryTests
         return collection.BuildServiceProvider(validateScopes: true);
     }
 
+    // the request timeout of the sources shrinks to 30 ms, the directory's guard only to 1 s: a slow runner must not run out of the guard
+    // while a source still waits for its own timeout
     private sealed class FastTime : TimeProvider
     {
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-            base.CreateTimer(callback, state, dueTime / 100, period);
+            base.CreateTimer(callback, state, dueTime == ServiceSourceTimeouts.Guard ? dueTime / 10 : dueTime / 100, period);
     }
 
     private sealed class OwnSource : IServiceSource
