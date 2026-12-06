@@ -87,6 +87,17 @@ public sealed class ChatCallUiTests : ClientTestBase
     }
 
     [Fact]
+    public void A_call_that_started_before_the_window_opened_rings_and_shows_join()
+    {
+        ChatApi.GetChatsAsync(default).ReturnsForAnyArgs([Chat(Call(Bob, [Bob]))]);
+
+        var page = RenderWithHost(Chat());
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-ring-caller']").TextContent.ShouldBe("Bob Builder"));
+        page.Find("[data-testid='chat-call-join']");
+    }
+
+    [Fact]
     public async Task An_incoming_call_rings_until_it_is_declined_answered_elsewhere_or_accepted()
     {
         var page = RenderWithHost(Chat());

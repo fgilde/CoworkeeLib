@@ -142,10 +142,22 @@ Die Unterhaltungen des [Assistenten-Fensters](ai.md#das-assistenten-fenster) ers
 
 Jeder Chat kann einen Audio- oder Videoanruf mit Bildschirmfreigabe führen, über den Open-Source-Medienserver [LiveKit](https://github.com/livekit/livekit), den die App selbst betreibt (siehe [LiveKit betreiben](#livekit-betreiben)): ein Anruf je Chat zur selben Zeit, offen für seine Mitglieder. Der Kopf des Chats (Panel, Fenster, eigenes Fenster, installierte App) zeigt *Anruf starten* und *Videoanruf starten*; während ein Anruf läuft, steht dort ein grünes *Beitreten* mit der Zahl der Personen darin, und die Chatliste markiert den Chat mit einem Telefon. Mini-Chats zeigen dasselbe als Symbol.
 
+![Ein Videoanruf auf der Chatseite: die Bühne neben dem Chat, das Telefon in der Chatliste](../assets/screenshots/chat-call-light.webp){ .shot }
+
+![Ein eingehender Videoanruf klingelt auf jeder Seite: Ablehnen, Annehmen, Mit Video annehmen](../assets/screenshots/chat-call-ring-dark.webp){ .shot }
+
+![Ein laufender Gruppenanruf: Telefon in der Liste, Beitreten im Kopf des Chats](../assets/screenshots/chat-call-join-light.webp){ .shot }
+
 - **Klingeln.** Ein Anruf in einem Direkt-Chat oder einem freien Gruppenchat klingelt bei den anderen Mitgliedern in jedem offenen Tab: eine Karte mit dem Anrufer, *Ablehnen*, *Annehmen* und *Mit Video annehmen*, dazu ein leiser Ton (sobald auf der Seite geklickt wurde; vorher erlauben Browser keinen Ton). Es klingelt 45 Sekunden, hört in jedem Tab auf, sobald der Benutzer in einem davon angenommen oder abgelehnt hat, und für alle, wenn der Anruf endet. Die Chats von Gruppen klingeln nicht (sie können Tausende Mitglieder haben): Sie zeigen, dass ein Anruf läuft.
-- **Der Anruf.** Eine dunkle Bühne unten im Fenster mit einer Kachel je Person (die Kamera oder die Initialen, ein Ring um den, der spricht, ein stummes Mikrofon, eine schwache Verbindung), geteilte Bildschirme zuerst und größer. Mikrofon, Kamera, *Bildschirm teilen*, *Geräte* (Mikrofon, Kamera und Lautsprecher, wo der Browser die Wahl erlaubt), Vollbild, *Kleiner*/*Größer* und *Anruf verlassen*. Minimiert schrumpft sie zu einer Leiste mit der Zeit und den Personen; sie bleibt, während der Benutzer zwischen Seiten wechselt. Ein Anruf je Fenster: Wer einen anderen startet, verlässt den ersten.
+- **Der Anruf.** Eine dunkle Bühne unten im Fenster mit einer Kachel je Person (die Kamera oder die Initialen, ein Ring um den, der spricht, ein stummes Mikrofon, eine schwache Verbindung), geteilte Bildschirme zuerst und größer. Mikrofon, Kamera, *Bildschirm teilen*, *Geräte* (Mikrofon, Kamera und Lautsprecher, wo der Browser die Wahl erlaubt), Vollbild, *Kleiner*/*Größer* und *Anruf verlassen*. Minimiert schrumpft sie zu einer Leiste mit der Zeit und den Personen; sie bleibt, während der Benutzer zwischen Seiten wechselt. Ein Anruf je Fenster: Wer einen anderen startet, verlässt den ersten. Die Bedienelemente warten, bis die Verbindung steht. Ein Anruf im Direkt-Chat endet, wenn einer der beiden nach dem Annehmen auflegt, wie ein Telefonat; jeder andere endet, wenn der Letzte geht.
 - **Nachrichten.** Endet der Anruf, bekommt der Chat *Anruf beendet (3:05)*; ein Anruf, den niemand angenommen hat, endet als *Verpasster Anruf* (im Direkt-Chat nach 45 Sekunden ohne Antwort oder wenn der andere ablehnt) und benachrichtigt die, bei denen er geklingelt hat und die nicht abgelehnt haben (*Verpasster Anruf von Ada*). Beides sind Zeilen im Chat in der Sprache des Lesers und lassen sich weder bearbeiten noch löschen.
 - **Ein anderes Fenster.** Wer demselben Anruf in einem zweiten Fenster beitritt, nimmt den Anruf dorthin mit (LiveKit lässt eine Verbindung je Person bestehen); das erste Fenster sagt *Der Anruf läuft in einem anderen Fenster weiter.*
+
+![Ein Gruppenanruf zu dritt im Fenster der Chat-App, vergrößert](../assets/screenshots/chat-call-app-dark.webp){ .shot }
+
+![Ein Gruppenanruf zu dritt auf der Chatseite](../assets/screenshots/chat-call-group-light.webp){ .shot }
+
+![Ein Mini-Chat mit dem laufenden Anruf und seinem Beitreten-Knopf](../assets/screenshots/chat-call-mini-dark.webp){ .shot }
 
 Anrufe brauchen die Berechtigung `Chat.Calls` (*Anrufe in Chats starten und ihnen beitreten*, schließt `Chat.Use` ein) und die Einstellung `Chat.CallsEnabled` (*Anrufe in Chats*, standardmäßig an, Global und Mandant). Verlassen und Ablehnen brauchen nur `Chat.Use`. Ohne konfiguriertes LiveKit (oder mit ausgeschalteter Einstellung) erscheinen die Schaltflächen nicht und der Server antwortet `403` (`chat.calls_off`).
 

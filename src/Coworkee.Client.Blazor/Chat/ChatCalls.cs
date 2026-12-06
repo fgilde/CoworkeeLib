@@ -12,7 +12,7 @@ namespace Coworkee.Client.Blazor.Chat;
 /// ringing for him, and the one call this window is in (LiveKit in <c>calls.js</c>). <see cref="Components.Chat.ChatCallHost"/> shows the ring and the
 /// stage; the chat page, its panels and the mini chats show and join running calls.
 /// </summary>
-public sealed class ChatCalls(IChatCallApi api, RealtimeClient realtime, IJSRuntime js) : IAsyncDisposable
+public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient realtime, IJSRuntime js) : IAsyncDisposable
 {
     /// <summary>How long a call rings, and how long the one who started a direct call waits for an answer before it ends as missed.</summary>
     public static TimeSpan RingFor { get; set; } = TimeSpan.FromSeconds(45);
@@ -59,6 +59,18 @@ public sealed class ChatCalls(IChatCallApi api, RealtimeClient realtime, IJSRunt
 
             return Task.CompletedTask;
         });
+
+        // a call that rings or runs already when the window opens (events of it came before): what the chats say, unless an event was faster
+        try
+        {
+            foreach (var running in (await chats.GetChatsAsync() ?? []).Select(c => c.Call).OfType<ChatCallDto>().Where(c => !_calls.ContainsKey(c.ConversationId)))
+            {
+                Receive(running);
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+        }
     }
 
     /// <summary>Calls can be started here (asked once per window).</summary>

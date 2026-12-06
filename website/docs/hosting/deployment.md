@@ -56,6 +56,7 @@ var app = builder.AddCoworkeeApp("shop", options => options.UseGrafana().DeployT
 | n8n | behind oauth2-proxy and n8n's auto-login (administrators of the system tenant sign in at the auth server and work as n8n's owner, the first administrator), public address `<app>-n8n-signin-url`, which also takes webhooks and forms; n8n itself without an auth server (`<app>-n8n-url`). Data in `<app>-n8n-data`, its database on the app's Postgres server (next to SQL Server its own Postgres), parameters `<app>-n8n-encryption-key`, `<app>-n8n-api-key` (the API key it gets) and `<app>-n8n-public-api-key` (the key of n8n's API the api writes the [AI credential](n8n.md#ai-models-in-n8n) with). On Azure 1 CPU and 2 GiB. See [n8n](n8n.md#deployment) |
 | Midway | with an auth server only, signing in there itself (administrators of the system tenant), public address `<app>-midway-url`, which also takes webhooks of other systems under `/capture/capture/...`; the forward proxy and the capture listener's own port stay inside the network (on Azure internal TCP ports of the app). Data (rules, settings, the CA) in `<app>-midway-data`, one replica. See [Midway](midway.md#deployment) |
 | RabbitMQ | the broker of `UseRabbitMq()` always goes along (AMQP inside the network only), data in `<app>-rabbitmq-data`; on Azure no volume (Azure Files mounts with mode 0777, where Erlang refuses its cookie and the broker would not start), so a restart of the container loses the queues and the messages no service has taken yet (the services declare their queues again when they reconnect). With an auth server its management UI signs in there itself (RabbitMQ's OAuth 2.0 backend, no proxy), public address `<app>-rabbitmq-url`; the auth server's public address must be https, RabbitMQ fetches the keys over https only and checks the certificate against the image's CA bundle |
+| LiveKit | the media server of [chat calls](../modules/chat.md#calls) (`UseChatCalls()`), the app's own: on Docker Compose a container with signalling on `127.0.0.1:8105` behind your proxy (`<app>-livekit-url`, the wss:// address) and the media ports `7881/tcp` and `7882/udp` open on the host, on Azure a container instance of its own with a public IP and a certificate (see [Azure Container Apps](#azure-container-apps)). Key and secret (`<app>-livekit-key`, `<app>-livekit-secret`) are generated; the API gets them, the browser only the short-lived token. Kubernetes gets none: point `<app>-chat-calls-url`, `-key` and `-secret` at a LiveKit server of your own, which works for every target ([another LiveKit server](../modules/chat.md#another-livekit-server)) |
 | Mailpit | only with `--with mailpit`, for a test deployment: every mail lands there, its web interface (`<app>-mail-url`) asks for the administrator's email and password |
 
 Each tool with a web interface sits behind your reverse proxy like the services; its public address also shows on the admin page **Services** (`Coworkee:Services`).
@@ -96,7 +97,7 @@ SHOP_GRAFANA_URL=https://grafana.example.com
 SHOP_WEBDATASTUDIO_URL=https://data.example.com
 ```
 
-The services listen on the host's loopback in the order they were added: auth server `127.0.0.1:8080`, api `8081`, web app `8082` (AirWorks `8083`). The tools have fixed ports: Keycloak `8090`, Grafana `8091`, WebDataStudio `8092`, AspireUI `8093`, Mailpit `8094`, Kibana `8096`, Open WebUI `8097`, SigNoz `8098`, Redis Commander `8099`, RedisInsight `8100`, RabbitMQ management `8101`, Prometheus `8102` (the last four with an auth server only), n8n `8103`, Midway `8104` (with an auth server only). A reverse proxy terminates HTTPS in front of them, for example Caddy, which gets the certificates from Let's Encrypt:
+The services listen on the host's loopback in the order they were added: auth server `127.0.0.1:8080`, api `8081`, web app `8082` (AirWorks `8083`). The tools have fixed ports: Keycloak `8090`, Grafana `8091`, WebDataStudio `8092`, AspireUI `8093`, Mailpit `8094`, Kibana `8096`, Open WebUI `8097`, SigNoz `8098`, Redis Commander `8099`, RedisInsight `8100`, RabbitMQ management `8101`, Prometheus `8102` (the last four with an auth server only), n8n `8103`, Midway `8104` (with an auth server only), LiveKit `8105` (with chat calls; its media ports `7881/tcp` and `7882/udp` are published on the host directly and must be open in the firewall). A reverse proxy terminates HTTPS in front of them, for example Caddy, which gets the certificates from Let's Encrypt:
 
 ```caddyfile
 auth.example.com {
@@ -117,6 +118,11 @@ grafana.example.com {
 
 data.example.com {
 	reverse_proxy 127.0.0.1:8092
+}
+
+# chat calls: SHOP_LIVEKIT_URL=wss://livekit.example.com
+livekit.example.com {
+	reverse_proxy 127.0.0.1:8105
 }
 ```
 
@@ -235,6 +241,8 @@ var app = builder.AddCoworkeeApp("myapp", options => options.UseDatabase(databas
 ```
 
 Files need a storage that every replica shares: generate the app with `--storage azureBlob`. Deploy with `azd init` and `azd up`, and set the parameters there (public addresses of the services and tools, the administrator, the mail server, the two certificates, the setup token; `coworkee deploy compose` shows how to generate them). The images of the tools that carry files of the app come from Dockerfiles below `src/<App>.AppHost/observability/.generated/publish`, which azd builds. The migrations job runs when you start it: `az containerapp job start -n shop-migrations -g <resource group>`, after every deployment. **Not verified:** this azd path; the Bicep compiles. `coworkee deploy azure --apply` (above) deployed a real app.
+
+With [chat calls](../modules/chat.md#calls) the deployment adds `livekit.bicep`: an Azure Container Instance in the app's resource group with a public IP and the DNS name `livekit-<hash>.<region>.azurecontainer.io`, LiveKit (media on `7881/tcp` and `7882/udp`) and Caddy in front of the signalling on 80/443 with a Let's Encrypt certificate. Container Apps cannot take it: they have no UDP, and TCP from outside only in an environment with a virtual network of its own. The API gets the address from the template's output, key and secret as Container App secrets, the web app's Content-Security-Policy allows the address. The instance runs all the time (1.5 vCPU, 1.5 GiB), keeps its certificate in the container (a restart asks for a new one), and has no TURN server: networks that let only 443 out get no media. For those, run a LiveKit server with TURN of your own and set `<app>-chat-calls-url`, `-key` and `-secret` (see [another LiveKit server](../modules/chat.md#another-livekit-server)). **Not verified:** a real deployment of the instance; the Bicep is checked by tests.
 
 ### Deploying from your machine
 

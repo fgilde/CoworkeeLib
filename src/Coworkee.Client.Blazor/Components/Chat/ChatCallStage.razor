@@ -87,19 +87,19 @@
     }
     <footer class="cw-call-controls">
         <MudTooltip Text="@(Microphone ? L["Mute"] : L["Unmute"])">
-            <MudIconButton Icon="@(Microphone ? Icons.Material.Filled.Mic : Icons.Material.Filled.MicOff)" Class="@(Microphone ? null : "off")" OnClick="ToggleMicrophoneAsync"
+            <MudIconButton Icon="@(Microphone ? Icons.Material.Filled.Mic : Icons.Material.Filled.MicOff)" Class="@(Microphone ? null : "off")" OnClick="ToggleMicrophoneAsync" Disabled="Connecting"
                            aria-label="@(Microphone ? L["Mute"] : L["Unmute"])" aria-pressed="@((!Microphone).ToString().ToLowerInvariant())" data-testid="chat-call-mic" />
         </MudTooltip>
         <MudTooltip Text="@(Camera ? L["Turn off camera"] : L["Turn on camera"])">
-            <MudIconButton Icon="@(Camera ? Icons.Material.Filled.Videocam : Icons.Material.Filled.VideocamOff)" Class="@(Camera ? null : "off")" OnClick="ToggleCameraAsync"
+            <MudIconButton Icon="@(Camera ? Icons.Material.Filled.Videocam : Icons.Material.Filled.VideocamOff)" Class="@(Camera ? null : "off")" OnClick="ToggleCameraAsync" Disabled="Connecting"
                            aria-label="@(Camera ? L["Turn off camera"] : L["Turn on camera"])" data-testid="chat-call-camera" />
         </MudTooltip>
         <MudTooltip Text="@(Screen ? L["Stop sharing"] : L["Share screen"])">
             <MudIconButton Icon="@(Screen ? Icons.Material.Filled.StopScreenShare : Icons.Material.Outlined.ScreenShare)" Class="@($"cw-call-screen-button {(Screen ? "on" : null)}")"
-                           OnClick="ToggleScreenAsync" aria-label="@(Screen ? L["Stop sharing"] : L["Share screen"])" data-testid="chat-call-share" />
+                           OnClick="ToggleScreenAsync" Disabled="Connecting" aria-label="@(Screen ? L["Stop sharing"] : L["Share screen"])" data-testid="chat-call-share" />
         </MudTooltip>
         <MudMenu Icon="@Icons.Material.Outlined.Settings" AriaLabel="@L["Devices"]" OpenChanged="DevicesOpenedAsync" AnchorOrigin="Origin.TopCenter" TransformOrigin="Origin.BottomCenter"
-                 Dense="true" data-testid="chat-call-devices">
+                 Dense="true" Disabled="Connecting" data-testid="chat-call-devices">
             @if (_devices is null)
             {
                 <MudMenuItem Disabled="true">@L["Loading…"]</MudMenuItem>

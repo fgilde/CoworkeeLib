@@ -34,6 +34,9 @@ public partial class ChatCallStage : IDisposable
 
     private List<ChatCallPeer> Screens => [.. People.Where(p => p.Screen)];
 
+    // the controls wait for the connection: before it, a click had nothing to switch
+    private bool Connecting => Calls.Media is null;
+
     private bool Microphone => Calls.Media?.Microphone ?? true;
 
     private bool Camera => Calls.Media?.Camera ?? false;

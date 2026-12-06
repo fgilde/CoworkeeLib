@@ -125,7 +125,9 @@ internal sealed class ChatCalls(
     // ends a call nobody is in any more (one just started waits for its first connection), else tells the members who is in it now
     private async Task SettleAsync(ChatCall call, ChatConversation conversation, CancellationToken cancellationToken, bool publish = true)
     {
-        if (!await db.Set<ChatCallParticipant>().AnyAsync(p => p.CallId == call.Id && p.JoinedAt != null && p.LeftAt == null, cancellationToken))
+        // a direct call ends when one of the two hangs up after it was answered, like a phone call; any other when the last one left
+        var inCall = await db.Set<ChatCallParticipant>().CountAsync(p => p.CallId == call.Id && p.JoinedAt != null && p.LeftAt == null, cancellationToken);
+        if (inCall == 0 || (!conversation.IsGroup && call.AnsweredAt is not null && inCall < 2))
         {
             await EndAsync(call, conversation, cancellationToken);
         }

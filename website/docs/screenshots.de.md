@@ -215,6 +215,36 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Ein Videoanruf auf der Chatseite, hell](assets/screenshots/chat-call-light.webp){ loading=lazy }
+<figcaption>Ein Videoanruf auf der Chatseite, hell</figcaption>
+</figure>
+
+<figure markdown>
+![Ein eingehender Videoanruf mit Ablehnen, Annehmen und Mit Video annehmen, dunkel](assets/screenshots/chat-call-ring-dark.webp){ loading=lazy }
+<figcaption>Ein eingehender Videoanruf mit Ablehnen, Annehmen und Mit Video annehmen, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein laufender Gruppenanruf mit Beitreten in Liste und Kopf, hell](assets/screenshots/chat-call-join-light.webp){ loading=lazy }
+<figcaption>Ein laufender Gruppenanruf mit Beitreten in Liste und Kopf, hell</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Gruppenanruf zu dritt im Fenster der Chat-App, dunkel](assets/screenshots/chat-call-app-dark.webp){ loading=lazy }
+<figcaption>Ein Gruppenanruf zu dritt im Fenster der Chat-App, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Gruppenanruf zu dritt auf der Chatseite, hell](assets/screenshots/chat-call-group-light.webp){ loading=lazy }
+<figcaption>Ein Gruppenanruf zu dritt auf der Chatseite, hell</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Mini-Chat mit laufendem Anruf, dunkel](assets/screenshots/chat-call-mini-dark.webp){ loading=lazy }
+<figcaption>Ein Mini-Chat mit laufendem Anruf, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Import-Assistent: Spalten den Feldern zugeordnet](assets/screenshots/import-columns-light.webp){ loading=lazy }
 <figcaption>Import-Assistent: Spalten den Feldern zugeordnet</figcaption>
 </figure>

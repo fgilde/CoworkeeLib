@@ -142,10 +142,22 @@ The conversations of the [assistant window](ai.md#the-assistant-window) also sho
 
 Every chat can hold an audio or video call with screen sharing, over the open-source media server [LiveKit](https://github.com/livekit/livekit) that the app hosts itself (see [Hosting LiveKit](#hosting-livekit)): one call per chat at a time, open to its members. The head of the chat (panel, window, pop-out window, installed app) shows *Start a call* and *Start a video call*; while a call runs, a green *Join* with the number of people in it takes its place, and the chat list marks the chat with a phone. Mini chats show the same as an icon.
 
+![A video call in the chat page: the stage beside the chat, the phone in the chat list](../assets/screenshots/chat-call-light.webp){ .shot }
+
+![An incoming video call rings on any page: Decline, Accept, Accept with video](../assets/screenshots/chat-call-ring-dark.webp){ .shot }
+
+![A group call running: phone in the list, Join in the head of the chat](../assets/screenshots/chat-call-join-light.webp){ .shot }
+
 - **Ringing.** A call in a direct chat or a free group chat rings for the other members in every open tab: a card with the caller, *Decline*, *Accept* and *Accept with video*, and a soft tone (once the page was clicked; browsers allow no sound before). It rings for 45 seconds, stops in every tab once the user answered or declined in one of them, and stops for everyone when the call ends. The chats of groups do not ring (they can have thousands of members): they show that a call runs.
-- **The call.** A dark stage at the bottom of the window with a tile per person (the camera or the initials, a ring around whoever speaks, a muted microphone, a weak connection), shared screens first and larger. Microphone, camera, *Share screen*, *Devices* (microphone, camera and speaker, where the browser allows choosing one), full screen, *Smaller*/*Larger* and *Leave call*. Minimized, it shrinks to a bar with the time and the people; it stays while the user moves between pages. One call per window: starting another leaves the first.
+- **The call.** A dark stage at the bottom of the window with a tile per person (the camera or the initials, a ring around whoever speaks, a muted microphone, a weak connection), shared screens first and larger. Microphone, camera, *Share screen*, *Devices* (microphone, camera and speaker, where the browser allows choosing one), full screen, *Smaller*/*Larger* and *Leave call*. Minimized, it shrinks to a bar with the time and the people; it stays while the user moves between pages. One call per window: starting another leaves the first. The controls wait until the connection stands. A call in a direct chat ends when one of the two hangs up after it was answered, like a phone call; any other call ends when the last one leaves.
 - **Messages.** When the call ends the chat gets *Call ended (3:05)*; a call nobody answered ends as *Missed call* (in a direct chat after 45 seconds without an answer, or when the other declines) and notifies those it rang for and who did not decline (*Missed call from Ada*). Both are lines in the chat in the reader's language and cannot be edited or deleted.
 - **Another window.** Joining the same call in a second window moves the call there (LiveKit lets one connection per person stay); the first window says *The call continues in another window.*
+
+![A group call of three in the chat app window, enlarged](../assets/screenshots/chat-call-app-dark.webp){ .shot }
+
+![A group call of three on the chat page](../assets/screenshots/chat-call-group-light.webp){ .shot }
+
+![A mini chat with the running call and its join button](../assets/screenshots/chat-call-mini-dark.webp){ .shot }
 
 Calls need the permission `Chat.Calls` (*Start and join calls in chats*, implies `Chat.Use`) and the setting `Chat.CallsEnabled` (*Calls in chats*, on by default, Global and Tenant). Leaving and declining need only `Chat.Use`. Without LiveKit configured (or with the setting off) the buttons are not shown and the server answers `403` (`chat.calls_off`).
 

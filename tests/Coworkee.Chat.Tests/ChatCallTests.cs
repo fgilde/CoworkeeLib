@@ -120,9 +120,8 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
         joined.Call.Participants.ShouldBe([_bob.Id, _carol.Id]);
         await WaitForAsync(() => Calls(events).Any(c => c.Participants.Count == 2));
 
+        // a direct call ends when one of the two hangs up, like a phone call
         (await Carol.PostAsync($"/api/v1/chat/chats/{chat.Id}/call/leave", null, Ct)).EnsureSuccessStatusCode();
-        await WaitForAsync(() => Calls(events).Last().Participants.SequenceEqual([_bob.Id]));
-        (await Bob.PostAsync($"/api/v1/chat/chats/{chat.Id}/call/leave", null, Ct)).EnsureSuccessStatusCode();
 
         await WaitForAsync(() => Calls(events).Last().EndedAt is not null);
         var message = (await MessagesAsync(Carol, chat.Id)).Last();
@@ -178,7 +177,8 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
     [Fact]
     public async Task The_sweep_takes_the_room_as_the_truth_and_ends_a_call_nobody_is_in()
     {
-        var chat = await DirectAsync(Bob, _carol.Id);
+        var chat = await ReadAsync<ChatConversationDto>(await app.As(_bob.Id, _setup.TenantId)
+            .PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
         var room = $"chat-{chat.Id:N}";
         await JoinAsync(Bob, chat.Id);
         await JoinAsync(Carol, chat.Id);
@@ -204,6 +204,20 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
         (await ChatsAsync(Bob)).Single().Call.ShouldBeNull();
         var message = (await MessagesAsync(Bob, chat.Id)).Last();
         (message.FromUserId, message.Call!.Missed).ShouldBe((_bob.Id, false), "Carol had answered");
+    }
+
+    [Fact]
+    public async Task A_direct_call_whose_other_side_crashed_ends_at_the_sweep()
+    {
+        var chat = await DirectAsync(Bob, _carol.Id);
+        await JoinAsync(Bob, chat.Id);
+        await JoinAsync(Carol, chat.Id);
+        FakeLiveKit.Rooms[$"chat-{chat.Id:N}"] = [_bob.Id.ToString()];
+
+        await SweepAsync();
+
+        (await ChatsAsync(Bob)).Single().Call.ShouldBeNull("alone in a direct call is no call");
+        (await MessagesAsync(Bob, chat.Id)).Last().Text.ShouldStartWith("Call ended (0:");
     }
 
     private async Task SweepAsync()
