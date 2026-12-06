@@ -2915,5 +2915,9 @@
   "Chat of a group": "Chat de um grupo",
   "Create group chats": "Criar chats de grupo",
   "Chat only with people of my groups": "Conversar apenas com pessoas dos meus grupos",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Ativado: só se encontra e adiciona quem partilha um grupo consigo (com subgrupos quando as associações os incluem); desativado: todo o inquilino. Os chats existentes mantêm-se."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Ativado: só se encontra e adiciona quem partilha um grupo consigo (com subgrupos quando as associações os incluem); desativado: todo o inquilino. Os chats existentes mantêm-se.",
+  "Show members": "Mostrar membros",
+  "Hide chat": "Ocultar conversa",
+  "Hidden until the next message.": "Oculta até a próxima mensagem.",
+  "Hidden until someone mentions you.": "Oculta até que alguém mencione você."
 }

@@ -102,10 +102,11 @@ public sealed class ChatPageTests : ClientTestBase
     [Fact]
     public async Task People_and_records_are_suggested_as_mentions()
     {
-        // the server searches the people: the editor asks for a handful per term
-        _api.GetContactsAsync("bo", 0, ChatMentionSource.MaxSuggestions, Arg.Any<CancellationToken>()).Returns([new ChatContactDto(Bob, "Bob Builder", null, null, 0)]);
+        // the server searches the people (best matches first): the editor asks for a handful per term
+        _api.FindPeopleAsync("bo", ChatMentionSource.MaxSuggestions, Arg.Any<CancellationToken>()).Returns([new ChatContactDto(Bob, "Bob Builder", null, null, 0)]);
         var search = new FakeGlobalSearchApi();
-        var source = new ChatMentionSource(_api, search);
+        // without the pause between keys the record search is under way at once
+        var source = new ChatMentionSource(_api, search) { Pause = TimeSpan.Zero };
 
         (await source.SearchAsync('@', "bo")).ShouldBe([new ChatMentionItem(ChatMentionItem.User, Bob.ToString(), "Bob Builder")]);
 

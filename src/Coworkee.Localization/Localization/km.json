@@ -2915,5 +2915,9 @@
   "Chat of a group": "ការជជែករបស់ក្រុម",
   "Create group chats": "បង្កើតការជជែកជាក្រុម",
   "Chat only with people of my groups": "ជជែកតែជាមួយមនុស្សក្នុងក្រុមរបស់ខ្ញុំ",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "បើក៖ រកឃើញ និងបន្ថែមបានតែអ្នកដែលចែករំលែកក្រុមជាមួយអ្នក (រួមទាំងក្រុមរងនៅពេលសមាជិកភាពរួមបញ្ចូលវា)។ បិទ៖ គ្រប់គ្នាក្នុងអ្នកជួល។ ការជជែកដែលមានស្រាប់នៅដដែល។"
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "បើក៖ រកឃើញ និងបន្ថែមបានតែអ្នកដែលចែករំលែកក្រុមជាមួយអ្នក (រួមទាំងក្រុមរងនៅពេលសមាជិកភាពរួមបញ្ចូលវា)។ បិទ៖ គ្រប់គ្នាក្នុងអ្នកជួល។ ការជជែកដែលមានស្រាប់នៅដដែល។",
+  "Show members": "បង្ហាញសមាជិក",
+  "Hide chat": "លាក់ការជជែក",
+  "Hidden until the next message.": "បានលាក់រហូតដល់សារបន្ទាប់។",
+  "Hidden until someone mentions you.": "បានលាក់រហូតដល់មាននរណាម្នាក់លើកឡើងអ្នក។"
 }

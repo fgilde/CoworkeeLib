@@ -386,6 +386,10 @@ namespace MyApp.Infrastructure.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("HiddenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasAnnotation("Coworkee:NotAudited", true);
+
                     b.Property<bool>("IsOwner")
                         .HasColumnType("boolean");
 
@@ -4232,6 +4236,10 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("HiddenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasAnnotation("Coworkee:NotAudited", true);
 
                     b.Property<bool>("IsOwner")
                         .HasColumnType("boolean");

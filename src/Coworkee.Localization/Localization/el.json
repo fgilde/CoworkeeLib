@@ -2915,5 +2915,9 @@
   "Chat of a group": "Συνομιλία ομάδας",
   "Create group chats": "Δημιουργία ομαδικών συνομιλιών",
   "Chat only with people of my groups": "Συνομιλία μόνο με άτομα των ομάδων μου",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Ενεργό: βρίσκετε και προσθέτετε μόνο όσους μοιράζονται μια ομάδα μαζί σας (με υποομάδες όταν οι συμμετοχές τις περιλαμβάνουν)· ανενεργό: όλους του ενοικιαστή. Οι υπάρχουσες συνομιλίες παραμένουν."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Ενεργό: βρίσκετε και προσθέτετε μόνο όσους μοιράζονται μια ομάδα μαζί σας (με υποομάδες όταν οι συμμετοχές τις περιλαμβάνουν)· ανενεργό: όλους του ενοικιαστή. Οι υπάρχουσες συνομιλίες παραμένουν.",
+  "Show members": "Εμφάνιση μελών",
+  "Hide chat": "Απόκρυψη συνομιλίας",
+  "Hidden until the next message.": "Κρυφή μέχρι το επόμενο μήνυμα.",
+  "Hidden until someone mentions you.": "Κρυφή μέχρι να σας αναφέρει κάποιος."
 }

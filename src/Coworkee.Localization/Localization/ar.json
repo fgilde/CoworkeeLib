@@ -2915,5 +2915,9 @@
   "Chat of a group": "دردشة مجموعة",
   "Create group chats": "إنشاء دردشات جماعية",
   "Chat only with people of my groups": "الدردشة فقط مع أشخاص مجموعاتي",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "مفعّل: يُعثر ويُضاف فقط من يشاركك مجموعة (مع المجموعات الفرعية عندما تشملها العضويات)؛ معطّل: الجميع في المستأجر. تبقى الدردشات الحالية."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "مفعّل: يُعثر ويُضاف فقط من يشاركك مجموعة (مع المجموعات الفرعية عندما تشملها العضويات)؛ معطّل: الجميع في المستأجر. تبقى الدردشات الحالية.",
+  "Show members": "عرض الأعضاء",
+  "Hide chat": "إخفاء الدردشة",
+  "Hidden until the next message.": "مخفية حتى الرسالة التالية.",
+  "Hidden until someone mentions you.": "مخفية حتى يشير إليك أحد."
 }

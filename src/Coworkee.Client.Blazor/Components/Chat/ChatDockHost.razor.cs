@@ -109,6 +109,13 @@ public partial class ChatDockHost : IAsyncDisposable
             _chats[chat.Id] = chat;
             StateHasChanged();
         }
+        else if (envelope.Type == ChatEvents.Hidden && envelope.Payload.Deserialize<ChatHiddenDto>(JsonSerializerOptions.Web) is { } hidden
+                 && Dock.Windows.Any(w => w.ConversationId == hidden.ConversationId))
+        {
+            // hidden in another tab: the mini chat goes too
+            _chats.Remove(hidden.ConversationId);
+            return Dock.CloseAsync(hidden.ConversationId);
+        }
 
         return Task.CompletedTask;
     }

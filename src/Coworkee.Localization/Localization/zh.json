@@ -2915,5 +2915,9 @@
   "Chat of a group": "群组聊天",
   "Create group chats": "创建群聊",
   "Chat only with people of my groups": "仅与我所在群组的人聊天",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "开启：只能找到并添加与你同属一个群组的人（成员资格包含子群组时也包括子群组）；关闭：租户中的所有人。现有聊天保留。"
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "开启：只能找到并添加与你同属一个群组的人（成员资格包含子群组时也包括子群组）；关闭：租户中的所有人。现有聊天保留。",
+  "Show members": "显示成员",
+  "Hide chat": "隐藏聊天",
+  "Hidden until the next message.": "隐藏到下一条消息。",
+  "Hidden until someone mentions you.": "隐藏到有人提到你。"
 }

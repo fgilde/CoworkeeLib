@@ -15,6 +15,10 @@ internal sealed class ChatBroadcast(IRealtimePublisher realtime, ChatViews views
         }
     }
 
-    public async Task ToMembersAsync(Guid conversationId, string type, object payload, CancellationToken cancellationToken) =>
-        await SendAsync(await views.MemberIdsAsync(conversationId, cancellationToken), type, payload, cancellationToken);
+    /// <summary>To every member who has the chat on his list: one who hid it hears nothing until it is back.</summary>
+    public async Task ToMembersAsync(Guid conversationId, string type, object payload, CancellationToken cancellationToken)
+    {
+        var hidden = await views.HiddenMembersAsync(conversationId, cancellationToken);
+        await SendAsync((await views.MemberIdsAsync(conversationId, cancellationToken)).Where(id => !hidden.Contains(id)), type, payload, cancellationToken);
+    }
 }

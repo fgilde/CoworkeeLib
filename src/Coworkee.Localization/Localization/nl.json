@@ -2915,5 +2915,9 @@
   "Chat of a group": "Chat van een groep",
   "Create group chats": "Groepschats aanmaken",
   "Chat only with people of my groups": "Alleen chatten met mensen uit mijn groepen",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Aan: je vindt en voegt alleen mensen toe die een groep met je delen (met subgroepen als lidmaatschappen die omvatten); uit: iedereen van de tenant. Bestaande chats blijven."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Aan: je vindt en voegt alleen mensen toe die een groep met je delen (met subgroepen als lidmaatschappen die omvatten); uit: iedereen van de tenant. Bestaande chats blijven.",
+  "Show members": "Leden tonen",
+  "Hide chat": "Chat verbergen",
+  "Hidden until the next message.": "Verborgen tot het volgende bericht.",
+  "Hidden until someone mentions you.": "Verborgen tot iemand je noemt."
 }

@@ -10,6 +10,15 @@ public interface IChatApi
     /// <summary>A page of people to chat with: those with a direct chat first, then the others by name; <paramref name="search"/> matches name and email.</summary>
     Task<IReadOnlyList<ChatContactDto>> GetContactsAsync(string? search = null, int skip = 0, int take = PageSize, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// People to mention: the same people as <see cref="GetContactsAsync"/>, those whose first or last name starts with the first word of
+    /// <paramref name="search"/> first, at most <paramref name="take"/>.
+    /// </summary>
+    Task<IReadOnlyList<ChatContactDto>> FindPeopleAsync(string? search, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a direct chat or the chat of a group off the user's list until a message for him or opening it brings it back.</summary>
+    Task HideAsync(Guid conversationId, CancellationToken cancellationToken = default);
+
     /// <summary>A page of the user's groups whose chat he may open, by name.</summary>
     Task<IReadOnlyList<ChatGroupDto>> GetChatGroupsAsync(string? search = null, int skip = 0, int take = PageSize, CancellationToken cancellationToken = default);
 

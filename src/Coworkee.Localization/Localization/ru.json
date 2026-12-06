@@ -2915,5 +2915,9 @@
   "Chat of a group": "Чат группы",
   "Create group chats": "Создание групповых чатов",
   "Chat only with people of my groups": "Общаться только с людьми из моих групп",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Вкл.: можно найти и добавить только тех, кто состоит в общей группе (с подгруппами, если членство их включает); выкл.: всех в тенанте. Существующие чаты сохраняются."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Вкл.: можно найти и добавить только тех, кто состоит в общей группе (с подгруппами, если членство их включает); выкл.: всех в тенанте. Существующие чаты сохраняются.",
+  "Show members": "Показать участников",
+  "Hide chat": "Скрыть чат",
+  "Hidden until the next message.": "Скрыт до следующего сообщения.",
+  "Hidden until someone mentions you.": "Скрыт, пока кто-нибудь вас не упомянет."
 }

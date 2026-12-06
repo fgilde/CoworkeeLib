@@ -14,6 +14,12 @@ internal sealed class ChatApi(HttpClient http) : ApiClientBase(http), IChatApi
     public async Task<IReadOnlyList<ChatContactDto>> GetContactsAsync(string? search = null, int skip = 0, int take = IChatApi.PageSize, CancellationToken cancellationToken = default) =>
         await GetAsync<ChatContactDto[]>($"{Root}/contacts{Query(("search", search), ("skip", Number(skip)), ("take", Number(take)))}", cancellationToken);
 
+    public async Task<IReadOnlyList<ChatContactDto>> FindPeopleAsync(string? search, int take, CancellationToken cancellationToken = default) =>
+        await GetAsync<ChatContactDto[]>($"{Root}/people{Query(("search", search), ("take", Number(take)))}", cancellationToken);
+
+    public Task HideAsync(Guid conversationId, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"{Root}/chats/{conversationId}/hide", null, cancellationToken);
+
     public async Task<IReadOnlyList<ChatGroupDto>> GetChatGroupsAsync(string? search = null, int skip = 0, int take = IChatApi.PageSize, CancellationToken cancellationToken = default) =>
         await GetAsync<ChatGroupDto[]>($"{Root}/groups{Query(("search", search), ("skip", Number(skip)), ("take", Number(take)))}", cancellationToken);
 

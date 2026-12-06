@@ -11,13 +11,15 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 
 The module depends on the identity, realtime, storage and background job modules (files go to the [blob storage](storage.md), a job deletes unsent files). Mentions notify through the notifications module (see [Realtime and notifications](realtime.md#notifications)) when the app has it. The template adds it with the option `chat` (on by default).
 
-Chatting needs the permission `Chat.Use` (*Chat with people of the tenant*); it shows the page *Chat* (`/chat`, `?c={id}` opens a chat) in the navigation. Creating free group chats needs `Chat.Groups.Create` (*Create group chats*, implies `Chat.Use`); the chats of the user's own groups need nothing more than `Chat.Use`. Chats are also found by the [global search](../web/global-search.md) (provider `chats`).
+Chatting needs the permission `Chat.Use` (*Chat with people of the tenant*); it shows the page *Chat* (`/chat`, `?c={id}` opens a chat) in the navigation. The page fills the window below its header in the library's layout (in an own layout 75% of the window). Creating free group chats needs `Chat.Groups.Create` (*Create group chats*, implies `Chat.Use`); the chats of the user's own groups need nothing more than `Chat.Use`. Chats are also found by the [global search](../web/global-search.md) (provider `chats`).
 
 Nobody reads a chat he is not in: no permission (not even an administrator's) opens the messages of others.
 
 ## Finding people
 
-*Chat with…*, *New group*, *Add people*, `@` mentions and `@name` in the command palette all ask the server, a page at a time: people with a direct chat first (newest first), then the others by name, searched by first name, last name and email while typing (after a 300 ms pause). The picker never loads the whole tenant, so it stays fast with tens of thousands of people; *Show more* loads the next page, and long lists are virtualized.
+*Chat with…*, *New group*, *Add people* and `@name` in the command palette all ask the server, a page at a time: people with a direct chat first (newest first), then the others by name, searched by first name, last name and email while typing (after a 300 ms pause). The picker never loads the whole tenant, so it stays fast with tens of thousands of people; *Show more* loads the next page, and long lists are virtualized.
+
+`@` mentions search the same people, eight at a time, best matches first (`GET /api/v1/chat/people`): first and last names starting with the first word, then names containing it, then matches by email only, so a recent chat partner whose email merely contains the word (the company domain, say) never pushes the person meant out of the list. Every word must match, so `@anna sm` narrows down by first and last name. The editor waits for a pause of 150 ms between keys, and a newer search answers for older ones still running. With TipTap a space ends the mention, so search by first or last name; Quill also takes spaces.
 
 Who can be found:
 
@@ -54,6 +56,15 @@ There are two kinds: free group chats with a name and people of one's choice, an
 - **Name** is the group's name and follows its renames; rename, add and remove are refused (`chat.follows_group`), leaving works by leaving the group.
 - Thousands of members are fine: `ChatConversationDto.Members` is empty for the chat of a group and `MemberCount` counts them; *Members* pages through them on the server. Read marks are kept per reader (a member who never opened the chat has all its messages unread) but not shown to others, so reading sends nothing to the other members.
 - `Identity.Groups.ScopeAll` reaches data, not chats: an administrator sees only the chats of the groups he is a member of.
+
+## Hiding and leaving chats
+
+The menu of the open chat (⋮) offers what fits its kind:
+
+- **Hide chat** (direct chats and chats of groups) takes the chat off the user's own list and marks it read; the others keep it. A direct chat comes back with the next message, since every message there is meant for him. The chat of a group comes back when someone mentions him: he may not leave the group, and a busy group would otherwise bring it back with every message. Until then its messages count as unread for nobody, show no snackbar and reach him neither live nor in the unread badge. Both come back when he opens them again (*Chat with…*, *Chat of a group*) or writes in them; a link (`/chat?c={id}`, a notification) still opens a hidden chat without putting it back on the list.
+- **Leave group** (free group chats) takes the user out; he no longer sees its messages. A free group chat cannot be hidden: there is no picker to find it again.
+
+Hiding and leaving reach the user's other tabs at once: the list drops the chat, an open one closes, and so does its mini chat (`chat.hidden`, see [Live events](#live-events)).
 
 ## Mini chats
 
@@ -119,12 +130,14 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `POST /api/v1/chat/chats/{id}/messages` | send `{ "html", "replyToId", "attachmentIds" }` |
 | `POST /api/v1/chat/chats/{id}/attachments?name=` | upload a file (body = file, `Content-Type` = its type), then send its id |
 | `POST /api/v1/chat/chats/{id}/read` · `…/typing` | mark read · tell the others you are writing |
+| `POST /api/v1/chat/chats/{id}/hide` | take a direct chat or the chat of a group off the own list (see [Hiding and leaving chats](#hiding-and-leaving-chats)); a free group chat answers `400` (`chat.leave_instead`) |
 | `GET` · `PUT` · `DELETE /api/v1/chat/messages/{id}` | read (rendered for the reader) · edit · delete |
 | `POST /api/v1/chat/messages/{id}/reactions` | add or take back `{ "emoji" }` |
 | `GET /api/v1/chat/attachments/{id}?download=` | a file, members only |
 | `GET /api/v1/chat/attachments/{id}/thumbnail` | the small WebP of a picture (`hasThumbnail` of the attachment), members only |
 | `GET /api/v1/chat/unread-count` | unread messages of all chats |
 | `GET /api/v1/chat/contacts?search=&skip=&take=` | people to chat with, a page (default 50): those with a direct chat first, then by name |
+| `GET /api/v1/chat/people?search=&take=` | people to mention among the same people, best matches first (default 8, at most 50); without `search` like `contacts` |
 | `GET`/`POST /api/v1/chat/conversations/{userId}`, `POST …/{userId}/read` | the plain text direct chat API by person (AirWorks chat app, assistant) |
 
 `ChatMessageDto.Html` is safe HTML to show; `Text` is plain text (record mentions only as `#`), used for previews, notifications and the search. The assistant can list chats, read and send messages ([AI tools](ai.md)).
@@ -136,7 +149,8 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `chat.message` | `ChatMessageDto`: new, edited, deleted or reacted. Records are not resolved in it (`HasEntityMentions`): load the message to see them with the reader's rights. |
 | `chat.read` | `ChatReadDto` with `ConversationId`; in the chat of a group only to the reader's own tabs |
 | `chat.typing` | `ChatTypingDto` |
-| `chat.conversation` | `ChatConversationDto` after name, member or admin changes and when the chat of a group is opened for the first time |
+| `chat.conversation` | `ChatConversationDto` after name, member or admin changes, when the chat of a group is opened for the first time, and to the user alone when he opens a chat he had hidden |
+| `chat.hidden` | `ChatHiddenDto` to the user alone when he hid a chat: his other tabs drop it. Messages of a hidden chat are not sent to him until it is back. |
 
 Each event goes to the topic of each member, also in the chat of a group with thousands of members. The chat page and the badge count new messages in place instead of asking the server for every message.
 
@@ -152,6 +166,8 @@ await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
 The personal data export has a section `chat`: `messages` (what the user sent anywhere and what he received in direct chats), `memberships`, `reactions` and the `attachments` he uploaded (listed, without content). Erasing the user removes those messages with their files, his reactions and memberships; group chats he created stay for the others.
 
 ## Upgrading
+
+Since 0.1.31 (hiding chats): apps with chat add a migration for the column `cw.ChatMembers.HiddenAt` (`coworkee migrations add ChatHidden`); nothing is hidden before. Own implementations of `IChatApi` add `FindPeopleAsync` and `HideAsync`.
 
 Since 0.1.25 (group chats): apps with chat add a migration for the column `cw.ChatConversations.GroupId` (`coworkee migrations add ChatGroups`). Creating free group chats needs `Chat.Groups.Create`: give it to the roles that had `Chat.Use` and should keep creating groups (the template's `DemoSeed` does). Only admins of a free group chat rename it and add people now (before, every member did); existing chats keep their creator as admin. `GET /api/v1/chat/contacts` returns a page (50) instead of everyone; `IChatApi.GetContactsAsync` takes `search`, `skip` and `take`, and `IChatApi` has new members (own implementations add them).
 

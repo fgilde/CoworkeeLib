@@ -4,9 +4,21 @@
 
 ## Unreleased
 
+### Breaking
+
+- Chat: die neue Spalte `cw.ChatMembers.HiddenAt` (ein Chat, den das Mitglied aus seiner Liste genommen hat): Apps mit Chat fügen eine Migration hinzu (`coworkee migrations add ChatHidden`). `IChatApi` hat die neuen Member `FindPeopleAsync` und `HideAsync` (eigene Implementierungen ergänzen sie).
+
 ### Added
 
+- Chat: *Chat ausblenden* im Menü eines direkten Chats oder des Chats einer Gruppe nimmt ihn aus der eigenen Liste und markiert ihn als gelesen (`POST /api/v1/chat/chats/{id}/hide`, `HideChatCommand`). Ein direkter Chat kommt mit der nächsten Nachricht zurück, der Chat einer Gruppe, wenn jemand den Benutzer erwähnt (seine übrigen Nachrichten zählen für niemanden als ungelesen und erreichen ihn weder live noch als Snackbar), beide, wenn er ihn über *Chatten mit…* oder *Chat einer Gruppe* wieder öffnet oder darin schreibt. Einen freien Gruppenchat verlässt man stattdessen (*Gruppe verlassen*). Die anderen Tabs des Benutzers folgen sofort (Ereignis `chat.hidden` mit `ChatHiddenDto`, Mini-Chats schließen sich). Siehe [Chat](../modules/chat.de.md#chats-ausblenden-und-verlassen).
+- Chat: `GET /api/v1/chat/people?search=&take=` (`FindChatPeopleQuery`, Standard 8, höchstens 50) findet Personen zum Erwähnen unter genau den Personen, die *Chatten mit…* findet: Vor- und Nachnamen, die mit dem ersten Wort beginnen, zuerst, dann Namen, die es enthalten, dann Treffer nur über die E-Mail.
 - n8n: die API hält in n8n Zugangsdaten, die zu den KI-Einstellungen passen (Anthropic, OpenAI und OpenAI-kompatible Server, Azure OpenAI, Gemini, Mistral, Groq, DeepSeek, OpenRouter, xAI; feste Ids wie `coworkeeanthro01`), geschrieben bei ihrem Start und nach jedem Speichern von Anbieter, Endpunkt oder Schlüssel, gelöscht, wenn der Schlüssel geleert wird; die KI-Knoten von n8n nutzen den Anbieter der App. Der AppHost gibt n8n einen auf Zugangsdaten beschränkten Schlüssel seiner öffentlichen API (neuer Parameter `{app}-n8n-public-api-key`, von `coworkee deploy` erzeugt wie die anderen n8n-Schlüssel) und der API `Coworkee:N8n:Url` und `Coworkee:N8n:ApiKey`. Braucht Nextended 10.1.74 (`WithOwnerApiKey`). Siehe [n8n](../hosting/n8n.md#ki-modelle-in-n8n).
+
+### Fixed
+
+- Chat-Seite: Sie hatte eine feste Höhe von 70 % des Fensters und ließ darunter leeren Platz; jetzt füllt sie das Fenster unter dem Seitenkopf (mindestens 420 px). In einer schmalen Listenspalte liefen die Schaltflächen neben der Suche aus dem Bereich und wurden abgeschnitten; jetzt rutschen sie unter die Suche. Der Kopf eines geöffneten Chats hält seine Schaltflächen, die Mitgliederzahl (*Mitglieder anzeigen*) und das Menü im Bereich; nur der Name weicht mit Auslassungspunkten.
+- Chat-Erwähnungen: `@` fragte bei jeder Taste den Server und zeigte die Antwort, die zuletzt kam, sodass eine langsame Antwort auf `@a` die Liste für `@anna` ersetzen konnte; eine Suche wartet jetzt eine Pause von 150 ms ab, und eine neuere Suche antwortet für ältere. Die Vorschläge waren die ersten acht Personen mit direktem Chat, deren Name *oder E-Mail* den Begriff enthielt, sodass ein Chatpartner mit dem Begriff in seiner E-Mail-Adresse (etwa der Firmendomain) die so benannte Person aus der Liste drängte; jetzt kommen sie aus der Personensuche oben, beste Treffer zuerst. Mit dem Quill-Editor ließen sich Namen mit Umlauten, Punkten oder Leerzeichen nach `@` nicht tippen. Eine fehlgeschlagene Suche zeigt keine Vorschläge statt eines Fehlers im Editor.
+- Chat: Das letzte Mitglied, das einen freien Gruppenchat verließ, erfuhr in seinen anderen Tabs nichts davon; sie entfernen den Chat jetzt.
 
 ## 0.1.30 (2026-12-06)
 

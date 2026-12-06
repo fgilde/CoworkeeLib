@@ -2915,5 +2915,9 @@
   "Chat of a group": "Chat skupiny",
   "Create group chats": "Vytvářet skupinové chaty",
   "Chat only with people of my groups": "Chatovat jen s lidmi z mých skupin",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Zapnuto: lze najít a přidat jen lidi, kteří sdílejí skupinu (s podskupinami, pokud je členství zahrnuje); vypnuto: všechny z tenanta. Stávající chaty zůstávají."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Zapnuto: lze najít a přidat jen lidi, kteří sdílejí skupinu (s podskupinami, pokud je členství zahrnuje); vypnuto: všechny z tenanta. Stávající chaty zůstávají.",
+  "Show members": "Zobrazit členy",
+  "Hide chat": "Skrýt chat",
+  "Hidden until the next message.": "Skryto do další zprávy.",
+  "Hidden until someone mentions you.": "Skryto, dokud vás někdo nezmíní."
 }

@@ -11,13 +11,15 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 
 Das Modul hängt von den Modulen Identity, Realtime, Storage und Hintergrundjobs ab (Dateien landen im [Blob-Speicher](storage.md), ein Job löscht nie gesendete Dateien). Erwähnungen benachrichtigen über das Benachrichtigungsmodul (siehe [Realtime und Benachrichtigungen](realtime.md#benachrichtigungen)), wenn die App es hat. Die Vorlage fügt es mit der Option `chat` hinzu (standardmäßig an).
 
-Chatten braucht die Berechtigung `Chat.Use` (*Mit Personen des Mandanten chatten*); sie zeigt die Seite *Chat* (`/chat`, `?c={id}` öffnet einen Chat) in der Navigation. Freie Gruppenchats anlegen braucht `Chat.Groups.Create` (*Gruppenchats erstellen*, schließt `Chat.Use` ein); die Chats der eigenen Gruppen brauchen nur `Chat.Use`. Chats findet auch die [globale Suche](../web/global-search.md) (Provider `chats`).
+Chatten braucht die Berechtigung `Chat.Use` (*Mit Personen des Mandanten chatten*); sie zeigt die Seite *Chat* (`/chat`, `?c={id}` öffnet einen Chat) in der Navigation. Die Seite füllt im Layout der Bibliothek das Fenster unter ihrem Kopf (in einem eigenen Layout 75 % des Fensters). Freie Gruppenchats anlegen braucht `Chat.Groups.Create` (*Gruppenchats erstellen*, schließt `Chat.Use` ein); die Chats der eigenen Gruppen brauchen nur `Chat.Use`. Chats findet auch die [globale Suche](../web/global-search.md) (Provider `chats`).
 
 Niemand liest einen Chat, in dem er nicht ist: Keine Berechtigung (auch nicht die eines Administrators) öffnet die Nachrichten anderer.
 
 ## Personen finden
 
-*Chatten mit…*, *Neue Gruppe*, *Personen hinzufügen*, `@`-Erwähnungen und `@name` in der Befehlspalette fragen alle den Server, eine Seite nach der anderen: zuerst Personen mit Direkt-Chat (neueste zuerst), dann die übrigen nach Namen, gesucht in Vorname, Nachname und E-Mail während des Tippens (nach 300 ms Pause). Die Auswahl lädt nie den ganzen Mandanten und bleibt so auch bei zehntausenden Personen schnell; *Mehr anzeigen* lädt die nächste Seite, lange Listen werden virtualisiert.
+*Chatten mit…*, *Neue Gruppe*, *Personen hinzufügen* und `@name` in der Befehlspalette fragen alle den Server, eine Seite nach der anderen: zuerst Personen mit Direkt-Chat (neueste zuerst), dann die übrigen nach Namen, gesucht in Vorname, Nachname und E-Mail während des Tippens (nach 300 ms Pause). Die Auswahl lädt nie den ganzen Mandanten und bleibt so auch bei zehntausenden Personen schnell; *Mehr anzeigen* lädt die nächste Seite, lange Listen werden virtualisiert.
+
+`@`-Erwähnungen suchen unter denselben Personen, acht auf einmal, beste Treffer zuerst (`GET /api/v1/chat/people`): Vor- und Nachnamen, die mit dem ersten Wort beginnen, dann Namen, die es enthalten, dann Treffer nur über die E-Mail. So drängt ein Chatpartner, dessen E-Mail das Wort nur enthält (etwa die Firmendomain), die gemeinte Person nie aus der Liste. Jedes Wort muss passen, `@anna sm` grenzt also über Vor- und Nachnamen ein. Der Editor wartet eine Pause von 150 ms zwischen den Tasten ab, und eine neuere Suche antwortet für ältere, die noch laufen. Bei TipTap beendet ein Leerzeichen die Erwähnung, dort also nach Vor- oder Nachnamen suchen; Quill nimmt auch Leerzeichen.
 
 Wer gefunden wird:
 
@@ -54,6 +56,15 @@ Es gibt zwei Arten: freie Gruppenchats mit Namen und frei gewählten Personen, u
 - **Name** ist der Name der Gruppe und folgt ihren Umbenennungen; Umbenennen, Hinzufügen und Entfernen werden abgelehnt (`chat.follows_group`), austreten heißt die Gruppe verlassen.
 - Tausende Mitglieder sind kein Problem: `ChatConversationDto.Members` ist beim Chat einer Gruppe leer und `MemberCount` zählt sie; *Mitglieder* blättert sie auf dem Server durch. Lesemarken gibt es pro Leser (wer den Chat nie geöffnet hat, hat alle Nachrichten ungelesen), sie werden anderen aber nicht gezeigt; Lesen schickt den anderen Mitgliedern also nichts.
 - `Identity.Groups.ScopeAll` reicht für Daten, nicht für Chats: Ein Administrator sieht nur die Chats der Gruppen, in denen er Mitglied ist.
+
+## Chats ausblenden und verlassen
+
+Das Menü des geöffneten Chats (⋮) bietet, was zu seiner Art passt:
+
+- **Chat ausblenden** (Direkt-Chats und Chats von Gruppen) nimmt den Chat aus der eigenen Liste des Benutzers und markiert ihn als gelesen; die anderen behalten ihn. Ein Direkt-Chat kommt mit der nächsten Nachricht zurück, denn dort ist jede Nachricht für ihn. Der Chat einer Gruppe kommt zurück, wenn ihn jemand erwähnt: Die Gruppe darf er nicht verlassen, und eine lebhafte Gruppe brächte ihn sonst mit jeder Nachricht zurück. Bis dahin zählen ihre Nachrichten für niemanden als ungelesen, zeigen keine Snackbar und erreichen ihn weder live noch im Ungelesen-Zähler. Beide kommen zurück, wenn er sie wieder öffnet (*Chatten mit…*, *Chat einer Gruppe*) oder darin schreibt; ein Link (`/chat?c={id}`, eine Benachrichtigung) öffnet einen ausgeblendeten Chat weiterhin, ohne ihn zurück in die Liste zu holen.
+- **Gruppe verlassen** (freie Gruppenchats) nimmt den Benutzer heraus; er sieht ihre Nachrichten nicht mehr. Einen freien Gruppenchat kann man nicht ausblenden: Es gibt keine Auswahl, in der man ihn wiederfände.
+
+Ausblenden und Verlassen erreichen die anderen Tabs des Benutzers sofort: Die Liste entfernt den Chat, ein geöffneter schließt sich, sein Mini-Chat ebenso (`chat.hidden`, siehe [Live-Ereignisse](#live-ereignisse)).
 
 ## Mini-Chats
 
@@ -119,12 +130,14 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `POST /api/v1/chat/chats/{id}/messages` | sendet `{ "html", "replyToId", "attachmentIds" }` |
 | `POST /api/v1/chat/chats/{id}/attachments?name=` | lädt eine Datei hoch (Body = Datei, `Content-Type` = ihr Typ), danach ihre Id mitsenden |
 | `POST /api/v1/chat/chats/{id}/read` · `…/typing` | als gelesen markieren · den anderen zeigen, dass du schreibst |
+| `POST /api/v1/chat/chats/{id}/hide` | nimmt einen Direkt-Chat oder den Chat einer Gruppe aus der eigenen Liste (siehe [Chats ausblenden und verlassen](#chats-ausblenden-und-verlassen)); ein freier Gruppenchat antwortet `400` (`chat.leave_instead`) |
 | `GET` · `PUT` · `DELETE /api/v1/chat/messages/{id}` | lesen (für den Leser gerendert) · bearbeiten · löschen |
 | `POST /api/v1/chat/messages/{id}/reactions` | `{ "emoji" }` hinzufügen oder zurücknehmen |
 | `GET /api/v1/chat/attachments/{id}?download=` | eine Datei, nur für Mitglieder |
 | `GET /api/v1/chat/attachments/{id}/thumbnail` | das kleine WebP eines Bildes (`hasThumbnail` des Anhangs), nur für Mitglieder |
 | `GET /api/v1/chat/unread-count` | ungelesene Nachrichten aller Chats |
 | `GET /api/v1/chat/contacts?search=&skip=&take=` | Personen zum Chatten, eine Seite (Standard 50): zuerst die mit Direkt-Chat, dann nach Namen |
+| `GET /api/v1/chat/people?search=&take=` | Personen zum Erwähnen unter denselben Personen, beste Treffer zuerst (Standard 8, höchstens 50); ohne `search` wie `contacts` |
 | `GET`/`POST /api/v1/chat/conversations/{userId}`, `POST …/{userId}/read` | die Klartext-API des Direkt-Chats pro Person (AirWorks-Chat-App, Assistent) |
 
 `ChatMessageDto.Html` ist sicheres HTML zum Anzeigen; `Text` ist Klartext (Datensatz-Erwähnungen nur als `#`) für Vorschauen, Benachrichtigungen und die Suche. Der Assistent kann Chats auflisten, Nachrichten lesen und senden ([KI-Werkzeuge](ai.md)).
@@ -136,7 +149,8 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `chat.message` | `ChatMessageDto`: neu, bearbeitet, gelöscht oder mit Reaktion. Datensätze sind darin nicht aufgelöst (`HasEntityMentions`): lade die Nachricht, um sie mit den Rechten des Lesers zu sehen. |
 | `chat.read` | `ChatReadDto` mit `ConversationId`; im Chat einer Gruppe nur an die eigenen Tabs des Lesers |
 | `chat.typing` | `ChatTypingDto` |
-| `chat.conversation` | `ChatConversationDto` nach Änderungen an Name, Mitgliedern oder Admins und wenn der Chat einer Gruppe zum ersten Mal geöffnet wird |
+| `chat.conversation` | `ChatConversationDto` nach Änderungen an Name, Mitgliedern oder Admins, wenn der Chat einer Gruppe zum ersten Mal geöffnet wird, und nur an den Benutzer, wenn er einen ausgeblendeten Chat wieder öffnet |
+| `chat.hidden` | `ChatHiddenDto` nur an den Benutzer, wenn er einen Chat ausgeblendet hat: seine anderen Tabs entfernen ihn. Nachrichten eines ausgeblendeten Chats gehen nicht an ihn, bis er zurück ist. |
 
 Jedes Ereignis geht an das Topic jedes Mitglieds, auch im Chat einer Gruppe mit tausenden Mitgliedern. Chatseite und Zähler zählen neue Nachrichten selbst hoch, statt für jede Nachricht den Server zu fragen.
 
@@ -152,6 +166,8 @@ await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
 Der Export personenbezogener Daten hat einen Abschnitt `chat`: `messages` (was der Benutzer irgendwo gesendet und in Direkt-Chats empfangen hat), `memberships`, `reactions` und die hochgeladenen `attachments` (aufgelistet, ohne Inhalt). Das Löschen des Benutzers entfernt diese Nachrichten samt Dateien, seine Reaktionen und Mitgliedschaften; Gruppen-Chats, die er angelegt hat, bleiben für die anderen.
 
 ## Aktualisieren
+
+Seit 0.1.31 (Chats ausblenden): Apps mit Chat fügen eine Migration für die Spalte `cw.ChatMembers.HiddenAt` hinzu (`coworkee migrations add ChatHidden`); ausgeblendet ist vorher nichts. Eigene Implementierungen von `IChatApi` ergänzen `FindPeopleAsync` und `HideAsync`.
 
 Seit 0.1.25 (Gruppenchats): Apps mit Chat brauchen eine Migration für die Spalte `cw.ChatConversations.GroupId` (`coworkee migrations add ChatGroups`). Freie Gruppenchats anlegen braucht `Chat.Groups.Create`: Gib es den Rollen, die `Chat.Use` hatten und weiter Gruppen anlegen sollen (das `DemoSeed` der Vorlage tut es). Nur Admins eines freien Gruppenchats benennen ihn jetzt um und fügen Personen hinzu (vorher jedes Mitglied); bestehende Chats behalten ihren Ersteller als Admin. `GET /api/v1/chat/contacts` liefert eine Seite (50) statt aller; `IChatApi.GetContactsAsync` nimmt `search`, `skip` und `take`, und `IChatApi` hat neue Member (eigene Implementierungen ergänzen sie).
 
