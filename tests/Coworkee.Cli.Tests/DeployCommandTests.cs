@@ -298,6 +298,18 @@ public sealed class DeployCommandTests
         values["SHOP_SIGNOZ_SECRET"].Length.ShouldBe(40);
     }
 
+    [Fact]
+    public void The_livekit_server_of_chat_calls_gets_a_generated_key_and_a_secret_long_enough_for_livekit()
+    {
+        var values = ComposeEnv.Generate(["SHOP_LIVEKIT_KEY", "SHOP_LIVEKIT_SECRET", "SHOP_LIVEKIT_URL"], "Shop");
+
+        values["SHOP_LIVEKIT_KEY"].ShouldMatch("^API[0-9a-f]{16}$");
+        values["SHOP_LIVEKIT_SECRET"].Length.ShouldBeGreaterThanOrEqualTo(32);
+        values["SHOP_LIVEKIT_URL"].ShouldBeEmpty("the public address behind the host's TLS proxy is asked for");
+        AzureDeploy.Generated("shop-livekit-key").ShouldBeTrue();
+        AzureDeploy.Generated("shop-livekit-secret").ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("shop-n8n-encryption-key")]
     [InlineData("shop-n8n-api-key")]

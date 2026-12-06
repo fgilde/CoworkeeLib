@@ -12,12 +12,12 @@ public sealed class ChatOptions
 }
 
 /// <summary>
-/// The LiveKit project the calls run on: LiveKit Cloud in production, the dev container (<c>livekit-server --dev</c>) locally. Key and secret stay on the
+/// The LiveKit server the calls run on: the app's own (UseChatCalls in the app host: a container locally, an Azure Container Instance on Azure) or any other. Key and secret stay on the
 /// server: the browser gets only the access token of its call.
 /// </summary>
 public sealed class ChatCallOptions
 {
-    /// <summary>The address browsers connect to, e.g. <c>wss://my-project.livekit.cloud</c> or <c>ws://localhost:7880</c>.</summary>
+    /// <summary>The address browsers connect to, e.g. <c>wss://livekit.example.com</c> or <c>ws://localhost:7880</c>.</summary>
     public string? Url { get; set; }
 
     public string? ApiKey { get; set; }

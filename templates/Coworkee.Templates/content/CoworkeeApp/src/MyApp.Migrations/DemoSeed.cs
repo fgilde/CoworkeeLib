@@ -57,6 +57,9 @@ public static class DemoSeed
 #if (chat)
         ChatPermissions.Use, ChatPermissions.CreateGroups,
 #endif
+#if (withCalls)
+        ChatPermissions.Calls,
+#endif
 #if (reports)
         ReportPermissions.View,
 #endif

@@ -1447,6 +1447,29 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.34",
+      "breaking": [
+        "Chat: calls (LiveKit). New tables cw.ChatCalls and cw.ChatCallParticipants and the column cw.ChatMessages.CallId: apps with Coworkee.Chat add a migration. New permission Chat.Calls (implies Chat.Use), setting Chat.CallsEnabled, options Coworkee:Chat:Calls (Url, ApiKey, ApiSecret); without them calls stay off. ChatConversationDto has Call and LastCall, ChatMessageDto has Call: regenerate OpenAPI snapshots and SDKs."
+      ],
+      "manual": [
+        {
+          "text": "Apps with Coworkee.Chat: add a migration for calls (coworkee migrations add ChatCalls); the new tables start empty, ChatMessages.CallId is nullable.",
+          "find": "CoworkeeChatModule",
+          "files": [
+            "src/**/*.cs"
+          ]
+        },
+        {
+          "text": "Calls in the app: options.UseChatCalls() in the app host (the app's own LiveKit server: a container locally and on Docker Compose, an Azure Container Instance on Azure; another LiveKit server with the parameters <app>-chat-calls-url, -key and -secret), and ChatPermissions.Calls for the roles that call (DemoSeed).",
+          "find": "ChatPermissions\\.Use\\b",
+          "files": [
+            "src/**/*.cs"
+          ],
+          "unless": "ChatPermissions\\.Calls"
+        }
+      ]
     }
   ]
 }

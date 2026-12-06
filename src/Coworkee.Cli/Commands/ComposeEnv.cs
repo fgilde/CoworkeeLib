@@ -59,6 +59,8 @@ internal static class ComposeEnv
         _ when key.EndsWith("_N8N_ENCRYPTION_KEY", StringComparison.Ordinal) || key.EndsWith("_N8N_API_KEY", StringComparison.Ordinal)
             || key.EndsWith("_N8N_PUBLIC_API_KEY", StringComparison.Ordinal) =>
             Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)),
+        // the API key of the app's LiveKit server (chat calls); its secret is one of the _SECRET values below (LiveKit wants 32 characters at least)
+        _ when key.EndsWith("_LIVEKIT_KEY", StringComparison.Ordinal) => $"API{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8))}",
         _ when key.EndsWith("_PUSH_PUBLIC_KEY", StringComparison.Ordinal) => vapid.Value.Public,
         _ when key.EndsWith("_PUSH_PRIVATE_KEY", StringComparison.Ordinal) => vapid.Value.Private,
         _ when comment?.StartsWith(ImageComment, StringComparison.Ordinal) == true => ImageTag(comment[ImageComment.Length..].Trim(), appName),

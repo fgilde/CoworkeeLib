@@ -86,6 +86,8 @@ public static class CoworkeeTools
         N8n or "n8n-signin" => 8103,
         // Midway's UI with its own sign-in; its listeners stay inside
         Midway => 8104,
+        // LiveKit's signalling (chat calls) behind the host's TLS proxy; its media ports 7881/tcp and 7882/udp are published as they are
+        "livekit" => 8105,
         _ => 8095,
     };
 }

@@ -64,6 +64,7 @@ public static class ExistingApp
             ["keycloak"] = Flag(appHost.Contains("options.UseKeycloak(", StringComparison.Ordinal)),
             ["redis"] = Flag(!appHost.Contains("options.WithoutRedis();", StringComparison.Ordinal)),
             ["antivirus"] = Flag(appHost.Contains("options.UseAntivirus(", StringComparison.Ordinal)),
+            ["calls"] = Flag(appHost.Contains("options.UseChatCalls(", StringComparison.Ordinal)),
             ["grafana"] = Flag(appHost.Contains("options.UseGrafana();", StringComparison.Ordinal)),
             ["signoz"] = Flag(appHost.Contains("options.UseSigNoz();", StringComparison.Ordinal)),
             ["webDataStudio"] = Flag(appHost.Contains("options.UseWebDataStudio();", StringComparison.Ordinal)),

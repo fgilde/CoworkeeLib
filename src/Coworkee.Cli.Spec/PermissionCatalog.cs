@@ -13,6 +13,7 @@ public static class PermissionCatalog
         ]),
         ("auditing", ["Audit.View"]),
         ("chat", ["Chat.Use", "Chat.Groups.Create"]),
+        ("calls", ["Chat.Calls"]),
         ("reports", ["Reports.View", "Reports.Manage", "Reports.Share", "Reports.Dashboard"]),
         ("ai", ["Ai.Chat", "Ai.Audit"]),
         ("backup", ["Backups.Manage"]),

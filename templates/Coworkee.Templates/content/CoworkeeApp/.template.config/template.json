@@ -83,6 +83,16 @@
       "defaultValue": "true",
       "description": "Direct and group chat (Coworkee.Chat)."
     },
+    "calls": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "description": "Audio and video calls in the chat over the open-source LiveKit server the app hosts itself (a container locally and on Docker Compose, an Azure Container Instance on Azure); needs --chat."
+    },
+    "withCalls": {
+      "type": "computed",
+      "value": "(calls && chat)"
+    },
     "reports": {
       "type": "parameter",
       "datatype": "bool",

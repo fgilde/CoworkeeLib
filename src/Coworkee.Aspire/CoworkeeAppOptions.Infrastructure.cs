@@ -77,6 +77,19 @@ public sealed partial class CoworkeeAppOptions
     public CoworkeeAppOptions UseRabbitMq(Action<IResourceBuilder<RabbitMQServerResource>>? configure = null) =>
         Set(() => RabbitMqServer = (RabbitMqServer ?? (_ => { })) + configure);
 
+    /// <summary>True after <see cref="UseChatCalls"/>.</summary>
+    public bool ChatCalls { get; private set; }
+
+    internal Action<IResourceBuilder<ContainerResource>>? LiveKit { get; private set; }
+
+    /// <summary>
+    /// Audio and video calls in the chat over the open-source LiveKit server, hosted by the app: every service with Coworkee.Chat gets
+    /// <c>Coworkee:Chat:Calls</c>. Locally the container <c>livekit</c> (<c>livekit-server --dev</c>, media on the fixed ports 7881/tcp and 7882/udp);
+    /// <c>coworkee deploy azure</c> an Azure Container Instance <c>livekit</c> (public IP, UDP, TLS by Caddy), Docker Compose the container with a key
+    /// and secret of its own. With the parameters <c>&lt;name&gt;-chat-calls-url</c>, <c>-key</c> and <c>-secret</c> the app uses that LiveKit server instead.
+    /// </summary>
+    public CoworkeeAppOptions UseChatCalls(Action<IResourceBuilder<ContainerResource>>? configure = null) => Set(() => (ChatCalls, LiveKit) = (true, LiveKit + configure));
+
     /// <summary>The SMTP endpoint that becomes the default mail server instead of Mailpit.</summary>
     public CoworkeeAppOptions UseMail(EndpointReference smtp) => Set(() => Smtp = smtp);
 
