@@ -153,7 +153,7 @@ A user with at least one hub connection is online, however many tabs he has open
 
 ## Chat
 
-A message goes as `chat.message` to the topics `user:{id}` of every member of its chat, reading as `chat.read`, writing as `chat.typing`, name and member changes as `chat.conversation` ([Chat](chat.md#live-events)). The app bar's `ChatNotifier` shows a snackbar with the sender and the start of the text whose action opens the chat as mini chat; it stays quiet while that chat is open on the chat page (`/chat?c={id}`) or in the dock. It also puts the unread count (`GET /api/v1/chat/unread-count`) on the chat link of the navigation and keeps it live in every tab.
+A message goes as `chat.message` to the topics `user:{id}` of every member of its chat, reading as `chat.read`, writing as `chat.typing`, name and member changes as `chat.conversation` ([Chat](chat.md#live-events)). The app bar's `ChatNotifier` shows a snackbar with the sender and the start of the text whose action opens the chat as mini chat; it stays quiet while that chat is on screen in one of the user's windows: on the chat page, in the dock, in a window of its own or the chat app ([Chat](chat.md#panels-windows-and-the-chat-app)). It also puts the unread count (`GET /api/v1/chat/unread-count`) on the chat link of the navigation and keeps it live in every tab.
 
 Any page can show a count on its navigation link the same way: `NavigationBadges.Set("/orders", 3)`.
 

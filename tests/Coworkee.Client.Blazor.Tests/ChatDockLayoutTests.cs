@@ -211,6 +211,39 @@ public sealed class ChatDockLayoutTests : ClientTestBase
         page.Find("[data-testid='chat-filter']").Closest(".mud-grid-item")!.ClassList.ShouldNotContain("d-none");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_phone_starts_with_the_list_also_with_a_saved_arrangement(bool sizeKnownFirst)
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", $"coworkee.chat.page.panels.{Me:N}").SetResult(SavedPanels(_bobChat, LunchId));
+        Action<BrowserViewportEventArgs>? follow = null;
+        var viewport = Substitute.For<IBrowserViewportService>();
+        viewport.SubscribeAsync(Arg.Any<Guid>(), Arg.Any<Action<BrowserViewportEventArgs>>(), Arg.Any<ResizeOptions?>(), Arg.Any<bool>()).Returns(call =>
+        {
+            follow = call.Arg<Action<BrowserViewportEventArgs>>();
+            if (sizeKnownFirst)
+            {
+                follow(new BrowserViewportEventArgs(Guid.Empty, new BrowserWindowSize { Width = 390, Height = 844 }, Breakpoint.Xs, true));
+            }
+
+            return Task.CompletedTask;
+        });
+        Services.AddSingleton(viewport);
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        if (!sizeKnownFirst)
+        {
+            // the browser tells the size only after the saved panels were restored
+            page.WaitForAssertion(() => page.FindAll("[data-testid='chat-head']").Count.ShouldBe(2));
+            page.InvokeAsync(() => follow!(new BrowserViewportEventArgs(Guid.Empty, new BrowserWindowSize { Width = 390, Height = 844 }, Breakpoint.Xs, true)));
+        }
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-dock-layout']").ShouldBeEmpty());
+        page.FindAll("[data-testid='chat-title']").ShouldBeEmpty();
+        page.Find("[data-testid='chat-filter']").Closest(".mud-grid-item")!.ClassList.ShouldNotContain("d-none");
+    }
+
     [Fact]
     public void The_chat_on_its_own_leaves_out_the_navigation_and_the_page_header()
     {
@@ -292,6 +325,20 @@ public sealed class ChatDockLayoutTests : ClientTestBase
         await page.InvokeAsync(() => page.Instance.ShownPanels([Pages.Chat.ListPanel, Pages.Chat.PanelId(LunchId)]));
         await WaitUntilAsync(() => ChatApi.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(IChatApi.MarkChatReadAsync) && (Guid)c.GetArguments()[0]! == LunchId));
         await ChatApi.DidNotReceive().MarkChatReadAsync(_bobChat, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void The_chat_the_address_names_wins_over_the_tab_in_front_of_the_restored_arrangement()
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", $"coworkee.chat.page.panels.{Me:N}").SetResult(SavedPanels(_bobChat, LunchId));
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/chat?c={_bobChat}");
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.PanelId(LunchId)).ShouldNotBeNull());
+
+        // Lunch was in front last time; the address names Bob, who stays selected (and the dock brings his tab to the front once it runs)
+        page.Find($"[data-conversation='{_bobChat}']").ClassList.ShouldContain("mud-selected-item");
+        page.Find($"[data-conversation='{LunchId}']").ClassList.ShouldNotContain("mud-selected-item");
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldContain($"c={_bobChat}");
     }
 
     [Fact]

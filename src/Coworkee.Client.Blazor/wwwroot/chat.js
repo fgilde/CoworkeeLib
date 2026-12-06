@@ -165,18 +165,26 @@ export async function watchDock(layout, dotnet, listId, listWidth, storageKey, r
     const lonely = () => {
         if (api.groups.length < 2) {
             fitted = false;
+        } else if (listSize > 0) {
+            const width = listSize;
+            setTimeout(() => {
+                try { api.getPanel(listId)?.group?.api?.setSize({ width }); } catch { }
+            });
         }
     };
     // the arrangement (open chats, side by side or as tabs, sizes) per user and browser; the page restores it on the next visit.
     // A dock that is going away (another page, a phone-sized window) removes its panels one by one: that is no arrangement to keep
+    // the list's width once the layout settled: a chat group that closes hands its room to its neighbours, the list included, which keeps its width
     let saving = 0;
+    let listSize = 0;
     const save = () => {
-        if (!storageKey) {
-            return;
-        }
         clearTimeout(saving);
         saving = setTimeout(() => {
             if (!layout.containerRef?.isConnected) {
+                return;
+            }
+            listSize = api.getPanel(listId)?.group?.api?.width ?? listSize;
+            if (!storageKey) {
                 return;
             }
             try {
@@ -198,6 +206,8 @@ export async function watchDock(layout, dotnet, listId, listWidth, storageKey, r
     ];
     fitList();
     report();
+    // a restored arrangement raised its changes before this watch: take its list width now (and keep it without the chats left out)
+    save();
     return true;
 }
 

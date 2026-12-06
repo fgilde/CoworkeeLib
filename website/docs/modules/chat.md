@@ -24,9 +24,12 @@ On wide screens (from the `md` breakpoint, 960 px) the chat page is a [`MudExDoc
 - A chat picked in the list opens as a tab beside the chat in front; a chat already open comes to the front. Drag a tab to the side of another panel to show chats side by side, resize panels at their borders, close a chat with the cross of its tab. The list cannot be closed; it starts at 340 px and leaves the rest to the chats, narrow panels drop the member avatars and count from the head and keep its buttons.
 - A chat in a tab behind another marks nothing read: its messages stay unread (the tab shows their number, *Bob (2)*) until it comes to the front.
 - *Open in own window* in the head of a chat moves it into a browser window of its own and takes it out of the dock. The window shows only that chat (`/chat/app?c={id}&solo=1`); opening the same chat again brings its window to the front. *Open the chat in its own window* above the list opens the whole chat there (`/chat/app`). Hiding or leaving the chat closes its window.
+- The arrangement stays: the open chats, which are side by side or tabs, the sizes and the tab in front come back after a reload, per user and browser (`localStorage`, the page and `/chat/app` each their own). A chat the user may no longer see (hidden, left, taken out of it) is left out without a word; the chat in the address (`?c=`) comes to the front. Closing the last chat forgets the arrangement.
 - On phones the page shows the list or one chat with a back arrow, as before.
 
 The windows are separate pages of the app, not moved parts of the chat page: each signs in with the same cookie, has its own realtime connection and gets every message, read mark and change live, also after the window that opened it navigated elsewhere or closed. Dialogs, menus and the mention list open in the window itself. Browsers that block pop-ups show *The window could not be opened. Allow pop-ups for this site.*
+
+A new message shows its snackbar only where nobody sees the chat yet: the windows of a user in the same browser tell each other which chats they show (a `BroadcastChannel` per user; the panels in front, the open mini chats, a window of its own, the chat app). A window counts while it is visible; minimised or as a tab in the background it shows nothing, closed it says so. With the chat in a window of its own beside the app, the app stays quiet for it.
 
 ![The chat on its own, installed as an app](../assets/screenshots/chat-app-dark.webp){ .shot }
 
@@ -110,7 +113,7 @@ Ways to open one: *Open as mini chat* on the chat page, the command palette (**C
 
 ## Mentions and notifications
 
-A mention notifies only **members** of the chat (type `chat.mention`, link `/chat?c={id}`, which opens the mini chat). Mentioning someone outside the chat links to the person but sends nothing: the person could not read the message anyway. New messages without a mention show a snackbar in the app (no persistent notification).
+A mention notifies only **members** of the chat (type `chat.mention`, link `/chat?c={id}`, which opens the mini chat). Mentioning someone outside the chat links to the person but sends nothing: the person could not read the message anyway. New messages without a mention show a snackbar in the app (no persistent notification), unless the chat is on screen in one of the user's windows (see [Panels, windows and the chat app](#panels-windows-and-the-chat-app)).
 
 ## Settings and hooks
 

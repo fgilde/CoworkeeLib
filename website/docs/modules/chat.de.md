@@ -24,9 +24,12 @@ Auf breiten Bildschirmen (ab dem Breakpoint `md`, 960 px) ist die Chatseite ein 
 - Ein in der Liste gewählter Chat öffnet sich als Tab neben dem Chat im Vordergrund; ein schon offener kommt nach vorn. Einen Tab an den Rand eines anderen Panels ziehen zeigt Chats nebeneinander, Panels lassen sich an ihren Rändern in der Größe ändern, das Kreuz des Tabs schließt einen Chat. Die Liste lässt sich nicht schließen; sie startet mit 340 px und lässt den Rest den Chats, schmale Panels lassen im Kopf die Mitglieder-Avatare und die Anzahl weg und behalten seine Buttons.
 - Ein Chat in einem Tab hinter einem anderen markiert nichts als gelesen: Seine Nachrichten bleiben ungelesen (der Tab zeigt ihre Zahl, *Bob (2)*), bis er nach vorn kommt.
 - *In eigenem Fenster öffnen* im Kopf eines Chats verschiebt ihn in ein eigenes Browserfenster und nimmt ihn aus dem Dock. Das Fenster zeigt nur diesen Chat (`/chat/app?c={id}&solo=1`); denselben Chat erneut öffnen holt sein Fenster nach vorn. *Den Chat in einem eigenen Fenster öffnen* über der Liste öffnet dort den ganzen Chat (`/chat/app`). Ausblenden oder Verlassen des Chats schließt sein Fenster.
+- Die Anordnung bleibt: Die offenen Chats, was nebeneinander oder als Tab liegt, die Größen und der Tab im Vordergrund kommen nach dem Neuladen wieder, pro Benutzer und Browser (`localStorage`, die Seite und `/chat/app` jeweils eigen). Ein Chat, den der Benutzer nicht mehr sehen darf (ausgeblendet, verlassen, aus ihm entfernt), fällt still weg; der Chat in der Adresse (`?c=`) kommt nach vorn. Wer den letzten Chat schließt, verwirft die Anordnung.
 - Auf Smartphones zeigt die Seite wie bisher die Liste oder einen Chat mit Zurück-Pfeil.
 
 Die Fenster sind eigene Seiten der App, keine verschobenen Teile der Chatseite: Jedes meldet sich mit demselben Cookie an, hat eine eigene Realtime-Verbindung und bekommt jede Nachricht, Lesemarke und Änderung live, auch wenn das Fenster, das es geöffnet hat, weiternavigiert oder geschlossen wurde. Dialoge, Menüs und die Erwähnungsliste öffnen sich im Fenster selbst. Blockiert der Browser Pop-ups, erscheint *Das Fenster konnte nicht geöffnet werden. Erlaube Pop-ups für diese Seite.*
+
+Eine neue Nachricht zeigt ihre Snackbar nur dort, wo noch niemand den Chat sieht: Die Fenster eines Benutzers im selben Browser sagen einander, welche Chats sie zeigen (ein `BroadcastChannel` pro Benutzer; die Panels im Vordergrund, die offenen Mini-Chats, ein eigenes Fenster, die Chat-App). Ein Fenster zählt, solange es sichtbar ist; minimiert oder als Tab im Hintergrund zeigt es nichts, geschlossen meldet es sich ab. Liegt der Chat in einem eigenen Fenster neben der App, bleibt die App für ihn still.
 
 ![Der Chat für sich, als App installiert](../assets/screenshots/chat-app-dark.webp){ .shot }
 
@@ -110,7 +113,7 @@ So öffnest du einen: *Als Mini-Chat öffnen* auf der Chatseite, die Befehlspale
 
 ## Erwähnungen und Benachrichtigungen
 
-Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`, Link `/chat?c={id}`, der den Mini-Chat öffnet). Wer außerhalb des Chats erwähnt wird, bekommt einen Link auf seine Person, aber keine Benachrichtigung: Er könnte die Nachricht ohnehin nicht lesen. Neue Nachrichten ohne Erwähnung zeigen eine Snackbar in der App (keine dauerhafte Benachrichtigung).
+Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`, Link `/chat?c={id}`, der den Mini-Chat öffnet). Wer außerhalb des Chats erwähnt wird, bekommt einen Link auf seine Person, aber keine Benachrichtigung: Er könnte die Nachricht ohnehin nicht lesen. Neue Nachrichten ohne Erwähnung zeigen eine Snackbar in der App (keine dauerhafte Benachrichtigung), außer der Chat ist in einem der Fenster des Benutzers zu sehen (siehe [Panels, Fenster und die Chat-App](#panels-fenster-und-die-chat-app)).
 
 ## Einstellungen und Erweiterungen
 

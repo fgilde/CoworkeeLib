@@ -128,7 +128,8 @@ public partial class Chat : IAsyncDisposable
         Pwa.Changed += Refresh;
         _mayCreateGroups = await Permissions.HasAsync(ChatPermissions.CreateGroups);
         await Snackbar.RunAsync(LoadAsync);
-        if (!Solo)
+        // the arrangement belongs to the dock; a phone starts with the list
+        if (!Solo && _wide)
         {
             await RestoreAsync();
         }
@@ -288,14 +289,15 @@ public partial class Chat : IAsyncDisposable
             _restore = null;
             _restored.Clear();
         }
-        else if (_active is { } active)
+        else if (_active is { } active && (_restore is null || Conversation == active))
         {
-            // one chat at a time: the one in front
+            // one chat at a time: the one in front (a phone starts with the list, not with the front tab of a saved arrangement)
             _open.RemoveAll(id => id != active);
         }
         else
         {
             _open.Clear();
+            _active = null;
         }
 
         InvokeAsync(StateHasChanged);
@@ -444,7 +446,8 @@ public partial class Chat : IAsyncDisposable
 
     private void PanelActivated(string? id)
     {
-        if (ConversationOf(id) is { } conversation && conversation != _active && _open.Contains(conversation))
+        // a restored arrangement brings its own front tab while it builds; the address wins (the dock is told once it runs)
+        if (_dockReady && ConversationOf(id) is { } conversation && conversation != _active && _open.Contains(conversation))
         {
             _active = conversation;
             Navigate(conversation);
