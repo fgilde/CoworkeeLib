@@ -2915,5 +2915,9 @@
   "Chat of a group": "Чат групи",
   "Create group chats": "Створення групових чатів",
   "Chat only with people of my groups": "Спілкуватися лише з людьми з моїх груп",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Увімк.: можна знайти й додати лише тих, хто має спільну групу (з підгрупами, якщо членство їх охоплює); вимк.: усіх в орендарі. Наявні чати залишаються."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Увімк.: можна знайти й додати лише тих, хто має спільну групу (з підгрупами, якщо членство їх охоплює); вимк.: усіх в орендарі. Наявні чати залишаються.",
+  "Show members": "Показати учасників",
+  "Hide chat": "Приховати чат",
+  "Hidden until the next message.": "Приховано до наступного повідомлення.",
+  "Hidden until someone mentions you.": "Приховано, доки хтось вас не згадає."
 }

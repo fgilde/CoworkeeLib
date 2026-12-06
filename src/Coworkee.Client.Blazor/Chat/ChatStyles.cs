@@ -42,6 +42,10 @@ internal static class ChatStyles
         .cw-chat-context { font-size: .8rem; padding: 2px 6px; border-left: 3px solid var(--mud-palette-primary); margin-bottom: 4px; }
         .cw-chat-editor { min-width: 0; }
         .cw-chat-editor .tt-container, .cw-chat-editor .ql-container { max-height: 140px; overflow-y: auto; }
+        /* the hint stays one line with an ellipsis in a narrow composer instead of being cut below the first line */
+        .cw-chat-editor .ProseMirror p.is-editor-empty:first-child { position: relative; }
+        .cw-chat-editor .ProseMirror p.is-editor-empty:first-child::before { position: absolute; inset-inline: 0; float: none; height: auto; pointer-events: none; }
+        .cw-chat-editor .ProseMirror p.is-editor-empty:first-child::before, .cw-chat-editor .ql-editor.ql-blank::before { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cw-chat-thread.compact .cw-chat-editor .ql-toolbar, .cw-chat-thread.compact .cw-chat-editor .tt-toolbar { display: none; }
         .cw-chat-person { cursor: pointer; border-radius: 6px; }
         .cw-chat-person:hover { background: var(--mud-palette-action-default-hover); }

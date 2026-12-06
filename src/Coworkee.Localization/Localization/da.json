@@ -2915,5 +2915,9 @@
   "Chat of a group": "Chat for en gruppe",
   "Create group chats": "Opret gruppechats",
   "Chat only with people of my groups": "Chat kun med personer fra mine grupper",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Til: man finder og tilføjer kun personer, der deler en gruppe med en (med undergrupper, når medlemskaber omfatter dem); fra: alle i lejeren. Eksisterende chats bevares."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Til: man finder og tilføjer kun personer, der deler en gruppe med en (med undergrupper, når medlemskaber omfatter dem); fra: alle i lejeren. Eksisterende chats bevares.",
+  "Show members": "Vis medlemmer",
+  "Hide chat": "Skjul chat",
+  "Hidden until the next message.": "Skjult indtil næste besked.",
+  "Hidden until someone mentions you.": "Skjult, indtil nogen nævner dig."
 }

@@ -110,7 +110,8 @@ public partial class ChatNotifier : IAsyncDisposable
 
     private async Task ReceiveAsync(RealtimeEnvelope envelope)
     {
-        if (envelope.Type == ChatEvents.Read && envelope.Payload.Deserialize<ChatReadDto>(JsonSerializerOptions.Web)?.ReaderId == _me)
+        // hiding a chat marks it read
+        if ((envelope.Type == ChatEvents.Read && envelope.Payload.Deserialize<ChatReadDto>(JsonSerializerOptions.Web)?.ReaderId == _me) || envelope.Type == ChatEvents.Hidden)
         {
             await CountAsync();
             return;

@@ -22,6 +22,7 @@ internal sealed class ChatModelContributor : IModelContributor
         {
             member.ToTable("ChatMembers", "cw");
             member.Property(m => m.LastReadAt).IsNotAudited();
+            member.Property(m => m.HiddenAt).IsNotAudited();
             member.HasIndex(m => new { m.ConversationId, m.UserId }).IsUnique();
             member.HasIndex(m => new { m.TenantId, m.UserId });
         });

@@ -2915,5 +2915,9 @@
   "Chat of a group": "Chat grupe",
   "Create group chats": "Stvaranje grupnih chatova",
   "Chat only with people of my groups": "Chataj samo s osobama iz mojih grupa",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Uključeno: pronalaze se i dodaju samo osobe koje dijele grupu (s podgrupama kada ih članstva uključuju); isključeno: svi iz zakupca. Postojeći chatovi ostaju."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Uključeno: pronalaze se i dodaju samo osobe koje dijele grupu (s podgrupama kada ih članstva uključuju); isključeno: svi iz zakupca. Postojeći chatovi ostaju.",
+  "Show members": "Prikaži članove",
+  "Hide chat": "Sakrij razgovor",
+  "Hidden until the next message.": "Skriveno do sljedeće poruke.",
+  "Hidden until someone mentions you.": "Skriveno dok vas netko ne spomene."
 }

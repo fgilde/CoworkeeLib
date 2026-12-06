@@ -2915,5 +2915,9 @@
   "Chat of a group": "Bir grubun sohbeti",
   "Create group chats": "Grup sohbetleri oluşturma",
   "Chat only with people of my groups": "Yalnızca gruplarımdaki kişilerle sohbet et",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Açık: yalnızca sizinle bir grubu paylaşan kişiler bulunur ve eklenir (üyelikler kapsıyorsa alt gruplarla); kapalı: kiracıdaki herkes. Mevcut sohbetler kalır."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "Açık: yalnızca sizinle bir grubu paylaşan kişiler bulunur ve eklenir (üyelikler kapsıyorsa alt gruplarla); kapalı: kiracıdaki herkes. Mevcut sohbetler kalır.",
+  "Show members": "Üyeleri göster",
+  "Hide chat": "Sohbeti gizle",
+  "Hidden until the next message.": "Bir sonraki mesaja kadar gizli.",
+  "Hidden until someone mentions you.": "Biri sizden bahsedene kadar gizli."
 }

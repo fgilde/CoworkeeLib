@@ -20,11 +20,15 @@ internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews v
       IHandler<SetChatOwnerCommand, Result<ChatConversationDto>>,
       IHandler<RemoveChatMemberCommand, Result>,
       IHandler<MarkChatReadByIdCommand, Result>,
+      IHandler<HideChatCommand, Result>,
       IHandler<ChatTypingCommand, Result>,
       IHandler<GetChatUnreadCountQuery, Result<Contracts.Notifications.UnreadCountDto>>
 {
-    public async Task<Result<IReadOnlyList<ChatConversationDto>>> HandleAsync(GetChatsQuery query, CancellationToken cancellationToken) =>
-        Result<IReadOnlyList<ChatConversationDto>>.Success(await views.ConversationsAsync(db.Set<ChatConversation>(), cancellationToken));
+    public async Task<Result<IReadOnlyList<ChatConversationDto>>> HandleAsync(GetChatsQuery query, CancellationToken cancellationToken)
+    {
+        var hidden = views.HiddenIds();
+        return Result<IReadOnlyList<ChatConversationDto>>.Success(await views.ConversationsAsync(db.Set<ChatConversation>().Where(c => !hidden.Contains(c.Id)), cancellationToken));
+    }
 
     public async Task<Result<ChatConversationDto>> HandleAsync(GetChatQuery query, CancellationToken cancellationToken) =>
         await views.FindAsync(query.ConversationId, cancellationToken) is null ? ChatErrors.NotFound : await views.ConversationAsync(query.ConversationId, cancellationToken);
@@ -72,7 +76,7 @@ internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews v
     public async Task<Result<ChatConversationDto>> HandleAsync(OpenDirectChatCommand command, CancellationToken cancellationToken)
     {
         var opened = await OpenDirectAsync(command.UserId, cancellationToken);
-        return opened.IsSuccess ? await views.ConversationAsync(opened.Value.Id, cancellationToken) : opened.Error!;
+        return opened.IsSuccess ? await ShowAsync(opened.Value.Id, cancellationToken) : opened.Error!;
     }
 
     /// <summary>The direct chat of the current user with a person, created on first use; an existing one stays open whoever may be found now.</summary>
@@ -118,7 +122,7 @@ internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews v
 
         if (await db.Set<ChatConversation>().AsNoTracking().SingleOrDefaultAsync(c => c.GroupId == command.GroupId, cancellationToken) is { } existing)
         {
-            return await views.ConversationAsync(existing.Id, cancellationToken);
+            return await ShowAsync(existing.Id, cancellationToken);
         }
 
         var conversation = new ChatConversation { TenantId = views.TenantId, IsGroup = true, GroupId = command.GroupId, CreatedBy = views.Me, CreatedAt = clock.GetUtcNow() };
@@ -257,16 +261,53 @@ internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews v
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        if (staying.Count > 0)
-        {
-            await PublishAsync(conversation.Id, [command.UserId], cancellationToken);
-        }
-
+        // also when the last one leaves: his other tabs drop the chat
+        await PublishAsync(conversation.Id, [command.UserId], cancellationToken);
         return Result.Success();
     }
 
     public async Task<Result> HandleAsync(MarkChatReadByIdCommand command, CancellationToken cancellationToken) =>
         await MarkReadAsync(command.ConversationId, cancellationToken) ? Result.Success() : ChatErrors.NotFound;
+
+    public async Task<Result> HandleAsync(HideChatCommand command, CancellationToken cancellationToken)
+    {
+        if (await views.FindAsync(command.ConversationId, cancellationToken) is not { } conversation)
+        {
+            return ChatErrors.NotFound;
+        }
+
+        // a free group chat is left: nothing would bring it back, it has no picker like people and groups
+        if (conversation is { IsGroup: true, GroupId: null })
+        {
+            return ChatErrors.LeaveInstead;
+        }
+
+        var me = views.Me;
+        var now = clock.GetUtcNow();
+        var member = await db.Set<ChatMember>().SingleOrDefaultAsync(m => m.ConversationId == conversation.Id && m.UserId == me, cancellationToken)
+                     ?? ReadMark(conversation, me, now);
+        member.HiddenAt = now;
+        member.LastReadAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        await broadcast.SendAsync([me], ChatEvents.Hidden, new ChatHiddenDto(conversation.Id), cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>The chat for the current user who opened it; a chat he had hidden is back on his list, also in his other tabs.</summary>
+    private async Task<ChatConversationDto> ShowAsync(Guid conversationId, CancellationToken cancellationToken)
+    {
+        var me = views.Me;
+        if (await db.Set<ChatMember>().SingleOrDefaultAsync(m => m.ConversationId == conversationId && m.UserId == me && m.HiddenAt != null, cancellationToken) is { } hidden)
+        {
+            hidden.HiddenAt = null;
+            await db.SaveChangesAsync(cancellationToken);
+            var dto = await views.ConversationAsync(conversationId, cancellationToken);
+            await broadcast.SendAsync([me], ChatEvents.Conversation, dto, cancellationToken);
+            return dto;
+        }
+
+        return await views.ConversationAsync(conversationId, cancellationToken);
+    }
 
     /// <summary>Moves the read mark of the current user to now when someone else wrote since; false when he is not in the chat.</summary>
     public async Task<bool> MarkReadAsync(Guid conversationId, CancellationToken cancellationToken)

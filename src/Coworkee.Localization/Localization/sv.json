@@ -2915,5 +2915,9 @@
   "Chat of a group": "Chatt för en grupp",
   "Create group chats": "Skapa gruppchattar",
   "Chat only with people of my groups": "Chatta bara med personer i mina grupper",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "På: man hittar och lägger bara till personer som delar en grupp med en (med undergrupper när medlemskap omfattar dem); av: alla i hyresgästen. Befintliga chattar finns kvar."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "På: man hittar och lägger bara till personer som delar en grupp med en (med undergrupper när medlemskap omfattar dem); av: alla i hyresgästen. Befintliga chattar finns kvar.",
+  "Show members": "Visa medlemmar",
+  "Hide chat": "Dölj chatt",
+  "Hidden until the next message.": "Dold till nästa meddelande.",
+  "Hidden until someone mentions you.": "Dold tills någon nämner dig."
 }

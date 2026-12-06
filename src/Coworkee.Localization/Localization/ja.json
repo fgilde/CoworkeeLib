@@ -2915,5 +2915,9 @@
   "Chat of a group": "グループのチャット",
   "Create group chats": "グループチャットの作成",
   "Chat only with people of my groups": "自分のグループの人とだけチャットする",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "オン：自分とグループを共有する人だけを検索・追加できます（メンバーシップがサブグループを含む場合はサブグループも）。オフ：テナントの全員。既存のチャットは残ります。"
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "オン：自分とグループを共有する人だけを検索・追加できます（メンバーシップがサブグループを含む場合はサブグループも）。オフ：テナントの全員。既存のチャットは残ります。",
+  "Show members": "メンバーを表示",
+  "Hide chat": "チャットを非表示",
+  "Hidden until the next message.": "次のメッセージまで非表示です。",
+  "Hidden until someone mentions you.": "誰かがあなたをメンションするまで非表示です。"
 }

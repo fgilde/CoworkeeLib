@@ -16,4 +16,10 @@ public static class ChatEvents
 
     /// <summary>Sent on the topic "user:{id}" of every member, old and new, with a <see cref="ChatConversationDto"/> when name or members change.</summary>
     public const string Conversation = "chat.conversation";
+
+    /// <summary>
+    /// Sent on the topic "user:{id}" of the user alone with a <see cref="ChatHiddenDto"/> when he took a chat off his list: his other tabs drop it and close it.
+    /// When it comes back he gets a <see cref="Message"/> (someone wrote or mentioned him) or a <see cref="Conversation"/> (he opened it again).
+    /// </summary>
+    public const string Hidden = "chat.hidden";
 }

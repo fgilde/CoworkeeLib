@@ -50,6 +50,8 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         var chat = app.MapCoworkeeApi("/api/v1/chat").WithTags("Chat").RequireAuthorization();
         chat.MapGet("/contacts", (string? search, int? skip, int? take, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetChatContactsQuery(search, skip ?? 0, take ?? ChatLimits.PageSize), ct).ToHttpResult());
+        chat.MapGet("/people", (string? search, int? take, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new FindChatPeopleQuery(search, take ?? 8), ct).ToHttpResult());
         chat.MapGet("/groups", (string? search, int? skip, int? take, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetChatGroupsQuery(search, skip ?? 0, take ?? ChatLimits.PageSize), ct).ToHttpResult());
         chat.MapGet("/unread-count", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetChatUnreadCountQuery(), ct).ToHttpResult());
@@ -81,6 +83,7 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         chat.MapPost("/chats/{id:guid}/messages", (Guid id, PostChatMessageRequest body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new PostChatMessageCommand(id, body.Html, body.ReplyToId, body.AttachmentIds), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/read", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new MarkChatReadByIdCommand(id), ct).ToHttpResult());
+        chat.MapPost("/chats/{id:guid}/hide", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new HideChatCommand(id), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/typing", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new ChatTypingCommand(id), ct).ToHttpResult());
         chat.MapPost("/chats/{id:guid}/attachments", UploadAsync);
         chat.MapGet("/attachments/{id:guid}", ContentAsync);

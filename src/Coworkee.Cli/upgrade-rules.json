@@ -1424,6 +1424,29 @@
           "unless": "ManageAll"
         }
       ]
+    },
+    {
+      "version": "0.1.31",
+      "breaking": [
+        "Chat: the new column cw.ChatMembers.HiddenAt (chats a member took off his list): apps with Coworkee.Chat add a migration. IChatApi has the new members FindPeopleAsync and HideAsync."
+      ],
+      "manual": [
+        {
+          "text": "Apps with Coworkee.Chat: add a migration for hiding chats (coworkee migrations add ChatHidden); the column cw.ChatMembers.HiddenAt is nullable, existing chats need no data.",
+          "find": "CoworkeeChatModule",
+          "files": [
+            "src/**/*.cs"
+          ]
+        },
+        {
+          "text": "Own IChatApi implementations and hand-written fakes add FindPeopleAsync(search, take, cancellationToken) (GET api/v1/chat/people) and HideAsync(conversationId, cancellationToken) (POST api/v1/chat/chats/{id}/hide); NSubstitute mocks need nothing.",
+          "find": "[:,]\\s*IChatApi\\b",
+          "files": [
+            "src/**/*.cs",
+            "tests/**/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }

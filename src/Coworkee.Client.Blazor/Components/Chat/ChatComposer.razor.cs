@@ -108,6 +108,12 @@ public partial class ChatComposer : IAsyncDisposable
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/chat.js");
             _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _host, _self, new { url = UploadUrl, maxBytes = MaxBytes });
             _attachedTo = ConversationId;
+            // Quill's mention list takes only ASCII letters while typing: names have umlauts, spaces and dots (TipTap takes all up to a space)
+            if (_editor?.Backend == RichTextBackend.Quill)
+            {
+                await using var library = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/coworkee.js");
+                await library.InvokeVoidAsync("widenMentionChars", _host);
+            }
         }
         catch (JSException)
         {

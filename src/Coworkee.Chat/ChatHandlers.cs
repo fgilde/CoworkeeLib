@@ -9,6 +9,7 @@ namespace Coworkee.Chat;
 /// <summary>The direct chat API by person (the first chat API, still used by the AirWorks chat app and the assistant), on top of the conversations.</summary>
 internal sealed class ChatHandlers(CoworkeeDbContext db, ChatViews views, ChatConversationHandlers conversations, ChatMessageHandlers messages)
     : IHandler<GetChatContactsQuery, Result<IReadOnlyList<ChatContactDto>>>,
+      IHandler<FindChatPeopleQuery, Result<IReadOnlyList<ChatContactDto>>>,
       IHandler<GetChatConversationQuery, Result<IReadOnlyList<ChatMessageDto>>>,
       IHandler<SendChatMessageCommand, Result<ChatMessageDto>>,
       IHandler<MarkChatReadCommand, Result>
@@ -37,6 +38,26 @@ internal sealed class ChatHandlers(CoworkeeDbContext db, ChatViews views, ChatCo
         }
 
         return page;
+    }
+
+    // the people of GetChatContacts, best matches first: a recent chat partner whose email merely contains the word must not push the person named so out of the few
+    public async Task<Result<IReadOnlyList<ChatContactDto>>> HandleAsync(FindChatPeopleQuery query, CancellationToken cancellationToken)
+    {
+        if ((query.Search ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries) is not [var word, ..])
+        {
+            return await HandleAsync(new GetChatContactsQuery(null, 0, query.Take), cancellationToken);
+        }
+
+        var me = views.Me;
+        var first = word.ToLower();
+        var people = ChatViews.Matching((await views.PeopleAsync(cancellationToken)).Where(u => u.Id != me), query.Search);
+        var found = await people
+            .OrderBy(u => (u.FirstName != null && u.FirstName.ToLower().StartsWith(first)) || (u.LastName != null && u.LastName.ToLower().StartsWith(first)) ? 0
+                : (u.FirstName != null && u.FirstName.ToLower().Contains(first)) || (u.LastName != null && u.LastName.ToLower().Contains(first)) ? 1 : 2)
+            .ThenBy(u => u.FirstName ?? u.Email).ThenBy(u => u.LastName).ThenBy(u => u.Id)
+            .Take(query.Take)
+            .Select(u => new { u.Id, u.FirstName, u.LastName, u.Email }).ToListAsync(cancellationToken);
+        return found.Select(u => new ChatContactDto(u.Id, ChatViews.Name(u.FirstName, u.LastName, u.Email), null, null, 0)).ToList();
     }
 
     public async Task<Result<IReadOnlyList<ChatMessageDto>>> HandleAsync(GetChatConversationQuery query, CancellationToken cancellationToken)

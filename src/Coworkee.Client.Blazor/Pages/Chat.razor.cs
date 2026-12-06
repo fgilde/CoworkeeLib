@@ -193,6 +193,27 @@ public partial class Chat : IAsyncDisposable
         }
     }
 
+    // a direct chat comes back with the next message, the chat of a group when someone mentions the user; both when he opens it again
+    private async Task HideAsync()
+    {
+        var chat = _chat!;
+        if (await Snackbar.RunAsync(() => Api.HideAsync(chat.Id)))
+        {
+            Drop(chat.Id);
+            Snackbar.Add(chat.IsGroup ? L["Hidden until someone mentions you."] : L["Hidden until the next message."], Severity.Info);
+        }
+    }
+
+    // the chat left the list: hidden here or in another tab
+    private void Drop(Guid conversationId)
+    {
+        _chats.RemoveAll(c => c.Id == conversationId);
+        if (_chat?.Id == conversationId)
+        {
+            Back();
+        }
+    }
+
     private void ToggleSearch()
     {
         _searching = !_searching;
@@ -280,6 +301,10 @@ public partial class Chat : IAsyncDisposable
                 }
 
                 await ReloadAsync();
+                break;
+            case ChatEvents.Hidden when envelope.Payload.Deserialize<ChatHiddenDto>(JsonSerializerOptions.Web) is { } hidden:
+                Drop(hidden.ConversationId);
+                StateHasChanged();
                 break;
             case ChatEvents.Message or ChatEvents.Read:
                 // a chat the list does not show yet

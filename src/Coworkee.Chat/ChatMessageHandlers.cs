@@ -99,6 +99,7 @@ internal sealed class ChatMessageHandlers(
         // the own message counts as read; the chat of a group gets the writer's read mark on his first message there
         (await db.Set<ChatMember>().SingleOrDefaultAsync(m => m.ConversationId == conversation.Id && m.UserId == me, cancellationToken)
             ?? conversations.ReadMark(conversation, me, now)).LastReadAt = now;
+        await ShowAgainAsync(conversation, content, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await PublishAsync(message, cancellationToken);
         await NotifyMentionedAsync(message, content, cancellationToken);
@@ -198,6 +199,19 @@ internal sealed class ChatMessageHandlers(
 
         var visible = await entities.CheckAsync(records, cancellationToken);
         return records.All(visible);
+    }
+
+    // a hidden chat comes back for the writer, for the other person of a direct chat and for those a group message mentions; before the message goes out,
+    // so they get it live
+    private async Task ShowAgainAsync(ChatConversation conversation, ChatContent content, CancellationToken cancellationToken)
+    {
+        var me = views.Me;
+        var named = content.Mentions.Where(m => m.Kind == ChatMentionItem.User).Select(m => Guid.Parse(m.Id)).ToList();
+        var hidden = await db.Set<ChatMember>().Where(m => m.ConversationId == conversation.Id && m.HiddenAt != null).ToListAsync(cancellationToken);
+        foreach (var member in hidden.Where(m => m.UserId == me || !conversation.IsGroup || named.Contains(m.UserId)))
+        {
+            member.HiddenAt = null;
+        }
     }
 
     private static string TextOf(ChatContent content, IReadOnlyList<ChatAttachment> attachments) =>

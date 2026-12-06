@@ -28,7 +28,7 @@ internal sealed class ChatPersonalData(CoworkeeDbContext db, IBlobStorage storag
                                  join conversation in db.Set<ChatConversation>().IgnoreQueryFilters() on member.ConversationId equals conversation.Id
                                  where member.UserId == userId
                                  orderby member.JoinedAt
-                                 select new { member.ConversationId, conversation.IsGroup, conversation.Name, member.IsOwner, member.JoinedAt, member.LastReadAt })
+                                 select new { member.ConversationId, conversation.IsGroup, conversation.Name, member.IsOwner, member.JoinedAt, member.LastReadAt, member.HiddenAt })
                 .ToListAsync(cancellationToken),
             Reactions = await db.Set<ChatReaction>().IgnoreQueryFilters().AsNoTracking().Where(r => r.UserId == userId)
                 .Select(r => new { r.MessageId, r.Emoji }).ToListAsync(cancellationToken),

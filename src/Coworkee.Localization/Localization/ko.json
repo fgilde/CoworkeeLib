@@ -2915,5 +2915,9 @@
   "Chat of a group": "그룹 채팅",
   "Create group chats": "그룹 채팅 만들기",
   "Chat only with people of my groups": "내 그룹의 사람과만 채팅",
-  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "켜기: 나와 그룹을 공유하는 사람만 찾고 추가할 수 있습니다(멤버십이 하위 그룹을 포함하면 하위 그룹 포함). 끄기: 테넌트의 모든 사람. 기존 채팅은 유지됩니다."
+  "On, people find and add only those who share a group with them (with sub-groups when memberships include them); off, everyone of the tenant. Existing chats stay.": "켜기: 나와 그룹을 공유하는 사람만 찾고 추가할 수 있습니다(멤버십이 하위 그룹을 포함하면 하위 그룹 포함). 끄기: 테넌트의 모든 사람. 기존 채팅은 유지됩니다.",
+  "Show members": "구성원 보기",
+  "Hide chat": "채팅 숨기기",
+  "Hidden until the next message.": "다음 메시지가 올 때까지 숨겨집니다.",
+  "Hidden until someone mentions you.": "누군가 회원님을 언급할 때까지 숨겨집니다."
 }

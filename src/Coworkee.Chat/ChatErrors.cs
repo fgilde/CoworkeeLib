@@ -12,6 +12,7 @@ internal static class ChatErrors
     public static readonly Error NotOwner = Error.Forbidden("chat.not_owner", "Only an admin of the group chat renames it and adds or removes people.");
     public static readonly Error NotAGroup = Error.Validation("chat.not_a_group", "A direct chat has no name and keeps its two people.");
     public static readonly Error FollowsGroup = Error.Validation("chat.follows_group", "The chat of a group takes its name and people from the group.");
+    public static readonly Error LeaveInstead = Error.Validation("chat.leave_instead", "A free group chat is left, not hidden.");
     public static readonly Error LastOwner = Error.Validation("chat.last_owner", "A group chat keeps at least one admin.");
     public static readonly Error TooManyMembers = Error.Validation("chat.too_many_members", "A group chat has at most 100 people.");
     public static readonly Error Empty = Error.Validation("chat.empty", "Write something or attach a file.");

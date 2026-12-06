@@ -111,6 +111,17 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
             ? await (await GroupMembersAsync(groupId, cancellationToken)).Select(u => u.Id).ToListAsync(cancellationToken)
             : await db.Set<ChatMember>().Where(m => m.ConversationId == conversationId).Select(m => m.UserId).ToListAsync(cancellationToken);
 
+    /// <summary>The chats the current user took off his list (<see cref="ChatMember.HiddenAt"/>).</summary>
+    public IQueryable<Guid> HiddenIds()
+    {
+        var me = Me;
+        return db.Set<ChatMember>().Where(m => m.UserId == me && m.HiddenAt != null).Select(m => m.ConversationId);
+    }
+
+    /// <summary>The members who took the chat off their list.</summary>
+    public async Task<HashSet<Guid>> HiddenMembersAsync(Guid conversationId, CancellationToken cancellationToken) =>
+        [.. await db.Set<ChatMember>().Where(m => m.ConversationId == conversationId && m.HiddenAt != null).Select(m => m.UserId).ToListAsync(cancellationToken)];
+
     public async Task<Dictionary<Guid, string>> NamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
     {
         var ids = userIds.Distinct().ToList();
@@ -201,10 +212,11 @@ internal sealed class ChatViews(CoworkeeDbContext db, ICurrentUser currentUser, 
         return await Unread(db.Set<ChatMessage>().Where(m => mine.Any(c => c.Id == m.ConversationId)), Me).CountAsync(cancellationToken);
     }
 
-    // a message of someone else past the reader's read mark; without a mark (the chat of a group he never opened) every message counts
+    // a message of someone else past the reader's read mark; without a mark (the chat of a group he never opened) every message counts; nothing of a hidden chat
     private IQueryable<ChatMessage> Unread(IQueryable<ChatMessage> messages, Guid me) =>
         messages.Where(message => message.FromUserId != me && message.DeletedAt == null
-            && !db.Set<ChatMember>().Any(m => m.ConversationId == message.ConversationId && m.UserId == me && m.LastReadAt != null && message.SentAt <= m.LastReadAt));
+            && !db.Set<ChatMember>().Any(m => m.ConversationId == message.ConversationId && m.UserId == me
+                                              && (m.HiddenAt != null || (m.LastReadAt != null && message.SentAt <= m.LastReadAt))));
 
     /// <param name="resolveEntities">False for realtime events: records show as restricted until the reader loads the message.</param>
     public async Task<List<ChatMessageDto>> MessagesAsync(IReadOnlyList<ChatMessage> messages, bool resolveEntities, CancellationToken cancellationToken)
