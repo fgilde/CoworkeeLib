@@ -372,13 +372,26 @@ Mit `PageMode="FromSettings"` (Standard) folgt eine Tabelle der Einstellung **Ta
 
 Mit Seiten und gruppiert scrollen die Zeilen innerhalb der Tabelle (`FillHeight`, Standard `true`): Die Tabelle ist höchstens `Height` hoch (Standard `EndlessHeight`, `calc(100vh - 300px)`), Spaltenköpfe und Gruppierzone bleiben oben, die waagrechte Scrollleiste bleibt am unteren Rand der sichtbaren Zeilen und Pager oder Gesamtzahl direkt darunter, eine breite oder gruppierte Liste braucht also keinen Weg ans Seitenende und zurück. Unter 960 px scrollt die Seite die Tabelle wie bisher. `Height` setzt, was die Seite der Tabelle lässt (z. B. `Height="600px"` oder `Height="calc(100vh - 220px)"`), `FillHeight="false"` lässt die Seite die ganze Tabelle scrollen.
 
-Endloses Scrollen zeigt eine Liste mit festem Kopf (`Height`, sonst `EndlessHeight`) und der Gesamtzahl darunter. Gerendert werden nur die sichtbaren Zeilen; die Zeilen kommen beim Scrollen in Blöcken von `PageSize` (mindestens 50) und bleiben, bis sich die Abfrage ändert, Zurückscrollen braucht also keine Anfrage. Nur der erste Block einer Abfrage fragt nach der Anzahl; die Facetten kommen wie bei Seiten in einer eigenen Anfrage. Sortieren, Suche, Facetten, Spaltenfilter, Auswahl, Realtime-Neuladen, Export (immer das ganze gefilterte Ergebnis) und Client-Entities funktionieren wie mit Seiten.
+Endloses Scrollen zeigt eine Liste mit festem Kopf (`Height`, sonst `EndlessHeight`) und der Gesamtzahl darunter. Gerendert werden nur die sichtbaren Zeilen; die Zeilen kommen beim Scrollen in Blöcken von `PageSize` (mindestens 50) und bleiben, bis sich die Abfrage ändert, Zurückscrollen braucht also keine Anfrage. Die Gesamtzahl kommt für sich (siehe [Die Gesamtzahl](#die-gesamtzahl)); die Facetten kommen wie bei Seiten in einer eigenen Anfrage. Sortieren, Suche, Facetten, Spaltenfilter, Auswahl, Realtime-Neuladen, Export (immer das ganze gefilterte Ergebnis) und Client-Entities funktionieren wie mit Seiten.
 
 Gruppiert scrollt jede offene Gruppe für sich (siehe [Gruppen des ganzen Ergebnisses](#spalten-gruppierung-und-ansichten)). Nur wo die Tabelle die geladene Seite gruppiert (eine `DataSource`), zeigt sie Seiten mit dem Hinweis *Gruppierte Zeilen werden seitenweise angezeigt.* und scrollt wieder, sobald die Gruppierung entfernt ist. Ein Block, der zu laden beginnt, lädt zu Ende, auch wenn die Tabelle weiterscrollt; hin- und herscrollen fragt jeden Block also einmal an.
 
 ```razor
 <CoworkeeDataTable T="SalesOrderDto" EntitySet="SalesOrders" PageMode="DataTablePageMode.EndlessScroll" EndlessHeight="70vh" ...>
 ```
+
+### Die Gesamtzahl
+
+Die Zeilen warten nie auf die Gesamtzahl. Eine Seite fragt den Server ohne `$count`: Bei einer großen Menge mit einem selektiven Filter kann das Zählen weit länger dauern als die ersten Zeilen zu finden (gemessen: 0,1 s für 25 Zeilen, 51 s für dieselben Zeilen mit `$count=true`).
+
+- Eine erste Seite mit weniger Zeilen als die Seitengröße ist die Gesamtzahl: Es wird nicht gezählt.
+- Sonst zählt eine eigene Anfrage (`$top=0&$count=true`, gleicher Filter) im Hintergrund. Solange zeigt der Pager *1-25 von vielen*, *Weiter* öffnet die nächste Seite und *Letzte Seite* bleibt aus; endloses Scrollen wächst um die Blöcke, die gekommen sind, und zeigt *50+ Zeilen* unter den Zeilen. Kommt die Anzahl, zeigen Pager oder Gesamtzahl sie, ohne die Zeilen neu zu laden.
+- Eine Seite nach der letzten Zeile (die Zeilen endeten genau mit einer Seite) geht zurück auf die letzte Seite.
+- Sortieren und Blättern behalten die Anzahl ihres Filters. Ein neuer Filter, eine Suche oder eine Facettenauswahl beendet eine noch laufende Zählung, ihre eigene Gesamtzahl gewinnt. Neu laden (Speichern, Löschen, eine Realtime-Änderung) zählt neu und zeigt bis zur neuen Anzahl die alte.
+- `TotalCount` und `TotalCountChanged` tragen nur echte Gesamtzahlen: Sie ändern sich, wenn die Zählung (oder eine kurze Seite) sie ergeben hat.
+- Eine [Client-Entity](client-entities.md), die im Browser antwortet, zählt wie bisher mit den Zeilen; Gruppen zählen wie bisher mit ihrer Gruppenanfrage, Karten mit ihrer ersten Seite; Exporte fragen nach keiner Anzahl.
+
+Nichts einzustellen: Es ist das Verhalten jeder Tabelle.
 
 ## Zeilen-Links
 

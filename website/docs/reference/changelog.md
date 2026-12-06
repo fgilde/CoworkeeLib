@@ -2,6 +2,16 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Changed
+
+- Data tables: the rows never wait for the total. Pages ask without `$count`; a short first page is the total, otherwise one count of its own (`$top=0&$count=true`) runs in the background. Until it arrives the pager shows *1-25 of many* (next page open, last page off) and endless scrolling *50+ rows*; then the total shows without loading the rows again. A newer filter ends an older count, a reload keeps the old total until its count arrives, sorting and paging keep the count of their filter. `TotalCountChanged` fires with real totals only. Local copies of client entities count with the rows as before. Nothing to change in apps. See [Data tables](../ui/data-table.md#the-total).
+
+### Fixed
+
+- Polish texts: five texts lost their leading *W* (*iidok*, *iięcej*, ...).
+
 ## 0.1.32 (2026-12-06)
 
 ### Added

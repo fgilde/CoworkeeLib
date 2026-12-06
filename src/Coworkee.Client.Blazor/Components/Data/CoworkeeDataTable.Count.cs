@@ -18,9 +18,6 @@ public partial class CoworkeeDataTable<T>
     private CancellationTokenSource? _counting;
     private DataTablePager<T>? _pager;
 
-    // null while the count runs
-    internal long? RowCount => _rowCount;
-
     // a local copy counts as cheaply as it finds the rows: it counts with them, as before
     private bool CountWithRows => DataSource is null && Services.GetService(typeof(IClientDataCache)) is IClientDataCache cache && cache.AnswersLocally(EntitySet);
 
@@ -127,6 +124,11 @@ public partial class CoworkeeDataTable<T>
         if (!GroupsTheResult && !CardsShown && _shownData is { } shown)
         {
             shown.TotalItems = GridTotal;
+            // rows went away while the old total showed: the page after the last row goes back to the last page
+            if (_grid is { CurrentPage: > 0 } grid && grid.CurrentPage * grid.RowsPerPage >= GridTotal)
+            {
+                grid.NavigateTo(MudBlazor.Page.Last);
+            }
         }
 
         _pager?.Refresh();
