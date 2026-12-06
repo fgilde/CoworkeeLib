@@ -58,7 +58,10 @@ public sealed class CoworkeeAiModule : CoworkeeModule, IWebModule
         services.AddScoped<Application.Ai.IAiChatResponder, AiChatResponder>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, AiPersonalData>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, AiSessionPersonalData>();
-        services.AddHttpClient(AiChat.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5));
+        // answers take longer than the standard resilience timeouts of the service defaults and the provider clients retry on their own
+#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers is experimental
+        services.AddHttpClient(AiChat.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5)).RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
         services.Configure<CoworkeeMcpOptions>(context.Configuration.GetSection(CoworkeeMcpOptions.Section));
         services.AddCoworkeeMcp();
 

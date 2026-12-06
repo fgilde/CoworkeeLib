@@ -24,15 +24,7 @@ public static class Extensions
         builder.Services.AddServiceDiscovery();
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
-#if (ai)
-            // answers of the assistant take longer than the standard timeouts; the provider clients retry on their own
-            if (http.Name != "Coworkee.Ai")
-            {
-                http.AddStandardResilienceHandler();
-            }
-#else
             http.AddStandardResilienceHandler();
-#endif
             http.AddServiceDiscovery();
         });
 #if (redis)

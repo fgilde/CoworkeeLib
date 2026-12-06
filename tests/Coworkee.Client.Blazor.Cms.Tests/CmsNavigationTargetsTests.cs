@@ -113,10 +113,21 @@ public sealed class CmsNavigationTargetsTests : CmsTestBase
         var targets = Targets();
 
         await targets.PickableAsync(TestContext.Current.CancellationToken);
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await LoggedAsync(log, 1);
         await targets.PickableAsync(TestContext.Current.CancellationToken);
 
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await LoggedAsync(log, 2);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         log.ReceivedCalls().Count(c => c.GetMethodInfo().Name == "Log").ShouldBe(2);
+    }
+
+    // waits for the background subscription instead of a fixed delay: on a busy build agent it takes longer than 200 ms
+    private static async Task LoggedAsync(ILogger<CmsNavigationTargets> log, int count)
+    {
+        for (var waited = 0; log.ReceivedCalls().Count(c => c.GetMethodInfo().Name == "Log") < count; waited += 50)
+        {
+            waited.ShouldBeLessThan(5000, $"the failed subscription is never logged {count} time(s)");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
     }
 }

@@ -261,4 +261,4 @@ internal sealed class BedrockChatClients : IAiChatClientFactory
 }
 ```
 
-Die erzeugten Service-Defaults nehmen den HTTP-Client `Coworkee.Ai` aus dem Standard-Resilience-Handler: Antworten dauern oft länger als seine Timeouts, und die Clients der Anbieter wiederholen selbst.
+Das Modul nimmt seinen HTTP-Client `Coworkee.Ai` aus dem Standard-Resilience-Handler, den die Service-Defaults jedem Client geben: Antworten dauern oft länger als seine Timeouts, und die Clients der Anbieter wiederholen selbst. In den Service-Defaults der App ist dafür nichts nötig.
