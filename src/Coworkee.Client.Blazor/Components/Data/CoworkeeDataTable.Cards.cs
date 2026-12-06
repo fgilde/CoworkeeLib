@@ -59,13 +59,15 @@ public partial class CoworkeeDataTable<T>
         NotifySort();
         var filter = CurrentFilter;
         var context = Facets ? _selection.Context(BaseFilter, _facets) : null;
-        var query = _cardQuery = new ODataQuery { Filter = filter, OrderBy = _orderBy, Expand = Expand, Top = PageSize, Skip = 0 };
+        // the total comes on its own (CoworkeeDataTable.Count.cs): the cards beside a map with a slow area filter do not wait for it
+        var query = _cardQuery = new ODataQuery { Filter = filter, OrderBy = _orderBy, Expand = Expand, Top = PageSize, Skip = 0, Count = CountWithRows };
+        StartRows(filter);
         var page = await QueryAsync(query, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         _cards.Clear();
         _cards.AddRange(page.Items);
         _cardsLoaded = true;
-        Counted(page.Count ?? page.Items.Count);
+        Seen(filter, 0, PageSize, page);
         LoadFacets(filter, context);
         await OnLoaded.InvokeAsync(page.Items);
         StateHasChanged();
@@ -76,7 +78,7 @@ public partial class CoworkeeDataTable<T>
     [JSInvokable]
     public async Task<bool> MoreCardsAsync()
     {
-        if (_cardQuery is not { } query || _cardsLoading || _cards.Count >= _count)
+        if (_cardQuery is not { } query || _cardsLoading || !MoreCards)
         {
             return false;
         }
@@ -91,10 +93,11 @@ public partial class CoworkeeDataTable<T>
                 return false;
             }
 
+            Seen(query.Filter, _cards.Count, PageSize, page);
             _cards.AddRange(page.Items);
             await OnLoaded.InvokeAsync(page.Items);
             StateHasChanged();
-            return page.Items.Count > 0 && _cards.Count < _count;
+            return page.Items.Count > 0 && MoreCards;
         }
         catch (Exception exception) when (exception is Api.ApiException or HttpRequestException)
         {
@@ -106,6 +109,9 @@ public partial class CoworkeeDataTable<T>
             _cardsLoading = false;
         }
     }
+
+    // more cards may come: fewer than the total, or the total is still counted
+    private bool MoreCards => _rowCount is not { } total || _cards.Count < total;
 
     private Task CardClickedAsync(T item) => RowOpens ? OpenRowAsync(item) : Task.CompletedTask;
 

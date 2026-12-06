@@ -1106,6 +1106,8 @@
   "{0} imported.": "{0} importerades.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} rader",
+  "{0}-{1} of many": "{0}-{1} av många",
+  "{0}+ rows": "{0}+ rader",
   "{0} rows · {1} ms": "{0} rader · {1} ms",
   "{0} widgets": "{0} widgetar",
   "Add widget": "Lägg till widget",

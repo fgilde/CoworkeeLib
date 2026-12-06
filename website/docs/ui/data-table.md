@@ -372,13 +372,26 @@ With `PageMode="FromSettings"` (the default) a table follows the setting **Table
 
 With pages and grouped, the rows scroll inside the table (`FillHeight`, default `true`): the table is at most `Height` high (default `EndlessHeight`, `calc(100vh - 300px)`), the column headers and the group zone stay on top, the horizontal scrollbar stays at the bottom of the visible rows and the pager or the total right below them, so a wide or grouped list needs no trip to the end of the page and back. Below 960 px the page scrolls the table as before. Set `Height` to what the page leaves the table (e.g. `Height="600px"` or `Height="calc(100vh - 220px)"`), or `FillHeight="false"` to let the page scroll the whole table.
 
-Endless scrolling shows one list with a fixed header (`Height`, else `EndlessHeight`) and the total below it. Only the visible rows are rendered; the rows come in chunks of `PageSize` (at least 50) while scrolling and stay until the query changes, so scrolling back needs no request. Only the first chunk of a query asks for the count; the facets come in their own request, as with pages. Sorting, search, facets, column filters, selection, realtime reloads, export (always the whole filtered result) and client entities work as with pages.
+Endless scrolling shows one list with a fixed header (`Height`, else `EndlessHeight`) and the total below it. Only the visible rows are rendered; the rows come in chunks of `PageSize` (at least 50) while scrolling and stay until the query changes, so scrolling back needs no request. The total comes on its own (see [the total](#the-total)); the facets come in their own request, as with pages. Sorting, search, facets, column filters, selection, realtime reloads, export (always the whole filtered result) and client entities work as with pages.
 
 Grouped, each open group scrolls on its own (see [groups of the whole result](#columns-grouping-and-views)). Only where the table groups the loaded page (a `DataSource`) it shows pages with the hint *Grouped rows are shown in pages.* and goes back to scrolling when the grouping is removed. A chunk that starts loading finishes even when the table scrolls on, so scrolling back and forth requests each chunk once.
 
 ```razor
 <CoworkeeDataTable T="SalesOrderDto" EntitySet="SalesOrders" PageMode="DataTablePageMode.EndlessScroll" EndlessHeight="70vh" ...>
 ```
+
+### The total
+
+The rows never wait for the total. A page asks the server without `$count`: on a large set with a selective filter, counting can take far longer than finding the first rows (measured: 0.1 s for 25 rows, 51 s for the same rows with `$count=true`).
+
+- A first page with fewer rows than the page size is the total: no count is asked for.
+- Otherwise one request of its own (`$top=0&$count=true`, same filter) counts in the background. Meanwhile the pager shows *1-25 of many*, *next* opens the following page and *last page* is disabled; endless scrolling grows by the chunks that came and shows *50+ rows* below the rows. When the count arrives, the pager or the total shows it without loading the rows again.
+- A page after the last row (the rows ended right at a page) goes back to the last page.
+- Sorting and paging keep the count of their filter. A new filter, search or facet choice ends a count still running, its own total wins. A reload (save, delete, a realtime change) counts again and keeps showing the old total until the new one arrives.
+- `TotalCount` and `TotalCountChanged` carry only real totals: they change when the count (or a short page) told it.
+- A [client entity](client-entities.md) answering in the browser counts with the rows as before; cards show their first page at once and *Load more* stays until the total is reached; groups count with their groups request, as before; exports ask for no count.
+
+Nothing to configure: it is the behavior of every table.
 
 ## Row links
 

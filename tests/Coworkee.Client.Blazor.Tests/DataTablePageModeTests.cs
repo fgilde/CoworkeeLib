@@ -28,9 +28,10 @@ public sealed class DataTablePageModeTests : ClientTestBase
 
         table.WaitForAssertion(() => table.Find("[data-testid='table-total']").TextContent.ShouldContain("500"));
         table.FindAll(".mud-table-pagination-actions").ShouldBeEmpty();
-        _odata.Queries.ShouldContain(q => q.Skip == 0 && q.Top == 50 && q.Count && !q.Facets);
+        _odata.Queries.ShouldContain(q => q.Skip == 0 && q.Top == 50 && !q.Count && !q.Facets, "the rows do not wait for the count");
         _odata.Queries.ShouldContain(q => q.Top == 0 && q.Facets && !q.Count, "the facets come in a request of their own");
-        _odata.Queries.Where(q => q.Skip == 0).Count(q => q.Count).ShouldBe(1, "a page is loaded once per query");
+        _odata.Queries.Count(q => q.Top == 0 && q.Count && !q.Facets).ShouldBe(1, "the count comes in a request of its own");
+        _odata.Queries.Count(q => q.Skip is null or 0 && q.Top == 50).ShouldBe(1, "a page is loaded once per query");
         table.Find(".mud-table-body-virtualized");
     }
 
@@ -43,7 +44,7 @@ public sealed class DataTablePageModeTests : ClientTestBase
         table.Render(p => p.Add(t => t.PageSize, 200));
         table.InvokeAsync(table.Instance.ReloadAsync);
 
-        table.WaitForAssertion(() => _odata.Queries.ShouldContain(q => q.Skip == 0 && q.Top == 200 && q.Count));
+        table.WaitForAssertion(() => _odata.Queries.ShouldContain(q => q.Skip == 0 && q.Top == 200));
     }
 
     [Fact]

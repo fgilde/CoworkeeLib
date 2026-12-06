@@ -1,0 +1,14 @@
+@typeparam T
+@implements IDisposable
+<div class="cw-pager" data-testid="table-pager">
+    <MudDataGridPager T="T" ShowNavigation="false" InfoFormat="@(Counting() ? L["{0}-{1} of many", "{first_item}", "{last_item}"] : null)" />
+    @if (DataGrid is not null)
+    {
+        <div class="mud-table-pagination-actions">
+            <MudIconButton Class="mud-flip-x-rtl" Icon="@Icons.Material.Filled.FirstPage" Disabled="@BackDisabled" OnClick="() => DataGrid.NavigateTo(Page.First)" aria-label="@Mud("MudDataGridPager_FirstPage")" />
+            <MudIconButton Class="mud-flip-x-rtl" Icon="@Icons.Material.Filled.NavigateBefore" Disabled="@BackDisabled" OnClick="() => DataGrid.NavigateTo(Page.Previous)" aria-label="@Mud("MudDataGridPager_PreviousPage")" />
+            <MudIconButton Class="mud-flip-x-rtl" Icon="@Icons.Material.Filled.NavigateNext" Disabled="@ForwardDisabled" OnClick="() => DataGrid.NavigateTo(Page.Next)" aria-label="@Mud("MudDataGridPager_NextPage")" />
+            <MudIconButton Class="mud-flip-x-rtl" Icon="@Icons.Material.Filled.LastPage" Disabled="@(ForwardDisabled || Counting())" OnClick="() => DataGrid.NavigateTo(Page.Last)" aria-label="@Mud("MudDataGridPager_LastPage")" data-testid="pager-last" />
+        </div>
+    }
+</div>

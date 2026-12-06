@@ -99,23 +99,26 @@ public partial class CoworkeeDataTable<T>
         var key = string.Join('\n', filter, _orderBy, Expand, System.Text.Json.JsonSerializer.Serialize(context));
         var fresh = false;
         var pages = Pages;
+        StartRows(filter);
         LoadFacets(filter, context);
         // the grid cancels this call when it scrolls on; the page goes on loading (DataTablePages) and only a new query ends it
         var orderBy = _orderBy;
         var items = await pages.GetAsync(key, state.StartIndex, state.Count, async (skip, top, first, loadCancellation) =>
         {
             fresh |= first;
-            var page = await QueryAsync(new ODataQuery { Filter = filter, OrderBy = orderBy, Expand = Expand, Top = top, Skip = skip, Count = first }, loadCancellation);
+            // the total comes on its own (Seen), the rows do not wait for it
+            var page = await QueryAsync(new ODataQuery { Filter = filter, OrderBy = orderBy, Expand = Expand, Top = top, Skip = skip, Count = CountWithRows }, loadCancellation);
             await OnLoaded.InvokeAsync(page.Items);
+            Seen(filter, skip, top, page);
             return page;
         }, cancellationToken);
         if (fresh)
         {
             // the total below the rows; the rows render when the grid gets them
             _total?.Refresh();
-            Counted(pages.Total);
         }
 
-        return new GridData<T> { Items = items, TotalItems = (int)pages.Total };
+        // until the count arrives the rows grow by the pages that came: scrolling to the end loads the next one
+        return new GridData<T> { Items = items, TotalItems = GridTotal };
     }
 }

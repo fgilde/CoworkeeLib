@@ -1106,6 +1106,8 @@
   "{0} imported.": "{0} importeret.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} rækker",
+  "{0}-{1} of many": "{0}-{1} af mange",
+  "{0}+ rows": "{0}+ rækker",
   "{0} rows · {1} ms": "{0} rækker · {1} ms",
   "{0} widgets": "{0} widgets",
   "Add widget": "Tilføj widget",

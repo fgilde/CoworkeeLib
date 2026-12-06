@@ -1106,6 +1106,8 @@
   "{0} imported.": "Uvezeno: {0}.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} redaka",
+  "{0}-{1} of many": "{0}-{1} od mnogo",
+  "{0}+ rows": "{0}+ redaka",
   "{0} rows · {1} ms": "{0} redaka · {1} ms",
   "{0} widgets": "{0} widgeta",
   "Add widget": "Dodaj widget",

@@ -51,6 +51,9 @@
     .cw-table-main .mud-table-head th.mud-table-cell:not(.cw-row-actions) .column-header { white-space: nowrap; }
     .cw-advanced { margin-bottom: 12px; padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 30%, var(--mud-palette-lines-default));
         background: color-mix(in srgb, var(--mud-palette-primary) 2%, var(--mud-palette-surface)); }
+    .cw-pager { display: flex; align-items: center; border-top: 1px solid var(--mud-palette-table-lines); }
+    .cw-pager > .mud-table-pagination-toolbar { flex: 1 1 auto; border-top: none; padding-inline-end: 0; }
+    .cw-pager > .mud-table-pagination-actions { display: flex; padding-inline-end: 2px; }
     .cw-table-total { padding: 10px 16px; text-align: right; color: var(--mud-palette-text-secondary); font-size: .875rem; }
     .cw-table-hint { display: block; padding: 8px 16px 0; color: var(--mud-palette-text-secondary); }
     .cw-advanced-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -252,7 +255,7 @@ if (ShowAdvanced && _advancedOpen)
     <PagerContent>
         @if (Endless || GroupsTheResult)
         {
-            <DataTableTotal @ref="_total" Count="() => GroupsTheResult ? _groupTotal : Pages.Total" />
+            <DataTableTotal @ref="_total" Count="() => GroupsTheResult ? _groupTotal : _rowCount ?? _rowsSeen" Counting="() => !GroupsTheResult && _rowCount is null" />
         }
         else
         {
@@ -260,7 +263,7 @@ if (ShowAdvanced && _advancedOpen)
             {
                 <MudText Typo="Typo.caption" Class="cw-table-hint" data-testid="grouped-pages">@L["Grouped rows are shown in pages."]</MudText>
             }
-            <MudDataGridPager T="T" />
+            <DataTablePager T="T" @ref="_pager" Counting="() => _rowCount is null" />
         }
     </PagerContent>
 </MudDataGrid>
@@ -282,7 +285,7 @@ if (ShowAdvanced && _advancedOpen)
         {
             <MudText Class="mud-text-secondary pa-4">@L[NoRecordsText]</MudText>
         }
-        else if (_cards.Count < _count)
+        else if (_cardsLoaded && MoreCards)
         {
             <MudButton Variant="Variant.Text" OnClick="MoreCardsAsync" data-testid="cards-more">@L["Load more"]</MudButton>
         }
