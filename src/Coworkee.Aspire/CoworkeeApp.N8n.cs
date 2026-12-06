@@ -32,6 +32,7 @@ public sealed partial class CoworkeeApp
     public IResourceBuilder<ContainerResource>? N8nSignIn { get; private set; }
 
     private IResourceBuilder<ParameterResource>? _n8nApiKey;
+    private IResourceBuilder<ParameterResource>? _n8nPublicApiKey;
     private IResourceBuilder<ParameterResource>? _n8nWebhookSecret;
 
     // the public address of n8n itself in a deployment without the auth server: created with the model, removed again when the sign-in proxy comes
@@ -88,6 +89,7 @@ public sealed partial class CoworkeeApp
 
         // parameters belong in the model before the start
         _n8nApiKey = GeneratedSecret($"{Name}-n8n-api-key", 40);
+        _n8nPublicApiKey = GeneratedSecret($"{Name}-n8n-public-api-key", 40);
         if (Publishing && _target != "azure")
         {
             _n8nUrl = DeployParameter($"{Name}-{CoworkeeTools.N8n}-url").WithDescription($"The public address of {CoworkeeTools.N8n}, e.g. https://n8n.example.com");
@@ -156,8 +158,8 @@ public sealed partial class CoworkeeApp
 
     /// <summary>
     /// What n8n knows of the system: the addresses of api, web app, auth server and tools (<c>$env.COWORKEE_*</c>), a credential with an API key of the app
-    /// (the migrations keep the key for the administrator), Ollama and RabbitMQ credentials when the app host runs them, and the endpoints of
-    /// <see cref="CoworkeeAppOptions.SendWebhooksToN8n"/> while running.
+    /// (the migrations keep the key for the administrator), Ollama and RabbitMQ credentials when the app host runs them, the endpoints of
+    /// <see cref="CoworkeeAppOptions.SendWebhooksToN8n"/> while running, and for the api a key of n8n's API that keeps n8n's credential of the AI settings.
     /// </summary>
     private void WireN8n(IResourceBuilder<N8nResource> n8n)
     {
@@ -234,6 +236,18 @@ public sealed partial class CoworkeeApp
             }
 
             n8n.WithCredential(N8nApiCredentialId, $"{Title} API", "httpHeaderAuth", new Dictionary<string, object> { ["name"] = "X-Api-Key", ["value"] = key });
+        }
+
+        if (_apis.Count > 0 && _n8nPublicApiKey is not null)
+        {
+            // a key of n8n's public API for the api, allowed to write credentials only: n8n's credential of the AI settings follows the app's settings
+            var publicKey = ReferenceExpression.Create($"{N8nUserExtensions.ApiKeyPrefix}{_n8nPublicApiKey}");
+            n8n.WithOwnerApiKey(publicKey, $"{Title} services", "credential:create", "credential:update", "credential:delete");
+            foreach (var api in _apis)
+            {
+                api.WithEnvironment("Coworkee__N8n__Url", n8n.GetEndpoint(N8nResource.HttpEndpointName))
+                    .WithEnvironment("Coworkee__N8n__ApiKey", publicKey);
+            }
         }
 
         if (ollama is not null)

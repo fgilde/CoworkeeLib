@@ -25,6 +25,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 [assembly: AssemblyFixture(typeof(Coworkee.Ai.Tests.AiApp))]
 [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
@@ -36,6 +37,10 @@ public sealed class AiApp : DatabaseFixture
     public WebApplication App { get; private set; } = null!;
 
     public FakeClaude Claude { get; } = new();
+
+    public FakeN8n N8n { get; } = new();
+
+    public CapturedLogs Logs { get; } = new();
 
     public override async ValueTask InitializeAsync()
     {
@@ -53,11 +58,15 @@ public sealed class AiApp : DatabaseFixture
             ["Coworkee:Settings:Defaults:Ai.ApiKey"] = "test-key",
             ["Coworkee:ApiKeys:MaxActivePerUser"] = "4",
             ["Coworkee:RateLimiting:Policies:apiKeys:PermitLimit"] = "8",
+            ["Coworkee:N8n:Url"] = "http://n8n.test:5678",
+            ["Coworkee:N8n:ApiKey"] = FakeN8n.Key,
         });
+        builder.Logging.AddProvider(Logs);
         builder.AddCoworkee<TestAiModule>();
         builder.Services.AddTestAuthentication();
         builder.Services.AddCoworkeeApiKeys();
         builder.Services.AddHttpClient(AiChat.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Claude);
+        builder.Services.AddHttpClient(N8nAiCredential.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => N8n);
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -135,6 +144,39 @@ public sealed class AiApp : DatabaseFixture
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
         await using var scope = App.Services.CreateAsyncScope();
         return await action(scope.ServiceProvider.GetRequiredService<AiTestDbContext>());
+    }
+}
+
+/// <summary>Stands in for n8n's credentials API: keeps the credentials by id (PATCH of a missing one: 404), records every call, fails with <see cref="Failure"/>.</summary>
+public sealed class FakeN8n : HttpMessageHandler
+{
+    public const string Key = "n8n_api_test-key";
+
+    public ConcurrentDictionary<string, JsonObject> Credentials { get; } = new();
+
+    public ConcurrentQueue<(HttpMethod Method, string Path, string? ApiKey, JsonObject? Body)> Calls { get; } = new();
+
+    /// <summary>n8n's message of a refused PATCH or POST (400).</summary>
+    public string? Failure { get; set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken))!.AsObject();
+        var path = request.RequestUri!.AbsolutePath;
+        Calls.Enqueue((request.Method, path, request.Headers.TryGetValues("X-N8N-API-KEY", out var keys) ? keys.Single() : null, body));
+        var id = path["/api/v1/credentials/".Length..];
+        if (Failure is { } failure && request.Method != HttpMethod.Delete)
+        {
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(new JsonObject { ["message"] = failure }.ToJsonString()) };
+        }
+
+        var found = request.Method == HttpMethod.Post ? Credentials.TryAdd(body!["id"]!.GetValue<string>(), body)
+            : request.Method == HttpMethod.Delete ? Credentials.TryRemove(id, out _)
+            : Credentials.ContainsKey(id) && (Credentials[id] = body!) is not null;
+        return new HttpResponseMessage(found ? HttpStatusCode.OK : request.Method == HttpMethod.Post ? HttpStatusCode.Conflict : HttpStatusCode.NotFound)
+        {
+            Content = new StringContent("{}"),
+        };
     }
 }
 

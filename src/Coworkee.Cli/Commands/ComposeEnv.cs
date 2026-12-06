@@ -55,8 +55,9 @@ internal static class ComposeEnv
         _ when key.EndsWith("_ADMIN_PASSWORD", StringComparison.Ordinal) => $"Cw1-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12))}",
         // oauth2-proxy (Kibana, SigNoz) takes a cookie secret of 16, 24 or 32 bytes only: 32 hex characters
         _ when key.EndsWith("_COOKIE_SECRET", StringComparison.Ordinal) => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)),
-        // n8n's credential encryption key and the API key of the app it gets (cwk_ in front)
-        _ when key.EndsWith("_N8N_ENCRYPTION_KEY", StringComparison.Ordinal) || key.EndsWith("_N8N_API_KEY", StringComparison.Ordinal) =>
+        // n8n's credential encryption key, the API key of the app it gets (cwk_ in front) and the key of n8n's API the app gets (n8n_api_ in front)
+        _ when key.EndsWith("_N8N_ENCRYPTION_KEY", StringComparison.Ordinal) || key.EndsWith("_N8N_API_KEY", StringComparison.Ordinal)
+            || key.EndsWith("_N8N_PUBLIC_API_KEY", StringComparison.Ordinal) =>
             Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)),
         _ when key.EndsWith("_PUSH_PUBLIC_KEY", StringComparison.Ordinal) => vapid.Value.Public,
         _ when key.EndsWith("_PUSH_PRIVATE_KEY", StringComparison.Ordinal) => vapid.Value.Private,

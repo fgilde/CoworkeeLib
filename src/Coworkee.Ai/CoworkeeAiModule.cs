@@ -18,6 +18,7 @@ using Coworkee.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -59,6 +60,17 @@ public sealed class CoworkeeAiModule : CoworkeeModule, IWebModule
         services.AddHttpClient(AiChat.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5));
         services.Configure<CoworkeeMcpOptions>(context.Configuration.GetSection(CoworkeeMcpOptions.Section));
         services.AddCoworkeeMcp();
+
+        // n8n of the app host: its credential follows the AI settings
+        var n8n = context.Configuration.GetSection(N8nOptions.Section);
+        if (n8n.Get<N8nOptions>() is { IsSet: true })
+        {
+            services.Configure<N8nOptions>(n8n);
+            services.AddHttpClient(N8nAiCredential.HttpClientName);
+            services.AddSingleton<N8nAiCredential>();
+            services.AddHostedService(provider => provider.GetRequiredService<N8nAiCredential>());
+            services.AddScoped<Infrastructure.Changes.IEntityChangeSink, N8nAiCredentialSink>();
+        }
     }
 
     public void ConfigureApplication(WebApplication app)
