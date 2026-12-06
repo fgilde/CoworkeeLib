@@ -18,6 +18,9 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     public static TimeSpan RingFor { get; set; } = TimeSpan.FromSeconds(45);
 
     private readonly Dictionary<Guid, ChatCallDto> _calls = [];
+    // when this window first heard of each call, by its own clock: the ring lasts RingFor from there, whatever the server's clock says
+    private readonly Dictionary<Guid, DateTimeOffset> _heard = [];
+    private Task? _starting;
     private IAsyncDisposable? _subscription;
     private Task<bool>? _available;
     private DotNetObjectReference<ChatCalls>? _self;
@@ -41,14 +44,11 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     /// <summary>A problem to show once (device refused, call lost, moved to another window); the host clears it after showing it.</summary>
     public string? Problem { get; set; }
 
-    /// <summary>Follows the calls of the user; once per window, later calls do nothing.</summary>
-    public async Task StartAsync(Guid userId)
-    {
-        if (_subscription is not null || userId == Guid.Empty)
-        {
-            return;
-        }
+    /// <summary>Follows the calls of the user; once per window, later calls (also those while the first still runs) wait for the first.</summary>
+    public Task StartAsync(Guid userId) => userId == Guid.Empty ? Task.CompletedTask : _starting ??= FollowAsync(userId);
 
+    private async Task FollowAsync(Guid userId)
+    {
         _me = userId;
         _subscription = await realtime.SubscribeAsync(RealtimeTopics.User(userId), envelope =>
         {
@@ -65,6 +65,8 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         {
             foreach (var running in (await chats.GetChatsAsync() ?? []).Select(c => c.Call).OfType<ChatCallDto>().Where(c => !_calls.ContainsKey(c.ConversationId)))
             {
+                // loaded, not live: it started when the server says, so a call running for minutes does not ring as new
+                _heard.TryAdd(running.Id, running.StartedAt);
                 Receive(running);
             }
         }
@@ -101,6 +103,9 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
 
     /// <summary>This window is in the call of the chat.</summary>
     public bool IsIn(Guid conversationId) => Active?.ConversationId == conversationId;
+
+    /// <summary>The user is in <paramref name="call"/>, but in another window (or one he reloaded): joining here moves the call here.</summary>
+    public bool IsInElsewhere(ChatCallDto call) => !IsIn(call.ConversationId) && call.Participants.Contains(_me);
 
     /// <summary>
     /// Starts the call of the chat or joins the running one, in this window; a call of another chat is left first. <paramref name="direct"/>: a direct
@@ -253,7 +258,7 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         Changed?.Invoke();
     }
 
-    /// <param name="why"><c>elsewhere</c> (the user joined in another window), <c>left</c> or <c>lost</c>.</param>
+    /// <param name="why"><c>elsewhere</c> (the user joined in another window), <c>removed</c> (the server took him out), <c>left</c> or <c>lost</c>.</param>
     [JSInvokable]
     public async Task CallEnded(string why)
     {
@@ -266,10 +271,16 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         Active = null;
         Media = null;
         _unanswered?.Cancel();
-        Problem = why == "elsewhere" ? "The call continues in another window." : why == "lost" ? "The connection to the call was lost." : null;
+        Problem = why switch
+        {
+            "elsewhere" => "The call continues in another window.",
+            "removed" => "You are no longer in this call.",
+            "lost" => "The connection to the call was lost.",
+            _ => null,
+        };
         Changed?.Invoke();
-        // the other window is in the call now: telling the server would take him out
-        if (why != "elsewhere")
+        // the other window is in the call now: telling the server would take him out; who was removed is out already
+        if (why is not ("elsewhere" or "removed"))
         {
             await TryAsync(() => api.LeaveAsync(active.ConversationId));
         }
@@ -293,13 +304,16 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     private void Receive(ChatCallDto call)
     {
         _calls[call.ConversationId] = call;
+        var now = DateTimeOffset.UtcNow;
+        var heard = _heard.TryAdd(call.Id, now) ? now : _heard[call.Id];
+        var left = RingFor - (now - heard);
         var ringsMe = call is { Rings: true, EndedAt: null } && call.StartedBy != _me && !call.Participants.Contains(_me) && !call.Declined.Contains(_me)
-                      && DateTimeOffset.UtcNow - call.StartedAt < RingFor && !IsIn(call.ConversationId);
+                      && left > TimeSpan.Zero && !IsIn(call.ConversationId);
         if (ringsMe)
         {
             if (Ringing?.Id != call.Id)
             {
-                StopRingingLater(call.Id);
+                StopRingingLater(call.Id, left);
             }
 
             Ringing = call;
@@ -318,8 +332,8 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         Changed?.Invoke();
     }
 
-    private void StopRingingLater(Guid callId) =>
-        _ = Task.Delay(RingFor).ContinueWith(_ =>
+    private void StopRingingLater(Guid callId, TimeSpan after) =>
+        _ = Task.Delay(after).ContinueWith(_ =>
         {
             if (Ringing?.Id == callId)
             {

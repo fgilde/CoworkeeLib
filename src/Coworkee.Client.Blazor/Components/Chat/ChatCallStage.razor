@@ -4,7 +4,7 @@
     <header class="cw-call-head">
         <span class="cw-call-live" aria-hidden="true"></span>
         <MudText Typo="Typo.subtitle2" Class="cw-chat-ellipsis cw-call-title">@Session.Title</MudText>
-        <span class="cw-call-time" data-testid="chat-call-time">@Elapsed</span>
+        <ChatCallClock Since="@StartedAt" />
         <span class="cw-call-count" title="@L["{0} in the call", People.Count]"><MudIcon Icon="@Icons.Material.Outlined.People" Size="Size.Small" /> @People.Count</span>
         <MudSpacer />
         @if (Dock.Available)

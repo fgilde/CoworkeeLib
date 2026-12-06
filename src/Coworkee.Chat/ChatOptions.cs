@@ -24,8 +24,11 @@ public sealed class ChatCallOptions
 
     public string? ApiSecret { get; set; }
 
-    /// <summary>How long an access token admits its user to the room; LiveKit renews it for connected participants.</summary>
-    public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromHours(1);
+    /// <summary>
+    /// How long an access token admits its user to the room; LiveKit renews it for connected participants. Short, because leaving does not revoke it: the
+    /// server disconnects who left, declined or is no member any more, and a token that leaks is of no use for long.
+    /// </summary>
+    public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>How long someone who got a token may take to connect before the sweep counts him as gone.</summary>
     public TimeSpan JoinGrace { get; set; } = TimeSpan.FromSeconds(45);

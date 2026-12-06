@@ -28,6 +28,8 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
         _dave = await app.CreateUserAsync(_setup, "dave@acme.test", ChatPermissions.Calls);
         _erin = await app.CreateUserAsync(_setup, "erin@acme.test", ChatPermissions.Use);
         FakeLiveKit.Rooms.Clear();
+        FakeLiveKit.Removed.Clear();
+        FakeLiveKit.Deleted.Clear();
         FakeLiveKit.Down = false;
     }
 
@@ -68,7 +70,7 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
         claims.GetProperty("iss").GetString().ShouldBe(FakeLiveKit.ApiKey);
         claims.GetProperty("sub").GetString().ShouldBe(_bob.Id.ToString());
         claims.GetProperty("name").GetString().ShouldBe("bob@acme.test");
-        (claims.GetProperty("exp").GetInt64() - DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ShouldBeInRange(3500, 3610);
+        (claims.GetProperty("exp").GetInt64() - DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ShouldBeInRange(250, 310, "short: leaving does not revoke a token");
         var video = claims.GetProperty("video");
         video.GetProperty("room").GetString().ShouldBe($"chat-{chat.Id:N}");
         video.GetProperty("roomJoin").GetBoolean().ShouldBeTrue();
@@ -218,6 +220,85 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
 
         (await ChatsAsync(Bob)).Single().Call.ShouldBeNull("alone in a direct call is no call");
         (await MessagesAsync(Bob, chat.Id)).Last().Text.ShouldStartWith("Call ended (0:");
+    }
+
+    [Fact]
+    public async Task Who_leaves_or_declines_is_disconnected_from_the_room_and_the_end_closes_it()
+    {
+        var chat = await ReadAsync<ChatConversationDto>(await Bob.PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
+        var room = $"chat-{chat.Id:N}";
+        await JoinAsync(Bob, chat.Id);
+        await JoinAsync(Carol, chat.Id);
+        FakeLiveKit.Rooms[room] = [_bob.Id.ToString(), _carol.Id.ToString()];
+
+        (await Carol.PostAsync($"/api/v1/chat/chats/{chat.Id}/call/leave", null, Ct)).EnsureSuccessStatusCode();
+        (await Dave.PostAsync($"/api/v1/chat/chats/{chat.Id}/call/decline", null, Ct)).EnsureSuccessStatusCode();
+
+        FakeLiveKit.Removed.ShouldBe([$"{room}/{_carol.Id}", $"{room}/{_dave.Id}"]); // a token stays valid until it expires: LiveKit must let them go
+        FakeLiveKit.Rooms[room].ShouldBe([_bob.Id.ToString()]);
+
+        (await Bob.PostAsync($"/api/v1/chat/chats/{chat.Id}/call/leave", null, Ct)).EnsureSuccessStatusCode();
+        FakeLiveKit.Deleted.ShouldBe([room]);
+    }
+
+    [Fact]
+    public async Task A_member_removed_from_the_chat_leaves_its_call_and_the_room()
+    {
+        var chat = await ReadAsync<ChatConversationDto>(await Bob.PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
+        var room = $"chat-{chat.Id:N}";
+        await JoinAsync(Bob, chat.Id);
+        await JoinAsync(Carol, chat.Id);
+        await JoinAsync(Dave, chat.Id);
+        FakeLiveKit.Rooms[room] = [_bob.Id.ToString(), _carol.Id.ToString(), _dave.Id.ToString()];
+
+        (await Bob.DeleteAsync($"/api/v1/chat/chats/{chat.Id}/members/{_carol.Id}", Ct)).EnsureSuccessStatusCode();
+
+        (await ChatsAsync(Bob)).Single().Call!.Participants.ShouldBe([_bob.Id, _dave.Id]);
+        FakeLiveKit.Removed.ShouldContain($"{room}/{_carol.Id}");
+        FakeLiveKit.Rooms[room].ShouldNotContain(_carol.Id.ToString());
+    }
+
+    [Fact]
+    public async Task Who_leaves_the_group_leaves_the_call_in_its_chat_at_once()
+    {
+        var sales = await ReadAsync<Guid>(await Admin.PostAsJsonAsync("/api/v1/identity/groups", new GroupRequest("Sales", null), Ct));
+        (await Admin.PostAsJsonAsync($"/api/v1/identity/groups/{sales}/members/add", new IdListRequest([_bob.Id, _carol.Id, _dave.Id]), Ct)).EnsureSuccessStatusCode();
+        var chat = await ReadAsync<ChatConversationDto>(await Bob.PostAsync($"/api/v1/chat/chats/group/{sales}", null, Ct));
+        var room = $"chat-{chat.Id:N}";
+        await JoinAsync(Bob, chat.Id);
+        await JoinAsync(Carol, chat.Id);
+        await JoinAsync(Dave, chat.Id);
+        FakeLiveKit.Rooms[room] = [_bob.Id.ToString(), _carol.Id.ToString(), _dave.Id.ToString()];
+
+        (await Admin.PostAsJsonAsync($"/api/v1/identity/groups/{sales}/members/remove", new IdListRequest([_carol.Id]), Ct)).EnsureSuccessStatusCode();
+
+        (await Bob.GetFromJsonAsync<ChatConversationDto>($"/api/v1/chat/chats/{chat.Id}", Ct))!.Call!.Participants.ShouldBe([_bob.Id, _dave.Id]);
+        FakeLiveKit.Removed.ShouldBe([$"{room}/{_carol.Id}"]);
+    }
+
+    [Fact]
+    public async Task The_sweep_disconnects_who_is_in_the_room_without_being_in_the_call_instead_of_taking_him_back()
+    {
+        var chat = await ReadAsync<ChatConversationDto>(await Bob.PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
+        var room = $"chat-{chat.Id:N}";
+        await JoinAsync(Bob, chat.Id);
+        await JoinAsync(Carol, chat.Id);
+        (await Carol.PostAsync($"/api/v1/chat/chats/{chat.Id}/call/leave", null, Ct)).EnsureSuccessStatusCode();
+        FakeLiveKit.Removed.Clear();
+        // Carol's renewed token got her back in, and a stranger made a token of his own somewhere
+        FakeLiveKit.Rooms[room] = [_bob.Id.ToString(), _carol.Id.ToString(), "stranger"];
+
+        await SweepAsync();
+
+        (await ChatsAsync(Bob)).Single().Call!.Participants.ShouldBe([_bob.Id], "a reload rejoins through the join command, the room alone admits nobody");
+        FakeLiveKit.Removed.Order().ShouldBe(new[] { $"{room}/{_carol.Id}", $"{room}/stranger" }.Order());
+        FakeLiveKit.Rooms[room].ShouldBe([_bob.Id.ToString()]);
+
+        // a reload: the join command takes her in again
+        await JoinAsync(Carol, chat.Id);
+        FakeLiveKit.Rooms[room] = [_bob.Id.ToString(), _carol.Id.ToString()];
+        await SweepAsync();
+        (await ChatsAsync(Bob)).Single().Call!.Participants.ShouldBe([_bob.Id, _carol.Id]);
     }
 
     private async Task SweepAsync()

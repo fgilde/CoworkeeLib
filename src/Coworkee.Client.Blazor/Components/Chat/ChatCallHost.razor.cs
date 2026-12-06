@@ -47,7 +47,16 @@ public partial class ChatCallHost : IDisposable
         await Calls.StartAsync(me);
     }
 
-    public void Dispose() => Calls.Changed -= Refresh;
+    public void Dispose()
+    {
+        Calls.Changed -= Refresh;
+        // the host goes (sign-out, another layout) while it rings: the tone must not go on without its card
+        if (_ringing)
+        {
+            _ringing = false;
+            _ = Calls.RingAsync(false);
+        }
+    }
 
     private void Refresh() => _ = InvokeAsync(async () =>
     {

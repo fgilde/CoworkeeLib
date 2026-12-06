@@ -151,7 +151,7 @@ Every chat can hold an audio or video call with screen sharing, over the open-so
 - **Ringing.** A call in a direct chat or a free group chat rings for the other members in every open tab: a card with the caller, *Decline*, *Accept* and *Accept with video*, and a soft tone (once the page was clicked; browsers allow no sound before). It rings for 45 seconds, stops in every tab once the user answered or declined in one of them, and stops for everyone when the call ends. The chats of groups do not ring (they can have thousands of members): they show that a call runs.
 - **The call.** A dark stage at the bottom of the window with a tile per person (the camera or the initials, a ring around whoever speaks, a muted microphone, a weak connection), shared screens first and larger. Microphone, camera, *Share screen*, *Devices* (microphone, camera and speaker, where the browser allows choosing one), full screen, *Smaller*/*Larger* and *Leave call*. Minimized, it shrinks to a bar with the time and the people; it stays while the user moves between pages. One call per window: starting another leaves the first. The controls wait until the connection stands. A call in a direct chat ends when one of the two hangs up after it was answered, like a phone call; any other call ends when the last one leaves.
 - **Messages.** When the call ends the chat gets *Call ended (3:05)*; a call nobody answered ends as *Missed call* (in a direct chat after 45 seconds without an answer, or when the other declines) and notifies those it rang for and who did not decline (*Missed call from Ada*). Both are lines in the chat in the reader's language and cannot be edited or deleted.
-- **Another window.** Joining the same call in a second window moves the call there (LiveKit lets one connection per person stay); the first window says *The call continues in another window.*
+- **Another window.** Joining the same call in a second window moves the call there (LiveKit lets one connection per person stay); the first window says *The call continues in another window.* Every other window (and one that was reloaded) shows *Move here* instead of *Join* while the user is in the call.
 
 ![A group call of three in the chat app window, enlarged](../assets/screenshots/chat-call-app-dark.webp){ .shot }
 
@@ -159,7 +159,7 @@ Every chat can hold an audio or video call with screen sharing, over the open-so
 
 ![A mini chat with the running call and its join button](../assets/screenshots/chat-call-mini-dark.webp){ .shot }
 
-Calls need the permission `Chat.Calls` (*Start and join calls in chats*, implies `Chat.Use`) and the setting `Chat.CallsEnabled` (*Calls in chats*, on by default, Global and Tenant). Leaving and declining need only `Chat.Use`. Without LiveKit configured (or with the setting off) the buttons are not shown and the server answers `403` (`chat.calls_off`).
+Calls need the permission `Chat.Calls` (*Start and join calls in chats*, implies `Chat.Use`) and the setting `Chat.CallsEnabled` (*Calls in chats*, on by default, Global and Tenant). Leaving and declining need only `Chat.Use`. Without LiveKit configured (or with the setting off) the buttons are not shown and the server answers `403` (`chat.calls_off`). Turning the setting off starts and joins no more calls; calls that run go on until their people leave. Whoever leaves, declines or is removed from the chat (or from the group of a group's chat) is disconnected from LiveKit's room at once, and the room closes when the call ends: an access token is valid for 5 minutes (`TokenLifetime`) and LiveKit renews it while its user is connected, so only the server ends a stay.
 
 ### Hosting LiveKit
 
@@ -181,9 +181,9 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 | `coworkee deploy compose` | container `livekit` with the public IP of the host (found over STUN): signalling on `127.0.0.1:8105` for your TLS proxy, **7881/tcp** and **7882/udp** published on the host | generated into `.env` (`<APP>_LIVEKIT_KEY`, `<APP>_LIVEKIT_SECRET`); `<APP>_LIVEKIT_URL` is the public `wss://` address your proxy serves |
 | Kubernetes | none (UDP host ports per node): use an own server through the parameters below | |
 
-Every service with Coworkee.Chat gets `Coworkee:Chat:Calls:Url`, `ApiKey` and `ApiSecret`; in a deployment the web host's Content-Security-Policy allows the browser to connect to that address.
+Every service with Coworkee.Chat gets `Coworkee:Chat:Calls:Url`, `ApiKey` and `ApiSecret`; in a deployment the web host's Content-Security-Policy allows the browser to connect to that address (`wss://` and, for livekit-client's check after a failed connection, the same host over `https://`).
 
-Why a container instance on Azure: Azure Container Apps have no UDP, and outside traffic on other TCP ports than 80/443 only with a virtual network, which an existing environment cannot get afterwards. The container instance has a public IP with UDP, so calls get the full quality of WebRTC over UDP and fall back to TCP 7881 in networks that block UDP. It costs what a container instance with 1.5 vCPU and 1.5 GB costs while it runs (it runs all the time). Its certificate is issued at its start (the first start of the instance takes a minute until `wss://` answers) and renewed by Caddy; Caddy keeps it in the container only, so many restarts in one week can hit Let's Encrypt's limit of 5 certificates for the same name, in which case Caddy falls back to ZeroSSL.
+Why a container instance on Azure: Azure Container Apps have no UDP, and outside traffic on other TCP ports than 80/443 only with a virtual network, which an existing environment cannot get afterwards. The container instance has a public IP with UDP, so calls get the full quality of WebRTC over UDP and fall back to TCP 7881 in networks that block UDP. It costs what a container instance with 1.5 vCPU and 1.5 GB costs while it runs (it runs all the time). Its certificate is issued at its first start (it takes a minute until `wss://` answers) and renewed by Caddy, which keeps it on an Azure Files share (`caddy` in a storage account `livekit<hash>` of the same resource group, a few cents a month): a restart takes it from there. The share is mounted with the account key, so a policy that forbids shared key access on storage accounts blocks the deployment.
 
 #### Another LiveKit server
 
@@ -205,7 +205,7 @@ Without Aspire, set the options and allow the address in the web host's Content-
         "Url": "wss://livekit.example.com",
         "ApiKey": "APIxxxxxxxx",
         "ApiSecret": "<at least 32 characters>",
-        "TokenLifetime": "01:00:00",
+        "TokenLifetime": "00:05:00",
         "JoinGrace": "00:00:45"
       }
     },
@@ -269,7 +269,7 @@ Start Caddy first (`docker compose up -d caddy`) so the certificate exists, then
 
 ### How the state is kept
 
-The API keeps each call (`cw.ChatCalls`, `cw.ChatCallParticipants`): who started it, who is in it, who declined, when it started, was answered and ended. A unique index (one running call per chat) and a distributed lock keep two starts from opening two calls. The browsers report what they do (join, leave, decline), and a job (`coworkee-chat-call-sweep`, every minute) compares every running call with the people LiveKit has in its room: whoever left without saying so (a closed tab, a lost connection) is marked as gone after `JoinGrace`, and a call with nobody left ends with its message. LiveKit's webhooks are not used: they need an address of the API that LiveKit reaches and a webhook entry in the LiveKit server's configuration per environment, which a local run and short-lived deployments per branch do not have; the sweep works the same everywhere. If LiveKit cannot be reached the sweep logs a warning and leaves the call as it is.
+The API keeps each call (`cw.ChatCalls`, `cw.ChatCallParticipants`): who started it, who is in it, who declined, when it started, was answered and ended. A unique index (one running call per chat) and a distributed lock keep two starts from opening two calls. The browsers report what they do (join, leave, decline), and a job (`coworkee-chat-call-sweep`, every minute) compares every running call with the people LiveKit has in its room: whoever left without saying so (a closed tab, a lost connection) is marked as gone after `JoinGrace`, whoever is no member any more leaves, anyone in the room who is not in the call by the API's account (left, declined, removed, a token from elsewhere) is disconnected and never taken back in (a reloaded page joins again through the join request), and a call with nobody left ends with its message. Up to 8 rooms are read at a time, each under the lock of its chat, 5 seconds per request. LiveKit's webhooks are not used: they need an address of the API that LiveKit reaches and a webhook entry in the LiveKit server's configuration per environment, which a local run and short-lived deployments per branch do not have; the sweep works the same everywhere. If LiveKit cannot be reached the sweep logs a warning and leaves the call as it is.
 
 Every change of a call goes to all members of the chat as `chat.call` (`ChatCallDto`), so lists, heads and rings follow at once in every tab.
 
@@ -367,7 +367,7 @@ The personal data export has a section `chat`: `messages` (what the user sent an
 
 ## Upgrading
 
-Since 0.1.36 (calls): apps with chat add a migration for `cw.ChatCalls`, `cw.ChatCallParticipants` and the column `cw.ChatMessages.CallId` (`coworkee migrations add ChatCalls`). Calls need `options.UseChatCalls()` in the app host (the app's own LiveKit server; or `Coworkee:Chat:Calls` for another one) and `Chat.Calls` for the roles that call; without them nothing changes. `ChatConversationDto` and `ChatMessageDto` have new members: regenerate OpenAPI snapshots and SDKs.
+Since 0.1.37 (calls): apps with chat add a migration for `cw.ChatCalls`, `cw.ChatCallParticipants` and the column `cw.ChatMessages.CallId` (`coworkee migrations add ChatCalls`). Calls need `options.UseChatCalls()` in the app host (the app's own LiveKit server; or `Coworkee:Chat:Calls` for another one) and `Chat.Calls` for the roles that call; without them nothing changes. `ChatConversationDto` and `ChatMessageDto` have new members: regenerate OpenAPI snapshots and SDKs.
 
 Since 0.1.31 (hiding chats): apps with chat add a migration for the column `cw.ChatMembers.HiddenAt` (`coworkee migrations add ChatHidden`); nothing is hidden before. Own implementations of `IChatApi` add `FindPeopleAsync` and `HideAsync`.
 

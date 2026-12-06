@@ -1449,7 +1449,7 @@
       ]
     },
     {
-      "version": "0.1.36",
+      "version": "0.1.37",
       "breaking": [
         "Chat: calls (LiveKit). New tables cw.ChatCalls and cw.ChatCallParticipants and the column cw.ChatMessages.CallId: apps with Coworkee.Chat add a migration. New permission Chat.Calls (implies Chat.Use), setting Chat.CallsEnabled, options Coworkee:Chat:Calls (Url, ApiKey, ApiSecret); without them calls stay off. ChatConversationDto has Call and LastCall, ChatMessageDto has Call: regenerate OpenAPI snapshots and SDKs."
       ],

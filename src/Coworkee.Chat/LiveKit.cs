@@ -32,12 +32,7 @@ internal sealed class LiveKit(HttpClient http, IOptions<ChatOptions> options, Ti
     /// <summary>The identities in <paramref name="room"/>; empty when the room does not exist (nobody joined, or LiveKit closed it after the last left).</summary>
     public async Task<IReadOnlyList<string>> ParticipantsAsync(string room, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(HttpBase(Calls.Url!), "twirp/livekit.RoomService/ListParticipants"))
-        {
-            Content = JsonContent.Create(new { room }),
-        };
-        request.Headers.Authorization = new("Bearer", Sign(new Claims { Video = new Grant { Room = room, RoomAdmin = true } }, TimeSpan.FromMinutes(1)));
-        using var response = await http.SendAsync(request, cancellationToken);
+        using var response = await RoomServiceAsync("ListParticipants", room, new { room }, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
             return [];
@@ -46,6 +41,37 @@ internal sealed class LiveKit(HttpClient http, IOptions<ChatOptions> options, Ti
         response.EnsureSuccessStatusCode();
         var list = await response.Content.ReadFromJsonAsync<ParticipantList>(cancellationToken);
         return [.. list?.Participants?.Select(p => p.Identity).OfType<string>() ?? []];
+    }
+
+    /// <summary>
+    /// Disconnects <paramref name="identity"/> from <paramref name="room"/>: his token (LiveKit renews it while he is connected) would let him stay or
+    /// reconnect after the server took him out of the call. Nothing happens when he is not there.
+    /// </summary>
+    public async Task RemoveAsync(string room, string identity, CancellationToken cancellationToken)
+    {
+        using var response = await RoomServiceAsync("RemoveParticipant", room, new { room, identity }, cancellationToken);
+        if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+        {
+            response.EnsureSuccessStatusCode();
+        }
+    }
+
+    /// <summary>Closes <paramref name="room"/> and disconnects everyone in it (the call ended); nothing happens when it does not exist.</summary>
+    public async Task DeleteRoomAsync(string room, CancellationToken cancellationToken)
+    {
+        using var response = await RoomServiceAsync("DeleteRoom", room, new { room }, cancellationToken);
+        if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+        {
+            response.EnsureSuccessStatusCode();
+        }
+    }
+
+    // RoomService over Twirp with a short-lived admin token of the room (roomCreate for DeleteRoom)
+    private async Task<HttpResponseMessage> RoomServiceAsync(string method, string room, object body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(HttpBase(Calls.Url!), $"twirp/livekit.RoomService/{method}")) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new("Bearer", Sign(new Claims { Video = new Grant { Room = room, RoomAdmin = true, RoomCreate = true } }, TimeSpan.FromMinutes(1)));
+        return await http.SendAsync(request, cancellationToken);
     }
 
     // LiveKit serves its API on the address of its signal connection, over http(s) instead of ws(s)
@@ -95,6 +121,8 @@ internal sealed class LiveKit(HttpClient http, IOptions<ChatOptions> options, Ti
         public bool RoomJoin { get; set; }
 
         public bool RoomAdmin { get; set; }
+
+        public bool RoomCreate { get; set; }
 
         public bool CanPublish { get; set; }
 

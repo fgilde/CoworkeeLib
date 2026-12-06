@@ -1,10 +1,23 @@
-@* the call of a chat in its head: join the running call, leave it, or start one (audio or video) *@
+@* the call of a chat in its head: join the running call, move it here from another window, leave it, or start one (audio or video) *@
 @if (Running is { } call && (_available || Calls.IsIn(Chat.Id)))
 {
     @if (Calls.IsIn(Chat.Id))
     {
         <MudTooltip Text="@L["Leave call"]">
             <MudIconButton Icon="@Icons.Material.Filled.CallEnd" Color="Color.Error" Size="@Size" OnClick="LeaveAsync" aria-label="@L["Leave call"]" data-testid="chat-call-leave" />
+        </MudTooltip>
+    }
+    else if (Calls.IsInElsewhere(call))
+    {
+        @* in the call in another window (or one he reloaded): bring it here *@
+        <MudTooltip Text="@L["You are in this call in another window."]">
+            <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small" StartIcon="@Icons.Material.Filled.PhoneForwarded" OnClick="() => JoinAsync(false)"
+                       Disabled="_busy" Class="cw-call-join" aria-label="@L["You are in this call in another window."]" data-testid="chat-call-elsewhere">
+                @if (!Compact)
+                {
+                    @L["Move here"]
+                }
+            </MudButton>
         </MudTooltip>
     }
     else

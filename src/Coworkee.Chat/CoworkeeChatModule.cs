@@ -37,7 +37,8 @@ public sealed class CoworkeeChatModule : CoworkeeModule, IWebModule
         services.AddScoped<ChatMessageHandlers>();
         services.AddScoped<ChatAiAnswers>();
         services.AddScoped<ChatCalls>();
-        services.AddHttpClient<LiveKit>(LiveKit.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient<LiveKit>(LiveKit.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddScoped<Infrastructure.Changes.IEntityChangeSink, ChatCallMembershipSink>();
         services.AddSingleton<IModelContributor, ChatModelContributor>();
         services.AddSingleton<IPermissionDefinitionContributor, ChatPermissionDefinitions>();
         services.AddSingleton<ISettingDefinitionContributor, ChatSettingDefinitions>();

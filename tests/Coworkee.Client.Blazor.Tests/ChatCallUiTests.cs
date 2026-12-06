@@ -245,4 +245,110 @@ public sealed class ChatCallUiTests : ClientTestBase
         page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty());
         await ChatCallApi.DidNotReceiveWithAnyArgs().LeaveAsync(default, default);
     }
+
+    [Fact]
+    public async Task The_chat_page_and_the_host_starting_at_once_follow_the_calls_once()
+    {
+        var first = Calls.StartAsync(Me);
+        var second = Calls.StartAsync(Me);
+
+        second.ShouldBeSameAs(first, "one realtime subscription per window");
+        await first;
+        await ChatApi.ReceivedWithAnyArgs(1).GetChatsAsync(default);
+    }
+
+    [Fact]
+    public void A_live_call_rings_from_when_this_window_heard_of_it_whatever_the_server_s_clock_says()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+
+        // the browser's clock runs two minutes ahead of the server's
+        Push(Call(Bob, [Bob]) with { StartedAt = DateTimeOffset.UtcNow.AddMinutes(-2) });
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-ring']"));
+    }
+
+    [Fact]
+    public void A_call_loaded_with_the_window_that_runs_for_minutes_does_not_ring()
+    {
+        ChatApi.GetChatsAsync(default).ReturnsForAnyArgs([Chat(Call(Bob, [Bob]) with { StartedAt = DateTimeOffset.UtcNow.AddMinutes(-10) })]);
+
+        var page = RenderWithHost(Chat());
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-join']"));
+        page.FindAll("[data-testid='chat-call-ring']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_host_going_away_while_it_rings_stops_the_tone()
+    {
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/calls.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var host = Render<ChatCallHost>();
+        host.WaitForAssertion(() => ChatCallApi.ReceivedWithAnyArgs().GetStatusAsync(default));
+        await Calls.StartAsync(Me);
+        Push(Call(Bob, [Bob]));
+        host.WaitForAssertion(() => host.Find("[data-testid='chat-call-ring']"));
+        host.WaitForAssertion(() => module.Invocations["ring"].Select(i => i.Arguments.Single()).ShouldBe([true]));
+
+        host.Instance.Dispose();
+
+        host.WaitForAssertion(() => module.Invocations["ring"].Last().Arguments.ShouldBe([false]));
+    }
+
+    [Fact]
+    public async Task The_stage_puts_the_videos_into_their_tiles_when_the_media_change_not_every_second()
+    {
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/calls.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var call = module.SetupModule("join", _ => true);
+        call.Mode = JSRuntimeMode.Loose;
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+        await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+        await page.InvokeAsync(() => Calls.CallChanged(new ChatCallMedia("connected", true, true, false, false, [new ChatCallPeer(Me.ToString(), "Ada", true, true, false, false, false, null)])));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-tile']").Count.ShouldBe(1));
+        var synced = call.Invocations["sync"].Count;
+        synced.ShouldBeGreaterThan(0);
+
+        await Task.Delay(TimeSpan.FromSeconds(2.5), Xunit.TestContext.Current.CancellationToken);
+
+        call.Invocations["sync"].Count.ShouldBe(synced, "the clock ticks on its own");
+        page.Find("[data-testid='chat-call-time']").TextContent.ShouldMatch(@"^0:0[1-4]$");
+        await page.InvokeAsync(() => Calls.CallChanged(new ChatCallMedia("connected", true, true, true, false, [new ChatCallPeer(Me.ToString(), "Ada", true, true, true, false, false, null)])));
+        page.WaitForAssertion(() => call.Invocations["sync"].Count.ShouldBe(synced + 1));
+    }
+
+    [Fact]
+    public async Task In_the_call_in_another_window_the_head_offers_to_move_it_here_instead_of_join()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+
+        Push(Call(Bob, [Bob, Me]));
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-elsewhere']").TextContent.ShouldContain("Move here"));
+        page.FindAll("[data-testid='chat-call-join']").ShouldBeEmpty();
+        page.FindAll("[data-testid='chat-call-ring']").ShouldBeEmpty();
+
+        await page.Find("[data-testid='chat-call-elsewhere']").ClickAsync(new());
+
+        await ChatCallApi.Received(1).JoinAsync(ChatId, false, Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-stage']"));
+    }
+
+    [Fact]
+    public async Task Removed_from_the_call_by_the_server_the_stage_closes_without_telling_the_server_again()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+        await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-stage']"));
+
+        await page.InvokeAsync(() => Calls.CallEnded("removed"));
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty());
+        await ChatCallApi.DidNotReceiveWithAnyArgs().LeaveAsync(default, default);
+    }
 }

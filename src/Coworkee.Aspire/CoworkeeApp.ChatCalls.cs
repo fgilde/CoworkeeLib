@@ -64,7 +64,8 @@ public sealed partial class CoworkeeApp
     /// <summary>
     /// The Azure Container Instance of the LiveKit server in a deployment to Azure Container Apps (which have no UDP, and TCP from outside only with a
     /// virtual network): a public IP with a DNS name (<c>livekit-&lt;hash&gt;.&lt;region&gt;.azurecontainer.io</c>), LiveKit with UDP 7882 and TCP 7881 for
-    /// the media, Caddy on 80/443 with the certificate for the signalling. Output <c>url</c> is its wss:// address.
+    /// the media, Caddy on 80/443 with the certificate for the signalling. Caddy keeps the certificate in an Azure Files share of a storage account of
+    /// its own (in the app's resource group), so a restart takes it from there instead of asking Let's Encrypt again. Output <c>url</c> is its wss:// address.
     /// </summary>
     public IResourceBuilder<AzureBicepResource> LiveKitInstance => _liveKitInstance ??= AddLiveKitInstance();
 
@@ -85,6 +86,34 @@ public sealed partial class CoworkeeApp
         var label = 'livekit-${uniqueString(resourceGroup().id)}'
         var fqdn = '${label}.${location}.azurecontainer.io'
         var config = '{{LiveKitConfig.Replace("\n", "\\n")}}keys:\n  ${apiKey}: ${apiSecret}\n'
+
+        // Caddy's certificates and ACME account (/data) outlive restarts of the container group
+        resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+          name: take('livekit${uniqueString(resourceGroup().id)}', 24)
+          location: location
+          sku: {
+            name: 'Standard_LRS'
+          }
+          kind: 'StorageV2'
+          properties: {
+            minimumTlsVersion: 'TLS1_2'
+            allowBlobPublicAccess: false
+            supportsHttpsTrafficOnly: true
+          }
+        }
+
+        resource files 'Microsoft.Storage/storageAccounts/fileServices@2023-05-01' = {
+          parent: storage
+          name: 'default'
+        }
+
+        resource caddyData 'Microsoft.Storage/storageAccounts/fileServices/shares@2023-05-01' = {
+          parent: files
+          name: 'caddy'
+          properties: {
+            shareQuota: 1
+          }
+        }
 
         resource livekit 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
           name: 'livekit'
@@ -114,6 +143,16 @@ public sealed partial class CoworkeeApp
                 }
               ]
             }
+            volumes: [
+              {
+                name: 'caddy'
+                azureFile: {
+                  shareName: caddyData.name
+                  storageAccountName: storage.name
+                  storageAccountKey: storage.listKeys().keys[0].value
+                }
+              }
+            ]
             containers: [
               {
                 name: 'livekit'
@@ -154,6 +193,12 @@ public sealed partial class CoworkeeApp
                     fqdn
                     '--to'
                     'localhost:7880'
+                  ]
+                  volumeMounts: [
+                    {
+                      name: 'caddy'
+                      mountPath: '/data'
+                    }
                   ]
                   ports: [
                     {

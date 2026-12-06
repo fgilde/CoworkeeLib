@@ -88,6 +88,10 @@ public sealed class ChatCallsTests
         bicep.ShouldMatch(@"name: 'LIVEKIT_CONFIG'\s*secureValue: config");
         bicep.ShouldContain("use_external_ip: true");
         bicep.ShouldContain("output url string = 'wss://${livekit.properties.ipAddress.fqdn}'");
+        // Caddy's certificate outlives a restart: /data on an Azure Files share in the app's resource group
+        bicep.ShouldContain("Microsoft.Storage/storageAccounts/fileServices/shares");
+        bicep.ShouldMatch(@"azureFile: \{\s*shareName: caddyData.name");
+        bicep.ShouldMatch(@"volumeMounts: \[\s*\{\s*name: 'caddy'\s*mountPath: '/data'");
 
         var api = await File.ReadAllTextAsync(Directory.EnumerateFiles(output, "demo-api*.bicep", SearchOption.AllDirectories).Single(), TestContext.Current.CancellationToken);
         api.ShouldMatch(@"name: 'Coworkee__Chat__Calls__Url'\s*value: livekit_outputs_url");

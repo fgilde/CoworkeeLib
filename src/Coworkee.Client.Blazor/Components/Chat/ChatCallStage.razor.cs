@@ -10,10 +10,10 @@ namespace Coworkee.Client.Blazor.Components.Chat;
 /// </summary>
 public partial class ChatCallStage : IDisposable
 {
-    private readonly CancellationTokenSource _stop = new();
     private ElementReference _element;
     private StageMode _mode = StageMode.Normal;
     private IReadOnlyList<ChatCallDevice>? _devices;
+    private (ChatCallMedia?, StageMode) _synced;
 
     [Inject] private ChatCalls Calls { get; set; } = null!;
 
@@ -43,41 +43,25 @@ public partial class ChatCallStage : IDisposable
 
     private bool Screen => Calls.Media?.Screen ?? false;
 
-    private string Elapsed => Calls.Running(Session.ConversationId, null) is { } call ? ChatCallText.Duration(Max(DateTimeOffset.UtcNow - call.StartedAt)) : string.Empty;
+    private DateTimeOffset? StartedAt => Calls.Running(Session.ConversationId, null)?.StartedAt;
 
-    private static TimeSpan Max(TimeSpan span) => span < TimeSpan.Zero ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Floor(span.TotalSeconds));
+    protected override void OnInitialized() => Calls.Changed += Refresh;
 
-    protected override void OnInitialized()
-    {
-        Calls.Changed += Refresh;
-        _ = TickAsync();
-    }
-
-    public void Dispose()
-    {
-        Calls.Changed -= Refresh;
-        _stop.Cancel();
-    }
+    public void Dispose() => Calls.Changed -= Refresh;
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    // the time of the call goes on every second
-    private async Task TickAsync()
+    // the videos into their tiles once the tiles changed: with other people or tracks (the media) or another layout (the mode); the clock ticks on its own
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        try
+        if (!firstRender && _synced == (Calls.Media, _mode))
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token))
-            {
-                await InvokeAsync(StateHasChanged);
-            }
+            return Task.CompletedTask;
         }
-        catch (OperationCanceledException)
-        {
-        }
-    }
 
-    protected override Task OnAfterRenderAsync(bool firstRender) => Calls.SyncAsync();
+        _synced = (Calls.Media, _mode);
+        return Calls.SyncAsync();
+    }
 
     private string NameOf(ChatCallPeer peer) => peer.Local ? L["You"] : peer.Name;
 

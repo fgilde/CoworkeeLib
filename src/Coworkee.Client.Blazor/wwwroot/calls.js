@@ -92,18 +92,28 @@ class Call {
         }
         const shown = target.querySelector('video');
         if (!track || publication.isMuted) {
-            shown?.remove();
+            this.drop(shown);
             return;
         }
         if (shown && shown.dataset.track === track.sid) {
             return;
         }
-        shown?.remove();
+        this.drop(shown);
         const video = track.attach();
         video.dataset.track = track.sid ?? '';
+        video.trackRef = track;
         video.muted = true;
         video.playsInline = true;
         target.appendChild(video);
+    }
+
+    // a video element out of its tile: detached from its track first, else the track keeps it (and its stream) alive
+    drop(video) {
+        if (!video) {
+            return;
+        }
+        video.trackRef?.detach(video);
+        video.remove();
     }
 
     async set(source, on) {
@@ -164,8 +174,9 @@ class Call {
         if (this.pending) {
             cancelAnimationFrame(this.pending);
         }
+        this.audio.querySelectorAll('audio').forEach(a => this.drop(a));
         this.audio.remove();
-        this.host.querySelectorAll('[data-call-video] video, [data-call-screen] video').forEach(v => v.remove());
+        this.host.querySelectorAll('[data-call-video] video, [data-call-screen] video').forEach(v => this.drop(v));
     }
 }
 
@@ -181,7 +192,9 @@ export async function join(host, dotnet, url, token, video) {
         .on(RoomEvent.ParticipantDisconnected, report)
         .on(RoomEvent.TrackSubscribed, (track) => {
             if (track.kind === Track.Kind.Audio) {
-                call.audio.appendChild(track.attach());
+                const audio = track.attach();
+                audio.trackRef = track;
+                call.audio.appendChild(audio);
             }
             report();
         })
@@ -203,8 +216,11 @@ export async function join(host, dotnet, url, token, video) {
                 return;
             }
             call.cleanup();
-            // the same user joined the room in another window: LiveKit lets one connection per identity stay
-            const why = reason === DisconnectReason.DUPLICATE_IDENTITY ? 'elsewhere' : reason === DisconnectReason.CLIENT_INITIATED ? 'left' : 'lost';
+            // the same user joined the room in another window: LiveKit lets one connection per identity stay. The server removes who is out of the
+            // call (left elsewhere, no member any more) and closes the room when the call ends
+            const why = reason === DisconnectReason.DUPLICATE_IDENTITY ? 'elsewhere'
+                : reason === DisconnectReason.PARTICIPANT_REMOVED ? 'removed'
+                : reason === DisconnectReason.CLIENT_INITIATED || reason === DisconnectReason.ROOM_DELETED ? 'left' : 'lost';
             dotnet.invokeMethodAsync('CallEnded', why).catch(() => { });
         });
     await room.connect(url, token);

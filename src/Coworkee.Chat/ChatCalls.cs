@@ -5,6 +5,7 @@ using Coworkee.Notifications;
 using Coworkee.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Chat;
@@ -12,10 +13,12 @@ namespace Coworkee.Chat;
 /// <summary>
 /// The state of the calls: who is in the call of a chat, as the browsers report it (join, leave, decline) and <see cref="ChatCallSweep"/> corrects it
 /// from LiveKit's room. Every change saves at once and goes to all members as <see cref="ChatEvents.Call"/>; the end posts the call's message.
-/// Callers hold <see cref="Lock"/> of the chat.
+/// Who is out of the call by the server's account (left, declined, no member, the call ended) is disconnected from the room too: a token stays valid
+/// until it expires. Callers hold <see cref="Lock"/> of the chat.
 /// </summary>
 internal sealed class ChatCalls(
-    CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, ChatMessageHandlers messages, IServiceProvider services, TimeProvider clock, IOptions<ChatOptions> options)
+    CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, ChatMessageHandlers messages, LiveKit liveKit, IServiceProvider services, TimeProvider clock,
+    IOptions<ChatOptions> options, ILogger<ChatCalls> logger)
 {
     /// <summary>Held across all instances while the call of a chat changes.</summary>
     public static string Lock(Guid conversationId) => $"coworkee:chat:call:{conversationId:N}";
@@ -50,7 +53,7 @@ internal sealed class ChatCalls(
         return call;
     }
 
-    /// <summary>Takes people out of the call; the call ends when nobody is left.</summary>
+    /// <summary>Takes people out of the call and its room; the call ends when nobody is left.</summary>
     public async Task LeaveAsync(ChatCall call, ChatConversation conversation, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -61,6 +64,7 @@ internal sealed class ChatCalls(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await DisconnectAsync(conversation.Id, userIds.Select(id => id.ToString()), cancellationToken);
         await SettleAsync(call, conversation, cancellationToken);
     }
 
@@ -78,6 +82,7 @@ internal sealed class ChatCalls(
 
         participant.DeclinedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await DisconnectAsync(conversation.Id, [userId.ToString()], cancellationToken);
         if (!conversation.IsGroup && call.AnsweredAt is null)
         {
             await EndAsync(call, conversation, cancellationToken);
@@ -88,26 +93,28 @@ internal sealed class ChatCalls(
     }
 
     /// <summary>
-    /// Takes LiveKit's room as the truth: who is gone without saying so (a closed window, a crash) leaves once the join grace is over, who is there
-    /// counts as in the call again. A call with nobody in it ends.
+    /// Compares the call with LiveKit's room: who is gone without saying so (a closed window, a crash) leaves once the join grace is over, who is no member
+    /// of the chat any more leaves. Only who is in the call by the server's account may stay in the room: anyone else there (left, declined, removed, never
+    /// joined) is disconnected, never taken back into the call; a reload rejoins through <see cref="JoinAsync"/>. A call with nobody in it ends.
     /// </summary>
     public async Task SyncAsync(ChatCall call, ChatConversation conversation, IReadOnlyCollection<string> inRoom, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var settled = now - options.Value.Calls.JoinGrace;
+        var members = (await views.MemberIdsAsync(conversation.Id, cancellationToken)).ToHashSet();
+        var staying = new HashSet<string>();
         var changed = false;
-        foreach (var participant in await db.Set<ChatCallParticipant>().Where(p => p.CallId == call.Id && p.JoinedAt != null).ToListAsync(cancellationToken))
+        foreach (var participant in await db.Set<ChatCallParticipant>().Where(p => p.CallId == call.Id && p.JoinedAt != null && p.LeftAt == null).ToListAsync(cancellationToken))
         {
-            var there = inRoom.Contains(participant.UserId.ToString());
-            if (participant.InCall && !there && participant.JoinedAt < settled)
+            var identity = participant.UserId.ToString();
+            if (!members.Contains(participant.UserId) || (!inRoom.Contains(identity) && participant.JoinedAt < settled))
             {
                 participant.LeftAt = now;
                 changed = true;
             }
-            else if (!participant.InCall && there)
+            else
             {
-                (participant.JoinedAt, participant.LeftAt) = (now, null);
-                changed = true;
+                staying.Add(identity);
             }
         }
 
@@ -116,9 +123,26 @@ internal sealed class ChatCalls(
             await db.SaveChangesAsync(cancellationToken);
         }
 
+        await DisconnectAsync(conversation.Id, inRoom.Where(identity => !staying.Contains(identity)), cancellationToken);
         if (changed || call.StartedAt < settled)
         {
             await SettleAsync(call, conversation, cancellationToken, publish: changed);
+        }
+    }
+
+    // LiveKit out of reach: the sweep disconnects them at its next run
+    private async Task DisconnectAsync(Guid conversationId, IEnumerable<string> identities, CancellationToken cancellationToken)
+    {
+        foreach (var identity in identities)
+        {
+            try
+            {
+                await liveKit.RemoveAsync(LiveKit.Room(conversationId), identity, cancellationToken);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(exception, "Participant {Identity} could not be removed from the room of chat {ConversationId}", identity, conversationId);
+            }
         }
     }
 
@@ -153,6 +177,16 @@ internal sealed class ChatCalls(
         var summary = Summary(call);
         await messages.PostCallAsync(conversation, call, summary.Missed ? "Missed call" : $"Call ended ({Duration(summary.Duration)})", cancellationToken);
         await PublishAsync(call, conversation, cancellationToken);
+        // nobody stays in the room of a call that is over
+        try
+        {
+            await liveKit.DeleteRoomAsync(LiveKit.Room(conversation.Id), cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "The room of chat {ConversationId} could not be closed", conversation.Id);
+        }
+
         if (summary.Missed && Rings(conversation) && services.GetService<INotifier>() is { } notifier)
         {
             var declined = await db.Set<ChatCallParticipant>().Where(p => p.CallId == call.Id && p.DeclinedAt != null).Select(p => p.UserId).ToListAsync(cancellationToken);
