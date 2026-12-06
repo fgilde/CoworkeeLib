@@ -62,12 +62,16 @@ else
         </MudPaper>
     </div>
 }
+else if (_wide && !_settled)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
 else if (_wide)
 {
     @* the list and every open chat are panels: side by side, as tabs, resized and moved as the user likes; each chat also in a window of its own *@
     <div class="@($"cw-chat-page cw-chat-docked {(Standalone ? "cw-chat-standalone" : null)}")" data-testid="chat-dock-layout">
         <MudExDockLayout @ref="_layout" Id="cw-chat" ContainerStyle="height:100%;width:100%;" OnPanelAdded="PanelAdded" OnPanelRemoved="PanelRemoved"
-                         OnActiveChanged="PanelActivated">
+                         OnActiveChanged="PanelActivated" InitialLayoutJson="@_restore?.Json">
             <MudExDockItem Id="@ListPanel" Title="@L["Chats"]" CanClose="false" InitialWidth="ListWidth" MinimumWidth="240" Renderer="DockRendererMode.Always">
                 <div class="cw-chat-pane">@List</div>
             </MudExDockItem>
@@ -80,22 +84,20 @@ else if (_wide)
                     </div>
                 </MudExDockItem>
             }
-            @* the chats stay last and new ones are only appended: dockview took the nodes before them out of their place *@
-            @if (_dockReady)
+            @* the chats stay last and new ones are only appended: dockview took the nodes before them out of their place; the saved ones come with
+               the dock, which builds its saved arrangement from them *@
+            @foreach (var id in _open)
             {
-                @foreach (var id in _open)
+                if (!InDock(id) || Details(id) is not { } chat)
                 {
-                    if (Details(id) is not { } chat)
-                    {
-                        continue;
-                    }
-
-                    <MudExDockItem @key="id" Id="@PanelId(id)" Title="@TabTitle(chat)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
-                        <div class="cw-chat-pane">
-                            <ChatPanel Chat="chat" Me="_me" Visible="IsShown(id)" ShowMiniChat="!Standalone" PoppedOut="Close" Changed="Update" Gone="Drop" />
-                        </div>
-                    </MudExDockItem>
+                    continue;
                 }
+
+                <MudExDockItem @key="id" Id="@PanelId(id)" Title="@TabTitle(chat)" StackWith="@_stackWith" Renderer="DockRendererMode.Always">
+                    <div class="cw-chat-pane">
+                        <ChatPanel Chat="chat" Me="_me" Visible="IsShown(id)" ShowMiniChat="!Standalone" PoppedOut="Close" Changed="Update" Gone="Drop" />
+                    </div>
+                </MudExDockItem>
             }
         </MudExDockLayout>
     </div>

@@ -257,6 +257,101 @@ public sealed class ChatDockLayoutTests : ClientTestBase
         page.FindAll("[data-testid='chat-title']").ShouldBeEmpty();
     }
 
+    private string SavedPanels(params Guid[] chats)
+    {
+        // the list beside a group holding the chats as tabs, the last one in front
+        var views = string.Join(',', chats.Select(c => $"\"{Pages.Chat.PanelId(c)}\""));
+        var panels = string.Join(',', chats.Select(c => $"\"{Pages.Chat.PanelId(c)}\":{{\"id\":\"{Pages.Chat.PanelId(c)}\",\"title\":\"old (9)\"}}"));
+        return $$"""
+            {"grid":{"root":{"type":"branch","data":[
+                {"type":"leaf","data":{"views":["{{Pages.Chat.ListPanel}}"],"activeView":"{{Pages.Chat.ListPanel}}","id":"1"},"size":300},
+                {"type":"leaf","data":{"views":[{{views}}],"activeView":"{{Pages.Chat.PanelId(chats[^1])}}","id":"2"},"size":700}],"size":700},
+              "width":1000,"height":700,"orientation":"HORIZONTAL"},
+             "panels":{"{{Pages.Chat.ListPanel}}":{"id":"{{Pages.Chat.ListPanel}}","title":"Chats"},{{panels}}},"activeGroup":"2"}
+            """;
+    }
+
+    [Fact]
+    public async Task The_page_restores_its_saved_panels_without_the_chats_the_user_cannot_see_any_more_and_marks_only_the_tab_in_front_read()
+    {
+        var hidden = Guid.CreateVersion7();
+        JSInterop.Setup<string?>("localStorage.getItem", $"coworkee.chat.page.panels.{Me:N}").SetResult(SavedPanels(_bobChat, hidden, LunchId));
+        var page = Render<Pages.Chat>();
+
+        page.WaitForAssertion(() => Panel(page, Pages.Chat.PanelId(LunchId)).ShouldNotBeNull());
+        Panel(page, Pages.Chat.PanelId(_bobChat)).ShouldNotBeNull();
+        // hidden, left or taken away: not on the list, so not back
+        Panel(page, Pages.Chat.PanelId(hidden)).ShouldBeNull();
+        Panel(page, Pages.Chat.EmptyPanel).ShouldBeNull();
+        var saved = page.FindComponent<MudExDockLayout>().Instance.InitialLayoutJson;
+        saved.ShouldContain(Pages.Chat.PanelId(_bobChat));
+        saved.ShouldNotContain(hidden.ToString("N"));
+        // the tab in front last time is the selected chat again
+        page.Find($"[data-conversation='{LunchId}']").ClassList.ShouldContain("mud-selected-item");
+
+        await page.InvokeAsync(() => page.Instance.ShownPanels([Pages.Chat.ListPanel, Pages.Chat.PanelId(LunchId)]));
+        await WaitUntilAsync(() => ChatApi.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(IChatApi.MarkChatReadAsync) && (Guid)c.GetArguments()[0]! == LunchId));
+        await ChatApi.DidNotReceive().MarkChatReadAsync(_bobChat, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void The_chat_app_keeps_an_arrangement_of_its_own_and_a_window_with_one_chat_none()
+    {
+        JSInterop.Setup<string?>("localStorage.getItem", $"coworkee.chat.app.panels.{Me:N}").SetResult(SavedPanels(LunchId));
+        var app = Render<Pages.ChatApp>();
+        app.WaitForAssertion(() => app.FindComponents<MudExDockItem>().Any(i => i.Instance.Id == Pages.Chat.PanelId(LunchId)).ShouldBeTrue());
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/chat/app?c={_bobChat}&solo=1");
+        var solo = Render<Pages.ChatApp>();
+        solo.WaitForAssertion(() => solo.Find("[data-testid='chat-solo'] [data-testid='chat-title']").TextContent.ShouldBe("Bob Builder"));
+        JSInterop.Invocations["localStorage.getItem"].Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_page_tells_the_other_windows_which_chats_it_shows()
+    {
+        var module = JSInterop.SetupModule(ChatModule);
+        var page = Render<Pages.Chat>();
+        page.WaitForAssertion(() => page.FindAll("[data-conversation]").Count.ShouldBe(2));
+        page.WaitForAssertion(() => module.Invocations["presenceStart"].Single().Arguments.ShouldBe([$"coworkee.chat.presence.{Me:N}"]));
+        await OpenAsync(page, _bobChat);
+        await OpenAsync(page, LunchId);
+
+        // only the tabs in front count
+        await page.InvokeAsync(() => page.Instance.ShownPanels([Pages.Chat.ListPanel, Pages.Chat.PanelId(LunchId)]));
+        page.WaitForAssertion(() => ((IEnumerable<Guid>)module.Invocations["presenceShow"].Last().Arguments[0]!).ShouldBe([LunchId]));
+        await page.InvokeAsync(() => page.Instance.ShownPanels([Pages.Chat.ListPanel, Pages.Chat.PanelId(LunchId), Pages.Chat.PanelId(_bobChat)]));
+        page.WaitForAssertion(() => ((IEnumerable<Guid>)module.Invocations["presenceShow"].Last().Arguments[0]!).ShouldBe(new[] { LunchId, _bobChat }.Order()));
+
+        // a page that goes shows nothing any more
+        await DisposeComponentsAsync();
+        await WaitUntilAsync(() => !((IEnumerable<Guid>)module.Invocations["presenceShow"].Last().Arguments[0]!).Any());
+    }
+
+    [Fact]
+    public async Task An_open_mini_chat_counts_as_shown_a_minimized_one_does_not()
+    {
+        var module = JSInterop.SetupModule(ChatModule);
+        var dock = Render<ChatDockHost>();
+        var windows = Services.GetRequiredService<ChatDock>();
+        var presence = Services.GetRequiredService<ChatPresence>();
+        dock.WaitForAssertion(() => windows.Available.ShouldBeTrue());
+        await dock.InvokeAsync(() => presence.StartAsync(Me));
+
+        await dock.InvokeAsync(() => windows.OpenAsync(_bobChat));
+        presence.IsShownHere(_bobChat).ShouldBeTrue();
+        dock.WaitForAssertion(() => ((IEnumerable<Guid>)module.Invocations["presenceShow"].Last().Arguments[0]!).ShouldBe([_bobChat]));
+
+        await dock.InvokeAsync(() => windows.ToggleAsync(_bobChat));
+        presence.IsShownHere(_bobChat).ShouldBeFalse();
+        dock.WaitForAssertion(() => ((IEnumerable<Guid>)module.Invocations["presenceShow"].Last().Arguments[0]!).ShouldBeEmpty());
+
+        // another window of the user shows it
+        module.Setup<bool>("presenceElsewhere", _bobChat).SetResult(true);
+        (await presence.IsShownAsync(_bobChat)).ShouldBeTrue();
+        (await presence.IsShownAsync(LunchId)).ShouldBeFalse();
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (var i = 0; i < 100 && !condition(); i++)

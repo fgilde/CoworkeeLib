@@ -80,6 +80,7 @@ public static class CoworkeeClientExtensions
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantRightToLeftAction>();
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantLanguageAction>();
         services.AddScoped<Chat.ChatDock>();
+        services.AddScoped<Chat.ChatPresence>();
         services.AddHttpClient<Ai.IAiConnectionApi, Ai.AiConnectionApi>(client =>
         {
             client.BaseAddress = baseAddress;

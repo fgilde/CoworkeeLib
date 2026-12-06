@@ -53,7 +53,10 @@ public partial class Chat : IAsyncDisposable
 
     // the dock: shown on wide screens, ready once dockview runs (chats added before would land beside it), the panel a new chat joins as tab
     private bool _wide = true;
+    private bool _settled;
     private bool _dockReady;
+    private ChatPanelLayout? _restore;
+    private readonly HashSet<Guid> _restored = [];
     private bool _placeholder = true;
     private string? _stackWith;
     private HashSet<string>? _shown;
@@ -83,6 +86,8 @@ public partial class Chat : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private PwaService Pwa { get; set; } = null!;
+
+    [Inject] private ChatPresence Presence { get; set; } = null!;
 
     /// <summary>The chat to open, e.g. from a notification.</summary>
     [SupplyParameterFromQuery(Name = "c")] public Guid? Conversation { get; set; }
@@ -123,6 +128,50 @@ public partial class Chat : IAsyncDisposable
         Pwa.Changed += Refresh;
         _mayCreateGroups = await Permissions.HasAsync(ChatPermissions.CreateGroups);
         await Snackbar.RunAsync(LoadAsync);
+        if (!Solo)
+        {
+            await RestoreAsync();
+        }
+
+        // the dock starts once it knows its saved arrangement: dockview builds it from the chats rendered with it
+        _settled = true;
+        if (_me != Guid.Empty)
+        {
+            await Presence.StartAsync(_me);
+        }
+    }
+
+    // the panels of the last visit, without the chats the user cannot see any more (hidden, left, taken out): they are not on the list
+    private async Task RestoreAsync()
+    {
+        string? json = null;
+        try
+        {
+            json = await JS.InvokeAsync<string?>("localStorage.getItem", LayoutKey);
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+        }
+
+        if (ChatPanelLayout.Restore(json, ListPanel, id => ConversationOf(id) is { } chat && _chats.Any(c => c.Id == chat)) is not { } layout)
+        {
+            return;
+        }
+
+        _restore = layout;
+        foreach (var chat in layout.Panels.Select(ConversationOf).OfType<Guid>())
+        {
+            _open.Add(chat);
+            _restored.Add(chat);
+            _details[chat] = _chats.First(c => c.Id == chat);
+            // the saved tab titles are old (unread counts): the first look at the dock sets them again
+            _titles[chat] = string.Empty;
+        }
+
+        _placeholder = false;
+        // nothing counts as in front (and is marked read) before the dock says which tabs are
+        _shown = [];
+        _active = ConversationOf(layout.Active) is { } active && _open.Contains(active) ? active : _open[^1];
     }
 
     protected override async Task OnParametersSetAsync()
@@ -153,12 +202,14 @@ public partial class Chat : IAsyncDisposable
         }
 
         await RetitleAsync();
+        await Presence.ShowAsync(OnScreen());
     }
 
     public async ValueTask DisposeAsync()
     {
         _pending?.Cancel();
         Pwa.Changed -= Refresh;
+        await Presence.ShowAsync([]);
         if (_subscription is not null)
         {
             await _subscription.DisposeAsync();
@@ -202,6 +253,16 @@ public partial class Chat : IAsyncDisposable
 
     private bool IsShown(Guid id) => _shown is null || _shown.Contains(PanelId(id));
 
+    // a chat joins the dock once dockview runs, a saved one with it
+    private bool InDock(Guid id) => _dockReady || _restored.Contains(id);
+
+    // the chats this window shows: the panels in front, or the one chat on a phone and in a window of its own
+    private IEnumerable<Guid> OnScreen() =>
+        Solo || !_wide ? Details(_active) is { } chat ? [chat.Id] : [] : _open.Where(id => InDock(id) && IsShown(id) && Details(id) is not null);
+
+    // the page and the chat app keep their own arrangement: their windows differ in size
+    private string LayoutKey => $"coworkee.chat.{(Standalone ? "app" : "page")}.panels.{_me:N}";
+
     private string TabTitle(ChatConversationDto chat) =>
         _chats.FirstOrDefault(c => c.Id == chat.Id)?.Unread is > 0 and var unread ? $"{chat.Name} ({unread})" : chat.Name;
 
@@ -224,6 +285,8 @@ public partial class Chat : IAsyncDisposable
             _placeholder = true;
             _shown = null;
             _titles.Clear();
+            _restore = null;
+            _restored.Clear();
         }
         else if (_active is { } active)
         {
@@ -241,6 +304,7 @@ public partial class Chat : IAsyncDisposable
     // dockview loads on its own after the layout rendered; chats added before it runs would not join the tab of the placeholder
     private async Task WatchAsync(MudExDockLayout layout)
     {
+        var watched = false;
         try
         {
             var created = layout.WaitReferenceCreatedAsync();
@@ -248,7 +312,16 @@ public partial class Chat : IAsyncDisposable
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/chat.js");
                 _self ??= DotNetObjectReference.Create(this);
-                await _module.InvokeAsync<bool>("watchDock", reference, _self, ListPanel, ListWidth);
+                if (await _module.InvokeAsync<bool>("watchDock", reference, _self, ListPanel, ListWidth, LayoutKey, _restore is not null))
+                {
+                    // the address names the chat to show, also when the saved arrangement had another one in front
+                    if (_restore is not null && _active is { } active && _open.Contains(active))
+                    {
+                        await layout.ActivatePanelAsync(PanelId(active));
+                    }
+
+                    watched = true;
+                }
             }
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
@@ -258,6 +331,12 @@ public partial class Chat : IAsyncDisposable
         if (layout == _layout)
         {
             _dockReady = true;
+            if (!watched && _shown is { Count: 0 })
+            {
+                // nobody tells which tabs of the saved arrangement are in front: the one the page has in front is
+                _shown = _active is { } front ? [PanelId(front)] : null;
+            }
+
             await InvokeAsync(StateHasChanged);
         }
     }
