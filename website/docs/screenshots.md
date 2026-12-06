@@ -205,6 +205,16 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![@AI in a chat of people: the assistant answers the question for everyone](assets/screenshots/chat-ai-mention-light.webp){ loading=lazy }
+<figcaption>@AI in a chat of people: the assistant answers the question for everyone</figcaption>
+</figure>
+
+<figure markdown>
+![An AI chat as a panel beside a chat of people, dark](assets/screenshots/chat-ai-panel-dark.webp){ loading=lazy }
+<figcaption>An AI chat as a panel beside a chat of people, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Import wizard: columns matched to fields](assets/screenshots/import-columns-light.webp){ loading=lazy }
 <figcaption>Import wizard: columns matched to fields</figcaption>
 </figure>

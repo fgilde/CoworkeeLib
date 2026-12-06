@@ -43,7 +43,7 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
 -   **[Realtime und Zusammenarbeit](realtime.md)**
 
-    Live-Änderungen an Entities, Benachrichtigungen mit Einstellungen und Folgen, Präsenz, Gruppenchats, Kommentare, Bewertungen und Reaktionen, Mail-Kampagnen und Hintergrundjobs.
+    Live-Änderungen an Entities, Benachrichtigungen mit Einstellungen und Folgen, Präsenz, Gruppenchats mit Panels, Chat-App und `@AI`, Kommentare, Bewertungen und Reaktionen, Mail-Kampagnen und Hintergrundjobs.
 
 -   **[Workflows und Automatisierung](../modules/workflows.md)**
 

@@ -33,6 +33,12 @@ Answers stream in as Markdown with the sharp edges filed off: raw HTML shows as 
 
 **Status:** with several API instances, pending assistant calls need a shared Data Protection key ring, and the guard that keeps one user from running two answers at once works per instance.
 
+## In chats
+
+Typing `@AI` in a chat of people asks the assistant there: it answers in the chat for everyone, with the rights of the person who mentioned it. AI chats of your own sit in the chat list next to the chats of people, open as panels and take files ([chat](../modules/chat.md#the-assistant-in-a-chat)).
+
+![The assistant answers in a chat of people](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
+
 ## 14 providers, switched at runtime
 
 The model sits behind `IChatClient` from `Microsoft.Extensions.AI`. Host admins pick it under **Administration > System > AI**, and the next message uses it, no restart.

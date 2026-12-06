@@ -33,6 +33,12 @@ Antworten kommen als Markdown, dem die scharfen Kanten fehlen: rohes HTML ersche
 
 **Stand:** Bei mehreren API-Instanzen brauchen wartende Assistenten-Aufrufe einen gemeinsamen Data-Protection-Schlüsselring, und die Sperre, die zwei gleichzeitige Antworten für denselben Benutzer verhindert, gilt nur pro Instanz.
 
+## In Chats
+
+Wer in einem Chat von Personen `@AI` schreibt, fragt dort den Assistenten: Er antwortet im Chat für alle, mit den Rechten der Person, die ihn erwähnt hat. Eigene KI-Chats stehen in der Chatliste neben den Chats von Personen, öffnen sich als Panels und nehmen Dateien an ([Chat](../modules/chat.md#der-assistent-im-chat)).
+
+![Der Assistent antwortet in einem Chat von Personen](../assets/screenshots/chat-ai-mention-light.webp){ .shot }
+
 ## 14 Anbieter, zur Laufzeit umschaltbar
 
 Das Modell steckt hinter `IChatClient` aus `Microsoft.Extensions.AI`. Host-Admins wählen es unter **Administration > System > KI**, schon die nächste Nachricht nutzt es, ohne Neustart.

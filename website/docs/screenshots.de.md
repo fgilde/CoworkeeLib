@@ -205,6 +205,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![@AI in einem Chat von Personen: der Assistent beantwortet die Frage für alle](assets/screenshots/chat-ai-mention-light.webp){ loading=lazy }
+<figcaption>@AI in einem Chat von Personen: der Assistent beantwortet die Frage für alle</figcaption>
+</figure>
+
+<figure markdown>
+![Ein KI-Chat als Panel neben einem Chat von Personen, dunkel](assets/screenshots/chat-ai-panel-dark.webp){ loading=lazy }
+<figcaption>Ein KI-Chat als Panel neben einem Chat von Personen, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Import-Assistent: Spalten den Feldern zugeordnet](assets/screenshots/import-columns-light.webp){ loading=lazy }
 <figcaption>Import-Assistent: Spalten den Feldern zugeordnet</figcaption>
 </figure>

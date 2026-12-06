@@ -43,7 +43,7 @@ Two things run through every area: security and speed. Permissions are checked o
 
 -   **[Realtime and collaboration](realtime.md)**
 
-    Live entity changes, notifications with preferences and following, presence, group chats, comments, ratings and reactions, mail campaigns and background jobs.
+    Live entity changes, notifications with preferences and following, presence, group chats with panels, a chat app and `@AI`, comments, ratings and reactions, mail campaigns and background jobs.
 
 -   **[Workflows and automation](../modules/workflows.md)**
 
