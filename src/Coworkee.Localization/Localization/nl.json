@@ -1106,6 +1106,8 @@
   "{0} imported.": "{0} geïmporteerd.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} rijen",
+  "{0}-{1} of many": "{0}-{1} van vele",
+  "{0}+ rows": "{0}+ rijen",
   "{0} rows · {1} ms": "{0} rijen · {1} ms",
   "{0} widgets": "{0} widgets",
   "Add widget": "Widget toevoegen",

@@ -1106,6 +1106,8 @@
   "{0} imported.": "Importováno: {0}.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} řádků",
+  "{0}-{1} of many": "{0}-{1} z mnoha",
+  "{0}+ rows": "{0}+ řádků",
   "{0} rows · {1} ms": "{0} řádků · {1} ms",
   "{0} widgets": "{0} widgetů",
   "Add widget": "Přidat widget",

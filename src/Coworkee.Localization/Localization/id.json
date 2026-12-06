@@ -1106,6 +1106,8 @@
   "{0} imported.": "{0} diimpor.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} baris",
+  "{0}-{1} of many": "{0}-{1} dari banyak",
+  "{0}+ rows": "{0}+ baris",
   "{0} rows · {1} ms": "{0} baris · {1} ms",
   "{0} widgets": "{0} widget",
   "Add widget": "Tambah widget",

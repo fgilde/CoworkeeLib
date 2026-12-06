@@ -9,5 +9,10 @@ public partial class DataTableTotal
 
     [Parameter, EditorRequired] public Func<long> Count { get; set; } = () => 0;
 
+    /// <summary>The total is still counted: <see cref="Count"/> is the rows that arrived so far ("50+ rows").</summary>
+    [Parameter] public Func<bool> Counting { get; set; } = () => false;
+
+    private string Shown => Count().ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+
     internal void Refresh() => StateHasChanged();
 }

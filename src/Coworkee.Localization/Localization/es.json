@@ -1106,6 +1106,8 @@
   "{0} imported.": "{0} importado.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} filas",
+  "{0}-{1} of many": "{0}-{1} de muchas",
+  "{0}+ rows": "{0}+ filas",
   "{0} rows · {1} ms": "{0} filas · {1} ms",
   "{0} widgets": "{0} widgets",
   "Add widget": "Añadir widget",

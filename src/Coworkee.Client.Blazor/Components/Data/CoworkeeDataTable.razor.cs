@@ -342,6 +342,7 @@ public partial class CoworkeeDataTable<T> : IDisposable
         DisposeCards();
         _live?.Cancel();
         _facetLoad?.Cancel();
+        _counting?.Cancel();
         if (Themes is { } themes)
         {
             themes.Changed -= FollowSettings;
@@ -356,6 +357,7 @@ public partial class CoworkeeDataTable<T> : IDisposable
     public Task ReloadAsync()
     {
         _pages?.Clear();
+        _recount = true;
         _facetKey = null; // rows changed, or the group selection: the counts too
         // cards load themselves: right after a switch from endless rows the hidden grid still holds the loader of the scrolling rows and would load nothing
         if (CardsShown && _grid is { } grid)
@@ -514,7 +516,9 @@ public partial class CoworkeeDataTable<T> : IDisposable
         // another page of the same rows: its first row shows (the rows scroll inside the table)
         var otherPage = _shownPage is { } shown && shown != state.Page;
         _shownPage = state.Page;
-        var page = await QueryAsync(new ODataQuery { Filter = filter, OrderBy = _orderBy, Expand = Expand, Top = state.PageSize, Skip = state.Page * state.PageSize }, cancellationToken);
+        var skip = state.Page * state.PageSize;
+        StartRows(filter);
+        var page = await QueryAsync(new ODataQuery { Filter = filter, OrderBy = _orderBy, Expand = Expand, Top = state.PageSize, Skip = skip, Count = CountWithRows }, cancellationToken);
         if (otherPage)
         {
             await ScrollRowsToTopAsync();
@@ -525,8 +529,17 @@ public partial class CoworkeeDataTable<T> : IDisposable
         // after the rows: a local copy answers synchronously, counting first would keep the last page on the screen
         LoadFacets(filter, context);
         await OnLoaded.InvokeAsync(page.Items);
-        Counted(page.Count ?? page.Items.Count);
-        return new GridData<T> { Items = page.Items, TotalItems = (int)(page.Count ?? page.Items.Count) };
+        Seen(filter, skip, state.PageSize, page);
+        if (page.Items.Count == 0 && skip > 0 && _rowCount is { } total && _grid is { } grid)
+        {
+            // "next" opened the page after the last row (the rows ended right at a page): the last page, the grid would start over at the first
+#pragma warning disable BL0005
+            grid.CurrentPage = (int)Math.Max(0, (total - 1) / state.PageSize);
+#pragma warning restore BL0005
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return new GridData<T> { Items = page.Items, TotalItems = GridTotal };
     }
 
     // grouping columns sort first, so a group stays together across pages

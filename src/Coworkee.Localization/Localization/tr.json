@@ -1106,6 +1106,8 @@
   "{0} imported.": "{0} içe aktarıldı.",
   "{0} ms": "{0} ms",
   "{0} rows": "{0} satır",
+  "{0}-{1} of many": "{0}-{1} / çok sayıda",
+  "{0}+ rows": "{0}+ satır",
   "{0} rows · {1} ms": "{0} satır · {1} ms",
   "{0} widgets": "{0} widget",
   "Add widget": "Widget ekle",
