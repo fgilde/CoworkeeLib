@@ -175,8 +175,8 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
-![Chat mit Erwähnungen, Reaktionen und Dateien](assets/screenshots/chat-light.webp){ loading=lazy }
-<figcaption>Chat mit Erwähnungen, Reaktionen und Dateien</figcaption>
+![Chat: die Liste und ein offener Chat als Panels](assets/screenshots/chat-light.webp){ loading=lazy }
+<figcaption>Chat: die Liste und ein offener Chat als Panels</figcaption>
 </figure>
 
 <figure markdown>
@@ -192,6 +192,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![Mini-Chats, dunkel](assets/screenshots/chat-dock-dark.webp){ loading=lazy }
 <figcaption>Mini-Chats, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Chats nebeneinander in eigenen Panels](assets/screenshots/chat-panels-light.webp){ loading=lazy }
+<figcaption>Chats nebeneinander in eigenen Panels</figcaption>
+</figure>
+
+<figure markdown>
+![Der Chat als eigene App (/chat/app), dunkel](assets/screenshots/chat-app-dark.webp){ loading=lazy }
+<figcaption>Der Chat als eigene App (/chat/app), dunkel</figcaption>
 </figure>
 
 <figure markdown>

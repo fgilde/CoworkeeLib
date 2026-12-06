@@ -11,9 +11,33 @@ public sealed class MyAppDatabaseModule : CoworkeeModule;
 
 Das Modul hängt von den Modulen Identity, Realtime, Storage und Hintergrundjobs ab (Dateien landen im [Blob-Speicher](storage.md), ein Job löscht nie gesendete Dateien). Erwähnungen benachrichtigen über das Benachrichtigungsmodul (siehe [Realtime und Benachrichtigungen](realtime.md#benachrichtigungen)), wenn die App es hat. Die Vorlage fügt es mit der Option `chat` hinzu (standardmäßig an).
 
-Chatten braucht die Berechtigung `Chat.Use` (*Mit Personen des Mandanten chatten*); sie zeigt die Seite *Chat* (`/chat`, `?c={id}` öffnet einen Chat) in der Navigation. Die Seite füllt im Layout der Bibliothek das Fenster unter ihrem Kopf (in einem eigenen Layout 75 % des Fensters). Freie Gruppenchats anlegen braucht `Chat.Groups.Create` (*Gruppenchats erstellen*, schließt `Chat.Use` ein); die Chats der eigenen Gruppen brauchen nur `Chat.Use`. Chats findet auch die [globale Suche](../web/global-search.md) (Provider `chats`).
+Chatten braucht die Berechtigung `Chat.Use` (*Mit Personen des Mandanten chatten*); sie zeigt die Seite *Chat* (`/chat`, `?c={id}` öffnet einen Chat) in der Navigation. Die Seite füllt im Layout der Bibliothek das Fenster unter ihrem Kopf (in einem eigenen Layout 75 % des Fensters); siehe [Panels, Fenster und die Chat-App](#panels-fenster-und-die-chat-app). Freie Gruppenchats anlegen braucht `Chat.Groups.Create` (*Gruppenchats erstellen*, schließt `Chat.Use` ein); die Chats der eigenen Gruppen brauchen nur `Chat.Use`. Chats findet auch die [globale Suche](../web/global-search.md) (Provider `chats`).
 
 Niemand liest einen Chat, in dem er nicht ist: Keine Berechtigung (auch nicht die eines Administrators) öffnet die Nachrichten anderer.
+
+## Panels, Fenster und die Chat-App
+
+![Chatseite mit zwei Chats nebeneinander](../assets/screenshots/chat-panels-light.webp){ .shot }
+
+Auf breiten Bildschirmen (ab dem Breakpoint `md`, 960 px) ist die Chatseite ein [`MudExDockLayout`](https://www.mudex.org/) von MudBlazor.Extensions: Die Liste und jeder offene Chat sind Panels.
+
+- Ein in der Liste gewählter Chat öffnet sich als Tab neben dem Chat im Vordergrund; ein schon offener kommt nach vorn. Einen Tab an den Rand eines anderen Panels ziehen zeigt Chats nebeneinander, Panels lassen sich an ihren Rändern in der Größe ändern, das Kreuz des Tabs schließt einen Chat. Die Liste lässt sich nicht schließen; sie startet mit 340 px und lässt den Rest den Chats, schmale Panels lassen im Kopf die Mitglieder-Avatare und die Anzahl weg und behalten seine Buttons.
+- Ein Chat in einem Tab hinter einem anderen markiert nichts als gelesen: Seine Nachrichten bleiben ungelesen (der Tab zeigt ihre Zahl, *Bob (2)*), bis er nach vorn kommt.
+- *In eigenem Fenster öffnen* im Kopf eines Chats verschiebt ihn in ein eigenes Browserfenster und nimmt ihn aus dem Dock. Das Fenster zeigt nur diesen Chat (`/chat/app?c={id}&solo=1`); denselben Chat erneut öffnen holt sein Fenster nach vorn. *Den Chat in einem eigenen Fenster öffnen* über der Liste öffnet dort den ganzen Chat (`/chat/app`). Ausblenden oder Verlassen des Chats schließt sein Fenster.
+- Die Anordnung bleibt: Die offenen Chats, was nebeneinander oder als Tab liegt, die Größen und der Tab im Vordergrund kommen nach dem Neuladen wieder, pro Benutzer und Browser (`localStorage`, die Seite und `/chat/app` jeweils eigen). Ein Chat, den der Benutzer nicht mehr sehen darf (ausgeblendet, verlassen, aus ihm entfernt), fällt still weg; der Chat in der Adresse (`?c=`) kommt nach vorn. Wer den letzten Chat schließt, verwirft die Anordnung.
+- Auf Smartphones zeigt die Seite wie bisher die Liste oder einen Chat mit Zurück-Pfeil.
+
+Die Fenster sind eigene Seiten der App, keine verschobenen Teile der Chatseite: Jedes meldet sich mit demselben Cookie an, hat eine eigene Realtime-Verbindung und bekommt jede Nachricht, Lesemarke und Änderung live, auch wenn das Fenster, das es geöffnet hat, weiternavigiert oder geschlossen wurde. Dialoge, Menüs und die Erwähnungsliste öffnen sich im Fenster selbst. Blockiert der Browser Pop-ups, erscheint *Das Fenster konnte nicht geöffnet werden. Erlaube Pop-ups für diese Seite.*
+
+Eine neue Nachricht zeigt ihre Snackbar nur dort, wo noch niemand den Chat sieht: Die Fenster eines Benutzers im selben Browser sagen einander, welche Chats sie zeigen (ein `BroadcastChannel` pro Benutzer; die Panels im Vordergrund, die offenen Mini-Chats, ein eigenes Fenster, die Chat-App). Ein Fenster zählt, solange es sichtbar ist; minimiert oder als Tab im Hintergrund zeigt es nichts, geschlossen meldet es sich ab. Liegt der Chat in einem eigenen Fenster neben der App, bleibt die App für ihn still.
+
+![Der Chat für sich, als App installiert](../assets/screenshots/chat-app-dark.webp){ .shot }
+
+### Der Chat als eigene App
+
+`/chat/app` (Seitenschlüssel `chat-app` der Bibliothek) ist der Chat ohne App-Leiste, Navigation, Fußzeile, Mini-Chats und Assistent, fensterfüllend. Seine Seiten verlinken ein eigenes Web-Manifest (`/bff/pwa/chat.webmanifest`: Id, `start_url` und `scope` `/chat/app`, Name *{App} Chat*, Kurzname *Chat*, als Icon eine Sprechblase in der Farbe der App-Leiste von `/bff/pwa/chat-icon`), daher installieren Chrome und Edge ihn als zweite App neben der App selbst: über das Installieren-Symbol in der Adressleiste auf `/chat/app` oder *Den Chat als App installieren* über der Liste, sobald der Browser es anbietet. Installiert hat er ein eigenes Fenster, Taskleisten-Symbol und Startmenü-Eintrag und öffnet direkt den Chat.
+
+Er braucht die [installierbare App](../ui/phones-and-pwa.md#installierbare-app) (`CoworkeePwa` in `App.razor`, Template-Option `pwa`); ohne sie funktioniert `/chat/app` im Browser, lässt sich aber nicht installieren. Die Seite abschalten (`Pages.Disable("chat-app")`) entfernt auch die Fenster-Knöpfe der Chatseite und der Mini-Chats.
 
 ## Personen finden
 
@@ -73,21 +97,23 @@ Ausblenden und Verlassen erreichen die anderen Tabs des Benutzers sofort: Die Li
 Chats öffnen sich auch als Mini-Chats in einem Dock unten rechts, links neben dem Assistenten-Button, bis zu drei gleichzeitig:
 
 - die Kopfzeile minimiert ein Fenster auf seine Leiste (mit der Zahl neuer Nachrichten), *Im Chat öffnen* holt es auf die Chatseite, das Kreuz schließt es;
+- *In eigenem Fenster öffnen* verschiebt ihn in ein eigenes Browserfenster (siehe [Panels, Fenster und die Chat-App](#panels-fenster-und-die-chat-app));
 - die offenen Fenster merkt sich der Browser pro Benutzer, sie kommen nach einem Neuladen wieder;
 - auf dem Handy füllt ein offener Mini-Chat den Bildschirm.
 
 So öffnest du einen: *Als Mini-Chat öffnen* auf der Chatseite, die Befehlspalette (**Chatten mit…** wählt eine Person; `@name` listet passende Personen direkt), ein Klick auf den Avatar einer anderen Person (*Chat* oder *Profil*), der Button *Chat* auf der Personenseite, die Snackbar einer neuen Nachricht und eine Erwähnungs-Benachrichtigung. Ohne Dock auf dem Bildschirm (eigenes Layout) führen diese auf die Chatseite.
 
-`ChatDock` (scoped) öffnet Chats aus eigenen Komponenten:
+`ChatDock` (scoped) öffnet Chats aus eigenen Komponenten, als Mini-Chat oder in einem eigenen Fenster:
 
 ```csharp
 @inject ChatDock Dock
 <MudButton OnClick="() => Dock.OpenWithAsync(customer.ContactUserId)">Chat</MudButton>
+<MudButton OnClick="() => Dock.PopOutAsync(chatId)">In eigenem Fenster öffnen</MudButton> @* false: der Browser hat das Fenster blockiert *@
 ```
 
 ## Erwähnungen und Benachrichtigungen
 
-Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`, Link `/chat?c={id}`, der den Mini-Chat öffnet). Wer außerhalb des Chats erwähnt wird, bekommt einen Link auf seine Person, aber keine Benachrichtigung: Er könnte die Nachricht ohnehin nicht lesen. Neue Nachrichten ohne Erwähnung zeigen eine Snackbar in der App (keine dauerhafte Benachrichtigung).
+Eine Erwähnung benachrichtigt nur **Mitglieder** des Chats (Typ `chat.mention`, Link `/chat?c={id}`, der den Mini-Chat öffnet). Wer außerhalb des Chats erwähnt wird, bekommt einen Link auf seine Person, aber keine Benachrichtigung: Er könnte die Nachricht ohnehin nicht lesen. Neue Nachrichten ohne Erwähnung zeigen eine Snackbar in der App (keine dauerhafte Benachrichtigung), außer der Chat ist in einem der Fenster des Benutzers zu sehen (siehe [Panels, Fenster und die Chat-App](#panels-fenster-und-die-chat-app)).
 
 ## Einstellungen und Erweiterungen
 

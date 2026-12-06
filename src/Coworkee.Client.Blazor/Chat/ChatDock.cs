@@ -12,6 +12,10 @@ namespace Coworkee.Client.Blazor.Chat;
 public sealed class ChatDock(IChatApi api, IJSRuntime js, NavigationManager navigation, CoworkeePages links)
 {
     public const int MaxWindows = 3;
+
+    /// <summary>The chat on its own, without the app's navigation (page key <c>chat-app</c>); installable as an app of its own.</summary>
+    public const string AppPath = "/chat/app";
+
     private List<ChatDockWindow> _windows = [];
     private string? _storageKey;
 
@@ -82,6 +86,32 @@ public sealed class ChatDock(IChatApi api, IJSRuntime js, NavigationManager navi
     {
         await CloseAsync(conversationId);
         navigation.NavigateTo(links.Href($"/chat?c={conversationId}") ?? "/chat");
+    }
+
+    /// <summary>The chat on its own is there (its page is not turned off).</summary>
+    public bool CanPopOut => links.Href(AppPath) is not null;
+
+    /// <summary>
+    /// Opens one chat, or without <paramref name="conversationId"/> the whole chat, in a browser window of its own without the app's navigation.
+    /// A window already open for it comes to the front. False when the browser blocked the window.
+    /// </summary>
+    public async Task<bool> PopOutAsync(Guid? conversationId = null)
+    {
+        if (links.Href(conversationId is { } id ? $"{AppPath}?c={id}&solo=1" : AppPath) is not { } href)
+        {
+            return false;
+        }
+
+        try
+        {
+            await using var module = await js.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/chat.js");
+            return await module.InvokeAsync<bool>("popOut", navigation.ToAbsoluteUri(href).ToString(), conversationId is { } chat ? $"cw-chat-{chat:N}" : "cw-chat-app",
+                conversationId is null ? 1100 : 460, conversationId is null ? 760 : 700);
+        }
+        catch (JSException)
+        {
+            return false;
+        }
     }
 
     public bool IsOpen(Guid conversationId) => _windows.Any(w => w.ConversationId == conversationId && !w.Minimized);

@@ -13,8 +13,8 @@ using MudBlazor;
 namespace Coworkee.Client.Blazor.Components;
 
 /// <summary>
-/// A new chat message shows a snackbar that opens the chat as mini chat, unless that chat is open already; the navigation shows the
-/// unread count on "/chat", live in every tab.
+/// A new chat message shows a snackbar that opens the chat as mini chat, unless that chat is on screen already, in this window or in another
+/// visible window of the user (<see cref="ChatPresence"/>); the navigation shows the unread count on "/chat", live in every tab.
 /// </summary>
 public partial class ChatNotifier : IAsyncDisposable
 {
@@ -44,6 +44,8 @@ public partial class ChatNotifier : IAsyncDisposable
 
     [Inject] private ChatDock Dock { get; set; } = null!;
 
+    [Inject] private ChatPresence Presence { get; set; } = null!;
+
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
@@ -57,6 +59,7 @@ public partial class ChatNotifier : IAsyncDisposable
             // joining or leaving a group brings or takes the unread messages of its chat
             _groups = await Realtime.SubscribeAsync(RealtimeTopics.TenantPermissions, _ => InvokeAsync(CountSoon));
             await CountAsync();
+            await Presence.StartAsync(_me);
         }
     }
 
@@ -136,7 +139,7 @@ public partial class ChatNotifier : IAsyncDisposable
         }
 
         Show(_unread + 1);
-        if (DateTimeOffset.UtcNow - message.SentAt > TimeSpan.FromMinutes(1) || IsOpen(message.ConversationId))
+        if (DateTimeOffset.UtcNow - message.SentAt > TimeSpan.FromMinutes(1) || IsOpenHere(message.ConversationId) || await Presence.IsShownAsync(message.ConversationId))
         {
             return;
         }
@@ -151,7 +154,8 @@ public partial class ChatNotifier : IAsyncDisposable
         });
     }
 
-    private bool IsOpen(Guid conversationId)
+    // the chat page reports what it shows once it rendered; its address already names the chat in front
+    private bool IsOpenHere(Guid conversationId)
     {
         var uri = new Uri(Nav.Uri);
         return Dock.IsOpen(conversationId) || (uri.AbsolutePath.TrimEnd('/').EndsWith("/chat", StringComparison.OrdinalIgnoreCase)

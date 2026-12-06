@@ -94,3 +94,201 @@ export function scrollToEnd(element) {
         element.scrollTop = element.scrollHeight;
     }
 }
+
+// A chat in a window of its own: a window of that name comes to the front instead of loading again.
+export function popOut(url, name, width, height) {
+    const features = `popup=yes,width=${width},height=${height}`;
+    let target = null;
+    try {
+        target = window.open('', name, features);
+    } catch {
+        target = null;
+    }
+    if (!target) {
+        return false;
+    }
+    let blank = true;
+    try {
+        blank = target.location.href === 'about:blank';
+    } catch {
+        blank = true;
+    }
+    if (blank) {
+        target.location.href = url;
+    }
+    target.focus();
+    return true;
+}
+
+// The chat page's dock (MudExDockLayout): which chats show (the front tab of every group) and the tab titles. Waits for dockview,
+// which the layout loads on its own; false when it never comes (no browser, failed script).
+export async function watchDock(layout, dotnet, listId, listWidth, storageKey, restored) {
+    for (let i = 0; i < 100 && !layout?.api; i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const api = layout?.api;
+    if (!api) {
+        return false;
+    }
+    let shown = null;
+    const report = () => {
+        const ids = api.groups.map(g => g.activePanel?.id).filter(Boolean).sort();
+        const key = ids.join('|');
+        if (key !== shown) {
+            shown = key;
+            dotnet.invokeMethodAsync('ShownPanels', ids).catch(() => { });
+        }
+    };
+    // MudEx workaround: a panel dragged into a new group keeps its render overlay where the old group was until the grid is measured
+    // again (dockview, renderer 'always'); measure once the move is done. Belongs into MudExDockLayout (onDidMovePanel -> relayout),
+    // remove it here once MudBlazor.Extensions does it
+    const remeasure = () => setTimeout(() => {
+        const box = layout.containerRef?.getBoundingClientRect();
+        if (box?.width && box?.height) {
+            try { api.layout(Math.round(box.width), Math.round(box.height), true); } catch { }
+        }
+    });
+    // a layout built from the page splits its first two panels evenly, and so does the panel that comes back next to the list once
+    // every chat is closed; the list only needs its own width, the chat gets the rest. Once per time the list has a neighbour again,
+    // so a width the user drags stays, and only when the grid has a size of its own (a grid without one shares out the width later)
+    // a restored arrangement keeps the width the user gave the list
+    let fitted = !!restored;
+    const fitList = () => {
+        if (fitted || !listId || !listWidth || api.groups.length !== 2 || !(api.width > 0)) {
+            return;
+        }
+        fitted = true;
+        setTimeout(() => {
+            try { api.getPanel(listId)?.group?.api?.setSize({ width: listWidth }); } catch { }
+        });
+    };
+    const lonely = () => {
+        if (api.groups.length < 2) {
+            fitted = false;
+        } else if (listSize > 0) {
+            const width = listSize;
+            setTimeout(() => {
+                try { api.getPanel(listId)?.group?.api?.setSize({ width }); } catch { }
+            });
+        }
+    };
+    // the arrangement (open chats, side by side or as tabs, sizes) per user and browser; the page restores it on the next visit.
+    // A dock that is going away (another page, a phone-sized window) removes its panels one by one: that is no arrangement to keep
+    // the list's width once the layout settled: a chat group that closes hands its room to its neighbours, the list included, which keeps its width
+    let saving = 0;
+    let listSize = 0;
+    const save = () => {
+        clearTimeout(saving);
+        saving = setTimeout(() => {
+            if (!layout.containerRef?.isConnected) {
+                return;
+            }
+            listSize = api.getPanel(listId)?.group?.api?.width ?? listSize;
+            if (!storageKey) {
+                return;
+            }
+            try {
+                const chats = api.panels.some(p => p.id !== listId && p.id.startsWith('chat-') && p.id !== 'chat-none');
+                if (chats) {
+                    localStorage.setItem(storageKey, JSON.stringify(api.toJSON()));
+                } else {
+                    localStorage.removeItem(storageKey);
+                }
+            } catch { }
+        }, 300);
+    };
+    layout.__cwChatWatch?.forEach(d => d?.dispose?.());
+    layout.__cwChatWatch = [
+        api.onDidLayoutChange(() => { report(); fitList(); save(); }),
+        api.onDidMovePanel?.(remeasure),
+        api.onDidAddGroup?.(() => { fitList(); remeasure(); }),
+        api.onDidRemoveGroup?.(lonely)
+    ];
+    fitList();
+    report();
+    // a restored arrangement raised its changes before this watch: take its list width now (and keep it without the chats left out)
+    save();
+    return true;
+}
+
+export function retitle(layout, id, title) {
+    layout?.api?.getPanel(id)?.api?.setTitle(title);
+}
+
+// ---- which chats the user sees, across his windows of this browser (ChatPresence) ----
+// every window says on a channel per user which chats it shows; a hidden window (minimised, tab in the background) shows none,
+// a window that goes away (closed, navigated, put into the back-forward cache) says so and comes back on pageshow.
+// ponytail: no heartbeat; a window killed without pagehide (a crash) keeps its last chats until the other windows reload,
+// add a heartbeat with expiry if that shows up in practice
+let presence = null;
+
+export function presenceStart(channelName) {
+    if (presence?.name === channelName) {
+        return true;
+    }
+    presenceStop();
+    if (typeof BroadcastChannel === 'undefined') {
+        return false;
+    }
+    const p = presence = {
+        name: channelName,
+        channel: new BroadcastChannel(channelName),
+        id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
+        mine: [],
+        others: new Map()
+    };
+    const post = message => {
+        try { p.channel.postMessage({ ...message, from: p.id }); } catch { }
+    };
+    p.publish = () => post({ type: 'show', ids: document.visibilityState === 'visible' ? p.mine : [] });
+    p.bye = () => post({ type: 'bye' });
+    p.channel.onmessage = ({ data }) => {
+        if (!data || data.from === p.id) {
+            return;
+        }
+        if (data.type === 'show') {
+            p.others.set(data.from, Array.isArray(data.ids) ? data.ids : []);
+        } else if (data.type === 'bye') {
+            p.others.delete(data.from);
+        } else if (data.type === 'hello') {
+            p.publish();
+        }
+    };
+    document.addEventListener('visibilitychange', p.publish);
+    window.addEventListener('focus', p.publish);
+    window.addEventListener('pageshow', p.publish);
+    window.addEventListener('pagehide', p.bye);
+    post({ type: 'hello' });
+    p.publish();
+    return true;
+}
+
+export function presenceShow(ids) {
+    if (presence) {
+        presence.mine = Array.isArray(ids) ? ids : [];
+        presence.publish();
+    }
+}
+
+export function presenceElsewhere(id) {
+    for (const ids of presence?.others.values() ?? []) {
+        if (ids.includes(id)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+export function presenceStop() {
+    const p = presence;
+    if (!p) {
+        return;
+    }
+    presence = null;
+    p.bye();
+    document.removeEventListener('visibilitychange', p.publish);
+    window.removeEventListener('focus', p.publish);
+    window.removeEventListener('pageshow', p.publish);
+    window.removeEventListener('pagehide', p.bye);
+    try { p.channel.close(); } catch { }
+}

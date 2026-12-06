@@ -1,0 +1,68 @@
+@* one open chat: its head (name, members, search, mini chat, own window, menu) and its messages; the chat page shows one per panel *@
+<div class="cw-chat-panel" data-panel="@Chat.Id">
+    @* every part but the title keeps its size and the title gives way with an ellipsis: nothing runs out of the panel *@
+    <div class="cw-chat-head" data-testid="chat-head">
+        @if (Back.HasDelegate)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.ArrowBack" OnClick="Back" aria-label="@L["Back"]" data-testid="chat-back" />
+        }
+        <MudText Typo="Typo.h6" Class="cw-chat-ellipsis cw-chat-title" data-testid="chat-title">@Chat.Name</MudText>
+        @if (Chat.IsGroup)
+        {
+            <MudTooltip Text="@L["Show members"]">
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="MembersAsync" aria-label="@L["Show members"]" data-testid="chat-members-open">
+                    @if (Chat.GroupId is null)
+                    {
+                        <MudAvatarGroup Max="4" Spacing="2" MaxSize="Size.Small" Class="d-none d-lg-flex mr-1 cw-chat-avatars">
+                            @foreach (var member in Chat.Members.Take(4))
+                            {
+                                <UserAvatar UserId="member.UserId" Size="Size.Small" OfferChat="false" />
+                            }
+                        </MudAvatarGroup>
+                    }
+                    @* in a narrow panel only the icon stays (the members are behind the button anyway) *@
+                    <MudIcon Icon="@Icons.Material.Outlined.Groups" Size="Size.Small" Class="@(Chat.GroupId is null ? "mr-1 cw-chat-members-icon" : "mr-1")" />
+                    <MudText Typo="Typo.caption" Class="cw-chat-count" data-testid="chat-member-count">@L["{0} members", Chat.MemberCount]</MudText>
+                </MudButton>
+            </MudTooltip>
+        }
+        @if (_searching)
+        {
+            <MudTextField T="string" Value="_search" ValueChanged="Search" Placeholder="@L["Search in this chat"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          DebounceInterval="300" Immediate="true" AutoFocus="true" Style="max-width:220px" data-testid="chat-search" />
+        }
+        <MudIconButton Icon="@(_searching ? Icons.Material.Outlined.SearchOff : Icons.Material.Outlined.Search)" OnClick="ToggleSearch" aria-label="@L["Search in this chat"]" />
+        @if (ShowMiniChat)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.PictureInPictureAlt" Class="d-none d-sm-flex" OnClick="() => Dock.OpenAsync(Chat.Id)" aria-label="@L["Open as mini chat"]"
+                           title="@L["Open as mini chat"]" data-testid="chat-to-dock" />
+        }
+        @if (PoppedOut.HasDelegate && Dock.CanPopOut)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Class="d-none d-sm-flex" OnClick="PopOutAsync" aria-label="@L["Open in own window"]"
+                           title="@L["Open in own window"]" data-testid="chat-popout" />
+        }
+        <MudMenu Icon="@Icons.Material.Outlined.MoreVert" AriaLabel="@L["More"]" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" data-testid="chat-menu">
+            @if (Chat.IsGroup)
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.People" OnClick="MembersAsync" data-testid="chat-members">@L["Members"]</MudMenuItem>
+            }
+            @if (IsOwner)
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="RenameAsync" data-testid="chat-rename">@L["Rename"]</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Outlined.PersonAdd" OnClick="AddMembersAsync" data-testid="chat-add-members">@L["Add people"]</MudMenuItem>
+            }
+            @if (Chat is { IsGroup: true, GroupId: null })
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.Logout" OnClick="LeaveAsync" data-testid="chat-leave">@L["Leave group"]</MudMenuItem>
+            }
+            else
+            {
+                <MudMenuItem Icon="@Icons.Material.Outlined.VisibilityOff" OnClick="HideAsync" data-testid="chat-hide">@L["Hide chat"]</MudMenuItem>
+            }
+        </MudMenu>
+    </div>
+    <div class="cw-chat-panel-body">
+        <ChatThread ConversationId="Chat.Id" Search="@(_searching ? _search : null)" Visible="Visible" />
+    </div>
+</div>

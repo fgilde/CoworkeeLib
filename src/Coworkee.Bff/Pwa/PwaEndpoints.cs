@@ -21,33 +21,65 @@ internal static class PwaEndpoints
 
     public const string OfflinePath = "/bff/pwa/offline";
 
+    /// <summary>The chat on its own (client page key <c>chat-app</c>): pages below it link <see cref="ChatManifestPath"/>, so browsers install it as an app of its own.</summary>
+    public const string ChatAppPath = "/chat/app";
+
+    public const string ChatManifestPath = "/bff/pwa/chat.webmanifest";
+
+    public const string ChatIconPath = "/bff/pwa/chat-icon";
+
+    // Material "forum" (Apache 2.0), white on the colour of the app bar
+    private const string ChatGlyph = "M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z";
+
     public static void Map(WebApplication app)
     {
         app.MapGet(ManifestPath, ManifestAsync);
+        app.MapGet(ChatManifestPath, ChatManifestAsync);
+        app.MapGet(ChatIconPath, ChatIconAsync);
         app.MapGet(PwaServiceWorker.Path, PwaServiceWorker.Serve);
         app.MapGet(IconPath, IconAsync);
         app.MapGet(OfflinePath, OfflineAsync);
     }
 
-    private static async Task<IResult> ManifestAsync(HttpContext context, LoadingScreenSource source, IOptions<BffOptions> options)
+    private static Task<IResult> ManifestAsync(HttpContext context, LoadingScreenSource source, IOptions<BffOptions> options) =>
+        ManifestForAsync(context, source, options, chat: false);
+
+    // a second app: own id, name, icon and scope, so it installs beside the app and opens without its navigation
+    private static Task<IResult> ChatManifestAsync(HttpContext context, LoadingScreenSource source, IOptions<BffOptions> options) =>
+        ManifestForAsync(context, source, options, chat: true);
+
+    private static async Task<IResult> ManifestForAsync(HttpContext context, LoadingScreenSource source, IOptions<BffOptions> options, bool chat)
     {
         var theme = (await source.GetAsync(context, LoadingScreenPreferences.Read(context.Request).ThemeId))?.Theme;
         var pwa = options.Value.Pwa;
         var name = pwa.Name is { Length: > 0 } configured ? configured : context.Request.Host.Host;
+        var root = chat ? ChatAppPath : "/";
         context.Response.Headers.CacheControl = "private, no-cache";
         context.Response.Headers.Vary = "Cookie";
         return Results.Json(new Dictionary<string, object?>
         {
-            ["id"] = "/",
-            ["name"] = name,
-            ["short_name"] = name,
-            ["start_url"] = "/",
-            ["scope"] = "/",
+            ["id"] = root,
+            ["name"] = chat ? $"{name} Chat" : name,
+            ["short_name"] = chat ? "Chat" : name,
+            ["start_url"] = root,
+            ["scope"] = root,
             ["display"] = "standalone",
             ["background_color"] = LoadingScreenMarkup.PaletteColor(theme?.PaletteLight, "Background") ?? "#ffffff",
             ["theme_color"] = BarColor(theme?.PaletteLight) ?? "#594ae2",
-            ["icons"] = Icons(theme, pwa),
+            ["icons"] = chat ? new List<Dictionary<string, string?>> { Entry(ChatIconPath, ThemeLogo.Svg, "any", null) } : Icons(theme, pwa),
         }, JsonSerializerOptions.Web, "application/manifest+json");
+    }
+
+    /// <summary>The chat's icon: a speech bubble on the colour of the visitor's app bar, so it differs from the app's icon at a glance.</summary>
+    private static async Task<IResult> ChatIconAsync(HttpContext context, LoadingScreenSource source)
+    {
+        var theme = (await source.GetAsync(context, LoadingScreenPreferences.Read(context.Request).ThemeId))?.Theme;
+        var color = WebUtility.HtmlEncode(BarColor(theme?.PaletteLight) ?? "#594ae2");
+        context.Response.Headers.CacheControl = "private, no-cache";
+        context.Response.Headers.Vary = "Cookie";
+        return Results.Text(
+            $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="{color}"/><path transform="translate(18 18) scale(2.5)" fill="#ffffff" d="{ChatGlyph}"/></svg>""",
+            ThemeLogo.Svg);
     }
 
     /// <summary>The colour of the app bar, which the browser's title bar should match.</summary>

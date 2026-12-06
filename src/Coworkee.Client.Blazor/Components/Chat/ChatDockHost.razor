@@ -21,6 +21,11 @@
                         <MudChip T="string" Size="Size.Small" Color="Color.Primary" data-testid="chat-window-unread">@unread</MudChip>
                     }
                     <span class="d-flex" @onclick:stopPropagation="true">
+                        @if (Dock.CanPopOut)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="d-none d-sm-flex" OnClick="() => PopOutAsync(window.ConversationId)"
+                                           title="@L["Open in own window"]" aria-label="@L["Open in own window"]" data-testid="chat-window-popout" />
+                        }
                         <MudIconButton Icon="@Icons.Material.Outlined.OpenInFull" Size="Size.Small" OnClick="() => Dock.OpenFullAsync(window.ConversationId)" title="@L["Open in the chat"]"
                                        aria-label="@L["Open in the chat"]" data-testid="chat-window-full" />
                         <MudIconButton Icon="@(window.Minimized ? Icons.Material.Outlined.ExpandLess : Icons.Material.Outlined.Remove)" Size="Size.Small"

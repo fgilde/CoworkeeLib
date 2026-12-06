@@ -66,6 +66,24 @@ public sealed class LiveUpdatesTests : ClientTestBase
     }
 
     [Fact]
+    public void A_chat_message_of_a_chat_on_screen_in_another_window_stays_quiet_there_and_here()
+    {
+        var other = Guid.CreateVersion7();
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/chat.js");
+        module.Setup<bool>("presenceElsewhere", ChatId).SetResult(true);
+        var snackbar = Render<MudSnackbarProvider>();
+        Render<ChatNotifier>();
+        snackbar.WaitForAssertion(() => module.Invocations["presenceStart"].Single().Arguments.ShouldBe([$"coworkee.chat.presence.{Me:N}"]));
+
+        // a window of its own (or the chat app, a chat page in another tab) shows the chat: no second notice for it
+        Realtime.Push($"user:{Me}", ChatEvents.Message, Message(Bob, Me, "Lunch?"));
+        Realtime.Push($"user:{Me}", ChatEvents.Message, Message(Bob, Me, "Coffee?") with { ConversationId = other });
+
+        snackbar.WaitForAssertion(() => snackbar.Markup.ShouldContain("Bob Builder: Coffee?"));
+        snackbar.Markup.ShouldNotContain("Lunch?");
+    }
+
+    [Fact]
     public async Task The_open_chat_shows_when_the_other_side_read_it()
     {
         var chat = new ChatConversationDto(ChatId, false, "Bob Builder", [new ChatMemberDto(Me, "Ada", null, false), new ChatMemberDto(Bob, "Bob Builder", null, false)], "Hi",

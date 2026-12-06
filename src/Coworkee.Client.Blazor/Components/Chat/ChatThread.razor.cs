@@ -36,6 +36,7 @@ public partial class ChatThread : IAsyncDisposable
     private string? _searched;
     private bool _more;
     private bool _scroll;
+    private bool _shown = true;
 
     [Inject] private IChatApi Api { get; set; } = null!;
 
@@ -63,6 +64,9 @@ public partial class ChatThread : IAsyncDisposable
 
     [Parameter] public string? Height { get; set; }
 
+    /// <summary>False while the chat is in a tab behind another: new messages stay unread until it shows again.</summary>
+    [Parameter] public bool Visible { get; set; } = true;
+
     public ChatConversationDto? Conversation => _conversation;
 
     private List<string> Typing =>
@@ -88,6 +92,13 @@ public partial class ChatThread : IAsyncDisposable
             _typing.Clear();
             await Snackbar.RunAsync(LoadAsync);
         }
+        else if (Visible && !_shown)
+        {
+            // back in front: what came meanwhile is read now
+            await MarkReadAsync();
+        }
+
+        _shown = Visible;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -211,7 +222,7 @@ public partial class ChatThread : IAsyncDisposable
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(Search) && _messages.Any(m => m.FromUserId != _me))
+            if (Visible && string.IsNullOrWhiteSpace(Search) && _messages.Any(m => m.FromUserId != _me))
             {
                 await Api.MarkChatReadAsync(ConversationId);
             }
