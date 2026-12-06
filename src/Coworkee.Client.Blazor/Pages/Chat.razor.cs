@@ -27,6 +27,7 @@ namespace Coworkee.Client.Blazor.Pages;
 public partial class Chat : IAsyncDisposable
 {
     internal const string ListPanel = "chat-list";
+    internal const int ListWidth = 340;
     internal const string EmptyPanel = "chat-none";
     private const string PanelPrefix = "chat-";
 
@@ -247,7 +248,7 @@ public partial class Chat : IAsyncDisposable
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/chat.js");
                 _self ??= DotNetObjectReference.Create(this);
-                await _module.InvokeAsync<bool>("watchDock", reference, _self);
+                await _module.InvokeAsync<bool>("watchDock", reference, _self, ListPanel, ListWidth);
             }
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)

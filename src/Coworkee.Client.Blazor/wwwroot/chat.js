@@ -122,7 +122,7 @@ export function popOut(url, name, width, height) {
 
 // The chat page's dock (MudExDockLayout): which chats show (the front tab of every group) and the tab titles. Waits for dockview,
 // which the layout loads on its own; false when it never comes (no browser, failed script).
-export async function watchDock(layout, dotnet) {
+export async function watchDock(layout, dotnet, listId, listWidth) {
     for (let i = 0; i < 100 && !layout?.api; i++) {
         await new Promise(resolve => setTimeout(resolve, 50));
     }
@@ -147,8 +147,32 @@ export async function watchDock(layout, dotnet) {
             try { api.layout(Math.round(box.width), Math.round(box.height), true); } catch { }
         }
     });
+    // a layout built from the page splits its first two panels evenly, and so does the panel that comes back next to the list once
+    // every chat is closed; the list only needs its own width, the chat gets the rest. Once per time the list has a neighbour again,
+    // so a width the user drags stays, and only when the grid has a size of its own (a grid without one shares out the width later)
+    let fitted = false;
+    const fitList = () => {
+        if (fitted || !listId || !listWidth || api.groups.length !== 2 || !(api.width > 0)) {
+            return;
+        }
+        fitted = true;
+        setTimeout(() => {
+            try { api.getPanel(listId)?.group?.api?.setSize({ width: listWidth }); } catch { }
+        });
+    };
+    const lonely = () => {
+        if (api.groups.length < 2) {
+            fitted = false;
+        }
+    };
     layout.__cwChatWatch?.forEach(d => d?.dispose?.());
-    layout.__cwChatWatch = [api.onDidLayoutChange(report), api.onDidMovePanel?.(remeasure), api.onDidAddGroup?.(remeasure)];
+    layout.__cwChatWatch = [
+        api.onDidLayoutChange(() => { report(); fitList(); }),
+        api.onDidMovePanel?.(remeasure),
+        api.onDidAddGroup?.(() => { fitList(); remeasure(); }),
+        api.onDidRemoveGroup?.(lonely)
+    ];
+    fitList();
     report();
     return true;
 }

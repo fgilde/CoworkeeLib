@@ -68,7 +68,7 @@ else if (_wide)
     <div class="@($"cw-chat-page cw-chat-docked {(Standalone ? "cw-chat-standalone" : null)}")" data-testid="chat-dock-layout">
         <MudExDockLayout @ref="_layout" Id="cw-chat" ContainerStyle="height:100%;width:100%;" OnPanelAdded="PanelAdded" OnPanelRemoved="PanelRemoved"
                          OnActiveChanged="PanelActivated">
-            <MudExDockItem Id="@ListPanel" Title="@L["Chats"]" CanClose="false" InitialWidth="320" MinimumWidth="240" Renderer="DockRendererMode.Always">
+            <MudExDockItem Id="@ListPanel" Title="@L["Chats"]" CanClose="false" InitialWidth="ListWidth" MinimumWidth="240" Renderer="DockRendererMode.Always">
                 <div class="cw-chat-pane">@List</div>
             </MudExDockItem>
             @if (_placeholder)
