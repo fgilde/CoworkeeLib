@@ -101,6 +101,22 @@ public sealed class DataTableBackgroundCountTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_reload_counts_again_and_keeps_the_old_total_meanwhile()
+    {
+        var table = Pager();
+        table.WaitForAssertion(() => _odata.Counts.Count.ShouldBe(1));
+        await table.InvokeAsync(() => _odata.Counts.Single().Answer.SetResult(100));
+        table.WaitForAssertion(() => Info(table).ShouldBe("1-25 of 100"));
+
+        await table.InvokeAsync(table.Instance.ReloadAsync);
+
+        table.WaitForAssertion(() => _odata.Counts.Count.ShouldBe(2));
+        Info(table).ShouldBe("1-25 of 100", "no \"of many\" while a live change counts again");
+        await table.InvokeAsync(() => _odata.Counts[1].Answer.SetResult(90));
+        table.WaitForAssertion(() => Info(table).ShouldBe("1-25 of 90"));
+    }
+
+    [Fact]
     public void The_next_page_while_counting_grows_the_pages_and_one_past_the_end_goes_back()
     {
         _odata.Total = 50;
