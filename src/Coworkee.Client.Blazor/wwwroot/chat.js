@@ -211,8 +211,11 @@ export async function watchDock(layout, dotnet, listId, listWidth, storageKey, r
     return true;
 }
 
+// false while dockview does not have the panel yet: the caller tries again with the next render
 export function retitle(layout, id, title) {
-    layout?.api?.getPanel(id)?.api?.setTitle(title);
+    const panel = layout?.api?.getPanel(id);
+    panel?.api?.setTitle(title);
+    return !!panel;
 }
 
 // ---- which chats the user sees, across his windows of this browser (ChatPresence) ----

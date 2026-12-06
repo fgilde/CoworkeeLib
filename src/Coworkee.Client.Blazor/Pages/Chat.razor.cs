@@ -430,11 +430,15 @@ public partial class Chat : IAsyncDisposable
                 continue;
             }
 
-            if (_titles.TryGetValue(id, out var shown) && shown != title)
+            // a panel seen for the first time may already carry an older title (an AI chat named by its first answer): set it, once dockview has it
+            if (!_titles.TryGetValue(id, out var shown) || shown != title)
             {
                 try
                 {
-                    await _module.InvokeVoidAsync("retitle", reference, PanelOf(id), title);
+                    if (!await _module.InvokeAsync<bool>("retitle", reference, PanelOf(id), title))
+                    {
+                        continue;
+                    }
                 }
                 catch (JSException)
                 {
