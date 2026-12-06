@@ -21,7 +21,7 @@ Nobody reads a chat he is not in: no permission (not even an administrator's) op
 
 On wide screens (from the `md` breakpoint, 960 px) the chat page is a [`MudExDockLayout`](https://www.mudex.org/) of MudBlazor.Extensions: the list and every open chat are panels.
 
-- A chat picked in the list opens as a tab beside the chat in front; a chat already open comes to the front. Drag a tab to the side of another panel to show chats side by side, resize panels at their borders, close a chat with the cross of its tab. The list cannot be closed.
+- A chat picked in the list opens as a tab beside the chat in front; a chat already open comes to the front. Drag a tab to the side of another panel to show chats side by side, resize panels at their borders, close a chat with the cross of its tab. The list cannot be closed; it starts at 340 px and leaves the rest to the chats, narrow panels drop the member avatars and count from the head and keep its buttons.
 - A chat in a tab behind another marks nothing read: its messages stay unread (the tab shows their number, *Bob (2)*) until it comes to the front.
 - *Open in own window* in the head of a chat moves it into a browser window of its own and takes it out of the dock. The window shows only that chat (`/chat/app?c={id}&solo=1`); opening the same chat again brings its window to the front. *Open the chat in its own window* above the list opens the whole chat there (`/chat/app`). Hiding or leaving the chat closes its window.
 - On phones the page shows the list or one chat with a back arrow, as before.

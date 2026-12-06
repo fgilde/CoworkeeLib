@@ -21,7 +21,7 @@ Niemand liest einen Chat, in dem er nicht ist: Keine Berechtigung (auch nicht di
 
 Auf breiten Bildschirmen (ab dem Breakpoint `md`, 960 px) ist die Chatseite ein [`MudExDockLayout`](https://www.mudex.org/) von MudBlazor.Extensions: Die Liste und jeder offene Chat sind Panels.
 
-- Ein in der Liste gewählter Chat öffnet sich als Tab neben dem Chat im Vordergrund; ein schon offener kommt nach vorn. Einen Tab an den Rand eines anderen Panels ziehen zeigt Chats nebeneinander, Panels lassen sich an ihren Rändern in der Größe ändern, das Kreuz des Tabs schließt einen Chat. Die Liste lässt sich nicht schließen.
+- Ein in der Liste gewählter Chat öffnet sich als Tab neben dem Chat im Vordergrund; ein schon offener kommt nach vorn. Einen Tab an den Rand eines anderen Panels ziehen zeigt Chats nebeneinander, Panels lassen sich an ihren Rändern in der Größe ändern, das Kreuz des Tabs schließt einen Chat. Die Liste lässt sich nicht schließen; sie startet mit 340 px und lässt den Rest den Chats, schmale Panels lassen im Kopf die Mitglieder-Avatare und die Anzahl weg und behalten seine Buttons.
 - Ein Chat in einem Tab hinter einem anderen markiert nichts als gelesen: Seine Nachrichten bleiben ungelesen (der Tab zeigt ihre Zahl, *Bob (2)*), bis er nach vorn kommt.
 - *In eigenem Fenster öffnen* im Kopf eines Chats verschiebt ihn in ein eigenes Browserfenster und nimmt ihn aus dem Dock. Das Fenster zeigt nur diesen Chat (`/chat/app?c={id}&solo=1`); denselben Chat erneut öffnen holt sein Fenster nach vorn. *Den Chat in einem eigenen Fenster öffnen* über der Liste öffnet dort den ganzen Chat (`/chat/app`). Ausblenden oder Verlassen des Chats schließt sein Fenster.
 - Auf Smartphones zeigt die Seite wie bisher die Liste oder einen Chat mit Zurück-Pfeil.
