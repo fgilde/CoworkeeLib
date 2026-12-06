@@ -69,7 +69,7 @@ Die benannten Policies früherer Versionen sind **eingebaute Regeln**. Ohne Änd
 | Regel | Standard | Gilt für |
 |---|---|---|
 | `auth` | 60 pro Minute | Anmelde-, Registrierungs- und Passwortseiten des Auth-Servers, `POST /api/v1/identity/me/email`, `PUT /api/v1/identity/me/password` |
-| `ai` | 30 pro Minute | Assistenten-Sitzungen (`/api/v1/ai/sessions`), Modelle auflisten und eine KI-Verbindung testen, `/mcp` |
+| `ai` | 30 pro Minute | Assistenten-Sitzungen (`/api/v1/ai/sessions`), Modelle auflisten und eine KI-Verbindung testen, `/mcp` und jedes [`@AI` in einem Chat](../modules/chat.md#der-assistent-im-chat) |
 | `apiKeys` | 10 pro Minute | API-Schlüssel anlegen (`POST /api/v1/identity/api-keys`) |
 | `upload` | 120 pro Minute | nichts Eingebautes; für eigene Upload-Endpunkte |
 | `tokens` | 120 pro Minute | anonyme Token-Links: temporäre Datei- und Anhang-Links, Export-Downloads |
@@ -97,6 +97,15 @@ Die Konfigurationsschlüssel gelten weiter; sie ändern die eingebauten Regeln o
 ```
 
 `Enabled: false` lässt die Middleware weg; die Seite behält die Regeln und sagt, dass nichts begrenzt wird. Auf der Seite zeigt eine eingebaute Regel *Eingebaut* (die Werte der Bibliothek), *Eingerichtet* (Werte aus der Konfiguration), *Eingebaut, geändert* (ein Administrator hat sie geändert; *Auf Standard zurücksetzen* holt die Werte der Bibliothek oder der Konfiguration zurück, *Eingebaute Regeln zurücksetzen* alle, beide fragen vorher) oder *Verwaist* (eine Änderung einer Policy, die die Konfiguration nicht mehr hat, oder von `global`, nachdem es entfernt wurde: wird nicht angewendet, löschen). Administratoren ändern Limit, Zeitfenster, Algorithmus, Partition, Schalter und Notiz einer eingebauten Regel; ihr Ziel bleibt, und sie hat keine Zielgruppe: Mehr für ausgewählte Rollen ist eine eigene Regel auf derselben Policy. Eine eingebaute Regel lässt sich nicht löschen.
+
+Arbeit, die nicht als eigene Anfrage kommt, zählt mit `RateLimitPolicyCounter.AcquireAsync(services, policy, caller, ct)` gegen eine Policy: dieselbe Regel und derselbe Zähler wie bei den Endpunkten der Policy für diesen Aufrufer, `null` wenn erlaubt, sonst wie lange zu warten ist (Regeln für alle Routen zählen dort nicht). Der Chat zählt so jedes `@AI` gegen `ai`:
+
+```csharp
+if (await RateLimitPolicyCounter.AcquireAsync(services, CoworkeeRateLimitOptions.Ai, currentUser, ct) is { } wait)
+{
+    return Error.Conflict("reports.busy", $"Try again in {wait.TotalSeconds:0} seconds.");
+}
+```
 
 Der Token-Endpunkt ist nicht begrenzt: Hinter dem Backend for Frontend kommen alle Refreshes von einer Adresse.
 
