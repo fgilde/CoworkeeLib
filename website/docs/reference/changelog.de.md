@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## 0.1.33 (2026-12-06)
+## Unreleased
 
 ### Added
 
@@ -15,9 +15,14 @@
 
 ### Changed
 
-- Datentabellen: Die Zeilen warten nie auf die Gesamtzahl. Seiten fragen ohne `$count`; eine kurze erste Seite ist die Gesamtzahl, sonst zählt eine eigene Anfrage (`$top=0&$count=true`) im Hintergrund. Bis sie da ist, zeigt der Pager *1-25 von vielen* (nächste Seite offen, letzte Seite deaktiviert) und endloses Scrollen *50+ Zeilen*; Karten erscheinen und laden nach, ohne auf sie zu warten; dann erscheint die Gesamtzahl, ohne die Zeilen neu zu laden. Ein neuerer Filter beendet eine ältere Zählung, Neuladen zeigt die alte Gesamtzahl bis zur neuen, Sortieren und Blättern behalten die Anzahl ihres Filters. `TotalCountChanged` meldet nur echte Gesamtzahlen. Lokale Kopien von Client-Entities zählen wie bisher mit den Zeilen. Der Pager von `CoworkeeDataTable` hat eigene Navigationsknöpfe neben Seitengröße und Bereich von MudBlazor (gleiches Aussehen). In Apps ist nichts zu ändern. Siehe [Datentabellen](../ui/data-table.de.md#die-gesamtzahl).
 - Assistent: `IAssistantApi.SendAsync` hat den neuen Parameter `files` (vor dem Cancellation-Token; eigene Implementierungen ergänzen ihn, Aufrufer, die das Token per Position übergeben, benennen es, `ct:`). Die Unterhaltung des Assistenten-Fensters ist die eigene Komponente `AssistantConversation` (genutzt vom Fenster und von den KI-Chats der Chatseite). `IAssistantApi.CreateSessionAsync` hat den neuen ersten Parameter `id` (`Guid?`, die Id eines Entwurfs; `AiSessionRequest.Id`, `CreateAiSession.Id`): Aufrufer, die das Token per Position übergeben, benennen es.
 - Assistent: Eine erste Nachricht, die scheitert, setzt den Titel ihrer Unterhaltung auf *Neue Unterhaltung* zurück (vorher behielt sie die gescheiterte Frage als Titel).
+
+## 0.1.33 (2026-12-06)
+
+### Changed
+
+- Datentabellen: Die Zeilen warten nie auf die Gesamtzahl. Seiten fragen ohne `$count`; eine kurze erste Seite ist die Gesamtzahl, sonst zählt eine eigene Anfrage (`$top=0&$count=true`) im Hintergrund. Bis sie da ist, zeigt der Pager *1-25 von vielen* (nächste Seite offen, letzte Seite deaktiviert) und endloses Scrollen *50+ Zeilen*; Karten erscheinen und laden nach, ohne auf sie zu warten; dann erscheint die Gesamtzahl, ohne die Zeilen neu zu laden. Ein neuerer Filter beendet eine ältere Zählung, Neuladen zeigt die alte Gesamtzahl bis zur neuen, Sortieren und Blättern behalten die Anzahl ihres Filters. `TotalCountChanged` meldet nur echte Gesamtzahlen. Lokale Kopien von Client-Entities zählen wie bisher mit den Zeilen. Der Pager von `CoworkeeDataTable` hat eigene Navigationsknöpfe neben Seitengröße und Bereich von MudBlazor (gleiches Aussehen). In Apps ist nichts zu ändern. Siehe [Datentabellen](../ui/data-table.de.md#die-gesamtzahl).
 
 ### Fixed
 
