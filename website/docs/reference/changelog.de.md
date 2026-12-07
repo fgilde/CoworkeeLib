@@ -14,6 +14,10 @@
 - Chat: Apps mit Coworkee.Chat fügen eine Migration für Anrufe hinzu (`coworkee migrations add ChatCalls`: `cw.ChatCalls`, `cw.ChatCallParticipants`, `cw.ChatMessages.CallId`). `ChatConversationDto` hat `Call` und `LastCall`, `ChatMessageDto` hat `Call`: OpenAPI-Snapshots und SDKs neu erzeugen. Gib `Chat.Calls` den Rollen, die anrufen.
 - Security-Header: Eine `wss://`-Quelle in `Coworkee:Bff:SecurityHeaders:Sources:connect-src` erlaubt denselben Host auch über `https://` (WebSocket-Server wie LiveKit werden auch über https gefragt). In Apps ist nichts zu ändern.
 
+### Fixed
+
+- CMS: Ein fehlgeschlagenes Realtime-Abonnement der Seiten (Navigation, Fußzeile, offene Seite) versucht die nächste Verwendung erneut, auch wenn es fehlschlug, bevor die erste Verwendung es gespeichert hatte; vorher konnten die Seiten Änderungen an Seiten und Berechtigungen bis zum nächsten Laden der App nicht mehr folgen. In Apps ist nichts zu ändern.
+
 ## 0.1.36 (2026-12-06)
 
 ### Fixed
