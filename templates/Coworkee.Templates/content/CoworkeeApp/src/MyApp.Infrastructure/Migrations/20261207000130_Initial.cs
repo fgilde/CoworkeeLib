@@ -175,6 +175,43 @@ namespace MyApp.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ChatCallParticipants",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CallId = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    JoinedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    LeftAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    DeclinedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChatCallParticipants", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ChatCalls",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ConversationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    StartedBy = table.Column<Guid>(type: "uuid", nullable: false),
+                    StartedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    AnsweredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    EndedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    Video = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChatCalls", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "ChatConversations",
                 schema: "cw",
                 columns: table => new
@@ -228,6 +265,7 @@ namespace MyApp.Infrastructure.Migrations
                     SentAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     EditedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     DeletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    CallId = table.Column<Guid>(type: "uuid", nullable: true),
                     ToUserId = table.Column<Guid>(type: "uuid", nullable: true),
                     ReadAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
@@ -1872,6 +1910,33 @@ namespace MyApp.Infrastructure.Migrations
                 column: "MessageId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ChatCallParticipants_CallId_UserId",
+                schema: "cw",
+                table: "ChatCallParticipants",
+                columns: new[] { "CallId", "UserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatCallParticipants_TenantId_UserId",
+                schema: "cw",
+                table: "ChatCallParticipants",
+                columns: new[] { "TenantId", "UserId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatCalls_ConversationId",
+                schema: "cw",
+                table: "ChatCalls",
+                column: "ConversationId",
+                unique: true,
+                filter: "\"EndedAt\" IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatCalls_EndedAt",
+                schema: "cw",
+                table: "ChatCalls",
+                column: "EndedAt");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ChatConversations_TenantId_DirectKey",
                 schema: "cw",
                 table: "ChatConversations",
@@ -2528,6 +2593,14 @@ namespace MyApp.Infrastructure.Migrations
                 schema: "cw");
 
             migrationBuilder.DropTable(
+                name: "ChatCallParticipants",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "ChatCalls",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
                 name: "ChatConversations",
                 schema: "cw");
 
@@ -2963,6 +3036,43 @@ namespace MyApp.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ChatCallParticipants",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CallId = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    JoinedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    LeftAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    DeclinedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChatCallParticipants", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ChatCalls",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ConversationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    StartedBy = table.Column<Guid>(type: "uuid", nullable: false),
+                    StartedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    AnsweredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    EndedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    Video = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChatCalls", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "ChatConversations",
                 schema: "cw",
                 columns: table => new
@@ -3016,6 +3126,7 @@ namespace MyApp.Infrastructure.Migrations
                     SentAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     EditedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     DeletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    CallId = table.Column<Guid>(type: "uuid", nullable: true),
                     ToUserId = table.Column<Guid>(type: "uuid", nullable: true),
                     ReadAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
@@ -4539,6 +4650,33 @@ namespace MyApp.Infrastructure.Migrations
                 column: "MessageId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ChatCallParticipants_CallId_UserId",
+                schema: "cw",
+                table: "ChatCallParticipants",
+                columns: new[] { "CallId", "UserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatCallParticipants_TenantId_UserId",
+                schema: "cw",
+                table: "ChatCallParticipants",
+                columns: new[] { "TenantId", "UserId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatCalls_ConversationId",
+                schema: "cw",
+                table: "ChatCalls",
+                column: "ConversationId",
+                unique: true,
+                filter: "\"EndedAt\" IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatCalls_EndedAt",
+                schema: "cw",
+                table: "ChatCalls",
+                column: "EndedAt");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ChatConversations_TenantId_DirectKey",
                 schema: "cw",
                 table: "ChatConversations",
@@ -5160,6 +5298,14 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "ChatAttachments",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "ChatCallParticipants",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "ChatCalls",
                 schema: "cw");
 
             migrationBuilder.DropTable(
