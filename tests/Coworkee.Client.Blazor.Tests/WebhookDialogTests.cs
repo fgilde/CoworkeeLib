@@ -105,12 +105,40 @@ public sealed class WebhookDialogTests : ClientTestBase
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-filter-set='Products']").ShouldNotBeNull());
         _dialogs.FindAll("[data-filter-set='Shipments']").ShouldBeEmpty();
         await _webhooks.Received().GetFilterFieldsAsync("Products", Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<CancellationToken>());
-        await _dialogs.FindAll("[data-testid='webhook-filter-mode'] input")[1].ClickAsync(new MouseEventArgs());
+        await _dialogs.Find("[data-mode='StartsToMatch']").ClickAsync(new MouseEventArgs());
         await ClickAsync("[data-testid='webhook-save']");
 
         await _webhooks.Received(1).UpdateAsync(WebhookId, Arg.Is<WebhookRequest>(r =>
             r.FilterMode == WebhookFilterMode.StartsToMatch && r.Filters!.Count == 1 && QueryJson.Deserialize(r.Filters["Products"])!.Rules().Single().Value == "Lamp"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    // the match mode as two cards that say what each sends and what it is for; a radio group for the keyboard and screen readers
+    public async Task The_match_modes_are_cards_chosen_by_click_or_keyboard()
+    {
+        await OpenAsync(new WebhookSubscriptionDto(WebhookId, "https://erp.example.com/in", null, ["products.updated"], true, 0, null, DateTimeOffset.UtcNow));
+        await TabAsync("Filters");
+
+        _dialogs.Find("[data-testid='webhook-filter-mode']").GetAttribute("role").ShouldBe("radiogroup");
+        var sync = _dialogs.Find("[data-mode='NewStateMatches']");
+        sync.GetAttribute("role").ShouldBe("radio");
+        sync.GetAttribute("aria-checked").ShouldBe("true");
+        sync.TextContent.ShouldContain("Every change of matching rows");
+        sync.TextContent.ShouldContain("To keep another system in sync");
+        var trigger = _dialogs.Find("[data-mode='StartsToMatch']");
+        trigger.GetAttribute("aria-checked").ShouldBe("false");
+        trigger.TextContent.ShouldContain("As a trigger");
+        _dialogs.FindAll("[data-testid='webhook-starts-hint']").ShouldBeEmpty();
+
+        await _dialogs.Find("[data-mode='StartsToMatch']").KeyDownAsync(new KeyboardEventArgs { Key = " " });
+
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-mode='StartsToMatch']").GetAttribute("aria-checked").ShouldBe("true"));
+        _dialogs.Find("[data-mode='NewStateMatches']").GetAttribute("aria-checked").ShouldBe("false");
+        _dialogs.Find("[data-testid='webhook-starts-hint']").ShouldNotBeNull();
+        // other keys do not choose
+        await _dialogs.Find("[data-mode='NewStateMatches']").KeyDownAsync(new KeyboardEventArgs { Key = "a" });
+        _dialogs.Find("[data-mode='StartsToMatch']").GetAttribute("aria-checked").ShouldBe("true");
     }
 
     [Fact]

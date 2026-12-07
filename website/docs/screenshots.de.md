@@ -450,7 +450,7 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
-![Webhook-Filter mit dem Query-Builder](assets/screenshots/webhooks-dialog-filters-light.webp){ loading=lazy }
+![Webhook-Filter: Abgleich als Karten und der Query-Builder](assets/screenshots/webhooks-dialog-filters-light-de.webp){ loading=lazy }
 <figcaption>Webhook-Filter mit dem Query-Builder</figcaption>
 </figure>
 

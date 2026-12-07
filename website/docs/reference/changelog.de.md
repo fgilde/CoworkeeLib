@@ -2,6 +2,12 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Changed
+
+- Webhooks: Der Abgleich der Filter wird auf zwei Karten gewählt, die sagen, was jeder sendet und wofür er gedacht ist: *Jede Änderung passender Zeilen* (vorher *Jede Änderung, deren neuer Stand passt*; hält ein anderes System auf dem gleichen Stand, eine Zeile, die nicht mehr passt, wird nicht gesendet) und *Nur wenn eine Zeile neu passt* (ein Auslöser: einmal pro Eintritt in den Filter). Dieselben Modi und API-Werte (`NewStateMatches`, `StartsToMatch`). In Apps ist nichts zu ändern.
+
 ## 0.1.38 (2026-12-07)
 
 ### Fixed

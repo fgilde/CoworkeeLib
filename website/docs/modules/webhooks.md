@@ -87,8 +87,10 @@ An endpoint may filter the changed rows it gets, per entity set, with the rules 
 
 | Mode | Created | Updated | Deleted |
 |---|---|---|---|
-| *Every change whose new state matches* (`NewStateMatches`, default) | the new row passes | the row after the change passes | the row before the delete passed |
+| *Every change of matching rows* (`NewStateMatches`, default) | the new row passes | the row after the change passes | the row before the delete passed |
 | *Only when a row starts to match* (`StartsToMatch`, rules on the row's own properties only) | the new row passes | the row did not pass before and passes now | the row before the delete passed |
+
+The dialog shows the two as cards. *Every change of matching rows* keeps another system in sync with the rows of the filter: with `Status = Done`, also a later change of the comment of a done row is sent. *Only when a row starts to match* is a trigger: it sends once when the status becomes Done, and again only after the row has left the filter and comes back (send an invoice, raise an alert), so the receiver does not have to keep the old state itself. Neither sends an update that takes a row out of the filter: a receiver that keeps a copy does not learn from them that a row stopped matching.
 
 The filter reads the state of the change, not a later one the row may have by the time the event leaves: when an endpoint of the tenant filters the set, the outbox message carries the values of the properties those filters name, before and after the change, and nothing else of the row; sets nobody filters carry no values. A value that cannot be written as JSON is left out, and a filter naming it then lets the change through for nobody. Related rows (`Brand.Name`) are read as they are when the event leaves, so *starts to match* refuses rules on related rows: it would miss the change of the reference itself. Relative dates (*today*, *in the last 7 days*) are read as of the change. A row a watch found has no old state: *starts to match* behaves like *new state matches* for it.
 
@@ -105,7 +107,7 @@ POST /api/v1/webhooks
   "filterMode": "StartsToMatch" }
 ```
 
-![The tab Filters: only when a row starts to match, Rate at least 100 and Barcode or Description empty, with the filter as text](../assets/screenshots/webhooks-dialog-filters-light.webp){ .shot loading=lazy }
+![The tab Filters: the match mode as two cards, only when a row starts to match chosen, Rate at least 100 and Barcode or Description empty, with the filter as text](../assets/screenshots/webhooks-dialog-filters-light.webp){ .shot loading=lazy }
 
 ## The admin page
 

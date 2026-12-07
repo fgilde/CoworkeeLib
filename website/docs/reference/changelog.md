@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Changed
+
+- Webhooks: the match mode of the filters is chosen on two cards that say what each sends and what it is for: *Every change of matching rows* (before *Every change whose new state matches*; keeps another system in sync, a row that stops matching is not sent) and *Only when a row starts to match* (a trigger: once per entry into the filter). Same modes and API values (`NewStateMatches`, `StartsToMatch`). Nothing to change in apps.
+
 ## 0.1.38 (2026-12-07)
 
 ### Fixed

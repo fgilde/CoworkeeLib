@@ -249,7 +249,7 @@ internal sealed class WebhookHandlers(
     // the kept mode (a change that leaves FilterMode out) with new rules: the validator only sees the request
     private static Error? RelatedRulesWhileStarting(WebhookSubscription subscription) =>
         subscription.FilterMode == WebhookFilterMode.StartsToMatch && subscription.Filters.Values.SelectMany(EntityQueryRules.FieldsOf).Any(f => f.IndexOfAny(['.', '/']) >= 0)
-            ? Error.Validation("filters", "'Only when a row starts to match' takes no rules on related rows; use the row's own properties or 'every change whose new state matches'.")
+            ? Error.Validation("filters", "'Only when a row starts to match' takes no rules on related rows; use the row's own properties or 'every change of matching rows'.")
             : null;
 
     private static WebhookSubscriptionDto ToDto(WebhookSubscription s) =>

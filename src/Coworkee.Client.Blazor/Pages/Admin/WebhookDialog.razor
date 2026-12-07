@@ -110,10 +110,27 @@
                              data-testid="tab-filters">
                     <MudStack Spacing="3">
                         <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Only changed rows that pass the filter of their entity are sent. The filter is read with your permissions: it never lets through what you may not read."]</MudText>
-                        <MudRadioGroup T="WebhookFilterMode" @bind-Value="_mode" data-testid="webhook-filter-mode">
-                            <MudRadio T="WebhookFilterMode" Value="WebhookFilterMode.NewStateMatches" Color="Color.Primary">@L["Every change whose new state matches"]</MudRadio>
-                            <MudRadio T="WebhookFilterMode" Value="WebhookFilterMode.StartsToMatch" Color="Color.Primary">@L["Only when a row starts to match"]</MudRadio>
-                        </MudRadioGroup>
+                        <MudGrid Spacing="2" role="radiogroup" aria-label="@L["Which changes are sent"]" data-testid="webhook-filter-mode">
+                            @foreach (var mode in FilterModes)
+                            {
+                                var selected = _mode == mode.Mode;
+                                <MudItem xs="12" sm="6">
+                                    <MudPaper Outlined="true" Class="pa-3 d-flex flex-column gap-2 cursor-pointer" Style="@ModeCardStyle(selected)" role="radio" tabindex="0"
+                                              aria-checked="@(selected ? "true" : "false")" data-mode="@mode.Mode" @onclick="() => _mode = mode.Mode"
+                                              @onkeydown="e => ModeKey(e, mode.Mode)">
+                                        <div class="d-flex align-center gap-2">
+                                            <MudIcon Icon="@mode.Icon" Color="@(selected ? Color.Primary : Color.Default)" />
+                                            <MudText Typo="Typo.subtitle2">@L[mode.Title]</MudText>
+                                            <MudSpacer />
+                                            <MudIcon Icon="@(selected ? Icons.Material.Filled.RadioButtonChecked : Icons.Material.Outlined.RadioButtonUnchecked)"
+                                                     Color="@(selected ? Color.Primary : Color.Default)" Size="Size.Small" />
+                                        </div>
+                                        <MudText Typo="Typo.body2">@L[mode.Text]</MudText>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@L[mode.Use]</MudText>
+                                    </MudPaper>
+                                </MudItem>
+                            }
+                        </MudGrid>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["A created row is checked in its new state, a deleted row in its last state."]</MudText>
                         @if (_mode == WebhookFilterMode.StartsToMatch)
                         {

@@ -19,6 +19,16 @@ public partial class WebhookDialog : IDisposable
     private static readonly (WebhookEventKind Kind, string Title, string TestId)[] OtherGroups =
         [(WebhookEventKind.Domain, "Domain events", "webhook-domain-events"), (WebhookEventKind.App, "App events", "webhook-app-events")];
 
+    // the match mode as two cards: what each sends on an update, what it is for, and where it stops
+    private static readonly (WebhookFilterMode Mode, string Icon, string Title, string Text, string Use)[] FilterModes =
+    [
+        (WebhookFilterMode.NewStateMatches, Icons.Material.Outlined.Sync, "Every change of matching rows",
+            "Sends every change of a row that matches the filter after the change. A row that stops matching is not sent.", "To keep another system in sync"),
+        (WebhookFilterMode.StartsToMatch, Icons.Material.Outlined.Bolt, "Only when a row starts to match",
+            "Sends once when a change brings a row into the filter, for example when its status becomes Done. Further changes to it are not sent until it has left the filter and matches again.",
+            "As a trigger: send an invoice, raise an alert"),
+    ];
+
     private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
     private readonly Dictionary<string, QueryGroup> _filters = new(StringComparer.OrdinalIgnoreCase);
     private List<string> _custom = [];
@@ -262,6 +272,17 @@ public partial class WebhookDialog : IDisposable
         "deleted" => Icons.Material.Outlined.DeleteOutline,
         _ => Icons.Material.Outlined.Bolt,
     };
+
+    private static string ModeCardStyle(bool selected) =>
+        "height:100%;transition:border-color .15s;" + (selected ? "border:2px solid var(--mud-palette-primary);" : "border:2px solid transparent;outline:1px solid var(--mud-palette-lines-default);outline-offset:-2px;");
+
+    private void ModeKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e, WebhookFilterMode mode)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            _mode = mode;
+        }
+    }
 
     /// <summary>The events of one entity set; the prefix of their names ("order_lines") names them all with "order_lines.*".</summary>
     private sealed record EntityEvents(string EntitySet, bool Watched, IReadOnlyList<WebhookEventTypeDto> Events)

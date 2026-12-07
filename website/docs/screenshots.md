@@ -450,7 +450,7 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
-![Webhook filter with the query builder](assets/screenshots/webhooks-dialog-filters-light.webp){ loading=lazy }
+![Webhook filter: match mode cards and the query builder](assets/screenshots/webhooks-dialog-filters-light.webp){ loading=lazy }
 <figcaption>Webhook filter with the query builder</figcaption>
 </figure>
 
