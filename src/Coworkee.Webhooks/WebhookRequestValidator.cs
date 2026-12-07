@@ -63,7 +63,7 @@ internal sealed class WebhookRequestValidator : AbstractValidator<WebhookRequest
             var request = (WebhookRequest)context.InstanceToValidate;
             if (request.FilterMode == WebhookFilterMode.StartsToMatch && EntityQueryRules.FieldsOf(query).FirstOrDefault(f => f.IndexOfAny(['.', '/']) >= 0) is { } related)
             {
-                context.AddFailure("Filters", $"'Only when a row starts to match' takes no rules on related rows ({related}); use the row's own properties or 'every change whose new state matches'.");
+                context.AddFailure("Filters", $"'Only when a row starts to match' takes no rules on related rows ({related}); use the row's own properties or 'every change of matching rows'.");
                 return;
             }
 

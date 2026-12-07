@@ -87,8 +87,10 @@ Ein Endpunkt kann die geänderten Zeilen, die er bekommt, pro Entity-Set mit den
 
 | Abgleich | Angelegt | Geändert | Gelöscht |
 |---|---|---|---|
-| *Jede Änderung, deren neuer Stand passt* (`NewStateMatches`, Standard) | die neue Zeile passt | die Zeile nach der Änderung passt | die Zeile vor dem Löschen passte |
-| *Nur wenn eine Zeile zu passen beginnt* (`StartsToMatch`, nur Regeln auf eigene Eigenschaften der Zeile) | die neue Zeile passt | die Zeile passte vorher nicht und passt jetzt | die Zeile vor dem Löschen passte |
+| *Jede Änderung passender Zeilen* (`NewStateMatches`, Standard) | die neue Zeile passt | die Zeile nach der Änderung passt | die Zeile vor dem Löschen passte |
+| *Nur wenn eine Zeile neu passt* (`StartsToMatch`, nur Regeln auf eigene Eigenschaften der Zeile) | die neue Zeile passt | die Zeile passte vorher nicht und passt jetzt | die Zeile vor dem Löschen passte |
+
+Der Dialog zeigt beide als Karten. *Jede Änderung passender Zeilen* hält ein anderes System mit den Zeilen des Filters auf dem gleichen Stand: Bei `Status = Erledigt` wird auch eine spätere Änderung des Kommentars einer erledigten Zeile gesendet. *Nur wenn eine Zeile neu passt* ist ein Auslöser: Er sendet einmal, wenn der Status Erledigt wird, und erst wieder, wenn die Zeile den Filter verlassen hat und zurückkommt (eine Rechnung senden, einen Alarm auslösen); der Empfänger muss den alten Stand also nicht selbst führen. Keiner der beiden sendet eine Änderung, die eine Zeile aus dem Filter nimmt: Ein Empfänger, der eine Kopie führt, erfährt dadurch nicht, dass eine Zeile nicht mehr passt.
 
 Der Filter liest den Stand der Änderung, nicht einen späteren, den die Zeile haben mag, wenn das Ereignis hinausgeht: Filtert ein Endpunkt des Mandanten das Set, trägt die Outbox-Nachricht die Werte der Eigenschaften, die diese Filter nennen, vor und nach der Änderung, und sonst nichts von der Zeile; Sets, die niemand filtert, tragen keine Werte. Ein Wert, der sich nicht als JSON schreiben lässt, fehlt, und ein Filter, der ihn nennt, lässt die Änderung dann für niemanden durch. Verknüpfte Zeilen (`Brand.Name`) werden so gelesen, wie sie sind, wenn das Ereignis hinausgeht; daher lehnt *beginnt zu passen* Regeln auf verknüpfte Zeilen ab, es würde die Änderung der Referenz selbst verpassen. Relative Datumsangaben (*heute*, *in den letzten 7 Tagen*) gelten zum Zeitpunkt der Änderung. Eine Zeile, die eine Überwachung gefunden hat, hat keinen alten Stand: *beginnt zu passen* verhält sich bei ihr wie *neuer Stand passt*.
 
@@ -105,7 +107,7 @@ POST /api/v1/webhooks
   "filterMode": "StartsToMatch" }
 ```
 
-![Der Tab Filter: nur wenn eine Zeile anfängt zu passen, Rate mindestens 100 und Barcode oder Description leer, mit dem Filter als Text](../assets/screenshots/webhooks-dialog-filters-light.webp){ .shot loading=lazy }
+![Der Tab Filter: der Abgleich als zwei Karten, nur wenn eine Zeile neu passt gewählt, Rate mindestens 100 und Barcode oder Description leer, mit dem Filter als Text](../assets/screenshots/webhooks-dialog-filters-light-de.webp){ .shot loading=lazy }
 
 ## Die Admin-Seite
 
