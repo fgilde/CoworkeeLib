@@ -8,6 +8,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - CMS: a failed realtime subscription of the pages (navigation, footer, open page) is tried again by the next use also when it failed before the first use had stored it; before, the pages could stop following page and permission changes until the app was loaded anew. Nothing to change in apps.
 
+- CLI: `coworkee migrations add` in a fresh clone or worktree restores the solution first instead of failing with NETSDK1004 (`dotnet ef` reads the project before it builds). Nothing to change in apps.
+
 ## 0.1.37 (2026-12-07)
 
 ### Added

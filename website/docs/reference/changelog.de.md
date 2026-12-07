@@ -8,6 +8,8 @@
 
 - CMS: Ein fehlgeschlagenes Realtime-Abonnement der Seiten (Navigation, Fußzeile, offene Seite) versucht die nächste Verwendung erneut, auch wenn es fehlschlug, bevor die erste Verwendung es gespeichert hatte; vorher konnten die Seiten Änderungen an Seiten und Berechtigungen bis zum nächsten Laden der App nicht mehr folgen. In Apps ist nichts zu ändern.
 
+- CLI: `coworkee migrations add` stellt in einem frischen Clone oder Worktree die Solution vorher wieder her, statt mit NETSDK1004 abzubrechen (`dotnet ef` liest das Projekt, bevor es baut). In Apps ist nichts zu ändern.
+
 ## 0.1.37 (2026-12-07)
 
 ### Added
