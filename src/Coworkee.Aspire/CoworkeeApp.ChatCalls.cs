@@ -15,8 +15,16 @@ public sealed partial class CoworkeeApp
 
     public const string CaddyTag = "2";
 
-    // single port mode (one UDP port, ICE over TCP 7881 where UDP is blocked); use_external_ip asks a STUN server for the public IP to announce
-    private const string LiveKitConfig = "port: 7880\nrtc:\n  tcp_port: 7881\n  udp_port: 7882\n  use_external_ip: true\n";
+    // single port mode (one UDP port, ICE over TCP 7881 where UDP is blocked)
+    private const string LiveKitConfig = "port: 7880\nrtc:\n  tcp_port: 7881\n  udp_port: 7882\n";
+
+    // on Docker Compose a STUN server tells the public IP of the host to announce
+    private const string LiveKitComposeConfig = LiveKitConfig + "  use_external_ip: true\n";
+
+    // in the Azure Container Instance STUN sees the outgoing IP, which is not the public IP the instance takes calls on: the container announces the IP
+    // its DNS name resolves to (with use_external_ip, STUN would win over --node-ip). Bicep string, ${fqdn} is the instance's DNS name
+    private const string LiveKitInstanceCommand =
+        "until ip=$(getent hosts ${fqdn} | cut -d\\' \\' -f1) && [ -n \"$ip\" ]; do sleep 2; done; exec /livekit-server --node-ip \"$ip\"";
 
     private IResourceBuilder<ContainerResource>? _liveKit;
     private IResourceBuilder<AzureBicepResource>? _liveKitInstance;
@@ -42,7 +50,7 @@ public sealed partial class CoworkeeApp
         }
 
         var (key, secret) = LiveKitKeys();
-        livekit.WithEnvironment("LIVEKIT_CONFIG", ReferenceExpression.Create($"{LiveKitConfig}keys:\n  {key}: {secret}\n"));
+        livekit.WithEnvironment("LIVEKIT_CONFIG", ReferenceExpression.Create($"{LiveKitComposeConfig}keys:\n  {key}: {secret}\n"));
         if (Builder.Resources.OfType<Aspire.Hosting.Docker.DockerComposeEnvironmentResource>().Any())
         {
             livekit.PublishAsDockerComposeService((_, compose) =>
@@ -158,6 +166,11 @@ public sealed partial class CoworkeeApp
                 name: 'livekit'
                 properties: {
                   image: 'docker.io/{{LiveKitImage}}:{{LiveKitTag}}'
+                  command: [
+                    'sh'
+                    '-c'
+                    '{{LiveKitInstanceCommand}}'
+                  ]
                   ports: [
                     {
                       port: 7881

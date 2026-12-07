@@ -86,7 +86,11 @@ public sealed class ChatCallsTests
         // the secret reaches the container as a secure value only
         bicep.ShouldMatch(@"@secure\(\)\s*param apiSecret string");
         bicep.ShouldMatch(@"name: 'LIVEKIT_CONFIG'\s*secureValue: config");
-        bicep.ShouldContain("use_external_ip: true");
+        // STUN sees the instance's outgoing IP, not the one it takes calls on (the first real deployment announced the wrong one): LiveKit announces
+        // the IP of the instance's DNS name instead
+        bicep.ShouldNotContain("use_external_ip");
+        bicep.ShouldContain("""'until ip=$(getent hosts ${fqdn} | cut -d\' \' -f1) && [ -n "$ip" ]; do sleep 2; done; exec /livekit-server --node-ip "$ip"'""");
+        bicep.ShouldMatch(@"command: \[\s*'sh'\s*'-c'\s*'until ip=");
         bicep.ShouldContain("output url string = 'wss://${livekit.properties.ipAddress.fqdn}'");
         // Caddy's certificate outlives a restart: /data on an Azure Files share in the app's resource group
         bicep.ShouldContain("Microsoft.Storage/storageAccounts/fileServices/shares");

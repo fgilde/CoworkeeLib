@@ -8,6 +8,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - CMS: a failed realtime subscription of the pages (navigation, footer, open page) is tried again by the next use also when it failed before the first use had stored it; before, the pages could stop following page and permission changes until the app was loaded anew. Nothing to change in apps.
 
+- Chat calls on Azure: the LiveKit server of the container instance announces the public IP of its DNS name (looked up at every start) instead of the one a STUN server sees, which is the instance's outgoing IP; with it, browsers got a media address the instance does not answer on and calls connected without sound or picture. Redeploy (`coworkee deploy azure`) to take it. Nothing to change in apps.
+
 - CLI: `coworkee migrations add` in a fresh clone or worktree restores the solution first instead of failing with NETSDK1004 (`dotnet ef` reads the project before it builds). Nothing to change in apps.
 
 ## 0.1.37 (2026-12-07)
