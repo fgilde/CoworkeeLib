@@ -182,8 +182,11 @@ Extra sources per directive come from `Coworkee:Bff:SecurityHeaders:Sources` or 
 app.UseCoworkeeSecurityHeaders(headers =>
 {
     // the cloud pickers of the Files module
-    headers.Sources["script-src"] = ["https://apis.google.com", "https://js.live.net", "https://www.dropbox.com"];
-    headers.Sources["frame-src"] = ["https://accounts.google.com", "https://docs.google.com", "https://onedrive.live.com", "https://login.microsoftonline.com", "https://www.dropbox.com"];
+    // added to the configured sources: the app host puts some there (the LiveKit server of chat calls in connect-src)
+    headers.Sources.TryAdd("script-src", []);
+    headers.Sources["script-src"].AddRange(["https://apis.google.com", "https://js.live.net", "https://www.dropbox.com"]);
+    headers.Sources.TryAdd("frame-src", []);
+    headers.Sources["frame-src"].AddRange(["https://accounts.google.com", "https://docs.google.com", "https://onedrive.live.com", "https://login.microsoftonline.com", "https://www.dropbox.com"]);
 });
 ```
 
