@@ -408,7 +408,7 @@ coworkee ui --spec shop.json
 | Command | What it does |
 |---|---|
 | `coworkee run` | Runs the `*.AppHost` project of the solution |
-| `coworkee migrations add <name>` | `dotnet ef migrations add <name>` with the `*.Infrastructure` project as project and startup project |
+| `coworkee migrations add <name>` | `dotnet ef migrations add <name>` with the `*.Infrastructure` project as project and startup project; restores the solution first when that project was never restored (a fresh clone or worktree) |
 | `coworkee module add <name>` | A feature module with its first entity, see above |
 | `coworkee entity add <module> <name>` | Another entity in a module, see above |
 | `coworkee entity import --from db\|openapi\|csv <source>` | Entities from a database, an OpenAPI document or a CSV file, see above |

@@ -62,6 +62,19 @@ public sealed class CommandTests
     }
 
     [Fact]
+    public void Migrations_add_restores_first_when_the_infrastructure_project_was_never_restored()
+    {
+        using var folder = new TempFolder();
+        folder.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj");
+        folder.File("Shop.slnx");
+        var solution = Solution.Find(folder.Path);
+
+        MigrationsCommand.NeedsRestore(solution).ShouldBeTrue();
+        folder.File("src/Shop.Infrastructure/obj/project.assets.json");
+        MigrationsCommand.NeedsRestore(solution).ShouldBeFalse();
+    }
+
+    [Fact]
     public void Seed_add_writes_a_contributor_into_the_migrations_project_or_a_module()
     {
         using var folder = new TempFolder();
