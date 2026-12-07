@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- CMS: a failed realtime subscription of the pages (navigation, footer, open page) is tried again by the next use also when it failed before the first use had stored it; before, the pages could stop following page and permission changes until the app was loaded anew. Nothing to change in apps.
+
 ## 0.1.37 (2026-12-07)
 
 ### Added

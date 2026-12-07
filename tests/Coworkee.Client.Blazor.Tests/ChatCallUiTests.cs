@@ -224,7 +224,14 @@ public sealed class ChatCallUiTests : ClientTestBase
             page.WaitForAssertion(() => page.Find("[data-testid='chat-call-status']").TextContent.ShouldContain("Connecting…"));
 
             page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty());
-            page.WaitForAssertion(() => ChatCallApi.Received(1).LeaveAsync(ChatId, Arg.Any<CancellationToken>()));
+            // the leave reaches the server after the last render, and WaitForAssertion checks only on renders: poll for it
+            for (var waited = 0; ChatCallApi.ReceivedCalls().All(c => c.GetMethodInfo().Name != nameof(IChatCallApi.LeaveAsync)); waited += 50)
+            {
+                waited.ShouldBeLessThan(5000, "the unanswered call is never left");
+                await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+            }
+
+            await ChatCallApi.Received(1).LeaveAsync(ChatId, Arg.Any<CancellationToken>());
         }
         finally
         {

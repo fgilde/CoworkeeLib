@@ -18,6 +18,8 @@ public sealed class CmsNavigationTargets(
     : INavigationTargetProvider, IAsyncDisposable
 {
     private Task? _subscribing;
+    // set by a failed subscribe before it logs: the next use tries again (a reset of _subscribing could come before ??= stores the task)
+    private volatile bool _failed;
     private readonly List<IAsyncDisposable> _subscriptions = [];
     private bool _disposed;
 
@@ -56,7 +58,14 @@ public sealed class CmsNavigationTargets(
     }
 
     /// <summary>Raises <see cref="Changed"/> from now on when a page or the roles and groups change (only for a signed-in user).</summary>
-    public void Follow() => _subscribing ??= SubscribeAsync();
+    public void Follow()
+    {
+        if (_subscribing is null || _failed)
+        {
+            _failed = false;
+            _subscribing = SubscribeAsync();
+        }
+    }
 
     public ValueTask DisposeAsync()
     {
@@ -83,7 +92,6 @@ public sealed class CmsNavigationTargets(
 
     private async Task SubscribeAsync()
     {
-        await Task.Yield(); // so a failure resets the cache after it was set
         try
         {
             // the hub takes signed-in users only: a signed-out visitor sees changes on the next load (signing in loads the app anew)
@@ -117,7 +125,7 @@ public sealed class CmsNavigationTargets(
         {
             // the next use tries again, with every topic
             await UnsubscribeAsync();
-            _subscribing = null;
+            _failed = true;
             logger.LogWarning(exception, "The pages do not follow realtime signals");
         }
     }
