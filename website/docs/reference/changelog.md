@@ -2,6 +2,12 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- CMS: a failed realtime subscription of the pages (navigation, footer, open page) is tried again by the next use also when it failed before the first use had stored it; before, the pages could stop following page and permission changes until the app was loaded anew. Nothing to change in apps.
+
 ## 0.1.37 (2026-12-07)
 
 ### Added
@@ -13,10 +19,6 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - Chat: apps with Coworkee.Chat add a migration for calls (`coworkee migrations add ChatCalls`: `cw.ChatCalls`, `cw.ChatCallParticipants`, `cw.ChatMessages.CallId`). `ChatConversationDto` has `Call` and `LastCall`, `ChatMessageDto` has `Call`: regenerate OpenAPI snapshots and SDKs. Give `Chat.Calls` to the roles that call.
 - Security headers: a `wss://` source in `Coworkee:Bff:SecurityHeaders:Sources:connect-src` also allows the same host over `https://` (WebSocket servers such as LiveKit are asked over https too). Nothing to change in apps.
-
-### Fixed
-
-- CMS: a failed realtime subscription of the pages (navigation, footer, open page) is tried again by the next use also when it failed before the first use had stored it; before, the pages could stop following page and permission changes until the app was loaded anew. Nothing to change in apps.
 
 ## 0.1.36 (2026-12-06)
 
