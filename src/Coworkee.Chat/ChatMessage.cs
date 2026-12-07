@@ -24,6 +24,9 @@ public sealed class ChatMessage : Entity, IMultiTenant
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    /// <summary>The message reports this call (missed, or over with its duration).</summary>
+    public Guid? CallId { get; set; }
+
     /// <summary>Direct messages from before conversations existed; <see cref="ChatLegacyMessages"/> moves them into one.</summary>
     public Guid? ToUserId { get; set; }
 

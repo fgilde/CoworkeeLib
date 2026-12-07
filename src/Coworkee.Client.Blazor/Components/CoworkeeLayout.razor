@@ -59,6 +59,13 @@
                     <Authorized><ChatDockHost /><AssistantLauncher /></Authorized>
                 </AuthorizeView>
             }
+            @* calls ring and stay on screen on every page, the chat app included; not in windows another client embeds *@
+            @if (!_embedded)
+            {
+                <AuthorizeView>
+                    <Authorized><Coworkee.Client.Blazor.Components.Chat.ChatCallHost /></Authorized>
+                </AuthorizeView>
+            }
         </MudLayout>
     </MudRTLProvider>
 </CoworkeeAppShell>

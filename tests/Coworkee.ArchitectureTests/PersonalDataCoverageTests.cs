@@ -28,6 +28,8 @@ public sealed partial class PersonalDataCoverageTests
         ["AuditEntry.ActorId"] = "AuditPersonalData / PersonalDataReferences",
         ["AuditEntry.ImpersonatorId"] = "AuditPersonalData / PersonalDataReferences",
         ["ChatAttachment.UploadedBy"] = "ChatPersonalData",
+        ["ChatCall.StartedBy"] = "ChatPersonalData (tombstone)",
+        ["ChatCallParticipant.UserId"] = "ChatPersonalData",
         ["ChatMember.UserId"] = "ChatPersonalData",
         ["ChatMessage.FromUserId"] = "ChatPersonalData",
         ["ChatMessage.ToUserId"] = "ChatPersonalData",

@@ -19,5 +19,7 @@ internal static class ChatErrors
     public static readonly Error Empty = Error.Validation("chat.empty", "Write something or attach a file.");
     public static readonly Error TooLarge = Error.Validation("chat.too_large", "The file is larger than allowed.");
     public static readonly Error Rejected = Error.Validation("chat.rejected", "The file was rejected by the virus scan.");
+    public static readonly Error CallsOff = Error.Forbidden("chat.calls_off", "Calls are switched off.");
+    public static readonly Error CallBusy = Error.Conflict("chat.call_busy", "The call is changing right now. Please try again.");
     public static readonly Error InvalidName = Error.Validation("chat.invalid_name", "The file name is not valid.");
 }

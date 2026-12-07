@@ -2,6 +2,18 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- Chat: audio and video calls with screen sharing in every chat, on the open-source LiveKit server the app hosts itself. Start, join and leave from the head of the chat (panel, window, pop-out window, installed app; the mini chat shows and joins running calls), a running call marked in the list with *Join*, a ring with *Accept*, *Accept with video* and *Decline* in every tab of the other members (direct and free group chats; chats of groups show the running call only), a call stage with a tile per person, active speaker, microphone, camera, screen, device selection, full screen and minimize. *Call ended (3:05)* and *Missed call* as lines in the chat (not editable), a notification *Missed call from …*. Permission `Chat.Calls` (implies `Chat.Use`), setting `Chat.CallsEnabled`, options `Coworkee:Chat:Calls` (`Url`, `ApiKey`, `ApiSecret`, `TokenLifetime`, `JoinGrace`): the API issues LiveKit access tokens to members only (valid 5 minutes, LiveKit renews them while connected), key and secret stay on the server; who leaves, declines or is removed from the chat or its group is disconnected from the room, and the room closes when the call ends. Call state in `cw.ChatCalls` and `cw.ChatCallParticipants` from the browsers' reports, reconciled every minute with the rooms of LiveKit (job `coworkee-chat-call-sweep`); event `chat.call` (`ChatCallDto`), `ChatConversationDto.Call`/`LastCall`, `ChatMessageDto.Call`; endpoints `GET /api/v1/chat/calls/status`, `POST /api/v1/chat/chats/{id}/call`, `…/call/leave`, `…/call/decline`. Components `ChatCallHost` (in `CoworkeeLayout`; own layouts add it), `ChatCallButton`; service `ChatCalls`. `livekit-client` 2.26 ships with `Coworkee.Client.Blazor` (no CDN). See [Calls](../modules/chat.md#calls).
+- Aspire: `CoworkeeAppOptions.UseChatCalls()` hosts the LiveKit server of the app: the container `livekit` locally (`--dev`, media on 7881/tcp and 7882/udp), an Azure Container Instance with public IP, UDP and a Caddy certificate (kept on an Azure Files share) on `coworkee deploy azure` (key and secret generated as parameters `<app>-livekit-key`/`-secret`), the container with its own key on Docker Compose; the parameters `<app>-chat-calls-url`, `-key` and `-secret` point the app at another LiveKit server. The web host's Content-Security-Policy allows the LiveKit address in a deployment. Template option `calls` (on with `chat`), Studio and CLI option `calls`.
+
+### Changed
+
+- Chat: apps with Coworkee.Chat add a migration for calls (`coworkee migrations add ChatCalls`: `cw.ChatCalls`, `cw.ChatCallParticipants`, `cw.ChatMessages.CallId`). `ChatConversationDto` has `Call` and `LastCall`, `ChatMessageDto` has `Call`: regenerate OpenAPI snapshots and SDKs. Give `Chat.Calls` to the roles that call.
+- Security headers: a `wss://` source in `Coworkee:Bff:SecurityHeaders:Sources:connect-src` also allows the same host over `https://` (WebSocket servers such as LiveKit are asked over https too). Nothing to change in apps.
+
 ## 0.1.36 (2026-12-06)
 
 ### Fixed

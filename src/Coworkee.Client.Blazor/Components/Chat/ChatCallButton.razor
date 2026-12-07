@@ -1,0 +1,49 @@
+@* the call of a chat in its head: join the running call, move it here from another window, leave it, or start one (audio or video) *@
+@if (Running is { } call && (_available || Calls.IsIn(Chat.Id)))
+{
+    @if (Calls.IsIn(Chat.Id))
+    {
+        <MudTooltip Text="@L["Leave call"]">
+            <MudIconButton Icon="@Icons.Material.Filled.CallEnd" Color="Color.Error" Size="@Size" OnClick="LeaveAsync" aria-label="@L["Leave call"]" data-testid="chat-call-leave" />
+        </MudTooltip>
+    }
+    else if (Calls.IsInElsewhere(call))
+    {
+        @* in the call in another window (or one he reloaded): bring it here *@
+        <MudTooltip Text="@L["You are in this call in another window."]">
+            <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small" StartIcon="@Icons.Material.Filled.PhoneForwarded" OnClick="() => JoinAsync(false)"
+                       Disabled="_busy" Class="cw-call-join" aria-label="@L["You are in this call in another window."]" data-testid="chat-call-elsewhere">
+                @if (!Compact)
+                {
+                    @L["Move here"]
+                }
+            </MudButton>
+        </MudTooltip>
+    }
+    else
+    {
+        <MudTooltip Text="@L["Join the call ({0} in it)", call.Participants.Count]">
+            <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Small" StartIcon="@Icons.Material.Filled.Call" OnClick="() => JoinAsync(false)" Disabled="_busy"
+                       Class="cw-call-join" aria-label="@L["Join the call ({0} in it)", call.Participants.Count]" data-testid="chat-call-join">
+                @if (!Compact)
+                {
+                    @L["Join"]
+                }
+                <span class="cw-call-live" aria-hidden="true"></span>
+            </MudButton>
+        </MudTooltip>
+    }
+}
+else if (_available)
+{
+    <MudTooltip Text="@L["Start a call"]">
+        <MudIconButton Icon="@Icons.Material.Outlined.Call" Size="@Size" OnClick="() => JoinAsync(false)" Disabled="_busy" aria-label="@L["Start a call"]" data-testid="chat-call-start" />
+    </MudTooltip>
+    @if (!Compact)
+    {
+        <MudTooltip Text="@L["Start a video call"]">
+            <MudIconButton Icon="@Icons.Material.Outlined.Videocam" Size="@Size" OnClick="() => JoinAsync(true)" Disabled="_busy" aria-label="@L["Start a video call"]"
+                           data-testid="chat-call-video" />
+        </MudTooltip>
+    }
+}

@@ -24,4 +24,7 @@ public sealed record ChatMessageDto(Guid Id, Guid FromUserId, Guid? ToUserId, st
     public IReadOnlyList<ChatAttachmentDto> Attachments { get; init; } = [];
 
     public bool HasEntityMentions { get; init; }
+
+    /// <summary>The message reports a call (missed or over); <see cref="Text"/> says so in English for previews and the search.</summary>
+    public ChatCallMessageDto? Call { get; init; }
 }

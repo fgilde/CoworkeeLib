@@ -127,6 +127,11 @@ public static class SecurityHeaders
         {
             directives.TryAdd(directive, []);
             directives[directive].AddRange(sources);
+            // a WebSocket server is asked over https too (livekit-client checks /rtc/validate there when the connection fails): wss://host allows https://host
+            if (directive.Equals("connect-src", StringComparison.OrdinalIgnoreCase))
+            {
+                directives[directive].AddRange(sources.Where(source => source.StartsWith("wss://", StringComparison.OrdinalIgnoreCase)).Select(source => "https://" + source[6..]));
+            }
         }
 
         var parts = directives.Select(d => $"{d.Key} {string.Join(' ', d.Value.Distinct())}").ToList();

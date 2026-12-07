@@ -50,6 +50,10 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (!redis)
     options.WithoutRedis();
 #endif
+#if (withCalls)
+    // audio and video calls in the chat on the app's own LiveKit server: a container here, an Azure Container Instance on Azure
+    options.UseChatCalls();
+#endif
 #if (antivirus)
     // ClamAV scans every upload before it is stored, here and in a deployment; after a start it loads its signatures for a minute or two
     options.UseAntivirus();

@@ -57,6 +57,17 @@ public sealed class SecurityHeadersTests
     }
 
     [Fact]
+    public void A_websocket_source_also_allows_its_server_over_https()
+    {
+        var options = new BffOptions();
+        options.SecurityHeaders.FileViewerCdns.Clear();
+        options.SecurityHeaders.Sources["connect-src"] = ["wss://livekit.example.com", "https://api.example.com"];
+
+        SecurityHeaders.ContentSecurityPolicy(options, development: false)
+            .ShouldContain("connect-src 'self' wss://livekit.example.com https://api.example.com https://livekit.example.com;");
+    }
+
+    [Fact]
     public void A_replaced_policy_is_sent_as_is()
     {
         var options = new BffOptions { SecurityHeaders = { ContentSecurityPolicy = "default-src 'none'" } };

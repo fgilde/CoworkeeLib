@@ -215,6 +215,36 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![A video call on the chat page, light](assets/screenshots/chat-call-light.webp){ loading=lazy }
+<figcaption>A video call on the chat page, light</figcaption>
+</figure>
+
+<figure markdown>
+![An incoming video call with Decline, Accept and Accept with video, dark](assets/screenshots/chat-call-ring-dark.webp){ loading=lazy }
+<figcaption>An incoming video call with Decline, Accept and Accept with video, dark</figcaption>
+</figure>
+
+<figure markdown>
+![A running group call with Join in the list and the head, light](assets/screenshots/chat-call-join-light.webp){ loading=lazy }
+<figcaption>A running group call with Join in the list and the head, light</figcaption>
+</figure>
+
+<figure markdown>
+![A group call of three in the chat app window, dark](assets/screenshots/chat-call-app-dark.webp){ loading=lazy }
+<figcaption>A group call of three in the chat app window, dark</figcaption>
+</figure>
+
+<figure markdown>
+![A group call of three on the chat page, light](assets/screenshots/chat-call-group-light.webp){ loading=lazy }
+<figcaption>A group call of three on the chat page, light</figcaption>
+</figure>
+
+<figure markdown>
+![A mini chat with a running call, dark](assets/screenshots/chat-call-mini-dark.webp){ loading=lazy }
+<figcaption>A mini chat with a running call, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Import wizard: columns matched to fields](assets/screenshots/import-columns-light.webp){ loading=lazy }
 <figcaption>Import wizard: columns matched to fields</figcaption>
 </figure>

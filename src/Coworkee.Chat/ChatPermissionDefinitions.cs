@@ -8,5 +8,6 @@ internal sealed class ChatPermissionDefinitions : IPermissionDefinitionContribut
     public void Define(PermissionDefinitionContext context) =>
         context.Group(ChatPermissions.GroupName, "Chat")
             .Add(ChatPermissions.Use, "Chat with people of the tenant")
-            .Add(ChatPermissions.CreateGroups, "Create group chats", ChatPermissions.Use);
+            .Add(ChatPermissions.CreateGroups, "Create group chats", ChatPermissions.Use)
+            .Add(ChatPermissions.Calls, "Start and join calls in chats", ChatPermissions.Use);
 }

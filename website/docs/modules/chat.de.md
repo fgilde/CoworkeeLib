@@ -138,11 +138,157 @@ Die Antwort läuft im API-Prozess, nachdem die Nachricht gespeichert ist, unter 
 
 Die Unterhaltungen des [Assistenten-Fensters](ai.md#das-assistenten-fenster) erscheinen auch in der Chatliste, nach Datum einsortiert und mit dem Chip *AI* gekennzeichnet: dieselben Unterhaltungen (`AiChatSession`), keine Kopie, eine Frage im Fenster erscheint also hier und umgekehrt. *Neuer KI-Chat* über der Liste öffnet einen Entwurf: ein Panel des Docks wie jeder Chat (Titel mit Funkeln), mit den Werkzeugen des Assistenten, Bestätigungen für Änderungen und [Dateien](ai.md#dateien-fur-die-ki), aber gespeichert wird nichts und in die Liste kommt nichts, bis die erste Nachricht die Unterhaltung anlegt, mit der Id, mit der der Entwurf gezeigt wurde, so dass das Panel bleibt, wo es ist. Ein vorher geschlossener Entwurf hinterlässt nichts; *Neuer KI-Chat* erneut holt den offenen Entwurf nach vorn. Einmal angelegt hat er `?ai={id}` in der Adresse, ist Teil der gemerkten Anordnung und öffnet sich wie jeder Chat in einem eigenen Fenster (`/chat/app?ai={id}&solo=1`, ein Fenster je KI-Chat; das Panel verlässt das Dock). Sein Menü benennt ihn um und löscht ihn; ein gelöschter KI-Chat schließt sein eigenes Fenster; Umbenennen oder Löschen in einem anderen Tab oder im Fenster erreicht das Panel sofort. Auf dem Handy öffnet er sich als Vollbild mit Zurück-Pfeil. Ohne Assistent (abgeschaltet oder ohne `Ai.Chat`) gibt es weder den Button noch KI-Chats in der Liste. Der schwebende Button des Assistenten bleibt der Chatseite fern, wo er den Senden-Button verdecken würde; `Strg+I` öffnet das Fenster weiterhin.
 
+## Anrufe
+
+Jeder Chat kann einen Audio- oder Videoanruf mit Bildschirmfreigabe führen, über den Open-Source-Medienserver [LiveKit](https://github.com/livekit/livekit), den die App selbst betreibt (siehe [LiveKit betreiben](#livekit-betreiben)): ein Anruf je Chat zur selben Zeit, offen für seine Mitglieder. Der Kopf des Chats (Panel, Fenster, eigenes Fenster, installierte App) zeigt *Anruf starten* und *Videoanruf starten*; während ein Anruf läuft, steht dort ein grünes *Beitreten* mit der Zahl der Personen darin, und die Chatliste markiert den Chat mit einem Telefon. Mini-Chats zeigen dasselbe als Symbol.
+
+![Ein Videoanruf auf der Chatseite: die Bühne neben dem Chat, das Telefon in der Chatliste](../assets/screenshots/chat-call-light.webp){ .shot }
+
+![Ein eingehender Videoanruf klingelt auf jeder Seite: Ablehnen, Annehmen, Mit Video annehmen](../assets/screenshots/chat-call-ring-dark.webp){ .shot }
+
+![Ein laufender Gruppenanruf: Telefon in der Liste, Beitreten im Kopf des Chats](../assets/screenshots/chat-call-join-light.webp){ .shot }
+
+- **Klingeln.** Ein Anruf in einem Direkt-Chat oder einem freien Gruppenchat klingelt bei den anderen Mitgliedern in jedem offenen Tab: eine Karte mit dem Anrufer, *Ablehnen*, *Annehmen* und *Mit Video annehmen*, dazu ein leiser Ton (sobald auf der Seite geklickt wurde; vorher erlauben Browser keinen Ton). Es klingelt 45 Sekunden, hört in jedem Tab auf, sobald der Benutzer in einem davon angenommen oder abgelehnt hat, und für alle, wenn der Anruf endet. Die Chats von Gruppen klingeln nicht (sie können Tausende Mitglieder haben): Sie zeigen, dass ein Anruf läuft.
+- **Der Anruf.** Eine dunkle Bühne unten im Fenster mit einer Kachel je Person (die Kamera oder die Initialen, ein Ring um den, der spricht, ein stummes Mikrofon, eine schwache Verbindung), geteilte Bildschirme zuerst und größer. Mikrofon, Kamera, *Bildschirm teilen*, *Geräte* (Mikrofon, Kamera und Lautsprecher, wo der Browser die Wahl erlaubt), Vollbild, *Kleiner*/*Größer* und *Anruf verlassen*. Minimiert schrumpft sie zu einer Leiste mit der Zeit und den Personen; sie bleibt, während der Benutzer zwischen Seiten wechselt. Ein Anruf je Fenster: Wer einen anderen startet, verlässt den ersten. Die Bedienelemente warten, bis die Verbindung steht. Ein Anruf im Direkt-Chat endet, wenn einer der beiden nach dem Annehmen auflegt, wie ein Telefonat; jeder andere endet, wenn der Letzte geht.
+- **Nachrichten.** Endet der Anruf, bekommt der Chat *Anruf beendet (3:05)*; ein Anruf, den niemand angenommen hat, endet als *Verpasster Anruf* (im Direkt-Chat nach 45 Sekunden ohne Antwort oder wenn der andere ablehnt) und benachrichtigt die, bei denen er geklingelt hat und die nicht abgelehnt haben (*Verpasster Anruf von Ada*). Beides sind Zeilen im Chat in der Sprache des Lesers und lassen sich weder bearbeiten noch löschen.
+- **Ein anderes Fenster.** Wer demselben Anruf in einem zweiten Fenster beitritt, nimmt den Anruf dorthin mit (LiveKit lässt eine Verbindung je Person bestehen); das erste Fenster sagt *Der Anruf läuft in einem anderen Fenster weiter.* Jedes andere Fenster (auch ein neu geladenes) zeigt *Hierher holen* statt *Beitreten*, solange der Benutzer im Anruf ist.
+
+![Ein Gruppenanruf zu dritt im Fenster der Chat-App, vergrößert](../assets/screenshots/chat-call-app-dark.webp){ .shot }
+
+![Ein Gruppenanruf zu dritt auf der Chatseite](../assets/screenshots/chat-call-group-light.webp){ .shot }
+
+![Ein Mini-Chat mit dem laufenden Anruf und seinem Beitreten-Knopf](../assets/screenshots/chat-call-mini-dark.webp){ .shot }
+
+Anrufe brauchen die Berechtigung `Chat.Calls` (*Anrufe in Chats starten und ihnen beitreten*, schließt `Chat.Use` ein) und die Einstellung `Chat.CallsEnabled` (*Anrufe in Chats*, standardmäßig an, Global und Mandant). Verlassen und Ablehnen brauchen nur `Chat.Use`. Ohne konfiguriertes LiveKit (oder mit ausgeschalteter Einstellung) erscheinen die Schaltflächen nicht und der Server antwortet `403` (`chat.calls_off`). Wird die Einstellung ausgeschaltet, startet und betritt niemand mehr einen Anruf; laufende Anrufe gehen weiter, bis ihre Personen gehen. Wer verlässt, ablehnt oder aus dem Chat (oder aus der Gruppe eines Gruppenchats) entfernt wird, wird sofort vom Raum in LiveKit getrennt, und der Raum schließt mit dem Ende des Anrufs: Ein Zugangstoken gilt 5 Minuten (`TokenLifetime`), und LiveKit erneuert es, solange sein Benutzer verbunden ist; einen Aufenthalt beendet daher nur der Server.
+
+### LiveKit betreiben
+
+Die Medien laufen über [LiveKit](https://github.com/livekit/livekit), den Open-Source-Medienserver (Apache-2.0), den die App selbst betreibt; nichts läuft über einen kostenpflichtigen Dienst. Browser verbinden sich dorthin mit einem kurzlebigen Zugriffstoken, das die API an Mitglieder ausgibt (signiert mit dem API-Secret, Raum `chat-{conversationId:N}`, Identität = Benutzer-ID, Name = Anzeigename, darf senden und empfangen). API-Key und -Secret verlassen den Server nie.
+
+Mit Aspire erledigt `UseChatCalls()` alles (die Option `calls` der Vorlage, mit `chat` standardmäßig an):
+
+```csharp
+var app = builder.AddCoworkeeApp("myapp", options =>
+{
+    options.UseChatCalls();
+});
+```
+
+| Wo | LiveKit-Server | Key und Secret |
+|---|---|---|
+| `coworkee run` | Container `livekit` (`livekit/livekit-server --dev`), Signalisierung hinter Aspires Proxy, Medien auf den festen Ports **7881/tcp und 7882/udp** (müssen frei sein: eine App mit Anrufen je Rechner zur selben Zeit) | `devkey` / `secret` von `--dev`, nur lokal |
+| `coworkee deploy azure` | Azure Container Instance `livekit` in der Ressourcengruppe der App: öffentliche IP mit dem DNS-Namen `livekit-<hash>.<region>.azurecontainer.io`, LiveKit mit **7882/udp** und **7881/tcp** für die Medien, [Caddy](https://caddyserver.com/) auf 80/443 mit einem Let's-Encrypt-Zertifikat (ZeroSSL als Ausweichweg) für `wss://` | Parameter `<app>-livekit-key` und `<app>-livekit-secret`, vom Deployment erzeugt und mit seinen übrigen Secrets aufbewahrt; die API bekommt sie als Container-App-Secrets, der Container als sichere Werte |
+| `coworkee deploy compose` | Container `livekit` mit der öffentlichen IP des Hosts (per STUN ermittelt): Signalisierung auf `127.0.0.1:8105` für deinen TLS-Proxy, **7881/tcp** und **7882/udp** am Host veröffentlicht | in die `.env` erzeugt (`<APP>_LIVEKIT_KEY`, `<APP>_LIVEKIT_SECRET`); `<APP>_LIVEKIT_URL` ist die öffentliche `wss://`-Adresse, die dein Proxy bedient |
+| Kubernetes | keiner (UDP-Host-Ports je Knoten): einen eigenen Server über die Parameter unten nutzen | |
+
+Jeder Dienst mit Coworkee.Chat bekommt `Coworkee:Chat:Calls:Url`, `ApiKey` und `ApiSecret`; in einem Deployment erlaubt die Content-Security-Policy des Web-Hosts dem Browser die Verbindung zu dieser Adresse (`wss://` und, für die Prüfung von livekit-client nach einer fehlgeschlagenen Verbindung, denselben Host über `https://`).
+
+Warum eine Container Instance auf Azure: Azure Container Apps haben kein UDP, und Verkehr von außen auf anderen TCP-Ports als 80/443 nur mit einem virtuellen Netzwerk, das eine bestehende Umgebung nachträglich nicht bekommen kann. Die Container Instance hat eine öffentliche IP mit UDP; Anrufe bekommen so die volle Qualität von WebRTC über UDP und weichen in Netzen, die UDP sperren, auf TCP 7881 aus. Sie kostet, was eine Container Instance mit 1,5 vCPU und 1,5 GB kostet, solange sie läuft (sie läuft dauernd). Ihr Zertifikat wird beim ersten Start ausgestellt (es dauert eine Minute, bis `wss://` antwortet) und von Caddy erneuert, der es auf einer Azure-Files-Freigabe hält (`caddy` in einem Speicherkonto `livekit<hash>` derselben Ressourcengruppe, wenige Cent im Monat): Ein Neustart nimmt es von dort. Die Freigabe wird mit dem Kontoschlüssel eingehängt; eine Richtlinie, die Shared-Key-Zugriff auf Speicherkonten verbietet, blockiert das Deployment daher.
+
+#### Ein anderer LiveKit-Server
+
+Jeder LiveKit-Server funktioniert, auch einer auf einem eigenen Rechner. Gib dem App-Host seine Adresse, Key und Secret als Parameter; die App startet dann kein eigenes LiveKit:
+
+```bash
+dotnet user-secrets set "Parameters:myapp-chat-calls-url" "wss://livekit.example.com" --project src/MyApp.AppHost
+dotnet user-secrets set "Parameters:myapp-chat-calls-key" "APIxxxxxxxx" --project src/MyApp.AppHost
+dotnet user-secrets set "Parameters:myapp-chat-calls-secret" "<mindestens 32 Zeichen>" --project src/MyApp.AppHost
+```
+
+Ohne Aspire setze die Optionen und erlaube die Adresse in der Content-Security-Policy des Web-Hosts:
+
+```json
+{
+  "Coworkee": {
+    "Chat": {
+      "Calls": {
+        "Url": "wss://livekit.example.com",
+        "ApiKey": "APIxxxxxxxx",
+        "ApiSecret": "<mindestens 32 Zeichen>",
+        "TokenLifetime": "00:05:00",
+        "JoinGrace": "00:00:45"
+      }
+    },
+    "Bff": { "SecurityHeaders": { "Sources": { "connect-src": [ "wss://livekit.example.com" ] } } }
+  }
+}
+```
+
+Ein LiveKit-Server auf einer VM mit Docker Compose, mit Caddy für die Zertifikate und dem eingebauten TURN von LiveKit über TLS (Port 5349) für Netze, die UDP und andere Ports sperren. Richte zwei DNS-Namen auf die VM (`livekit.example.com`, `turn.example.com`) und öffne 80/tcp, 443/tcp, 5349/tcp, 7881/tcp, 7882/udp und 3478/udp:
+
+```yaml
+# docker-compose.yml
+services:
+  caddy:
+    image: caddy:2
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+  livekit:
+    image: livekit/livekit-server:v1.13
+    command: --config /etc/livekit.yaml
+    network_mode: host
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+      - caddy-data:/certs:ro
+volumes:
+  caddy-data:
+```
+
+```text
+# Caddyfile: wss://livekit.example.com zu LiveKit; der zweite Name nur für das Zertifikat des TURN-Servers
+livekit.example.com {
+    reverse_proxy 127.0.0.1:7880
+}
+turn.example.com {
+    respond 404
+}
+```
+
+```yaml
+# livekit.yaml
+port: 7880
+bind_addresses: ["127.0.0.1"]
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+turn:
+  enabled: true
+  domain: turn.example.com
+  tls_port: 5349
+  udp_port: 3478
+  cert_file: /certs/caddy/certificates/acme-v02.api.letsencrypt.org-directory/turn.example.com/turn.example.com.crt
+  key_file: /certs/caddy/certificates/acme-v02.api.letsencrypt.org-directory/turn.example.com/turn.example.com.key
+keys:
+  APIxxxxxxxx: <mindestens 32 Zeichen>
+```
+
+Starte zuerst Caddy (`docker compose up -d caddy`), damit das Zertifikat existiert, dann LiveKit. LiveKit liest das TURN-Zertifikat beim Start: Starte es neu, nachdem Caddy es erneuert hat (alle 60 Tage, z. B. monatlich `docker compose restart livekit`). Ohne TURN entfallen die `turn`-Blöcke; Anrufe funktionieren dann überall, wo UDP 7882 oder TCP 7881 offen ist. Die [Self-Hosting-Anleitung](https://docs.livekit.io/home/self-hosting/deployment/) von LiveKit hat weitere Varianten.
+
+### Wie der Zustand geführt wird
+
+Die API führt jeden Anruf (`cw.ChatCalls`, `cw.ChatCallParticipants`): wer ihn gestartet hat, wer darin ist, wer abgelehnt hat, wann er begann, angenommen wurde und endete. Ein eindeutiger Index (ein laufender Anruf je Chat) und eine verteilte Sperre verhindern, dass zwei Starts zwei Anrufe öffnen. Die Browser melden, was sie tun (beitreten, verlassen, ablehnen), und ein Job (`coworkee-chat-call-sweep`, jede Minute) vergleicht jeden laufenden Anruf mit den Personen, die LiveKit in seinem Raum hat: Wer gegangen ist, ohne es zu sagen (ein geschlossener Tab, eine verlorene Verbindung), gilt nach `JoinGrace` als gegangen, wer kein Mitglied mehr ist, geht, wer im Raum ist, ohne nach der API im Anruf zu sein (verlassen, abgelehnt, entfernt, ein Token von anderswo), wird getrennt und nie wieder aufgenommen (eine neu geladene Seite tritt über die Beitrittsanfrage wieder bei), und ein Anruf ohne Personen endet mit seiner Nachricht. Bis zu 8 Räume werden gleichzeitig gelesen, jeder unter der Sperre seines Chats, 5 Sekunden je Anfrage. Die Webhooks von LiveKit werden nicht genutzt: Sie brauchen eine Adresse der API, die LiveKit erreicht, und einen Webhook-Eintrag in der Konfiguration des LiveKit-Servers je Umgebung, die ein lokaler Lauf und kurzlebige Deployments je Branch nicht haben; der Abgleich funktioniert überall gleich. Ist LiveKit nicht erreichbar, schreibt der Job eine Warnung ins Log und lässt den Anruf, wie er ist.
+
+Jede Änderung eines Anrufs geht als `chat.call` (`ChatCallDto`) an alle Mitglieder des Chats, sodass Listen, Köpfe und Klingeln in jedem Tab sofort folgen.
+
+### Eigene Layouts
+
+`CoworkeeLayout` zeigt Klingeln und Bühne. Ein eigenes Layout fügt sie einmal hinzu:
+
+```razor
+<ChatCallHost />
+```
+
+`ChatCallButton` (`Chat`, `Compact`) ist die Schaltfläche im Kopf des Chats; `ChatCalls` (scoped) hält den Anruf des Fensters (`Active`, `Media`, `Ringing`, `Changed`, `JoinAsync`, `LeaveAsync`, `DeclineAsync`). Der LiveKit-Client (`livekit-client` 2.x, Apache-2.0) liegt in `Coworkee.Client.Blazor` unter `_content/Coworkee.Client.Blazor/lib/livekit-client/` und wird erst geladen, wenn ein Anruf beginnt; kein CDN.
+
 ## Einstellungen und Erweiterungen
 
 | Einstellung | |
 |---|---|
 | `Chat.MaxAttachmentMb` | größte Datei in MB, Standard 25 (Global, für den Client sichtbar, der vor dem Upload prüft) |
+| `Chat.CallsEnabled` | *Anrufe in Chats*, standardmäßig an (Global und Mandant); Anrufe brauchen außerdem einen LiveKit-Server (siehe [Anrufe](#anrufe)) |
 | `Chat.PeopleOfMyGroupsOnly` | *Nur mit Personen meiner Gruppen chatten*: wer gefunden und hinzugefügt werden kann (siehe [Personen finden](#personen-finden)), standardmäßig aus (Global und Mandant) |
 | `Coworkee:Chat:UnsentAttachmentLifetime` | Konfiguration: wie lange eine hochgeladene Datei auf ihre Nachricht wartet, Standard `1.00:00:00` |
 
@@ -184,6 +330,9 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `POST /api/v1/chat/messages/{id}/reactions` | `{ "emoji" }` hinzufügen oder zurücknehmen |
 | `GET /api/v1/chat/attachments/{id}?download=` | eine Datei, nur für Mitglieder |
 | `GET /api/v1/chat/attachments/{id}/thumbnail` | das kleine WebP eines Bildes (`hasThumbnail` des Anhangs), nur für Mitglieder |
+| `GET /api/v1/chat/calls/status` | `{ "available" }`: LiveKit konfiguriert, die Einstellung an und der Benutzer hat `Chat.Calls` |
+| `POST /api/v1/chat/chats/{id}/call` | den Anruf des Chats starten oder ihm beitreten `{ "video" }` (`Chat.Calls`): `{ "url", "token", "room", "call" }`; `404` für Nichtmitglieder, `409` (`chat.call_busy`), solange ein anderer Start den Chat hält |
+| `POST /api/v1/chat/chats/{id}/call/leave` · `…/call/decline` | den Anruf verlassen · sein Klingeln ablehnen (`Chat.Use`) |
 | `GET /api/v1/chat/unread-count` | ungelesene Nachrichten aller Chats |
 | `GET /api/v1/chat/contacts?search=&skip=&take=` | Personen zum Chatten, eine Seite (Standard 50): zuerst die mit Direkt-Chat, dann nach Namen |
 | `GET /api/v1/chat/people?search=&take=` | Personen zum Erwähnen unter denselben Personen, beste Treffer zuerst (Standard 8, höchstens 50); ohne `search` wie `contacts` |
@@ -200,6 +349,7 @@ services.AddScoped<IChatAttachmentScanner, NoExecutablesScanner>();
 | `chat.typing` | `ChatTypingDto` |
 | `chat.conversation` | `ChatConversationDto` nach Änderungen an Name, Mitgliedern oder Admins, wenn der Chat einer Gruppe zum ersten Mal geöffnet wird, und nur an den Benutzer, wenn er einen ausgeblendeten Chat wieder öffnet |
 | `chat.hidden` | `ChatHiddenDto` nur an den Benutzer, wenn er einen Chat ausgeblendet hat: seine anderen Tabs entfernen ihn. Nachrichten eines ausgeblendeten Chats gehen nicht an ihn, bis er zurück ist. |
+| `chat.call` | `ChatCallDto`, wenn ein Anruf beginnt, jemand beitritt, geht oder ablehnt, und wenn er endet (`EndedAt`); `ChatConversationDto.Call` ist der laufende Anruf, `LastCall` der zuletzt beendete, `ChatMessageDto.Call` kennzeichnet die Nachricht eines Anrufs |
 | `chat.ai` | `ChatAiStateDto`, während der Assistent eine `@AI`-Frage beantwortet (`ReplyToId` = die Frage, `Text` = die Antwort bis jetzt, `Done`); seine Antwort kommt dann als `chat.message` von `ChatAi.UserId` |
 
 Jedes Ereignis geht an das Topic jedes Mitglieds, auch im Chat einer Gruppe mit tausenden Mitgliedern. Chatseite und Zähler zählen neue Nachrichten selbst hoch, statt für jede Nachricht den Server zu fragen.
@@ -213,9 +363,11 @@ await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
 
 ## Personenbezogene Daten
 
-Der Export personenbezogener Daten hat einen Abschnitt `chat`: `messages` (was der Benutzer irgendwo gesendet und in Direkt-Chats empfangen hat), `memberships`, `reactions` und die hochgeladenen `attachments` (aufgelistet, ohne Inhalt). Das Löschen des Benutzers entfernt diese Nachrichten samt Dateien, seine Reaktionen und Mitgliedschaften; Gruppen-Chats, die er angelegt hat, bleiben für die anderen.
+Der Export personenbezogener Daten hat einen Abschnitt `chat`: `messages` (was der Benutzer irgendwo gesendet und in Direkt-Chats empfangen hat), `memberships`, `reactions` und die hochgeladenen `attachments` (aufgelistet, ohne Inhalt). Das Löschen des Benutzers entfernt diese Nachrichten samt Dateien, seine Reaktionen und Mitgliedschaften; Gruppen-Chats, die er angelegt hat, bleiben für die anderen. Der Abschnitt `calls` listet die Anrufe, in denen er war; das Löschen entfernt seinen Teil an Anrufen und die Anrufe seiner Direkt-Chats, Anrufe, die er anderswo gestartet hat, behalten einen Platzhalter als Starter.
 
 ## Aktualisieren
+
+Seit 0.1.37 (Anrufe): Apps mit Chat fügen eine Migration für `cw.ChatCalls`, `cw.ChatCallParticipants` und die Spalte `cw.ChatMessages.CallId` hinzu (`coworkee migrations add ChatCalls`). Anrufe brauchen `options.UseChatCalls()` im App-Host (der eigene LiveKit-Server der App; oder `Coworkee:Chat:Calls` für einen anderen) und `Chat.Calls` für die Rollen, die anrufen; ohne beides ändert sich nichts. `ChatConversationDto` und `ChatMessageDto` haben neue Member: OpenAPI-Snapshots und SDKs neu erzeugen.
 
 Seit 0.1.31 (Chats ausblenden): Apps mit Chat fügen eine Migration für die Spalte `cw.ChatMembers.HiddenAt` hinzu (`coworkee migrations add ChatHidden`); ausgeblendet ist vorher nichts. Eigene Implementierungen von `IChatApi` ergänzen `FindPeopleAsync` und `HideAsync`.
 

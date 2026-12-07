@@ -1,0 +1,34 @@
+@* the ring of a call for the user and the call of this window, over every page: also in the chat app and in windows of their own *@
+@if (_enabled)
+{
+    <style>@ChatStyles.Css</style>
+    <style>@ChatStyles.CallCss</style>
+    @if (Calls.Ringing is { } ring)
+    {
+        <div class="cw-call-ring" role="alertdialog" aria-live="assertive" aria-label="@RingText(ring)" data-testid="chat-call-ring" data-conversation="@ring.ConversationId">
+            <UserAvatar UserId="ring.StartedBy" Size="Size.Large" OfferChat="false" />
+            <div class="cw-call-ring-text">
+                <MudText Typo="Typo.subtitle1" Class="cw-chat-ellipsis" data-testid="chat-call-ring-caller">@(_caller ?? "…")</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary cw-chat-ellipsis">@RingText(ring)</MudText>
+            </div>
+            <div class="cw-call-ring-actions">
+                <MudTooltip Text="@L["Decline"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.CallEnd" Variant="Variant.Filled" Color="Color.Error" OnClick="DeclineAsync" aria-label="@L["Decline"]"
+                                   data-testid="chat-call-decline" />
+                </MudTooltip>
+                <MudTooltip Text="@L["Accept"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.Call" Variant="Variant.Filled" Color="Color.Success" OnClick="() => AcceptAsync(ring, false)" aria-label="@L["Accept"]"
+                                   data-testid="chat-call-accept" />
+                </MudTooltip>
+                <MudTooltip Text="@L["Accept with video"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.Videocam" Variant="Variant.Filled" Color="Color.Success" OnClick="() => AcceptAsync(ring, true)"
+                                   aria-label="@L["Accept with video"]" data-testid="chat-call-accept-video" />
+                </MudTooltip>
+            </div>
+        </div>
+    }
+    @if (Calls.Active is { } active)
+    {
+        <ChatCallStage @key="active.ConversationId" Session="active" />
+    }
+}

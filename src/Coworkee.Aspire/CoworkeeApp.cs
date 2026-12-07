@@ -407,6 +407,7 @@ public sealed partial class CoworkeeApp
         }
 
         WireAntivirus(service, references);
+        WireChatCalls(service, references);
     }
 
     private IResourceBuilder<ProjectResource> Added<TProject>(IResourceBuilder<ProjectResource> service, string suffix)

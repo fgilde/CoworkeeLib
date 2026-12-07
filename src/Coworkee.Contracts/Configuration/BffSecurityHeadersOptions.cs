@@ -2,7 +2,10 @@ namespace Coworkee.Contracts.Configuration;
 
 public sealed class BffSecurityHeadersOptions
 {
-    /// <summary>Extra sources per directive, e.g. <c>script-src</c>: <c>https://apis.google.com</c> for the Google Drive picker.</summary>
+    /// <summary>
+    /// Extra sources per directive, e.g. <c>script-src</c>: <c>https://apis.google.com</c> for the Google Drive picker. A <c>wss://</c> source of
+    /// <c>connect-src</c> allows the same host over <c>https://</c> too.
+    /// </summary>
     public Dictionary<string, List<string>> Sources { get; set; } = [];
 
     /// <summary>Replaces the whole policy; frame-ancestors of <see cref="BffOptions.FrameAncestors"/> is not added then.</summary>

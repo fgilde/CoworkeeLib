@@ -2,6 +2,18 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Added
+
+- Chat: Audio- und Videoanrufe mit Bildschirmfreigabe in jedem Chat, auf dem Open-Source-Server LiveKit, den die App selbst betreibt. Starten, beitreten und verlassen im Kopf des Chats (Panel, Fenster, eigenes Fenster, installierte App; der Mini-Chat zeigt laufende Anrufe und tritt ihnen bei), ein laufender Anruf in der Liste mit *Beitreten* markiert, Klingeln mit *Annehmen*, *Mit Video annehmen* und *Ablehnen* in jedem Tab der anderen Mitglieder (Direkt- und freie Gruppenchats; Chats von Gruppen zeigen nur den laufenden Anruf), eine Anrufbühne mit einer Kachel je Person, aktivem Sprecher, Mikrofon, Kamera, Bildschirm, Geräteauswahl, Vollbild und Minimieren. *Anruf beendet (3:05)* und *Verpasster Anruf* als Zeilen im Chat (nicht bearbeitbar), eine Benachrichtigung *Verpasster Anruf von …*. Berechtigung `Chat.Calls` (schließt `Chat.Use` ein), Einstellung `Chat.CallsEnabled`, Optionen `Coworkee:Chat:Calls` (`Url`, `ApiKey`, `ApiSecret`, `TokenLifetime`, `JoinGrace`): Die API gibt LiveKit-Zugriffstoken nur an Mitglieder aus (5 Minuten gültig, LiveKit erneuert sie während der Verbindung), Key und Secret bleiben auf dem Server; wer verlässt, ablehnt oder aus dem Chat oder seiner Gruppe entfernt wird, wird vom Raum getrennt, und der Raum schließt mit dem Ende des Anrufs. Anrufzustand in `cw.ChatCalls` und `cw.ChatCallParticipants` aus den Meldungen der Browser, jede Minute mit den Räumen von LiveKit abgeglichen (Job `coworkee-chat-call-sweep`); Ereignis `chat.call` (`ChatCallDto`), `ChatConversationDto.Call`/`LastCall`, `ChatMessageDto.Call`; Endpunkte `GET /api/v1/chat/calls/status`, `POST /api/v1/chat/chats/{id}/call`, `…/call/leave`, `…/call/decline`. Komponenten `ChatCallHost` (in `CoworkeeLayout`; eigene Layouts fügen ihn hinzu), `ChatCallButton`; Dienst `ChatCalls`. `livekit-client` 2.26 liegt in `Coworkee.Client.Blazor` (kein CDN). Siehe [Anrufe](../modules/chat.md#anrufe).
+- Aspire: `CoworkeeAppOptions.UseChatCalls()` betreibt den LiveKit-Server der App: lokal den Container `livekit` (`--dev`, Medien auf 7881/tcp und 7882/udp), bei `coworkee deploy azure` eine Azure Container Instance mit öffentlicher IP, UDP und Caddy-Zertifikat (auf einer Azure-Files-Freigabe gehalten; Key und Secret als Parameter `<app>-livekit-key`/`-secret` erzeugt), mit Docker Compose den Container mit eigenem Key; die Parameter `<app>-chat-calls-url`, `-key` und `-secret` richten die App auf einen anderen LiveKit-Server. Die Content-Security-Policy des Web-Hosts erlaubt die LiveKit-Adresse in einem Deployment. Vorlagenoption `calls` (an mit `chat`), Studio- und CLI-Option `calls`.
+
+### Changed
+
+- Chat: Apps mit Coworkee.Chat fügen eine Migration für Anrufe hinzu (`coworkee migrations add ChatCalls`: `cw.ChatCalls`, `cw.ChatCallParticipants`, `cw.ChatMessages.CallId`). `ChatConversationDto` hat `Call` und `LastCall`, `ChatMessageDto` hat `Call`: OpenAPI-Snapshots und SDKs neu erzeugen. Gib `Chat.Calls` den Rollen, die anrufen.
+- Security-Header: Eine `wss://`-Quelle in `Coworkee:Bff:SecurityHeaders:Sources:connect-src` erlaubt denselben Host auch über `https://` (WebSocket-Server wie LiveKit werden auch über https gefragt). In Apps ist nichts zu ändern.
+
 ## 0.1.36 (2026-12-06)
 
 ### Fixed

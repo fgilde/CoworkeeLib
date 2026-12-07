@@ -26,6 +26,7 @@
                 </MudButton>
             </MudTooltip>
         }
+        <ChatCallButton Chat="Chat" />
         @if (_searching)
         {
             <MudTextField T="string" Value="_search" ValueChanged="Search" Placeholder="@L["Search in this chat"]" Variant="Variant.Outlined" Margin="Margin.Dense"

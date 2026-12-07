@@ -19,6 +19,7 @@ public static class OptionLooks
         ["apiDocs"] = "Icon.Book",
         ["apiDocsDefault"] = "Icon.Code",
         ["chat"] = "Icon.Chat",
+        ["calls"] = "Icon.Video",
         ["reports"] = "Icon.ChartBox",
         ["ai"] = "Icon.Robot",
         ["backup"] = "Icon.BackupRestore",

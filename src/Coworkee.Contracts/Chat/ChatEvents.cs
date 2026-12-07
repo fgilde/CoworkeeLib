@@ -28,4 +28,10 @@ public static class ChatEvents
     /// first without text (thinking), then with the text so far, at the end with <see cref="ChatAiStateDto.Done"/>.
     /// </summary>
     public const string Ai = "chat.ai";
+
+    /// <summary>
+    /// Sent on the topic "user:{id}" of every member with a <see cref="ChatCallDto"/> when a call starts, someone joins, leaves or declines, and when it
+    /// ends (<see cref="ChatCallDto.EndedAt"/> set). Members of a hidden chat get it too: a call rings also there.
+    /// </summary>
+    public const string Call = "chat.call";
 }

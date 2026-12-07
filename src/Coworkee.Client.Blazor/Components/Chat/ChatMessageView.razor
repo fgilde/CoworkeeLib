@@ -1,3 +1,13 @@
+@if (Message.Call is { } call && !Message.Deleted)
+{
+    @* a call that ended: a line of the chat, not a bubble; nobody edits or deletes it *@
+    <div class="@($"cw-chat-call {(call.Missed ? "missed" : null)}")" data-message="@Message.Id" data-testid="chat-call-message">
+        <MudIcon Icon="@(call.Missed ? Icons.Material.Filled.PhoneMissed : call.Video ? Icons.Material.Outlined.Videocam : Icons.Material.Outlined.Call)" Size="Size.Small" />
+        <span>@ChatCallText.Of(call, L)</span>
+        <span class="cw-chat-muted">· @(Mine ? L["You"] : SenderName) · @Message.SentAt.ToLocalTime().ToString("t")</span>
+    </div>
+    return;
+}
 <div class="@($"cw-chat-row {(Mine ? "mine" : "theirs")}")" data-message="@Message.Id">
     @if (FromAi)
     {

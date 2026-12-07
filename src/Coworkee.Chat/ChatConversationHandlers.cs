@@ -4,10 +4,11 @@ using Coworkee.Core.Results;
 using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Chat;
 
-internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, TimeProvider clock)
+internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, TimeProvider clock, IServiceProvider services, Application.IDistributedLock locks)
     : IHandler<GetChatsQuery, Result<IReadOnlyList<ChatConversationDto>>>,
       IHandler<GetChatQuery, Result<ChatConversationDto>>,
       IHandler<GetChatMembersQuery, Result<IReadOnlyList<ChatMemberDto>>>,
@@ -261,9 +262,21 @@ internal sealed class ChatConversationHandlers(CoworkeeDbContext db, ChatViews v
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await LeaveCallAsync(conversation, command.UserId, cancellationToken);
         // also when the last one leaves: his other tabs drop the chat
         await PublishAsync(conversation.Id, [command.UserId], cancellationToken);
         return Result.Success();
+    }
+
+    // who leaves the chat leaves its running call and is disconnected from the room; the lock busy: the sweep does it at its next run
+    private async Task LeaveCallAsync(ChatConversation conversation, Guid userId, CancellationToken cancellationToken)
+    {
+        var calls = services.GetRequiredService<ChatCalls>();
+        await using var held = await locks.AcquireAsync(ChatCalls.Lock(conversation.Id), TimeSpan.FromSeconds(10), cancellationToken);
+        if (held is not null && await calls.RunningAsync(conversation.Id, cancellationToken) is { } call)
+        {
+            await calls.LeaveAsync(call, conversation, [userId], cancellationToken);
+        }
     }
 
     public async Task<Result> HandleAsync(MarkChatReadByIdCommand command, CancellationToken cancellationToken) =>

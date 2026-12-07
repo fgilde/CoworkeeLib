@@ -105,6 +105,11 @@
           "type": "boolean",
           "default": true
         },
+        "calls": {
+          "description": "Audio and video calls and screen sharing from any chat over the open-source LiveKit server the app hosts itself: ring with accept and decline, join a running call, missed and ended calls in the chat. A container locally and on Docker Compose, an Azure Container Instance on Azure. Only used with chat.",
+          "type": "boolean",
+          "default": true
+        },
         "reports": {
           "description": "Dashboards over the OData entity sets with charts, KPIs, tables and filters, aggregated on the server.",
           "type": "boolean",

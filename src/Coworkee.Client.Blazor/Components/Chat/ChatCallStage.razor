@@ -1,0 +1,130 @@
+@* the call of this window: tiles of the people (video or avatar, who speaks), shared screens first, and the controls *@
+<section class="@($"cw-call-stage {_mode.ToString().ToLowerInvariant()}")" @ref="_element" aria-label="@L["Call"]" data-testid="chat-call-stage"
+         data-conversation="@Session.ConversationId">
+    <header class="cw-call-head">
+        <span class="cw-call-live" aria-hidden="true"></span>
+        <MudText Typo="Typo.subtitle2" Class="cw-chat-ellipsis cw-call-title">@Session.Title</MudText>
+        <ChatCallClock Since="@StartedAt" />
+        <span class="cw-call-count" title="@L["{0} in the call", People.Count]"><MudIcon Icon="@Icons.Material.Outlined.People" Size="Size.Small" /> @People.Count</span>
+        <MudSpacer />
+        @if (Dock.Available)
+        {
+            @* the chat as mini chat beside the call; the chat app has no mini chats, the chat is there already *@
+            <MudIconButton Icon="@Icons.Material.Outlined.Forum" Size="Size.Small" OnClick="OpenChatAsync" title="@L["Open chat"]" aria-label="@L["Open chat"]" data-testid="chat-call-open-chat" />
+        }
+        @if (_mode == StageMode.Minimized)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.ExpandLess" Size="Size.Small" OnClick="() => SetMode(StageMode.Normal)" title="@L["Show call"]" aria-label="@L["Show call"]"
+                           data-testid="chat-call-restore" />
+        }
+        else
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.Remove" Size="Size.Small" OnClick="() => SetMode(StageMode.Minimized)" title="@L["Minimize"]" aria-label="@L["Minimize"]"
+                           data-testid="chat-call-minimize" />
+            <MudIconButton Icon="@(_mode == StageMode.Expanded ? Icons.Material.Outlined.CloseFullscreen : Icons.Material.Outlined.OpenInFull)" Size="Size.Small"
+                           OnClick="() => SetMode(_mode == StageMode.Expanded ? StageMode.Normal : StageMode.Expanded)"
+                           title="@(_mode == StageMode.Expanded ? L["Smaller"] : L["Larger"])" aria-label="@(_mode == StageMode.Expanded ? L["Smaller"] : L["Larger"])"
+                           data-testid="chat-call-expand" />
+        }
+    </header>
+    @if (_mode != StageMode.Minimized)
+    {
+        <div class="@($"cw-call-grid {(Screens.Count > 0 ? "with-screen" : null)}")" data-count="@People.Count" data-testid="chat-call-grid">
+            @foreach (var peer in Screens)
+            {
+                <div @key="@("screen-" + peer.Identity)" class="cw-call-tile screen" data-testid="chat-call-screen">
+                    <div class="cw-call-video" data-call-screen="@peer.Identity"></div>
+                    <div class="cw-call-name"><MudIcon Icon="@Icons.Material.Outlined.ScreenShare" Size="Size.Small" /> <span class="cw-chat-ellipsis">@NameOf(peer)</span></div>
+                </div>
+            }
+            @foreach (var peer in People)
+            {
+                <div @key="peer.Identity" class="@($"cw-call-tile {(peer.Speaking ? "speaking" : null)} {(peer.Local ? "local" : null)}")" data-identity="@peer.Identity"
+                     data-testid="chat-call-tile">
+                    <div class="@($"cw-call-video {(peer.Local ? "mirror" : null)}")" data-call-video="@peer.Identity"></div>
+                    @if (!peer.Camera)
+                    {
+                        <div class="cw-call-avatar">
+                            @if (peer.UserId is { } userId)
+                            {
+                                <UserAvatar UserId="userId" Size="Size.Large" OfferChat="false" />
+                            }
+                        </div>
+                    }
+                    <div class="cw-call-name">
+                        @if (!peer.Microphone)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.MicOff" Size="Size.Small" Color="Color.Error" data-testid="chat-call-muted" />
+                        }
+                        <span class="cw-chat-ellipsis">@NameOf(peer)</span>
+                        @if (peer.Quality is "poor" or "lost")
+                        {
+                            <MudIcon Icon="@Icons.Material.Outlined.SignalCellularConnectedNoInternet0Bar" Size="Size.Small" Color="Color.Warning" title="@L["Weak connection"]" />
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="cw-call-status" aria-live="polite" data-testid="chat-call-status">
+            @if (Calls.Media is null || Calls.Media.Connection == "connecting")
+            {
+                <span>@L["Connecting…"]</span>
+            }
+            else if (Calls.Media.Connection is "reconnecting" or "signalReconnecting")
+            {
+                <span>@L["Reconnecting…"]</span>
+            }
+            else if (People.Count < 2)
+            {
+                <span>@(Session.Unanswered ? L["Calling…"] : L["Waiting for others to join…"])</span>
+            }
+            @if (Calls.Media is { CanPlayAudio: false })
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Outlined.VolumeUp" OnClick="Calls.StartAudioAsync"
+                           data-testid="chat-call-audio">@L["Turn on sound"]</MudButton>
+            }
+        </div>
+    }
+    <footer class="cw-call-controls">
+        <MudTooltip Text="@(Microphone ? L["Mute"] : L["Unmute"])">
+            <MudIconButton Icon="@(Microphone ? Icons.Material.Filled.Mic : Icons.Material.Filled.MicOff)" Class="@(Microphone ? null : "off")" OnClick="ToggleMicrophoneAsync" Disabled="Connecting"
+                           aria-label="@(Microphone ? L["Mute"] : L["Unmute"])" aria-pressed="@((!Microphone).ToString().ToLowerInvariant())" data-testid="chat-call-mic" />
+        </MudTooltip>
+        <MudTooltip Text="@(Camera ? L["Turn off camera"] : L["Turn on camera"])">
+            <MudIconButton Icon="@(Camera ? Icons.Material.Filled.Videocam : Icons.Material.Filled.VideocamOff)" Class="@(Camera ? null : "off")" OnClick="ToggleCameraAsync" Disabled="Connecting"
+                           aria-label="@(Camera ? L["Turn off camera"] : L["Turn on camera"])" data-testid="chat-call-camera" />
+        </MudTooltip>
+        <MudTooltip Text="@(Screen ? L["Stop sharing"] : L["Share screen"])">
+            <MudIconButton Icon="@(Screen ? Icons.Material.Filled.StopScreenShare : Icons.Material.Outlined.ScreenShare)" Class="@($"cw-call-screen-button {(Screen ? "on" : null)}")"
+                           OnClick="ToggleScreenAsync" Disabled="Connecting" aria-label="@(Screen ? L["Stop sharing"] : L["Share screen"])" data-testid="chat-call-share" />
+        </MudTooltip>
+        <MudMenu Icon="@Icons.Material.Outlined.Settings" AriaLabel="@L["Devices"]" OpenChanged="DevicesOpenedAsync" AnchorOrigin="Origin.TopCenter" TransformOrigin="Origin.BottomCenter"
+                 Dense="true" Disabled="Connecting" data-testid="chat-call-devices">
+            @if (_devices is null)
+            {
+                <MudMenuItem Disabled="true">@L["Loading…"]</MudMenuItem>
+            }
+            else
+            {
+                @foreach (var group in _devices.GroupBy(d => d.Kind))
+                {
+                    <MudText Typo="Typo.overline" Class="px-3">@KindName(group.Key)</MudText>
+                    @foreach (var device in group)
+                    {
+                        <MudMenuItem Icon="@(device.Active ? Icons.Material.Filled.Check : null)" OnClick="() => Calls.SwitchDeviceAsync(device.Kind, device.Id)"
+                                     data-device="@device.Kind">@(device.Label.Length > 0 ? device.Label : L["Device {0}", group.ToList().IndexOf(device) + 1])</MudMenuItem>
+                    }
+                }
+            }
+        </MudMenu>
+        @if (_mode == StageMode.Expanded)
+        {
+            <MudTooltip Text="@L["Full screen"]">
+                <MudIconButton Icon="@Icons.Material.Outlined.Fullscreen" OnClick="FullscreenAsync" aria-label="@L["Full screen"]" data-testid="chat-call-fullscreen" />
+            </MudTooltip>
+        }
+        <MudTooltip Text="@L["Leave call"]">
+            <MudIconButton Icon="@Icons.Material.Filled.CallEnd" Class="leave" OnClick="Calls.LeaveAsync" aria-label="@L["Leave call"]" data-testid="chat-call-hangup" />
+        </MudTooltip>
+    </footer>
+</section>

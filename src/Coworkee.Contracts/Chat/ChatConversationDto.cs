@@ -18,4 +18,10 @@ public sealed record ChatConversationDto(Guid Id, bool IsGroup, string Name, IRe
     /// (<see cref="ChatMemberDto.IsOwner"/>). Only in what he loads himself; false in messages to all members.
     /// </summary>
     public bool OwnsGroup { get; init; }
+
+    /// <summary>The call running in the chat, if any; <see cref="ChatEvents.Call"/> keeps it current.</summary>
+    public ChatCallDto? Call { get; init; }
+
+    /// <summary>The call the last message reports, so the list shows it in the reader's language instead of <see cref="LastMessage"/>.</summary>
+    public ChatCallMessageDto? LastCall { get; init; }
 }

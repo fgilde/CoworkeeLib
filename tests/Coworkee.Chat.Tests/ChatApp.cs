@@ -47,6 +47,10 @@ public sealed class ChatApp : DatabaseFixture
         builder.Configuration["Coworkee:Jobs:ConnectionStringName"] = "test";
         builder.Configuration["Coworkee:Jobs:RunServer"] = "false";
         builder.Configuration["Coworkee:RateLimiting:Policies:ai:PermitLimit"] = AiPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        builder.Configuration["Coworkee:Chat:Calls:Url"] = FakeLiveKit.Url;
+        builder.Configuration["Coworkee:Chat:Calls:ApiKey"] = FakeLiveKit.ApiKey;
+        builder.Configuration["Coworkee:Chat:Calls:ApiSecret"] = FakeLiveKit.ApiSecret;
+        builder.Configuration["Coworkee:Chat:Calls:JoinGrace"] = "00:00:00";
         builder.AddCoworkee<TestChatModule>();
         builder.Services.AddTestAuthentication();
         App = builder.Build();
@@ -139,6 +143,7 @@ public sealed class TestChatModule : CoworkeeModule
         context.Services.AddSingleton<Coworkee.Storage.IVirusScanner, EicarScanner>();
         context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch, TestSubgroupSwitch>();
         context.Services.AddScoped<Coworkee.Application.Ai.IAiChatResponder, FakeAiResponder>();
+        context.Services.AddHttpClient<LiveKit>(LiveKit.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => new FakeLiveKit());
     }
 }
 

@@ -1,0 +1,2 @@
+@* the time of a call, going on every second; a component of its own, so only this text renders each second, not the stage *@
+<span class="cw-call-time" data-testid="chat-call-time">@(Since is { } since ? ChatCallText.Duration(Elapsed(DateTimeOffset.UtcNow - since)) : string.Empty)</span>

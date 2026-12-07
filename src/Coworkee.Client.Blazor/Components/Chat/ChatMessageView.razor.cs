@@ -55,7 +55,7 @@ public partial class ChatMessageView
 
     protected override async Task OnParametersSetAsync()
     {
-        if (ShowSender && _cardName is null && Conversation.Members.All(m => m.UserId != Message.FromUserId))
+        if ((ShowSender || Message.Call is not null) && _cardName is null && Conversation.Members.All(m => m.UserId != Message.FromUserId))
         {
             _cardName = (await Cards.GetAsync(Message.FromUserId))?.Name;
         }
