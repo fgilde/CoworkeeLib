@@ -46,6 +46,8 @@ public partial class HeaderConfiguration
     private HeaderPosition _position = HeaderPosition.Top;
     private HeaderPosition? _second;
     private string _display = AssistantDisplay.BottomRight;
+    // the setting exists only with the AI module; writing it without the module is refused
+    private bool _hasAssistant;
     private bool _busy;
     private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
 
@@ -114,6 +116,7 @@ public partial class HeaderConfiguration
         _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
 
         Show(HeaderItems.Arrange(Available, configured).Select(i => (i.Item, layout.Effective(i.Placement))));
+        _hasAssistant = values.ContainsKey(AiSettingNames.Display);
         _display = values.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display) ? display : AssistantDisplay.BottomRight;
         _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
     });
@@ -287,15 +290,18 @@ public partial class HeaderConfiguration
                 : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
                     ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
                     : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
-            await Snackbar.RunAsync(
-                () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal)
-                {
-                    [HeaderSettings.Items] = header,
-                    [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
-                    [HeaderSettings.SecondPosition] = _second?.ToString(),
-                    [AiSettingNames.Display] = _display,
-                }),
-                L["Saved"]);
+            var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                [HeaderSettings.Items] = header,
+                [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
+                [HeaderSettings.SecondPosition] = _second?.ToString(),
+            };
+            if (_hasAssistant)
+            {
+                settings[AiSettingNames.Display] = _display;
+            }
+
+            await Snackbar.RunAsync(() => Api.SetSettingsAsync(SettingScope.Global, settings), L["Saved"]);
         }
         finally
         {

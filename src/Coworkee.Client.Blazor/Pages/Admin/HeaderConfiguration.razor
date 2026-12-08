@@ -156,20 +156,23 @@ else
             </MudDropContainer>
         </MudPaper>
 
-        <MudPaper Outlined="true" Class="pa-4" data-testid="assistant-display">
-            <MudText Typo="Typo.h6">@L["Assistant display"]</MudText>
-            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
-                @L["Where users find the assistant. Ctrl+I opens it in every mode; whether it is available at all is set in the AI settings."]
-                <MudLink Href="@Links.Href("/admin/ai-settings")" Typo="Typo.body2">@L["AI settings"]</MudLink>
-            </MudText>
-            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
-                @foreach (var (display, label, icon) in Displays)
-                {
-                    <MudButton Variant="@(_display == display ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" StartIcon="@icon" OnClick="() => _display = display"
-                               aria-pressed="@(_display == display ? "true" : "false")" data-display="@display">@L[label]</MudButton>
-                }
-            </MudStack>
-        </MudPaper>
+        @if (_hasAssistant)
+        {
+            <MudPaper Outlined="true" Class="pa-4" data-testid="assistant-display">
+                <MudText Typo="Typo.h6">@L["Assistant display"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+                    @L["Where users find the assistant. Ctrl+I opens it in every mode; whether it is available at all is set in the AI settings."]
+                    <MudLink Href="@Links.Href("/admin/ai-settings")" Typo="Typo.body2">@L["AI settings"]</MudLink>
+                </MudText>
+                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                    @foreach (var (display, label, icon) in Displays)
+                    {
+                        <MudButton Variant="@(_display == display ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" StartIcon="@icon" OnClick="() => _display = display"
+                                   aria-pressed="@(_display == display ? "true" : "false")" data-display="@display">@L[label]</MudButton>
+                    }
+                </MudStack>
+            </MudPaper>
+        }
 
         <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
             <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="Reset" Disabled="_busy" data-testid="header-reset">@L["Reset to defaults"]</MudButton>

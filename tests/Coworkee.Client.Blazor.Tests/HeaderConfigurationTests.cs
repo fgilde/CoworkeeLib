@@ -191,6 +191,24 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Without_the_ai_module_there_is_no_assistant_display_and_saving_leaves_its_setting_out()
+    {
+        // without the AI module the setting Ai.Display is not defined; writing it was refused and the header could not be saved
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, """[{"id":"about","placement":"Bar"}]""", true),
+        ]);
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}']"));
+
+        page.FindAll("[data-testid='assistant-display']").ShouldBeEmpty();
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+
+        await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v =>
+            !v.ContainsKey(AiSettingNames.Display) && v.ContainsKey(HeaderSettings.Items)), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Switching_the_second_bar_off_gives_its_items_back_to_the_first_one()
     {
         Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(

@@ -2,6 +2,13 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- App bar at the left or right edge: a tooltip opened below its icon, and at the right edge a long one was cut by the window, wrapped narrower, centred again and slid back and forth for several frames (a shaking header). The tooltips of a side bar now open beside the icon, away from the edge (to the left of a bar at the right, to the right of a bar at the left, mirrored right to left); bars at the top and bottom keep them below. `HeaderMenuOrigins` has a new member `Tooltip` (a `Placement`, also a new optional constructor parameter), cascaded to every item like the menu origins; an app's item with a tooltip of its own sets `Placement="@Origins.Tooltip"`.
+- Header administration: saving failed in apps without the AI module ("Setting 'Ai.Display' is not defined"); the page shows the assistant display and saves it only where the module is there.
+
 ## 0.1.39 (2026-12-08)
 
 ### Added
@@ -25,7 +32,6 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 - Search on Azure Container Apps: the services got Elasticsearch as `http://…:443` while Container Apps serves `https` on that port; the connection string now takes the scheme of the endpoint (also for OpenSearch and Meilisearch). Nothing to change in apps; the next `coworkee deploy azure` fixes it.
 - Chat: `@` offers the members of the chat (without the writer) instead of every person of the tenant, so a picked person is one who reads the message and gets the mention notification. `@AI` typed and sent without taking it from the list asks the assistant too (where the writer may use it); before, it stayed text and nothing answered. See [chat](../modules/chat.md#mentions-and-notifications).
-- App bar at the left or right edge: a tooltip opened below its icon, and at the right edge a long one was cut by the window, wrapped narrower, centred again and slid back and forth for several frames (a shaking header). The tooltips of a side bar now open beside the icon, away from the edge (to the left of a bar at the right, to the right of a bar at the left, mirrored right to left); bars at the top and bottom keep them below. `HeaderMenuOrigins` has a new member `Tooltip` (a `Placement`, also a new optional constructor parameter), cascaded to every item like the menu origins; an app's item with a tooltip of its own sets `Placement="@Origins.Tooltip"`.
 
 ## 0.1.38 (2026-12-07)
 
