@@ -18,6 +18,7 @@ public sealed partial class CoworkeeApp
             [CoworkeeModules.Search] = (app, service) => app.WireSearch(service),
             [CoworkeeModules.Notifications] = (app, service) => app.WireNotifications(service),
             [CoworkeeModules.Localization] = (app, service) => app.WireTranslation(service),
+            [CoworkeeModules.Pdf] = (app, service) => app.WirePdf(service),
         };
 
     private void WireDatabase(IResourceBuilder<ProjectResource> service)
@@ -79,6 +80,16 @@ public sealed partial class CoworkeeApp
         if (Options.Antivirus && service.Resource != Migrations?.Resource && references.Contains(CoworkeeModules.Storage))
         {
             service.WithReference(Options.AntivirusServer ?? (IResourceBuilder<IResourceWithConnectionString>)ClamAv, ClamAvResource.ConnectionStringName);
+        }
+    }
+
+    // the services that render PDFs (api, workers) get Gotenberg, not the migrations. Not awaited: without it the export menus offer no PDF, the
+    // admin page says so and the Services page shows it as degraded
+    private void WirePdf(IResourceBuilder<ProjectResource> service)
+    {
+        if (service.Resource != Migrations?.Resource)
+        {
+            service.WithReference(Options.PdfRenderer ?? (IResourceBuilder<IResourceWithConnectionString>)Gotenberg, GotenbergResource.ConnectionStringName);
         }
     }
 

@@ -13,6 +13,7 @@ public sealed partial class CoworkeeApp
     private IResourceBuilder<MailPitContainerResource>? _mail;
     private IResourceBuilder<ElasticsearchResource>? _search;
     private IResourceBuilder<ClamAvResource>? _clamAv;
+    private IResourceBuilder<GotenbergResource>? _gotenberg;
 
     /// <summary>Wait for the server, not the database: the migrations create a missing database, and Aspire 13.6 lost the database state after restarts.</summary>
     public IResourceBuilder<PostgresServerResource> Server => _server ??= AddPostgres();
@@ -32,6 +33,9 @@ public sealed partial class CoworkeeApp
 
     /// <summary>The ClamAV container of <see cref="CoworkeeAppOptions.UseAntivirus(Action{IResourceBuilder{ClamAvResource}}?)"/>.</summary>
     public IResourceBuilder<ClamAvResource> ClamAv => _clamAv ??= Configured(Builder.AddClamAv(), Options.ClamAv);
+
+    /// <summary>The Gotenberg container of the Pdf module (<see cref="CoworkeeAppOptions.ConfigureGotenberg"/>), added with the first service that has Coworkee.Pdf.</summary>
+    public IResourceBuilder<GotenbergResource> Gotenberg => _gotenberg ??= Configured(Builder.AddGotenberg(), Options.Gotenberg);
 
     private string SqlitePath => Options.SqlitePath ?? (Persistent
         ? Path.GetFullPath(Path.Combine(Builder.AppHostDirectory, "..", "..", ".data", $"{Name}.db"))
