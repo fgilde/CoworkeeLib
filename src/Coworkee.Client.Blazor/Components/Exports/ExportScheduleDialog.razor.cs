@@ -67,7 +67,7 @@ public partial class ExportScheduleDialog
         _name = Name;
         if (Existing is not { } existing)
         {
-            _format = FormatOf(Query);
+            (_format, _fileName) = (FormatOf(Query), Param(Query, "fileName"));
             return;
         }
 

@@ -1,29 +1,97 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + DataTransferPermissions.Use)]
 
-<PageHeader Title="Import and export" Description="Bring rows in from CSV, Excel or JSON files and take them out again. Every row runs through the same checks as a form." />
-<MudGrid Spacing="2" Class="mb-4">
-    @foreach (var target in _targets)
-    {
-        <MudItem xs="12" sm="6" md="4">
-            <MudPaper Outlined="true" Class="pa-3 d-flex align-center gap-2" data-testid="@($"transfer-set-{target.EntitySet}")">
-                <MudIcon Icon="@Icons.Material.Outlined.TableChart" Color="Color.Primary" />
-                <MudText Class="flex-grow-1">@L[target.EntitySet]</MudText>
-                <MudIconButton Icon="@Icons.Material.Outlined.FileUpload" Size="Size.Small" aria-label="@L["Import"]" OnClick="() => ImportAsync(target)" />
-                <MudMenu Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Dense="Density.Dense" aria-label="@L["Export"]" OpenChanged="ExportMenuChangedAsync">
-                    @foreach (var format in Enum.GetValues<ExportFileFormat>().Where(f => f != ExportFileFormat.Pdf || _pdf))
-                    {
-                        <MudMenuItem OnClick="() => ExportAsync(target, format)">@format.ToString().ToUpperInvariant()</MudMenuItem>
-                    }
-                </MudMenu>
-            </MudPaper>
+<PageHeader Title="Import and export" Description="Bring rows into the app from files and take them out again, set by set." />
+<MudPaper Outlined="true" Class="pa-4 mb-4" data-testid="transfer-intro">
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="4">
+            <div class="d-flex gap-2">
+                <MudIcon Icon="@Icons.Material.Outlined.FileUpload" Color="Color.Primary" />
+                <div>
+                    <MudText Typo="Typo.subtitle2">@L["Import"]</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        @L["Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing."]
+                    </MudText>
+                </div>
+            </div>
         </MudItem>
-    }
-</MudGrid>
-@if (_targets.Count == 0 && !_busy)
+        <MudItem xs="12" md="4">
+            <div class="d-flex gap-2">
+                <MudIcon Icon="@Icons.Material.Outlined.FileDownload" Color="Color.Primary" />
+                <div>
+                    <MudText Typo="Typo.subtitle2">@L["Export"]</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        @L["Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list."]
+                    </MudText>
+                </div>
+            </div>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <div class="d-flex gap-2">
+                <MudIcon Icon="@Icons.Material.Outlined.History" Color="Color.Primary" />
+                <div>
+                    <MudText Typo="Typo.subtitle2">@L["Your imports and exports"]</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        @L["Listed below with their progress: download files and failed rows, or undo your last import of a set."]
+                    </MudText>
+                </div>
+            </div>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+@if (_tiles.Count > 0)
 {
-    <MudAlert Severity="Severity.Info" Class="mb-4">@L["There is no data you may import here."]</MudAlert>
+    <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="150" Placeholder="@L["Search sets"]" Clearable="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:340px" Class="mb-2"
+                  data-testid="transfer-search" />
 }
-<MudText Typo="Typo.h6" Class="mb-2">@L["Your imports and exports"]</MudText>
+@foreach (var group in Groups)
+{
+    <MudText Typo="Typo.subtitle1" Class="mt-3 mb-2" data-testid="@($"transfer-group-{group.Key}")">@group.Key</MudText>
+    <MudGrid Spacing="2" Class="mb-2">
+        @foreach (var tile in group)
+        {
+            <MudItem xs="12" sm="6" md="4" lg="3">
+                <MudPaper Outlined="true" Class="pa-3 d-flex flex-column gap-2" Style="height:100%" data-testid="@($"transfer-set-{tile.Set.EntitySet}")">
+                    <div class="d-flex align-center gap-2">
+                        <MudIcon Icon="@tile.Icon" Color="Color.Primary" />
+                        <MudText Typo="Typo.subtitle2" Class="flex-grow-1">@tile.Title</MudText>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @if (tile.Set.CanImport)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Outlined.FileUpload">@L["Import"]</MudChip>
+                        }
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.FileDownload">@L["Export"]</MudChip>
+                    </div>
+                    <div class="d-flex flex-wrap align-center gap-1 mt-auto">
+                        @if (tile.Set.CanImport)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileUpload" OnClick="() => ImportAsync(tile)"
+                                       data-testid="@($"transfer-import-{tile.Set.EntitySet}")">@L["Import…"]</MudButton>
+                        }
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileDownload" OnClick="() => ExportAsync(tile)"
+                                   data-testid="@($"transfer-export-{tile.Set.EntitySet}")">@L["Export…"]</MudButton>
+                        @if (tile.Href is { } href)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Href="@href" EndIcon="@Icons.Material.Outlined.OpenInNew" data-testid="@($"transfer-open-{tile.Set.EntitySet}")">@L["Open list"]</MudButton>
+                        }
+                    </div>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+}
+@if (!_loading && _tiles.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="transfer-empty">
+        @L["There is no data you may import or export. An administrator can give you the permission to see the data you need."]
+    </MudAlert>
+}
+else if (_tiles.Count > 0 && !Groups.Any())
+{
+    <MudText Class="mud-text-secondary mb-4" data-testid="transfer-no-match">@L["No set matches your search."]</MudText>
+}
+<MudText Typo="Typo.h6" Class="mt-4 mb-2">@L["Your imports and exports"]</MudText>
 <MudDataGrid T="DataTransferJobDto" Items="_jobs" Loading="_busy" Dense="Density.Dense" Hover="true" Elevation="0" Outlined="true" data-testid="transfer-jobs">
     <Columns>
         <PropertyColumn Property="j => j.CreatedAt" Title="@L["Started"]" Format="g" />

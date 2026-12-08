@@ -4,6 +4,7 @@
 <PageHeader Title="Users" Description="Accounts of this tenant, their roles and whether they may sign in." />
 <RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.Type("Role")" OnEvent="_ => ReloadRolesAsync()" />
 <CoworkeeDataTable @ref="_table" RealtimeTopic="type:User" T="UserRow" EntitySet="Users" SearchFields="SearchFields" ExportFileName="users" OnLoaded="LoadRolesAsync"
+                   Importable="true" ImportPermission="@IdentityPermissions.Users.Manage"
                    CreateText="New user" CreatePermission="@IdentityPermissions.Users.Manage" OnCreate="CreateAsync">
     <Columns>
         <PropertyColumn Property="u => u.Email" Title="@L["Email"]">

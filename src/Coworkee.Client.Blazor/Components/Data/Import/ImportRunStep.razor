@@ -16,6 +16,10 @@ else
     <MudText Typo="Typo.body2" data-testid="import-result">
         @L["{0} of {1} rows: {2} new, {3} updated, {4} failed", job.Processed, job.Total, job.Created, job.Updated, job.Failed]
     </MudText>
+    @if (job is { IsFinished: true, Created: > 0 } && State.Target.Hint is { } hint)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2" data-testid="import-hint">@hint</MudAlert>
+    }
     @if (job.Message is { Length: > 0 } message)
     {
         <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@message</MudAlert>

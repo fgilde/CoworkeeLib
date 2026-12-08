@@ -5,6 +5,9 @@ namespace Coworkee.Client.Blazor.Data;
 /// <summary>Import wizard, exports and their jobs (api/v1/data).</summary>
 public interface IDataTransferApi
 {
+    /// <summary>Every set the user may export, with its columns and whether he may import into it (the import and export page).</summary>
+    Task<IReadOnlyList<DataTransferSetDto>> GetSetsAsync(CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ImportTargetDto>> GetTargetsAsync(CancellationToken cancellationToken = default);
 
     Task<ImportTargetDto> GetTargetAsync(string entitySet, CancellationToken cancellationToken = default);

@@ -1,0 +1,62 @@
+@using Coworkee.Contracts.Data
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial">
+    <DialogContent>
+        <MudStack Spacing="3" Class="pt-2" data-testid="export-set">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @L["Exports every row of this set you may see. For filters and sorting, open the list and export from there."]
+            </MudText>
+            <div class="cw-settings-row">
+                <MudSelect T="ExportFileFormat" @bind-Value="_format" Label="@L["File format"]" Variant="Variant.Outlined" data-testid="export-set-format">
+                    <MudSelectItem Value="ExportFileFormat.Xlsx">Excel</MudSelectItem>
+                    <MudSelectItem Value="ExportFileFormat.Csv">CSV</MudSelectItem>
+                    <MudSelectItem Value="ExportFileFormat.Json">JSON</MudSelectItem>
+                    @if (_pdf.Available)
+                    {
+                        <MudSelectItem Value="ExportFileFormat.Pdf">PDF</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" @bind-Value="_fileName" Label="@L["File name"]" Placeholder="@Name" HelperText="@L["Optional, without extension"]" Variant="Variant.Outlined"
+                              MaxLength="200" data-testid="export-set-file-name" />
+            </div>
+            @if (_format == ExportFileFormat.Pdf && _pdf.ListTemplates.Count > 1)
+            {
+                <MudSelect T="string" @bind-Value="_template" Label="@L["PDF template"]" Variant="Variant.Outlined" data-testid="export-set-template">
+                    @foreach (var template in _pdf.ListTemplates)
+                    {
+                        <MudSelectItem Value="@template.Key">@L[template.DisplayName]</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            <div>
+                <div class="d-flex align-center gap-2">
+                    <MudText Typo="Typo.subtitle2" Class="flex-grow-1">@L["Columns ({0} of {1})", _columns.Count, Fields.Count]</MudText>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => _columns = [.. Fields]" data-testid="export-set-all">@L["All"]</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => _columns = []" data-testid="export-set-none">@L["None"]</MudButton>
+                </div>
+                <div class="cw-export-columns" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));max-height:280px;overflow:auto">
+                    @foreach (var field in Fields)
+                    {
+                        <MudCheckBox T="bool" Value="@_columns.Contains(field)" ValueChanged="on => Toggle(field, on)" Dense="true" Color="Color.Primary" Label="@Label(field)"
+                                     data-testid="@($"export-column-{field}")" />
+                    }
+                </div>
+                @if (_columns.Count == 0)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" data-testid="export-set-no-columns">@L["Choose at least one column."]</MudText>
+                }
+            </div>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudSpacer />
+        <PermissionGate Permission="@DataTransferPermissions.ExportSchedules">
+            <MudButton StartIcon="@Icons.Material.Outlined.ScheduleSend" Disabled="@(_columns.Count == 0)" OnClick="() => Close(schedule: true)" data-testid="export-set-schedule">
+                @L["Schedule…"]
+            </MudButton>
+        </PermissionGate>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.FileDownload" Disabled="@(_columns.Count == 0)" OnClick="() => Close(schedule: false)"
+                   data-testid="export-set-start">@L["Export"]</MudButton>
+    </DialogActions>
+</MudDialog>
