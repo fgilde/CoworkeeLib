@@ -15,6 +15,9 @@ public sealed record ODataImportRegistration(
     Func<Guid, object, object>? Update = null,
     Func<Guid, object>? Delete = null)
 {
+    /// <summary>A text the import wizard shows (translated), e.g. what happens beyond the rows; null shows none.</summary>
+    public Func<IServiceProvider, CancellationToken, Task<string?>>? Hint { get; init; }
+
     private static readonly MethodInfo SendMethod = typeof(ODataImportRegistration).GetMethod(nameof(SendCoreAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     public static Task<Result> SendAsync(IDispatcher dispatcher, object command, CancellationToken cancellationToken) =>

@@ -271,6 +271,12 @@ public sealed class ImportPlanner
     private static async Task<List<object>> FindAsync<TEntity>(IServiceProvider services, PropertyInfo property, object? value, CancellationToken cancellationToken)
         where TEntity : class
     {
+        // Identity's sets keep an upper-case copy (NormalizedEmail, NormalizedUserName, NormalizedName): keys match it whatever the case, as sign-in does
+        if (value is string text && typeof(TEntity).GetProperty("Normalized" + property.Name) is { } normalized && normalized.PropertyType == typeof(string))
+        {
+            (property, value) = (normalized, text.Normalize().ToUpperInvariant());
+        }
+
         var entity = Expression.Parameter(typeof(TEntity));
         var equals = Expression.Lambda<Func<TEntity, bool>>(Expression.Equal(Expression.Property(entity, property), Expression.Constant(value, property.PropertyType)), entity);
         using var unnarrowed = GroupScope.Unnarrowed();

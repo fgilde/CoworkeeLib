@@ -20,14 +20,15 @@ public sealed class ImportService(
     private const int ShownRows = 50;
     private static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(1);
 
+    /// <summary>The sets the user may import into: he may read the set and holds the permissions of its commands.</summary>
     public async Task<IReadOnlyList<ImportTargetDto>> TargetsAsync(CancellationToken cancellationToken)
     {
         var targets = new List<ImportTargetDto>();
         foreach (var import in registry.Imports)
         {
-            if (await GrantedAsync(import, cancellationToken))
+            if (await GrantedAsync(import, cancellationToken) && await MayRunAsync(import, cancellationToken))
             {
-                targets.Add(Target(import) with { DocumentExtensions = await DocumentExtensionsAsync(cancellationToken) is { Count: > 0 } documents ? documents : null });
+                targets.Add(await TargetAsync(import, cancellationToken));
             }
         }
 
@@ -37,8 +38,28 @@ public sealed class ImportService(
     public async Task<Result<ImportTargetDto>> TargetAsync(string entitySet, CancellationToken cancellationToken)
     {
         var import = await FindAsync(entitySet, cancellationToken);
-        return import.IsSuccess ? Target(import.Value) with { DocumentExtensions = await DocumentExtensionsAsync(cancellationToken) is { Count: > 0 } documents ? documents : null } : import.Error!;
+        return import.IsSuccess ? await TargetAsync(import.Value, cancellationToken) : import.Error!;
     }
+
+    /// <summary>Every set the user may export (read), library sets first, each with its columns and whether he may import into it.</summary>
+    public async Task<IReadOnlyList<DataTransferSetDto>> SetsAsync(CancellationToken cancellationToken)
+    {
+        var sets = await services.GetRequiredService<Application.Messaging.IDispatcher>().SendAsync(new ListDataSetsQuery(), cancellationToken);
+        if (!sets.IsSuccess)
+        {
+            return [];
+        }
+
+        var importable = (await TargetsAsync(cancellationToken)).Select(t => t.EntitySet).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return
+        [
+            .. sets.Value.Select(s => new DataTransferSetDto(s.Name, IsLibrary(registry.Find(s.Name)!.EntityType), importable.Contains(s.Name), [.. s.Fields.Keys]))
+                .OrderBy(s => !s.System).ThenBy(s => s.EntitySet, StringComparer.OrdinalIgnoreCase),
+        ];
+    }
+
+    // ponytail: by assembly name; an app whose assemblies start with "Coworkee." lists its sets as library sets
+    private static bool IsLibrary(Type entity) => entity.Assembly.GetName().Name?.StartsWith("Coworkee.", StringComparison.Ordinal) == true;
 
     public async Task<Result<ImportSheetDto>> UploadAsync(string entitySet, string fileName, byte[] content, CancellationToken cancellationToken)
     {
@@ -256,6 +277,41 @@ public sealed class ImportService(
 
     private async Task<bool> GrantedAsync(ODataImportRegistration import, CancellationToken cancellationToken) =>
         registry.Find(import.EntitySet) is { } entity && await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, cancellationToken);
+
+    private async Task<ImportTargetDto> TargetAsync(ODataImportRegistration import, CancellationToken cancellationToken) =>
+        Target(import) with
+        {
+            DocumentExtensions = await DocumentExtensionsAsync(cancellationToken) is { Count: > 0 } documents ? documents : null,
+            Hint = import.Hint is { } hint && await hint(services, cancellationToken) is { Length: > 0 } text ? Translate(text) : null,
+        };
+
+    /// <summary>
+    /// Whether the user holds the [RequiresPermission]s of the import's commands, read from a create command of an empty row; true when the
+    /// registration cannot build one (the planner checks every row anyway).
+    /// </summary>
+    private async Task<bool> MayRunAsync(ODataImportRegistration import, CancellationToken cancellationToken)
+    {
+        Type command;
+        try
+        {
+            command = import.Create(System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(import.RowType)).GetType();
+        }
+        catch (Exception exception) when (exception is NullReferenceException or ArgumentException or InvalidOperationException)
+        {
+            return true;
+        }
+
+        var checker = services.GetRequiredService<Application.Authorization.IPermissionChecker>();
+        foreach (var required in command.GetCustomAttributes(typeof(Application.Authorization.RequiresPermissionAttribute), inherit: true).Cast<Application.Authorization.RequiresPermissionAttribute>())
+        {
+            if (!await checker.IsGrantedAsync(required.Permission, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private ImportTargetDto Target(ODataImportRegistration import)
     {

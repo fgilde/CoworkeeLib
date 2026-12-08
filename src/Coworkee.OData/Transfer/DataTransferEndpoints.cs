@@ -33,6 +33,7 @@ internal static class DataTransferEndpoints
 
         data.MapPost("/{entitySet}/import", ImportAsync).DisableAntiforgery();
 
+        data.MapGet("/sets", async (ImportService imports, CancellationToken ct) => TypedResults.Ok(await imports.SetsAsync(ct)));
         data.MapGet("/imports", async (ImportService imports, CancellationToken ct) => TypedResults.Ok(await imports.TargetsAsync(ct)));
         data.MapGet("/{entitySet}/import", (string entitySet, ImportService imports, CancellationToken ct) => imports.TargetAsync(entitySet, ct).ToHttpResult());
         data.MapPost("/{entitySet}/import/file", UploadAsync).DisableAntiforgery();
