@@ -22,7 +22,8 @@ public sealed record RecordModel(string Title, string Set, string Key, string Ge
     internal static RecordModel Sample(string entitySet, IReadOnlyList<DataRecordField> fields, DateTimeOffset now) =>
         From(entitySet, new DataRecord("1", [.. fields.Select(f => f with { Text = SampleText(f) })]), now);
 
-    internal static RecordModel Sample() => new("Espresso machine", "Products", "1", "2026-12-08 09:30 UTC",
+    /// <summary>A sample record (a product) for the <c>SampleModel</c> of a template bound to a set; a template of one set previews a record of that set instead.</summary>
+    public static RecordModel Sample() => new("Espresso machine", "Products", "1", "2026-12-08 09:30 UTC",
     [
         new("Name", "Name", "Espresso machine"), new("Brand", "Brand", "Brewster"), new("Price", "Price", "349.00"), new("InStock", "In stock", "✓"),
     ]);

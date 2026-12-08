@@ -1,11 +1,12 @@
-# PDF templates
+# Document templates
 
-`Coworkee.Pdf` turns HTML into PDF with [Gotenberg](https://gotenberg.dev/) (MIT), a container with Chromium behind an HTTP API that runs next to the app, locally and in a deployment. On top of it:
+`Coworkee.Pdf` renders documents from templates as **PDF**, **Word** (`.docx`) and **HTML**. PDF comes from [Gotenberg](https://gotenberg.dev/) (MIT), a container with Chromium behind an HTTP API that runs next to the app, locally and in a deployment; Word ([HtmlToOpenXml](https://github.com/onizet/html2openxml), MIT) and HTML are rendered in the API itself. On top of it:
 
 - **Templates** in HTML and [Scriban](https://github.com/scriban/scriban), like the [mail templates](mailing.md): apps define them in code, administrators change them per tenant or add their own on an admin page with a live preview.
-- **PDF exports**: the table export, [scheduled exports and the export mail](../web/import-export.md#mailed-and-scheduled-exports) gain the format `pdf`, rendered from a list template. The library brings a list template; administrators change it or add more.
+- **List exports**: the table export, [scheduled exports and the export mail](../web/import-export.md#mailed-and-scheduled-exports) gain the formats `pdf`, `docx` and `html`, rendered from a list template. The library brings a list template; administrators change it or add more.
+- **Documents of records**: a template bound to a data set renders one record of it, as the user may see it. Tables offer *Download as…* per row and for the selected rows, detail pages a [`DocumentDownloadButton`](#download-buttons). The library brings a *Record sheet* for every set.
 
-Without Gotenberg nothing breaks: the export menus offer no PDF and the admin page says that previews and exports are off. A configured Gotenberg that does not answer shows as degraded on the Services page.
+Without Gotenberg nothing breaks: Word and HTML still work, the menus offer no PDF and the editor previews HTML. A configured Gotenberg that does not answer shows as degraded on the Services page.
 
 ## Setup
 
@@ -15,7 +16,7 @@ Without Gotenberg nothing breaks: the export menus offer no PDF and the admin pa
 public sealed class MyAppDatabaseModule : CoworkeeModule;
 ```
 
-Create a migration for the table `cw.PdfTemplates`. The template does both with the option `--pdf` (off by default); in an existing app `coworkee add pdf` adds the package, the module and the migration `AddPdf`. The Blazor client needs nothing more: the admin page, the navigation entry and the PDF items of the export menus are part of `Coworkee.Client.Blazor` and appear when the server has the module.
+Create a migration for the table `cw.PdfTemplates`. The template does both with the option `--pdf` (off by default); in an existing app `coworkee add pdf` adds the package, the module and the migration `AddPdf`. The module depends on `CoworkeeODataModule`: documents of records read the [OData sets](../web/odata.md). The Blazor client needs nothing more: the admin page, the navigation entry, the items of the export menus and the *Download as…* actions are part of `Coworkee.Client.Blazor` and appear when the server has the module.
 
 The [Aspire app host](../hosting/aspire.md#infrastructure-from-the-packages) adds the Gotenberg container `gotenberg` with the first service that uses `Coworkee.Pdf` and gives those services (not the migrations) its address as `ConnectionStrings:gotenberg`. See [Gotenberg in the app host](#gotenberg-in-the-app-host).
 
@@ -40,7 +41,7 @@ internal sealed class SalesPdfTemplates : IPdfTemplateContributor
 | Part | |
 |---|---|
 | `Key` | letters, digits, dots, hyphens and underscores (`Sales.Invoice`); code and exports use it |
-| `Kind` | `Document`: a model of its own (an invoice, a delivery note). `List`: the rows of a PDF export (see [List templates](#list-templates)) |
+| `Kind` | `Document`: a model of its own (an invoice, a delivery note) or one record of a data set (see [Templates of a data set](#templates-of-a-data-set)). `List`: the rows of an export (see [List templates](#list-templates)) |
 | `Body` | the page: a whole HTML document or a fragment |
 | `Header`, `Footer` | HTML snippets repeated on every page inside the top and bottom margin; elements with the class `pageNumber`, `totalPages`, `date` or `title` show those values. They get a small font and the side margins of the page unless they are a whole document (`<html>`) |
 | `Page` | `PdfPageSettings`: `Paper` (`A4`, `A3`, `A5`, `Letter`, `Legal`), `Landscape`, margins in millimetres (`MarginTop` 20, `MarginBottom` 20, `MarginLeft` 15, `MarginRight` 15 by default, at most 100) |
@@ -58,7 +59,7 @@ public sealed class InvoicePdf(IPdfTemplateService pdf)
 }
 ```
 
-`IPdfTemplateService` renders the template the tenant of the request uses: its stored version when an administrator changed or created one, otherwise the one from code. `RenderAsync` throws an `ArgumentException` for an unknown key and a `PdfRenderException` when no renderer is configured or Gotenberg fails; `Available` says beforehand whether a renderer is configured. `ResolveAsync` returns the effective template, `RenderContentAsync` renders a `PdfTemplateContent` that is not stored, `RenderHtmlAsync` returns the HTML before it becomes a PDF (for tests, or for a mail body).
+`IPdfTemplateService` renders the template the tenant of the request uses: its stored version when an administrator changed or created one, otherwise the one from code. `RenderAsync(key, model, format, ct)` and `RenderContentAsync(content, model, format, ct)` render Word (`ExportFileFormat.Docx`) or HTML (`ExportFileFormat.Html`) instead, without Gotenberg. `RenderAsync` throws an `ArgumentException` for an unknown key and a `PdfRenderException` when no renderer is configured or Gotenberg fails; `Available` says beforehand whether a renderer is configured. `ResolveAsync` returns the effective template, `RenderContentAsync` renders a `PdfTemplateContent` that is not stored, `RenderHtmlAsync` returns the HTML before it becomes a PDF (for tests, or for a mail body).
 
 Below the templates, `IPdfRenderer` renders any HTML:
 
@@ -83,21 +84,21 @@ await mails.QueueWithAttachmentsAsync(customer.Email, "Orders.Invoice", model, c
 
 ## The admin page
 
-*Administration → Communication → PDF templates* (`Pdf.Templates.Manage`, key `pdf-templates`, `/cw/admin/pdf/templates`) lists the templates of the tenant with name, key, kind and state: **default** (from code, unchanged), **customized** (from code, changed by an administrator of this tenant) and **custom** (created by an administrator). *New template* creates a list (a copy of the default list template) or a document (a small delivery note to start from); *Duplicate* copies any template under a new key; a custom template can be deleted, a customized one reset to the default.
+*Administration → Communication → Document templates* (`Pdf.Templates.Manage`, key `pdf-templates`, `/cw/admin/pdf/templates`) lists the templates of the tenant with name, key, kind, data set and state: **default** (from code, unchanged), **customized** (from code, changed by an administrator of this tenant) and **custom** (created by an administrator). *New template* creates a list (a copy of the default list template) or a document (a small delivery note to start from); *Duplicate* copies any template under a new key; a custom template can be deleted, a customized one reset to the default.
 
 ![The PDF templates of a tenant: the default list changed, an own price list and an own delivery note](../assets/screenshots/pdf-templates-light.webp){ .shot loading=lazy }
 
-The editor (key `pdf-template`) has name, paper, landscape and the four margins, and tabs for body, header, footer and test data in the code editor; `{{` offers the placeholders of the test data. Every change renders the preview again after a short pause, on the server with the real Gotenberg, shown with `MudExFileDisplay`; template errors (Scriban syntax, a missing loop variable, test data that is not a JSON object) are listed under the editor with line and column. *Save* stores the template for this tenant; leaving with unsaved changes asks first.
+The editor (key `pdf-template`) has name, paper, landscape and the four margins, for a document the data set, and tabs for body, header, footer and test data in the code editor; `{{` offers the placeholders of the test data. Every change renders the preview again after a short pause, on the server with the real Gotenberg (HTML without it), shown with `MudExFileDisplay`; template errors (Scriban syntax, a missing loop variable, test data that is not a JSON object) are listed under the editor with line and column. *Save* stores the template for this tenant; leaving with unsaved changes asks first.
 
 ![The delivery note in the editor with the PDF preview next to it, dark](../assets/screenshots/pdf-template-editor-dark.webp){ .shot loading=lazy }
 
 ![The default list template with its test data](../assets/screenshots/pdf-template-list-editor-light.webp){ .shot loading=lazy }
 
-Templates are stored per tenant: a change in one tenant does not touch another, and a stored template with the key of a code template overrides it in that tenant only. A save, a reset or a delete updates the list and an open editor of every administrator at once; an editor with unsaved changes keeps them and says that someone else saved. The export menus of all users of the tenant pick up new or deleted list templates at their next opening.
+Templates are stored per tenant: a change in one tenant does not touch another, and a stored template with the key of a code template overrides it in that tenant only. A save, a reset or a delete updates the list and an open editor of every administrator at once; an editor with unsaved changes keeps them and says that someone else saved. The export and *Download as…* menus of all users of the tenant pick up new or deleted templates at their next opening.
 
 ## List templates
 
-A list template renders the rows of a PDF export. Its model:
+A list template renders the rows of an export as PDF, Word or HTML. Its model:
 
 | Name | |
 |---|---|
@@ -108,13 +109,59 @@ A list template renders the rows of a PDF export. Its model:
 | `shown`, `truncated` | the rows listed and whether there were more (`Coworkee:Pdf:MaxListRows`, default 5,000) |
 | `generated` | when, as text (`2026-12-08 09:30 UTC`) |
 
-The library's list template `Data.List` (landscape, a header with title, time and count, a footer with title and page numbers, a table whose header repeats on every page) is the default of every PDF export. It is language neutral, so it fits every tenant; administrators change it on the admin page like any template. Every list template of the tenant (`Kind = List`) is offered in the export menu of tables as *PDF: name* (just *PDF* while there is one), in the dialog of scheduled exports as *PDF template*, and through the query parameter `template` of the export endpoint.
+The library's list template `Data.List` (landscape, a header with title, time and count, a footer with title and page numbers, a table whose header repeats on every page) is the default of every export from a template. It is language neutral, so it fits every tenant; administrators change it on the admin page like any template. Every list template of the tenant (`Kind = List`) is offered in the export menu of tables as *PDF: name*, *Word: name* and *HTML: name* (just *PDF*, *Word*, *HTML* while there is one), in the dialog of scheduled exports as *Template*, and through the query parameter `template` of the export endpoint (`format=pdf`, `docx` or `html`).
 
 ![The export menu of a table with the PDF list templates](../assets/screenshots/pdf-export-menu-light.webp){ .shot loading=lazy }
 
 ![Page one of a PDF export of the products](../assets/screenshots/pdf-list-export.webp){ .shot loading=lazy }
 
 ![A scheduled export as PDF with the choice of the list template, dark](../assets/screenshots/pdf-export-schedule-dark.webp){ .shot loading=lazy }
+
+## Templates of a data set
+
+A document template with a data set (`EntitySet`) renders one record of that [OData set](../web/odata.md): `"Shipments"` for one set, `"*"` (`DocumentSets.Any`) for every set, none for a model of its own. The record is read as the export reads it: the set's permission, its [row filters](../features/data-filters.md), the tenant, hidden fields and fields behind a permission (`Hide`, `HideUnless`) apply, computed properties marked for export are in it. The group selection does not narrow it: a record someone may open, they may download.
+
+| Name | |
+|---|---|
+| `title` | the record's first text field, else its key |
+| `set`, `key` | the set's name in words and the record's key |
+| `generated` | when, as text |
+| `fields` | each with `name`, `label` (the name in words) and `value`, in the order of the export columns |
+| `record` | the values by field: `{{ record.house_bill }}` for `HouseBill` |
+
+Values are texts as people read them: numbers and dates in the reader's language, `✓` for true. Navigation properties are not expanded: a template shows the fields of the record itself.
+
+```csharp
+[RegisterAs(typeof(IPdfTemplateContributor), ServiceLifetime = ServiceLifetime.Singleton)]
+internal sealed class ShipmentPdfTemplates : IPdfTemplateContributor
+{
+    public void Define(PdfTemplateContext context) =>
+        context.Add(new PdfTemplateDefinition("Shipments.Advice", "Shipping advice", PdfTemplateKind.Document,
+            new PdfTemplateContent("<h1>Shipment {{ record.number }}</h1><p>{{ record.origin }} → {{ record.destination }}</p>"),
+            RecordModel.Sample()) { EntitySet = "Shipments" });
+}
+```
+
+`context.AddRecordTemplate(assembly, key, name, entitySet, header, footer, page)` does the same with the body from `Templates/<key>.scriban`. The library's *Record sheet* (`Data.Record`, every set: title, set and key, a table of all fields, page numbers in the footer) is defined that way. In the editor a template of one set gets the set's fields as test data and placeholders, and *Preview with a record* searches a real record to preview with; a template of every set chooses the set for the preview first. A code template keeps its set; administrators bind their own document templates to any set that offers documents.
+
+A set offers documents unless its registration says otherwise:
+
+```csharp
+services.AddODataEntity<AuditEntry>("AuditEntries", AuditPermissions.View, o => o.WithoutDocuments());
+```
+
+## Download buttons
+
+`CoworkeeDataTable` shows *Download as…* in the row actions and, with `MultiSelection`, for the selected rows, while the set has templates and the user may view it. The menu lists each template with its formats; for several rows one ZIP (a file per record) or, for PDF, *PDF, one file* merged by Gotenberg. `Documents="false"` switches it off for one table.
+
+Detail pages use the same menu:
+
+```razor
+<DocumentDownloadButton EntitySet="Shipments" Key="@Id.ToString()" />
+<DocumentDownloadButton EntitySet="Shipments" Keys="@selectedIds" Text="Download all" />
+```
+
+`@using Coworkee.Client.Blazor.Components.Documents`. The button renders nothing while there is no template, the user may not view the set or the app has no Pdf module. `IconOnly`, `Variant`, `Color`, `Size` and `Class` style it.
 
 ## Gotenberg in the app host
 
@@ -143,7 +190,9 @@ Outside Aspire, set `ConnectionStrings:gotenberg` or `Coworkee:Pdf:GotenbergUrl`
 |---|---|---|
 | `GotenbergUrl` | the connection string `gotenberg` | Gotenberg's address; neither: nothing is rendered, PDF is not offered |
 | `Timeout` | 2 minutes | how long one PDF may take |
-| `MaxListRows` | 5000 | the most rows a PDF export lists; the list template says when there were more |
+| `MaxListRows` | 5000 | the most rows an export from a template lists; the list template says when there were more |
+| `MaxBulkDocuments` | 200 | the most records one download of several renders |
+| `DocumentFormats` | all | the formats offered, e.g. `["Pdf", "Docx"]`; PDF only while Gotenberg is configured |
 
 ## Permissions
 
@@ -151,19 +200,39 @@ Outside Aspire, set `ConnectionStrings:gotenberg` or `Coworkee:Pdf:GotenbergUrl`
 |---|---|
 | `Pdf.Templates.Manage` | the admin page: list, change, create, delete and preview templates. The system role *Admin* has it |
 
-Exporting a list as PDF needs nothing more than the export itself (the set's permission). `GET /api/v1/pdf/status`, which tells clients whether PDF is rendered and which list templates exist, is open to every signed-in user.
+Exporting a list from a template needs nothing more than the export itself (the set's permission). A document of a record needs the set's view permission. `GET /api/v1/pdf/status`, which tells clients whether PDF is rendered and which list templates exist, is open to every signed-in user.
 
 ## Endpoints
 
 | Endpoint | |
 |---|---|
-| `GET /api/v1/pdf/status` | `PdfStatusDto`: `available` and the list templates (`key`, `displayName`) |
+| `GET /api/v1/pdf/status` | `PdfStatusDto`: `available`, the list templates (`key`, `displayName`) and the `formats` offered |
 | `GET /api/v1/pdf/templates` | the templates of the tenant (`PdfTemplateSummaryDto`: key, name, kind, `isCode`, `isOverridden`, last change) |
 | `GET /api/v1/pdf/templates/{key}` | one template with body, header, footer, page, test data and the placeholders of the test data |
 | `PUT /api/v1/pdf/templates/{key}` | create or change it for the tenant (`SavePdfTemplateRequest`); a code template keeps its kind |
 | `DELETE /api/v1/pdf/templates/{key}` | delete a custom template or reset a customized one (an unchanged template from code stays as it is); `404` for an unknown key |
-| `POST /api/v1/pdf/templates/preview` | the PDF of a `SavePdfTemplateRequest` with its test data; `409` (`pdf.unavailable`) without Gotenberg, `400` for template errors |
+| `POST /api/v1/pdf/templates/preview?format=&set=&record=` | a `SavePdfTemplateRequest` rendered with its test data, or with the record `record` of `set`; `format` `pdf` (default; `409` `pdf.unavailable` without Gotenberg), `docx` or `html`; `400` for template errors |
+| `GET /api/v1/pdf/sets` | the sets document templates can be bound to |
+| `GET /api/v1/pdf/sets/{set}/sample` | test data and placeholders of a set's record |
+| `GET /api/v1/pdf/sets/{set}/records?search=` | records of a set for the preview |
+| `GET /api/v1/documents/{set}` | `DocumentOptionsDto`: the set's templates, the formats and `maxBulk` (view permission of the set) |
+| `GET /api/v1/documents/{set}/{key}?template=&format=` | the document of one record; without `template` the set's first, without `format` PDF; `404` for a record the user cannot see, `403` without the view permission |
+| `POST /api/v1/documents/{set}` | `DocumentsRequest` (`keys`, `template`, `format`, `merge`): a ZIP, or one PDF with `merge`; `400` above `MaxBulkDocuments` |
+
+```bash
+curl -H "Authorization: Bearer $KEY" "https://app.example.com/api/v1/documents/Shipments/0193d4f2-…?template=Data.Record&format=docx" -o shipment.docx
+curl -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"keys":["1","2"],"format":"pdf","merge":true}' \
+     https://app.example.com/api/v1/documents/Shipments -o shipments.pdf
+```
+
+## Formats and their limits
+
+| Format | Needs | Header, footer, page | Limits |
+|---|---|---|---|
+| PDF | Gotenberg | yes, with page numbers | none beyond Chromium's HTML and CSS |
+| Word | nothing | yes: header, footer (with `PAGE` and `NUMPAGES` fields), paper, orientation, margins | style sheets (`<style>`), flex and grid layouts do not carry over; inline styles, tables, lists, headings and `data:` images do; remote images are skipped |
+| HTML | nothing | the body only | the page as the browser shows it; printing uses the browser's page settings |
 
 ## Further uses
 
-The building blocks fit more than exports: a record detail as PDF (a *Download PDF* action that renders a document template with the record), invoices or delivery notes attached to the mails of a workflow, a PDF of a dashboard or report, or a monthly statement sent by a background job. Each is a document template in code plus a call of `IPdfTemplateService.RenderAsync`.
+The building blocks fit more than exports and record documents: invoices or delivery notes attached to the mails of a workflow, a PDF of a dashboard or report, or a monthly statement sent by a background job. Each is a document template in code plus a call of `IPdfTemplateService.RenderAsync`.
