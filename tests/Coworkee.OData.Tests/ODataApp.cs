@@ -39,6 +39,9 @@ public sealed class ODataApp : DatabaseFixture
 
     public FakePdfWriter Pdf { get; } = new();
 
+    /// <summary>Takes the invitations of imported users instead of the Account module.</summary>
+    public RecordingInvitations Invitations { get; } = new();
+
     /// <summary>The warnings the app logged.</summary>
     public RecordingLoggerProvider Logs { get; } = new();
 
@@ -93,6 +96,7 @@ public sealed class ODataApp : DatabaseFixture
         // the recorder, and what a real mailer does: it queues the mail in the context of the scope that mails
         builder.Services.AddScoped<Transfer.IExportMailer>(provider => new QueueingExportMailer(Mails, provider));
         builder.Services.AddSingleton<Transfer.IExportPdfWriter>(Pdf);
+        builder.Services.AddSingleton<Coworkee.Identity.Users.IUserInvitations>(Invitations);
         builder.Services.AddSingleton<FakeGroupScope>();
         builder.Services.AddSingleton<Coworkee.Application.Groups.IGroupScope>(provider => provider.GetRequiredService<FakeGroupScope>());
         return builder.Build();
@@ -113,6 +117,7 @@ public sealed class ODataApp : DatabaseFixture
         Mails.Sent.Clear();
         Mails.Fail = false;
         (Pdf.Available, Pdf.Tables) = (false, new());
+        (Invitations.CanSend, Invitations.Sent) = (true, new());
         Mails.During = null;
         (SleeperGate.During, SleeperGate.Closed) = (null, false);
         App.Services.GetRequiredService<SystemStateCache>().Reset();
