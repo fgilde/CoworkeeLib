@@ -171,7 +171,7 @@ public static class Italian
         ["Local demo"] = "Demo locale",
         ["SQLite file, a local model in Ollama, no Redis: runs offline on one machine without keys. One writer at a time and no backups, so not for production."] = "File SQLite, un modello locale in Ollama, niente Redis: funziona offline su un solo computer senza chiavi. Un solo scrittore alla volta e nessun backup, quindi non adatto alla produzione.",
         ["Everything"] = "Tutto",
-        ["Every module and every container: Postgres, Redis, ClamAV, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, the samples, CI and a dev container."] = "Ogni modulo e ogni container: Postgres, Redis, ClamAV, Ollama con Open WebUI, ricerca con Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, gli esempi, CI e un dev container.",
+        ["Every module and every container: Postgres, Redis, ClamAV, Gotenberg, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, the samples, CI and a dev container."] = "Ogni modulo e ogni container: Postgres, Redis, ClamAV, Gotenberg, Ollama con Open WebUI, ricerca con Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, gli esempi, CI e un dev container.",
 
         // infrastructure
         ["WHERE IT RUNS"] = "DOVE GIRA",
@@ -526,6 +526,13 @@ public static class Italian
         ["Administrators change pages without a deployment"] = "Gli amministratori modificano le pagine senza deployment",
         ["Rendered and sanitized on the server"] = "Generate e ripulite sul server",
         ["No drafts, media library or page builder"] = "Niente bozze, libreria multimediale o costruttore di pagine",
+        ["PDF templates"] = "Modelli PDF",
+        ["PDF templates and PDF exports: the table export, export schedules and the export mails gain the format PDF, rendered from a list template; apps add templates of their own in code (invoices, delivery notes) and render them with a model. Administrators change every template or add their own on an admin page with a live preview and test data, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) that renders them."] = "Modelli PDF ed esportazioni PDF: l'esportazione delle tabelle, le esportazioni pianificate e le e-mail di esportazione ottengono il formato PDF, generato da un modello di elenco; le app aggiungono modelli propri nel codice (fatture, bolle di consegna) e li generano con un modello di dati. Gli amministratori modificano ogni modello o ne aggiungono di propri in una pagina di amministrazione con anteprima dal vivo e dati di prova, per tenant. L'host dell'app aggiunge un container Gotenberg (Chromium dietro un'API HTTP) che li genera.",
+        ["When users need lists or documents as PDF, e.g. a weekly report by mail or an invoice from a record."] = "Quando gli utenti hanno bisogno di elenchi o documenti in PDF, ad es. un report settimanale via e-mail o una fattura da un record.",
+        ["Templates in HTML and Scriban like the mail templates, changed without a deployment"] = "Modelli in HTML e Scriban come i modelli di e-mail, modificati senza deployment",
+        ["Gotenberg is open source and runs in the app's own environment, also on Azure"] = "Gotenberg è open source e gira nell'ambiente dell'app, anche su Azure",
+        ["One more container that needs about 1 GB of memory (2 GiB on Azure)"] = "Un container in più che richiede circa 1 GB di memoria (2 GiB su Azure)",
+        ["Images and fonts of a template are embedded, remote addresses are not loaded"] = "Immagini e font di un modello vengono incorporati, gli indirizzi remoti non vengono caricati",
         ["API reference UIs"] = "Interfacce di riferimento dell'API",
         ["The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI."] = "Le interfacce di riferimento della documentazione dell'API: Swagger UI in /swagger, Scalar in /scalar, Redoc in /redoc (Coworkee:OpenApi:Uis dell'api). La voce di navigazione API apre quella predefinita. La documentazione è attiva in Development e dove è impostato Coworkee:OpenApi:Enabled. Vuoto offre Swagger UI.",
         ["When the people who call the API prefer another reference than Swagger UI, or several."] = "Quando chi chiama l'API preferisce un riferimento diverso da Swagger UI, o più d'uno.",

@@ -53,6 +53,11 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.Add("ClamAV");
         }
 
+        if (On("pdf"))
+        {
+            containers.Add("Gotenberg");
+        }
+
         if (On("ai") && values["aiProvider"] == "ollama")
         {
             containers.AddRange(["Ollama", .. On("openWebUI") ? new[] { "Open WebUI" } : []]);

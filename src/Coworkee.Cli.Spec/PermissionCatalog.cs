@@ -29,6 +29,7 @@ public static class PermissionCatalog
         ("webhooks", ["Webhooks.Manage", "Webhooks.ManageAll"]),
         ("alerts", ["Alerts.View", "Alerts.Manage"]),
         ("cms", ["Cms.Manage"]),
+        ("pdf", ["Pdf.Templates.Manage"]),
         ("samples", [
             "Catalog.Products.View", "Catalog.Products.Create", "Catalog.Products.Edit", "Catalog.Products.Delete",
             "Catalog.Brands.View", "Catalog.Brands.Create", "Catalog.Brands.Edit", "Catalog.Brands.Delete", "Dashboards.View",

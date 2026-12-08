@@ -203,7 +203,7 @@ public static class German
         ["Local demo"] = "Lokale Demo",
         ["SQLite file, a local model in Ollama, no Redis: runs offline on one machine without keys. One writer at a time and no backups, so not for production."] = "SQLite-Datei, ein lokales Modell in Ollama, kein Redis: läuft offline auf einem Rechner ohne Schlüssel. Nur ein Schreiber gleichzeitig und keine Backups, also nicht für den Betrieb.",
         ["Everything"] = "Alles",
-        ["Every module and every container: Postgres, Redis, ClamAV, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, the samples, CI and a dev container."] = "Jedes Modul und jeder Container: Postgres, Redis, ClamAV, Ollama, Suche mit Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, die Beispiele, CI und ein Dev-Container.",
+        ["Every module and every container: Postgres, Redis, ClamAV, Gotenberg, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, the samples, CI and a dev container."] = "Jedes Modul und jeder Container: Postgres, Redis, ClamAV, Gotenberg, Ollama, Suche mit Kibana, RabbitMQ, n8n, Midway, Azurite, Keycloak, die Beispiele, CI und ein Dev-Container.",
 
         // infrastructure
         ["WHERE IT RUNS"] = "WO SIE LÄUFT",
@@ -558,6 +558,13 @@ public static class German
         ["Administrators change pages without a deployment"] = "Administratoren ändern Seiten ohne Deployment",
         ["Rendered and sanitized on the server"] = "Auf dem Server gerendert und bereinigt",
         ["No drafts, media library or page builder"] = "Keine Entwürfe, keine Mediathek, kein Seitenbaukasten",
+        ["PDF templates"] = "PDF-Vorlagen",
+        ["PDF templates and PDF exports: the table export, export schedules and the export mails gain the format PDF, rendered from a list template; apps add templates of their own in code (invoices, delivery notes) and render them with a model. Administrators change every template or add their own on an admin page with a live preview and test data, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) that renders them."] = "PDF-Vorlagen und PDF-Exporte: Tabellenexport, Exportpläne und Export-Mails bekommen das Format PDF, gerendert aus einer Listenvorlage; Apps fügen im Code eigene Vorlagen hinzu (Rechnungen, Lieferscheine) und rendern sie mit einem Modell. Administratoren ändern jede Vorlage oder legen eigene an, auf einer Admin-Seite mit Live-Vorschau und Testdaten, je Mandant. Der App-Host fügt einen Gotenberg-Container hinzu (Chromium hinter einer HTTP-API), der sie rendert.",
+        ["When users need lists or documents as PDF, e.g. a weekly report by mail or an invoice from a record."] = "Wenn Benutzer Listen oder Dokumente als PDF brauchen, z. B. einen wöchentlichen Bericht per Mail oder eine Rechnung aus einem Datensatz.",
+        ["Templates in HTML and Scriban like the mail templates, changed without a deployment"] = "Vorlagen in HTML und Scriban wie die Mail-Vorlagen, geändert ohne Deployment",
+        ["Gotenberg is open source and runs in the app's own environment, also on Azure"] = "Gotenberg ist Open Source und läuft in der eigenen Umgebung der App, auch auf Azure",
+        ["One more container that needs about 1 GB of memory (2 GiB on Azure)"] = "Ein Container mehr, der etwa 1 GB Speicher braucht (2 GiB auf Azure)",
+        ["Images and fonts of a template are embedded, remote addresses are not loaded"] = "Bilder und Schriften einer Vorlage werden eingebettet, entfernte Adressen werden nicht geladen",
         ["API reference UIs"] = "API-Referenzen",
         ["The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI."] = "Die Referenz-Oberflächen der API-Doku: Swagger UI unter /swagger, Scalar unter /scalar, Redoc unter /redoc (Coworkee:OpenApi:Uis der api). Der Navigationseintrag API öffnet die Standardreferenz. Die Doku ist in Development an und dort, wo Coworkee:OpenApi:Enabled gesetzt ist. Leer bietet Swagger UI.",
         ["When the people who call the API prefer another reference than Swagger UI, or several."] = "Wenn die Leute, die die API aufrufen, eine andere Referenz als Swagger UI mögen, oder mehrere.",

@@ -65,6 +65,9 @@
     <!--#if (cms) -->
     <CoworkeePackage Include="Coworkee.Cms" />
     <!--#endif -->
+    <!--#if (pdf) -->
+    <CoworkeePackage Include="Coworkee.Pdf" />
+    <!--#endif -->
     <!--#if (ai) -->
     <CoworkeePackage Include="Coworkee.Ai" />
     <!--#endif -->

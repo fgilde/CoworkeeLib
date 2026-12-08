@@ -31,7 +31,7 @@ public sealed class OptionTests
         var main = Studio.Create(folder);
         main.Architecture.ApplyPreset(main.Architecture.Presets.Single(p => p.Preset.Name == "Everything"));
 
-        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI", "n8n", "oauth2-proxy", "Midway"]);
+        main.Architecture.Summary.Containers.ShouldBe(["PostgreSQL", "Redis", "Mailpit", "Elasticsearch", "RabbitMQ", "Azurite", "Keycloak", "ClamAV", "Gotenberg", "Ollama", "Open WebUI", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "postgres_exporter", "SigNoz", "SigNoz collector", "ClickHouse", "oauth2-proxy", "WebDataStudio", "Kibana", "oauth2-proxy", "Redis Commander", "oauth2-proxy", "RedisInsight", "oauth2-proxy", "AspireUI", "n8n", "oauth2-proxy", "Midway"]);
         main.Architecture.Summary.Packages.ShouldContain("Coworkee.EventBus.RabbitMq");
         main.Architecture.Summary.Projects.ShouldContain("MyApp.Catalog");
         var modules = main.Architecture.Groups.Single(g => g.Name == OptionCatalog.Modules).Options.Select(o => o.Id).ToList();
@@ -169,6 +169,23 @@ public sealed class OptionTests
         main.Option("database").Value = "sqlite";
         main.Architecture.Summary.Containers.ShouldBe(["Redis", "Mailpit", "LibreTranslate", "Grafana", "Prometheus", "Loki", "Tempo", "OpenTelemetry Collector", "WebDataStudio"]);
         main.ToSpec().Options["database"]!.GetValue<string>().ShouldBe("sqlite");
+    }
+
+    [Fact]
+    public void Pdf_templates_are_a_module_card_that_adds_the_package_and_the_gotenberg_container()
+    {
+        using var folder = new TempFolder();
+        var main = Studio.Create(folder);
+
+        main.Architecture.Groups.Single(g => g.Name == OptionCatalog.Modules).Options.Select(o => o.Id).ShouldContain("pdf");
+        OptionLooks.Icon("pdf").ShouldBe("Icon.FilePdf");
+        main.Architecture.Summary.Containers.ShouldNotContain("Gotenberg");
+
+        main.Option("pdf").Value = "true";
+
+        main.Architecture.Summary.Containers.ShouldContain("Gotenberg");
+        main.Architecture.Summary.Packages.ShouldContain("Coworkee.Pdf");
+        main.ToSpec().Options["pdf"]!.GetValue<bool>().ShouldBeTrue();
     }
 
     [Fact]

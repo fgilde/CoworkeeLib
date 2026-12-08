@@ -110,7 +110,7 @@ public sealed class OptionDependencyTests
         foreach (var (id, url) in new Dictionary<string, string>
         {
             ["airworks"] = "https://fgilde.github.io/AirWorks/", ["aspireUI"] = "https://fgilde.github.io/AspireUI/", ["webDataStudio"] = "https://fgilde.github.io/WebDataStudio/",
-            ["grafana"] = "https://grafana.com/", ["keycloak"] = "https://www.keycloak.org/", ["redis"] = "https://redis.io/", ["antivirus"] = "https://www.clamav.net/", ["elasticsearch"] = "https://www.elastic.co/elasticsearch",
+            ["grafana"] = "https://grafana.com/", ["keycloak"] = "https://www.keycloak.org/", ["redis"] = "https://redis.io/", ["antivirus"] = "https://www.clamav.net/", ["pdf"] = "https://gotenberg.dev/", ["elasticsearch"] = "https://www.elastic.co/elasticsearch",
         })
         {
             OptionCatalog.Find(id)!.InfoUrl.ShouldBe(url);
@@ -133,7 +133,7 @@ public sealed class OptionDependencyTests
         var defaults = SpecSummary.Lines(Spec());
 
         defaults.ShouldContain("Library modules on:  auditing, notifications, chat, calls, reports, ai, backup, retention");
-        defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, alerts, cms, developerPortal, extendedAttributes, elasticsearch, eventBus, clientEntities");
+        defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, alerts, cms, pdf, developerPortal, extendedAttributes, elasticsearch, eventBus, clientEntities");
         defaults.ShouldContain("Own modules: -");
     }
 
