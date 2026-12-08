@@ -3093,5 +3093,20 @@
   "Nobody answered": "Ingen svarade",
   "Calls do not ring for them right now. Leave a message instead.": "Samtal ringer inte hos den här personen just nu. Lämna ett meddelande i stället.",
   "Try again later or leave a message.": "Försök igen senare eller lämna ett meddelande.",
-  "Call again": "Ring igen"
+  "Call again": "Ring igen",
+  "User updated": "Användaren ändrades",
+  "Group created": "Grupp skapad",
+  "Group updated": "Grupp ändrad",
+  "Role created": "Roll skapad",
+  "Role updated": "Roll ändrad",
+  "Role deleted": "Roll borttagen",
+  "Tenant created": "Hyresgäst skapad",
+  "Tenant updated": "Hyresgäst ändrad",
+  "Tenant deleted": "Hyresgäst borttagen",
+  "Member added to group": "Medlem tillagd i grupp",
+  "Member removed from group": "Medlem borttagen från grupp",
+  "Role given to user": "Roll tilldelad användare",
+  "Role taken from user": "Roll borttagen från användare",
+  "Role given to group": "Roll tilldelad grupp",
+  "Role taken from group": "Roll borttagen från grupp"
 }

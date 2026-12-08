@@ -33,13 +33,28 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
         foreach (var entry in changes.Select(c => c.Entry))
         {
             var type = entry.Metadata.GetRootType().ClrType;
-            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted) || !types.Contains(type) || entities.Watched.Contains(type)
-                || (entry.State == EntityState.Modified && !entry.Properties.Any(p => p.IsModified)))
+            if (entities.Links.TryGetValue(type, out var link))
+            {
+                if (Linked(context, entry, link) is { } linked)
+                {
+                    messages.Add(linked);
+                }
+
+                continue;
+            }
+
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted) || !types.Contains(type) || entities.Watched.Contains(type))
             {
                 continue;
             }
 
             var set = WebhookNames.EntitySet(registry, type);
+            // an update of nothing the event shows (a sign-in renewing the security stamp of a user) is no event
+            if (entry.State == EntityState.Modified && !entry.Properties.Any(p => p.IsModified && !Unshown(registry.Find(type)!, p.Metadata.Name)))
+            {
+                continue;
+            }
+
             var tenant = TenantOf(entry) ?? currentUser.TenantId;
             var named = tenant is { } id ? endpoints.Current.FilteredProperties(id, set) : new HashSet<string>();
             var change = new WebhookEntityChanged(set, Key(entry), Action(entry))
@@ -52,6 +67,33 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
 
         context.Set<OutboxMessage>().AddRange(messages);
     }
+
+    // a link row added or removed, in the tenant of its rows; changing a link row (a member becoming owner) is no event
+    private OutboxMessage? Linked(DbContext context, EntityEntry entry, WebhookLink link)
+    {
+        if (entry.State is not (EntityState.Added or EntityState.Deleted))
+        {
+            return null;
+        }
+
+        var key = (Guid)entry.Property(link.EntityKey).CurrentValue!;
+        var linkedKey = (Guid)entry.Property(link.LinkedKey).CurrentValue!;
+        var tenant = TenantOf(context, link.Entity, key) ?? TenantOf(context, link.Linked, linkedKey) ?? currentUser.TenantId;
+        var change = new WebhookLinkChanged(WebhookNames.EntitySet(registry, link.Entity), key.ToString(), link.EntityName,
+            WebhookNames.EntitySet(registry, link.Linked), linkedKey.ToString(), link.LinkedName, entry.State == EntityState.Added ? link.Added : link.Removed);
+        return WebhookOutbox.Message(change, tenant, currentUser, clock);
+    }
+
+    // ponytail: only a row tracked in this save names the tenant (a user registering with his groups); otherwise the actor's tenant, as for
+    // rows without a TenantId: a link changed from another tenant is read there and, its rows hidden from that tenant, goes nowhere
+    private static Guid? TenantOf(DbContext context, Type type, Guid id) =>
+        context.ChangeTracker.Entries().FirstOrDefault(e => e.Metadata.ClrType == type && Equals(e.Property("Id").CurrentValue, id)) is { } entry ? TenantOf(entry) : null;
+
+    // the audit and concurrency columns and what the set hides: changed alone they show nothing new
+    // a sign-in (LastLoginAt) or a failed one (AccessFailedCount) touches the user on every attempt: bookkeeping, no change worth an event
+    private static bool Unshown(ODataEntityRegistration set, string property) =>
+        property is nameof(IAuditable.ModifiedAt) or nameof(IAuditable.ModifiedBy) or nameof(IHasConcurrencyToken.Version) or "LastLoginAt" or "AccessFailedCount"
+        || set.HiddenProperties.Contains(property);
 
     public Task CommittedAsync(CancellationToken cancellationToken)
     {

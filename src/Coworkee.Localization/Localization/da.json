@@ -3093,5 +3093,20 @@
   "Nobody answered": "Ingen svarede",
   "Calls do not ring for them right now. Leave a message instead.": "Opkald ringer ikke hos denne person lige nu. Læg en besked i stedet.",
   "Try again later or leave a message.": "Prøv igen senere, eller læg en besked.",
-  "Call again": "Ring igen"
+  "Call again": "Ring igen",
+  "User updated": "Bruger ændret",
+  "Group created": "Gruppe oprettet",
+  "Group updated": "Gruppe ændret",
+  "Role created": "Rolle oprettet",
+  "Role updated": "Rolle ændret",
+  "Role deleted": "Rolle slettet",
+  "Tenant created": "Lejer oprettet",
+  "Tenant updated": "Lejer ændret",
+  "Tenant deleted": "Lejer slettet",
+  "Member added to group": "Medlem føjet til gruppe",
+  "Member removed from group": "Medlem fjernet fra gruppe",
+  "Role given to user": "Rolle givet til bruger",
+  "Role taken from user": "Rolle fjernet fra bruger",
+  "Role given to group": "Rolle givet til gruppe",
+  "Role taken from group": "Rolle fjernet fra gruppe"
 }

@@ -17,7 +17,7 @@ namespace Coworkee.Webhooks;
 
 internal sealed class WebhookHandlers(
     CoworkeeDbContext db, ICurrentUser currentUser, WebhookSecrets secrets, IOptions<WebhookOptions> options, WebhookSettings settings, WebhookEntities entities,
-    ODataEntityRegistry registry, IServiceProvider services, TimeProvider clock, IPermissionChecker permissions, IUserDirectory users)
+    ODataEntityRegistry registry, IServiceProvider services, TimeProvider clock, IPermissionChecker permissions, IUserDirectory users, ITenantDirectory tenants)
     : IHandler<GetWebhooksQuery, Result<IReadOnlyList<WebhookSubscriptionDto>>>,
       IHandler<GetWebhookInfoQuery, Result<WebhookInfoDto>>,
       IHandler<GetWebhookFilterFieldsQuery, Result<IReadOnlyList<DataFilterFieldDto>>>,
@@ -72,24 +72,44 @@ internal sealed class WebhookHandlers(
         return fields;
     }
 
-    // watched sets only find created and updated rows: a row deleted by the other system is simply gone
-    public Task<Result<IReadOnlyList<WebhookEventTypeDto>>> HandleAsync(GetWebhookEventTypesQuery query, CancellationToken cancellationToken)
+    // watched sets only find created and updated rows: a row deleted by the other system is simply gone; a system set is offered to who may read it
+    public async Task<Result<IReadOnlyList<WebhookEventTypeDto>>> HandleAsync(GetWebhookEventTypesQuery query, CancellationToken cancellationToken)
     {
-        var entityEvents = entities.Types.SelectMany(type =>
+        var offered = new HashSet<Type>();
+        foreach (var type in entities.Types)
+        {
+            if (!WebhookEntities.SystemTypes.Contains(type) || await MayReadAsync(type, cancellationToken))
+            {
+                offered.Add(type);
+            }
+        }
+
+        WebhookEventTypeDto Entity(Type type, string action, bool watched = false)
         {
             var set = WebhookNames.EntitySet(registry, type);
+            var name = WebhookNames.EventType(set, action);
+            return new WebhookEventTypeDto(name, WebhookEntities.SystemTexts.GetValueOrDefault(name))
+            {
+                Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, Watched = watched, System = WebhookEntities.SystemTypes.Contains(type),
+            };
+        }
+
+        var entityEvents = offered.SelectMany(type =>
+        {
             var watched = entities.Watched.Contains(type);
             string[] actions = watched ? [WebhookNames.Created, WebhookNames.Updated] : [WebhookNames.Created, WebhookNames.Updated, WebhookNames.Deleted];
-            return actions.Select(action => new WebhookEventTypeDto(WebhookNames.EventType(set, action), null)
-            {
-                Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, Watched = watched,
-            });
+            return actions.Select(action => Entity(type, action, watched));
         });
+        var links = entities.Links.Values.Where(l => offered.Contains(l.Entity) && offered.Contains(l.Linked)).SelectMany(l => new[] { Entity(l.Entity, l.Added), Entity(l.Entity, l.Removed) });
         var apps = options.Value.AppEvents.Select(e => new WebhookEventTypeDto(e.Key, e.Value) { Kind = WebhookEventKind.App });
         var domain = options.Value.DomainEvents.Values.Select(type => new WebhookEventTypeDto(type, null) { Kind = WebhookEventKind.Domain });
-        return Task.FromResult<Result<IReadOnlyList<WebhookEventTypeDto>>>(
-            entityEvents.Concat(apps).Concat(domain).DistinctBy(e => e.Name).OrderBy(e => e.Name, StringComparer.Ordinal).ToList());
+        return entityEvents.Concat(links).Concat(apps).Concat(domain).DistinctBy(e => e.Name).OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
     }
+
+    // its events go only to owners who may read the set; tenants are read in the system tenant only
+    private async Task<bool> MayReadAsync(Type type, CancellationToken cancellationToken) =>
+        await ODataEntityAccess.IsGrantedAsync(services, type, cancellationToken)
+        && (type != typeof(Identity.Domain.Tenant) || (currentUser.TenantId is { } tenant && await tenants.IsSystemTenantAsync(tenant, cancellationToken)));
 
     public Task<Result<WebhookSecretDto>> HandleAsync(CreateWebhookCommand command, CancellationToken cancellationToken)
     {

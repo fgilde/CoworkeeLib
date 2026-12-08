@@ -208,7 +208,7 @@ public sealed class WebhookDeliveryTests(WebhooksApp app) : IAsyncLifetime
         body.GetProperty("type").GetString().ShouldBe("order.shipped");
         body.GetProperty("data").GetProperty("carrier").GetString().ShouldBe("DHL");
         var types = await Admin.GetFromJsonAsync<WebhookEventTypeDto[]>("/api/v1/webhooks/event-types", Ct);
-        types!.Select(t => t.Name).ShouldBe(["alert.cleared", "alert.raised", "gadgets.created", "gadgets.deleted", "gadgets.updated", "order.shipped", "parcels.created", "parcels.updated", "workflow.transitioned"]);
+        types!.Where(t => !t.System).Select(t => t.Name).ShouldBe(["alert.cleared", "alert.raised", "gadgets.created", "gadgets.deleted", "gadgets.updated", "order.shipped", "parcels.created", "parcels.updated", "workflow.transitioned"]);
     }
 
     [Fact]

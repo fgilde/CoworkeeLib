@@ -32,6 +32,7 @@ Instead of `AddAllEntities()` you may name the sets one by one with `Entity<Prod
 | `IWebhookPublisher.PublishAsync(type, data)` | what you name, e.g. `order.shipped` | `data` as you pass it |
 | Workflow transitions (with `Coworkee.Workflows`) | `workflow.transitioned` | the transition: entity type and id, from, to, transition, user, comment |
 | [Rule alerts](alerts.md) (with `Coworkee.Alerts`) | `alert.raised`, `alert.cleared` | the alert: rule, severity, entity set and id, label, values, signal; only for rows the owner reads |
+| Users, groups, roles and tenants (`SystemEntities`, on by default) | `users.created`, `groups.member_added`, `users.role_added`, `tenants.deleted`, ... | see [System events](#system-events) |
 | Send test event | `webhook.test` | a short message |
 
 An endpoint lists the events it wants: exact names, `products.*` for every event of a set, or `*` for all. The test event always goes through.
@@ -57,7 +58,7 @@ Other modules' domain events can become webhook events too, without a reference 
 
 ## All entities and watched sets
 
-`AddAllEntities()` takes every entity set registered with `AddODataEntity` by the app's modules whose entity has a Guid `Id`; the library's own sets (users, files, audit entries and so on) stay out. `Exclude<T>()` leaves a set out, also one named with `Entity<T>()`. The admin page offers whatever applies, grouped by entity.
+`AddAllEntities()` takes every entity set registered with `AddODataEntity` by the app's modules whose entity has a Guid `Id`; the library's own sets (files, audit entries and so on) stay out; users, groups, roles and tenants come as [system events](#system-events). `Exclude<T>()` leaves a set out, also one named with `Entity<T>()`. The admin page offers whatever applies, grouped by entity.
 
 Sets another system writes (rows that never pass the app's `SaveChanges`, such as the stock items of an ERP) send events too when they are watched with [`AddRealtimeWatch`](realtime.md#entity-changes). The webhook source hooks into what the watch already reads, there is no second poll: each look finds the rows whose changed-at column is newer than the last one, and every such row becomes `updated`; when the watch has a `CreatedAt` date in the window and has not sent the row before, it is `created`. A watched set cannot tell a deleted row, so it offers no `deleted`. While an active endpoint of any tenant wants events of a watched set, the watch reads it although no page follows it (the switch of the watch still turns it off). Rows of a set without `TenantId` go to every tenant with an endpoint for them; as always the owner's rights decide what is sent. Several instances find the same change: the event id comes from the set, the row and its date, so it is written and delivered once. A look that finds more rows than `MaxEvents` sends them, while an endpoint wants the set, in chunks of `MaxEvents`, oldest first (pages get one event for the whole set as before); only beyond 10,000 changed rows in one look is the window logged as a warning and its rows are not sent. A row of a watched set that the app itself saves is left to the watch, so it is not sent twice.
 
@@ -109,6 +110,49 @@ POST /api/v1/webhooks
 
 ![The tab Filters: the match mode as two cards, only when a row starts to match chosen, Rate at least 100 and Barcode or Description empty, with the filter as text](../assets/screenshots/webhooks-dialog-filters-light.webp){ .shot loading=lazy }
 
+## System events
+
+Users, groups, roles and tenants send events by default, also without `AddAllEntities()`:
+
+| Event types | Data |
+|---|---|
+| `users.created`, `users.updated`, `users.deleted` | the user as the `Users` set returns it |
+| `groups.created`, `groups.updated`, `groups.deleted` | the group as the `Groups` set returns it (without its members) |
+| `roles.created`, `roles.updated`, `roles.deleted` | the role as the `Roles` set returns it |
+| `tenants.created`, `tenants.updated`, `tenants.deleted` | the tenant; for endpoints of the system tenant only |
+| `groups.member_added`, `groups.member_removed` | `{"group": {...}, "user": {...}}` |
+| `users.role_added`, `users.role_removed` (a role given to or taken from the user himself) | `{"user": {...}, "role": {...}}` |
+| `groups.role_added`, `groups.role_removed` | `{"group": {...}, "role": {...}}` |
+
+```json
+{"id":"0199…","type":"groups.member_added","time":"2026-12-08T09:30:00+00:00","tenant":"0199…",
+ "data":{"group":{"id":"0199…","name":"Sales","parentId":null,"code":null,"isDefault":false,…},
+         "user":{"id":"0199…","userName":"lisa@acme.test","email":"lisa@acme.test","firstName":"Lisa","isActive":true,"lockoutEnd":null,…}}}
+```
+
+- **No secrets leave.** The data is the columns of the set as for every entity event, without what the set hides: password hash, password history, security stamp, concurrency stamp, the kept session and the normalized names. Authenticator keys, recovery codes and tokens live in tables of their own and are never read.
+- **Read as the owner.** `users.*` needs `Users.View`, `groups.*` `Groups.View`, `roles.*` `Roles.View`, and a member or role event the permissions of both sets; the rows go through the owner's row filters, so an administrator of a group subtree only hears of the users and groups he reaches. The event picker offers only the system events the user may receive.
+- **Tenants are the host's.** The `Tenants` set (features module, `Features.Tenants`) is read in the system tenant only. Their events go to the endpoints of the system tenant, whoever saved the tenant; no other tenant is offered them or gets them.
+- **Per tenant.** Events of users, groups and roles go only to endpoints of the tenant they belong to, and are read there through the tenant's filters: a tenant never hears of another tenant's users.
+- An update that changes nothing the event shows (a security stamp renewed at sign-in, only the audit columns, a sign-in or a failed one: `lastLoginAt`, `accessFailedCount`) is no event. A user locked, unlocked or deactivated is `users.updated`.
+- A member or role event needs both rows: when a user or group is deleted together with its memberships, only `users.deleted` or `groups.deleted` goes out.
+- Filters work on these sets as on others; member and role events pass the filter of their first set (the group of `groups.member_added`) in its current state.
+
+Switching them off:
+
+```csharp
+context.Services.AddCoworkeeWebhooks(webhooks =>
+{
+    webhooks.AddAllEntities()
+        .Exclude<User>();          // no users.*, no member events and no roles given to users; groups, roles and tenants stay
+    // webhooks.SystemEntities = false;  // none of them
+});
+```
+
+`SystemEntities` is also a key of `Coworkee:Webhooks` (`"SystemEntities": false`). Endpoints that want every event (`*`) get the system events too.
+
+![The tab Events: the app's entities, below them under System groups, roles, tenants and users with readable names such as Member added to group and Role given to user](../assets/screenshots/webhooks-dialog-system-events-light.webp){ .shot loading=lazy }
+
 ## The admin page
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries.
@@ -121,7 +165,7 @@ The page:
 
 - **Add endpoint** and the pencil open the endpoint dialog with its tabs:
     - *Endpoint*: address, description (at most 500 characters) and *Active*.
-    - *Events*: *Every event* (`*`), or the events grouped by entity with a search, a box for all events of an entity (saved as `products.*`, so later actions come along) and chips for created, updated and deleted; watched sets carry the mark *watched*. Domain events (`workflow.transitioned`) and the app's own events have groups of their own.
+    - *Events*: *Every event* (`*`), or the events grouped by entity with a search, a box for all events of an entity (saved as `products.*`, so later actions come along) and chips for created, updated and deleted; watched sets carry the mark *watched*. Below them, under *System*, users, groups, roles and tenants with readable names (*User created*, *Member added to group*, *Role given to user*). Domain events (`workflow.transitioned`) and the app's own events have groups of their own.
     - *Filters* (while filters are on): the match mode and a filter per chosen entity, see [Filters](#filters).
     - *Secret* (saved endpoints): *Show secret* and *Rotate secret*.
     - *Test* (saved endpoints): sends `webhook.test` and shows the status, the duration, the request (signature masked) and the answer of the first attempt.
@@ -181,6 +225,7 @@ Endpoints may not reach into your own network:
 | `SecretGracePeriod` | `24:00:00` | how long the old secret signs next to the new one after *Rotate secret* |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned", "AlertRaised": "alert.raised", "AlertCleared": "alert.cleared" }` | domain events of other modules that become webhook events |
 | `Filters` | `true` | endpoints may add and change filters; off, stored filters keep applying |
+| `SystemEntities` | `true` | users, groups, roles and tenants send events, see [System events](#system-events); `Exclude<User>()` leaves out one of them |
 | `TrustedUrls` | `[]` | addresses of the system's own tools: an endpoint below one of them (same scheme, host and port, path below) skips the https, port and private network rules and is sent with the private client. The app host puts its n8n's webhook address there in a local run only (never in a deployment), and with [Midway](../hosting/midway.md) the address of its capture listener (`Coworkee:Midway:CaptureUrl`, added by the webhooks module itself, also in a deployment); it applies to that address in every organisation |
 | `Provisioned:{name}` | | endpoints the migrations keep in the system organisation: `Url`, `Events`, `Secret`, `Owner` (a user name there; the events carry what it may read), `Description` (default `{name} (provisioned)`). Found again by the description or the address without its port and updated, duplicates removed; switched off by an admin they stay off. `SendWebhooksToN8n` of the app host sets them |
 

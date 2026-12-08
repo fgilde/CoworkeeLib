@@ -3093,5 +3093,20 @@
   "Nobody answered": "គ្មាននរណាឆ្លើយទេ",
   "Calls do not ring for them right now. Leave a message instead.": "ការហៅទៅកាន់អ្នកនេះមិនរោទ៍ទេនៅពេលនេះ។ សូមទុកសារជំនួសវិញ។",
   "Try again later or leave a message.": "សូមព្យាយាមម្ដងទៀតពេលក្រោយ ឬទុកសារ។",
-  "Call again": "ហៅម្ដងទៀត"
+  "Call again": "ហៅម្ដងទៀត",
+  "User updated": "បានកែប្រែអ្នកប្រើប្រាស់",
+  "Group created": "បានបង្កើតក្រុម",
+  "Group updated": "បានកែប្រែក្រុម",
+  "Role created": "បានបង្កើតតួនាទី",
+  "Role updated": "បានកែប្រែតួនាទី",
+  "Role deleted": "បានលុបតួនាទី",
+  "Tenant created": "បានបង្កើតអ្នកជួល",
+  "Tenant updated": "បានកែប្រែអ្នកជួល",
+  "Tenant deleted": "បានលុបអ្នកជួល",
+  "Member added to group": "បានបន្ថែមសមាជិកទៅក្រុម",
+  "Member removed from group": "បានដកសមាជិកចេញពីក្រុម",
+  "Role given to user": "បានផ្តល់តួនាទីដល់អ្នកប្រើប្រាស់",
+  "Role taken from user": "បានដកតួនាទីពីអ្នកប្រើប្រាស់",
+  "Role given to group": "បានផ្តល់តួនាទីដល់ក្រុម",
+  "Role taken from group": "បានដកតួនាទីពីក្រុម"
 }

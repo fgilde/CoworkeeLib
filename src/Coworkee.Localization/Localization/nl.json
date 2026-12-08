@@ -3093,5 +3093,20 @@
   "Nobody answered": "Niemand heeft opgenomen",
   "Calls do not ring for them right now. Leave a message instead.": "Oproepen gaan bij deze persoon nu niet over. Laat in plaats daarvan een bericht achter.",
   "Try again later or leave a message.": "Probeer het later opnieuw of laat een bericht achter.",
-  "Call again": "Opnieuw bellen"
+  "Call again": "Opnieuw bellen",
+  "User updated": "Gebruiker gewijzigd",
+  "Group created": "Groep aangemaakt",
+  "Group updated": "Groep gewijzigd",
+  "Role created": "Rol aangemaakt",
+  "Role updated": "Rol gewijzigd",
+  "Role deleted": "Rol verwijderd",
+  "Tenant created": "Tenant aangemaakt",
+  "Tenant updated": "Tenant gewijzigd",
+  "Tenant deleted": "Tenant verwijderd",
+  "Member added to group": "Lid aan groep toegevoegd",
+  "Member removed from group": "Lid uit groep verwijderd",
+  "Role given to user": "Rol aan gebruiker gegeven",
+  "Role taken from user": "Rol van gebruiker afgenomen",
+  "Role given to group": "Rol aan groep gegeven",
+  "Role taken from group": "Rol van groep afgenomen"
 }

@@ -14,12 +14,16 @@ namespace Coworkee.Webhooks;
 
 /// <summary>Turns processed outbox messages into one queued delivery per endpoint that wants the event, with the data its owner may read.</summary>
 internal sealed class WebhookRelay(
-    CoworkeeDbContext db, IServiceScopeFactory scopes, IOptions<WebhookOptions> options, ODataEntityRegistry registry, TimeProvider clock)
+    CoworkeeDbContext db, IServiceScopeFactory scopes, IOptions<WebhookOptions> options, ODataEntityRegistry registry, ITenantDirectory tenants, TimeProvider clock)
     : IOutboxRelay
 {
     public async Task RelayAsync(OutboxMessage message, object payload, CancellationToken cancellationToken)
     {
-        if (message.TenantId is not { } tenantId || Describe(payload, message.OccurredAt) is not { } webhook)
+        // tenants are the host's: their changes go to the endpoints of the system tenant, whoever saved them (a new tenant saves under its own id)
+        var tenantOfEvent = payload is WebhookEntityChanged change && Set(change.EntityType)?.EntityType == typeof(Identity.Domain.Tenant)
+            ? await tenants.GetSystemTenantIdAsync(cancellationToken)
+            : message.TenantId;
+        if (tenantOfEvent is not { } tenantId || Describe(payload, message.OccurredAt) is not { } webhook)
         {
             return;
         }
@@ -46,11 +50,15 @@ internal sealed class WebhookRelay(
     private (string Type, string? EntitySet, Func<IServiceProvider, WebhookRowFilter?, CancellationToken, Task<JsonNode?>> Data)? Describe(object payload, DateTimeOffset occurredAt) => payload switch
     {
         WebhookAppEvent app => (app.Type, null, (_, _, _) => Task.FromResult(JsonSerializer.SerializeToNode(app.Data))),
-        WebhookEntityChanged change when registry.Entities.FirstOrDefault(e => e.EntitySet == change.EntityType) is { } set =>
+        WebhookEntityChanged change when Set(change.EntityType) is { } set =>
             (WebhookNames.EventType(set.EntitySet, change.Action), set.EntitySet, (services, filter, ct) => WebhookEntityData.ReadAsync(services, set, change, filter, occurredAt, ct)),
+        WebhookLinkChanged link when Set(link.EntitySet) is { } set && Set(link.LinkedSet) is { } linked =>
+            (WebhookNames.EventType(set.EntitySet, link.Action), set.EntitySet, (services, filter, ct) => WebhookEntityData.ReadLinkAsync(services, set, linked, link, filter, occurredAt, ct)),
         _ when options.Value.DomainEvents.TryGetValue(payload.GetType().Name, out var type) => (type, null, (services, _, ct) => DomainEventDataAsync(services, payload, ct)),
         _ => null,
     };
+
+    private ODataEntityRegistration? Set(string entitySet) => registry.Entities.FirstOrDefault(e => e.EntitySet == entitySet);
 
     // the data is read as the endpoint's owner, so nothing leaves that he could not read himself
     private async Task<JsonNode?> DataForAsync(WebhookSubscription subscription, Func<IServiceProvider, CancellationToken, Task<JsonNode?>> data, CancellationToken cancellationToken)
