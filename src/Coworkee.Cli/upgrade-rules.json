@@ -1502,6 +1502,24 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.1.41",
+      "breaking": [
+        "Import and export: IDataTransferApi has the new method GetSetsAsync (GET /api/v1/data/sets, DataTransferSetDto) and ImportTargetDto the new property Hint: regenerate OpenAPI snapshots and SDKs. Users is an importable set now; tests that list the import targets see it."
+      ],
+      "manual": [
+        {
+          "text": "Fakes and own implementations of IDataTransferApi implement GetSetsAsync(CancellationToken); it returns the sets the admin page shows as tiles.",
+          "find": ":\\s*[\\w.]*IDataTransferApi\\b",
+          "files": [ "src/**/*.cs", "tests/**/*.cs" ]
+        },
+        {
+          "text": "Own IMailSender implementations may override IsConfiguredAsync (default true): the user import uses it to say whether new users get an invitation mail.",
+          "find": ":\\s*[\\w.]*IMailSender\\b",
+          "files": [ "src/**/*.cs", "tests/**/*.cs" ]
+        }
+      ]
     }
   ]
 }

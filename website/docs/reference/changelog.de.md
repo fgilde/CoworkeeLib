@@ -2,6 +2,20 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Added
+
+- Benutzerimport: `Users` ist importierbar (`Identity.Users.Manage`), mit *Importieren* an der Benutzerliste. Eine Zeile hat E-Mail (Pflicht), Benutzername (ohne Angabe die E-Mail), Vor- und Nachname, Telefon, Anschrift, Aktiv-Kennzeichen, Gruppen (Namen oder Pfade, mehrere) und Rollen (Namen, mehrere). Zeilen werden über E-Mail oder Benutzername unabhängig von Groß- und Kleinschreibung gefunden; Änderungen ändern nie die E-Mail und fügen Gruppen und Rollen nur hinzu. Passwörter werden nicht importiert: Neue aktive Benutzer bekommen die Einladungsmail, wenn ein Mailserver eingerichtet ist, sonst sagt der Assistent das. Es gelten die Regeln von *Neuer Benutzer* (keine Rechteausweitung, nur Gruppen und Rollen, die der Importierende vergeben darf, sein Mandant); Rückgängig löscht die angelegten Benutzer. Siehe [Import und Export](../web/import-export.md#benutzer).
+- Seite *Import und Export* überarbeitet: eine Einleitung, Kacheln für jedes lesbare Set, gruppiert in *System*, die Navigationsgruppen der App und *App-Daten*, mit Suche, *Importieren…*, *Exportieren…* (Format, PDF-Vorlage, Spalten, Dateiname, *Planen…* vorausgefüllt) und *Liste öffnen*. Neuer Endpunkt `GET /api/v1/data/sets` (`DataTransferSetDto`, `IDataTransferApi.GetSetsAsync`).
+- `AddODataImport` nimmt einen `hint`, den der Assistent über der Datei und unter dem Ergebnis zeigt (`ImportTargetDto.Hint`). Importe, deren Command ein `[RequiresPermission]` hat, das dem Nutzer fehlt, werden nicht mehr angeboten.
+- `IMailSender.IsConfiguredAsync` sagt, ob für den aktuellen Mandanten Mails hinausgehen können; `IUserInvitations` (Identity, umgesetzt von Account) verschickt die Einladungsmail.
+- Importe mit einem Text-Schlüssel nutzen die `Normalized…`-Spalte der Entität, wenn sie eine hat, damit `Email` und `UserName` unabhängig von Groß- und Kleinschreibung passen.
+
+### Changed
+
+- Apps, die `IDataTransferApi` in Tests nachbilden, setzen `GetSetsAsync` um; Apps mit eigenem `IMailSender` bekommen `IsConfiguredAsync` als Standardmethode (`true`) und können sie überschreiben.
+
 ## 0.1.40 (2026-12-08)
 
 ### Fixed

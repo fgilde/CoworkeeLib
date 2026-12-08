@@ -21,6 +21,45 @@ The row type's public properties with simple types (text, numbers, dates, `Guid`
 
 A `Guid` property such as `BrandId` next to a navigation `Brand` of another OData set is a reference: the file may contain the brand's name instead of its id. The name comes from the first of `Name`, `Title`, `DisplayName`, `Code` and `Key`, otherwise the first text property.
 
+The registration takes a hint the wizard shows above the file and below the result, for what a user should know before importing (`ImportTargetDto.Hint`, translated through the library texts). It is computed per request, so it can depend on the configuration:
+
+```csharp
+services.AddODataImport<AddEditBrandRequest, Result<Guid>>("Brands",
+    (id, row) => new AddEditBrandCommand(id, row),
+    id => new DeleteBrandsCommand([id]),
+    hint: (services, ct) => Task.FromResult<string?>("Logos are not imported; upload them on the brand page."));
+```
+
+The wizard and the admin page offer a set's import only to users who may send its command: a `[RequiresPermission]` on the command the users lack hides the import (a permission the handler checks itself does not, the rows then fail one by one).
+
+### Users
+
+The library registers the import of `Users` (`Identity.Users.Manage`), so *Import* sits on the users list and the set on the admin page. A row has these fields; only `Email` is required:
+
+| Field | |
+|---|---|
+| `Email` | the e-mail address |
+| `UserName` | defaults to the e-mail address |
+| `FirstName`, `LastName`, `PhoneNumber` | |
+| `Street`, `ZipCode`, `City`, `Country` | the postal address |
+| `IsActive` | `true` unless the file says otherwise |
+| `Groups` | group names separated by `,` or `;`; a path (`Customer A/Hamburg`) where a name is not unique |
+| `Roles` | role names separated by `,` or `;` |
+
+```csv
+Email;FirstName;LastName;City;Groups;Roles
+anna@example.com;Anna;Berg;Hamburg;Customer A/Hamburg;Dispatcher
+ben@example.com;Ben;Krause;Bremen;Sales;Dispatcher, Auditor
+```
+
+- **Matching**: *Find rows by* `Email` or `UserName` (or any other field); both match regardless of case. E-mail addresses and user names are unique in the whole installation, so a row whose address belongs to a user of another tenant fails instead of creating a second account; that user is never changed.
+- **Updates** never change the e-mail address (the row fails), keep columns that are not mapped and only add groups and roles: a membership or role the file does not mention stays.
+- **Passwords** are not imported. A new active user gets the invitation mail to choose his password, when a mail server is set up; otherwise the wizard says so before and after the import, and the administrator sets the passwords or sends a reset later. Inactive users and dry runs mail nobody.
+- **Permissions** are those of *New user* and the user's page: roles and groups the importer may not hand out (an administrator role, a role with permissions he does not hold, groups outside his reach) and users he may not manage fail as rows and write nothing. New users land in the importer's tenant and get the [default roles and group](../features/identity.md#owners-default-group-and-default-role).
+- **Undo** deletes the users the last import created, with their personal data, like *Delete user*; updated users keep their new values.
+
+Roles have no import: a role is a set of permissions, which a file cannot express safely.
+
 ## The wizard
 
 `CoworkeeDataTable` shows an *Import* button with `Importable="true"`. It opens a side sheet in four steps:
@@ -46,7 +85,13 @@ Values are read like this:
 
 ## Admin page
 
-*Administration → System → Import and export* (`/admin/data-transfer`, permission `DataTransfer.Use`) lists every set the user may import, exports whole sets and shows the user's imports and exports with their result files and the undo.
+*Administration → System → Import and export* (`/admin/data-transfer`, permission `DataTransfer.Use`) is the place for sets without a list page of their own and for whole sets. On top it says what can be done here, then come tiles for every set the user may read, grouped: *System* for the library's sets (users, groups, ...), then the app's sets by the navigation group of their list page (*Logistics*), the rest under *App data*, each group alphabetical. A search field narrows the tiles. Each tile shows the set's name and icon from the navigation, the badges *Import* and *Export* and these buttons:
+
+- **Import…** (sets with an import the user may run) opens the import wizard.
+- **Export…** opens a dialog: file format (*PDF* with the PDF module and then the template), the columns (all by default), an optional file name, then *Export* runs the export with progress. *Schedule…* (with `DataTransfer.ExportSchedules`) opens the schedule dialog with format, columns and file name filled in. For filters and sorting, export from the list itself.
+- **Open list** goes to the set's list page, when the navigation has one.
+
+Below the tiles the user's imports and exports are listed with their progress, the result files, the failed rows and the undo. Without any readable set the page says that an administrator can give the permission. `GET /api/v1/data/sets` returns the tiles (`DataTransferSetDto`: set, `System`, `CanImport`, the fields), `IDataTransferApi.GetSetsAsync` in the client.
 
 ## Export
 
@@ -113,6 +158,7 @@ The [personal data export](../security/privacy.md) has a section `dataTransfers`
 
 | Call | Purpose |
 |---|---|
+| `GET /api/v1/data/sets` | the sets the user may read, with `CanImport` and their fields (the admin page) |
 | `GET /api/v1/data/imports`, `GET /api/v1/data/{set}/import` | the importable sets with their fields, one of them |
 | `POST /api/v1/data/{set}/import/file` | upload (multipart, field `file`), answers the detected columns |
 | `POST /api/v1/data/imports/{id}/sheet` | read the upload again with another separator, encoding or header |

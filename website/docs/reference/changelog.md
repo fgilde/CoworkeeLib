@@ -2,6 +2,20 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- User import: `Users` is importable (`Identity.Users.Manage`), with *Import* on the users list. A row has e-mail (required), user name (defaults to the e-mail), first and last name, phone, address, active flag, groups (names or paths, several) and roles (names, several). Rows match by e-mail or user name regardless of case; updates never change the e-mail and only add groups and roles. Passwords are not imported: new active users get the invitation mail when a mail server is set up, otherwise the wizard says so. The rules of *New user* apply (no escalation, only groups and roles the importer may hand out, the importer's tenant); undo deletes the created users. See [import and export](../web/import-export.md#users).
+- *Import and export* page reworked: an introduction, tiles for every readable set grouped into *System*, the app's navigation groups and *App data*, with search, *Import…*, *Export…* (format, PDF template, columns, file name, *Schedule…* prefilled) and *Open list*. New endpoint `GET /api/v1/data/sets` (`DataTransferSetDto`, `IDataTransferApi.GetSetsAsync`).
+- `AddODataImport` takes a `hint` the wizard shows above the file and below the result (`ImportTargetDto.Hint`). Imports whose command has a `[RequiresPermission]` the user lacks are no longer offered.
+- `IMailSender.IsConfiguredAsync` says whether mails can go out for the current tenant; `IUserInvitations` (Identity, implemented by Account) sends the invitation mail.
+- Imports matching a text key use the entity's `Normalized…` column when it has one, so `Email` and `UserName` match regardless of case.
+
+### Changed
+
+- Apps that fake `IDataTransferApi` in tests implement `GetSetsAsync`; apps with their own `IMailSender` get `IsConfiguredAsync` as a default method (`true`) and may override it.
+
 ## 0.1.40 (2026-12-08)
 
 ### Fixed
