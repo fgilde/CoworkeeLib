@@ -6,6 +6,7 @@
 
 ### Added
 
+- Uptime Kuma als Tool des AppHosts (`options.UseUptimeKuma()`, `coworkee add uptimeKuma`, Studio-Karte): Verfügbarkeitsüberwachung mit öffentlicher Statusseite, bei jedem Start ohne einen Klick eingerichtet: der Administrator der App, ein HTTP-Monitor für jeden Dienst (`/health`) und jedes Tool und die Statusseite `/status/<app>`. Administratoren des System-Mandanten melden sich über oauth2-proxy am Auth-Server an (`uptimekuma-signin`, Kumas eigene Anmeldung ist dahinter aus); die Statusseite ist offen. Deployt nach Docker Compose (`127.0.0.1:8106`), Kubernetes und Azure (dort ohne Volume: der Verlauf beginnt nach einem Neustart neu). In bestehenden Apps ist nichts zu tun; siehe [Uptime Kuma](../hosting/uptime-kuma.md).
 - Chat-Anrufe auf Azure: Die LiveKit-Container-Instance bringt den TURN-Server von LiveKit mit, auf UDP 3478 und über TLS auf Port 443 (Caddy, jetzt LiveKits Build `livekit/caddyl4` mit dem layer4-Modul, bedient Signalisierung und TURN auf demselben Port), damit Anrufe auch in Netzen gehen, die nichts außer 443 hinauslassen. Das nächste `coworkee deploy azure` aktualisiert die Instanz; das Zertifikat auf der Azure-Files-Freigabe bleibt. Siehe [Chat-Anrufe](../modules/chat.md#anrufe).
 
 ### Changed

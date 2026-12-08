@@ -71,7 +71,7 @@ Two things run through every area: security and speed. Permissions are checked o
 
 -   **[Aspire and observability](observability.md)**
 
-    One app host for database, Redis, Keycloak, Grafana with logs, metrics and traces, WebDataStudio, AspireUI, n8n and the debugging proxy [Midway](../hosting/midway.md).
+    One app host for database, Redis, Keycloak, Grafana with logs, metrics and traces, WebDataStudio, AspireUI, n8n, the debugging proxy [Midway](../hosting/midway.md) and [Uptime Kuma](../hosting/uptime-kuma.md) with a status page.
 
 -   **[Files and search](files.md)**
 

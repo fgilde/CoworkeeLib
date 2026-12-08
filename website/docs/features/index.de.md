@@ -71,7 +71,7 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
 -   **[Aspire und Observability](observability.md)**
 
-    Ein AppHost für Datenbank, Redis, Keycloak, Grafana mit Logs, Metriken und Traces, WebDataStudio, AspireUI, n8n und den Debugging-Proxy [Midway](../hosting/midway.md).
+    Ein AppHost für Datenbank, Redis, Keycloak, Grafana mit Logs, Metriken und Traces, WebDataStudio, AspireUI, n8n, den Debugging-Proxy [Midway](../hosting/midway.md) und [Uptime Kuma](../hosting/uptime-kuma.md) mit Statusseite.
 
 -   **[Dateien und Suche](files.md)**
 

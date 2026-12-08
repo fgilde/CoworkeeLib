@@ -6,6 +6,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Added
 
+- Uptime Kuma as a tool of the app host (`options.UseUptimeKuma()`, `coworkee add uptimeKuma`, Studio card): uptime monitoring with a public status page, set up on every start without a click: the app's administrator, an HTTP monitor for every service (`/health`) and tool, and the status page `/status/<app>`. Administrators of the system tenant sign in at the auth server through oauth2-proxy (`uptimekuma-signin`, Kuma's own login off behind it); the status page is open. Deployed to Docker Compose (`127.0.0.1:8106`), Kubernetes and Azure (there without a volume: the history starts anew after a restart). Nothing to do in existing apps; see [Uptime Kuma](../hosting/uptime-kuma.md).
 - Chat calls on Azure: the LiveKit container instance brings LiveKit's TURN server, on UDP 3478 and over TLS on port 443 (Caddy, now LiveKit's build `livekit/caddyl4` with the layer4 module, serves signalling and TURN on the same port), so calls also work in networks that let nothing out but 443. The next `coworkee deploy azure` updates the instance; the certificate on the Azure Files share stays. See [chat calls](../modules/chat.md#calls).
 
 ### Changed

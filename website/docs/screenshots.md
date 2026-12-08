@@ -465,6 +465,16 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Uptime Kuma: the public status page of the app](assets/screenshots/uptime-kuma-status-light.webp){ loading=lazy }
+<figcaption>Uptime Kuma: the public status page of the app</figcaption>
+</figure>
+
+<figure markdown>
+![Uptime Kuma: the dashboard with every service, dark](assets/screenshots/uptime-kuma-dashboard-dark.webp){ loading=lazy }
+<figcaption>Uptime Kuma: the dashboard with every service, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Rule alerts: open alerts (Mint)](assets/screenshots/alerts-open-mint-light.webp){ loading=lazy }
 <figcaption>Rule alerts: open alerts (Mint)</figcaption>
 </figure>

@@ -297,6 +297,7 @@ nav:
       - Grafana and WebDataStudio: hosting/observability.md
       - n8n: hosting/n8n.md
       - Midway: hosting/midway.md
+      - Uptime Kuma: hosting/uptime-kuma.md
   - Testing: testing.md
   - Reference:
       - Packages and namespaces: reference/packages.md
