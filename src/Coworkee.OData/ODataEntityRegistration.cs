@@ -17,6 +17,9 @@ public sealed record ODataEntityRegistration(Type EntityType, string EntitySet, 
     /// <summary>Fields with an index the EF model does not declare (<see cref="ODataEntityOptions{TEntity}.IndexedFields"/>).</summary>
     public IReadOnlyList<string> IndexedFields { get; init; } = [];
 
+    /// <summary>Records of the set download as documents from templates (Coworkee.Pdf); <see cref="ODataEntityOptions{TEntity}.WithoutDocuments"/> turns it off.</summary>
+    public bool Documents { get; init; } = true;
+
     internal bool HasGuidId => Key == "Id" && EntityType.GetProperty("Id")?.PropertyType == typeof(Guid);
 
     internal Type KeyType => EntityType.GetProperty(Key)?.PropertyType ?? throw new InvalidOperationException($"{EntityType.Name} needs a {Key} property as the key of its OData set.");

@@ -1,4 +1,3 @@
-using Coworkee.Contracts.Data;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,8 +11,8 @@ internal sealed class SaveExportScheduleValidator : AbstractValidator<SaveExport
         RuleFor(c => c.Schedule.EntitySet).NotEmpty().MaximumLength(200);
         RuleFor(c => c.Schedule.Name).NotEmpty().MaximumLength(200);
         RuleFor(c => c.Schedule.Query).MaximumLength(4000);
-        RuleFor(c => c.Schedule.Query).Must(q => DataExport.FormatOf(q) != ExportFileFormat.Pdf || services.GetService<IExportPdfWriter>() is { Available: true })
-            .WithMessage(DataExport.PdfUnavailable);
+        RuleFor(c => c.Schedule.Query).Must(q => DataExport.Refusal(services, DataExport.FormatOf(q)) is null)
+            .WithMessage(c => DataExport.Refusal(services, DataExport.FormatOf(c.Schedule.Query)));
         RuleFor(c => c.Schedule.FileName).MaximumLength(200);
         RuleFor(c => c.Schedule.Schedule).NotNull().SetValidator(new Application.Calendar.ScheduleValidator());
         RuleFor(c => c.Schedule.Recipients).Must(r => DataExports.InvalidRecipients(Clean(r)) is null)

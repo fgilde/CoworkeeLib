@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using Coworkee.AspNetCore;
 using Coworkee.Contracts.Identity;
+using Coworkee.OData;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Modularity;
 using Coworkee.Core.Security;
@@ -57,6 +58,7 @@ public sealed class PdfApp : DatabaseFixture
         builder.Configuration["Coworkee:Jobs:RunServer"] = "false";
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
         builder.Configuration["Coworkee:Pdf:MaxListRows"] = "50";
+        builder.Configuration["Coworkee:Pdf:MaxBulkDocuments"] = "3";
         builder.AddCoworkee<TestPdfModule>();
         builder.Services.AddTestAuthentication();
         App = builder.Build();
@@ -108,15 +110,26 @@ public sealed class PdfApp : DatabaseFixture
         return (user.Id, tenant.Id);
     });
 
-    /// <summary>A user of the tenant without roles.</summary>
-    public Task<Guid> CreateUserAsync(Guid tenantId) => InScopeAsync(new ImpersonatedUser(null, null), async services =>
+    /// <summary>A user of the tenant without roles, with the <paramref name="permissions"/> granted to him.</summary>
+    public Task<Guid> CreateUserAsync(Guid tenantId, params string[] permissions) => InScopeAsync(new ImpersonatedUser(null, null), async services =>
     {
         var db = services.GetRequiredService<PdfTestDbContext>();
         var email = $"user-{Guid.NewGuid():N}@acme.test";
         var user = new User { TenantId = tenantId, UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant() };
         db.Add(user);
+        db.AddRange(permissions.Select(name => new PermissionGrant { TenantId = null, Name = name, ProviderType = PermissionProviderType.User, ProviderKey = user.Id }));
         await db.SaveChangesAsync();
         return user.Id;
+    });
+
+    /// <summary>A parcel of the tenant, saved as its admin would.</summary>
+    public Task<Guid> AddParcelAsync(Guid tenantId, string name, string? secret = "s3cret", string? note = "internal-note") => InScopeAsync(new ImpersonatedUser(null, tenantId), async services =>
+    {
+        var db = services.GetRequiredService<PdfTestDbContext>();
+        var parcel = new Parcel { Name = name, Secret = secret, InternalNote = note, Weight = 12.5m, Fragile = true };
+        db.Add(parcel);
+        await db.SaveChangesAsync();
+        return parcel.Id;
     });
 
     public async Task<(HubConnection Connection, ConcurrentQueue<RealtimeEnvelope> Events)> ConnectAsync(Guid userId, Guid tenantId, string topic)
@@ -141,6 +154,62 @@ public sealed class PdfApp : DatabaseFixture
 public sealed class PdfTestDbContext(DbContextOptions<PdfTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
+/// <summary>A set of the app: one hidden and one protected field, a row filter that hides parcels named "Hidden".</summary>
+public sealed class Parcel : Coworkee.Domain.AuditedEntity, Coworkee.Domain.IMultiTenant
+{
+    public const string View = "Parcels.View";
+    public const string Secrets = "Parcels.Secrets";
+
+    public required string Name { get; set; }
+
+    public string? Secret { get; set; }
+
+    public string? InternalNote { get; set; }
+
+    public decimal Weight { get; set; }
+
+    public bool Fragile { get; set; }
+
+    public Guid TenantId { get; set; }
+}
+
+/// <summary>A set that switched documents off.</summary>
+public sealed class Crate : Coworkee.Domain.AuditedEntity, Coworkee.Domain.IMultiTenant
+{
+    public required string Name { get; set; }
+
+    public Guid TenantId { get; set; }
+}
+
+internal sealed class HideParcels : Coworkee.OData.IODataEntityFilter<Parcel>
+{
+    public Task<IQueryable<Parcel>> ApplyAsync(IQueryable<Parcel> query, CancellationToken cancellationToken) => Task.FromResult(query.Where(p => p.Name != "Hidden"));
+}
+
+internal sealed class ParcelModel : IModelContributor
+{
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Parcel>(parcel => parcel.ToTable("Parcels"));
+        modelBuilder.Entity<Crate>(crate => crate.ToTable("Crates"));
+    }
+}
+
+internal sealed class ParcelPermissions : Coworkee.Application.Authorization.IPermissionDefinitionContributor
+{
+    public void Define(Coworkee.Application.Authorization.PermissionDefinitionContext context) =>
+        context.Group("Parcels", "Parcels").Add(Parcel.View, "View parcels").Add(Parcel.Secrets, "See parcel secrets");
+}
+
+/// <summary>An app template of one set: a label for parcels.</summary>
+public sealed class ParcelTemplates : IPdfTemplateContributor
+{
+    public const string Key = "Parcels.Label";
+
+    public void Define(PdfTemplateContext context) => context.Add(new PdfTemplateDefinition(Key, "Parcel label", Contracts.Pdf.PdfTemplateKind.Document,
+        new PdfTemplateContent("<h1>{{ record.name }}</h1><p>{{ record.weight }} kg</p>"), RecordModel.Sample()) { EntitySet = "Parcels" });
+}
+
 /// <summary>An app template next to the library's: a document with its own model.</summary>
 public sealed class InvoiceTemplates : IPdfTemplateContributor
 {
@@ -157,6 +226,12 @@ public sealed class TestPdfModule : CoworkeeModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddSingleton<IPdfTemplateContributor, InvoiceTemplates>();
+        context.Services.AddSingleton<IPdfTemplateContributor, ParcelTemplates>();
+        context.Services.AddSingleton<IModelContributor, ParcelModel>();
+        context.Services.AddSingleton<Coworkee.Application.Authorization.IPermissionDefinitionContributor, ParcelPermissions>();
+        context.Services.AddODataEntity<Parcel>("Parcels", Parcel.View, o => o.Hide(p => p.InternalNote).HideUnless(p => p.Secret, Parcel.Secrets));
+        context.Services.AddScoped<Coworkee.OData.IODataEntityFilter<Parcel>, HideParcels>();
+        context.Services.AddODataEntity<Crate>("Crates", Parcel.View, o => o.WithoutDocuments());
         context.Services.AddCoworkeeDbContext<PdfTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }

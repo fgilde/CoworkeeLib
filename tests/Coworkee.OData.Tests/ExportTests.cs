@@ -234,6 +234,31 @@ public sealed class ExportTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Word_and_html_need_a_writer_that_supports_them_and_render_the_list_without_a_pdf_renderer()
+    {
+        const string query = "$orderby=Name&columns=Name:Gadget&fileName=Tool list";
+        app.Pdf.Available = true;
+        var refused = await Admin.GetAsync($"/api/v1/data/Gadgets/export?format=docx&{query}", Ct);
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("Word and HTML exports are not available");
+        (await Admin.PostAsJsonAsync("/api/v1/data/export-schedules", Request() with { Query = $"format=html&{query}" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        (app.Pdf.Available, app.Pdf.Documents) = (false, true);
+        foreach (var (format, contentType) in new[] { ("docx", DataExport.DocxContentType), ("html", "text/html") })
+        {
+            using var file = await Admin.GetAsync($"/api/v1/data/Gadgets/export?format={format}&template=Sales.List&{query}", Ct);
+            file.StatusCode.ShouldBe(HttpStatusCode.OK);
+            file.Content.Headers.ContentType!.MediaType.ShouldBe(contentType);
+            file.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe($"Tool list.{format}");
+        }
+
+        app.Pdf.Tables.Count.ShouldBe(2);
+        app.Pdf.Tables.ShouldAllBe(t => t.Template == "Sales.List" && t.Table.Headers.Single() == "Gadget");
+        (await Admin.GetAsync($"/api/v1/data/Gadgets/export?format=pdf&{query}", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync("/api/v1/data/export-schedules", Request() with { Query = $"format=html&{query}" }, Ct)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
     public async Task An_export_reads_the_names_of_the_route_it_names_with_the_rules_of_the_set()
     {
         const string aliased = "route=alias/odata&format=csv&$filter=Kind eq 'Tools'&$orderby=Kind,Name&columns=Name,Kind:Category";

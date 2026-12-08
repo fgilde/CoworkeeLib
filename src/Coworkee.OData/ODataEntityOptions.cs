@@ -20,6 +20,17 @@ public sealed class ODataEntityOptions<TEntity>
 
     internal List<string> Indexed { get; } = [];
 
+    internal bool NoDocuments { get; private set; }
+
+    /// <summary>
+    /// The set offers no documents from templates (Coworkee.Pdf): no "Download as…" in its tables, and the documents endpoints refuse its records.
+    /// </summary>
+    public ODataEntityOptions<TEntity> WithoutDocuments()
+    {
+        NoDocuments = true;
+        return this;
+    }
+
     /// <summary>
     /// Fields the database has an index for that the EF model does not declare, e.g. <c>o =&gt; o.IndexedFields(s =&gt; s.HouseBill)</c> for a table of a
     /// foreign database mapped without its indexes. The assistant's <c>list_data_sets</c> names them with the keys and indexes of the EF model, so it

@@ -6,6 +6,6 @@ namespace Coworkee.Pdf;
 internal sealed class PdfPermissionDefinitions : IPermissionDefinitionContributor
 {
     public void Define(PermissionDefinitionContext context) =>
-        context.Group(PdfPermissions.GroupName, "PDF")
-            .Add(PdfPermissions.Templates.Manage, "Manage PDF templates");
+        context.Group(PdfPermissions.GroupName, "Documents")
+            .Add(PdfPermissions.Templates.Manage, "Manage document templates");
 }

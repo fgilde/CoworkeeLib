@@ -116,7 +116,7 @@ public sealed class ODataApp : DatabaseFixture
         CrateUnits.SeesAll = false;
         Mails.Sent.Clear();
         Mails.Fail = false;
-        (Pdf.Available, Pdf.Tables) = (false, new());
+        (Pdf.Available, Pdf.Documents, Pdf.Tables) = (false, false, new());
         (Invitations.CanSend, Invitations.Sent) = (true, new());
         Mails.During = null;
         (SleeperGate.During, SleeperGate.Closed) = (null, false);
@@ -423,9 +423,21 @@ public sealed class FakePdfWriter : Transfer.IExportPdfWriter
 
     public System.Collections.Concurrent.ConcurrentQueue<(Transfer.ExportTable Table, string? Template)> Tables { get; set; } = new();
 
+    /// <summary>Writes Word and HTML too, like the Pdf module; off: a writer of earlier versions (PDF only).</summary>
+    public bool Documents { get; set; }
+
     public Task<byte[]> WriteAsync(Transfer.ExportTable table, string? template, CancellationToken cancellationToken)
     {
         Tables.Enqueue((table, template));
         return Task.FromResult("%PDF-fake"u8.ToArray());
+    }
+
+    public bool Supports(Contracts.Data.ExportFileFormat format) =>
+        format == Contracts.Data.ExportFileFormat.Pdf ? Available : Documents && format is Contracts.Data.ExportFileFormat.Docx or Contracts.Data.ExportFileFormat.Html;
+
+    public Task<byte[]> WriteAsync(Transfer.ExportTable table, string? template, Contracts.Data.ExportFileFormat format, CancellationToken cancellationToken)
+    {
+        Tables.Enqueue((table, template));
+        return Task.FromResult(System.Text.Encoding.UTF8.GetBytes($"fake {format}"));
     }
 }

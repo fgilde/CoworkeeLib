@@ -2,18 +2,26 @@ using Coworkee.Contracts.Pdf;
 
 namespace Coworkee.Pdf;
 
-/// <summary>The library's templates: <see cref="List"/>, what PDF exports render.</summary>
+/// <summary>The library's templates: <see cref="List"/>, what template exports render, and <see cref="Record"/>, the record sheet of every set.</summary>
 internal sealed class CorePdfTemplates : IPdfTemplateContributor
 {
     /// <summary>The default list template of PDF exports.</summary>
     public const string List = "Data.List";
 
+    /// <summary>The record sheet: title and every field the user may read, for the records of every set.</summary>
+    public const string Record = "Data.Record";
+
+    internal const string RecordFooter =
+        "<div style=\"display:flex;justify-content:space-between\"><span>{{ set }} · {{ key }}</span><span><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></span></div>";
+
     internal const string ListFooter =
         "<div style=\"display:flex;justify-content:space-between\"><span>{{ title }}</span><span><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></span></div>";
 
-    public void Define(PdfTemplateContext context) =>
-        context.AddEmbedded(typeof(CorePdfTemplates).Assembly, List, "List", PdfTemplateKind.List, ListModel.Sample, footer: ListFooter,
-            page: new PdfPageSettings(Landscape: true, MarginTop: 15, MarginBottom: 18, MarginLeft: 12, MarginRight: 12));
+    public void Define(PdfTemplateContext context) => context
+        .AddEmbedded(typeof(CorePdfTemplates).Assembly, List, "List", PdfTemplateKind.List, ListModel.Sample, footer: ListFooter,
+            page: new PdfPageSettings(Landscape: true, MarginTop: 15, MarginBottom: 18, MarginLeft: 12, MarginRight: 12))
+        .AddRecordTemplate(typeof(CorePdfTemplates).Assembly, Record, "Record sheet", DocumentSets.Any, footer: RecordFooter,
+            page: new PdfPageSettings(MarginTop: 18, MarginBottom: 18, MarginLeft: 18, MarginRight: 18));
 }
 
 /// <summary>

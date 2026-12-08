@@ -7,7 +7,14 @@ public sealed record PdfTemplateContent(string Body, string? Header = null, stri
 
 /// <summary>A template defined in code; administrators change it per tenant (a stored template of the same key wins).</summary>
 /// <param name="SampleModel">The model of the preview and the placeholders the editor offers.</param>
-public sealed record PdfTemplateDefinition(string Key, string DisplayName, PdfTemplateKind Kind, PdfTemplateContent Content, object SampleModel);
+public sealed record PdfTemplateDefinition(string Key, string DisplayName, PdfTemplateKind Kind, PdfTemplateContent Content, object SampleModel)
+{
+    /// <summary>
+    /// A document template for the records of this set (<see cref="DocumentSets.Any"/>: every set): its model is a <see cref="RecordModel"/> and the set's
+    /// tables and <c>DocumentDownloadButton</c> offer it. Null: the app's code renders it with its own model.
+    /// </summary>
+    public string? EntitySet { get; init; }
+}
 
 /// <summary>Defines PDF templates in code, like <c>IMailTemplateContributor</c> does mail templates.</summary>
 public interface IPdfTemplateContributor
@@ -27,9 +34,18 @@ public sealed class PdfTemplateContext
     }
 
     /// <summary>A template whose body is the embedded resource <c>Templates/&lt;key&gt;.scriban</c> of the contributor's assembly.</summary>
+    /// <param name="entitySet">For a document template: the set whose records it renders (<see cref="DocumentSets.Any"/>: every set).</param>
     public PdfTemplateContext AddEmbedded(System.Reflection.Assembly assembly, string key, string displayName, PdfTemplateKind kind, object sampleModel,
+        string? header = null, string? footer = null, PdfPageSettings? page = null, string? entitySet = null) =>
+        Add(new(key, displayName, kind, new PdfTemplateContent(Embedded(assembly, key), header, footer, page), sampleModel) { EntitySet = entitySet });
+
+    /// <summary>
+    /// A document template for the records of <paramref name="entitySet"/> (an app's <c>Shipments</c>; <see cref="DocumentSets.Any"/>: every set) whose body
+    /// is the embedded resource <c>Templates/&lt;key&gt;.scriban</c>; its model is a <see cref="RecordModel"/>, its test data a record with sample values.
+    /// </summary>
+    public PdfTemplateContext AddRecordTemplate(System.Reflection.Assembly assembly, string key, string displayName, string entitySet,
         string? header = null, string? footer = null, PdfPageSettings? page = null) =>
-        Add(new(key, displayName, kind, new PdfTemplateContent(Embedded(assembly, key), header, footer, page), sampleModel));
+        AddEmbedded(assembly, key, displayName, PdfTemplateKind.Document, RecordModel.Sample(), header, footer, page, entitySet);
 
     private static string Embedded(System.Reflection.Assembly assembly, string key)
     {
