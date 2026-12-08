@@ -21,7 +21,7 @@
     <MudDataGrid T="BackupDto" Items="_backups" Loading="_busy" Dense="Density.Dense" Hover="true" Striped="true" Elevation="0" Outlined="true" data-testid="backups">
         <Columns>
             <PropertyColumn Property="b => b.Name" Title="@L["Name"]" />
-            <PropertyColumn Property="b => b.CreatedAt" Title="@L["Created"]" Format="g" />
+            <PropertyColumn Property="b => b.CreatedAt.Local()" Title="@L["Created"]" Format="g" />
             <TemplateColumn Title="@L["Size"]" Sortable="false">
                 <CellTemplate>@FileHelper.GetReadableFileSize(context.Item.Size)</CellTemplate>
             </TemplateColumn>

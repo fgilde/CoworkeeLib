@@ -29,6 +29,8 @@ Every sign-in is a [session](../security/clients.md#sessions): *Administration â
 
 *Import* (with `Identity.Users.Manage`) creates and updates users from a CSV, Excel or JSON file with their groups and roles, by the same rules as *New user*; passwords are not imported, new users get the invitation mail. See [importing users](../web/import-export.md#users).
 
+![A user import without a mail server: two new users, the hint that they get no invitation and *Undo import*, dark (Code)](../assets/screenshots/import-users-result-dark.webp){ .shot loading=lazy }
+
 *New user* (with `Identity.Groups.ManageMembers`) picks the groups in a searchable group picker: the field opens the group tree with a search (it loads lazily, so thousands of groups are fine) and chips below list the chosen groups; closing a chip removes only that group. The same `GroupPickerField` is a component of its own:
 
 ```razor

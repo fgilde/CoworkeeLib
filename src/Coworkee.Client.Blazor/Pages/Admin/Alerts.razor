@@ -214,8 +214,8 @@
                 <TemplateColumn T="AlertOccurrenceDto" Title="@L["Why"]" Sortable="false">
                     <CellTemplate><MudText Typo="Typo.body2">@Why(context.Item)</MudText></CellTemplate>
                 </TemplateColumn>
-                <PropertyColumn Property="o => o.RaisedAt" Title="@L["Raised"]" Format="g" />
-                <PropertyColumn Property="o => o.ClearedAt" Title="@L["Ended"]" Format="g" />
+                <PropertyColumn Property="o => o.RaisedAt.Local()" Title="@L["Raised"]" Format="g" />
+                <PropertyColumn Property="o => o.ClearedAt.Local()" Title="@L["Ended"]" Format="g" />
                 <TemplateColumn T="AlertOccurrenceDto" Title="@L["Acknowledged"]" Sortable="false">
                     <CellTemplate>@(context.Item.AcknowledgedAt is null ? "" : NameOf(context.Item.AcknowledgedBy))</CellTemplate>
                 </TemplateColumn>

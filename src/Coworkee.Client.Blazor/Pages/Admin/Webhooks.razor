@@ -82,7 +82,7 @@
 <MudDataGrid T="WebhookDeliveryDto" Items="_deliveries" Loading="_busy" Dense="Density.Dense" Hover="true" Elevation="0" Outlined="true" data-testid="webhook-deliveries">
     <Columns>
         <HierarchyColumn T="WebhookDeliveryDto" />
-        <PropertyColumn Property="d => d.CreatedAt" Title="@L["Created"]" Format="g" />
+        <PropertyColumn Property="d => d.CreatedAt.Local()" Title="@L["Created"]" Format="g" />
         <PropertyColumn Property="d => d.EventType" Title="@L["Event"]" />
         <TemplateColumn T="WebhookDeliveryDto" Title="@L["Address"]" Sortable="false">
             <CellTemplate><code>@UrlOf(context.Item.SubscriptionId)</code></CellTemplate>

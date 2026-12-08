@@ -3110,7 +3110,7 @@
   "Role taken from group": "Rola odebrana grupie",
   "Bring rows into the app from files and take them out again, set by set.": "Wczytuj wiersze do aplikacji z plików i wyprowadzaj je z powrotem, zbiór po zbiorze.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Zbiory oznaczone jako Importuj przyjmują pliki CSV, Excel lub JSON. Kreator przypisuje kolumny, pokazuje podgląd i sprawdza każdy wiersz jak formularz; przebieg próbny niczego nie zapisuje.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Każdy zbiór, który możesz zobaczyć, można wyeksportować jako Excel, CSV, JSON lub PDF z wybranymi kolumnami, od razu lub według harmonogramu e-mailem. Aby filtrować i sortować, otwórz jego listę.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Każdy zbiór, który możesz zobaczyć, można wyeksportować jako Excel, CSV, JSON, PDF, Word lub HTML z wybranymi kolumnami, od razu lub według harmonogramu e-mailem. Aby filtrować i sortować, otwórz jego listę.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Poniżej wraz z postępem: pobieraj pliki i nieudane wiersze lub cofnij swój ostatni import zbioru.",
   "Search sets": "Szukaj zbiorów",
   "Import…": "Importuj…",

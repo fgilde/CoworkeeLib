@@ -3110,7 +3110,7 @@
   "Role taken from group": "Ρόλος αφαιρέθηκε από ομάδα",
   "Bring rows into the app from files and take them out again, set by set.": "Φέρτε γραμμές στην εφαρμογή από αρχεία και βγάλτε τις ξανά, σύνολο προς σύνολο.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Τα σύνολα με την ένδειξη Εισαγωγή δέχονται αρχεία CSV, Excel ή JSON. Ένας οδηγός αντιστοιχίζει τις στήλες, δείχνει προεπισκόπηση και ελέγχει κάθε γραμμή σαν φόρμα· μια δοκιμαστική εκτέλεση δεν γράφει τίποτα.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Κάθε σύνολο που μπορείτε να δείτε εξάγεται ως Excel, CSV, JSON ή PDF με τις στήλες που επιλέγετε, τώρα ή με χρονοδιάγραμμα μέσω email. Για φιλτράρισμα και ταξινόμηση, ανοίξτε τη λίστα του.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Κάθε σύνολο που μπορείτε να δείτε εξάγεται ως Excel, CSV, JSON, PDF, Word ή HTML με τις στήλες που επιλέγετε, τώρα ή με χρονοδιάγραμμα μέσω email. Για φιλτράρισμα και ταξινόμηση, ανοίξτε τη λίστα του.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Παρακάτω με την πρόοδό τους: κατεβάστε αρχεία και αποτυχημένες γραμμές ή αναιρέστε την τελευταία σας εισαγωγή ενός συνόλου.",
   "Search sets": "Αναζήτηση συνόλων",
   "Import…": "Εισαγωγή…",

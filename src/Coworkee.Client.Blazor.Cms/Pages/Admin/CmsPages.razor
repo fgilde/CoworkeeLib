@@ -36,6 +36,6 @@
         <PropertyColumn Property="p => p.Version" Title="@L["Version"]">
             <CellTemplate><span data-testid="cms-page-version">@context.Item.Version</span></CellTemplate>
         </PropertyColumn>
-        <PropertyColumn Property="p => p.ModifiedAt" Title="@L["Modified"]" Format="g" />
+        <PropertyColumn Property="p => p.ModifiedAt.Local()" Title="@L["Modified"]" Format="g" />
     </Columns>
 </CoworkeeDataTable>

@@ -250,6 +250,31 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Import und Export: Kacheln nach System und den Gruppen der App, mit Suche](assets/screenshots/data-transfer-light.webp){ loading=lazy }
+<figcaption>Import und Export: Kacheln nach System und den Gruppen der App, mit Suche</figcaption>
+</figure>
+
+<figure markdown>
+![Import und Export, dunkel (Midnight)](assets/screenshots/data-transfer-dark.webp){ loading=lazy }
+<figcaption>Import und Export, dunkel (Midnight)</figcaption>
+</figure>
+
+<figure markdown>
+![Export-Dialog: Word, Dateiname und Spalten (Forest)](assets/screenshots/data-transfer-export-dialog-light.webp){ loading=lazy }
+<figcaption>Export-Dialog: Word, Dateiname und Spalten (Forest)</figcaption>
+</figure>
+
+<figure markdown>
+![Benutzerimport: der Spaltenschritt](assets/screenshots/import-users-columns-light.webp){ loading=lazy }
+<figcaption>Benutzerimport: der Spaltenschritt</figcaption>
+</figure>
+
+<figure markdown>
+![Benutzerimport ohne Mailserver: der Hinweis nach dem Import, dunkel (Code)](assets/screenshots/import-users-result-dark.webp){ loading=lazy }
+<figcaption>Benutzerimport ohne Mailserver: der Hinweis nach dem Import, dunkel (Code)</figcaption>
+</figure>
+
+<figure markdown>
 ![Themes und Anmelde-Design](assets/screenshots/themes-light.webp){ loading=lazy }
 <figcaption>Themes und Anmelde-Design</figcaption>
 </figure>
@@ -407,6 +432,26 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![PDF-Vorlagen eines Mandanten](assets/screenshots/pdf-templates-light.webp){ loading=lazy }
 <figcaption>PDF-Vorlagen eines Mandanten</figcaption>
+</figure>
+
+<figure markdown>
+![Eine an einen Datenbestand gebundene Dokumentvorlage mit Datensatz-Vorschau (Solar)](assets/screenshots/pdf-template-set-preview-light.webp){ loading=lazy }
+<figcaption>Eine an einen Datenbestand gebundene Dokumentvorlage mit Datensatz-Vorschau (Solar)</figcaption>
+</figure>
+
+<figure markdown>
+![Dokumentvorlagen mit ihrem Datenbestand, dunkel (Vampire)](assets/screenshots/pdf-templates-set-dark.webp){ loading=lazy }
+<figcaption>Dokumentvorlagen mit ihrem Datenbestand, dunkel (Vampire)</figcaption>
+</figure>
+
+<figure markdown>
+![Herunterladen als… in einer Tabellenzeile (Mint)](assets/screenshots/pdf-download-menu-light.webp){ loading=lazy }
+<figcaption>Herunterladen als… in einer Tabellenzeile (Mint)</figcaption>
+</figure>
+
+<figure markdown>
+![Das Datenblatt eines Produkts als PDF](assets/screenshots/pdf-record-sheet.webp){ loading=lazy }
+<figcaption>Das Datenblatt eines Produkts als PDF</figcaption>
 </figure>
 
 <figure markdown>

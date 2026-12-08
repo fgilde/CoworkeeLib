@@ -3110,7 +3110,7 @@
   "Role taken from group": "Роль снята с группы",
   "Bring rows into the app from files and take them out again, set by set.": "Загружайте строки в приложение из файлов и выгружайте их обратно, набор за набором.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Наборы с отметкой «Импортировать» принимают файлы CSV, Excel или JSON. Мастер сопоставляет столбцы, показывает предпросмотр и проверяет каждую строку как форму; пробный запуск ничего не записывает.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Каждый набор, который вам доступен, экспортируется в Excel, CSV, JSON или PDF с выбранными столбцами — сразу или по расписанию по почте. Для фильтрации и сортировки откройте его список.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Каждый набор, который вам доступен, экспортируется в Excel, CSV, JSON, PDF, Word или HTML с выбранными столбцами — сразу или по расписанию по почте. Для фильтрации и сортировки откройте его список.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Ниже — с ходом выполнения: скачивайте файлы и строки с ошибками или отмените свой последний импорт набора.",
   "Search sets": "Поиск наборов",
   "Import…": "Импортировать…",

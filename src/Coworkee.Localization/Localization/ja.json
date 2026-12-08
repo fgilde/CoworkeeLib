@@ -3110,7 +3110,7 @@
   "Role taken from group": "グループからロールを外しました",
   "Bring rows into the app from files and take them out again, set by set.": "ファイルから行をアプリに取り込み、また取り出します。セットごとに。",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "インポートの印が付いたセットは CSV、Excel、JSON ファイルを受け付けます。ウィザードが列を対応付け、プレビューを表示し、各行をフォームと同じように検査します。ドライランは何も書き込みません。",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "表示できるすべてのセットを、選んだ列で Excel、CSV、JSON、PDF としてエクスポートできます。今すぐ、またはスケジュールでメール送信も可能です。絞り込みや並べ替えは一覧を開いてください。",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "表示できるすべてのセットを、選んだ列で Excel、CSV、JSON、PDF、Word、HTML としてエクスポートできます。今すぐ、またはスケジュールでメール送信も可能です。絞り込みや並べ替えは一覧を開いてください。",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "下に進行状況とともに表示されます。ファイルや失敗した行をダウンロードしたり、セットの最後のインポートを元に戻したりできます。",
   "Search sets": "セットを検索",
   "Import…": "インポート…",

@@ -20,6 +20,12 @@ Changes that need action in apps built on Coworkee. Newest first.
 - Apps that fake `IDataTransferApi` in tests implement `GetSetsAsync`; apps with their own `IMailSender` get `IsConfiguredAsync` as a default method (`true`) and may override it.
 - Document templates: the module depends on `CoworkeeODataModule` and the table `cw.PdfTemplates` has the new column `EntitySet`: apps with the module run `coworkee migrations add DocumentTemplates`. `ExportFileFormat` has the new values `Docx` and `Html`; code that switches over it needs branches. `IExportPdfWriter` gains `Supports(format)` and `WriteAsync(table, template, format, ct)` as default methods, `IPdfTemplateService` gains `RenderAsync` and `RenderContentAsync` with a format, `IPdfRenderer` gains `MergeAsync` (default: not supported); own implementations or fakes add them. `IPdfApi.PreviewAsync(template, ct)` became `PreviewAsync(template, recordSet, recordKey, format, ct)`, and `IPdfApi` has the document members; fakes in tests implement them. The admin page and navigation say *Document templates*; routes, page keys and the permission `Pdf.Templates.Manage` stay. Apps that keep an OpenAPI snapshot or generated clients refresh them.
 
+### Fixed
+
+- New apps failed to restore (NU1605): the template pinned `Nextended.Aspire.Hosting.AspireUI` 10.1.73 while `Coworkee.Aspire` needs 10.1.74, and xunit lower than the library. A test now keeps every package the template shares with the library on the library's version.
+- Grid columns showed times in UTC instead of the browser's time zone: imports and exports, webhook deliveries, sessions, users, API keys, backups, mail log, alerts, AI tool calls and CMS pages. `LocalTimes.Local()` converts in a column expression (`Property="j => j.CreatedAt.Local()"`).
+- *Import and export*: the introduction names Word and HTML among the export formats.
+
 ## 0.1.40 (2026-12-08)
 
 ### Fixed

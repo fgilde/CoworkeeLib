@@ -3110,7 +3110,7 @@
   "Role taken from group": "Roll borttagen från grupp",
   "Bring rows into the app from files and take them out again, set by set.": "Hämta in rader i appen från filer och ta ut dem igen, uppsättning för uppsättning.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Uppsättningar märkta Importera tar emot CSV-, Excel- eller JSON-filer. En guide mappar kolumnerna, visar en förhandsgranskning och kontrollerar varje rad som ett formulär; en provkörning skriver ingenting.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Varje uppsättning du får se kan exporteras som Excel, CSV, JSON eller PDF med de kolumner du väljer, nu eller enligt ett schema via e-post. Öppna listan för att filtrera och sortera.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Varje uppsättning du får se kan exporteras som Excel, CSV, JSON, PDF, Word eller HTML med de kolumner du väljer, nu eller enligt ett schema via e-post. Öppna listan för att filtrera och sortera.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Listas nedan med sina förlopp: ladda ner filer och misslyckade rader, eller ångra din senaste import av en uppsättning.",
   "Search sets": "Sök uppsättningar",
   "Import…": "Importera…",

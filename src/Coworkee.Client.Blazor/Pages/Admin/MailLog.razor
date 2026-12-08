@@ -7,7 +7,7 @@
 }
 <CoworkeeDataTable T="OutgoingMailDto" EntitySet="Mails" SearchFields="SearchFields" ExportFileName="mails" Filter="@(Campaign is { } id ? $"CampaignId eq {id}" : null)">
     <Columns>
-        <PropertyColumn Property="m => m.QueuedAt" Title="@L["Queued"]" Format="g" />
+        <PropertyColumn Property="m => m.QueuedAt.Local()" Title="@L["Queued"]" Format="g" />
         <PropertyColumn Property="m => m.To" Title="@L["To"]" />
         <PropertyColumn Property="m => m.Subject" Title="@L["Subject"]" />
         <PropertyColumn Property="m => m.TemplateName" Title="@L["Template"]" />

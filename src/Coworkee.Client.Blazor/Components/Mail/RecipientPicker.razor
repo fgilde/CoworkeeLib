@@ -57,7 +57,7 @@
                     <PropertyColumn Property="u => u.IsActive" Title="@L["Active"]">
                         <CellTemplate>@L[context.Item.IsActive ? "yes" : "no"]</CellTemplate>
                     </PropertyColumn>
-                    <PropertyColumn Property="u => u.LastLoginAt" Title="@L["Last sign-in"]" Format="g" />
+                    <PropertyColumn Property="u => u.LastLoginAt.Local()" Title="@L["Last sign-in"]" Format="g" />
                 </Columns>
             </CoworkeeDataTable>
             @if (_kept is not null)

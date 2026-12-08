@@ -58,6 +58,10 @@ ben@example.com;Ben;Krause;Bremen;Sales;Dispatcher, Auditor
 - **Permissions** are those of *New user* and the user's page: roles and groups the importer may not hand out (an administrator role, a role with permissions he does not hold, groups outside his reach) and users he may not manage fail as rows and write nothing. New users land in the importer's tenant and get the [default roles and group](../features/identity.md#owners-default-group-and-default-role).
 - **Undo** deletes the users the last import created, with their personal data, like *Delete user*; updated users keep their new values.
 
+![The columns step of a user import: Email, names, city, groups and roles matched to their fields](../assets/screenshots/import-users-columns-light.webp){ .shot loading=lazy }
+
+![The result of the import without a mail server: two new users and the hint that they get no invitation, dark (Code)](../assets/screenshots/import-users-result-dark.webp){ .shot loading=lazy }
+
 Roles have no import: a role is a set of permissions, which a file cannot express safely.
 
 ## The wizard
@@ -90,6 +94,12 @@ Values are read like this:
 - **Import…** (sets with an import the user may run) opens the import wizard.
 - **Export…** opens a dialog: file format (*PDF*, *Word* and *HTML* with the document templates and then the template), the columns (all by default), an optional file name, then *Export* runs the export with progress. *Schedule…* (with `DataTransfer.ExportSchedules`) opens the schedule dialog with format, columns and file name filled in. For filters and sorting, export from the list itself.
 - **Open list** goes to the set's list page, when the navigation has one.
+
+![The admin page: what can be done here, the search and the tiles of the System group with their badges and buttons](../assets/screenshots/data-transfer-light.webp){ .shot loading=lazy }
+
+![The same page in the dark Midnight theme](../assets/screenshots/data-transfer-dark.webp){ .shot loading=lazy }
+
+![The export dialog of the products: Word as format, a file name, eleven of seventeen columns, *Schedule…* next to *Export* (Forest)](../assets/screenshots/data-transfer-export-dialog-light.webp){ .shot loading=lazy }
 
 Below the tiles the user's imports and exports are listed with their progress, the result files, the failed rows and the undo. Without any readable set the page says that an administrator can give the permission. `GET /api/v1/data/sets` returns the tiles (`DataTransferSetDto`: set, `System`, `CanImport`, the fields), `IDataTransferApi.GetSetsAsync` in the client.
 

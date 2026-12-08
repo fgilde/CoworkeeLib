@@ -35,9 +35,9 @@
         </PropertyColumn>
         <PropertyColumn Property="s => s.IpAddress" Title="@L["IP address"]" />
         <PropertyColumn Property="s => s.ClientId" Title="@L["App"]" />
-        <PropertyColumn Property="s => s.CreatedAt" Title="@L["Started"]" Format="g" />
-        <PropertyColumn Property="s => s.LastSeenAt" Title="@L["Last activity"]" Format="g" />
-        <PropertyColumn Property="s => s.EndedAt" Title="@L["Ended"]" Format="g" Hidden="!_ended" />
+        <PropertyColumn Property="s => s.CreatedAt.Local()" Title="@L["Started"]" Format="g" />
+        <PropertyColumn Property="s => s.LastSeenAt.Local()" Title="@L["Last activity"]" Format="g" />
+        <PropertyColumn Property="s => s.EndedAt.Local()" Title="@L["Ended"]" Format="g" Hidden="!_ended" />
         <PropertyColumn Property="s => s.EndReason" Title="@L["Reason"]" Hidden="!_ended" />
         <TemplateColumn T="UserSessionDto" Sortable="false">
             <CellTemplate>
