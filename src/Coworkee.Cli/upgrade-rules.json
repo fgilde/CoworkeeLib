@@ -1470,6 +1470,38 @@
           "unless": "ChatPermissions\\.Calls"
         }
       ]
+    },
+    {
+      "version": "0.1.39",
+      "breaking": [
+        "Realtime: user statuses (new table cw.UserStatuses) and do not disturb in chat calls (new column cw.ChatCallParticipants.Busy): every app adds a migration. PresenceDto, ChatCallDto and ChatCallStatusDto have new members: regenerate OpenAPI snapshots and SDKs.",
+        "Exports: ExportFileFormat has the new member Pdf (Coworkee.Pdf); code that switches over it needs a branch. ImportTargetDto has the new property DocumentExtensions (Coworkee.Extraction): regenerate OpenAPI snapshots and SDKs."
+      ],
+      "manual": [
+        {
+          "text": "Add a migration for user statuses (coworkee migrations add UserStatus); cw.UserStatuses starts empty, cw.ChatCallParticipants.Busy defaults to false.",
+          "find": "class \\w+DbContext\b",
+          "files": [
+            "src/**/*.cs"
+          ]
+        },
+        {
+          "text": "Layouts without CoworkeeUserMenu start the idle tracking of user statuses themselves: inject Coworkee.Client.Blazor.People.Presence and call its StartAsync(userId) once the user is known (see the user status docs).",
+          "find": "@inherits\\s+LayoutComponentBase",
+          "files": [
+            "src/**/*.razor"
+          ],
+          "unless": "CoworkeeUserMenu"
+        },
+        {
+          "text": "switch statements and expressions over ExportFileFormat handle ExportFileFormat.Pdf.",
+          "find": "switch[\\s\\S]{0,200}ExportFileFormat\\.|ExportFileFormat\\.\\w+\\s*=>",
+          "files": [
+            "src/**/*.cs",
+            "tests/**/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }
