@@ -19,6 +19,7 @@ public static class CoworkeeModules
     public const string EventBusRabbitMq = "Coworkee.EventBus.RabbitMq";
     public const string Chat = "Coworkee.Chat";
     public const string Bff = "Coworkee.Bff";
+    public const string Extraction = "Coworkee.Extraction";
 
     public static IReadOnlySet<string> Of(ProjectResource project) => Of(project.GetProjectMetadata().ProjectPath);
 
