@@ -47,9 +47,22 @@
                     <MudSelectItem Value="ExportFileFormat.Xlsx">Excel</MudSelectItem>
                     <MudSelectItem Value="ExportFileFormat.Csv">CSV</MudSelectItem>
                     <MudSelectItem Value="ExportFileFormat.Json">JSON</MudSelectItem>
+                    @if (_pdf.Available || _format == ExportFileFormat.Pdf)
+                    {
+                        <MudSelectItem Value="ExportFileFormat.Pdf">PDF</MudSelectItem>
+                    }
                 </MudSelect>
                 <MudTextField T="string" @bind-Value="_fileName" Label="@L["File name"]" Placeholder="@_name" Variant="Variant.Outlined" MaxLength="200" />
             </div>
+            @if (_format == ExportFileFormat.Pdf && _pdf.ListTemplates.Count > 1)
+            {
+                <MudSelect T="string" @bind-Value="_template" Label="@L["PDF template"]" Variant="Variant.Outlined" data-testid="export-schedule-template">
+                    @foreach (var template in _pdf.ListTemplates)
+                    {
+                        <MudSelectItem Value="@template.Key">@L[template.DisplayName]</MudSelectItem>
+                    }
+                </MudSelect>
+            }
             <MudTextField T="string" @bind-Value="_recipients" Label="@L["Further recipients"]" HelperText="@L["E-mail addresses, separated by commas. You always get the file."]"
                           Variant="Variant.Outlined" Lines="2" data-testid="export-schedule-recipients" />
             @if (Next is { } next)

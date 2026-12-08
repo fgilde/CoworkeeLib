@@ -9,8 +9,8 @@
                 <MudIcon Icon="@Icons.Material.Outlined.TableChart" Color="Color.Primary" />
                 <MudText Class="flex-grow-1">@L[target.EntitySet]</MudText>
                 <MudIconButton Icon="@Icons.Material.Outlined.FileUpload" Size="Size.Small" aria-label="@L["Import"]" OnClick="() => ImportAsync(target)" />
-                <MudMenu Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Dense="Density.Dense" aria-label="@L["Export"]">
-                    @foreach (var format in Enum.GetValues<ExportFileFormat>())
+                <MudMenu Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Dense="Density.Dense" aria-label="@L["Export"]" OpenChanged="ExportMenuChangedAsync">
+                    @foreach (var format in Enum.GetValues<ExportFileFormat>().Where(f => f != ExportFileFormat.Pdf || _pdf))
                     {
                         <MudMenuItem OnClick="() => ExportAsync(target, format)">@format.ToString().ToUpperInvariant()</MudMenuItem>
                     }

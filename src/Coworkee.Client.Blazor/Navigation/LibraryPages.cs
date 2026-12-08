@@ -36,6 +36,8 @@ internal static class LibraryPages
         new("mail-template", typeof(MailTemplateDetail), "admin/mail/templates/{Name}/{Culture}"),
         new("mail-campaigns", typeof(MailCampaigns), "admin/mail/campaigns"),
         new("mail-log", typeof(MailLog), "admin/mail/log"),
+        new("pdf-templates", typeof(PdfTemplates), "admin/pdf/templates"),
+        new("pdf-template", typeof(PdfTemplateDetail), "admin/pdf/templates/{Key}"),
         new("send-notification", typeof(SendNotification), "admin/notifications/send"),
         new("retention", typeof(Pages.Admin.Retention), "admin/retention"),
         new("rate-limits", typeof(Pages.Admin.RateLimits), "admin/rate-limits"),

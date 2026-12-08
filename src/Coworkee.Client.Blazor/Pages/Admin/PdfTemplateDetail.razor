@@ -1,0 +1,130 @@
+@using Coworkee.Contracts.Pdf
+@using Coworkee.Client.Blazor.Components.Editors
+@using MudBlazor.Extensions.Components
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + PdfPermissions.Templates.Manage)]
+
+<RealtimeSubscription Topic="@PdfTemplates.Topic" OnEvent="ChangedElsewhereAsync" />
+<NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+<PageTitle>@(_template is { } t ? L[t.DisplayName] : Key)</PageTitle>
+<MudBreadcrumbs Items="_breadcrumbs" Class="px-0 pt-0" />
+@if (_template is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1" Class="mb-3">
+        <MudIcon Icon="@(_template.Kind == PdfTemplateKind.List ? Icons.Material.Outlined.TableRows : Icons.Material.Outlined.Description)" Color="Color.Primary" />
+        <MudText Typo="Typo.h5">@L[_template.DisplayName]</MudText>
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[_template.Kind == PdfTemplateKind.List ? "List" : "Document"]</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="@(_template.IsOverridden ? Color.Secondary : _template.IsCode ? Color.Default : Color.Primary)" data-testid="pdf-template-state">
+            @L[!_template.IsCode ? "custom" : _template.IsOverridden ? "customized" : "default"]
+        </MudChip>
+        @if (Dirty)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Edit" data-testid="unsaved">@L["Unsaved changes"]</MudChip>
+        }
+        <MudSpacer />
+        @if (_template.IsCode)
+        {
+            <MudButton StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" Disabled="@(!_template.IsOverridden || _busy)" OnClick="ResetAsync" data-testid="reset-pdf-template">@L["Reset to default"]</MudButton>
+        }
+        else
+        {
+            <MudButton StartIcon="@Icons.Material.Outlined.Delete" Color="Color.Error" Disabled="_busy" OnClick="ResetAsync" data-testid="delete-pdf-template">@L["Delete"]</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" Disabled="_busy" OnClick="SaveAsync" data-testid="save-pdf-template">@L["Save"]</MudButton>
+    </MudStack>
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" lg="7">
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" Value="_form.DisplayName" ValueChanged="v => Change(() => _form.DisplayName = v)" Label="@L["Name"]" Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" MaxLength="SavePdfTemplateRequest.DisplayNameLength" data-testid="pdf-template-name" />
+                    </MudItem>
+                    <MudItem xs="6" sm="3">
+                        <MudSelect T="PdfPaperSize" Value="_form.Paper" ValueChanged="v => Change(() => _form.Paper = v)" Label="@L["Paper"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="pdf-template-paper">
+                            @foreach (var paper in Enum.GetValues<PdfPaperSize>())
+                            {
+                                <MudSelectItem Value="paper">@paper</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="6" sm="3" Class="d-flex align-center">
+                        <MudSwitch T="bool" Value="_form.Landscape" ValueChanged="v => Change(() => _form.Landscape = v)" Label="@L["Landscape"]" Color="Color.Primary" data-testid="pdf-template-landscape" />
+                    </MudItem>
+                    @foreach (var (label, get, set) in Margins)
+                    {
+                        <MudItem xs="6" sm="3">
+                            <MudNumericField T="double" Value="get()" ValueChanged="v => Change(() => set(v))" Label="@L[label]" Adornment="Adornment.End" AdornmentText="mm"
+                                             Min="0" Max="PdfPageSettings.MaxMargin" Step="1" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        </MudItem>
+                    }
+                </MudGrid>
+            </MudPaper>
+            <MudTabs Outlined="true" Rounded="true" Elevation="0" TabPanelsClass="pa-3" @bind-ActivePanelIndex="_tab" data-testid="pdf-template-tabs">
+                <MudTabPanel Text="@L["Body"]" Icon="@Icons.Material.Outlined.Code">
+                    <CodeEditor Value="@_form.Body" ValueChanged="v => Change(() => _form.Body = v ?? string.Empty)" Language="html" Completions="_completions" CompletionTrigger="{{"
+                                Highlight="@Placeholder" Height="520px" />
+                </MudTabPanel>
+                <MudTabPanel Text="@L["Header"]" Icon="@Icons.Material.Outlined.VerticalAlignTop">
+                    <CodeEditor Value="@_form.Header" ValueChanged="v => Change(() => _form.Header = v)" Language="html" Completions="_completions" CompletionTrigger="{{"
+                                Highlight="@Placeholder" Height="240px" />
+                    <MudText Typo="Typo.caption" Class="mt-2 d-block">@L["Repeats on every page inside the top margin. Elements with the class pageNumber, totalPages, date or title show those values."]</MudText>
+                </MudTabPanel>
+                <MudTabPanel Text="@L["Footer"]" Icon="@Icons.Material.Outlined.VerticalAlignBottom">
+                    <CodeEditor Value="@_form.Footer" ValueChanged="v => Change(() => _form.Footer = v)" Language="html" Completions="_completions" CompletionTrigger="{{"
+                                Highlight="@Placeholder" Height="240px" />
+                    <MudText Typo="Typo.caption" Class="mt-2 d-block">@L["Repeats on every page inside the bottom margin. Elements with the class pageNumber, totalPages, date or title show those values."]</MudText>
+                </MudTabPanel>
+                <MudTabPanel Text="@L["Test data"]" Icon="@Icons.Material.Outlined.DataObject">
+                    <CodeEditor Value="@_form.SampleData" ValueChanged="v => Change(() => _form.SampleData = v)" Language="json" Height="520px" />
+                    <MudText Typo="Typo.caption" Class="mt-2 d-block">@L["The model of the preview as a JSON object; it is saved with the template."]</MudText>
+                </MudTabPanel>
+            </MudTabs>
+            <MudText Typo="Typo.caption" Class="mt-2 d-block">@L["Scriban HTML: placeholders look like {{ title }} and are HTML escaped; {{ for row in rows }} … {{ end }} repeats. Images and fonts must be embedded as data URLs, remote addresses are not loaded."]</MudText>
+            @if (_errors.Count > 0)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-testid="pdf-template-errors">
+                    @foreach (var error in _errors)
+                    {
+                        <div>@error</div>
+                    }
+                </MudAlert>
+            }
+        </MudItem>
+        <MudItem xs="12" lg="5">
+            <MudPaper Outlined="true" Class="pa-3 d-flex flex-column" Style="position:sticky;top:72px;height:calc(100vh - 120px);min-height:520px">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                    <MudText Typo="Typo.subtitle1">@L["Preview"]</MudText>
+                    @if (_rendering)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+                    }
+                    <MudSpacer />
+                    <MudTooltip Text="@L["Render again"]">
+                        <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" aria-label="@L["Render again"]" Disabled="@(!_available || _rendering)"
+                                       OnClick="PreviewAsync" data-testid="pdf-preview-refresh" />
+                    </MudTooltip>
+                </MudStack>
+                @if (!_available)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" data-testid="pdf-unavailable">@L["No PDF renderer (Gotenberg) is configured: templates can be edited, but previews and PDF exports are off."]</MudAlert>
+                }
+                else if (_preview is { } preview)
+                {
+                    <div style="flex:1 1 auto;min-height:0" data-testid="pdf-preview">
+                        <MudExFileDisplay @key="_previewVersion" ContentStream="preview" ContentType="application/pdf" FileName="@($"{Key}.pdf")" ShowFileName="false"
+                                          Dense="Density.Dense" Style="height:100%" />
+                    </div>
+                }
+                else if (_previewError is { } error)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" data-testid="pdf-preview-error">@error</MudAlert>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
