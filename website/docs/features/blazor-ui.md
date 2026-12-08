@@ -53,7 +53,9 @@ From that markup users get facets (as pills above the rows or in a side panel), 
 
 Saved views keep the whole arrangement under a name: filters, column order and widths, grouping, sorting. They are stored in the user's settings and follow the user to another device. The link button copies an address that opens the table exactly as it looks.
 
-Paging is either a pager or endless scrolling; administrators set the default, users override it. Export covers CSV, JSON and Excel of the full filtered result, in a dialog with progress and *Cancel*; *Schedule export* mails it regularly. `RowHref` or `OnRowClick` open a row by clicking it. Tables over `[Realtime]` entities reload when someone else changes a row, which is mostly useful and occasionally startling.
+Paging is either a pager or endless scrolling; administrators set the default, users override it. Export covers CSV, JSON and Excel of the full filtered result (with the [document templates](../modules/pdf.md) also PDF, Word and HTML), in a dialog with progress and *Cancel*; *Schedule export* mails it regularly. `RowHref` or `OnRowClick` open a row by clicking it. Tables over `[Realtime]` entities reload when someone else changes a row, which is mostly useful and occasionally startling.
+
+Times come from the server in UTC, and a grid column formats its value as it is: `<PropertyColumn Property="o => o.CreatedAt.Local()" Format="g" />` (`LocalTimes`, namespace `Coworkee.Client.Blazor`) shows them in the browser's time zone.
 
 ## More building blocks
 

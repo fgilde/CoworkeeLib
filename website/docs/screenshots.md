@@ -250,6 +250,31 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Import and export: tiles grouped by System and the app's groups, with search](assets/screenshots/data-transfer-light.webp){ loading=lazy }
+<figcaption>Import and export: tiles grouped by System and the app's groups, with search</figcaption>
+</figure>
+
+<figure markdown>
+![Import and export, dark (Midnight)](assets/screenshots/data-transfer-dark.webp){ loading=lazy }
+<figcaption>Import and export, dark (Midnight)</figcaption>
+</figure>
+
+<figure markdown>
+![Export dialog: Word, file name and columns (Forest)](assets/screenshots/data-transfer-export-dialog-light.webp){ loading=lazy }
+<figcaption>Export dialog: Word, file name and columns (Forest)</figcaption>
+</figure>
+
+<figure markdown>
+![User import: the columns step](assets/screenshots/import-users-columns-light.webp){ loading=lazy }
+<figcaption>User import: the columns step</figcaption>
+</figure>
+
+<figure markdown>
+![User import without a mail server: the hint after the import, dark (Code)](assets/screenshots/import-users-result-dark.webp){ loading=lazy }
+<figcaption>User import without a mail server: the hint after the import, dark (Code)</figcaption>
+</figure>
+
+<figure markdown>
 ![Themes and sign-in design](assets/screenshots/themes-light.webp){ loading=lazy }
 <figcaption>Themes and sign-in design</figcaption>
 </figure>
@@ -407,6 +432,26 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figure markdown>
 ![PDF templates of a tenant](assets/screenshots/pdf-templates-light.webp){ loading=lazy }
 <figcaption>PDF templates of a tenant</figcaption>
+</figure>
+
+<figure markdown>
+![A document template bound to a data set with a record preview (Solar)](assets/screenshots/pdf-template-set-preview-light.webp){ loading=lazy }
+<figcaption>A document template bound to a data set with a record preview (Solar)</figcaption>
+</figure>
+
+<figure markdown>
+![Document templates with their data set, dark (Vampire)](assets/screenshots/pdf-templates-set-dark.webp){ loading=lazy }
+<figcaption>Document templates with their data set, dark (Vampire)</figcaption>
+</figure>
+
+<figure markdown>
+![Download as… in a table row (Mint)](assets/screenshots/pdf-download-menu-light.webp){ loading=lazy }
+<figcaption>Download as… in a table row (Mint)</figcaption>
+</figure>
+
+<figure markdown>
+![The record sheet of a product as PDF](assets/screenshots/pdf-record-sheet.webp){ loading=lazy }
+<figcaption>The record sheet of a product as PDF</figcaption>
 </figure>
 
 <figure markdown>

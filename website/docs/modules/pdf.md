@@ -144,6 +144,12 @@ internal sealed class ShipmentPdfTemplates : IPdfTemplateContributor
 
 `context.AddRecordTemplate(assembly, key, name, entitySet, header, footer, page)` does the same with the body from `Templates/<key>.scriban`. The library's *Record sheet* (`Data.Record`, every set: title, set and key, a table of all fields, page numbers in the footer) is defined that way. In the editor a template of one set gets the set's fields as test data and placeholders, and *Preview with a record* searches a real record to preview with; a template of every set chooses the set for the preview first. A code template keeps its set; administrators bind their own document templates to any set that offers documents.
 
+![An own document template bound to the set Products, previewed with the record Rain jacket (Solar)](../assets/screenshots/pdf-template-set-preview-light.webp){ .shot loading=lazy }
+
+![The templates with their data set: the product data sheet for Products, the record sheet for every data set, dark (Vampire)](../assets/screenshots/pdf-templates-set-dark.webp){ .shot loading=lazy }
+
+![Page one of the record sheet of a product as PDF: title, set and key, every field in a table](../assets/screenshots/pdf-record-sheet.webp){ .shot loading=lazy }
+
 A set offers documents unless its registration says otherwise:
 
 ```csharp
@@ -153,6 +159,8 @@ services.AddODataEntity<AuditEntry>("AuditEntries", AuditPermissions.View, o => 
 ## Download buttons
 
 `CoworkeeDataTable` shows *Download as…* in the row actions and, with `MultiSelection`, for the selected rows, while the set has templates and the user may view it. The menu lists each template with its formats; for several rows one ZIP (a file per record) or, for PDF, *PDF, one file* merged by Gotenberg. `Documents="false"` switches it off for one table.
+
+![*Download as…* of a product row: the product data sheet and the record sheet, each as PDF, Word and HTML (Mint)](../assets/screenshots/pdf-download-menu-light.webp){ .shot loading=lazy }
 
 Detail pages use the same menu:
 

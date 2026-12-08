@@ -29,6 +29,8 @@ Jede Anmeldung ist eine [Sitzung](../security/clients.md#sitzungen): **Administr
 
 *Importieren* (mit `Identity.Users.Manage`) legt Benutzer aus einer CSV-, Excel- oder JSON-Datei mit ihren Gruppen und Rollen an und ändert sie, nach denselben Regeln wie *Neuer Benutzer*; Passwörter werden nicht importiert, neue Benutzer bekommen die Einladungsmail. Siehe [Benutzer importieren](../web/import-export.md#benutzer).
 
+![Ein Benutzerimport ohne Mailserver: zwei neue Benutzer, der Hinweis, dass sie keine Einladung bekommen, und *Import rückgängig*, dunkel (Code) (englische Oberfläche)](../assets/screenshots/import-users-result-dark.webp){ .shot loading=lazy }
+
 *Neuer Benutzer* (mit `Identity.Groups.ManageMembers`) wählt die Gruppen in einer durchsuchbaren Gruppenauswahl: Das Feld öffnet den Gruppenbaum mit Suche (er lädt nach, Tausende Gruppen sind also kein Problem), Chips darunter listen die gewählten Gruppen; das Schließen eines Chips entfernt nur diese Gruppe. Dieselbe `GroupPickerField` ist eine eigene Komponente:
 
 ```razor

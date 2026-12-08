@@ -144,6 +144,12 @@ internal sealed class ShipmentPdfTemplates : IPdfTemplateContributor
 
 `context.AddRecordTemplate(assembly, key, name, entitySet, header, footer, page)` macht dasselbe mit dem Inhalt aus `Templates/<key>.scriban`. So ist das *Datenblatt* der Bibliothek definiert (`Data.Record`, jeder Datenbestand: Titel, Datenbestand und Schlüssel, eine Tabelle aller Felder, Seitenzahlen in der Fußzeile). Im Editor bekommt eine Vorlage eines Datenbestands dessen Felder als Testdaten und Platzhalter, und *Vorschau mit einem Datensatz* sucht einen echten Datensatz für die Vorschau; eine Vorlage für jeden Datenbestand wählt dafür zuerst den Datenbestand. Eine Code-Vorlage behält ihren Datenbestand; Administratoren binden ihre eigenen Dokumentvorlagen an jeden Datenbestand, der Dokumente anbietet.
 
+![Eine eigene Dokumentvorlage, an den Datenbestand Products gebunden, in der Vorschau mit dem Datensatz Rain jacket (Solar) (englische Oberfläche)](../assets/screenshots/pdf-template-set-preview-light.webp){ .shot loading=lazy }
+
+![Die Vorlagen mit ihrem Datenbestand: das Produktdatenblatt für Products, das Datenblatt für jeden Datenbestand, dunkel (Vampire) (englische Oberfläche)](../assets/screenshots/pdf-templates-set-dark.webp){ .shot loading=lazy }
+
+![Seite eins des Datenblatts eines Produkts als PDF: Titel, Datenbestand und Schlüssel, alle Felder in einer Tabelle (englische Oberfläche)](../assets/screenshots/pdf-record-sheet.webp){ .shot loading=lazy }
+
 Ein Datenbestand bietet Dokumente an, solange seine Registrierung nichts anderes sagt:
 
 ```csharp
@@ -153,6 +159,8 @@ services.AddODataEntity<AuditEntry>("AuditEntries", AuditPermissions.View, o => 
 ## Download-Schaltflächen
 
 `CoworkeeDataTable` zeigt *Herunterladen als…* in den Zeilenaktionen und, mit `MultiSelection`, für die ausgewählten Zeilen, solange der Datenbestand Vorlagen hat und der Benutzer ihn sehen darf. Das Menü listet jede Vorlage mit ihren Formaten; für mehrere Zeilen ein ZIP (eine Datei pro Datensatz) oder, bei PDF, *PDF, eine Datei*, von Gotenberg zusammengefügt. `Documents="false"` schaltet es für eine Tabelle ab.
+
+![*Herunterladen als…* einer Produktzeile: das Produktdatenblatt und das Datenblatt, je als PDF, Word und HTML (Mint) (englische Oberfläche)](../assets/screenshots/pdf-download-menu-light.webp){ .shot loading=lazy }
 
 Detailseiten verwenden dasselbe Menü:
 

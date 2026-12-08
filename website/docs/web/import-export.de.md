@@ -58,6 +58,10 @@ ben@example.com;Ben;Krause;Bremen;Sales;Dispatcher, Auditor
 - **Berechtigungen** sind die von *Neuer Benutzer* und der Benutzerseite: Rollen und Gruppen, die der Importierende nicht vergeben darf (eine Administratorrolle, eine Rolle mit Berechtigungen, die er nicht hat, Gruppen außerhalb seiner Reichweite), und Benutzer, die er nicht verwalten darf, scheitern als Zeile und schreiben nichts. Neue Benutzer landen im Mandanten des Importierenden und bekommen die [Standardrollen und -gruppe](../features/identity.md#besitzer-standardgruppe-und-standardrolle).
 - **Rückgängig** löscht die Benutzer, die der letzte Import angelegt hat, mit ihren personenbezogenen Daten, wie *Benutzer löschen*; geänderte Benutzer behalten ihre neuen Werte.
 
+![Der Spaltenschritt eines Benutzerimports: E-Mail, Namen, Stadt, Gruppen und Rollen ihren Feldern zugeordnet (englische Oberfläche)](../assets/screenshots/import-users-columns-light.webp){ .shot loading=lazy }
+
+![Das Ergebnis des Imports ohne Mailserver: zwei neue Benutzer und der Hinweis, dass sie keine Einladung bekommen, dunkel (Code) (englische Oberfläche)](../assets/screenshots/import-users-result-dark.webp){ .shot loading=lazy }
+
 Rollen haben keinen Import: Eine Rolle ist eine Menge von Berechtigungen, die eine Datei nicht sicher ausdrücken kann.
 
 ## Der Assistent
@@ -90,6 +94,12 @@ So werden Werte gelesen:
 - **Importieren…** (Sets mit einem Import, den der Nutzer ausführen darf) öffnet den Import-Assistenten.
 - **Exportieren…** öffnet einen Dialog: Dateiformat (*PDF*, *Word* und *HTML* mit den Dokumentvorlagen und dann die Vorlage), die Spalten (standardmäßig alle), ein optionaler Dateiname, dann führt *Exportieren* den Export mit Fortschritt aus. *Planen…* (mit `DataTransfer.ExportSchedules`) öffnet den Zeitplan-Dialog mit Format, Spalten und Dateiname vorausgefüllt. Für Filter und Sortierung exportierst du aus der Liste selbst.
 - **Liste öffnen** führt zur Listenseite des Sets, wenn die Navigation eine hat.
+
+![Die Admin-Seite: was hier geht, die Suche und die Kacheln der Gruppe System mit Badges und Schaltflächen (englische Oberfläche)](../assets/screenshots/data-transfer-light.webp){ .shot loading=lazy }
+
+![Dieselbe Seite im dunklen Theme Midnight (englische Oberfläche)](../assets/screenshots/data-transfer-dark.webp){ .shot loading=lazy }
+
+![Der Export-Dialog der Produkte: Word als Format, ein Dateiname, elf von siebzehn Spalten, *Planen…* neben *Exportieren* (Forest) (englische Oberfläche)](../assets/screenshots/data-transfer-export-dialog-light.webp){ .shot loading=lazy }
 
 Unter den Kacheln stehen die Importe und Exporte des Nutzers mit Fortschritt, Ergebnisdateien, fehlgeschlagenen Zeilen und dem Rückgängig. Ohne lesbares Set sagt die Seite, dass ein Administrator die Berechtigung geben kann. `GET /api/v1/data/sets` liefert die Kacheln (`DataTransferSetDto`: Set, `System`, `CanImport`, die Felder), im Client `IDataTransferApi.GetSetsAsync`.
 
