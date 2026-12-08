@@ -57,7 +57,7 @@
     <PackageVersion Include="Coworkee.EventBus.RabbitMq" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
-    <PackageVersion Include="Nextended.Aspire.Hosting.AspireUI" Version="10.1.73" />
+    <PackageVersion Include="Nextended.Aspire.Hosting.AspireUI" Version="10.1.74" />
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="13.6.1" />
     <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.1" />
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
@@ -79,8 +79,8 @@
     <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.1" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="bunit" Version="2.13.3" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
