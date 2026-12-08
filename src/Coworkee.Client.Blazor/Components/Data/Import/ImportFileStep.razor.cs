@@ -8,17 +8,23 @@ using MudBlazor.Extensions.Components;
 
 namespace Coworkee.Client.Blazor.Components.Data.Import;
 
-/// <summary>Uploads the file; for text files the detected separator, encoding and header can be corrected.</summary>
+/// <summary>Uploads the file (also a PDF or picture when the server reads them); for text files the detected separator, encoding and header can be corrected.</summary>
 public partial class ImportFileStep
 {
     private const long MaxBytes = 20 * 1024 * 1024;
-    private static readonly string[] Extensions = [".csv", ".txt", ".tsv", ".xlsx", ".json"];
+    private static readonly string[] Sheets = [".csv", ".txt", ".tsv", ".xlsx", ".json"];
     private static readonly string[] Encodings = ["utf-8", "windows-1252", "iso-8859-1", "utf-16"];
     private bool _busy;
+    private bool _reading;
 
     [Parameter, EditorRequired] public ImportWizardState State { get; set; } = null!;
 
     [Parameter] public EventCallback Changed { get; set; }
+
+    // PDFs and pictures when the server reads them (Coworkee.Extraction with an AI model)
+    private bool ReadsDocuments => State.Target.DocumentExtensions is { Count: > 0 };
+
+    private string[] Extensions => [.. Sheets, .. State.Target.DocumentExtensions ?? []];
 
     [Inject] private IDataTransferApi Api { get; set; } = null!;
 
@@ -39,6 +45,7 @@ public partial class ImportFileStep
             return;
         }
 
+        _reading = State.Target.DocumentExtensions?.Contains(Path.GetExtension(file.FileName), StringComparer.OrdinalIgnoreCase) == true;
         await RunAsync(async () =>
         {
             await using var stream = new MemoryStream(data);
@@ -59,6 +66,7 @@ public partial class ImportFileStep
         finally
         {
             _busy = false;
+            _reading = false;
             await InvokeAsync(StateHasChanged);
             await Changed.InvokeAsync();
         }

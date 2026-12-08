@@ -1,0 +1,64 @@
+@using Coworkee.Contracts.Extraction
+<div class="@Css" data-testid="extracted-value" data-field="@Path" data-low="@(Low ? "true" : "false")">
+    @switch (Field.Type)
+    {
+        case ExtractionFieldType.Number or ExtractionFieldType.Money:
+            <MudNumericField T="decimal?" Value="@Number" ValueChanged="SetNumber" Label="@LabelText" ReadOnly="ReadOnly" Variant="@Variant" Margin="@Margin" HideSpinButtons="true"
+                             Culture="System.Globalization.CultureInfo.CurrentCulture" Adornment="@Adornment" AdornmentIcon="@AdornmentIcon" AdornmentColor="Color.Warning"
+                             HelperText="@Help" Class="extracted-input" />
+            break;
+        case ExtractionFieldType.Date:
+            <MudDatePicker Date="@Date" DateChanged="SetDate" Label="@LabelText" ReadOnly="ReadOnly" Variant="@Variant" Margin="@Margin" Editable="true" Clearable="@(!ReadOnly)"
+                           Adornment="@Adornment" AdornmentIcon="@(AdornmentIcon ?? Icons.Material.Outlined.Event)" AdornmentColor="@(Low ? Color.Warning : Color.Default)"
+                           HelperText="@Help" Class="extracted-input" />
+            break;
+        case ExtractionFieldType.Boolean:
+            <MudSelect T="string" Value="@Choice" ValueChanged="SetBoolean" Label="@LabelText" ReadOnly="ReadOnly" Variant="@Variant" Margin="@Margin" Clearable="@(!ReadOnly)"
+                       Adornment="@Adornment" AdornmentIcon="@AdornmentIcon" AdornmentColor="Color.Warning" HelperText="@Help" Class="extracted-input">
+                <MudSelectItem T="string" Value="@("true")">@L["Yes"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@("false")">@L["No"]</MudSelectItem>
+            </MudSelect>
+            break;
+        case var _ when Field.AllowedValues is { Count: > 0 } values:
+            <MudSelect T="string" Value="@Text" ValueChanged="SetText" Label="@LabelText" ReadOnly="ReadOnly" Variant="@Variant" Margin="@Margin" Clearable="@(!ReadOnly)"
+                       Adornment="@Adornment" AdornmentIcon="@AdornmentIcon" AdornmentColor="Color.Warning" HelperText="@Help" Class="extracted-input">
+                @foreach (var value in Text is { } current && !values.Contains(current) ? values.Prepend(current) : values)
+                {
+                    <MudSelectItem T="string" Value="@value">@value</MudSelectItem>
+                }
+            </MudSelect>
+            break;
+        default:
+            <MudTextField T="string" Value="@Text" ValueChanged="SetText" Label="@LabelText" ReadOnly="ReadOnly" Variant="@Variant" Margin="@Margin"
+                          InputType="@(Field.Type == ExtractionFieldType.DateTime ? InputType.DateTimeLocal : InputType.Text)" AutoGrow="@(Field.Type == ExtractionFieldType.Text && !Dense)"
+                          MaxLines="6" Adornment="@Adornment" AdornmentIcon="@AdornmentIcon" AdornmentColor="Color.Warning" HelperText="@Help" Class="extracted-input" />
+            break;
+    }
+    @if (Evidence is { } evidence && (evidence.Confidence is not null || evidence.Quote is not null || evidence.Page is not null))
+    {
+        <MudTooltip Arrow="true" Placement="Placement.Left" RootClass="extracted-evidence">
+            <ChildContent>
+                <MudChip T="string" Size="Size.Small" Variant="@(Low ? Variant.Filled : Variant.Text)" Color="@(Low ? Color.Warning : Color.Default)"
+                         Icon="@(Low ? Icons.Material.Outlined.ReportProblem : Icons.Material.Outlined.Verified)" data-testid="extracted-confidence">
+                    @(evidence.Confidence is { } confidence ? $"{confidence:P0}" : L["Evidence"])
+                </MudChip>
+            </ChildContent>
+            <TooltipContent>
+                <div class="extracted-evidence-tip" data-testid="extracted-evidence">
+                    @if (evidence.Confidence is { } confidence)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block">@L["Confidence {0}", confidence.ToString("P0")]</MudText>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(evidence.Quote))
+                    {
+                        <MudText Typo="Typo.body2" Class="d-block extracted-quote">“@evidence.Quote”</MudText>
+                    }
+                    @if (evidence.Page is { } page)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block">@L["Page {0}", page]</MudText>
+                    }
+                </div>
+            </TooltipContent>
+        </MudTooltip>
+    }
+</div>
