@@ -11,6 +11,7 @@ using Coworkee.Identity;
 using Coworkee.Identity.Domain;
 using Coworkee.Identity.Setup;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.Realtime.Status;
 using Coworkee.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -247,6 +248,7 @@ public sealed class TestRealtimeModule : CoworkeeModule
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddSingleton<IRealtimeTopicMapper, CrateTopics>();
+        context.Services.AddCoworkeeUserStatuses(s => s.Add("meeting", "In a meeting", "info", doNotDisturb: true));
         context.Services.AddSingleton<TicketModel>();
         context.Services.AddSingleton<IModelContributor>(sp => sp.GetRequiredService<TicketModel>());
         context.Services.AddSingleton<IPermissionDefinitionContributor>(sp => sp.GetRequiredService<TicketModel>());

@@ -75,6 +75,10 @@ internal sealed partial class Notifier(
 
         var now = clock.GetUtcNow();
         var push = Push.PushConfiguration.IsOn(options.Value.Push);
+        // who does not want to be disturbed gets no push (no sound on his devices); the notification is listed as always
+        var quiet = push && services.GetService<Realtime.Status.UserPresence>() is { } statuses
+            ? await statuses.DoNotDisturbAsync([.. recipients.Where(r => r.InApp).Select(r => r.UserId)], cancellationToken)
+            : null;
         List<string>? arguments = message.Arguments is null ? null : [.. message.Arguments];
         var mails = new List<NotificationMails.Item>();
         var model = NotificationMailModel.Json(message.MailModel);
@@ -102,7 +106,7 @@ internal sealed partial class Notifier(
                     CreatedAt = now,
                     Mailed = email,
                 };
-                if (push)
+                if (push && quiet?.Contains(userId) != true)
                 {
                     notification.OfferPush();
                 }

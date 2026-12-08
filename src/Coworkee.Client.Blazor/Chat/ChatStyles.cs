@@ -99,6 +99,10 @@ internal static class ChatStyles
         .cw-call-ring > .mud-avatar { flex: none; animation: cw-call-pulse 1.6s infinite; }
         .cw-call-ring-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .cw-call-ring-actions { flex: none; display: flex; gap: 6px; }
+        .cw-call-outcome { flex-wrap: wrap; border-inline-start-color: var(--mud-palette-warning); }
+        .cw-call-outcome.busy, .cw-call-outcome.declined { border-inline-start-color: var(--mud-palette-error); }
+        .cw-call-outcome > .mud-avatar { animation: none; }
+        .cw-call-outcome-actions { flex-basis: 100%; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
         .cw-call-stage { position: fixed; z-index: 1450; bottom: calc(16px + var(--cw-edge-bottom, 0px)); inset-inline-start: calc(16px + var(--cw-edge-start, 0px));
           width: 420px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: #18181b; color: #f4f4f5;
           box-shadow: 0 12px 40px rgba(0,0,0,.45); animation: cw-call-in .2s ease-out; }

@@ -91,6 +91,17 @@ public interface ICoworkeeApi
     /// <summary>The people of the own organisation with an open connection.</summary>
     Task<IReadOnlyList<Guid>> GetOnlineUsersAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The people of the own tenant who are online, with their status.</summary>
+    Task<IReadOnlyList<Contracts.Realtime.PresenceDto>> GetPresenceAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The statuses to choose from, the idle time for away and the own status.</summary>
+    Task<Contracts.Realtime.UserStatusSetupDto> GetUserStatusAsync(CancellationToken cancellationToken = default);
+
+    Task<Contracts.Realtime.UserStatusSetupDto> SetUserStatusAsync(Contracts.Realtime.SetUserStatusRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The windows of the user saw nobody for a while (true), or someone again.</summary>
+    Task SetUserAwayAsync(bool away, CancellationToken cancellationToken = default);
+
     Task<PagedResult<UserDto>> GetUsersAsync(PageRequest page, CancellationToken cancellationToken = default);
 
     Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default);

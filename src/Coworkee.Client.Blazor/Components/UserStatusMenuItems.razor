@@ -1,0 +1,48 @@
+@using Coworkee.Client.Blazor.People
+@using Coworkee.Contracts.Realtime
+@* the own status at the top of the user menu: the current one, the statuses to choose, appear offline and the dialog for a text and an end *@
+@if (_setup is { } setup && Presence.Mine is { } mine)
+{
+    var current = Current(setup, mine);
+    <div class="d-flex align-center gap-2 px-4 pt-2 pb-1" style="max-width:300px" data-testid="status-current" data-status="@current.Key">
+        <span aria-hidden="true" style="@Dot(current, 12)"></span>
+        <div style="min-width:0">
+            <MudText Typo="Typo.body2">@Label(current)</MudText>
+            @if (Detail(mine) is { } detail)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" Style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@detail</MudText>
+            }
+            @if (Presence.DoNotDisturb)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@L["Calls do not ring, notifications are silent"]</MudText>
+            }
+        </div>
+    </div>
+    <MudMenuItem OnClick="() => SetAsync(null)" data-testid="status-online">@Item(UserStatusView.Online, current.Key == UserStatusKeys.Online && mine.Chosen(DateTimeOffset.UtcNow) is null)</MudMenuItem>
+    @foreach (var status in setup.Statuses)
+    {
+        var view = new UserStatusView(status.Key, status.Label, status.Color, status.Icon);
+        <MudMenuItem OnClick="() => SetAsync(status.Key)" data-testid="@($"status-{status.Key}")">@Item(view, mine.Chosen(DateTimeOffset.UtcNow) == status.Key)</MudMenuItem>
+    }
+    @if (setup.AppearOffline)
+    {
+        <MudMenuItem OnClick="() => SetAsync(UserStatusKeys.Offline)" data-testid="status-offline">@Item(AppearOffline, current.Key == UserStatusKeys.Offline)</MudMenuItem>
+    }
+    <MudMenuItem Icon="@Icons.Material.Outlined.EditNote" OnClick="EditAsync" data-testid="status-edit">@L["Set a status message"]</MudMenuItem>
+    <MudDivider />
+}
+
+@code {
+    private RenderFragment Item(UserStatusView status, bool selected) => @<div class="d-flex align-center gap-3" style="min-width:200px">
+        <span aria-hidden="true" style="@Dot(status, 10)"></span>
+        @if (status.Icon is { } icon)
+        {
+            <MudIcon Icon="@icon" Size="Size.Small" Class="mud-text-secondary" />
+        }
+        <span style="flex:1">@Label(status)</span>
+        @if (selected)
+        {
+            <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Color="Color.Primary" aria-label="@L["Selected"]" />
+        }
+    </div>;
+}

@@ -84,6 +84,7 @@ internal static partial class DocsSearch
         ("Mailing", "modules/mailing/"),
         ("Background jobs", "modules/background-jobs/"),
         ("Realtime and notifications", "modules/realtime/"),
+        ("User status", "modules/user-status/"),
         ("File storage", "modules/storage/"),
         ("Files", "modules/files/"),
         ("Record attachments", "modules/attachments/"),

@@ -148,9 +148,10 @@ Every chat can hold an audio or video call with screen sharing, over the open-so
 
 ![A group call running: phone in the list, Join in the head of the chat](../assets/screenshots/chat-call-join-light.webp){ .shot }
 
-- **Ringing.** A call in a direct chat or a free group chat rings for the other members in every open tab: a card with the caller, *Decline*, *Accept* and *Accept with video*, and a soft tone (once the page was clicked; browsers allow no sound before). It rings for 45 seconds, stops in every tab once the user answered or declined in one of them, and stops for everyone when the call ends. The chats of groups do not ring (they can have thousands of members): they show that a call runs.
+- **Ringing.** A call in a direct chat or a free group chat rings for the other members in every open tab: a card with the caller, *Decline*, *Accept* and *Accept with video*, and a soft tone (once the page was clicked; browsers allow no sound before). It rings for `RingTimeout` (45 seconds), stops in every tab once the user answered or declined in one of them, and stops for everyone when the call ends. It does not ring for people whose [status](user-status.md#do-not-disturb) does not want to be disturbed (*Busy*). The chats of groups do not ring (they can have thousands of members): they show that a call runs.
 - **The call.** A dark stage at the bottom of the window with a tile per person (the camera or the initials, a ring around whoever speaks, a muted microphone, a weak connection), shared screens first and larger. Microphone, camera, *Share screen*, *Devices* (microphone, camera and speaker, where the browser allows choosing one), full screen, *Smaller*/*Larger* and *Leave call*. Minimized, it shrinks to a bar with the time and the people; it stays while the user moves between pages. One call per window: starting another leaves the first. The controls wait until the connection stands. A call in a direct chat ends when one of the two hangs up after it was answered, like a phone call; any other call ends when the last one leaves.
-- **Messages.** When the call ends the chat gets *Call ended (3:05)*; a call nobody answered ends as *Missed call* (in a direct chat after 45 seconds without an answer, or when the other declines) and notifies those it rang for and who did not decline (*Missed call from Ada*). Both are lines in the chat in the reader's language and cannot be edited or deleted.
+- **Messages.** When the call ends the chat gets *Call ended (3:05)*; a call nobody answered ends as *Missed call* (after `RingTimeout` without an answer, in a direct chat also when the other declines or is busy) and notifies those it rang for and who did not decline (*Missed call from Ada*). The server ends it, also when the caller closed his window: starting a call schedules a [background job](background-jobs.md) at the ring timeout, which takes the lock of the chat and ends the call if it is still ringing, so several API instances end it once; the sweep ends calls whose job was lost. Both are lines in the chat in the reader's language and cannot be edited or deleted.
+- **The caller hears back.** When nobody answers, the caller's window shows *Ada is not answering* (in a group: *Nobody answered*), *Ada declined* the moment she declines, or *Ada is busy* when her status does not want to be disturbed, with a short falling tone, *Write a message* (opens the chat) and *Call again*.
 - **Another window.** Joining the same call in a second window moves the call there (LiveKit lets one connection per person stay); the first window says *The call continues in another window.* Every other window (and one that was reloaded) shows *Move here* instead of *Join* while the user is in the call.
 
 ![A group call of three in the chat app window, enlarged](../assets/screenshots/chat-call-app-dark.webp){ .shot }
@@ -158,6 +159,8 @@ Every chat can hold an audio or video call with screen sharing, over the open-so
 ![A group call of three on the chat page](../assets/screenshots/chat-call-group-light.webp){ .shot }
 
 ![A mini chat with the running call and its join button](../assets/screenshots/chat-call-mini-dark.webp){ .shot }
+
+![A group call nobody answered: the caller is told, with Write a message and Call again](../assets/screenshots/chat-call-outcome-light.webp){ .shot }
 
 Calls need the permission `Chat.Calls` (*Start and join calls in chats*, implies `Chat.Use`) and the setting `Chat.CallsEnabled` (*Calls in chats*, on by default, Global and Tenant). Leaving and declining need only `Chat.Use`. Without LiveKit configured (or with the setting off) the buttons are not shown and the server answers `403` (`chat.calls_off`). Turning the setting off starts and joins no more calls; calls that run go on until their people leave. Whoever leaves, declines or is removed from the chat (or from the group of a group's chat) is disconnected from LiveKit's room at once, and the room closes when the call ends: an access token is valid for 5 minutes (`TokenLifetime`) and LiveKit renews it while its user is connected, so only the server ends a stay.
 
@@ -281,7 +284,7 @@ Every change of a call goes to all members of the chat as `chat.call` (`ChatCall
 <ChatCallHost />
 ```
 
-`ChatCallButton` (`Chat`, `Compact`) is the button of the chat head; `ChatCalls` (scoped) holds the call of the window (`Active`, `Media`, `Ringing`, `Changed`, `JoinAsync`, `LeaveAsync`, `DeclineAsync`). The LiveKit client (`livekit-client` 2.x, Apache-2.0) ships with `Coworkee.Client.Blazor` under `_content/Coworkee.Client.Blazor/lib/livekit-client/` and is loaded only when a call starts; no CDN.
+`ChatCallButton` (`Chat`, `Compact`) is the button of the chat head; `ChatCalls` (scoped) holds the call of the window (`Active`, `Media`, `Ringing`, `Outcome` (why the own call ended unanswered, shown by `ChatCallHost`), `Changed`, `JoinAsync`, `LeaveAsync`, `DeclineAsync`, `DismissOutcome`). The LiveKit client (`livekit-client` 2.x, Apache-2.0) ships with `Coworkee.Client.Blazor` under `_content/Coworkee.Client.Blazor/lib/livekit-client/` and is loaded only when a call starts; no CDN.
 
 ## Settings and hooks
 
@@ -290,6 +293,7 @@ Every change of a call goes to all members of the chat as `chat.call` (`ChatCall
 | `Chat.MaxAttachmentMb` | largest file in MB, default 25 (Global, visible to the client, which checks before uploading) |
 | `Chat.CallsEnabled` | *Calls in chats*, default on (Global and Tenant); calls also need LiveKit configured (see [Calls](#calls)) |
 | `Chat.PeopleOfMyGroupsOnly` | *Chat only with people of my groups*: who can be found and added (see [Finding people](#finding-people)), default off (Global and Tenant) |
+| `Coworkee:Chat:Calls:RingTimeout` | configuration: how long a call rings before it ends as missed, default `00:00:45` |
 | `Coworkee:Chat:UnsentAttachmentLifetime` | configuration: how long an uploaded file waits for its message, default `1.00:00:00` |
 
 | Limit | |
@@ -366,6 +370,8 @@ await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
 The personal data export has a section `chat`: `messages` (what the user sent anywhere and what he received in direct chats), `memberships`, `reactions` and the `attachments` he uploaded (listed, without content). Erasing the user removes those messages with their files, his reactions and memberships; group chats he created stay for the others. The section `calls` lists the calls he was in; erasing removes his part in calls and the calls of his direct chats, and calls he started elsewhere keep a placeholder as starter.
 
 ## Upgrading
+
+Since the user status (ring timeout): apps with chat add a migration for the column `cw.ChatCallParticipants.Busy` together with `cw.UserStatuses` (`coworkee migrations add UserStatus`, see [User status](user-status.md#upgrading)). `ChatCallDto` has `Busy` and `Answered`, `ChatCallStatusDto` has `RingTimeout`: regenerate OpenAPI snapshots and SDKs.
 
 Since 0.1.37 (calls): apps with chat add a migration for `cw.ChatCalls`, `cw.ChatCallParticipants` and the column `cw.ChatMessages.CallId` (`coworkee migrations add ChatCalls`). Calls need `options.UseChatCalls()` in the app host (the app's own LiveKit server; or `Coworkee:Chat:Calls` for another one) and `Chat.Calls` for the roles that call; without them nothing changes. `ChatConversationDto` and `ChatMessageDto` have new members: regenerate OpenAPI snapshots and SDKs.
 

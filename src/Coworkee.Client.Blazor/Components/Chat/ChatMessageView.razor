@@ -15,7 +15,7 @@
     }
     else if (!Mine)
     {
-        <UserAvatar UserId="Message.FromUserId" Size="Size.Small" />
+        <UserAvatar UserId="Message.FromUserId" Size="Size.Small" ShowPresence="false" />
     }
     <div class="@($"cw-chat-bubble {(Message.Deleted ? "deleted" : null)} {(FromAi ? "ai" : null)} {(Failed ? "failed" : null)}")" data-ai="@(FromAi ? "true" : null)">
         @if (FromAi)

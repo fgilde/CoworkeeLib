@@ -24,7 +24,9 @@
             </TemplateColumn>
             <PropertyColumn Property="u => u.Email" Title="@L["Email"]" />
             <PropertyColumn Property="u => u.LastName" Title="@L["Name"]">
-                <CellTemplate>@context.Item.Name</CellTemplate>
+                <CellTemplate>
+                    <span class="d-inline-flex align-center gap-2"><UserAvatar UserId="context.Item.Id" Size="Size.Small" OfferChat="false" />@context.Item.Name</span>
+                </CellTemplate>
             </PropertyColumn>
             <PropertyColumn Property="u => u.IsActive" Title="@L["Active"]">
                 <CellTemplate>@L[context.Item.IsActive ? "yes" : "no"]</CellTemplate>

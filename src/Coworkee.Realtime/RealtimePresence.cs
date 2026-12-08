@@ -8,8 +8,9 @@ namespace Coworkee.Realtime;
 
 /// <summary>
 /// Users with at least one hub connection are online; the last connection gone, they turn offline after <see cref="Grace"/>, so a
-/// reload or a reconnect does not flicker. Every change goes to the organisation on <see cref="PresenceEvents.Topic"/>. With Redis the
-/// instances share who is online (<see cref="RedisPresence"/>): a user counts once, however many instances hold connections.
+/// reload or a reconnect does not flicker. Every change goes to the tenant on <see cref="PresenceEvents.Topic"/>, with the status others see
+/// (<see cref="Status.UserPresence"/>; who appears offline is not announced). With Redis the instances share who is online
+/// (<see cref="RedisPresence"/>): a user counts once, however many instances hold connections.
 /// </summary>
 public sealed class RealtimePresence(IRealtimePublisher publisher, IServiceProvider services, ILogger<RealtimePresence> logger) : IHostedService
 {
@@ -105,7 +106,27 @@ public sealed class RealtimePresence(IRealtimePublisher publisher, IServiceProvi
             return;
         }
 
-        await publisher.PublishAsync(tenantId, PresenceEvents.Topic, PresenceEvents.Changed, new PresenceDto(userId, true));
+        var shown = await ShownAsync(userId);
+        if (shown.Online)
+        {
+            await publisher.PublishAsync(tenantId, PresenceEvents.Topic, PresenceEvents.Changed, shown);
+        }
+    }
+
+    // the status with the connection; a database out of reach (or not migrated yet) announces plain online
+    private async Task<PresenceDto> ShownAsync(Guid userId)
+    {
+        try
+        {
+            await using var scope = services.CreateAsyncScope();
+            var presence = scope.ServiceProvider.GetRequiredService<Status.UserPresence>();
+            return presence.Shown(userId, true, await presence.RowAsync(userId, _stop.Token));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "The status of user {UserId} could not be read", userId);
+            return new PresenceDto(userId, true);
+        }
     }
 
     private async Task LeaveAsync(Guid userId, Guid? tenantId)

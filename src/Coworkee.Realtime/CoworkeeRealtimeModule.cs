@@ -1,10 +1,13 @@
 using Coworkee.Application;
 using Coworkee.Application.Status;
 using Coworkee.AspNetCore;
+using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Modularity;
 using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
+using Coworkee.Realtime.Status;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +33,7 @@ public sealed class CoworkeeRealtimeModule : CoworkeeModule, IWebModule
             }
         }
 
+        services.AddMessagingFromAssembly(typeof(CoworkeeRealtimeModule).Assembly);
         services.AddSingleton<Application.Authorization.IPermissionDefinitionContributor, RealtimePermissionDefinitions>();
         services.AddSingleton<IRealtimePublisher, RealtimePublisher>();
         services.AddSingleton<RealtimeConnections>();
@@ -41,6 +45,10 @@ public sealed class CoworkeeRealtimeModule : CoworkeeModule, IWebModule
         services.AddScoped<RealtimeChangeSink>();
         services.AddScoped<Infrastructure.Changes.IEntityChangeSink>(provider => provider.GetRequiredService<RealtimeChangeSink>());
         services.AddScoped<RealtimeEvents>();
+        services.AddScoped<UserPresence>();
+        services.AddOptions<UserStatusOptions>().BindConfiguration(UserStatusOptions.Section);
+        services.AddSingleton<IModelContributor, UserStatusModelContributor>();
+        services.AddScoped<Application.Privacy.IPersonalDataContributor, UserStatusPersonalData>();
         services.AddScoped<IRealtimeTopicAuthorizer, UserTopicAuthorizer>();
         services.AddScoped<IRealtimeTopicAuthorizer, GlobalTopicAuthorizer>();
         services.AddScoped<IRealtimeTopicAuthorizer, TenantTopicAuthorizer>();
@@ -52,7 +60,13 @@ public sealed class CoworkeeRealtimeModule : CoworkeeModule, IWebModule
         // SignalR's browser client negotiates with credentials
         app.MapHub<RealtimeHub>(RealtimeHubMethods.Path).RequireCors(CoworkeeCors.WithCredentials);
         var api = app.MapCoworkeeApi("/api/v1/realtime").WithTags("Realtime").RequireAuthorization();
-        api.MapGet("/presence", async (RealtimePresence presence, ICurrentUser user) => TypedResults.Ok(await presence.OnlineAsync(user.TenantId)));
+        api.MapGet("/presence", async (UserPresence presence, ICurrentUser user, CancellationToken ct) =>
+            TypedResults.Ok((await presence.VisibleAsync(user.TenantId, ct)).Select(p => p.UserId)));
+        api.MapGet("/presence/users", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetPresenceQuery(), ct).ToHttpResult());
+        api.MapGet("/status", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetUserStatusQuery(), ct).ToHttpResult());
+        api.MapPut("/status", (SetUserStatusRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new SetUserStatusCommand(body.Status, body.Text, body.Until), ct).ToHttpResult());
+        api.MapPut("/status/away", (SetUserAwayRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new SetUserAwayCommand(body.Away), ct).ToHttpResult());
         Watch.RealtimeWatchEndpoints.Map(api);
     }
 }

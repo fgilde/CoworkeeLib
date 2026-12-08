@@ -28,7 +28,7 @@ Jeder offene Tab folgt diesen Änderungen ohne Neuladen:
 | Die Einstellung zur aktiven Rolle wird umgeschaltet | jeder Client lädt seine Berechtigungen neu |
 | Jemand schickt eine Chatnachricht | der Empfänger sieht eine Snackbar mit Link zur Unterhaltung, außer sie ist offen; eine offene Unterhaltung zeigt sie sofort |
 | Eine Unterhaltung wird gelesen | die Ungelesen-Zähler folgen in jedem Tab (auch die Zahl am Chat-Link), der Absender sieht die Lesemarke |
-| Jemand kommt online oder geht offline | ein grüner Punkt an jedem Avatar dieses Benutzers |
+| Jemand kommt online, geht offline oder ändert seinen Status | der Punkt an jedem Avatar dieses Benutzers |
 | Jemand ändert Namen oder Bild | jeder Avatar und jede Benutzerkarte dieses Benutzers aktualisiert sich |
 | Eine Benachrichtigung kommt oder ändert sich | Glocke, Zähler und Benachrichtigungsseite folgen |
 | Features, Sprachen, Theme-Listen | Feature-Schalter, Sprachmenü und Theme-Listen folgen |
@@ -149,7 +149,7 @@ Ist eine Seite nicht erlaubt, listet `NotAllowed` die anderen Rollen des Benutze
 
 ## Anwesenheit
 
-Ein Benutzer mit mindestens einer Hub-Verbindung ist online, egal wie viele Tabs er offen hat; nach dem Schließen der letzten geht er nach ein paar Sekunden offline, sodass ein Neuladen nicht flackert. Änderungen gehen als `presence.changed` auf `tenant:presence`, `GET /api/v1/realtime/presence` listet, wer aus dem Mandanten online ist, und `UserAvatar` zeigt einen grünen Punkt (`ShowPresence="false"` blendet ihn aus). Mit mehreren API-Instanzen zählt ein Benutzer je Instanz.
+Ein Benutzer mit mindestens einer Hub-Verbindung ist online, egal wie viele Tabs er offen hat; nach dem Schließen der letzten geht er nach ein paar Sekunden offline, sodass ein Neuladen nicht flackert. Änderungen gehen als `presence.changed` auf `tenant:presence`, `GET /api/v1/realtime/presence` listet, wer aus dem Mandanten online ist, und `UserAvatar` zeigt einen Punkt (`ShowPresence="false"` blendet ihn aus). Mit mehreren API-Instanzen zählt ein Benutzer je Instanz. Über online und offline hinaus wählen Personen einen Status (*Beschäftigt*, *Abwesend*, eigene) mit Text und Ende, werden nach Leerlauf abwesend und können als offline erscheinen: siehe [Benutzerstatus](user-status.md).
 
 ## Chat
 
@@ -168,6 +168,8 @@ Lokalisierbare Benachrichtigungen nehmen die englischen Texte als Schlüssel mit
 ```csharp
 await notifier.NotifyLocalizedAsync(adminIds, "account.registration", "New registration", "{0} ({1}) waits for activation.", [name, email], $"/admin/users/{id}", ct);
 ```
+
+Empfänger, deren [Status](user-status.md#nicht-storen) nicht gestört werden möchte (*Beschäftigt*), bekommen jede Benachrichtigung gespeichert und aufgelistet, aber ohne Snackbar und Push-Benachrichtigung.
 
 `SendAsync` nimmt ein [Event-Ziel](../fundamentals/event-targets.md) statt Benutzer-IDs und sagt, wie zugestellt wird: gespeichert im Posteingang (Standard), als Toast (eine Snackbar für jeden aus dem Ziel, der angemeldet ist, keine Zeile) und wann eine Mail hinausgeht:
 

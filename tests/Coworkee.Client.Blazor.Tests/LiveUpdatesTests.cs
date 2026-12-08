@@ -139,7 +139,7 @@ public sealed class LiveUpdatesTests : ClientTestBase
     [Fact]
     public void An_avatar_shows_whether_its_user_is_online()
     {
-        Api.GetOnlineUsersAsync(Arg.Any<CancellationToken>()).Returns([Bob]);
+        Api.GetPresenceAsync(Arg.Any<CancellationToken>()).Returns([new PresenceDto(Bob, true)]);
         var avatar = Render<UserAvatar>(p => p.Add(c => c.UserId, Bob));
         avatar.WaitForAssertion(() => avatar.Find("[data-online]").GetAttribute("data-online").ShouldBe("true"));
         avatar.WaitForAssertion(() => Realtime.Invocations.ShouldContain(("Subscribe", PresenceEvents.Topic)));

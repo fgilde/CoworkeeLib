@@ -36,8 +36,8 @@ public sealed class ChatCallUiTests : ClientTestBase
             Call = call,
         };
 
-    private static ChatCallDto Call(Guid startedBy, Guid[] participants, DateTimeOffset? endedAt = null, Guid[]? declined = null) =>
-        new(Guid.Parse("0193e8a0-0000-7000-8000-000000000001"), ChatId, startedBy, DateTimeOffset.UtcNow, false, participants, declined ?? [], true, endedAt);
+    private static ChatCallDto Call(Guid startedBy, Guid[] participants, DateTimeOffset? endedAt = null, Guid[]? declined = null, Guid[]? busy = null) =>
+        new(Guid.Parse("0193e8a0-0000-7000-8000-000000000001"), ChatId, startedBy, DateTimeOffset.UtcNow, false, participants, declined ?? [], true, endedAt, busy ?? []); // the server always sends the lists
 
     private ChatCalls Calls => Services.GetRequiredService<ChatCalls>();
 
@@ -237,6 +237,93 @@ public sealed class ChatCallUiTests : ClientTestBase
         {
             ChatCalls.RingFor = ring;
         }
+    }
+
+    [Fact]
+    public async Task A_call_nobody_answers_tells_the_caller_who_is_not_answering_with_a_tone_and_offers_to_call_again()
+    {
+        var ring = ChatCalls.RingFor;
+        ChatCalls.RingFor = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            var page = RenderWithHost(Chat());
+            page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+
+            await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+
+            page.WaitForAssertion(() => page.Find("[data-testid='chat-call-outcome-title']").TextContent.ShouldBe("Bob Builder is not answering"), TimeSpan.FromSeconds(5));
+            page.Find("[data-testid='chat-call-outcome']").GetAttribute("data-reason").ShouldBe("NoAnswer");
+            page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty();
+            page.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(i => i.Identifier == "endTone"));
+
+            await page.Find("[data-testid='chat-call-outcome-again']").ClickAsync(new());
+
+            await ChatCallApi.Received(2).JoinAsync(ChatId, false, Arg.Any<CancellationToken>());
+            page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-outcome']").ShouldBeEmpty());
+        }
+        finally
+        {
+            ChatCalls.RingFor = ring;
+        }
+    }
+
+    [Fact]
+    public async Task A_declined_direct_call_tells_the_caller_at_once_and_a_message_opens_the_chat()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+        await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-stage']"));
+
+        Push(Call(Me, [], DateTimeOffset.UtcNow, declined: [Bob]));
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-outcome-title']").TextContent.ShouldBe("Bob Builder declined"));
+        page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty();
+        await page.Find("[data-testid='chat-call-outcome-write']").ClickAsync(new());
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith($"/chat?c={ChatId}"); // no mini chats here: the chat page
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-outcome']").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public async Task A_declined_call_whose_room_closes_before_its_message_still_tells_the_caller()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+        await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-stage']"));
+
+        // the server ends the call: LiveKit deletes the room, the browser hears that first
+        await page.InvokeAsync(() => Calls.CallEnded("left"));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty());
+        Push(Call(Me, [], DateTimeOffset.UtcNow, declined: [Bob]));
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-outcome-title']").TextContent.ShouldBe("Bob Builder declined"));
+    }
+
+    [Fact]
+    public async Task A_call_to_someone_busy_does_not_connect_and_says_so()
+    {
+        ChatCallApi.JoinAsync(default, default, default).ReturnsForAnyArgs(new ChatCallTokenDto("ws://localhost:7880", "", $"chat-{ChatId:N}", Call(Me, [], DateTimeOffset.UtcNow, busy: [Bob])));
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+
+        await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-outcome-title']").TextContent.ShouldBe("Bob Builder is busy"));
+        page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty();
+        JSInterop.Invocations.ShouldNotContain(i => i.Identifier == "join", "nothing to connect to");
+    }
+
+    [Fact]
+    public void A_call_does_not_ring_for_who_does_not_want_to_be_disturbed()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+
+        Push(Call(Bob, [Bob], busy: [Me]));
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-join']"));
+        page.FindAll("[data-testid='chat-call-ring']").ShouldBeEmpty();
     }
 
     [Fact]

@@ -19,10 +19,17 @@ else
 }
 
 @code {
-    private RenderFragment Shown => ShowTooltip && _card is not null ? @<MudTooltip Text="@_card.Name">@Badged</MudTooltip> : Badged;
+    private RenderFragment Shown => TooltipText is { } tooltip ? @<MudTooltip Text="@tooltip">@Badged</MudTooltip> : Badged;
 
-    private RenderFragment Badged => @<MudBadge Dot="true" Overlap="true" Bordered="true" Color="Color.Success" Origin="Origin.BottomRight" Visible="_online"
-                                                data-online="@(_online ? "true" : "false")">@Avatar</MudBadge>;
+    // the dot of the status at the bottom right; offline is an empty circle
+    private RenderFragment Badged => @<span class="cw-presence" style="position:relative;display:inline-flex;vertical-align:middle" data-online="@(_online ? "true" : "false")"
+                                            data-status="@_status?.Key">
+        @Avatar
+        @if (_status is { } status)
+        {
+            <span class="cw-presence-dot" aria-hidden="true" data-testid="presence-dot" style="@DotStyle(status)"></span>
+        }
+    </span>;
 
     private RenderFragment Avatar => @<MudAvatar Size="Size" Style="@StyleText" Color="@(_card?.AvatarVersion is null && GravatarUrl is null ? Color.Primary : Color.Default)" data-user="@UserId">
         @if (_card?.AvatarVersion is not null)

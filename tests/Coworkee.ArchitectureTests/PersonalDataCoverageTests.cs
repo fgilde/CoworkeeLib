@@ -76,6 +76,7 @@ public sealed partial class PersonalDataCoverageTests
         ["User.NormalizedEmail"] = "IdentityPersonalData",
         ["UserGroupMember.UserId"] = "IdentityPersonalData (cascade)",
         ["UserSession.EndedBy"] = "UserSessionPersonalData (tombstone)",
+        ["UserStatus.UserId"] = "UserStatusPersonalData",
         ["UserSession.ImpersonatorId"] = "UserSessionPersonalData (tombstone)",
         ["UserSession.UserId"] = "UserSessionPersonalData",
         ["WebhookSubscription.OwnerId"] = "WebhookPersonalData",

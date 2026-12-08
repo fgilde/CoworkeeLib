@@ -50,6 +50,8 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<Chat.ChatDock>();
         Services.AddScoped<Chat.ChatPresence>();
         Api.GetOnlineUsersAsync(default).ReturnsForAnyArgs([]);
+        Api.GetPresenceAsync(default).ReturnsForAnyArgs([]);
+        Api.GetUserStatusAsync(default).ReturnsForAnyArgs(StatusSetup());
         Services.AddSingleton(Api);
         Services.AddSingleton(Substitute.For<Files.IFilesApi>());
         Services.AddSingleton(Substitute.For<Security.ISessionsApi>());
@@ -77,6 +79,10 @@ public abstract class ClientTestBase : BunitContext
         Services.AddSingleton(Localization);
         Services.AddSingleton<Localization.CoworkeeLocalizer>();
     }
+
+    /// <summary>The built-in statuses (busy, away) and the own status (none chosen), as the server answers.</summary>
+    protected static Contracts.Realtime.UserStatusSetupDto StatusSetup(Contracts.Realtime.PresenceDto? mine = null) =>
+        new([new("busy", "Busy", "error", null, true), new("away", "Away", "warning", null, false)], TimeSpan.FromMinutes(5), true, mine ?? new(Guid.Empty, true));
 
     /// <summary>The input of a form field found by its visible label, which survives changes of the markup MudBlazor puts around it.</summary>
     protected static AngleSharp.Dom.IElement InputByLabel(AngleSharp.Dom.IElement scope, string label) =>

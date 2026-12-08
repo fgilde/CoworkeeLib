@@ -141,6 +141,7 @@ plugins:
             Record attachments: Anhänge an Datensätzen
             Search: Suche
             Realtime and notifications: Realtime und Benachrichtigungen
+            User status: Benutzerstatus
             Theming: Themes
             Auditing: Audit
             Localization: Lokalisierung
@@ -275,6 +276,7 @@ nav:
       - Mailing: modules/mailing.md
       - Background jobs: modules/background-jobs.md
       - Realtime and notifications: modules/realtime.md
+      - User status: modules/user-status.md
       - File storage: modules/storage.md
       - Files: modules/files.md
       - Record attachments: modules/attachments.md

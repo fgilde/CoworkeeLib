@@ -266,6 +266,28 @@ export function ring(on) {
     ringing = { stop: () => { clearInterval(timer); context.close().catch(() => { }); } };
 }
 
+/** Three short falling tones: a call ended unanswered (nobody answered, declined, busy); silent where the browser allows no sound yet. */
+export function endTone() {
+    try {
+        const context = new (window.AudioContext || window.webkitAudioContext)();
+        [620, 520, 420].forEach((frequency, i) => {
+            const at = context.currentTime + i * 0.22;
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.frequency.value = frequency;
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(0.1, at + 0.02);
+            gain.gain.linearRampToValueAtTime(0, at + 0.18);
+            oscillator.connect(gain).connect(context.destination);
+            oscillator.start(at);
+            oscillator.stop(at + 0.2);
+        });
+        setTimeout(() => context.close().catch(() => { }), 1000);
+    } catch {
+        // no audio in this browser
+    }
+}
+
 /** The stage in full screen (the browser's), or back. */
 export async function fullscreen(element, on) {
     try {
