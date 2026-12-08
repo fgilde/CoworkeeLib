@@ -81,6 +81,13 @@ internal static class AiFiles
 
     private static bool IsPicture(AIContent content) => content is DataContent data && data.HasTopLevelMediaType("image");
 
+    /// <summary>Whether <see cref="Contents"/> passes a file of <paramref name="contentType"/> to the model as a file (pictures, PDFs where the provider reads them).</summary>
+    public static bool Reads(string contentType, AiConnection connection)
+    {
+        var type = contentType.Split(';')[0].Trim().ToLowerInvariant();
+        return Pictures.Contains(type) || (type == "application/pdf" && ReadsPdf(connection));
+    }
+
     // ponytail: by protocol and provider; OpenAI compatible servers differ per model, the rest gets a note instead of a refused request
     private static bool ReadsPdf(AiConnection connection) =>
         connection.Info?.Protocol is AiProtocol.Anthropic or AiProtocol.AzureOpenAI || connection.Provider == AiProviderCatalog.OpenAI;

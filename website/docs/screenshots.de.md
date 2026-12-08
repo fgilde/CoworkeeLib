@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Workflows und Backups in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows und Backups in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -527,6 +527,21 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![Alarm-Benachrichtigungen, dunkel (Vampire)](assets/screenshots/alerts-notifications-dark.webp){ loading=lazy }
 <figcaption>Alarm-Benachrichtigungen, dunkel (Vampire)</figcaption>
+</figure>
+
+<figure markdown>
+![Dokumentextraktion: Rechnungsfelder mit Sicherheit und Positionen](assets/screenshots/extraction-panel-light.webp){ loading=lazy }
+<figcaption>Dokumentextraktion: Rechnungsfelder mit Sicherheit und Positionen</figcaption>
+</figure>
+
+<figure markdown>
+![Dokumentextraktion: korrigierte Werte, dunkel](assets/screenshots/extraction-panel-dark.webp){ loading=lazy }
+<figcaption>Dokumentextraktion: korrigierte Werte, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Import-Assistent: die Datensätze eines PDF-Lieferscheins als Spalten](assets/screenshots/extraction-import-light.webp){ loading=lazy }
+<figcaption>Import-Assistent: die Datensätze eines PDF-Lieferscheins als Spalten</figcaption>
 </figure>
 
 <figure markdown>

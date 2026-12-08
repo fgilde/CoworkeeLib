@@ -58,6 +58,10 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     // ClamAV scans every upload before it is stored, here and in a deployment; after a start it loads its signatures for a minute or two
     options.UseAntivirus();
 #endif
+#if (withOcr)
+    // Apache Tika with Tesseract reads the text of documents and scans for the document extraction, here and in a deployment
+    options.UseTextExtraction("eng+deu");
+#endif
 #if (database == "sqlServer")
     options.UseSqlServer();
 #elif (database == "sqlite")

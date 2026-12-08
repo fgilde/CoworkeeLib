@@ -27,7 +27,7 @@ public sealed class ImportService(
         {
             if (await GrantedAsync(import, cancellationToken))
             {
-                targets.Add(Target(import));
+                targets.Add(Target(import) with { DocumentExtensions = await DocumentExtensionsAsync(cancellationToken) is { Count: > 0 } documents ? documents : null });
             }
         }
 
@@ -37,7 +37,7 @@ public sealed class ImportService(
     public async Task<Result<ImportTargetDto>> TargetAsync(string entitySet, CancellationToken cancellationToken)
     {
         var import = await FindAsync(entitySet, cancellationToken);
-        return import.IsSuccess ? Target(import.Value) : import.Error!;
+        return import.IsSuccess ? Target(import.Value) with { DocumentExtensions = await DocumentExtensionsAsync(cancellationToken) is { Count: > 0 } documents ? documents : null } : import.Error!;
     }
 
     public async Task<Result<ImportSheetDto>> UploadAsync(string entitySet, string fileName, byte[] content, CancellationToken cancellationToken)
@@ -47,11 +47,13 @@ public sealed class ImportService(
             return missing.Error!;
         }
 
-        if (!ImportFileReader.Extensions.Contains(Path.GetExtension(fileName).ToLowerInvariant()) || content.Length > MaxFileBytes)
+        var read = await ReadDocumentAsync(entitySet, fileName, content, cancellationToken);
+        if (!read.IsSuccess)
         {
-            return Error.Validation("file", Translate("Upload a CSV, Excel (.xlsx) or JSON file of at most 20 MB."));
+            return read.Error!;
         }
 
+        content = read.Value;
         var job = new DataTransferJob
         {
             TenantId = user.TenantId ?? Guid.Empty,
@@ -165,7 +167,13 @@ public sealed class ImportService(
             return import.Error!;
         }
 
-        var table = ImportFileReader.Read(content, fileName, new ImportParseOptions(HasHeader: true));
+        var read = await ReadDocumentAsync(entitySet, fileName, content, cancellationToken);
+        if (!read.IsSuccess)
+        {
+            return read.Error!;
+        }
+
+        var table = ImportFileReader.Read(read.Value, fileName, new ImportParseOptions(HasHeader: true));
         var fields = ImportField.Of(import.Value, registry);
         var settings = new ImportSettings([.. table.Headers.Select(h => fields.FirstOrDefault(f => !f.KeyOnly && string.Equals(f.Name, h, StringComparison.OrdinalIgnoreCase))?.Name)]);
         var planner = new ImportPlanner(services, import.Value, settings, table.Typed, CultureInfo.CurrentCulture, Translate);
@@ -188,6 +196,54 @@ public sealed class ImportService(
         }
 
         return new ImportResult(table.Rows.Count - errors.Count, errors);
+    }
+
+    /// <summary>
+    /// The content the import keeps: a CSV, Excel or JSON file as it is, a document (PDF, picture) as the JSON rows an <see cref="IImportDocumentReader"/>
+    /// read from it; refused when it is too large or of a kind nobody reads.
+    /// </summary>
+    private async Task<Result<byte[]>> ReadDocumentAsync(string entitySet, string fileName, byte[] content, CancellationToken cancellationToken)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var reader = ImportFileReader.IsDocument(fileName) ? await DocumentReaderAsync(extension, cancellationToken) : null;
+        if (content.Length > MaxFileBytes || (!ImportFileReader.Extensions.Contains(extension) && reader is null))
+        {
+            return Error.Validation("file", Translate((await DocumentExtensionsAsync(cancellationToken)).Count > 0
+                ? "Upload a CSV, Excel (.xlsx), JSON, PDF or picture file of at most 20 MB."
+                : "Upload a CSV, Excel (.xlsx) or JSON file of at most 20 MB."));
+        }
+
+        if (reader is null)
+        {
+            return content;
+        }
+
+        var table = await reader.ReadAsync(registry.FindImport(entitySet)!, fileName, content, cancellationToken);
+        return table.IsSuccess ? ImportFileReader.ToJson(table.Value) : table.Error!;
+    }
+
+    private async Task<IImportDocumentReader?> DocumentReaderAsync(string extension, CancellationToken cancellationToken)
+    {
+        foreach (var reader in services.GetServices<IImportDocumentReader>())
+        {
+            if ((await reader.ExtensionsAsync(cancellationToken)).Contains(extension, StringComparer.OrdinalIgnoreCase))
+            {
+                return reader;
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<IReadOnlyList<string>> DocumentExtensionsAsync(CancellationToken cancellationToken)
+    {
+        var extensions = new List<string>();
+        foreach (var reader in services.GetServices<IImportDocumentReader>())
+        {
+            extensions.AddRange(await reader.ExtensionsAsync(cancellationToken));
+        }
+
+        return [.. extensions.Where(ImportFileReader.DocumentExtensions.Contains).Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     internal async Task<Result<ODataImportRegistration>> FindAsync(string entitySet, CancellationToken cancellationToken) =>

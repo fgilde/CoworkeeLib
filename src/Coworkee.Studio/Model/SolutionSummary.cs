@@ -59,6 +59,11 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.Add("Gotenberg");
         }
 
+        if (On("ocr") && On("extraction") && On("ai"))
+        {
+            containers.Add("Apache Tika");
+        }
+
         if (On("ai") && values["aiProvider"] == "ollama")
         {
             containers.AddRange(["Ollama", .. On("openWebUI") ? new[] { "Open WebUI" } : []]);

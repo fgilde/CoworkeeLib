@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Coworkee.Identity\Coworkee.Identity.csproj" />
+    <ProjectReference Include="..\Coworkee.BackgroundJobs\Coworkee.BackgroundJobs.csproj" />
+    <ProjectReference Include="..\Coworkee.Realtime\Coworkee.Realtime.csproj" />
+    <!-- the built-in source kind "file"; the files module itself stays optional -->
+    <ProjectReference Include="..\Coworkee.Files\Coworkee.Files.csproj" />
+  </ItemGroup>
+</Project>

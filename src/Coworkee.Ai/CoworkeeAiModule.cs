@@ -55,6 +55,7 @@ public sealed class CoworkeeAiModule : CoworkeeModule, IWebModule
         services.AddScoped<AiConnections>();
         services.AddSingleton<AiConnectionProbe>();
         services.AddScoped<Application.Ai.IAiTextGenerator, AiTextGenerator>();
+        services.AddScoped<Application.Ai.IAiStructuredGenerator, AiStructuredGenerator>();
         services.AddScoped<Application.Ai.IAiChatResponder, AiChatResponder>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, AiPersonalData>();
         services.AddScoped<Application.Privacy.IPersonalDataContributor, AiSessionPersonalData>();

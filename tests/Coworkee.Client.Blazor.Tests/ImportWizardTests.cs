@@ -91,6 +91,34 @@ public sealed class ImportWizardTests : ClientTestBase
     }
 
     [Fact]
+    public void A_PDF_is_offered_when_the_target_reads_documents_and_its_records_have_no_header_to_switch()
+    {
+        var target = Target with { DocumentExtensions = [".pdf", ".png"] };
+        var pdf = new ImportSheetDto(Upload, "delivery-note.pdf", 3, null, null, true, [new ImportColumnDto(0, "Name", ["Bolt", "Nut", "Washer"], "Name")]);
+        Transfer.UploadAsync("Widgets", Arg.Any<Stream>(), "delivery-note.pdf", Arg.Any<CancellationToken>()).Returns(pdf);
+        var state = new ImportWizardState(target);
+        var step = Render<ImportFileStep>(p => p.Add(s => s.State, state));
+
+        step.Find("[data-testid='import-documents']").TextContent.ShouldContain("The AI reads the records from PDFs and pictures");
+        step.Markup.ShouldContain("Choose a CSV, Excel, JSON, PDF or picture file");
+        step.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([37, 80, 68, 70], "delivery-note.pdf", contentType: "application/pdf"));
+
+        step.WaitForAssertion(() => step.Find("[data-testid='import-sheet']").TextContent.ShouldContain("delivery-note.pdf: 3 rows, 1 columns"));
+        state.IsDocument.ShouldBeTrue();
+        step.FindAll("[data-testid='import-header']").ShouldBeEmpty();
+        step.FindAll("[data-testid='import-delimiter']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Without_document_extraction_only_sheets_are_offered()
+    {
+        var step = Render<ImportFileStep>(p => p.Add(s => s.State, new ImportWizardState(Target)));
+
+        step.FindAll("[data-testid='import-documents']").ShouldBeEmpty();
+        step.Markup.ShouldContain("Choose a CSV, Excel or JSON file");
+    }
+
+    [Fact]
     public async Task The_mapping_step_shows_suggestions_asks_for_a_key_and_saves_the_mapping()
     {
         Transfer.GetProfilesAsync("Widgets", Arg.Any<CancellationToken>()).Returns([]);

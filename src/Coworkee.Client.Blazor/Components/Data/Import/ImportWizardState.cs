@@ -26,6 +26,9 @@ public sealed class ImportWizardState(ImportTargetDto target)
 
     public bool IsText => Sheet?.Delimiter is not null;
 
+    /// <summary>A PDF or picture whose records the AI read: it has no header row to switch.</summary>
+    public bool IsDocument => Sheet is { } sheet && Target.DocumentExtensions?.Contains(Path.GetExtension(sheet.FileName), StringComparer.OrdinalIgnoreCase) == true;
+
     public IEnumerable<ImportFieldDto> MissingRequired => Target.Fields.Where(f => f.Required && !Columns.Contains(f.Name));
 
     public ImportSettings Settings(bool dryRun = false) =>

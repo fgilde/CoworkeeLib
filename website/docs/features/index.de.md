@@ -51,7 +51,7 @@ Zwei Dinge ziehen sich durch alle Bereiche: Sicherheit und Geschwindigkeit. Bere
 
 -   **[KI-Assistent und MCP](ai.md)**
 
-    Ein Assistent, der mit den Rechten des Benutzers arbeitet, 14 Modellanbieter und ein MCP-Server in jeder App.
+    Ein Assistent, der mit den Rechten des Benutzers arbeitet, 14 Modellanbieter, ein MCP-Server in jeder App und [Dokumentextraktion](../modules/extraction.md) aus PDFs, Scans und Bildern.
 
 -   **[Mit KI bauen](building-with-ai.md)**
 

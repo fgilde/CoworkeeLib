@@ -98,6 +98,7 @@ internal static partial class DocsSearch
         ("Elsa workflows", "modules/workflows-elsa/"),
         ("Webhooks", "modules/webhooks/"),
         ("Rule alerts", "modules/alerts/"),
+        ("Document extraction", "modules/extraction/"),
         ("AI assistant and MCP", "modules/ai/"),
         ("MCP server of the app", "modules/mcp/"),
         ("Database backups", "modules/backups/"),

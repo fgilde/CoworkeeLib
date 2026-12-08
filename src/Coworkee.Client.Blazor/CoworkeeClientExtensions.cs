@@ -23,7 +23,12 @@ public static class CoworkeeClientExtensions
         services.ConfigureHttpClientDefaults(client => client.AddHttpMessageHandler<Localization.CultureHeaderHandler>().AddHttpMessageHandler<Localization.ProblemTextHandler>());
         services.AddHttpClient<ICoworkeeApi, CoworkeeApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Data.IODataClient, Data.ODataClient>(client => client.BaseAddress = baseAddress);
-        services.AddHttpClient<Data.IDataTransferApi, Data.DataTransferApi>(client => client.BaseAddress = baseAddress);
+        services.AddHttpClient<Data.IDataTransferApi, Data.DataTransferApi>(client =>
+        {
+            client.BaseAddress = baseAddress;
+            // the AI reads the records of an uploaded PDF before the upload answers
+            client.Timeout = TimeSpan.FromMinutes(10);
+        });
         services.AddHttpClient<Localization.ILocalizationApi, Localization.LocalizationApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Realtime.IRealtimeWatchApi, Realtime.RealtimeWatchApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<ExtendedAttributes.IExtendedAttributesApi, ExtendedAttributes.ExtendedAttributesApi>(client => client.BaseAddress = baseAddress);
@@ -52,6 +57,7 @@ public static class CoworkeeClientExtensions
         });
         services.AddScoped<Pdf.PdfExports>();
         services.AddHttpClient<Retention.IRetentionApi, Retention.RetentionApi>(client => client.BaseAddress = baseAddress);
+        services.AddHttpClient<Extraction.IExtractionApi, Extraction.ExtractionApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<RateLimiting.IRateLimitsApi, RateLimiting.RateLimitsApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Auditing.IAuditApi, Auditing.AuditApi>(client => client.BaseAddress = baseAddress);
         services.AddScoped<Auditing.TraceViewer>();
