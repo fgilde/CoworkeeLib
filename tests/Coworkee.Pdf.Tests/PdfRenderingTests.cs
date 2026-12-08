@@ -51,6 +51,9 @@ public sealed class PdfRenderingTests(PdfApp app)
 
         (fields["paperWidth"], fields["paperHeight"], fields["marginLeft"], fields["landscape"]).ShouldBe(("215.9mm", "279.4mm", "12.5mm", "true"));
         GotenbergPdfRenderer.Margin("<b>x</b>", new PdfPageSettings(MarginLeft: 12.5)).ShouldContain("padding:0 15mm 0 12.5mm");
+        // the body of a header or footer shrinks to its content: only a full-width box lets parts align right
+        GotenbergPdfRenderer.Margin("<b>x</b>", PdfPageSettings.Default).ShouldContain("<div class=\"coworkee-band\"><b>x</b></div>");
+        GotenbergPdfRenderer.Margin("<b>x</b>", PdfPageSettings.Default).ShouldContain(".coworkee-band{width:100%");
         GotenbergPdfRenderer.Margin("<html><body>x</body></html>", PdfPageSettings.Default).ShouldBe("<html><body>x</body></html>");
     }
 

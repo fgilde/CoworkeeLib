@@ -80,10 +80,11 @@ internal sealed class GotenbergPdfRenderer(HttpClient http, IOptions<PdfOptions>
 
     private static string Mm(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + "mm";
 
-    // Chromium draws header and footer at 0 margin in a tiny font: a snippet gets the page's side margins and a readable size; a whole document stays as it is
+    // Chromium draws header and footer at 0 margin in a tiny font: a snippet gets the page's side margins and a readable size; a whole document stays as it is.
+    // The body of a header or footer shrinks to its content whatever its width says, so the snippet sits in a div of full width (else right-aligned parts land on the left)
     internal static string Margin(string snippet, PdfPageSettings page) =>
         snippet.Contains("<html", StringComparison.OrdinalIgnoreCase) ? snippet
-            : $"<!DOCTYPE html><html><head><style>html,body{{margin:0;width:100%}}body{{box-sizing:border-box;padding:0 {Mm(page.MarginRight)} 0 {Mm(page.MarginLeft)};font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:9px;color:#555;-webkit-print-color-adjust:exact}}</style></head><body>{snippet}</body></html>";
+            : $"<!DOCTYPE html><html><head><style>body{{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:9px;color:#555;-webkit-print-color-adjust:exact}}.coworkee-band{{width:100%;box-sizing:border-box;padding:0 {Mm(page.MarginRight)} 0 {Mm(page.MarginLeft)}}}</style></head><body><div class=\"coworkee-band\">{snippet}</div></body></html>";
 
     // a byte order mark: Chromium reads the file as UTF-8 whether or not the HTML names its charset
     private static ByteArrayContent Html(string html)

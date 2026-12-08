@@ -3,7 +3,7 @@
 
 <RealtimeSubscription Topic="@Topic" OnEvent="ChangedAsync" />
 <PageHeader Title="PDF templates" Description="Layouts of the PDFs the app creates, such as list exports. Change the templates of the app or add your own; every change shows live in the preview.">
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy"
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy" Style="flex-shrink:0;white-space:nowrap"
                OnClick="CreateAsync" data-testid="new-pdf-template">@L["New template"]</MudButton>
 </PageHeader>
 @if (_status is { Available: false })

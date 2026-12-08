@@ -418,8 +418,16 @@ public partial class CoworkeeDataTable<T> : IDisposable
         .ToList();
 
     /// <summary>Mails this list as it is filtered and sorted now, on a schedule.</summary>
+    private MudMenu? _exportMenu;
+
     private async Task ScheduleExportAsync()
     {
+        // the menu item waits for its click handler before the menu closes: closed first, it does not stay open behind the dialog
+        if (_exportMenu is not null)
+        {
+            await _exportMenu.CloseMenuAsync();
+        }
+
         var query = ExportQueries.Of(ExportFileFormat.Xlsx, new ODataQuery { Filter = CurrentFilter, OrderBy = _orderBy }, ExportColumns());
         var api = Services.GetRequiredService<IDataTransferApi>();
         if (await Exports.ExportScheduleDialog.ShowAsync(Dialogs, L["Schedule export"], EntitySet, query, ExportFileName) is { } request)

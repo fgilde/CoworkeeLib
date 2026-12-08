@@ -1,6 +1,6 @@
 namespace Coworkee.Pdf;
 
-/// <summary>Where the PDFs are rendered (<c>Coworkee:Pdf</c>); the app host's <c>UsePdf</c> sets <c>ConnectionStrings:gotenberg</c>.</summary>
+/// <summary>Where the PDFs are rendered (<c>Coworkee:Pdf</c>); the Aspire app host gives the services with this module <c>ConnectionStrings:gotenberg</c>.</summary>
 public sealed class PdfOptions
 {
     public const string Section = "Coworkee:Pdf";

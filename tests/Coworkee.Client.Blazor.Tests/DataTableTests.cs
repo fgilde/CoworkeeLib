@@ -324,6 +324,23 @@ public sealed class DataTableTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Schedule_export_closes_the_export_menu_before_its_dialog_opens()
+    {
+        AddAuthorization().SetPolicies(Security.PermissionPolicy.For(DataTransferPermissions.ExportSchedules));
+        var dialogs = Render<MudDialogProvider>();
+        var popovers = Render<MudPopoverProvider>();
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.ExportFileName, "gadgets").Add(t => t.Columns, Columns()));
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
+
+        await table.Find("[data-testid='export'] button").ClickAsync(new());
+        var schedule = popovers.WaitForElement("[data-testid='export-schedule']");
+        _ = table.InvokeAsync(() => schedule.ClickAsync(new()));
+
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='export-schedule-save']"));
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-popover-open [data-testid='export-schedule']").ShouldBeEmpty());
+    }
+
+    [Fact]
     public void The_export_query_escapes_the_headers_and_names_the_file()
     {
         var query = System.Web.HttpUtility.ParseQueryString(ExportQueries.Of(ExportFileFormat.Csv, new ODataQuery(), [("Name", "Gadget, name: full"), ("Category", null)], "my gadgets"));
