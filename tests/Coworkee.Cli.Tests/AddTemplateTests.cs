@@ -154,6 +154,32 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_and_remove_uptime_kuma_switch_the_monitoring_of_the_app_host()
+    {
+        var app = await template.CreateAsync("add-uptimekuma", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        var appHost = Path.Combine(app, "src/Shop.AppHost/AppHost.cs");
+        File.ReadAllText(appHost).ShouldNotContain("UseUptimeKuma");
+        var current = AppState.Read(solution).Spec;
+
+        (await AddCommand.RunAsync(solution, current, OptionChanges.Apply(current, ["uptimeKuma"], remove: false), "AddUptimeKuma",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldContain("options.UseUptimeKuma();");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldContain("- *uptimekuma-signin*: Uptime Kuma");
+        var added = AppState.Read(solution).Spec;
+        SpecOptions.Resolve(added)["uptimeKuma"].ShouldBe("true");
+
+        (await AddCommand.RunAsync(solution, added, OptionChanges.Apply(added, ["uptimeKuma"], remove: true), "RemoveUptimeKuma",
+            new ApplyOptions(DryRun: false, RequireClean: true, Hive: template.Hive, Migration: false), Ct)).ShouldBe(0);
+
+        File.ReadAllText(appHost).ShouldNotContain("UseUptimeKuma");
+        File.ReadAllText(Path.Combine(app, "LOGIN.md")).ShouldNotContain("uptimekuma");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["uptimeKuma"].ShouldBe("false");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
     public async Task Remove_is_skipped_when_a_touched_file_conflicts()
     {
         var app = await template.CreateAsync("remove-chat", "--samples", "false", "--tests", "false");

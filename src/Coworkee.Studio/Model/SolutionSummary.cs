@@ -105,6 +105,11 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.Add("Midway");
         }
 
+        if (On("uptimeKuma"))
+        {
+            containers.AddRange(["Uptime Kuma", "oauth2-proxy"]);
+        }
+
         var packages = BasePackages.Concat(OptionCatalog.All
                 .Where(o => o.Package is not null && (o.Kind == OptionKind.Bool ? On(o.Id) : values[o.Id] is { } v && v != "none"))
                 .Select(o => o.Package!))

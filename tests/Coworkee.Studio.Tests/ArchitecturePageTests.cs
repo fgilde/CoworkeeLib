@@ -91,7 +91,7 @@ public sealed class ArchitecturePageTests
         using var folder = new TempFolder();
         var main = Studio.Create(folder);
 
-        foreach (var id in new[] { "grafana", "signoz", "webDataStudio", "redis", "keycloak", "n8n", "midway", "kibana", "elasticsearch", "calls", "elsa", "githubActions", "git", "repository" })
+        foreach (var id in new[] { "grafana", "signoz", "webDataStudio", "redis", "keycloak", "n8n", "midway", "uptimeKuma", "kibana", "elasticsearch", "calls", "elsa", "githubActions", "git", "repository" })
         {
             main.Option(id).HasBrand.ShouldBeTrue(id);
         }

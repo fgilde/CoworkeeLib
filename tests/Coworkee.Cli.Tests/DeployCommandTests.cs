@@ -86,7 +86,8 @@ public sealed class DeployCommandTests
         DeployCommand.Tools.ShouldContain("signoz"); // --without signoz is accepted
         // the tools of Coworkee.Aspire's CoworkeeTools.All
         DeployCommand.Tools.ShouldBe(["keycloak", "mailpit", "libretranslate", "grafana", "signoz", "webdatastudio", "ollama", "aspireui", "kibana", "openwebui", "elsastudio",
-            "rediscommander", "redisinsight", "rabbitmq", "prometheus", "n8n", "midway"]);
+            "rediscommander", "redisinsight", "rabbitmq", "prometheus", "n8n", "midway", "uptimekuma"]);
+        DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["uptimekuma"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:uptimekuma=false"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["midway"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:midway=false"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["n8n"], []))[^1..].ShouldBe(["--Coworkee:Deploy:Tools:n8n=false"]);
         DeployCommand.PublishArgs(solution, "compose", "out", DeployCommand.ToolSwitches(["rediscommander", "redisinsight", "rabbitmq", "prometheus"], []))[^4..]

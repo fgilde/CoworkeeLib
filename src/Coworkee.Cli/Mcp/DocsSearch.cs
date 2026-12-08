@@ -107,6 +107,7 @@ internal static partial class DocsSearch
         ("Grafana, SigNoz and WebDataStudio", "hosting/observability/"),
         ("n8n", "hosting/n8n/"),
         ("Midway", "hosting/midway/"),
+        ("Uptime Kuma", "hosting/uptime-kuma/"),
         ("Testing", "testing/"),
         ("Packages and namespaces", "reference/packages/"),
         ("Changelog", "reference/changelog/"),

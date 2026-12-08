@@ -394,6 +394,12 @@
       "defaultValue": "false",
       "description": "Midway, a debugging proxy like Fiddler: it records and changes the outgoing calls of the services (an admin setting, off by default) and captures webhook tests; administrators of the system tenant sign in at the app's auth server."
     },
+    "uptimeKuma": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Uptime Kuma next to the app: a monitor for every service and tool and a public status page, set up on every start; administrators of the system tenant sign in at the app's auth server."
+    },
     "withN8nSample": {
       "type": "computed",
       "value": "(n8n && webhooks && samples)"
