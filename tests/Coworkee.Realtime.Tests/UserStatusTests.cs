@@ -64,6 +64,20 @@ public sealed class UserStatusTests(RealtimeApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_end_in_local_time_is_stored_in_utc()
+    {
+        // Postgres takes only UTC for timestamp with time zone: a browser sends its local offset
+        var until = new DateTimeOffset(DateTime.UtcNow.AddHours(3).Ticks, TimeSpan.Zero).ToOffset(TimeSpan.FromHours(1));
+
+        (await SetAsync(Bob, new SetUserStatusRequest("busy", null, until))).Mine.Until.ShouldBe(until);
+
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<Coworkee.Infrastructure.Persistence.CoworkeeDbContext>().Set<UserStatus>().IgnoreQueryFilters()
+            .SingleAsync(s => s.UserId == _bob.Id, Ct);
+        row.Until!.Value.Offset.ShouldBe(TimeSpan.Zero);
+    }
+
+    [Fact]
     public async Task A_status_whose_end_passed_counts_as_none_and_do_not_disturb_ends_with_it()
     {
         await SetAsync(Bob, new SetUserStatusRequest(UserStatusKeys.Busy, Until: DateTimeOffset.UtcNow.AddHours(1)));

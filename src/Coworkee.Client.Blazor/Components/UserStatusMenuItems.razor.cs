@@ -74,9 +74,6 @@ public partial class UserStatusMenuItems : IDisposable
 
     private Task SetAsync(string? status) => Snackbar.RunAsync(() => Presence.SetAsync(status));
 
-    private async Task EditAsync()
-    {
-        var dialog = await Dialogs.ShowExAsync<UserStatusDialog>(L["Set a status message"], new DialogParameters<UserStatusDialog>(), Data.EditDialogExtensions.Small());
-        await dialog.Result;
-    }
+    // not waiting for the dialog's result: the menu closes once its item's handler returned
+    private Task EditAsync() => Dialogs.ShowExAsync<UserStatusDialog>(L["Set a status message"], new DialogParameters<UserStatusDialog>(), Data.EditDialogExtensions.Small());
 }

@@ -153,4 +153,34 @@ public sealed class UserStatusUiTests : ClientTestBase
         await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
         snackbar.Markup.ShouldNotContain("Lunch?");
     }
+
+    [Fact]
+    public async Task An_idle_window_elsewhere_does_not_turn_away_someone_who_works_in_this_one()
+    {
+        await Presence.StartAsync(Me);
+        await Presence.IdleChanged(false);
+        Api.ClearReceivedCalls();
+        Api.GetUserStatusAsync(default).ReturnsForAnyArgs(StatusSetup(new PresenceDto(Me, true, Away: true)));
+
+        // another device went idle: this active window takes it back
+        Realtime.Push(PresenceEvents.Topic, PresenceEvents.Changed, new PresenceDto(Me, true, Away: true));
+        await WaitForAway(false, 1);
+
+        // idle here too: it does not argue with the server
+        await Presence.IdleChanged(true);
+        Api.ClearReceivedCalls();
+        Realtime.Push(PresenceEvents.Topic, PresenceEvents.Changed, new PresenceDto(Me, true, Text: "x", Away: true));
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+        await Api.DidNotReceive().SetUserAwayAsync(false, Arg.Any<CancellationToken>());
+    }
+
+    private async Task WaitForAway(bool away, int times)
+    {
+        for (var i = 0; i < 50 && Api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(Api.SetUserAwayAsync) && Equals(c.GetArguments()[0], away)) < times; i++)
+        {
+            await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+        }
+
+        await Api.Received(times).SetUserAwayAsync(away, Arg.Any<CancellationToken>());
+    }
 }

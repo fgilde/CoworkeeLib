@@ -54,6 +54,8 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     /// <summary>A call this window started ended without an answer: nobody answered, the other one declined or does not want to be disturbed.</summary>
     public ChatCallOutcome? Outcome { get; private set; }
 
+    private ChatCallSession? _closedUnanswered;
+
     /// <summary>Closes <see cref="Outcome"/>.</summary>
     public void DismissOutcome()
     {
@@ -316,6 +318,8 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         Active = null;
         Media = null;
         _unanswered?.Cancel();
+        // the room closes when the server ends the call, often before its message arrives: that message still tells the caller why
+        _closedUnanswered = active.Unanswered ? active : null;
         Problem = why switch
         {
             "elsewhere" => "The call continues in another window.",
@@ -368,6 +372,15 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
             Ringing = null;
         }
 
+        if (call.EndedAt is not null && _closedUnanswered is { } closed && closed.ConversationId == call.ConversationId)
+        {
+            _closedUnanswered = null;
+            if (!call.Answered)
+            {
+                Outcome = Ended(call, closed.Title, closed.Direct);
+            }
+        }
+
         // the other side declined or hung up before answering, or nobody answered in time: the call is over here too
         if (call.EndedAt is not null && Active is { } active && active.ConversationId == call.ConversationId)
         {
@@ -409,10 +422,9 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     // why a call this window started ended unanswered; in a direct chat the other member is named
     private ChatCallOutcome Ended(ChatCallDto call, string title, bool direct)
     {
-        var other = direct ? call.Busy?.FirstOrDefault(id => id != _me) ?? call.Declined.FirstOrDefault(id => id != _me) : default;
         var reason = !direct ? ChatCallOutcomeReason.NoAnswer
-            : call.Busy?.Contains(other) == true && other != Guid.Empty ? ChatCallOutcomeReason.Busy
-            : call.Declined.Contains(other) && other != Guid.Empty ? ChatCallOutcomeReason.Declined
+            : call.Busy?.Any(id => id != _me) == true ? ChatCallOutcomeReason.Busy
+            : call.Declined.Any(id => id != _me) ? ChatCallOutcomeReason.Declined
             : ChatCallOutcomeReason.NoAnswer;
         return new ChatCallOutcome(call.ConversationId, title, call.Video, direct, reason);
     }

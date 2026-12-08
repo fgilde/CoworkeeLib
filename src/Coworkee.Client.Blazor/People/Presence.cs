@@ -21,6 +21,7 @@ public sealed class Presence(ICoworkeeApi api, RealtimeClient realtime, IJSRunti
     private IJSObjectReference? _module;
     private CancellationTokenSource? _mineEnds;
     private Guid _me;
+    private bool? _idle;
 
     public event Action<Guid>? Changed;
 
@@ -96,6 +97,7 @@ public sealed class Presence(ICoworkeeApi api, RealtimeClient realtime, IJSRunti
     [JSInvokable]
     public async Task IdleChanged(bool away)
     {
+        _idle = away;
         try
         {
             await api.SetUserAwayAsync(away);
@@ -196,6 +198,11 @@ public sealed class Presence(ICoworkeeApi api, RealtimeClient realtime, IJSRunti
             if (await SetupAsync() is { } setup)
             {
                 SetMine(setup.Mine);
+                // an idle window on another device turned the user away while he works here: the active window wins
+                if (setup.Mine.Away && _idle == false)
+                {
+                    await IdleChanged(false);
+                }
             }
         }
     }

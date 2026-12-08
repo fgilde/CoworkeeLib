@@ -37,7 +37,7 @@ public sealed class ChatCallUiTests : ClientTestBase
         };
 
     private static ChatCallDto Call(Guid startedBy, Guid[] participants, DateTimeOffset? endedAt = null, Guid[]? declined = null, Guid[]? busy = null) =>
-        new(Guid.Parse("0193e8a0-0000-7000-8000-000000000001"), ChatId, startedBy, DateTimeOffset.UtcNow, false, participants, declined ?? [], true, endedAt, busy);
+        new(Guid.Parse("0193e8a0-0000-7000-8000-000000000001"), ChatId, startedBy, DateTimeOffset.UtcNow, false, participants, declined ?? [], true, endedAt, busy ?? []); // the server always sends the lists
 
     private ChatCalls Calls => Services.GetRequiredService<ChatCalls>();
 
@@ -282,6 +282,22 @@ public sealed class ChatCallUiTests : ClientTestBase
         await page.Find("[data-testid='chat-call-outcome-write']").ClickAsync(new());
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith($"/chat?c={ChatId}"); // no mini chats here: the chat page
         page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-outcome']").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public async Task A_declined_call_whose_room_closes_before_its_message_still_tells_the_caller()
+    {
+        var page = RenderWithHost(Chat());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-start']"));
+        await page.Find("[data-testid='chat-call-start']").ClickAsync(new());
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-stage']"));
+
+        // the server ends the call: LiveKit deletes the room, the browser hears that first
+        await page.InvokeAsync(() => Calls.CallEnded("left"));
+        page.WaitForAssertion(() => page.FindAll("[data-testid='chat-call-stage']").ShouldBeEmpty());
+        Push(Call(Me, [], DateTimeOffset.UtcNow, declined: [Bob]));
+
+        page.WaitForAssertion(() => page.Find("[data-testid='chat-call-outcome-title']").TextContent.ShouldBe("Bob Builder declined"));
     }
 
     [Fact]

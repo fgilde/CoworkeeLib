@@ -25,7 +25,7 @@ internal sealed class UserStatusHandlers(
 
         var row = await RowAsync(me, tenantId, cancellationToken);
         var key = command.Status is UserStatusKeys.Online ? null : command.Status;
-        (row.Key, row.Text, row.Until) = key is null ? (null, null, null) : (key, string.IsNullOrWhiteSpace(command.Text) ? null : command.Text.Trim(), command.Until);
+        (row.Key, row.Text, row.Until) = key is null ? (null, null, null) : (key, string.IsNullOrWhiteSpace(command.Text) ? null : command.Text.Trim(), command.Until?.ToUniversalTime());
         await AnnounceAsync(row, tenantId, cancellationToken);
         return Setup(me, row);
     }
