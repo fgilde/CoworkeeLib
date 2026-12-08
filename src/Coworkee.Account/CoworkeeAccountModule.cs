@@ -22,6 +22,7 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         context.Services.Configure<IdentityOptions>(identity => context.Configuration.GetSection(RegistrationOptions.PasswordSection).Bind(identity.Password));
         context.Services.AddMessagingFromAssembly(typeof(CoworkeeAccountModule).Assembly);
         context.Services.AddScoped<IAccountMailer, AccountMailer>();
+        context.Services.AddScoped<Coworkee.Identity.Users.IUserInvitations, Users.UserInvitations>();
         context.Services.AddScoped<IMailRecipientDirectory, MailRecipientDirectory>();
         context.Services.AddScoped<Coworkee.Identity.Users.IUserActivationListener, RegistrationApprovedMail>();
         context.Services.AddSingleton<ISettingDefinitionContributor, AccountSettingDefinitions>();

@@ -4,8 +4,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Mailing;
 
-internal sealed class MailSender(CoworkeeDbContext db, IMailTemplateRenderer renderer, ICurrentUser currentUser, TimeProvider clock) : IMailSender
+internal sealed class MailSender(CoworkeeDbContext db, IMailTemplateRenderer renderer, ICurrentUser currentUser, TimeProvider clock, MailConnectionResolver resolver) : IMailSender
 {
+    public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await resolver.ResolveAsync(cancellationToken);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     public async Task<Guid> QueueAsync(string to, string template, object model, string? culture, Guid? campaignId, CancellationToken cancellationToken)
     {
         var rendered = await renderer.RenderAsync(template, model, culture, cancellationToken);
