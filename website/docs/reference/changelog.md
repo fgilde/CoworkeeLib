@@ -4,6 +4,10 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+### Added
+
+- Chat calls on Azure: the LiveKit container instance brings LiveKit's TURN server, on UDP 3478 and over TLS on port 443 (Caddy, now LiveKit's build `livekit/caddyl4` with the layer4 module, serves signalling and TURN on the same port), so calls also work in networks that let nothing out but 443. The next `coworkee deploy azure` updates the instance; the certificate on the Azure Files share stays. See [chat calls](../modules/chat.md#calls).
+
 ### Changed
 
 - Studio, page *Architecture*: a filter box narrows the page to the options whose texts contain the input and marks the matches; **Cards** and **List**, on the line of the first group below the AI assistant, switch to a list with one row per option (remembered); the *AI assistant* with its module switch comes first, so only cards follow; options that bring a product show its logo on its brand color (PostgreSQL, SQL Server, SQLite, Redis, Grafana, SigNoz, Keycloak, Elasticsearch, Kibana, RabbitMQ, n8n, LiveKit, Elsa, Azure, Git, GitHub, GitHub Actions, PWA), WebDataStudio, AspireUI, AirWorks and Midway their app icon in color, and the infrastructure cards look like all others. *Git repository* (`--git`) and *GitHub repository* (`--repository`) moved to *Basics*, card *Source control*. See [Coworkee Studio](../getting-started/studio.md#architecture).
