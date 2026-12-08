@@ -698,7 +698,7 @@ public static class German
         ["Apps add their own kinds of documents and schemas"] = "Apps fügen eigene Dokumentarten und Schemas hinzu",
         ["Needs an AI model; the costs are those of the provider"] = "Braucht ein KI-Modell; die Kosten sind die des Anbieters",
         ["Scans and pictures need the OCR option or a model that reads them"] = "Scans und Bilder brauchen die OCR-Option oder ein Modell, das sie liest",
-        ["OCR / text extraction"] = "OCR / Texterkennung",
+        ["OCR / text extraction"] = "OCR / Textextraktion",
         ["An Apache Tika container with Tesseract in the app host and in a deployment: document extraction reads the text of PDFs and Office files page by page and recognises the text of scans and pictures (English and German by default) before the AI reads it. Without it plain text is read directly and other files go to the AI model as they are."] = "Ein Apache-Tika-Container mit Tesseract im App-Host und im Deployment: Die Dokumentextraktion liest den Text von PDFs und Office-Dateien Seite für Seite und erkennt den Text von Scans und Bildern (standardmäßig Englisch und Deutsch), bevor die KI ihn liest. Ohne ihn wird reiner Text direkt gelesen, andere Dateien gehen so, wie sie sind, an das KI-Modell.",
         ["When the documents are scans or photos, or when the AI model should get text instead of files (cheaper, any model)."] = "Wenn die Dokumente Scans oder Fotos sind, oder wenn das KI-Modell Text statt Dateien bekommen soll (günstiger, jedes Modell).",
         ["Open source and self-hosted, no data leaves the installation for the text"] = "Open Source und selbst gehostet, für den Text verlassen keine Daten die Installation",

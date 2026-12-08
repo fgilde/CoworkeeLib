@@ -11,6 +11,7 @@
     .extracted-quote { font-style: italic; margin: 4px 0; }
     .extracted-table-wrap { overflow-x: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 10px; }
     .extracted-table td { padding: 0 6px !important; vertical-align: middle; min-width: 110px; }
+    .extracted-table td.extracted-wide { min-width: 240px; width: 40%; }
     .extracted-table th { white-space: nowrap; font-weight: 600; }
 </style>
 <MudPaper Class="extracted-data-panel d-flex flex-column" Outlined="true" data-testid="extracted-data-panel" data-status="@StatusName">
@@ -152,7 +153,7 @@
                                                     @foreach (var column in field.Fields ?? [])
                                                     {
                                                         var path = $"{field.Name}[{position}].{column.Name}";
-                                                        <td>
+                                                        <td class="@(column.Type == ExtractionFieldType.Text && column.AllowedValues is not { Count: > 0 } ? "extracted-wide" : null)">
                                                             <ExtractedValue Owner="row" Field="column" Path="@path" Evidence="@Evidence(path)" ReadOnly="!Editable" Dense="true"
                                                                             LowConfidence="LowConfidence" Changed="Touch" />
                                                         </td>

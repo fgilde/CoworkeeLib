@@ -4,6 +4,7 @@
     {
         case ExtractionFieldType.Number or ExtractionFieldType.Money:
             <MudNumericField T="decimal?" Value="@Number" ValueChanged="SetNumber" Label="@LabelText" ReadOnly="ReadOnly" Variant="@Variant" Margin="@Margin" HideSpinButtons="true"
+                             Format="@(Field.Type == ExtractionFieldType.Money ? "N2" : null)"
                              Culture="System.Globalization.CultureInfo.CurrentCulture" Adornment="@Adornment" AdornmentIcon="@AdornmentIcon" AdornmentColor="Color.Warning"
                              HelperText="@Help" Class="extracted-input" />
             break;

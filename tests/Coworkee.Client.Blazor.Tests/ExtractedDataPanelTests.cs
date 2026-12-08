@@ -76,6 +76,7 @@ public sealed class ExtractedDataPanelTests : ClientTestBase
         panel.Find("[data-field='number']").GetAttribute("data-low").ShouldBe("false");
         panel.Find("[data-field='number'] [data-testid='extracted-confidence']").TextContent.ShouldContain("95");
         panel.Find("[data-field='total']").GetAttribute("data-low").ShouldBe("true");
+        panel.Find("[data-field='total'] input").GetAttribute("value").ShouldBe("119.00");
         panel.Find("[data-field='lines[0].amount']").GetAttribute("data-low").ShouldBe("true");
         panel.FindAll("[data-testid='extracted-row']").Count.ShouldBe(1);
         panel.Find("[data-testid='extracted-low-count']").TextContent.ShouldContain("2 values are uncertain");

@@ -43,7 +43,10 @@
                 }
             </MudSelect>
         }
-        <MudSwitch T="bool" Value="sheet.HasHeader" ValueChanged="h => ReadAgainAsync(State.Parse with { HasHeader = h })" Color="Color.Primary"
-                   Label="@L["First row names the columns"]" data-testid="import-header" />
+        @if (!State.IsDocument)
+        {
+            <MudSwitch T="bool" Value="sheet.HasHeader" ValueChanged="h => ReadAgainAsync(State.Parse with { HasHeader = h })" Color="Color.Primary"
+                       Label="@L["First row names the columns"]" data-testid="import-header" />
+        }
     </MudStack>
 }
