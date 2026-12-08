@@ -151,6 +151,8 @@ context.Services.AddCoworkeeWebhooks(webhooks =>
 
 `SystemEntities` ist auch ein Schlüssel von `Coworkee:Webhooks` (`"SystemEntities": false`). Endpunkte, die jedes Ereignis wollen (`*`), bekommen die Systemereignisse mit.
 
+![Der Tab Ereignisse: die Entitäten der App, darunter unter System Gruppen, Rollen, Mandanten und Benutzer mit lesbaren Namen wie Member added to group und Role given to user (englische Oberfläche)](../assets/screenshots/webhooks-dialog-system-events-light.webp){ .shot loading=lazy }
+
 ## Die Admin-Seite
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen.

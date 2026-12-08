@@ -151,6 +151,8 @@ context.Services.AddCoworkeeWebhooks(webhooks =>
 
 `SystemEntities` is also a key of `Coworkee:Webhooks` (`"SystemEntities": false`). Endpoints that want every event (`*`) get the system events too.
 
+![The tab Events: the app's entities, below them under System groups, roles, tenants and users with readable names such as Member added to group and Role given to user](../assets/screenshots/webhooks-dialog-system-events-light.webp){ .shot loading=lazy }
+
 ## The admin page
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, permission `Webhooks.Manage`) lists the endpoints with their state and the latest deliveries.
