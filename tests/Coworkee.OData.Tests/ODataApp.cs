@@ -37,6 +37,8 @@ public sealed class ODataApp : DatabaseFixture
     /// <summary>Takes the export mails instead of the Mailing module.</summary>
     public RecordingExportMailer Mails { get; } = new();
 
+    public FakePdfWriter Pdf { get; } = new();
+
     /// <summary>The warnings the app logged.</summary>
     public RecordingLoggerProvider Logs { get; } = new();
 
@@ -90,6 +92,7 @@ public sealed class ODataApp : DatabaseFixture
         builder.Services.AddScoped<Coworkee.BackgroundJobs.IBackgroundJobs, InlineBackgroundJobs>();
         // the recorder, and what a real mailer does: it queues the mail in the context of the scope that mails
         builder.Services.AddScoped<Transfer.IExportMailer>(provider => new QueueingExportMailer(Mails, provider));
+        builder.Services.AddSingleton<Transfer.IExportPdfWriter>(Pdf);
         builder.Services.AddSingleton<FakeGroupScope>();
         builder.Services.AddSingleton<Coworkee.Application.Groups.IGroupScope>(provider => provider.GetRequiredService<FakeGroupScope>());
         return builder.Build();
@@ -109,6 +112,7 @@ public sealed class ODataApp : DatabaseFixture
         CrateUnits.SeesAll = false;
         Mails.Sent.Clear();
         Mails.Fail = false;
+        (Pdf.Available, Pdf.Tables) = (false, new());
         Mails.During = null;
         (SleeperGate.During, SleeperGate.Closed) = (null, false);
         App.Services.GetRequiredService<SystemStateCache>().Reset();
@@ -404,5 +408,19 @@ public sealed class RecordingExportMailer : Transfer.IExportMailer
         }
 
         Sent.Enqueue(mail);
+    }
+}
+
+/// <summary>What the Pdf module would render: the table and template of each export, a file that starts like a PDF.</summary>
+public sealed class FakePdfWriter : Transfer.IExportPdfWriter
+{
+    public bool Available { get; set; }
+
+    public System.Collections.Concurrent.ConcurrentQueue<(Transfer.ExportTable Table, string? Template)> Tables { get; set; } = new();
+
+    public Task<byte[]> WriteAsync(Transfer.ExportTable table, string? template, CancellationToken cancellationToken)
+    {
+        Tables.Enqueue((table, template));
+        return Task.FromResult("%PDF-fake"u8.ToArray());
     }
 }
