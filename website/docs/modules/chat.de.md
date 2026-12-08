@@ -148,9 +148,10 @@ Jeder Chat kann einen Audio- oder Videoanruf mit Bildschirmfreigabe führen, üb
 
 ![Ein laufender Gruppenanruf: Telefon in der Liste, Beitreten im Kopf des Chats](../assets/screenshots/chat-call-join-light.webp){ .shot }
 
-- **Klingeln.** Ein Anruf in einem Direkt-Chat oder einem freien Gruppenchat klingelt bei den anderen Mitgliedern in jedem offenen Tab: eine Karte mit dem Anrufer, *Ablehnen*, *Annehmen* und *Mit Video annehmen*, dazu ein leiser Ton (sobald auf der Seite geklickt wurde; vorher erlauben Browser keinen Ton). Es klingelt 45 Sekunden, hört in jedem Tab auf, sobald der Benutzer in einem davon angenommen oder abgelehnt hat, und für alle, wenn der Anruf endet. Die Chats von Gruppen klingeln nicht (sie können Tausende Mitglieder haben): Sie zeigen, dass ein Anruf läuft.
+- **Klingeln.** Ein Anruf in einem Direkt-Chat oder einem freien Gruppenchat klingelt bei den anderen Mitgliedern in jedem offenen Tab: eine Karte mit dem Anrufer, *Ablehnen*, *Annehmen* und *Mit Video annehmen*, dazu ein leiser Ton (sobald auf der Seite geklickt wurde; vorher erlauben Browser keinen Ton). Es klingelt `RingTimeout` lang (45 Sekunden), hört in jedem Tab auf, sobald der Benutzer in einem davon angenommen oder abgelehnt hat, und für alle, wenn der Anruf endet. Bei Personen, deren [Status](user-status.md#nicht-storen) nicht gestört werden möchte (*Beschäftigt*), klingelt es nicht. Die Chats von Gruppen klingeln nicht (sie können Tausende Mitglieder haben): Sie zeigen, dass ein Anruf läuft.
 - **Der Anruf.** Eine dunkle Bühne unten im Fenster mit einer Kachel je Person (die Kamera oder die Initialen, ein Ring um den, der spricht, ein stummes Mikrofon, eine schwache Verbindung), geteilte Bildschirme zuerst und größer. Mikrofon, Kamera, *Bildschirm teilen*, *Geräte* (Mikrofon, Kamera und Lautsprecher, wo der Browser die Wahl erlaubt), Vollbild, *Kleiner*/*Größer* und *Anruf verlassen*. Minimiert schrumpft sie zu einer Leiste mit der Zeit und den Personen; sie bleibt, während der Benutzer zwischen Seiten wechselt. Ein Anruf je Fenster: Wer einen anderen startet, verlässt den ersten. Die Bedienelemente warten, bis die Verbindung steht. Ein Anruf im Direkt-Chat endet, wenn einer der beiden nach dem Annehmen auflegt, wie ein Telefonat; jeder andere endet, wenn der Letzte geht.
-- **Nachrichten.** Endet der Anruf, bekommt der Chat *Anruf beendet (3:05)*; ein Anruf, den niemand angenommen hat, endet als *Verpasster Anruf* (im Direkt-Chat nach 45 Sekunden ohne Antwort oder wenn der andere ablehnt) und benachrichtigt die, bei denen er geklingelt hat und die nicht abgelehnt haben (*Verpasster Anruf von Ada*). Beides sind Zeilen im Chat in der Sprache des Lesers und lassen sich weder bearbeiten noch löschen.
+- **Nachrichten.** Endet der Anruf, bekommt der Chat *Anruf beendet (3:05)*; ein Anruf, den niemand angenommen hat, endet als *Verpasster Anruf* (nach `RingTimeout` ohne Antwort, im Direkt-Chat auch, wenn der andere ablehnt oder beschäftigt ist) und benachrichtigt die, bei denen er geklingelt hat und die nicht abgelehnt haben (*Verpasster Anruf von Ada*). Der Server beendet ihn, auch wenn der Anrufer sein Fenster geschlossen hat: Der Start eines Anrufs plant einen [Hintergrundjob](background-jobs.md) zum Ende der Klingelzeit, der die Sperre des Chats nimmt und den Anruf beendet, wenn er noch klingelt, sodass ihn auch mehrere API-Instanzen genau einmal beenden; der Sweep beendet Anrufe, deren Job verloren ging. Beides sind Zeilen im Chat in der Sprache des Lesers und lassen sich weder bearbeiten noch löschen.
+- **Der Anrufer erfährt es.** Nimmt niemand ab, zeigt das Fenster des Anrufers *Ada nimmt nicht ab* (in einer Gruppe: *Niemand hat abgenommen*), *Ada hat abgelehnt* in dem Moment, in dem sie ablehnt, oder *Ada ist beschäftigt*, wenn ihr Status nicht gestört werden möchte, dazu einen kurzen fallenden Ton, *Nachricht schreiben* (öffnet den Chat) und *Erneut anrufen*.
 - **Ein anderes Fenster.** Wer demselben Anruf in einem zweiten Fenster beitritt, nimmt den Anruf dorthin mit (LiveKit lässt eine Verbindung je Person bestehen); das erste Fenster sagt *Der Anruf läuft in einem anderen Fenster weiter.* Jedes andere Fenster (auch ein neu geladenes) zeigt *Hierher holen* statt *Beitreten*, solange der Benutzer im Anruf ist.
 
 ![Ein Gruppenanruf zu dritt im Fenster der Chat-App, vergrößert](../assets/screenshots/chat-call-app-dark.webp){ .shot }
@@ -158,6 +159,8 @@ Jeder Chat kann einen Audio- oder Videoanruf mit Bildschirmfreigabe führen, üb
 ![Ein Gruppenanruf zu dritt auf der Chatseite](../assets/screenshots/chat-call-group-light.webp){ .shot }
 
 ![Ein Mini-Chat mit dem laufenden Anruf und seinem Beitreten-Knopf](../assets/screenshots/chat-call-mini-dark.webp){ .shot }
+
+![Ein Gruppenanruf, den niemand angenommen hat: Der Anrufer erfährt es, mit Nachricht schreiben und Erneut anrufen](../assets/screenshots/chat-call-outcome-light.webp){ .shot }
 
 Anrufe brauchen die Berechtigung `Chat.Calls` (*Anrufe in Chats starten und ihnen beitreten*, schließt `Chat.Use` ein) und die Einstellung `Chat.CallsEnabled` (*Anrufe in Chats*, standardmäßig an, Global und Mandant). Verlassen und Ablehnen brauchen nur `Chat.Use`. Ohne konfiguriertes LiveKit (oder mit ausgeschalteter Einstellung) erscheinen die Schaltflächen nicht und der Server antwortet `403` (`chat.calls_off`). Wird die Einstellung ausgeschaltet, startet und betritt niemand mehr einen Anruf; laufende Anrufe gehen weiter, bis ihre Personen gehen. Wer verlässt, ablehnt oder aus dem Chat (oder aus der Gruppe eines Gruppenchats) entfernt wird, wird sofort vom Raum in LiveKit getrennt, und der Raum schließt mit dem Ende des Anrufs: Ein Zugangstoken gilt 5 Minuten (`TokenLifetime`), und LiveKit erneuert es, solange sein Benutzer verbunden ist; einen Aufenthalt beendet daher nur der Server.
 
@@ -281,7 +284,7 @@ Jede Änderung eines Anrufs geht als `chat.call` (`ChatCallDto`) an alle Mitglie
 <ChatCallHost />
 ```
 
-`ChatCallButton` (`Chat`, `Compact`) ist die Schaltfläche im Kopf des Chats; `ChatCalls` (scoped) hält den Anruf des Fensters (`Active`, `Media`, `Ringing`, `Changed`, `JoinAsync`, `LeaveAsync`, `DeclineAsync`). Der LiveKit-Client (`livekit-client` 2.x, Apache-2.0) liegt in `Coworkee.Client.Blazor` unter `_content/Coworkee.Client.Blazor/lib/livekit-client/` und wird erst geladen, wenn ein Anruf beginnt; kein CDN.
+`ChatCallButton` (`Chat`, `Compact`) ist die Schaltfläche im Kopf des Chats; `ChatCalls` (scoped) hält den Anruf des Fensters (`Active`, `Media`, `Ringing`, `Outcome` (warum der eigene Anruf unbeantwortet endete, angezeigt von `ChatCallHost`), `Changed`, `JoinAsync`, `LeaveAsync`, `DeclineAsync`, `DismissOutcome`). Der LiveKit-Client (`livekit-client` 2.x, Apache-2.0) liegt in `Coworkee.Client.Blazor` unter `_content/Coworkee.Client.Blazor/lib/livekit-client/` und wird erst geladen, wenn ein Anruf beginnt; kein CDN.
 
 ## Einstellungen und Erweiterungen
 
@@ -290,6 +293,7 @@ Jede Änderung eines Anrufs geht als `chat.call` (`ChatCallDto`) an alle Mitglie
 | `Chat.MaxAttachmentMb` | größte Datei in MB, Standard 25 (Global, für den Client sichtbar, der vor dem Upload prüft) |
 | `Chat.CallsEnabled` | *Anrufe in Chats*, standardmäßig an (Global und Mandant); Anrufe brauchen außerdem einen LiveKit-Server (siehe [Anrufe](#anrufe)) |
 | `Chat.PeopleOfMyGroupsOnly` | *Nur mit Personen meiner Gruppen chatten*: wer gefunden und hinzugefügt werden kann (siehe [Personen finden](#personen-finden)), standardmäßig aus (Global und Mandant) |
+| `Coworkee:Chat:Calls:RingTimeout` | Konfiguration: wie lange ein Anruf klingelt, bevor er als verpasst endet, Standard `00:00:45` |
 | `Coworkee:Chat:UnsentAttachmentLifetime` | Konfiguration: wie lange eine hochgeladene Datei auf ihre Nachricht wartet, Standard `1.00:00:00` |
 
 | Grenze | |
@@ -366,6 +370,8 @@ await realtime.SubscribeAsync(RealtimeTopics.User(me), envelope =>
 Der Export personenbezogener Daten hat einen Abschnitt `chat`: `messages` (was der Benutzer irgendwo gesendet und in Direkt-Chats empfangen hat), `memberships`, `reactions` und die hochgeladenen `attachments` (aufgelistet, ohne Inhalt). Das Löschen des Benutzers entfernt diese Nachrichten samt Dateien, seine Reaktionen und Mitgliedschaften; Gruppen-Chats, die er angelegt hat, bleiben für die anderen. Der Abschnitt `calls` listet die Anrufe, in denen er war; das Löschen entfernt seinen Teil an Anrufen und die Anrufe seiner Direkt-Chats, Anrufe, die er anderswo gestartet hat, behalten einen Platzhalter als Starter.
 
 ## Aktualisieren
+
+Seit dem Benutzerstatus (Klingelzeit): Apps mit Chat fügen zusammen mit `cw.UserStatuses` eine Migration für die Spalte `cw.ChatCallParticipants.Busy` hinzu (`coworkee migrations add UserStatus`, siehe [Benutzerstatus](user-status.md#aktualisieren)). `ChatCallDto` hat `Busy` und `Answered`, `ChatCallStatusDto` hat `RingTimeout`: OpenAPI-Snapshots und SDKs neu erzeugen.
 
 Seit 0.1.37 (Anrufe): Apps mit Chat fügen eine Migration für `cw.ChatCalls`, `cw.ChatCallParticipants` und die Spalte `cw.ChatMessages.CallId` hinzu (`coworkee migrations add ChatCalls`). Anrufe brauchen `options.UseChatCalls()` im App-Host (der eigene LiveKit-Server der App; oder `Coworkee:Chat:Calls` für einen anderen) und `Chat.Calls` für die Rollen, die anrufen; ohne beides ändert sich nichts. `ChatConversationDto` und `ChatMessageDto` haben neue Member: OpenAPI-Snapshots und SDKs neu erzeugen.
 

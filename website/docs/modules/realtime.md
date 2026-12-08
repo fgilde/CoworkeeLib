@@ -28,7 +28,7 @@ Every open tab follows these changes without a reload:
 | The active role setting is switched | every client reloads its permissions |
 | Someone sends a chat message | the recipient sees a snackbar with a link to the conversation, unless it is open; an open conversation shows it at once |
 | A conversation is read | unread counts follow in every tab (also the count on the chat link), the sender sees the read mark |
-| Someone comes online or goes offline | a green dot on every avatar of that user |
+| Someone comes online, goes offline or changes his status | the dot on every avatar of that user |
 | Someone changes name or picture | every avatar and user card showing that user updates |
 | A notification arrives or changes | bell, count and notifications page follow |
 | Features, languages, theme lists | feature gates, language menu and theme lists follow |
@@ -149,7 +149,7 @@ When a page is not allowed, `NotAllowed` lists the user's other roles that grant
 
 ## Presence
 
-A user with at least one hub connection is online, however many tabs he has open; after the last one closes he turns offline after a few seconds, so a reload does not flicker. Changes go as `presence.changed` on `tenant:presence`, `GET /api/v1/realtime/presence` lists who of the tenant is online, and `UserAvatar` shows a green dot (`ShowPresence="false"` hides it). With several API instances a user counts per instance.
+A user with at least one hub connection is online, however many tabs he has open; after the last one closes he turns offline after a few seconds, so a reload does not flicker. Changes go as `presence.changed` on `tenant:presence`, `GET /api/v1/realtime/presence` lists who of the tenant is online, and `UserAvatar` shows a dot (`ShowPresence="false"` hides it). With several API instances a user counts per instance. On top of online and offline people choose a status (*Busy*, *Away*, own ones) with a text and an end, turn away after idle time and may appear offline: see [User status](user-status.md).
 
 ## Chat
 
@@ -168,6 +168,8 @@ Localizable notifications take the English texts as keys with `{0}` placeholders
 ```csharp
 await notifier.NotifyLocalizedAsync(adminIds, "account.registration", "New registration", "{0} ({1}) waits for activation.", [name, email], $"/admin/users/{id}", ct);
 ```
+
+Recipients whose [status](user-status.md#do-not-disturb) does not want to be disturbed (*Busy*) get every notification stored and listed, but without a snackbar or push notification.
 
 `SendAsync` takes an [event target](../fundamentals/event-targets.md) instead of user ids and says how it is delivered: stored in the inbox (default), as toast (a snackbar for whoever of the target is online, no row), and when a mail goes out:
 
