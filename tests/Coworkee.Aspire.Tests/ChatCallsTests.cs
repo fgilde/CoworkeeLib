@@ -79,8 +79,9 @@ public sealed class ChatCallsTests
         var bicep = await File.ReadAllTextAsync(Directory.EnumerateFiles(output, "livekit*.bicep", SearchOption.AllDirectories).Single(), TestContext.Current.CancellationToken);
         bicep.ShouldContain("Microsoft.ContainerInstance/containerGroups");
         bicep.ShouldContain("image: 'docker.io/livekit/livekit-server:v1.13'");
-        bicep.ShouldContain("image: 'docker.io/library/caddy:2'");
+        bicep.ShouldContain("image: 'docker.io/livekit/caddyl4:v2.11'");
         bicep.ShouldMatch(@"port: 7882\s*protocol: 'UDP'");
+        bicep.ShouldMatch(@"port: 3478\s*protocol: 'UDP'");
         bicep.ShouldMatch(@"port: 7881\s*protocol: 'TCP'");
         bicep.ShouldMatch(@"port: 443\s*protocol: 'TCP'");
         // the secret reaches the container as a secure value only
@@ -89,8 +90,17 @@ public sealed class ChatCallsTests
         // STUN sees the instance's outgoing IP, not the one it takes calls on (the first real deployment announced the wrong one): LiveKit announces
         // the IP of the instance's DNS name instead
         bicep.ShouldNotContain("use_external_ip");
-        bicep.ShouldContain("""'until ip=$(getent hosts ${fqdn} | cut -d\' \' -f1) && [ -n "$ip" ]; do sleep 2; done; exec /livekit-server --node-ip "$ip"'""");
+        bicep.ShouldContain("""'until ip=$(getent hosts ${fqdn} | cut -d\' \' -f1) && [ -n "$ip" ]; do sleep 2; done; """);
+        bicep.ShouldContain("""exec /livekit-server --node-ip "$ip"'""");
         bicep.ShouldMatch(@"command: \[\s*'sh'\s*'-c'\s*'until ip=");
+        // TURN: over TLS on 443 through Caddy (PROXY protocol), on UDP 3478; relays reach the SFU over the instance's internal IP, no other private one
+        bicep.ShouldContain(@"advertise_internal_ip: true\nkeys:");
+        bicep.ShouldContain(@"turn:\n  enabled: true\n  domain: ${fqdn}\n  udp_port: 3478\n  tls_port: 5349\n  external_tls: true\n  proxy_protocol: true\n  deny_peer_cidrs: [168.63.129.16/32]\n'");
+        bicep.ShouldContain("""own=$(hostname -i | cut -d\' \' -f1); [ -z "$own" ] || export LIVEKIT_CONFIG="$(printf \'%s\\n  allow_restricted_peer_cidrs: [%s/32]\\n\' "$LIVEKIT_CONFIG" "$own")"; """);
+        bicep.ShouldMatch(@"handler: 'proxy'\s*proxy_protocol: 'v2'\s*upstreams: \[\s*\{\s*dial: \[\s*'localhost:5349'");
+        bicep.ShouldMatch(@"pattern: '\^\[\^A-Z\]'");
+        bicep.ShouldMatch(@"name: 'CADDY_CONFIG'\s*value: string\(caddyConfig\)");
+        bicep.ShouldContain("root: '/data/caddy'");
         bicep.ShouldContain("output url string = 'wss://${livekit.properties.ipAddress.fqdn}'");
         // Caddy's certificate outlives a restart: /data on an Azure Files share in the app's resource group
         bicep.ShouldContain("Microsoft.Storage/storageAccounts/fileServices/shares");

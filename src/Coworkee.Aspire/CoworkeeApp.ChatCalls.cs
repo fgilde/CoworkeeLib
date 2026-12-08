@@ -10,10 +10,13 @@ public sealed partial class CoworkeeApp
 
     public const string LiveKitTag = "v1.13";
 
-    /// <summary>Caddy in front of LiveKit in the Azure Container Instance: the certificate (Let's Encrypt, ZeroSSL as fallback) for wss:// and https://.</summary>
-    public const string CaddyImage = "caddy";
+    /// <summary>
+    /// Caddy in front of LiveKit in the Azure Container Instance: the certificate (Let's Encrypt, ZeroSSL as fallback) for wss:// and https://, and on the
+    /// same port 443 TURN over TLS (LiveKit's build of Caddy with the layer4 module tells the two apart by the first byte).
+    /// </summary>
+    public const string CaddyImage = "livekit/caddyl4";
 
-    public const string CaddyTag = "2";
+    public const string CaddyTag = "v2.11";
 
     // single port mode (one UDP port, ICE over TCP 7881 where UDP is blocked)
     private const string LiveKitConfig = "port: 7880\nrtc:\n  tcp_port: 7881\n  udp_port: 7882\n";
@@ -23,8 +26,16 @@ public sealed partial class CoworkeeApp
 
     // in the Azure Container Instance STUN sees the outgoing IP, which is not the public IP the instance takes calls on: the container announces the IP
     // its DNS name resolves to (with use_external_ip, STUN would win over --node-ip). Bicep string, ${fqdn} is the instance's DNS name
-    private const string LiveKitInstanceCommand =
-        "until ip=$(getent hosts ${fqdn} | cut -d\\' \\' -f1) && [ -n \"$ip\" ]; do sleep 2; done; exec /livekit-server --node-ip \"$ip\"";
+    // TURN relays to the SFU from inside the instance (the outside IP would need hairpinning, which the instance has not): LiveKit announces its internal
+    // IP too (advertise_internal_ip) and lets TURN reach exactly that one, private addresses are refused otherwise
+    private const string LiveKitInstanceCommand = """
+        until ip=$(getent hosts ${fqdn} | cut -d\' \' -f1) && [ -n "$ip" ]; do sleep 2; done; own=$(hostname -i | cut -d\' \' -f1); [ -z "$own" ] || export LIVEKIT_CONFIG="$(printf \'%s\\n  allow_restricted_peer_cidrs: [%s/32]\\n\' "$LIVEKIT_CONFIG" "$own")"; exec /livekit-server --node-ip "$ip"
+        """;
+
+    // TURN of LiveKit for networks that let through nothing but 443 (or 3478/udp): TLS ends in Caddy, which hands the TURN bytes to 5349 with the PROXY
+    // protocol (the client's address instead of Caddy's); the Azure host address (wireserver) is no peer. Bicep string, the turn section stays last
+    private const string LiveKitInstanceTurn =
+        @"turn:\n  enabled: true\n  domain: ${fqdn}\n  udp_port: 3478\n  tls_port: 5349\n  external_tls: true\n  proxy_protocol: true\n  deny_peer_cidrs: [168.63.129.16/32]\n";
 
     private IResourceBuilder<ContainerResource>? _liveKit;
     private IResourceBuilder<AzureBicepResource>? _liveKitInstance;
@@ -72,7 +83,7 @@ public sealed partial class CoworkeeApp
     /// <summary>
     /// The Azure Container Instance of the LiveKit server in a deployment to Azure Container Apps (which have no UDP, and TCP from outside only with a
     /// virtual network): a public IP with a DNS name (<c>livekit-&lt;hash&gt;.&lt;region&gt;.azurecontainer.io</c>), LiveKit with UDP 7882 and TCP 7881 for
-    /// the media, Caddy on 80/443 with the certificate for the signalling. Caddy keeps the certificate in an Azure Files share of a storage account of
+    /// the media, TURN on UDP 3478 and over TLS on 443 for networks that block those, Caddy on 80/443 with the certificate for the signalling and TURN. Caddy keeps the certificate in an Azure Files share of a storage account of
     /// its own (in the app's resource group), so a restart takes it from there instead of asking Let's Encrypt again. Output <c>url</c> is its wss:// address.
     /// </summary>
     public IResourceBuilder<AzureBicepResource> LiveKitInstance => _liveKitInstance ??= AddLiveKitInstance();
@@ -93,7 +104,118 @@ public sealed partial class CoworkeeApp
 
         var label = 'livekit-${uniqueString(resourceGroup().id)}'
         var fqdn = '${label}.${location}.azurecontainer.io'
-        var config = '{{LiveKitConfig.Replace("\n", "\\n")}}keys:\n  ${apiKey}: ${apiSecret}\n'
+        var config = '{{LiveKitConfig.Replace("\n", "\\n")}}  advertise_internal_ip: true\nkeys:\n  ${apiKey}: ${apiSecret}\n{{LiveKitInstanceTurn}}'
+
+        // Caddy: on 443 the certificate for wss:// and TURN over TLS (STUN/TURN messages start with 0x00 or 0x01, HTTP with a capital letter), on 80
+        // the ACME challenges and the redirect to https
+        var caddyConfig = {
+          storage: {
+            module: 'file_system'
+            root: '/data/caddy'
+          }
+          apps: {
+            tls: {
+              certificates: {
+                automate: [
+                  fqdn
+                ]
+              }
+            }
+            layer4: {
+              servers: {
+                main: {
+                  listen: [
+                    ':443'
+                  ]
+                  routes: [
+                    {
+                      match: [
+                        {
+                          tls: {
+                            sni: [
+                              fqdn
+                            ]
+                          }
+                        }
+                      ]
+                      handle: [
+                        {
+                          handler: 'tls'
+                        }
+                        {
+                          handler: 'subroute'
+                          routes: [
+                            {
+                              match: [
+                                {
+                                  regexp: {
+                                    pattern: '^[^A-Z]'
+                                    count: 1
+                                  }
+                                }
+                              ]
+                              handle: [
+                                {
+                                  handler: 'proxy'
+                                  proxy_protocol: 'v2'
+                                  upstreams: [
+                                    {
+                                      dial: [
+                                        'localhost:5349'
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                            {
+                              handle: [
+                                {
+                                  handler: 'proxy'
+                                  upstreams: [
+                                    {
+                                      dial: [
+                                        'localhost:7880'
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+            http: {
+              servers: {
+                redirect: {
+                  listen: [
+                    ':80'
+                  ]
+                  routes: [
+                    {
+                      handle: [
+                        {
+                          handler: 'static_response'
+                          status_code: 308
+                          headers: {
+                            Location: [
+                              'https://{http.request.host}{http.request.uri}'
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
 
         // Caddy's certificates and ACME account (/data) outlive restarts of the container group
         resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
@@ -149,6 +271,10 @@ public sealed partial class CoworkeeApp
                   port: 7882
                   protocol: 'UDP'
                 }
+                {
+                  port: 3478
+                  protocol: 'UDP'
+                }
               ]
             }
             volumes: [
@@ -180,6 +306,10 @@ public sealed partial class CoworkeeApp
                       port: 7882
                       protocol: 'UDP'
                     }
+                    {
+                      port: 3478
+                      protocol: 'UDP'
+                    }
                   ]
                   environmentVariables: [
                     {
@@ -198,14 +328,17 @@ public sealed partial class CoworkeeApp
               {
                 name: 'caddy'
                 properties: {
-                  image: 'docker.io/library/{{CaddyImage}}:{{CaddyTag}}'
+                  image: 'docker.io/{{CaddyImage}}:{{CaddyTag}}'
                   command: [
-                    'caddy'
-                    'reverse-proxy'
-                    '--from'
-                    fqdn
-                    '--to'
-                    'localhost:7880'
+                    'sh'
+                    '-c'
+                    'printf "%s" "$CADDY_CONFIG" > /tmp/caddy.json && exec caddy run --config /tmp/caddy.json'
+                  ]
+                  environmentVariables: [
+                    {
+                      name: 'CADDY_CONFIG'
+                      value: string(caddyConfig)
+                    }
                   ]
                   volumeMounts: [
                     {

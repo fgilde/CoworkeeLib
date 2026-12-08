@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Added
+
+- Chat-Anrufe auf Azure: Die LiveKit-Container-Instance bringt den TURN-Server von LiveKit mit, auf UDP 3478 und über TLS auf Port 443 (Caddy, jetzt LiveKits Build `livekit/caddyl4` mit dem layer4-Modul, bedient Signalisierung und TURN auf demselben Port), damit Anrufe auch in Netzen gehen, die nichts außer 443 hinauslassen. Das nächste `coworkee deploy azure` aktualisiert die Instanz; das Zertifikat auf der Azure-Files-Freigabe bleibt. Siehe [Chat-Anrufe](../modules/chat.md#anrufe).
+
 ### Changed
 
 - Studio, Seite *Architektur*: Ein Filterfeld grenzt die Seite auf die Optionen ein, deren Texte die Eingabe enthalten, und markiert die Treffer; **Karten** und **Liste**, auf der Zeile der ersten Gruppe unter dem KI-Assistenten, wechseln zu einer Liste mit einer Zeile pro Option (wird gemerkt); der *KI-Assistent* mit seinem Modulschalter steht vorne, damit danach nur Karten folgen; Optionen, die ein Produkt mitbringen, zeigen dessen Logo auf seiner Markenfarbe (PostgreSQL, SQL Server, SQLite, Redis, Grafana, SigNoz, Keycloak, Elasticsearch, Kibana, RabbitMQ, n8n, LiveKit, Elsa, Azure, Git, GitHub, GitHub Actions, PWA), WebDataStudio, AspireUI, AirWorks und Midway ihr App-Icon in Farbe, und die Infrastruktur-Karten sehen aus wie alle anderen. *Git-Repository* (`--git`) und *GitHub-Repository* (`--repository`) sind nach *Grundlagen* gezogen, Karte *Versionsverwaltung*. Siehe [Coworkee Studio](../getting-started/studio.md#architektur).
