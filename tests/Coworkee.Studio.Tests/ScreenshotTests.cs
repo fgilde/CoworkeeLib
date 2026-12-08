@@ -10,7 +10,7 @@ public sealed class ScreenshotTests
     public static TheoryData<string, bool, string> Pages()
     {
         var data = new TheoryData<string, bool, string>();
-        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "overview", "deploy", "deploy-workflow" })
+        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "overview", "deploy", "deploy-workflow" })
         {
             data.Add(page, false, "en");
             data.Add(page, true, "en");
@@ -160,6 +160,16 @@ public sealed class ScreenshotTests
             main.Entities.Import.Kind = "CSV";
             main.Entities.Import.Source = csv;
             main.Entities.Import.Result = Coworkee.Cli.Spec.Import.EntityImporter.ImportAsync(new(Coworkee.Cli.Spec.Import.ImportSource.Csv, csv)).Result;
+        }
+
+        if (page == "architecture-list")
+        {
+            main.Architecture.IsList = true;
+        }
+
+        if (page == "architecture-filter")
+        {
+            main.Architecture.Filter = "redis";
         }
 
         if (page == "help")

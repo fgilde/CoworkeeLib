@@ -560,6 +560,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Coworkee Studio: Optionen filtern, Treffer markiert](assets/screenshots/studio-architecture-filter-light-de.webp){ loading=lazy }
+<figcaption>Coworkee Studio: Optionen filtern, Treffer markiert</figcaption>
+</figure>
+
+<figure markdown>
+![Coworkee Studio: die Optionen als Liste](assets/screenshots/studio-architecture-list-dark.webp){ loading=lazy }
+<figcaption>Coworkee Studio: die Optionen als Liste</figcaption>
+</figure>
+
+<figure markdown>
 ![Coworkee Studio: Entities entwerfen](assets/screenshots/studio-entities-dark.webp){ loading=lazy }
 <figcaption>Coworkee Studio: Entities entwerfen</figcaption>
 </figure>

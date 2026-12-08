@@ -87,7 +87,7 @@ public sealed class OptionTests
         using var folder = new TempFolder();
         var main = Studio.Create(folder);
 
-        main.Architecture.Infrastructure.Select(o => o.Id).ShouldBe(["database", "redis", "grafana", "signoz", "webDataStudio", "aspireUI"]);
+        main.Architecture.InfrastructureGroup.Options.Take(6).Select(o => o.Id).ShouldBe(["database", "redis", "grafana", "signoz", "webDataStudio", "aspireUI"]);
         main.Option("aspireUI").IsOn.ShouldBeFalse();
         main.Architecture.Summary.Containers.ShouldNotContain("AspireUI");
 

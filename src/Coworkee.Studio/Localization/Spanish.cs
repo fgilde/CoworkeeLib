@@ -49,7 +49,7 @@ public static class Spanish
         ["Configure a Coworkee app, see what every choice brings, and let the CLI create it."] = "Configura una app de Coworkee, mira lo que aporta cada opción y deja que la CLI la cree.",
         ["Business apps without the boilerplate. Identity, permissions, an auth server, a Blazor shell, data tables, theming and an Aspire app host come as packages; your app only holds its own domain."] = "Aplicaciones empresariales sin código repetitivo. Identidad, permisos, un servidor de autenticación, una interfaz Blazor, tablas de datos, temas y un app host de Aspire vienen como paquetes; tu app solo contiene su propio dominio.",
         ["Basics"] = "Datos básicos",
-        ["Name, title and where the solution goes."] = "Nombre, título y dónde se guarda la solución.",
+        ["Name, title, folder and source control."] = "Nombre, título, carpeta y control de versiones.",
         ["The name becomes the prefix of every project and namespace, the title is what your users read in the browser, the app bar and on the sign-in pages."] = "El nombre se convierte en el prefijo de cada proyecto y espacio de nombres; el título es lo que tus usuarios leen en el navegador, en la barra de la app y en las páginas de inicio de sesión.",
         ["Branding"] = "Marca",
         ["Logo, theme and brand colors, previewed in light and dark."] = "Logotipo, tema y colores de marca, con vista previa en claro y oscuro.",
@@ -179,7 +179,7 @@ public static class Spanish
         ["PostgreSQL container. Every module works, backups and restore from the admin pages included."] = "Contenedor de PostgreSQL. Todos los módulos funcionan, incluidas las copias de seguridad y la restauración desde las páginas de administración.",
         ["SQL Server container (about 2 GB of RAM). No backups from the admin pages: use those of SQL Server or Azure SQL."] = "Contenedor de SQL Server (unos 2 GB de RAM). Sin copias de seguridad desde las páginas de administración: usa las de SQL Server o Azure SQL.",
         ["No container: one file under .data. One writer at a time, background jobs kept in memory and no backups. For demos and one machine."] = "Sin contenedor: un archivo en .data. Un solo escritor a la vez, tareas en segundo plano en memoria y sin copias de seguridad. Para demos y un solo equipo.",
-        ["Only used with the AI assistant module; switch it on under Modules."] = "Solo se usa con el módulo de asistente de IA; actívalo en Módulos.",
+        ["Only used with the AI assistant module; switch it on above."] = "Solo se usa con el módulo de asistente de IA; actívalo arriba.",
         ["Adds an Ollama container that pulls the model (several GB) on the first start; no key needed."] = "Añade un contenedor de Ollama que descarga el modelo (varios GB) en el primer inicio; no necesita clave.",
         ["Endpoint and model here or in the user secrets of the app host (Parameters:ai-endpoint, ai-model); the key in Parameters:ai-apikey."] = "Endpoint y modelo aquí o en los secretos de usuario del app host (Parameters:ai-endpoint, ai-model); la clave en Parameters:ai-apikey.",
         ["Key in the user secrets of the app host (Parameters:ai-apikey) or later on the AI page of the app."] = "Clave en los secretos de usuario del app host (Parameters:ai-apikey) o más tarde en la página de IA de la app.",
@@ -1121,5 +1121,10 @@ public static class Spanish
         ["Preparing the workspace…"] = "Preparando el espacio de trabajo…",
         ["The Studio could not start: {0}"] = "Studio no pudo iniciarse: {0}",
         ["Reduce motion: a plain fade instead of the animated start"] = "Reducir movimiento: un simple fundido en lugar del inicio animado",
+        ["Filter: Redis, backups, --chat, Grafana ..."] = "Filtrar: Redis, copias de seguridad, --chat, Grafana …",
+        ["Clear filter"] = "Borrar filtro",
+        ["Cards"] = "Tarjetas",
+        ["No option matches “{0}”."] = "Ninguna opción coincide con «{0}».",
+        ["Source control"] = "Control de versiones",
     };
 }

@@ -78,6 +78,18 @@
     <Setter Property="Padding" Value="20" />
     <Setter Property="BoxShadow" Value="{DynamicResource CardShadow}" />
   </Style>
+  <!-- rows of a list inside a card (the list view of the architecture page) -->
+  <Style Selector="Border.row">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Lines}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.row:pointerover">
+    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+  </Style>
+  <Style Selector="ContentPresenter:nth-last-child(1) > Border.row">
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
   <Style Selector="Border.soft">
     <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Lines}" />

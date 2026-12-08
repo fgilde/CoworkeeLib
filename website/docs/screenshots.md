@@ -560,6 +560,16 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Coworkee Studio: filtering the options, matches marked](assets/screenshots/studio-architecture-filter-light.webp){ loading=lazy }
+<figcaption>Coworkee Studio: filtering the options, matches marked</figcaption>
+</figure>
+
+<figure markdown>
+![Coworkee Studio: the options as a list](assets/screenshots/studio-architecture-list-dark.webp){ loading=lazy }
+<figcaption>Coworkee Studio: the options as a list</figcaption>
+</figure>
+
+<figure markdown>
 ![Coworkee Studio: designing entities](assets/screenshots/studio-entities-dark.webp){ loading=lazy }
 <figcaption>Coworkee Studio: designing entities</figcaption>
 </figure>

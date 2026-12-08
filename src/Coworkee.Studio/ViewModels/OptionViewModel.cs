@@ -75,6 +75,21 @@ public sealed partial class OptionViewModel : ObservableObject
 
     public string Icon => OptionLooks.Icon(Id);
 
+    /// <summary>The logo of the chosen product (PostgreSQL, RabbitMQ) or of the option's own (Grafana, SigNoz); null shows <see cref="Icon"/>.</summary>
+    public Brand? Brand => (IsChoice ? Choice?.Brand : null) ?? Brand.For(Id);
+
+    public bool HasBrand => Brand is not null;
+
+    /// <summary>The text of the filter box of the architecture page, highlighted in the card.</summary>
+    [ObservableProperty]
+    public partial string? Query { get; set; }
+
+    /// <summary>True when the query is empty or in one of the texts of the card (title, switch, package, description, when to use, pros, cons, choices).</summary>
+    public bool Matches(string? query) =>
+        string.IsNullOrWhiteSpace(query)
+        || new[] { Title, Flag, Id, Package, Description, WhenToUse }.Concat(Pros).Concat(Cons).Any(t => t?.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true)
+        || Choices.Any(c => c.Matches(query.Trim()));
+
     /// <summary>The website of the option, or of the product of the chosen choice (PostgreSQL, RabbitMQ).</summary>
     public string? InfoUrl => (IsChoice ? Choice?.InfoUrl : null) ?? Option.InfoUrl;
 
@@ -155,6 +170,8 @@ public sealed partial class OptionViewModel : ObservableObject
         OnPropertyChanged(nameof(InfoUrl));
         OnPropertyChanged(nameof(HasInfo));
         OnPropertyChanged(nameof(InfoText));
+        OnPropertyChanged(nameof(Brand));
+        OnPropertyChanged(nameof(HasBrand));
         foreach (var choice in MultiChoices)
         {
             choice.Refresh();

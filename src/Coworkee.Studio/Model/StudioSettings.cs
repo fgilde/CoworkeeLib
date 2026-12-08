@@ -30,6 +30,9 @@ public sealed class StudioSettings
     /// <summary>Light, Dark or empty to follow the system.</summary>
     public string? Theme { get; set; }
 
+    /// <summary>The architecture page shows its options as rows instead of cards.</summary>
+    public bool ArchitectureList { get; set; }
+
     /// <summary>A plain fade instead of the animated splash; Avalonia does not report the reduced motion setting of the system.</summary>
     public bool ReduceMotion { get; set; }
 
