@@ -186,9 +186,19 @@
           "default": false
         },
         "elasticsearch": {
-          "description": "Elasticsearch index; the app host adds an Elasticsearch container.",
+          "description": "Full text search index; the app host adds the container of the chosen search engine.",
           "type": "boolean",
           "default": false
+        },
+        "searchEngine": {
+          "description": "The engine behind the search index: Elasticsearch, OpenSearch (its open-source fork with the same API) or Meilisearch (light, one small container). Each runs as a container in the app host and deploys with the app. Only used with elasticsearch.",
+          "type": "string",
+          "enum": [
+            "elasticsearch",
+            "openSearch",
+            "meilisearch"
+          ],
+          "default": "elasticsearch"
         },
         "eventBus": {
           "description": "Integration events through the transactional outbox.",
@@ -284,7 +294,7 @@
           "default": true
         },
         "kibana": {
-          "description": "Kibana next to the Elasticsearch container, to look into the search indexes. Sign-in at the app's auth server through oauth2-proxy (with Keycloak when it is on); only administrators of the system tenant get in. Only used with elasticsearch.",
+          "description": "Kibana next to the Elasticsearch container (OpenSearch Dashboards with OpenSearch), to look into the search indexes. Sign-in at the app's auth server through oauth2-proxy (with Keycloak when it is on); only administrators of the system tenant get in. Meilisearch brings its own web interface instead. Only used with elasticsearch.",
           "type": "boolean",
           "default": false
         },

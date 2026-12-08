@@ -199,7 +199,27 @@
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Elasticsearch index with a container in the app host (Coworkee.Search.Elasticsearch)."
+      "description": "Full text search index (Coworkee.Search) with the container of the search engine in the app host."
+    },
+    "searchEngine": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "elasticsearch",
+      "description": "The engine of the search index (with elasticsearch).",
+      "choices": [
+        {
+          "choice": "elasticsearch",
+          "description": "Elasticsearch (Coworkee.Search.Elasticsearch), Kibana as its tool."
+        },
+        {
+          "choice": "openSearch",
+          "description": "OpenSearch (Coworkee.Search.OpenSearch), OpenSearch Dashboards as its tool."
+        },
+        {
+          "choice": "meilisearch",
+          "description": "Meilisearch (Coworkee.Search.Meilisearch), light, its own web interface; no fuzzy filters."
+        }
+      ]
     },
     "eventBus": {
       "type": "parameter",
@@ -368,7 +388,7 @@
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Kibana next to the Elasticsearch container (with elasticsearch), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
+      "description": "Kibana next to the Elasticsearch container, OpenSearch Dashboards next to OpenSearch (with elasticsearch; Meilisearch has its own web interface), behind oauth2-proxy with the sign-in of the auth server for administrators of the system tenant."
     },
     "openWebUI": {
       "type": "parameter",

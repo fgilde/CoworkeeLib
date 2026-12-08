@@ -8,8 +8,10 @@ public static class SpecSummary
         var values = SpecOptions.Resolve(spec);
         var lines = new List<string> { $"App {spec.Name}" };
         var modules = OptionCatalog.All.Where(o => o.Group == OptionCatalog.Modules).ToList();
-        lines.Add("Library modules on:  " + Join(modules.Where(o => IsOn(values[o.Id])).Select(o => o.Kind == OptionKind.Bool ? o.Id : $"{o.Id}={values[o.Id]}")));
-        lines.Add("Library modules off: " + Join(modules.Where(o => !IsOn(values[o.Id])).Select(o => o.Id)));
+        bool On(CliOption o) => IsOn(values[o.Id]) && OptionCatalog.IsActive(o, values);
+        lines.Add("Library modules on:  " + Join(modules.Where(On).Select(o => o.Kind == OptionKind.Bool ? o.Id : $"{o.Id}={values[o.Id]}")));
+        // a choice of a module that is off (searchEngine without elasticsearch) is in neither line
+        lines.Add("Library modules off: " + Join(modules.Where(o => !On(o) && (o.Kind == OptionKind.Bool || !IsOn(values[o.Id]))).Select(o => o.Id)));
         foreach (var group in OptionCatalog.All.Where(o => o.Group != OptionCatalog.Modules).GroupBy(o => o.Group))
         {
             lines.Add($"{group.Key}: " + Join(group.Where(o => values[o.Id] is not null).Select(o => $"{o.Id}={values[o.Id]}" + (OptionCatalog.IsActive(o, values) ? string.Empty : " (unused)"))));

@@ -60,6 +60,8 @@ public static class ExistingApp
             ["airworksLauncher"] = File.Exists(Path.Combine(src, $"{name}.AirWorks", "appsettings.json"))
                 && File.ReadAllText(Path.Combine(src, $"{name}.AirWorks", "appsettings.json")).Contains("\"overlay\"", StringComparison.Ordinal) ? "overlay" : "menu",
             ["eventBus"] = Has(projects, "Coworkee.EventBus.RabbitMq") ? "rabbitMq" : Has(projects, "Coworkee.EventBus") ? "inProcess" : "none",
+            ["elasticsearch"] = Flag(Has(projects, "Coworkee.Search.Elasticsearch") || Has(projects, "Coworkee.Search.OpenSearch") || Has(projects, "Coworkee.Search.Meilisearch")),
+            ["searchEngine"] = Has(projects, "Coworkee.Search.Meilisearch") ? "meilisearch" : Has(projects, "Coworkee.Search.OpenSearch") ? "openSearch" : "elasticsearch",
             ["storage"] = appHost.Contains("AddAzureStorage(", StringComparison.Ordinal) ? "azureBlob" : "fileSystem",
             ["keycloak"] = Flag(appHost.Contains("options.UseKeycloak(", StringComparison.Ordinal)),
             ["redis"] = Flag(!appHost.Contains("options.WithoutRedis();", StringComparison.Ordinal)),

@@ -28,9 +28,10 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
 
         // SQLite is a file, no container
         List<string> containers = [.. values["database"] switch { "sqlServer" => new[] { "SQL Server" }, "sqlite" => [], _ => ["PostgreSQL"] }, .. On("redis") ? ["Redis"] : Array.Empty<string>(), "Mailpit"];
-        if (On("elasticsearch"))
+        var engine = On("elasticsearch") ? values.GetValueOrDefault("searchEngine") ?? "elasticsearch" : null;
+        if (engine is not null)
         {
-            containers.Add("Elasticsearch");
+            containers.Add(engine switch { "openSearch" => "OpenSearch", "meilisearch" => "Meilisearch", _ => "Elasticsearch" });
         }
 
         if (values["eventBus"] == "rabbitMq")
@@ -78,9 +79,10 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             containers.Add("WebDataStudio");
         }
 
-        if (On("elasticsearch") && On("kibana"))
+        // Meilisearch brings its own web interface
+        if (engine is "elasticsearch" or "openSearch" && On("kibana"))
         {
-            containers.AddRange(["Kibana", "oauth2-proxy"]);
+            containers.AddRange([engine == "openSearch" ? "OpenSearch Dashboards" : "Kibana", "oauth2-proxy"]);
         }
 
         // each behind a sign-in proxy of its own
@@ -109,6 +111,7 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
                 .Where(o => o.Package is not null && (o.Kind == OptionKind.Bool ? On(o.Id) : values[o.Id] is { } v && v != "none"))
                 .Select(o => o.Package!))
             .Concat(values["eventBus"] == "rabbitMq" ? ["Coworkee.EventBus.RabbitMq"] : [])
+            .Concat(engine switch { null => [], "openSearch" => ["Coworkee.Search.OpenSearch"], "meilisearch" => ["Coworkee.Search.Meilisearch"], _ => new[] { "Coworkee.Search.Elasticsearch" } })
             .Where(p => p != "Coworkee.Backup" || values["database"] == "postgres")
             .Distinct()
             .ToList();

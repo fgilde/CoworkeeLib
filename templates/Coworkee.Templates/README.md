@@ -17,6 +17,7 @@ dotnet run --project src/Shop.AppHost
 | `--title` | name | Display title of the app |
 | `--auditing`, `--notifications`, `--chat`, `--ai`, `--backup` | `true` | Modules of the default app |
 | `--files`, `--features`, `--social`, `--workflows`, `--elsa`, `--extendedAttributes`, `--elasticsearch` | `false` | Optional modules (`--elsa` needs `--workflows`) |
+| `--searchEngine` | `elasticsearch` | `openSearch` or `meilisearch` (with `--elasticsearch`), the container of that engine |
 | `--eventBus` | `none` | `inProcess` or `rabbitMq` (with a RabbitMQ container) |
 | `--clientEntities` | `false` | Browser copies of OData sets |
 | `--storage` | `fileSystem` | `azureBlob` with Azurite in the app host |

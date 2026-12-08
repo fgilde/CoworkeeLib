@@ -22,7 +22,7 @@ public sealed class OptionDependencyTests
     public void Options_that_only_make_sense_with_another_one_say_so()
     {
         OptionCatalog.All.Where(o => o.DependsOn is not null).Select(o => o.Id)
-            .ShouldBe(["airworksPackages", "airworksLauncher", "calls", "backup", "elsa", "elsaStudio", "alerts", "aiProvider", "aiModel", "aiEndpoint", "redisCommander", "redisInsight", "kibana", "openWebUI", "signInMedia", "signInMediaSide", "signInPanelFill", "signInBackgroundDim", "signInSurface", "signInAnimation", "signInTilt", "signInLogoSize", "deployResourceGroupPrefix", "deployLocation", "deployBranches", "deployTeardown"]);
+            .ShouldBe(["airworksPackages", "airworksLauncher", "calls", "backup", "elsa", "elsaStudio", "alerts", "searchEngine", "aiProvider", "aiModel", "aiEndpoint", "redisCommander", "redisInsight", "kibana", "openWebUI", "signInMedia", "signInMediaSide", "signInPanelFill", "signInBackgroundDim", "signInSurface", "signInAnimation", "signInTilt", "signInLogoSize", "deployResourceGroupPrefix", "deployLocation", "deployBranches", "deployTeardown"]);
         foreach (var option in OptionCatalog.All.Where(o => o.DependsOn is not null))
         {
             var parent = OptionCatalog.Find(option.DependsOn!.Option).ShouldNotBeNull(option.Id);
@@ -110,7 +110,7 @@ public sealed class OptionDependencyTests
         foreach (var (id, url) in new Dictionary<string, string>
         {
             ["airworks"] = "https://fgilde.github.io/AirWorks/", ["aspireUI"] = "https://fgilde.github.io/AspireUI/", ["webDataStudio"] = "https://fgilde.github.io/WebDataStudio/",
-            ["grafana"] = "https://grafana.com/", ["keycloak"] = "https://www.keycloak.org/", ["redis"] = "https://redis.io/", ["antivirus"] = "https://www.clamav.net/", ["elasticsearch"] = "https://www.elastic.co/elasticsearch",
+            ["grafana"] = "https://grafana.com/", ["keycloak"] = "https://www.keycloak.org/", ["redis"] = "https://redis.io/", ["antivirus"] = "https://www.clamav.net/", ["elasticsearch"] = "https://framework.coworkee.de/modules/search/",
         })
         {
             OptionCatalog.Find(id)!.InfoUrl.ShouldBe(url);
@@ -135,6 +135,10 @@ public sealed class OptionDependencyTests
         defaults.ShouldContain("Library modules on:  auditing, notifications, chat, calls, reports, ai, backup, retention");
         defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, alerts, cms, developerPortal, extendedAttributes, elasticsearch, eventBus, clientEntities");
         defaults.ShouldContain("Own modules: -");
+
+        var search = SpecSummary.Lines(Spec(("elasticsearch", true), ("searchEngine", "meilisearch")));
+        search.ShouldContain(l => l.StartsWith("Library modules on:", StringComparison.Ordinal) && l.Contains("elasticsearch, searchEngine=meilisearch", StringComparison.Ordinal));
+        search.ShouldContain(l => l.StartsWith("Library modules off:", StringComparison.Ordinal) && !l.Contains("search", StringComparison.Ordinal));
     }
 
     [Fact]

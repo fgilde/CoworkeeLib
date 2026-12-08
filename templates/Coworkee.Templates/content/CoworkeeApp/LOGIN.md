@@ -22,7 +22,7 @@ The workflow designer *myapp-elsastudio* (Elsa Studio, *Workflow designer* in th
 Visitors can also create an account on the sign-in page (setting `Account.AllowRegistration`).
 
 <!--#endif -->
-<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && kibana) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n || midway) -->
+<!--#if (grafana || signoz || webDataStudio || aspireUI || (elasticsearch && (kibana || (searchEngine == "meilisearch"))) || withOpenWebUI || (redis && (redisCommander || redisInsight)) || eventBus == "rabbitMq" || n8n || midway) -->
 ## Development tools
 
 The administrator signs in with the same email and password to the tools the app host starts next to the app (open them from the Aspire dashboard):
@@ -45,7 +45,13 @@ The administrator signs in with the same email and password to the tools the app
 <!--#if (eventBus == "rabbitMq") -->
 - *rabbitmq*: the management UI of RabbitMQ (its *management* link). It signs in at the auth server of the app with RabbitMQ's own OAuth 2.0 sign-on: only administrators of the system tenant get in.
 <!--#endif -->
-<!--#if (elasticsearch && kibana) -->
+<!--#if (elasticsearch && (searchEngine == "meilisearch")) -->
+- *meilisearch*: Meilisearch's own web interface (its *Meilisearch UI* link) to try searches on the indexes. It asks for the master key: the parameter `myapp-meilisearch-key` in the user secrets of the app host.
+<!--#endif -->
+<!--#if (elasticsearch && kibana && (searchEngine == "openSearch")) -->
+- *opensearch-dashboards*: the search indexes in OpenSearch Dashboards. It signs in at the auth server of the app: only administrators of the system tenant get in (with Keycloak when it is on).
+<!--#endif -->
+<!--#if (elasticsearch && kibana && (searchEngine == "elasticsearch")) -->
 - *kibana*: the search indexes in Kibana. It signs in at the auth server of the app: only administrators of the system tenant get in (with Keycloak when it is on).
 <!--#endif -->
 <!--#if (withOpenWebUI) -->

@@ -356,6 +356,33 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task The_search_engine_picks_the_package_the_module_and_the_tool()
+    {
+        var open = await template.CreateAsync("search-open", "--samples", "false", "--elasticsearch", "true", "--searchEngine", "openSearch", "--kibana", "true");
+        var openProject = Read(open, "src/Shop.Infrastructure/Shop.Infrastructure.csproj");
+        openProject.ShouldContain("\"Coworkee.Search.OpenSearch\"");
+        openProject.ShouldNotContain("Coworkee.Search.Elasticsearch");
+        Read(open, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Search.OpenSearch.CoworkeeOpenSearchModule)");
+        Read(open, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseKibana();");
+        Read(open, "LOGIN.md").ShouldContain("*opensearch-dashboards*");
+        SpecOptions.Resolve(ExistingApp.Infer(open))["searchEngine"].ShouldBe("openSearch");
+        TemplateTests.ShouldHaveNoLeftovers(open);
+
+        var meili = await template.CreateAsync("search-meili", "--samples", "false", "--elasticsearch", "true", "--searchEngine", "meilisearch", "--kibana", "true");
+        var meiliProject = Read(meili, "src/Shop.Infrastructure/Shop.Infrastructure.csproj");
+        meiliProject.ShouldContain("\"Coworkee.Search.Meilisearch\"");
+        meiliProject.ShouldNotContain("Coworkee.Search.Elasticsearch");
+        Read(meili, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Search.Meilisearch.CoworkeeMeilisearchModule)");
+        Read(meili, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("UseKibana");
+        var login = Read(meili, "LOGIN.md");
+        login.ShouldContain("*meilisearch*");
+        login.ShouldNotContain("*kibana*");
+        var inferred = SpecOptions.Resolve(ExistingApp.Infer(meili));
+        (inferred["elasticsearch"], inferred["searchEngine"]).ShouldBe(("true", "meilisearch"));
+        TemplateTests.ShouldHaveNoLeftovers(meili);
+    }
+
+    [Fact]
     public async Task Redis_tools_come_with_redis_only_and_sign_in_at_the_auth_server()
     {
         var on = await template.CreateAsync("redistools-on", "--samples", "false", "--redisCommander", "true", "--redisInsight", "true", "--eventBus", "rabbitMq");

@@ -18,6 +18,8 @@
     <PackageVersion Include="Coworkee.Storage" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Search" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Search.Elasticsearch" Version="$(CoworkeeVersion)" />
+    <PackageVersion Include="Coworkee.Search.OpenSearch" Version="$(CoworkeeVersion)" />
+    <PackageVersion Include="Coworkee.Search.Meilisearch" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Mailing" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Auditing" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Theming" Version="$(CoworkeeVersion)" />

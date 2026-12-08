@@ -36,6 +36,7 @@ public static class OptionLooks
         ["retention"] = "Icon.Delete",
         ["extendedAttributes"] = "Icon.TagPlus",
         ["elasticsearch"] = "Icon.DatabaseSearch",
+        ["searchEngine"] = "Icon.DatabaseSearch",
         ["eventBus"] = "Icon.Broadcast",
         ["clientEntities"] = "Icon.DatabaseSync",
         ["keycloak"] = "Icon.ShieldKey",
