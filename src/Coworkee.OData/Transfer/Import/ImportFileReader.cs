@@ -5,10 +5,36 @@ using Coworkee.Contracts.Data;
 
 namespace Coworkee.OData.Transfer.Import;
 
-/// <summary>Turns an uploaded CSV, Excel or JSON file into text cells; the first row is the header unless it looks like data.</summary>
+/// <summary>
+/// Turns an uploaded CSV, Excel or JSON file into text cells; the first row is the header unless it looks like data. A document
+/// (<see cref="DocumentExtensions"/>) is kept as the JSON rows an <see cref="IImportDocumentReader"/> read from it at the upload.
+/// </summary>
 public static class ImportFileReader
 {
     public static readonly string[] Extensions = [".csv", ".txt", ".tsv", ".xlsx", ".json"];
+
+    /// <summary>Documents an <see cref="IImportDocumentReader"/> may read: PDFs and pictures.</summary>
+    public static readonly string[] DocumentExtensions = [".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"];
+
+    public static bool IsDocument(string fileName) => DocumentExtensions.Contains(Path.GetExtension(fileName).ToLowerInvariant());
+
+    /// <summary>The rows of <paramref name="table"/> as a JSON array of objects keyed by the headers (a header given twice gets a number), as <see cref="Read"/> reads them back.</summary>
+    public static byte[] ToJson(ImportTable table)
+    {
+        var keys = new List<string>();
+        foreach (var header in table.Headers)
+        {
+            var key = header;
+            for (var n = 2; keys.Contains(key, StringComparer.Ordinal); n++)
+            {
+                key = $"{header} {n}";
+            }
+
+            keys.Add(key);
+        }
+
+        return JsonSerializer.SerializeToUtf8Bytes(table.Rows.Select(row => keys.Select((k, i) => (k, i < row.Length ? row[i] : null)).ToDictionary(p => p.k, p => p.Item2)));
+    }
 
     public static ImportTable Read(byte[] content, string fileName, ImportParseOptions? options = null)
     {
@@ -17,6 +43,7 @@ public static class ImportFileReader
         {
             ".xlsx" => WithHeader(Xlsx(content), typed: true, options.HasHeader),
             ".json" => Json(content),
+            _ when IsDocument(fileName) => Json(content),
             _ => Csv(content, options),
         };
     }
