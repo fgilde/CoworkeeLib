@@ -84,7 +84,7 @@ public sealed partial class SystemEntityWebhookTests(WebhooksApp app) : IAsyncLi
     }
 
     [Fact]
-    public async Task A_change_of_hidden_columns_only_like_a_renewed_security_stamp_is_no_event()
+    public async Task A_change_of_hidden_or_sign_in_columns_only_like_a_renewed_security_stamp_or_a_sign_in_is_no_event()
     {
         await SubscribeAsync(Admin, ["users.updated"]);
 
@@ -92,6 +92,7 @@ public sealed partial class SystemEntityWebhookTests(WebhooksApp app) : IAsyncLi
         {
             var user = await db.Set<User>().SingleAsync(u => u.Id == _setup.AdminUserId, Ct);
             (user.SecurityStamp, user.ConcurrencyStamp, user.KeptSession) = (Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), "sid");
+            (user.LastLoginAt, user.AccessFailedCount) = (DateTimeOffset.UtcNow, user.AccessFailedCount + 1);
             return await db.SaveChangesAsync(Ct);
         });
         await app.SettleAsync();

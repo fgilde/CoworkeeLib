@@ -134,7 +134,7 @@ Users, groups, roles and tenants send events by default, also without `AddAllEnt
 - **Read as the owner.** `users.*` needs `Users.View`, `groups.*` `Groups.View`, `roles.*` `Roles.View`, and a member or role event the permissions of both sets; the rows go through the owner's row filters, so an administrator of a group subtree only hears of the users and groups he reaches. The event picker offers only the system events the user may receive.
 - **Tenants are the host's.** The `Tenants` set (features module, `Features.Tenants`) is read in the system tenant only. Their events go to the endpoints of the system tenant, whoever saved the tenant; no other tenant is offered them or gets them.
 - **Per tenant.** Events of users, groups and roles go only to endpoints of the tenant they belong to, and are read there through the tenant's filters: a tenant never hears of another tenant's users.
-- An update that changes nothing the event shows (a security stamp renewed at sign-in, only the audit columns) is no event. A user locked, unlocked or deactivated is `users.updated`, and so is a sign-in (`lastLoginAt`).
+- An update that changes nothing the event shows (a security stamp renewed at sign-in, only the audit columns, a sign-in or a failed one: `lastLoginAt`, `accessFailedCount`) is no event. A user locked, unlocked or deactivated is `users.updated`.
 - A member or role event needs both rows: when a user or group is deleted together with its memberships, only `users.deleted` or `groups.deleted` goes out.
 - Filters work on these sets as on others; member and role events pass the filter of their first set (the group of `groups.member_added`) in its current state.
 

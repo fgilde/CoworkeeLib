@@ -90,8 +90,10 @@ internal sealed class WebhookChangeSink(WebhookEntities entities, WebhookEndpoin
         context.ChangeTracker.Entries().FirstOrDefault(e => e.Metadata.ClrType == type && Equals(e.Property("Id").CurrentValue, id)) is { } entry ? TenantOf(entry) : null;
 
     // the audit and concurrency columns and what the set hides: changed alone they show nothing new
+    // a sign-in (LastLoginAt) or a failed one (AccessFailedCount) touches the user on every attempt: bookkeeping, no change worth an event
     private static bool Unshown(ODataEntityRegistration set, string property) =>
-        property is nameof(IAuditable.ModifiedAt) or nameof(IAuditable.ModifiedBy) or nameof(IHasConcurrencyToken.Version) || set.HiddenProperties.Contains(property);
+        property is nameof(IAuditable.ModifiedAt) or nameof(IAuditable.ModifiedBy) or nameof(IHasConcurrencyToken.Version) or "LastLoginAt" or "AccessFailedCount"
+        || set.HiddenProperties.Contains(property);
 
     public Task CommittedAsync(CancellationToken cancellationToken)
     {
