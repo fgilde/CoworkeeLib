@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Coworkee.Search\Coworkee.Search.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- OpenSearch speaks the REST API of Elasticsearch 7.10; one implementation for both, without a dependency on the Elasticsearch package (the app host wires the container of each package) -->
+    <Compile Include="..\Coworkee.Search.Elasticsearch\ElasticsearchIndex.cs" Link="ElasticsearchIndex.cs" />
+  </ItemGroup>
+</Project>

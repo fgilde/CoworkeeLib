@@ -6,8 +6,10 @@ using NSubstitute;
 
 namespace Coworkee.Search.Tests;
 
-public sealed class IndexGlobalSearchTests(ElasticFixture elastic)
+public abstract class IndexGlobalSearchContract
 {
+    protected abstract ISearchIndex Index { get; }
+
     private static readonly Guid Acme = Guid.CreateVersion7();
     private static readonly Guid Other = Guid.CreateVersion7();
 
@@ -42,15 +44,15 @@ public sealed class IndexGlobalSearchTests(ElasticFixture elastic)
     {
         var user = Substitute.For<ICurrentUser>();
         user.TenantId.Returns(tenant);
-        var services = new ServiceCollection().AddSingleton(elastic.Index).AddSingleton(user).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(Index).AddSingleton(user).BuildServiceProvider();
         return new GlobalSearchContext(services, 5);
     }
 
     private async Task<string> SeedAsync()
     {
         var schema = new SearchSchema("global-" + Guid.NewGuid().ToString("N")[..8], [new("tenant", SearchFieldType.Keyword), new("name", SearchFieldType.Text), new("color", SearchFieldType.Keyword)]);
-        await elastic.Index.EnsureAsync(schema, Ct);
-        await elastic.Index.UpsertAsync(schema.Alias,
+        await Index.EnsureAsync(schema, Ct);
+        await Index.UpsertAsync(schema.Alias,
         [
             new SearchDocument("a", new JsonObject { ["tenant"] = Acme.ToString(), ["name"] = "Sunny beach", ["color"] = "red" }),
             new SearchDocument("b", new JsonObject { ["tenant"] = Acme.ToString(), ["name"] = "Sunny hill", ["color"] = "blue" }),

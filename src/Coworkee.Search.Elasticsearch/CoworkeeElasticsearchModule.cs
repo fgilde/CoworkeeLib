@@ -11,6 +11,6 @@ public sealed class CoworkeeElasticsearchModule : CoworkeeModule
     {
         var options = context.Configuration.GetSection(ElasticsearchOptions.Section).Get<ElasticsearchOptions>() ?? new ElasticsearchOptions();
         options.Url ??= context.Configuration.GetConnectionString(ElasticsearchOptions.ConnectionStringName) ?? "http://localhost:9200";
-        context.Services.TryAddSingleton<ISearchIndex>(_ => new ElasticsearchIndex(options));
+        context.Services.TryAddSingleton<ISearchIndex>(_ => new ElasticsearchIndex(options.Url, options.Username, options.Password));
     }
 }

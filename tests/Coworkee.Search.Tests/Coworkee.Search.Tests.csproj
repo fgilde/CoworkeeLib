@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\Coworkee.Search.Elasticsearch\Coworkee.Search.Elasticsearch.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Search.OpenSearch\Coworkee.Search.OpenSearch.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Search.Meilisearch\Coworkee.Search.Meilisearch.csproj" />
     <PackageReference Include="Testcontainers" />
   </ItemGroup>
 </Project>

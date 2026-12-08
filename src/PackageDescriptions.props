@@ -40,6 +40,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Retention'"><Description>Retention: days to keep per kind of data (audit trail, outbox, logs, deleted records, files, tokens), a nightly cleanup and an admin page.</Description></PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Search'"><Description>Search index abstraction for Coworkee entities.</Description></PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Search.Elasticsearch'"><Description>Elasticsearch provider for Coworkee.Search.</Description></PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Search.OpenSearch'"><Description>OpenSearch provider for Coworkee.Search: the open-source fork of Elasticsearch, same REST API, Apache 2.0.</Description></PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Search.Meilisearch'"><Description>Meilisearch provider for Coworkee.Search: a light search engine in one small container; no fuzzy filters.</Description></PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Settings'"><Description>Typed settings per global, tenant and user scope with encrypted secrets.</Description></PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Social'"><Description>Comments, tags and ratings for any entity, with realtime updates and notifications.</Description></PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Coworkee.Workflows'"><Description>States, transitions and approvals with deadlines, reminders and a history for any entity.</Description></PropertyGroup>

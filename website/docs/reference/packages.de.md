@@ -21,7 +21,7 @@ Welches Paket wohin gehört und was in den `using`-Block kommt.
 | `Coworkee.BackgroundJobs` | API, Worker | `Coworkee.BackgroundJobs` | `IBackgroundJob<T>`, `IBackgroundJobs`, `IRecurringJob`, `AddRecurringJob` |
 | `Coworkee.Storage` | API, Worker | `Coworkee.Storage` | `IBlobStorage`, `BlobLinks` |
 | `Coworkee.Files` | API | `Coworkee.Files` | `CoworkeeFilesModule`, `FilesOptions`, `CoworkeeAttachmentsModule`, `AddRecordAttachments` |
-| `Coworkee.Search`, `Coworkee.Search.Elasticsearch` | API, Worker | `Coworkee.Search` | `ISearchIndex`, `SearchSchema`, `SearchQuery` |
+| `Coworkee.Search`, `Coworkee.Search.Elasticsearch`, `Coworkee.Search.OpenSearch`, `Coworkee.Search.Meilisearch` | API, Worker | `Coworkee.Search` | `ISearchIndex`, `SearchSchema`, `SearchQuery` |
 | `Coworkee.Realtime`, `Coworkee.Notifications` | API, Worker | `Coworkee.Realtime`, `.Watch`, `Coworkee.Notifications` | `IRealtimePublisher`, `AddRealtimeWatch`, `IRealtimeWatchListener`, `INotifier` |
 | `Coworkee.Auditing` | API | `Coworkee.Auditing` | Abfragen des Audit-Logs, Sicherheitsprotokoll, Request-Log |
 | `Coworkee.Theming` | API | `Coworkee.Theming` | Theme-Speicher, eingebaute Themes |
