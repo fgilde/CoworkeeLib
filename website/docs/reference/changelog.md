@@ -13,6 +13,10 @@ Changes that need action in apps built on Coworkee. Newest first.
 - Studio, page *Architecture*: a filter box narrows the page to the options whose texts contain the input and marks the matches; **Cards** and **List**, on the line of the first group below the AI assistant, switch to a list with one row per option (remembered); the *AI assistant* with its module switch comes first, so only cards follow; options that bring a product show its logo on its brand color (PostgreSQL, SQL Server, SQLite, Redis, Grafana, SigNoz, Keycloak, Elasticsearch, Kibana, RabbitMQ, n8n, LiveKit, Elsa, Azure, Git, GitHub, GitHub Actions, PWA), WebDataStudio, AspireUI, AirWorks and Midway their app icon in color, and the infrastructure cards look like all others. *Git repository* (`--git`) and *GitHub repository* (`--repository`) moved to *Basics*, card *Source control*. See [Coworkee Studio](../getting-started/studio.md#architecture).
 - Webhooks: the match mode of the filters is chosen on two cards that say what each sends and what it is for: *Every change of matching rows* (before *Every change whose new state matches*; keeps another system in sync, a row that stops matching is not sent) and *Only when a row starts to match* (a trigger: once per entry into the filter). Same modes and API values (`NewStateMatches`, `StartsToMatch`). Nothing to change in apps.
 
+### Fixed
+
+- Chat: `@` offers the members of the chat (without the writer) instead of every person of the tenant, so a picked person is one who reads the message and gets the mention notification. `@AI` typed and sent without taking it from the list asks the assistant too (where the writer may use it); before, it stayed text and nothing answered. See [chat](../modules/chat.md#mentions-and-notifications).
+
 ## 0.1.38 (2026-12-07)
 
 ### Fixed

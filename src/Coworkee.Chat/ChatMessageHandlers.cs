@@ -52,7 +52,17 @@ internal sealed class ChatMessageHandlers(
             return ChatErrors.NotFound;
         }
 
-        return await PostAsync(conversation, ChatHtml.Parse(command.Html), command.ReplyToId, command.AttachmentIds ?? [], cancellationToken);
+        return await PostAsync(conversation, await ReadAsync(command.Html, cancellationToken), command.ReplyToId, command.AttachmentIds ?? [], cancellationToken);
+    }
+
+    // what the editor sent; @AI typed without taking it from the list asks the assistant too, where the writer may ask it (else it stays text)
+    private async Task<ChatContent> ReadAsync(string html, CancellationToken cancellationToken)
+    {
+        var content = ChatHtml.Parse(html);
+        return ChatHtml.TypesAssistant(content) && services.GetService<Application.Ai.IAiChatResponder>() is { } assistant
+            && await assistant.IsAvailableAsync(cancellationToken)
+            ? ChatHtml.MentionTypedAssistant(content)
+            : content;
     }
 
     /// <summary>Sends parsed content to a chat the current user is in.</summary>
@@ -163,7 +173,7 @@ internal sealed class ChatMessageHandlers(
             return await FindAsync(command.MessageId, cancellationToken) is null ? ChatErrors.MessageNotFound : ChatErrors.NotYours;
         }
 
-        var content = ChatHtml.Parse(command.Html);
+        var content = await ReadAsync(command.Html, cancellationToken);
         var attachments = await db.Set<ChatAttachment>().Where(a => a.MessageId == message.Id).ToListAsync(cancellationToken);
         if (content.Text.Length == 0 && attachments.Count == 0)
         {
