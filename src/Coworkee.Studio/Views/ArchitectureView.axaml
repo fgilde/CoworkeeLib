@@ -12,9 +12,11 @@
         <Border CornerRadius="10" Background="{DynamicResource PrimarySoft}" IsVisible="{Binding !HasBrand}">
           <PathIcon Data="{Binding Icon, Converter={x:Static v:Converters.Icon}}" Foreground="{DynamicResource Primary}" />
         </Border>
-        <Border CornerRadius="10" Background="{Binding Brand.Color, Converter={x:Static v:Converters.HexBrush}}" BorderBrush="{DynamicResource Lines}" BorderThickness="1" IsVisible="{Binding HasBrand}" ToolTip.Tip="{Binding Title}">
+        <Border CornerRadius="10" Background="{Binding Brand.Color, Converter={x:Static v:Converters.HexBrush}}" BorderBrush="{DynamicResource Lines}" BorderThickness="1" IsVisible="{Binding HasBrandLogo}" ToolTip.Tip="{Binding Title}">
           <PathIcon Width="19" Height="19" Foreground="White" Data="{Binding Brand.Logo, Converter={x:Static v:Converters.PathData}}" />
         </Border>
+        <Image IsVisible="{Binding HasBrandImage}" Source="{Binding Brand.Image, Converter={x:Static v:Converters.Image}}" Width="34" Height="34" ToolTip.Tip="{Binding Title}"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
       </Panel>
     </DataTemplate>
 
@@ -177,33 +179,17 @@
           </ItemsControl>
         </StackPanel>
 
-        <!-- filter and the switch between cards and rows -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <TextBox Text="{Binding Filter}" PlaceholderText="{l:L 'Filter: Redis, backups, --chat, Grafana ...'}">
-            <TextBox.InnerLeftContent>
-              <PathIcon Classes="small" Margin="10,0,2,0" Data="{StaticResource Icon.Search}" Foreground="{DynamicResource TextSecondary}" />
-            </TextBox.InnerLeftContent>
-            <TextBox.InnerRightContent>
-              <Button Classes="icon" IsVisible="{Binding HasFilter}" Command="{Binding ClearFilterCommand}" ToolTip.Tip="{l:L 'Clear filter'}" Margin="0,0,4,0">
-                <PathIcon Classes="small" Data="{StaticResource Icon.Close}" />
-              </Button>
-            </TextBox.InnerRightContent>
-          </TextBox>
-          <ListBox Grid.Column="1" Classes="segments" SelectedIndex="{Binding ViewIndex}" VerticalAlignment="Center">
-            <ListBoxItem ToolTip.Tip="{l:L 'Cards'}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <PathIcon Classes="small" Data="{StaticResource Icon.ViewGrid}" />
-                <TextBlock Text="{l:L 'Cards'}" FontSize="12.5" FontWeight="SemiBold" />
-              </StackPanel>
-            </ListBoxItem>
-            <ListBoxItem ToolTip.Tip="{l:L 'List'}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <PathIcon Classes="small" Data="{StaticResource Icon.ViewList}" />
-                <TextBlock Text="{l:L 'List'}" FontSize="12.5" FontWeight="SemiBold" />
-              </StackPanel>
-            </ListBoxItem>
-          </ListBox>
-        </Grid>
+        <!-- the filter: narrows the AI assistant and every group -->
+        <TextBox Text="{Binding Filter}" PlaceholderText="{l:L 'Filter: Redis, backups, --chat, Grafana ...'}">
+          <TextBox.InnerLeftContent>
+            <PathIcon Classes="small" Margin="10,0,2,0" Data="{StaticResource Icon.Search}" Foreground="{DynamicResource TextSecondary}" />
+          </TextBox.InnerLeftContent>
+          <TextBox.InnerRightContent>
+            <Button Classes="icon" IsVisible="{Binding HasFilter}" Command="{Binding ClearFilterCommand}" ToolTip.Tip="{l:L 'Clear filter'}" Margin="0,0,4,0">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Close}" />
+            </Button>
+          </TextBox.InnerRightContent>
+        </TextBox>
 
         <ItemsControl ItemsSource="{Binding Errors}" IsVisible="{Binding HasErrors}">
           <ItemsControl.ItemTemplate>
@@ -306,33 +292,49 @@
           </Grid>
         </Border>
 
-        <!-- infrastructure, general, modules, code and tooling -->
-        <ItemsControl ItemsSource="{Binding Groups}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:OptionGroupViewModel">
-              <StackPanel Spacing="12" Margin="0,0,0,28" IsVisible="{Binding IsShown}">
-                <StackPanel Spacing="4">
-                  <StackPanel Orientation="Horizontal" Spacing="10">
-                    <PathIcon Data="{Binding Icon, Converter={x:Static v:Converters.Icon}}" Foreground="{DynamicResource Secondary}" />
-                    <TextBlock Classes="h2" Text="{Binding Title}" />
+        <!-- infrastructure, general, modules, code and tooling; cards or rows on the line of the first group's title, as they only change these -->
+        <Panel>
+          <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OptionGroupViewModel">
+                <StackPanel Spacing="12" Margin="0,0,0,28" IsVisible="{Binding IsShown}">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <PathIcon Data="{Binding Icon, Converter={x:Static v:Converters.Icon}}" Foreground="{DynamicResource Secondary}" />
+                      <TextBlock Classes="h2" Text="{Binding Title}" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" Text="{Binding Text}" TextWrapping="Wrap" Margin="0,0,200,0" />
                   </StackPanel>
-                  <TextBlock Classes="muted" Text="{Binding Text}" TextWrapping="Wrap" />
+                  <ItemsControl ItemsSource="{Binding Shown}" ItemTemplate="{StaticResource OptionCard}"
+                                IsVisible="{Binding !$parent[UserControl].((vm:ArchitectureStep)DataContext).IsList}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="2" ColumnSpacing="12" RowSpacing="12" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                  <Border Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding $parent[UserControl].((vm:ArchitectureStep)DataContext).IsList}">
+                    <ItemsControl ItemsSource="{Binding Shown}" ItemTemplate="{StaticResource OptionRow}" />
+                  </Border>
                 </StackPanel>
-                <ItemsControl ItemsSource="{Binding Shown}" ItemTemplate="{StaticResource OptionCard}"
-                              IsVisible="{Binding !$parent[UserControl].((vm:ArchitectureStep)DataContext).IsList}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <UniformGrid Columns="2" ColumnSpacing="12" RowSpacing="12" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <Border Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding $parent[UserControl].((vm:ArchitectureStep)DataContext).IsList}">
-                  <ItemsControl ItemsSource="{Binding Shown}" ItemTemplate="{StaticResource OptionRow}" />
-                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ListBox Classes="segments" SelectedIndex="{Binding ViewIndex}" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding !NothingFound}">
+            <ListBoxItem ToolTip.Tip="{l:L 'Cards'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Classes="small" Data="{StaticResource Icon.ViewGrid}" />
+                <TextBlock Text="{l:L 'Cards'}" FontSize="12.5" FontWeight="SemiBold" />
               </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+            </ListBoxItem>
+            <ListBoxItem ToolTip.Tip="{l:L 'List'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Classes="small" Data="{StaticResource Icon.ViewList}" />
+                <TextBlock Text="{l:L 'List'}" FontSize="12.5" FontWeight="SemiBold" />
+              </StackPanel>
+            </ListBoxItem>
+          </ListBox>
+        </Panel>
       </StackPanel>
     </ScrollViewer>
 

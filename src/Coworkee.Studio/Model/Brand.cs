@@ -2,10 +2,15 @@ namespace Coworkee.Studio.Model;
 
 /// <summary>
 /// The logo of a product an option or choice brings, drawn white on its brand color like the AI providers: SVG path data (Simple Icons, CC0; devicon, MIT;
-/// SigNoz and Elsa from their repositories; Midway and WebDataStudio after their icons). The marks belong to their owners. Two colors make a gradient.
+/// SigNoz and Elsa from their repositories). The own products (WebDataStudio, AspireUI, AirWorks, Midway) show their app icon in color instead,
+/// an image under Assets/Brands. The marks belong to their owners.
 /// </summary>
-public sealed record Brand(string Color, string Logo)
+public sealed record Brand(string? Color, string? Logo, string? Image = null)
 {
+    public bool HasImage => Image is not null;
+
+    public bool HasLogo => Image is null;
+
     // keyed by option id (grafana) or choice value (postgres)
     private static readonly Dictionary<string, Brand> All = new(StringComparer.Ordinal)
     {
@@ -27,8 +32,10 @@ public sealed record Brand(string Color, string Logo)
         ["pwa"] = new("#5A0FC8", "M20.5967 7.482L24 16.518h-2.5098l-.5816-1.6184h-3.2452l.6933-1.7532h2.0019l-.95-2.6597 1.1881-3.0047zm-8.111 0l1.7722 5.8393L16.75 7.482h2.4154l-3.6433 9.036h-2.3833l-1.6395-5.2366-1.7196 5.2366h-2.377l-1.233-2.1161 1.2144-3.7415 1.342 2.6609 1.9029-5.8393h1.8566zm-8.7453 0c1.0635 0 1.8713.3055 2.4234.9166a2.647 2.647 0 01.2806.3684l-1.0753 3.3128-.3847 1.1854c-.352.1006-.7533.1509-1.204.1509H2.2928v3.102H0V7.482zm-.5816 1.7532h-.866v2.4276h.8597c.5577 0 .9406-.1194 1.1485-.3582.1896-.215.2845-.5058.2845-.8724 0-.364-.1079-.6544-.3235-.8714-.2157-.217-.5834-.3256-1.1032-.3256z"),
         ["elsa"] = new("#00B0E8", "M111.53,34.75h-60a16.8,16.8,0,0,0-16.8,16.8v60a16.81,16.81,0,0,0,16.8,16.8h60a16.81,16.81,0,0,0,16.81-16.8v-60A16.79,16.79,0,0,0,111.53,34.75ZM77,116.65H53.23A11.15,11.15,0,0,1,42.09,105.5V79l.68.69c.21.23.46.46.7.69.48.46,1,.9,1.5,1.34s1.08.87,1.65,1.29c.29.21.57.42.87.62l.68.46c.69.45,1.42.89,2.16,1.31A31.64,31.64,0,0,0,53.52,87c.75.34,1.52.64,2.32.94.4.15.81.29,1.23.43a42.76,42.76,0,0,1,8.58,3.9c.67.41,1.31.83,1.91,1.25a28.57,28.57,0,0,1,3.88,3.26,26,26,0,0,1,2.27,2.59h0a19.67,19.67,0,0,1,1.59,2.43h0c.22.39.4.76.58,1.13.24.54.45,1.06.61,1.53.1.32.2.62.27.9h0c.06.27.11.53.15.76s0,.24,0,.34Zm0-27A44.94,44.94,0,0,0,59.9,79.91,26.45,26.45,0,0,1,42.09,61V56.74A11.16,11.16,0,0,1,53.23,45.59H77Zm43.81,15.86A11.19,11.19,0,0,1,113.39,116a10.93,10.93,0,0,1-3.76.66H85.9V106.46c.21-1.95,1.63-5.79,5.56-9.71.44-.44.9-.87,1.4-1.31a30,30,0,0,1,3.41-2.55l1-.62c.68-.41,1.39-.81,2.14-1.2s1.55-.76,2.38-1.13,1.71-.72,2.62-1.06l1.4-.49L107,88c.68-.24,1.34-.51,2-.8.24-.09.46-.19.69-.3.62-.27,1.23-.57,1.81-.87s1.38-.75,2-1.14,1.26-.79,1.85-1.2c.3-.2.58-.41.87-.62q.85-.63,1.65-1.29A35.8,35.8,0,0,0,120.76,79Zm0-44.47A26.49,26.49,0,0,1,103,79.91,45.07,45.07,0,0,0,85.9,89.64v-44h23.73a11.16,11.16,0,0,1,11.13,11.15Z"),
         ["azure"] = new("#0078D4", "M43.983 4.653a5.911 5.911 0 015.6 4.022l35.91 106.396a5.911 5.911 0 01-5.603 7.802h41.38a5.917 5.917 0 004.8-2.465 5.909 5.909 0 00.798-5.34L90.961 8.672a5.91 5.91 0 00-5.602-4.022zm-1.336.478a5.92 5.92 0 00-5.61 4.029L1.132 115.55a5.91 5.91 0 005.6 7.8h28.893c1.239 0 2.446-.41 3.452-1.113a5.923 5.923 0 002.157-2.916l7.019-20.71-13.411-12.857c-.246-.273-1.353-2.274-.369-4.002 1.108-1.659 2.955-1.659 2.955-1.659h17.285l9.074-26.145L48.274 8.321c-.042-.205-.914-1.365-2.281-2.28-1.37-.915-3.345-.909-3.345-.909zm-4.88 75.74a2.724 2.724 0 00-1.86 4.718l37.83 35.31c1.101 1.03 2.502 1.631 4.007 1.631 0 0 1.282.068 2.055-.033 1.817-.273 3.525-1.768 4.09-2.39 1.457-1.939.794-4.95.794-4.95l-11.45-34.28z"),
-        ["midway"] = new("#8B5CF6,#22D3EE", "M4.70 17.30L11.80 17.30L13.76 13.39L17.76 25.39L21.80 17.30L27.30 17.30L27.30 14.70L20.20 14.70L18.24 18.61L14.24 6.61L10.20 14.70L4.70 14.70Z"),
-        ["webDataStudio"] = new("#2B9BFF,#5B4BFF", "M52 104a82 26 0 0 1 164 0a82 26 0 0 1-164 0zM52 104v52a82 26 0 0 0 164 0V104a82 26 0 0 1-164 0zM52 170v52a82 26 0 0 0 164 0V170a82 26 0 0 1-164 0zM52 236v52a82 26 0 0 0 164 0V236a82 26 0 0 1-164 0zM252 72h194a14 14 0 0 1 14 14v184a14 14 0 0 1-14 14H252a14 14 0 0 1-14-14V86a14 14 0 0 1 14-14zm4 48v146h186V120zM270 140h120v16H270zM270 172h150v16H270zM270 204h90v16H270z"),
+        ["webDataStudio"] = Icon("webdatastudio"),
+        ["aspireUI"] = Icon("aspireui"),
+        ["airworks"] = Icon("airworks"),
+        ["midway"] = Icon("midway"),
     };
 
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal)
@@ -37,6 +44,8 @@ public sealed record Brand(string Color, string Logo)
         ["elsaStudio"] = "elsa",
         ["azureBlob"] = "azure",
     };
+
+    private static Brand Icon(string file) => new(null, null, $"avares://Coworkee.Studio/Assets/Brands/{file}.png");
 
     public static IReadOnlyCollection<string> Keys => [.. All.Keys, .. Aliases.Keys];
 

@@ -80,6 +80,12 @@ public sealed partial class OptionViewModel : ObservableObject
 
     public bool HasBrand => Brand is not null;
 
+    /// <summary>A brand drawn as a white logo on its color.</summary>
+    public bool HasBrandLogo => Brand is { HasLogo: true };
+
+    /// <summary>A brand shown with its colored app icon (WebDataStudio, AspireUI, AirWorks, Midway).</summary>
+    public bool HasBrandImage => Brand is { HasImage: true };
+
     /// <summary>The text of the filter box of the architecture page, highlighted in the card.</summary>
     [ObservableProperty]
     public partial string? Query { get; set; }
@@ -172,6 +178,8 @@ public sealed partial class OptionViewModel : ObservableObject
         OnPropertyChanged(nameof(InfoText));
         OnPropertyChanged(nameof(Brand));
         OnPropertyChanged(nameof(HasBrand));
+        OnPropertyChanged(nameof(HasBrandLogo));
+        OnPropertyChanged(nameof(HasBrandImage));
         foreach (var choice in MultiChoices)
         {
             choice.Refresh();
