@@ -48,19 +48,20 @@ Values are read like this:
 
 ## Export
 
-The export menu of a table writes the current view: search, facets, column filters, sort and the visible columns. Excel, CSV and JSON come from the server:
+The export menu of a table writes the current view: search, facets, column filters, sort and the visible columns. Excel, CSV, JSON and, with the [PDF module](../modules/pdf.md), PDF come from the server:
 
 ```http
 GET /api/v1/data/Products/export?format=csv&columns=Name,Rate&$filter=Rate gt 10&$orderby=Name
 ```
 
-The query takes the list's `$filter`, `$search` and `$orderby` and four parameters of its own:
+The query takes the list's `$filter`, `$search` and `$orderby` and these parameters of its own:
 
 | Parameter | |
 |---|---|
-| `format` | `xlsx` (the default, also for an unknown value), `csv` or `json`. Excel has a bold, frozen header row with filters; CSV writes dates as ISO 8601 and numbers invariant; JSON writes enums by name. |
+| `format` | `xlsx` (the default, also for an unknown value), `csv` or `json`. Excel has a bold, frozen header row with filters; CSV writes dates as ISO 8601 and numbers invariant; JSON writes enums by name. `pdf` renders the rows with a [list template](../modules/pdf.md#list-templates) of the tenant; without a PDF renderer it answers `400`. |
 | `columns` | the fields in order, comma-separated, each with an optional header after a colon: `columns=Name:Product,Rate:Rate (%),Category`. CSV and Excel head the column with it, JSON keeps the field names as keys; without a header the field name heads it. A backslash escapes a comma or colon in a header (`Weight:Weight\, kg`); `ExportColumns.Format` and `ExportColumns.Parse` (`Coworkee.Contracts.Data`) write and read the value. Fields match regardless of case; unknown fields and fields the user may not read are left out. Without `columns` the export has every column of the set: its own properties of simple types and the [computed properties](odata.md#computed-properties) with `Exported`. |
 | `route` | the OData route whose names the query uses, e.g. `route=rt/odata` for a route added with `AddCoworkeeODataRoute` (camel case, aliases such as `creationTime`): `$filter`, `$orderby` and `columns` are read in its names, and the columns are named as the route names them. Without it the names of `/odata`; an unknown route answers `400`. The set's permission, hidden and protected properties, row filters and groups apply as on the route. |
+| `template` | with `format=pdf` the key of the list template (`template=Catalog.PriceList`); without it the library's `Data.List` |
 | `fileName` | the name of the file without or with the extension of the format (`fileName=Products of the week`); characters a file name cannot hold are dropped, at most 200 are kept. Without it the set's name. |
 
 Mailed and scheduled exports keep all of them with their query; the stream takes them too.
@@ -100,7 +101,7 @@ Scheduled exports (`DataTransfer.ExportSchedules` plus the set's own permission)
 | `DELETE /api/v1/data/export-schedules/{id}` | delete one |
 | `POST /api/v1/data/export-schedules/{id}/run` | send it now; the schedule stays |
 
-The export menu of a table offers *Schedule export* to holders of the permission; the page *Scheduled exports* (`/data/export-schedules`, key `export-schedules`) lists them with *Send now*, edit and delete. The mail is the template `Data.Export` (Mailing module, 23 languages); files above 10 MB are not attached, the mail then points to the app. Without the Mailing module nothing is mailed (`IExportMailer`). App values such as a currency stay in the query string; the app reads them itself.
+The export menu of a table offers *Schedule export* to holders of the permission; the page *Scheduled exports* (`/data/export-schedules`, key `export-schedules`) lists them with *Send now*, edit and delete. The mail is the template `Data.Export` (Mailing module, 23 languages); files above 10 MB are not attached, the mail then points to the app. Without the Mailing module nothing is mailed (`IExportMailer`). With the PDF module the dialog offers *PDF* as file format and then the *PDF template*; the template stays in the query string (`format=pdf&template=...`), and a schedule as PDF cannot be saved while no PDF renderer is configured. App values such as a currency stay in the query string; the app reads them itself.
 
 ## Personal data
 

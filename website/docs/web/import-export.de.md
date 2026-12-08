@@ -48,19 +48,20 @@ So werden Werte gelesen:
 
 ## Export
 
-Das Export-Menü einer Tabelle schreibt die aktuelle Ansicht: Suche, Facetten, Spaltenfilter, Sortierung und die sichtbaren Spalten. Excel, CSV und JSON kommen vom Server:
+Das Export-Menü einer Tabelle schreibt die aktuelle Ansicht: Suche, Facetten, Spaltenfilter, Sortierung und die sichtbaren Spalten. Excel, CSV, JSON und mit dem [PDF-Modul](../modules/pdf.md) PDF kommen vom Server:
 
 ```http
 GET /api/v1/data/Products/export?format=csv&columns=Name,Rate&$filter=Rate gt 10&$orderby=Name
 ```
 
-Die Abfrage nimmt `$filter`, `$search` und `$orderby` der Liste und vier eigene Parameter:
+Die Abfrage nimmt `$filter`, `$search` und `$orderby` der Liste und diese eigenen Parameter:
 
 | Parameter | |
 |---|---|
-| `format` | `xlsx` (der Standard, auch bei einem unbekannten Wert), `csv` oder `json`. Excel hat eine fette, fixierte Kopfzeile mit Filtern; CSV schreibt Datumswerte als ISO 8601 und Zahlen kulturunabhängig; JSON schreibt Enums mit ihrem Namen. |
+| `format` | `xlsx` (der Standard, auch bei einem unbekannten Wert), `csv` oder `json`. Excel hat eine fette, fixierte Kopfzeile mit Filtern; CSV schreibt Datumswerte als ISO 8601 und Zahlen kulturunabhängig; JSON schreibt Enums mit ihrem Namen. `pdf` rendert die Zeilen mit einer [Listenvorlage](../modules/pdf.md#listenvorlagen) des Mandanten; ohne PDF-Renderer antwortet es mit `400`. |
 | `columns` | die Felder in ihrer Reihenfolge, durch Kommas getrennt, jedes mit optionaler Überschrift nach einem Doppelpunkt: `columns=Name:Produkt,Rate:Satz (%),Category`. CSV und Excel überschreiben die Spalte damit, JSON behält die Feldnamen als Schlüssel; ohne Überschrift steht der Feldname darüber. Ein Backslash maskiert ein Komma oder einen Doppelpunkt in einer Überschrift (`Weight:Gewicht\, kg`); `ExportColumns.Format` und `ExportColumns.Parse` (`Coworkee.Contracts.Data`) schreiben und lesen den Wert. Groß- und Kleinschreibung der Felder zählt nicht; unbekannte Felder und Felder, die der Benutzer nicht lesen darf, fallen weg. Ohne `columns` enthält der Export alle Spalten des Sets: seine eigenen Eigenschaften einfacher Typen und die [berechneten Eigenschaften](odata.md#berechnete-eigenschaften) mit `Exported`. |
 | `route` | die OData-Route, deren Namen die Abfrage verwendet, z. B. `route=rt/odata` für eine mit `AddCoworkeeODataRoute` hinzugefügte Route (camelCase, Aliase wie `creationTime`): `$filter`, `$orderby` und `columns` werden in ihren Namen gelesen, und die Spalten heißen, wie die Route sie nennt. Ohne sie gelten die Namen von `/odata`; eine unbekannte Route antwortet mit `400`. Berechtigung, ausgeblendete und geschützte Eigenschaften, Zeilenfilter und Gruppen des Sets gelten wie auf der Route. |
+| `template` | mit `format=pdf` der Schlüssel der Listenvorlage (`template=Catalog.PriceList`); ohne ihn `Data.List` der Bibliothek |
 | `fileName` | der Name der Datei ohne oder mit der Endung des Formats (`fileName=Produkte der Woche`); Zeichen, die ein Dateiname nicht enthalten kann, fallen weg, höchstens 200 bleiben. Ohne ihn der Name des Sets. |
 
 Gemailte und geplante Exporte behalten sie alle mit ihrer Abfrage; der Stream nimmt sie ebenso.
@@ -100,7 +101,7 @@ Geplante Exporte (`DataTransfer.ExportSchedules` plus die eigene Berechtigung de
 | `DELETE /api/v1/data/export-schedules/{id}` | einen löschen |
 | `POST /api/v1/data/export-schedules/{id}/run` | jetzt senden; der Plan bleibt |
 
-Das Export-Menü einer Tabelle bietet Inhabern der Berechtigung *Export planen*; die Seite *Geplante Exporte* (`/data/export-schedules`, Schlüssel `export-schedules`) listet sie mit *Jetzt senden*, Bearbeiten und Löschen. Die Mail ist die Vorlage `Data.Export` (Mailing-Modul, 23 Sprachen); Dateien über 10 MB werden nicht angehängt, die Mail verweist dann auf die App. Ohne Mailing-Modul wird nichts gemailt (`IExportMailer`). App-Werte wie eine Währung bleiben in der Abfrage; die App liest sie selbst.
+Das Export-Menü einer Tabelle bietet Inhabern der Berechtigung *Export planen*; die Seite *Geplante Exporte* (`/data/export-schedules`, Schlüssel `export-schedules`) listet sie mit *Jetzt senden*, Bearbeiten und Löschen. Die Mail ist die Vorlage `Data.Export` (Mailing-Modul, 23 Sprachen); Dateien über 10 MB werden nicht angehängt, die Mail verweist dann auf die App. Ohne Mailing-Modul wird nichts gemailt (`IExportMailer`). Mit dem PDF-Modul bietet der Dialog *PDF* als Dateiformat und dann die *PDF-Vorlage* an; die Vorlage bleibt in der Abfrage (`format=pdf&template=...`), und ein geplanter Export als PDF lässt sich nicht speichern, solange kein PDF-Renderer konfiguriert ist. App-Werte wie eine Währung bleiben in der Abfrage; die App liest sie selbst.
 
 ## Personenbezogene Daten
 

@@ -136,6 +136,7 @@ Before wiring a service, Coworkee reads the service's `obj/project.assets.json` 
 | `Coworkee.Mailing` | Mailpit as default SMTP server; in a deployment the mail server of the deploy parameters (see [Deployment](deployment.md#mail)) |
 | `Coworkee.Storage` | the shared blob folder `.data/blobs` (`options.BlobRoot` for another one); in a deployment the volume `{name}-files`; with `options.UseAntivirus()` the ClamAV address `ConnectionStrings:antivirus` (not the migrations), see [Virus scan](../modules/storage.md#virus-scan) |
 | `Coworkee.Search.Elasticsearch` | Elasticsearch |
+| `Coworkee.Pdf` | Gotenberg (a container `gotenberg`, also in a deployment) as `ConnectionStrings:gotenberg` (not the migrations); `options.ConfigureGotenberg(...)` changes the container, `options.UseGotenberg(...)` takes a Gotenberg of your own, see [PDF templates](../modules/pdf.md#gotenberg-in-the-app-host) |
 | `Coworkee.Notifications` | links in digest mails point to the web app; with `options.UsePush()` the Web Push key pair (parameters `{name}-push-public-key` and `-private-key`, made at the first start, see [Phones and push](../ui/phones-and-pwa.md)) |
 | `Coworkee.Localization` | the translation service of `options.UseTranslation(...)` or `options.UseLibreTranslate([...])` (a LibreTranslate container) and `options.TranslationSource` as setting defaults, see [Localization](../modules/localization.md) |
 | `Coworkee.EventBus.RabbitMq` | with `options.UseRabbitMq()` the connection string `rabbitmq` of the broker, and it waits for the broker, see [RabbitMQ](#rabbitmq) |

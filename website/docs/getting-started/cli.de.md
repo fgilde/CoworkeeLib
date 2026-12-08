@@ -71,6 +71,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--webhooks` | `webhooks` | bool | `false` | Ausgehende Webhooks mit signierter Zustellung, Wiederholungen und Zustellprotokoll; jede Entity sendet Ereignisse, mit Filtern pro Endpunkt und einer Einstellungsseite |
 | `--alerts` | `alerts` | bool | `false` | Regelalarme auf jeder Entity: überfällige, veraltete oder zu stark geänderte Zeilen benachrichtigen die Menschen, die es wissen müssen, mit offenen Alarmen, Bestätigung und Verlauf; braucht die Benachrichtigungen |
 | `--cms` | `cms` | bool | `false` | [CMS-Seiten](../modules/cms.md) in Markdown oder HTML mit Versionen und Zugriffsregeln, in Navigation, Kopfzeile und Fußzeile |
+| `--pdf` | `pdf` | bool | `false` | [PDF-Vorlagen](../modules/pdf.md) in HTML und Scriban, gerendert von Gotenberg; Tabellenexport, geplante Exporte und Export-Mail bekommen PDF |
 | `--developer-portal` | `developerPortal` | bool | `false` | [Entwicklerportal](../web/developer-portal.md) unter `/developer` mit SDK-Downloads, die Kiota erzeugt (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Schlüssel/Wert-Attribute für beliebige Entities (das Documents-Beispiel bringt sie ohnehin mit) |
 | `--elasticsearch` | `elasticsearch` | bool | `false` | Elasticsearch-Index; der App-Host ergänzt den Container |

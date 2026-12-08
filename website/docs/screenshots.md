@@ -405,6 +405,41 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![PDF templates of a tenant](assets/screenshots/pdf-templates-light.webp){ loading=lazy }
+<figcaption>PDF templates of a tenant</figcaption>
+</figure>
+
+<figure markdown>
+![PDF template editor with live preview, dark](assets/screenshots/pdf-template-editor-dark.webp){ loading=lazy }
+<figcaption>PDF template editor with live preview, dark</figcaption>
+</figure>
+
+<figure markdown>
+![The default list template with its test data](assets/screenshots/pdf-template-list-editor-light.webp){ loading=lazy }
+<figcaption>The default list template with its test data</figcaption>
+</figure>
+
+<figure markdown>
+![A delivery note rendered by Gotenberg](assets/screenshots/pdf-delivery-note.webp){ loading=lazy }
+<figcaption>A delivery note rendered by Gotenberg</figcaption>
+</figure>
+
+<figure markdown>
+![PDF list templates in the export menu](assets/screenshots/pdf-export-menu-light.webp){ loading=lazy }
+<figcaption>PDF list templates in the export menu</figcaption>
+</figure>
+
+<figure markdown>
+![A PDF export of a table](assets/screenshots/pdf-list-export.webp){ loading=lazy }
+<figcaption>A PDF export of a table</figcaption>
+</figure>
+
+<figure markdown>
+![A scheduled export as PDF, dark](assets/screenshots/pdf-export-schedule-dark.webp){ loading=lazy }
+<figcaption>A scheduled export as PDF, dark</figcaption>
+</figure>
+
+<figure markdown>
 ![Data types with a data filter for all tenants](assets/screenshots/data-filters-light.webp){ loading=lazy }
 <figcaption>Data types with a data filter for all tenants</figcaption>
 </figure>
