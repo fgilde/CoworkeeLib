@@ -27,6 +27,8 @@ Every sign-in is a [session](../security/clients.md#sessions): *Administration �
 
 *Administration › Users* lists the accounts. The menu at the end of a row holds what can be done with one user, each entry only with its permission: *Roles…*, *Groups…*, *Permissions…* and *Sessions…* open the same parts as the user's page in a side sheet, titled *Roles of Bob* and so on, ready to click; *Send password reset*, *Sign out everywhere*, *Lock* or *Unlock*, *Log in as* and *Delete user* act on the account. The roles column shows the roles; they change through *Roles…*.
 
+*Import* (with `Identity.Users.Manage`) creates and updates users from a CSV, Excel or JSON file with their groups and roles, by the same rules as *New user*; passwords are not imported, new users get the invitation mail. See [importing users](../web/import-export.md#users).
+
 *New user* (with `Identity.Groups.ManageMembers`) picks the groups in a searchable group picker: the field opens the group tree with a search (it loads lazily, so thousands of groups are fine) and chips below list the chosen groups; closing a chip removes only that group. The same `GroupPickerField` is a component of its own:
 
 ```razor

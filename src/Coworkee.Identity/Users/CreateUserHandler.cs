@@ -27,18 +27,6 @@ internal sealed class CreateUserHandler(
     public async Task<Result<UserDto>> HandleAsync(CreateUser command, CancellationToken cancellationToken)
     {
         var request = command.User;
-        var roleIds = request.RoleIds?.Distinct().ToList() ?? [];
-        if (await RolesErrorAsync(roleIds, cancellationToken) is { } error)
-        {
-            return error;
-        }
-
-        var groupIds = request.GroupIds?.Distinct().ToList() ?? [];
-        if (await GroupsErrorAsync(groupIds, cancellationToken) is { } groupError)
-        {
-            return groupError;
-        }
-
         var email = request.Email.Trim();
         var user = new User
         {
@@ -52,7 +40,35 @@ internal sealed class CreateUserHandler(
             IsActive = request.IsActive,
         };
 
-        var created = request.Password is null ? await users.CreateAsync(user) : await users.CreateAsync(user, request.Password);
+        if ((await CreateAsync(user, request.Password, request.RoleIds, request.GroupIds, cancellationToken)).Error is { } error)
+        {
+            return error;
+        }
+
+        var roleIds = request.RoleIds ?? [];
+        var roles = await db.Set<Role>().Where(r => roleIds.Contains(r.Id)).Select(r => new RoleRefDto(r.Id, r.Name!)).ToListAsync(cancellationToken);
+        return user.ToDto(new Dictionary<Guid, List<RoleRefDto>> { [user.Id] = roles });
+    }
+
+    /// <summary>
+    /// Stores <paramref name="user"/> (of the caller's tenant) with its roles and groups after the checks of a user manager: known roles and groups he
+    /// may hand out, groups of his reach. Nothing is written when a check fails.
+    /// </summary>
+    internal async Task<Result> CreateAsync(User user, string? password, IReadOnlyList<Guid>? roles, IReadOnlyList<Guid>? groups, CancellationToken cancellationToken)
+    {
+        var roleIds = roles?.Distinct().ToList() ?? [];
+        if (await RolesErrorAsync(roleIds, cancellationToken) is { } error)
+        {
+            return error;
+        }
+
+        var groupIds = groups?.Distinct().ToList() ?? [];
+        if (await GroupsErrorAsync(groupIds, cancellationToken) is { } groupError)
+        {
+            return groupError;
+        }
+
+        var created = password is null ? await users.CreateAsync(user) : await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
             return IdentityErrors.ToError(created);
@@ -60,11 +76,10 @@ internal sealed class CreateUserHandler(
 
         db.AddRange(roleIds.Select(id => new IdentityUserRole<Guid> { UserId = user.Id, RoleId = id }));
         db.AddRange(groupIds.Select(id => new UserGroupMember { GroupId = id, UserId = user.Id }));
-        var roles = await db.Set<Role>().Where(r => roleIds.Contains(r.Id)).Select(r => new RoleRefDto(r.Id, r.Name!)).ToListAsync(cancellationToken);
-        return user.ToDto(new Dictionary<Guid, List<RoleRefDto>> { [user.Id] = roles });
+        return Result.Success();
     }
 
-    private async Task<Error?> RolesErrorAsync(List<Guid> roleIds, CancellationToken cancellationToken)
+    internal async Task<Error?> RolesErrorAsync(List<Guid> roleIds, CancellationToken cancellationToken)
     {
         if (await db.Set<Role>().CountAsync(r => roleIds.Contains(r.Id) && (r.TenantId == null || r.TenantId == currentUser.TenantId), cancellationToken) != roleIds.Count)
         {
@@ -74,7 +89,7 @@ internal sealed class CreateUserHandler(
         return await guard.CheckRolesAsync(roleIds, cancellationToken);
     }
 
-    private async Task<Error?> GroupsErrorAsync(List<Guid> groupIds, CancellationToken cancellationToken)
+    internal async Task<Error?> GroupsErrorAsync(List<Guid> groupIds, CancellationToken cancellationToken)
     {
         if (groupIds.Count == 0)
         {

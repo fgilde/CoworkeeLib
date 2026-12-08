@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Components.Data.Import;
+using Coworkee.Client.Blazor.Components.Exports;
 using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Data;
@@ -10,19 +10,21 @@ using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
-/// <summary>Every set the user may import, whole-set exports, and the user's jobs, kept live.</summary>
+/// <summary>
+/// Every set the user may export, grouped (library sets under System, app sets under their navigation group), with import where the user may import,
+/// an export dialog (format, columns, file name, schedule) and a link to the set's list; below, the user's jobs, kept live.
+/// </summary>
 public partial class DataTransfer : IDisposable
 {
-    private IReadOnlyList<ImportTargetDto> _targets = [];
+    private List<SetTile> _tiles = [];
     private List<DataTransferJobDto> _jobs = [];
     private bool _busy = true;
-    private bool _pdf;
+    private bool _loading = true;
+    private string? _search;
 
     [Inject] private IDataTransferApi Api { get; set; } = null!;
 
     [Inject] private DataTransferWatcher Watcher { get; set; } = null!;
-
-    [Inject] private FileDownloader Downloader { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -30,20 +32,51 @@ public partial class DataTransfer : IDisposable
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
-    [Inject] private IServiceProvider Services { get; set; } = null!;
+    [Inject] private IEnumerable<INavigationContributor> Contributors { get; set; } = null!;
+
+    [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
+
+    // System first, then the app's groups alphabetically; the tiles of a group alphabetically
+    private IEnumerable<IGrouping<string, SetTile>> Groups =>
+        _tiles.Where(t => string.IsNullOrWhiteSpace(_search) || t.Title.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                          || t.Set.EntitySet.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))
+            .OrderBy(t => !t.Set.System).ThenBy(t => t.Group, StringComparer.CurrentCulture).ThenBy(t => t.Title, StringComparer.CurrentCulture)
+            .GroupBy(t => t.Group);
 
     public void Dispose() => Watcher.Changed -= OnChanged;
-
-    // a whole set as PDF with the default list template, offered while the server renders PDFs (asked on every open, cached until a template changes)
-    private async Task ExportMenuChangedAsync(bool open) =>
-        _pdf = open ? Services.GetService<Pdf.PdfExports>() is { } pdf && (await pdf.GetAsync()).Available : _pdf;
 
     protected override async Task OnInitializedAsync()
     {
         Watcher.Changed += OnChanged;
-        await Snackbar.RunAsync(async () => _targets = await Api.GetTargetsAsync());
+        await Snackbar.RunAsync(async () => _tiles = Tiles(await Api.GetSetsAsync()));
+        _loading = false;
         await LoadAsync();
         await Watcher.StartAsync();
+    }
+
+    private List<SetTile> Tiles(IReadOnlyList<DataTransferSetDto> sets)
+    {
+        var items = Contributors.SelectMany(c => c.Items).Where(i => !i.ForceLoad).ToList();
+        return
+        [
+            .. sets.Select(set =>
+            {
+                var nav = NavItemOf(set.EntitySet, items);
+                var group = set.System ? L["System"] : nav?.Group is { Length: > 0 } navGroup ? L[navGroup.Split('/')[^1]] : L["App data"];
+                return new SetTile(set, L[nav?.Title ?? EnumLabels.Humanize(set.EntitySet)], nav?.Icon ?? Icons.Material.Outlined.TableChart,
+                    nav is null ? null : Links.Href(nav.Href), group);
+            }),
+        ];
+    }
+
+    /// <summary>The navigation entry of a set's list: titled like the set, or its address ends in the set's name ("ApiKeys": /admin/api-keys).</summary>
+    // ponytail: a naming match; a set whose list is named otherwise gets no link and the table icon
+    internal static CoworkeeNavItem? NavItemOf(string entitySet, IReadOnlyList<CoworkeeNavItem> items)
+    {
+        var kebab = string.Concat(entitySet.Select((c, i) => i > 0 && char.IsUpper(c) ? "-" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
+        return items.FirstOrDefault(i => string.Equals(i.Title, entitySet, StringComparison.OrdinalIgnoreCase))
+               ?? items.FirstOrDefault(i => i.Href.TrimEnd('/').Split('/')[^1] is var last
+                                            && (string.Equals(last, kebab, StringComparison.OrdinalIgnoreCase) || string.Equals(last, entitySet, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static Color StatusColor(DataTransferStatus status) => status switch
@@ -54,19 +87,27 @@ public partial class DataTransfer : IDisposable
         _ => Color.Info,
     };
 
-    private async Task ImportAsync(ImportTargetDto target)
+    private async Task ImportAsync(SetTile tile)
     {
-        await Dialogs.ShowImportWizardAsync(L["Import"], target.EntitySet);
+        await Dialogs.ShowImportWizardAsync(L["Import"], tile.Set.EntitySet);
         await LoadAsync();
     }
 
-    private async Task ExportAsync(ImportTargetDto target, ExportFileFormat format)
+    private async Task ExportAsync(SetTile tile)
     {
-        ExportResult? result = null;
-        if (await Snackbar.RunAsync(async () => result = await Api.ExportAsync(target.EntitySet, format, new ODataQuery(), [])))
+        if (await ExportSetDialog.ShowAsync(Dialogs, L["Export {0}", tile.Title], tile.Set.EntitySet, tile.Title, tile.Set.Fields) is not { } choice)
         {
-            await (result!.Job is { } job ? Watcher.Announce(job) : Downloader.DownloadAsync(result.FileName, result.ContentType, result.Content!));
+            return;
+        }
+
+        if (!choice.Schedule)
+        {
+            await ExportProgressDialog.ShowAsync(Dialogs, L["Export"], tile.Set.EntitySet, choice.Query, choice.FileName ?? tile.Title);
             await LoadAsync();
+        }
+        else if (await ExportScheduleDialog.ShowAsync(Dialogs, L["Schedule export"], tile.Set.EntitySet, choice.Query, tile.Title) is { } request)
+        {
+            await Snackbar.RunAsync(() => Api.SaveExportScheduleAsync(null, request), L["The export is scheduled."]);
         }
     }
 
@@ -86,6 +127,8 @@ public partial class DataTransfer : IDisposable
         await Snackbar.RunAsync(async () => _jobs = [.. await Api.GetJobsAsync()]);
         _busy = false;
     }
+
+    internal sealed record SetTile(DataTransferSetDto Set, string Title, string Icon, string? Href, string Group);
 
     private void OnChanged(DataTransferJobDto job) => _ = InvokeAsync(() =>
     {

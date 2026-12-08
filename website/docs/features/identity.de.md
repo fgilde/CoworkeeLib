@@ -27,6 +27,8 @@ Jede Anmeldung ist eine [Sitzung](../security/clients.md#sitzungen): **Administr
 
 *Administration › Benutzer* listet die Konten. Das Menü am Ende einer Zeile enthält, was sich mit einem Benutzer tun lässt, jeder Eintrag nur mit seiner Berechtigung: *Rollen…*, *Gruppen…*, *Berechtigungen…* und *Sitzungen…* öffnen dieselben Teile wie die Seite des Benutzers in einem Seitenblatt, betitelt *Rollen von Bob* usw., sofort bedienbar; *Link zum Zurücksetzen des Passworts senden*, *Überall abmelden*, *Sperren* oder *Entsperren*, *Anmelden als* und *Benutzer löschen* wirken auf das Konto. Die Rollenspalte zeigt die Rollen; sie ändern sich über *Rollen…*.
 
+*Importieren* (mit `Identity.Users.Manage`) legt Benutzer aus einer CSV-, Excel- oder JSON-Datei mit ihren Gruppen und Rollen an und ändert sie, nach denselben Regeln wie *Neuer Benutzer*; Passwörter werden nicht importiert, neue Benutzer bekommen die Einladungsmail. Siehe [Benutzer importieren](../web/import-export.md#benutzer).
+
 *Neuer Benutzer* (mit `Identity.Groups.ManageMembers`) wählt die Gruppen in einer durchsuchbaren Gruppenauswahl: Das Feld öffnet den Gruppenbaum mit Suche (er lädt nach, Tausende Gruppen sind also kein Problem), Chips darunter listen die gewählten Gruppen; das Schließen eines Chips entfernt nur diese Gruppe. Dieselbe `GroupPickerField` ist eine eigene Komponente:
 
 ```razor

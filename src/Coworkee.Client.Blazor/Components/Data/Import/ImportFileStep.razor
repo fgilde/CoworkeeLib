@@ -1,5 +1,9 @@
 @using MudBlazor.Extensions.Components
 @* MudEx localizes the button text itself: a translated text would be looked up as key again and machine translated *@
+@if (State.Target.Hint is { } hint)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" data-testid="import-hint">@hint</MudAlert>
+}
 <div data-testid="import-file">
     <MudExUploadEdit T="UploadableFile" UploadRequestDataLoaded="UploadAsync" ItemIsVisibleFunc="@(_ => false)" AllowMultiple="false" AllowFolderUpload="false" AllowExternalUrl="false"
                      AllowDuplicates="true" Extensions="@Extensions" MaxFileSize="@MaxBytes" TextUploadFile="@(ReadsDocuments ? "Choose a CSV, Excel, JSON, PDF or picture file" : "Choose a CSV, Excel or JSON file")"

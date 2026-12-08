@@ -7,10 +7,16 @@ Changes that need action in apps built on Coworkee. Newest first.
 ### Added
 
 - Webhooks: users, groups, roles and tenants send events by default (`WebhookOptions.SystemEntities`, `true`): `users.created/updated/deleted`, `groups.*`, `roles.*`, `tenants.*` (to endpoints of the system tenant only), `groups.member_added/member_removed`, `users.role_added/role_removed` and `groups.role_added/role_removed` (data `{"group": …, "user": …}` and so on). The data is read through the library's OData sets as the endpoint's owner, so password hashes, stamps and the other hidden columns never leave and only owners with `Users.View`, `Groups.View` or `Roles.View` (both sets for member and role events) get them; each tenant hears only of its own. The endpoint dialog lists them under *System* with readable names (*User created*, *Member added to group*). Endpoints that want every event (`*`) get them too: switch them off with `SystemEntities = false` (also `Coworkee:Webhooks:SystemEntities`) or leave out one with `Exclude<User>()`. `WebhookEventTypeDto` has a new property `System`; apps that keep an OpenAPI snapshot refresh it. See [System events](../modules/webhooks.md#system-events).
+- User import: `Users` is importable (`Identity.Users.Manage`), with *Import* on the users list. A row has e-mail (required), user name (defaults to the e-mail), first and last name, phone, address, active flag, groups (names or paths, several) and roles (names, several). Rows match by e-mail or user name regardless of case; updates never change the e-mail and only add groups and roles. Passwords are not imported: new active users get the invitation mail when a mail server is set up, otherwise the wizard says so. The rules of *New user* apply (no escalation, only groups and roles the importer may hand out, the importer's tenant); undo deletes the created users. See [import and export](../web/import-export.md#users).
+- *Import and export* page reworked: an introduction, tiles for every readable set grouped into *System*, the app's navigation groups and *App data*, with search, *Import…*, *Export…* (format, PDF template, columns, file name, *Schedule…* prefilled) and *Open list*. New endpoint `GET /api/v1/data/sets` (`DataTransferSetDto`, `IDataTransferApi.GetSetsAsync`).
+- `AddODataImport` takes a `hint` the wizard shows above the file and below the result (`ImportTargetDto.Hint`). Imports whose command has a `[RequiresPermission]` the user lacks are no longer offered.
+- `IMailSender.IsConfiguredAsync` says whether mails can go out for the current tenant; `IUserInvitations` (Identity, implemented by Account) sends the invitation mail.
+- Imports matching a text key use the entity's `Normalized…` column when it has one, so `Email` and `UserName` match regardless of case.
 
 ### Changed
 
 - Webhooks: an update that changes only columns the entity set hides or the audit columns (`ModifiedAt`, `ModifiedBy`, `Version`) is no longer sent as `updated`; it showed nothing new.
+- Apps that fake `IDataTransferApi` in tests implement `GetSetsAsync`; apps with their own `IMailSender` get `IsConfiguredAsync` as a default method (`true`) and may override it.
 
 ## 0.1.40 (2026-12-08)
 

@@ -21,6 +21,45 @@ Die öffentlichen Eigenschaften des Zeilentyps mit einfachen Typen (Text, Zahlen
 
 Eine `Guid`-Eigenschaft wie `BrandId` neben einer Navigation `Brand` auf ein anderes OData-Set ist ein Verweis: In der Datei darf statt der Id der Name der Marke stehen. Der Name ist die erste vorhandene Eigenschaft aus `Name`, `Title`, `DisplayName`, `Code` und `Key`, sonst die erste Text-Eigenschaft.
 
+Die Registrierung nimmt einen Hinweis, den der Assistent über der Datei und unter dem Ergebnis zeigt, für das, was ein Nutzer vor dem Import wissen sollte (`ImportTargetDto.Hint`, übersetzt über die Bibliothekstexte). Er wird pro Anfrage berechnet und kann deshalb von der Konfiguration abhängen:
+
+```csharp
+services.AddODataImport<AddEditBrandRequest, Result<Guid>>("Brands",
+    (id, row) => new AddEditBrandCommand(id, row),
+    id => new DeleteBrandsCommand([id]),
+    hint: (services, ct) => Task.FromResult<string?>("Logos are not imported; upload them on the brand page."));
+```
+
+Assistent und Admin-Seite bieten den Import eines Sets nur Nutzern an, die seinen Command senden dürfen: Ein `[RequiresPermission]` am Command, das dem Nutzer fehlt, blendet den Import aus (eine Berechtigung, die der Handler selbst prüft, nicht; dann scheitern die Zeilen einzeln).
+
+### Benutzer
+
+Die Bibliothek registriert den Import von `Users` (`Identity.Users.Manage`), *Importieren* steht also an der Benutzerliste und das Set auf der Admin-Seite. Eine Zeile hat diese Felder, nur `Email` ist Pflicht:
+
+| Feld | |
+|---|---|
+| `Email` | die E-Mail-Adresse |
+| `UserName` | ohne Angabe die E-Mail-Adresse |
+| `FirstName`, `LastName`, `PhoneNumber` | |
+| `Street`, `ZipCode`, `City`, `Country` | die Postanschrift |
+| `IsActive` | `true`, solange die Datei nichts anderes sagt |
+| `Groups` | Gruppennamen, getrennt durch `,` oder `;`; ein Pfad (`Customer A/Hamburg`), wo ein Name nicht eindeutig ist |
+| `Roles` | Rollennamen, getrennt durch `,` oder `;` |
+
+```csv
+Email;FirstName;LastName;City;Groups;Roles
+anna@example.com;Anna;Berg;Hamburg;Customer A/Hamburg;Dispatcher
+ben@example.com;Ben;Krause;Bremen;Sales;Dispatcher, Auditor
+```
+
+- **Zuordnung**: *Zeilen finden über* `Email` oder `UserName` (oder ein anderes Feld); beide passen unabhängig von Groß- und Kleinschreibung. E-Mail-Adressen und Benutzernamen sind in der ganzen Installation eindeutig, eine Zeile mit der Adresse eines Benutzers eines anderen Mandanten scheitert also, statt ein zweites Konto anzulegen; dieser Benutzer wird nie geändert.
+- **Änderungen** ändern nie die E-Mail-Adresse (die Zeile scheitert), behalten nicht zugeordnete Spalten und fügen Gruppen und Rollen nur hinzu: Eine Mitgliedschaft oder Rolle, die die Datei nicht nennt, bleibt.
+- **Passwörter** werden nicht importiert. Ein neuer aktiver Benutzer bekommt die Einladungsmail, um sein Passwort zu wählen, wenn ein Mailserver eingerichtet ist; sonst sagt der Assistent das vor und nach dem Import, und der Administrator setzt die Passwörter oder schickt später ein Zurücksetzen. Inaktive Benutzer und Probeläufe mailen niemandem.
+- **Berechtigungen** sind die von *Neuer Benutzer* und der Benutzerseite: Rollen und Gruppen, die der Importierende nicht vergeben darf (eine Administratorrolle, eine Rolle mit Berechtigungen, die er nicht hat, Gruppen außerhalb seiner Reichweite), und Benutzer, die er nicht verwalten darf, scheitern als Zeile und schreiben nichts. Neue Benutzer landen im Mandanten des Importierenden und bekommen die [Standardrollen und -gruppe](../features/identity.md#besitzer-standardgruppe-und-standardrolle).
+- **Rückgängig** löscht die Benutzer, die der letzte Import angelegt hat, mit ihren personenbezogenen Daten, wie *Benutzer löschen*; geänderte Benutzer behalten ihre neuen Werte.
+
+Rollen haben keinen Import: Eine Rolle ist eine Menge von Berechtigungen, die eine Datei nicht sicher ausdrücken kann.
+
 ## Der Assistent
 
 `CoworkeeDataTable` zeigt mit `Importable="true"` einen *Import*-Button. Er öffnet ein Seitenpanel mit vier Schritten:
@@ -46,7 +85,13 @@ So werden Werte gelesen:
 
 ## Admin-Seite
 
-*Administration → System → Import und Export* (`/admin/data-transfer`, Berechtigung `DataTransfer.Use`) listet alle Sets, die der Nutzer importieren darf, exportiert ganze Sets und zeigt seine Importe und Exporte mit Ergebnisdateien und Rückgängig-Funktion.
+*Administration → System → Import und Export* (`/admin/data-transfer`, Berechtigung `DataTransfer.Use`) ist der Ort für Sets ohne eigene Listenseite und für ganze Sets. Oben steht, was man hier tun kann, darunter Kacheln für jedes Set, das der Nutzer lesen darf, gruppiert: *System* für die Sets der Bibliothek (Benutzer, Gruppen, ...), dann die Sets der App nach der Navigationsgruppe ihrer Listenseite (*Logistics*), der Rest unter *App-Daten*, jede Gruppe alphabetisch. Ein Suchfeld grenzt die Kacheln ein. Jede Kachel zeigt Namen und Symbol des Sets aus der Navigation, die Merkmale *Importieren* und *Exportieren* und diese Schaltflächen:
+
+- **Importieren…** (Sets mit einem Import, den der Nutzer ausführen darf) öffnet den Import-Assistenten.
+- **Exportieren…** öffnet einen Dialog: Dateiformat (*PDF* mit dem PDF-Modul und dann die Vorlage), die Spalten (standardmäßig alle), ein optionaler Dateiname, dann führt *Exportieren* den Export mit Fortschritt aus. *Planen…* (mit `DataTransfer.ExportSchedules`) öffnet den Zeitplan-Dialog mit Format, Spalten und Dateiname vorausgefüllt. Für Filter und Sortierung exportierst du aus der Liste selbst.
+- **Liste öffnen** führt zur Listenseite des Sets, wenn die Navigation eine hat.
+
+Unter den Kacheln stehen die Importe und Exporte des Nutzers mit Fortschritt, Ergebnisdateien, fehlgeschlagenen Zeilen und dem Rückgängig. Ohne lesbares Set sagt die Seite, dass ein Administrator die Berechtigung geben kann. `GET /api/v1/data/sets` liefert die Kacheln (`DataTransferSetDto`: Set, `System`, `CanImport`, die Felder), im Client `IDataTransferApi.GetSetsAsync`.
 
 ## Export
 
@@ -113,6 +158,7 @@ Der [Export personenbezogener Daten](../security/privacy.md) hat einen Abschnitt
 
 | Aufruf | Zweck |
 |---|---|
+| `GET /api/v1/data/sets` | die Sets, die der Nutzer lesen darf, mit `CanImport` und ihren Feldern (die Admin-Seite) |
 | `GET /api/v1/data/imports`, `GET /api/v1/data/{set}/import` | die importierbaren Sets mit ihren Feldern, eines davon |
 | `POST /api/v1/data/{set}/import/file` | Upload (multipart, Feld `file`), antwortet mit den erkannten Spalten |
 | `POST /api/v1/data/imports/{id}/sheet` | Upload mit anderem Trennzeichen, anderer Kodierung oder Kopfzeile neu lesen |

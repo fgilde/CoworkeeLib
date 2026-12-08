@@ -9,6 +9,9 @@ internal sealed class DataTransferApi(HttpClient http) : ApiClientBase(http), ID
 {
     private const string Root = "api/v1/data";
 
+    public async Task<IReadOnlyList<DataTransferSetDto>> GetSetsAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<DataTransferSetDto[]>($"{Root}/sets", cancellationToken);
+
     public async Task<IReadOnlyList<ImportTargetDto>> GetTargetsAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<ImportTargetDto[]>($"{Root}/imports", cancellationToken);
 

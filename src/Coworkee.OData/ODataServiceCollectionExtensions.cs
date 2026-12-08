@@ -72,13 +72,14 @@ public static class ODataServiceCollectionExtensions
     /// Rows become create commands with a null id and update commands with the id of the row a key column found, e.g.
     /// <c>(Guid? id, AddEditBrandRequest row) =&gt; new AddEditBrandCommand(id, row)</c>; that enables update and upsert.
     /// With <paramref name="delete"/> the last import of a user can be undone: the rows it created are deleted again.
+    /// <paramref name="hint"/> is a text the import wizard shows (translated), e.g. what happens beyond the rows; null shows none.
     /// </summary>
     public static IServiceCollection AddODataImport<TRow, TResult>(
         this IServiceCollection services, string entitySet, Func<Guid?, TRow, Application.Messaging.IRequest<TResult>> toCommand,
-        Func<Guid, Application.Messaging.IRequest<Core.Results.Result>>? delete = null)
+        Func<Guid, Application.Messaging.IRequest<Core.Results.Result>>? delete = null, Func<IServiceProvider, CancellationToken, Task<string?>>? hint = null)
         where TResult : Core.Results.Result
     {
-        services.Registry().Add(Transfer.ODataImportRegistration.For(entitySet, toCommand, delete));
+        services.Registry().Add(Transfer.ODataImportRegistration.For(entitySet, toCommand, delete) with { Hint = hint });
         return services;
     }
 
