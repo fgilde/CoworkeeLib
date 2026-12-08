@@ -50,6 +50,20 @@ public sealed class ChatAiPageTests : ClientTestBase
     }
 
     [Fact]
+    public async Task In_a_chat_at_offers_its_members_without_the_writer_and_the_assistant_first()
+    {
+        var chat = Guid.CreateVersion7();
+        ChatMemberDto[] members = [new(Me, "Ada", null, true), new(Bob, "Bob Builder", null, false)];
+        ChatApi.GetMembersAsync(chat, "bo", 0, ChatMentionSource.MaxSuggestions + 1, Arg.Any<CancellationToken>()).Returns(members);
+        ChatApi.GetMembersAsync(chat, null, 0, ChatMentionSource.MaxSuggestions + 1, Arg.Any<CancellationToken>()).Returns(members);
+        var source = new ChatMentionSource(ChatApi, null, () => Task.FromResult(true), () => (chat, Me)) { Pause = TimeSpan.Zero };
+
+        (await source.SearchAsync('@', "bo")).ShouldBe([new ChatMentionItem(ChatMentionItem.User, Bob.ToString(), "Bob Builder")]);
+        (await source.SearchAsync('@', "")).ShouldBe([ChatAi.Mention, new ChatMentionItem(ChatMentionItem.User, Bob.ToString(), "Bob Builder")]);
+        await ChatApi.DidNotReceiveWithAnyArgs().FindPeopleAsync(default, default, default);
+    }
+
+    [Fact]
     public void The_assistant_answers_as_ai_thinks_and_writes_live_and_says_why_it_cannot()
     {
         var question = ChatPageTests.Message(Me, "<p><span class=\"cw-mention cw-ai\">@AI</span> how many?</p>", "@AI how many?");

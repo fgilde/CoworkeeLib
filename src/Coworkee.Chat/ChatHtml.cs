@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using Coworkee.Contracts.Chat;
@@ -13,7 +14,7 @@ namespace Coworkee.Chat;
 /// Sanitizes what the editor sends (formatting, lists, quotes, code, links, mentions; nothing that runs), extracts its mentions and plain text,
 /// and renders stored HTML for a reader: mentions become links, records the reader may not see a restricted chip.
 /// </summary>
-internal static class ChatHtml
+internal static partial class ChatHtml
 {
     public const string MentionType = "Coworkee.Contracts.Chat.ChatMentionItem";
     private const string MentionSelector = "span.mention";
@@ -42,6 +43,42 @@ internal static class ChatHtml
 
         return new ChatContent(body.InnerHtml.Trim(), PlainText(body), mentions);
     }
+
+    /// <summary>
+    /// Whether <paramref name="content"/> asks the assistant in its text without the mention from the list (<c>@AI</c> typed and sent before the list offered it):
+    /// outside of code, links and other mentions, as a word of its own.
+    /// </summary>
+    public static bool TypesAssistant(ChatContent content) =>
+        content.Mentions.All(m => m.Kind != ChatMentionItem.Ai) && TypedAssistant().IsMatch(content.Text) && TypedAssistantNodes(Parser.ParseDocument("<body>" + content.Html)).Any();
+
+    /// <summary>The content with every <c>@AI</c> of <see cref="TypesAssistant"/> as mention of the assistant.</summary>
+    public static ChatContent MentionTypedAssistant(ChatContent content)
+    {
+        var document = Parser.ParseDocument("<body>" + content.Html);
+        foreach (var node in TypedAssistantNodes(document).ToList())
+        {
+            var text = node.TextContent;
+            var at = 0;
+            foreach (Match match in TypedAssistant().Matches(text))
+            {
+                node.Parent!.InsertBefore(document.CreateTextNode(text[at..match.Index]), node);
+                node.Parent.InsertBefore(Canonical(document, "@", ChatAi.Mention), node);
+                at = match.Index + match.Length;
+            }
+
+            node.Parent!.InsertBefore(document.CreateTextNode(text[at..]), node);
+            node.Parent.RemoveChild(node);
+        }
+
+        return Parse(document.Body!.InnerHtml);
+    }
+
+    private static IEnumerable<IText> TypedAssistantNodes(IDocument document) =>
+        document.Body!.Descendants<IText>().Where(t => TypedAssistant().IsMatch(t.Data)
+            && !t.Ancestors<IElement>().Any(e => e.TagName is "CODE" or "PRE" or "A" || (e.TagName == "SPAN" && e.ClassList.Contains("mention"))));
+
+    [GeneratedRegex(@"(?<![\p{L}\p{N}_@.])@AI(?![\p{L}\p{N}_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TypedAssistant();
 
     private static readonly MarkdownPipeline Markdown = new MarkdownPipelineBuilder().UseEmphasisExtras().UseAutoLinks().UseSoftlineBreakAsHardlineBreak().DisableHtml().Build();
 

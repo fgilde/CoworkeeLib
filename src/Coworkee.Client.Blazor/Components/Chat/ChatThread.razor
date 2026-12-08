@@ -51,6 +51,6 @@
     }
     @if (_conversation is not null)
     {
-        <ChatComposer ConversationId="ConversationId" @bind-ReplyTo="_replyTo" @bind-Editing="_editing" Sent="Arrived" />
+        <ChatComposer ConversationId="ConversationId" Me="_me" @bind-ReplyTo="_replyTo" @bind-Editing="_editing" Sent="Arrived" />
     }
 </div>

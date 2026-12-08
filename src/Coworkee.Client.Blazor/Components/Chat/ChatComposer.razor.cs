@@ -53,6 +53,9 @@ public partial class ChatComposer : IAsyncDisposable
 
     [Parameter, EditorRequired] public Guid ConversationId { get; set; }
 
+    /// <summary>The user writing: left out of the people <c>@</c> offers.</summary>
+    [Parameter] public Guid Me { get; set; }
+
     [Parameter] public ChatMessageDto? ReplyTo { get; set; }
 
     [Parameter] public EventCallback<ChatMessageDto?> ReplyToChanged { get; set; }
@@ -77,7 +80,7 @@ public partial class ChatComposer : IAsyncDisposable
     {
         // asked once per composer: the assistant is configured and the user may use it
         var assistant = Services.GetService<Coworkee.Client.Blazor.Ai.IAssistantApi>() is { } ai ? new Lazy<Task<bool>>(() => AssistantAvailableAsync(ai)) : null;
-        var mentions = new ChatMentionSource(Api, Services.GetService<Search.IGlobalSearchApi>(), assistant is null ? null : () => assistant.Value);
+        var mentions = new ChatMentionSource(Api, Services.GetService<Search.IGlobalSearchApi>(), assistant is null ? null : () => assistant.Value, () => (ConversationId, Me));
         _modules = [new MentionModule<ChatMentionItem>(mentions.SearchAsync, '@', '#')];
     }
 

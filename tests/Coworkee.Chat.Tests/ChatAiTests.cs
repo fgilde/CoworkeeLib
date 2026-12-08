@@ -83,7 +83,8 @@ public sealed class ChatAiTests(ChatApp app) : IAsyncLifetime
         var chat = await OpenDirectAsync(Admin, _bob.Id);
         var (connection, carolEvents) = await app.ConnectAsync(_carol.Id, _setup.TenantId);
         await using var hub = connection;
-        await PostAsync(Admin, chat.Id, "<p>AI, are you there? @AI</p>");
+        // @AI in code, a link or an address is no question to it
+        await PostAsync(Admin, chat.Id, "<p>AI, are you there? <code>@AI</code> <a href=\"/x\">@AI</a> mail@AI.test</p>");
         var question = await PostAsync(Admin, chat.Id, $"<p>{ChatAiMentions.Ai()} hello</p>");
 
         await AnswerAsync(Bob, chat.Id);
@@ -94,6 +95,27 @@ public sealed class ChatAiTests(ChatApp app) : IAsyncLifetime
         carolEvents.ShouldNotContain(e => e.Type == ChatEvents.Ai || e.Type == ChatEvents.Message);
         FakeAiResponder.Calls.ShouldBe(1);
         (await Bob.GetFromJsonAsync<List<ChatMessageDto>>($"/api/v1/chat/chats/{chat.Id}/messages", Ct))!.Last().ReplyTo!.Id.ShouldBe(question.Id);
+    }
+
+    [Fact]
+    public async Task AI_typed_without_taking_it_from_the_list_asks_the_assistant_where_the_writer_may_ask_it()
+    {
+        var group = await CreateGroupAsync("Team", _bob.Id, _carol.Id);
+
+        var question = await PostAsync(Bob, group.Id, "<p>@ai how many orders, <strong>@AI</strong>?</p>");
+
+        question.Html!.ShouldContain("""<span class="cw-mention cw-ai">@AI</span> how many orders, <strong><span class="cw-mention cw-ai">@AI</span></strong>?""");
+        question.Text.ShouldBe("@AI how many orders, @AI?");
+        (await AnswerAsync(Carol, group.Id)).ReplyTo!.Id.ShouldBe(question.Id);
+        FakeAiResponder.Calls.ShouldBe(1);
+        FakeAiResponder.AskedBy.ShouldBe(_bob.Id);
+
+        // without the assistant it stays text
+        FakeAiResponder.Available = false;
+        var plain = await PostAsync(Carol, group.Id, "<p>@AI hello</p>");
+        plain.Html.ShouldBe("<p>@AI hello</p>");
+        await Task.Delay(300, Ct);
+        FakeAiResponder.Calls.ShouldBe(1);
     }
 
     [Fact]
@@ -369,6 +391,8 @@ public sealed class FakeAiResponder(ICurrentUser currentUser) : IAiChatResponder
 
     public static string? Error { get; set; }
 
+    public static bool Available { get; set; } = true;
+
     public static Guid? AskedBy { get; private set; }
 
     public static IReadOnlyList<AiChatTurn>? History { get; private set; }
@@ -379,10 +403,10 @@ public sealed class FakeAiResponder(ICurrentUser currentUser) : IAiChatResponder
 
     public static void Reset()
     {
-        (Answer, Error, AskedBy, History, _calls) = ("Hello.", null, null, null, 0);
+        (Answer, Error, Available, AskedBy, History, _calls) = ("Hello.", null, true, null, null, 0);
     }
 
-    public Task<bool> IsAvailableAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<bool> IsAvailableAsync(CancellationToken cancellationToken) => Task.FromResult(Available);
 
     public async Task<AiChatReply> AnswerAsync(IReadOnlyList<AiChatTurn> history, Func<string, Task> onText, CancellationToken cancellationToken)
     {
