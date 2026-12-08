@@ -276,6 +276,26 @@ public sealed class HeaderTests : ClientTestBase
         Layout.HeaderStyles.Css.ShouldContain(".mud-appbar .cw-sign-in { flex-shrink: 0; white-space: nowrap; }");
     }
 
+    [Theory]
+    [InlineData("Right", MudBlazor.Placement.Start)]
+    [InlineData("Left", MudBlazor.Placement.End)]
+    [InlineData(null, MudBlazor.Placement.Bottom)]
+    [InlineData("Bottom", MudBlazor.Placement.Bottom)]
+    public void The_tooltips_of_a_bar_at_the_side_open_beside_the_icon_away_from_the_edge(string? position, MudBlazor.Placement expected)
+    {
+        // checked in Chromium: below an icon at the right edge a long tooltip was cut by the window, wrapped narrower, centred again and slid for frames
+        Configure("""[{"id":"search","placement":"Bar"},{"id":"rtl","placement":"Bar"},{"id":"link:1","placement":"Bar","link":{"title":"Docs","icon":"x","href":"/d"}}]""", position);
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.Find("a[data-link='link:1']"));
+        string[] items = ["Search (Ctrl+K)", "Right to left", "Docs"];
+        var tooltips = layout.FindComponents<MudBlazor.MudTooltip>().Select(t => (t.Instance.Text, t.Instance.Placement)).ToList();
+        tooltips.Where(t => items.Contains(t.Text)).ShouldBe(items.Select(i => (i, expected)), ignoreOrder: true, customMessage: string.Join(", ", tooltips));
+        // outside a bar the tooltips keep MudBlazor's place
+        new MudBlazor.MudTooltip().Placement.ShouldBe(HeaderMenuOrigins.Default.Tooltip);
+    }
+
     [Fact]
     public void A_bar_at_the_left_or_right_edge_never_scrolls_sideways()
     {

@@ -18,7 +18,7 @@
     {
         <MudMenu AnchorOrigin="@MenuOrigins.Anchor" TransformOrigin="@MenuOrigins.Transform" Dense="Density.Dense" aria-label="@L["Language"]" data-testid="language-menu">
             <ActivatorContent Context="menu">
-                <MudTooltip Text="@L["Language"]">
+                <MudTooltip Text="@L["Language"]" Placement="@MenuOrigins.Tooltip">
                     <MudIconButton Icon="@(CurrentRegion is null ? Icons.Material.Outlined.Translate : null)" Color="Color.Inherit" aria-label="@L["Language"]" OnClick="menu.ToggleAsync">
                         @if (CurrentRegion is not null)
                         {

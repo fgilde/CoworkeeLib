@@ -12,7 +12,7 @@
         }
         else
         {
-            <MudTooltip Text="@L["Assistant (Ctrl+I)"]">
+            <MudTooltip Text="@L["Assistant (Ctrl+I)"]" Placement="@((HeaderOrigins ?? Navigation.HeaderMenuOrigins.Default).Tooltip)">
                 <MudIconButton Icon="@Icons.Material.Outlined.AutoAwesome" Color="@(State.IsOpen ? Color.Warning : Color.Inherit)" OnClick="State.Toggle" aria-label="@L["Assistant"]"
                                aria-expanded="@(State.IsOpen ? "true" : "false")" data-testid="assistant-app-bar" />
             </MudTooltip>

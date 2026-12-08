@@ -19,7 +19,7 @@ else
 }
 
 @code {
-    private RenderFragment Shown => TooltipText is { } tooltip ? @<MudTooltip Text="@tooltip">@Badged</MudTooltip> : Badged;
+    private RenderFragment Shown => TooltipText is { } tooltip ? @<MudTooltip Text="@tooltip" Placement="@((HeaderOrigins ?? Navigation.HeaderMenuOrigins.Default).Tooltip)">@Badged</MudTooltip> : Badged;
 
     // the dot of the status at the bottom right; offline is an empty circle
     private RenderFragment Badged => @<span class="cw-presence" style="position:relative;display:inline-flex;vertical-align:middle" data-online="@(_online ? "true" : "false")"
