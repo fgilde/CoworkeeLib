@@ -49,6 +49,10 @@ public static class CoworkeeTools
         Ollama => "Ollama",
         AspireUI => "AspireUI",
         Kibana => "Kibana",
+        CoworkeeApp.OpenSearchDashboardsName or "opensearch-dashboards-server" => "OpenSearch Dashboards",
+        "elasticsearch" => "Elasticsearch",
+        "opensearch" => "OpenSearch",
+        "meilisearch" => "Meilisearch",
         OpenWebUI => "Open WebUI",
         RedisCommander => "Redis Commander",
         RedisInsight => "RedisInsight",
@@ -88,6 +92,8 @@ public static class CoworkeeTools
         Midway => 8104,
         // LiveKit's signalling (chat calls) behind the host's TLS proxy; its media ports 7881/tcp and 7882/udp are published as they are
         "livekit" => 8105,
+        // the Kibana of OpenSearch, behind its sign-in proxy
+        CoworkeeApp.OpenSearchDashboardsName => 8106,
         _ => 8095,
     };
 }

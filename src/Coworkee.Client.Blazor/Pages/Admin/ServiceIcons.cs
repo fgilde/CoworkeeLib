@@ -17,6 +17,9 @@ public static class ServiceIcons
         ("signoz", Icons.Material.Outlined.Timeline),
         ("n8n", Icons.Material.Outlined.AccountTree),
         ("midway", Icons.Material.Outlined.SwapHoriz),
+        // before "dashboard": OpenSearch Dashboards is a search tool
+        ("opensearch", Icons.Material.Outlined.ManageSearch),
+        ("meilisearch", Icons.Material.Outlined.ManageSearch),
         ("dashboard", Icons.Material.Outlined.Dashboard),
         ("jobs", Icons.Material.Outlined.Schedule),
         ("auth", Icons.Material.Outlined.Key),

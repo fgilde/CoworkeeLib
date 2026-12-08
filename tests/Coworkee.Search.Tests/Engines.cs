@@ -67,7 +67,7 @@ public sealed class ElasticFixture() : EngineFixture(new ContainerBuilder("docke
         new() { ["ConnectionStrings:elasticsearch"] = $"http://{container.Hostname}:{container.GetMappedPublicPort(9200)}" };
 }
 
-/// <summary>OpenSearch as the app host runs it: the security plugin on (user admin), plain http.</summary>
+/// <summary>OpenSearch with its security plugin (user admin, plain http), like a cluster of your own: the client signs in with the user info of the address. The app host runs it without the plugin.</summary>
 public sealed class OpenSearchFixture() : EngineFixture(new ContainerBuilder("public.ecr.aws/opensearchproject/opensearch:3.10.0")
     .WithName($"search-opensearch-{Guid.NewGuid():N}")
     .WithEnvironment("discovery.type", "single-node")

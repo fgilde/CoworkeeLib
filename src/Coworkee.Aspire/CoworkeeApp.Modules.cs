@@ -15,7 +15,9 @@ public sealed partial class CoworkeeApp
             [CoworkeeModules.Realtime] = (app, service) => app.WireRedis(service),
             [CoworkeeModules.Mailing] = (app, service) => app.WireMail(service),
             [CoworkeeModules.Storage] = (app, service) => app.WireStorage(service),
-            [CoworkeeModules.Search] = (app, service) => app.WireSearch(service),
+            [CoworkeeModules.Search] = (app, service) => app.WireElasticsearch(service),
+            [CoworkeeModules.OpenSearch] = (app, service) => app.WireSearch(service, () => app.OpenSearch, OpenSearchResource.ConnectionStringName),
+            [CoworkeeModules.Meilisearch] = (app, service) => app.WireSearch(service, () => app.Meilisearch, MeilisearchResource.ConnectionStringName),
             [CoworkeeModules.Notifications] = (app, service) => app.WireNotifications(service),
             [CoworkeeModules.Localization] = (app, service) => app.WireTranslation(service),
         };
@@ -95,9 +97,25 @@ public sealed partial class CoworkeeApp
         }
     }
 
-    // search may start later: the index is created on first use and index jobs retry
-    private void WireSearch(IResourceBuilder<ProjectResource> service) =>
-        service.WithReference(Options.Search ?? Search, "elasticsearch");
+    // search may start later: the index is created on first use and index jobs retry. The engine is the one of the service's package
+    private void WireSearch(IResourceBuilder<ProjectResource> service, Func<IResourceBuilder<IResourceWithConnectionString>> engine, string connectionName) =>
+        service.WithReference(Options.Search ?? engine(), connectionName);
+
+    // Aspire's connection string of Elasticsearch says http:// whatever the endpoint's scheme; Container Apps reach the container at https://...:443 (its
+    // http endpoint upgraded), where http:// to port 443 fails
+    private void WireElasticsearch(IResourceBuilder<ProjectResource> service)
+    {
+        if (Options.Search is not null)
+        {
+            WireSearch(service, () => Search, "elasticsearch");
+            return;
+        }
+
+        var endpoint = Search.Resource.PrimaryEndpoint;
+        service.WithEnvironment("ConnectionStrings__elasticsearch", ReferenceExpression.Create(
+                $"{endpoint.Property(EndpointProperty.Scheme)}://elastic:{Search.Resource.PasswordParameter}@{endpoint.Property(EndpointProperty.HostAndPort)}"))
+            .WithReferenceRelationship(Search);
+    }
 
     // links in digest mails lead to the web app, which is added last
     private void WireNotifications(IResourceBuilder<ProjectResource> service)

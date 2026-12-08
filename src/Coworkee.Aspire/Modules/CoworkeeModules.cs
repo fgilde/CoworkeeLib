@@ -11,7 +11,10 @@ public static class CoworkeeModules
     public const string Realtime = "Coworkee.Realtime";
     public const string Mailing = "Coworkee.Mailing";
     public const string Storage = "Coworkee.Storage";
+    /// <summary>The Elasticsearch engine of the search; <see cref="OpenSearch"/> and <see cref="Meilisearch"/> are the others.</summary>
     public const string Search = "Coworkee.Search.Elasticsearch";
+    public const string OpenSearch = "Coworkee.Search.OpenSearch";
+    public const string Meilisearch = "Coworkee.Search.Meilisearch";
     public const string BackgroundJobs = "Coworkee.BackgroundJobs";
     public const string Notifications = "Coworkee.Notifications";
     public const string Account = "Coworkee.Account";

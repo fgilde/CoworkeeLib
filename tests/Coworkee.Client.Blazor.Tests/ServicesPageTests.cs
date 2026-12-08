@@ -174,6 +174,8 @@ public sealed class ServicesPageTests : ClientTestBase
     [InlineData("grafana", "Insights")]
     [InlineData("signoz-signin", "Timeline")]
     [InlineData("kibana", "ManageSearch")]
+    [InlineData("opensearch-dashboards", "ManageSearch")]
+    [InlineData("meilisearch", "ManageSearch")]
     public void Services_get_an_icon_by_name(string name, string icon) =>
         ServiceIcons.For(name).ShouldBe(typeof(Icons.Material.Outlined).GetField(icon)!.GetValue(null));
 }
