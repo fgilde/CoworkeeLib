@@ -12,7 +12,7 @@ using MudBlazor.Extensions.Components.ObjectEdit.Options;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
-/// <summary>The PDF templates of the tenant: those of the app (default or changed) and own ones; live, a change in any session shows at once.</summary>
+/// <summary>The document templates of the tenant: those of the app (default or changed) and own ones; live, a change in any session shows at once.</summary>
 public partial class PdfTemplates
 {
     internal const string ListTemplate = "Data.List";
@@ -59,7 +59,7 @@ public partial class PdfTemplates
     private async Task CreateAsync()
     {
         var form = new TemplateForm();
-        if (await Dialogs.ShowEditAsync(L["New PDF template"], form, async f =>
+        if (await Dialogs.ShowEditAsync(L["New document template"], form, async f =>
             {
                 var request = f.Kind == PdfTemplateKind.List
                     ? Copy(await Api.GetTemplateAsync(ListTemplate), f.DisplayName)
@@ -115,7 +115,7 @@ public partial class PdfTemplates
     }
 
     private static SavePdfTemplateRequest Copy(PdfTemplateDto source, string displayName) =>
-        new(displayName, source.Kind, source.Body, source.Header, source.Footer, source.Page, source.SampleData);
+        new(displayName, source.Kind, source.Body, source.Header, source.Footer, source.Page, source.SampleData, source.EntitySet);
 
     private void Meta(ObjectEditMeta<TemplateForm> meta) => Meta(meta, kind: true);
 
@@ -123,7 +123,7 @@ public partial class PdfTemplates
     {
         meta.Property(f => f.Key).WithLabel(L["Key"]).WithDescription(L["Letters, digits, dots, hyphens and underscores, e.g. Sales.Invoice. Code and exports use it."]);
         meta.Property(f => f.DisplayName).WithLabel(L["Name"]);
-        var kindProperty = meta.Property(f => f.Kind).WithLabel(L["Kind"]).WithDescription(L["A list renders the rows of a PDF export, a document a model of its own."]);
+        var kindProperty = meta.Property(f => f.Kind).WithLabel(L["Kind"]).WithDescription(L["A list renders the rows of an export, a document one record of a data set or a model of its own."]);
         if (!kind)
         {
             kindProperty.Ignore();

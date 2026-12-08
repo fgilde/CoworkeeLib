@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
+using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Pdf;
 using Coworkee.Core.Results;
 
@@ -28,6 +29,10 @@ public sealed record SavePdfTemplateCommand(string Key, SavePdfTemplateRequest T
 [Description("Deletes a PDF template administrators created, or resets a code template to its default.")]
 public sealed record DeletePdfTemplateCommand(string Key) : ICommand<Result>;
 
-/// <summary>The PDF of a template being edited, with its test data.</summary>
+/// <summary>
+/// The file of a template being edited (PDF by default; HTML and Word need no renderer), with its test data, or with the record <paramref name="RecordKey"/> of
+/// <paramref name="RecordSet"/> (default: the template's set) as the administrator may read it.
+/// </summary>
 [RequiresPermission(PdfPermissions.Templates.Manage)]
-public sealed record PreviewPdfTemplateQuery(SavePdfTemplateRequest Template) : IQuery<Result<byte[]>>;
+public sealed record PreviewPdfTemplateQuery(SavePdfTemplateRequest Template, string? RecordSet = null, string? RecordKey = null, ExportFileFormat Format = ExportFileFormat.Pdf)
+    : IQuery<Result<byte[]>>;

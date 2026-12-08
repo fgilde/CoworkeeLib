@@ -17,6 +17,7 @@ internal static class DataTransferServiceCollectionExtensions
         services.AddScoped<ImportProfiles>();
         services.AddScoped<DataTransferJobs>();
         services.AddScoped<DataExports>();
+        services.AddScoped<DataRecords>();
         services.AddSingleton<ExportCancellations>();
         services.AddScoped<ImportJob>();
         services.AddScoped<ExportJob>();

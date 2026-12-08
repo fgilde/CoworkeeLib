@@ -43,6 +43,11 @@ public partial class ExportSetDialog
 
     private string Label(string field) => L[EnumLabels.Humanize(field)];
 
+    // PDF, Word and HTML render a list template of the Pdf module
+    private IEnumerable<ExportFileFormat> TemplateFormats => _pdf.ListTemplates.Count == 0 ? [] : _pdf.Offered;
+
+    internal static bool FromTemplate(ExportFileFormat format) => format is ExportFileFormat.Pdf or ExportFileFormat.Docx or ExportFileFormat.Html;
+
     private void Toggle(string field, bool on)
     {
         if (on)
@@ -60,7 +65,7 @@ public partial class ExportSetDialog
     {
         var fileName = string.IsNullOrWhiteSpace(_fileName) ? null : _fileName.Trim();
         var columns = _columns.Count == Fields.Count ? [] : Fields.Where(_columns.Contains).Select(f => (f, (string?)null)).ToList();
-        var query = ExportQueries.Of(_format, new ODataQuery(), columns, fileName, _format == ExportFileFormat.Pdf ? _template : null);
+        var query = ExportQueries.Of(_format, new ODataQuery(), columns, fileName, FromTemplate(_format) ? _template : null);
         Dialog.Close(DialogResult.Ok(new ExportSetChoice(query, fileName, schedule)));
     }
 

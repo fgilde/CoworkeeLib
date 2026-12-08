@@ -88,11 +88,14 @@ public sealed class PdfRenderingTests(PdfApp app)
         templates.ResolveAsync("Data.List", Arg.Any<CancellationToken>()).Returns(list);
         templates.ResolveAsync(InvoiceTemplates.Key, Arg.Any<CancellationToken>()).Returns(list with { Kind = PdfTemplateKind.Document });
         object? rendered = null;
-        templates.RenderContentAsync(list.Content, Arg.Do<object>(m => rendered = m), Arg.Any<CancellationToken>()).Returns([1]);
+        templates.RenderContentAsync(list.Content, Arg.Do<object>(m => rendered = m), Contracts.Data.ExportFileFormat.Pdf, Arg.Any<CancellationToken>()).Returns([1]);
         var writer = new PdfExportWriter(templates, Options.Create(new PdfOptions { MaxListRows = 2 }), TimeProvider.System);
         var table = new ExportTable("Parcels", ["Name"], [["a"], ["b"], ["c"]], 3);
 
         (await writer.WriteAsync(table, null, Ct)).ShouldBe([1]);
+        writer.Supports(Contracts.Data.ExportFileFormat.Docx).ShouldBeTrue();
+        writer.Supports(Contracts.Data.ExportFileFormat.Pdf).ShouldBeFalse();
+        writer.Supports(Contracts.Data.ExportFileFormat.Csv).ShouldBeFalse();
 
         var model = rendered.ShouldBeOfType<ListModel>();
         (model.Title, model.Shown, model.Total, model.Truncated).ShouldBe(("Parcels", 2, 3, true));

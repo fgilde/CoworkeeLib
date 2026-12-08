@@ -10,6 +10,11 @@ public interface IPdfRenderer
 
     /// <exception cref="PdfRenderException">The renderer is not configured, not reachable or refused the document.</exception>
     Task<byte[]> RenderAsync(PdfDocument document, CancellationToken cancellationToken);
+
+    /// <summary>One PDF of <paramref name="files"/> in their order; renderers of earlier versions cannot.</summary>
+    /// <exception cref="PdfRenderException">The renderer cannot merge, is not reachable or refused the files.</exception>
+    Task<byte[]> MergeAsync(IReadOnlyList<byte[]> files, CancellationToken cancellationToken) =>
+        throw new PdfRenderException($"{GetType().Name} cannot merge PDFs.");
 }
 
 /// <summary>

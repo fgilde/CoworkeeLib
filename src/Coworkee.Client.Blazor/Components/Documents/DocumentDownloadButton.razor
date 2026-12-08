@@ -1,0 +1,40 @@
+@using Coworkee.Contracts.Pdf
+
+@if (_options is { Templates.Count: > 0, Formats.Count: > 0 } options)
+{
+    <MudMenu Dense="Density.Dense" OpenChanged="OpenChangedAsync" data-testid="@TestId">
+        <ActivatorContent Context="menu">
+            @if (IconOnly)
+            {
+                <MudTooltip Text="@L["Download as…"]">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Description" Size="Size" Disabled="_busy" aria-label="@L["Download as…"]"
+                                   OnClick="@(() => menu.ToggleAsync())" data-testid="document-download-button" />
+                </MudTooltip>
+            }
+            else
+            {
+                <MudButton Variant="Variant" Color="Color" Size="Size" Class="@Class" StartIcon="@Icons.Material.Outlined.Description" EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                           Disabled="_busy" OnClick="@(() => menu.ToggleAsync())" data-testid="document-download-button">@(Text ?? L["Download as…"])</MudButton>
+            }
+        </ActivatorContent>
+        <ChildContent>
+            @foreach (var template in options.Templates)
+            {
+                @if (options.Templates.Count > 1)
+                {
+                    <MudText Typo="Typo.overline" Class="d-block px-4 pt-2 mud-text-secondary" data-testid="@($"document-template-{template.Key}")">@L[template.DisplayName]</MudText>
+                }
+                @foreach (var format in options.Formats)
+                {
+                    <MudMenuItem Icon="@Icon(format)" OnClick="() => DownloadAsync(template.Key, format, merge: false)"
+                                 data-testid="@($"document-{template.Key}-{format.ToString().ToLowerInvariant()}")">@FormatName(format)</MudMenuItem>
+                }
+                @if (Keys is { Count: > 1 } && options.Formats.Contains(ExportFileFormat.Pdf))
+                {
+                    <MudMenuItem Icon="@Icons.Material.Outlined.MergeType" OnClick="() => DownloadAsync(template.Key, ExportFileFormat.Pdf, merge: true)"
+                                 data-testid="@($"document-{template.Key}-merged")">@L["PDF, one file"]</MudMenuItem>
+                }
+            }
+        </ChildContent>
+    </MudMenu>
+}

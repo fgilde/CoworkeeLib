@@ -28,8 +28,11 @@ public sealed class PdfTemplateTests(PdfApp app) : IAsyncLifetime
     public async Task Administrators_see_the_code_templates_and_every_signed_in_user_the_status()
     {
         var all = await Admin.GetFromJsonAsync<List<PdfTemplateSummaryDto>>("/api/v1/pdf/templates", Ct);
-        all!.Select(t => (t.Key, t.Kind, t.IsCode, t.IsOverridden)).ShouldBe(
-            [(InvoiceTemplates.Key, PdfTemplateKind.Document, true, false), (CorePdfTemplates.List, PdfTemplateKind.List, true, false)], ignoreOrder: true);
+        all!.Select(t => (t.Key, t.Kind, t.IsCode, t.IsOverridden, t.EntitySet)).ShouldBe(
+        [
+            (InvoiceTemplates.Key, PdfTemplateKind.Document, true, false, null), (CorePdfTemplates.List, PdfTemplateKind.List, true, false, null),
+            (CorePdfTemplates.Record, PdfTemplateKind.Document, true, false, DocumentSets.Any), (ParcelTemplates.Key, PdfTemplateKind.Document, true, false, "Parcels"),
+        ], ignoreOrder: true);
 
         var user = app.As(await app.CreateUserAsync(_setup.TenantId), _setup.TenantId);
         (await user.GetAsync("/api/v1/pdf/templates", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -40,6 +43,7 @@ public sealed class PdfTemplateTests(PdfApp app) : IAsyncLifetime
         var status = await user.GetFromJsonAsync<PdfStatusDto>("/api/v1/pdf/status", Ct);
         status!.Available.ShouldBeTrue();
         status.ListTemplates.ShouldBe([new PdfTemplateOptionDto(CorePdfTemplates.List, "List")]);
+        status.Formats.ShouldBe([Contracts.Data.ExportFileFormat.Pdf, Contracts.Data.ExportFileFormat.Docx, Contracts.Data.ExportFileFormat.Html]);
         (await app.App.GetTestClient().GetAsync("/api/v1/pdf/status", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 

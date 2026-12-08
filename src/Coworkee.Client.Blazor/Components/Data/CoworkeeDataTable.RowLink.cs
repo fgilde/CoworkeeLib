@@ -19,7 +19,7 @@ public partial class CoworkeeDataTable<T>
 
     private bool RowOpens => RowHref is not null || OnRowClick.HasDelegate;
 
-    private bool HasRowActions => RowActions && (RowOpens || OnEdit.HasDelegate || OnDelete is not null || History);
+    private bool HasRowActions => RowActions && (RowOpens || OnEdit.HasDelegate || OnDelete is not null || History || HasDocuments);
 
     private string? RowClass(T item, int index) =>
         string.Join(' ', new[] { OnRowClick.HasDelegate || RowHref?.Invoke(item) is not null ? "cw-clickable" : null, RowClassFunc?.Invoke(item) }.OfType<string>()) is { Length: > 0 } classes

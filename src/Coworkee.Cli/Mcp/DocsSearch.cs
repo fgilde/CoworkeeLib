@@ -94,7 +94,7 @@ internal static partial class DocsSearch
         ("Extended attributes", "modules/extended-attributes/"),
         ("Reporting", "modules/reporting/"),
         ("CMS pages", "modules/cms/"),
-        ("PDF templates", "modules/pdf/"),
+        ("Document templates (PDF, Word, HTML)", "modules/pdf/"),
         ("Workflows and approvals", "modules/workflows/"),
         ("Elsa workflows", "modules/workflows-elsa/"),
         ("Webhooks", "modules/webhooks/"),

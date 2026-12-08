@@ -11,17 +11,17 @@
                     <MudSelectItem Value="ExportFileFormat.Xlsx">Excel</MudSelectItem>
                     <MudSelectItem Value="ExportFileFormat.Csv">CSV</MudSelectItem>
                     <MudSelectItem Value="ExportFileFormat.Json">JSON</MudSelectItem>
-                    @if (_pdf.Available)
+                    @foreach (var format in TemplateFormats)
                     {
-                        <MudSelectItem Value="ExportFileFormat.Pdf">PDF</MudSelectItem>
+                        <MudSelectItem Value="format">@Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton.FormatName(format)</MudSelectItem>
                     }
                 </MudSelect>
                 <MudTextField T="string" @bind-Value="_fileName" Label="@L["File name"]" Placeholder="@Name" HelperText="@L["Optional, without extension"]" Variant="Variant.Outlined"
                               MaxLength="200" data-testid="export-set-file-name" />
             </div>
-            @if (_format == ExportFileFormat.Pdf && _pdf.ListTemplates.Count > 1)
+            @if (FromTemplate(_format) && _pdf.ListTemplates.Count > 1)
             {
-                <MudSelect T="string" @bind-Value="_template" Label="@L["PDF template"]" Variant="Variant.Outlined" data-testid="export-set-template">
+                <MudSelect T="string" @bind-Value="_template" Label="@L["Template"]" Variant="Variant.Outlined" data-testid="export-set-template">
                     @foreach (var template in _pdf.ListTemplates)
                     {
                         <MudSelectItem Value="@template.Key">@L[template.DisplayName]</MudSelectItem>

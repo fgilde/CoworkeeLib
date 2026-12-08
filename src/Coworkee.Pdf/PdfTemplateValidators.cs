@@ -13,6 +13,7 @@ internal sealed class SavePdfTemplateRequestValidator : AbstractValidator<SavePd
         // every message an own text: the client translates it
         RuleFor(t => t.DisplayName).NotEmpty().WithMessage("Enter a name.").MaximumLength(SavePdfTemplateRequest.DisplayNameLength).WithMessage("The name is too long.");
         RuleFor(t => t.Kind).IsInEnum().WithMessage("Choose document or list.");
+        RuleFor(t => t.EntitySet).MaximumLength(SavePdfTemplateRequest.EntitySetLength).WithMessage("The data set name is too long.");
         RuleFor(t => t.Body).NotEmpty().WithMessage("The body is empty.").MaximumLength(SavePdfTemplateRequest.BodyLength).WithMessage("The body is too long.");
         RuleFor(t => t.Header).MaximumLength(SavePdfTemplateRequest.HeaderLength).WithMessage("The header is too long.");
         RuleFor(t => t.Footer).MaximumLength(SavePdfTemplateRequest.HeaderLength).WithMessage("The footer is too long.");
@@ -59,5 +60,9 @@ internal sealed partial class SavePdfTemplateValidator : AbstractValidator<SaveP
 
 internal sealed class PreviewPdfTemplateValidator : AbstractValidator<PreviewPdfTemplateQuery>
 {
-    public PreviewPdfTemplateValidator() => RuleFor(q => q.Template).NotNull().SetValidator(new SavePdfTemplateRequestValidator());
+    public PreviewPdfTemplateValidator()
+    {
+        RuleFor(q => q.Template).NotNull().SetValidator(new SavePdfTemplateRequestValidator());
+        RuleFor(q => q.Format).Must(Coworkee.OData.Transfer.DataExport.FromTemplate).WithMessage("Choose PDF, Word or HTML.");
+    }
 }

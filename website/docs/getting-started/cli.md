@@ -72,7 +72,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--alerts` | `alerts` | bool | `false` | Rule alerts on every entity: overdue, stale or changed rows notify the people who need to know, with open alerts, acknowledgement and history; needs the notifications |
 | `--extraction` | `extraction` | bool | `false` | [Document extraction](../modules/extraction.md): fields from PDFs, scans and pictures with the AI model, with evidence per value, corrections and PDF import; needs `--ai` |
 | `--cms` | `cms` | bool | `false` | [CMS pages](../modules/cms.md) in Markdown or HTML with versions and access rules, in navigation, header and footer |
-| `--pdf` | `pdf` | bool | `false` | [PDF templates](../modules/pdf.md) in HTML and Scriban, rendered by Gotenberg; the table export, scheduled exports and the export mail gain PDF |
+| `--pdf` | `pdf` | bool | `false` | [Document templates](../modules/pdf.md) in HTML and Scriban, rendered by Gotenberg; the table export, scheduled exports and the export mail gain PDF |
 | `--developer-portal` | `developerPortal` | bool | `false` | [Developer portal](../web/developer-portal.md) at `/developer` with SDK downloads generated with Kiota (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Key/value attributes for any entity (the Documents sample brings it anyway) |
 | `--elasticsearch` | `elasticsearch` | bool | `false` | Search index; the app host adds the container of the search engine |

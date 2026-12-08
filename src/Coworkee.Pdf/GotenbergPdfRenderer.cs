@@ -40,11 +40,31 @@ internal sealed class GotenbergPdfRenderer(HttpClient http, IOptions<PdfOptions>
             form.Add(new StringContent(value), name);
         }
 
+        return await PostAsync(address, "forms/chromium/convert/html", form, cancellationToken);
+    }
+
+    /// <summary>Gotenberg's route <c>/forms/pdfengines/merge</c>: it merges the files in the order of their names.</summary>
+    public async Task<byte[]> MergeAsync(IReadOnlyList<byte[]> files, CancellationToken cancellationToken)
+    {
+        var address = Address ?? throw new PdfRenderException("No PDF renderer is configured (ConnectionStrings:gotenberg or Coworkee:Pdf:GotenbergUrl).");
+        using var form = new MultipartFormDataContent();
+        for (var i = 0; i < files.Count; i++)
+        {
+            var content = new ByteArrayContent(files[i]);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(content, "files", $"{i:D5}.pdf");
+        }
+
+        return await PostAsync(address, "forms/pdfengines/merge", form, cancellationToken);
+    }
+
+    private async Task<byte[]> PostAsync(Uri address, string route, MultipartFormDataContent form, CancellationToken cancellationToken)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(options.Value.Timeout);
         try
         {
-            using var response = await http.PostAsync(new Uri(address, "forms/chromium/convert/html"), form, timeout.Token);
+            using var response = await http.PostAsync(new Uri(address, route), form, timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
                 var reason = await response.Content.ReadAsStringAsync(timeout.Token);

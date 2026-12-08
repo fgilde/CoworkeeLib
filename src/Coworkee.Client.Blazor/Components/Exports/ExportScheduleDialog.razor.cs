@@ -82,10 +82,14 @@ public partial class ExportScheduleDialog
             .Where(id => string.IsNullOrWhiteSpace(text) || id.Contains(text, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal));
 
     private void Save() => Dialog.Close(DialogResult.Ok(new SaveExportScheduleRequest(
-        Existing?.EntitySet ?? EntitySet, _name!.Trim(), WithFormat(Existing?.Query ?? Query, _format, _format == ExportFileFormat.Pdf ? _template : null), Schedule!, string.IsNullOrWhiteSpace(_fileName) ? null : _fileName.Trim(),
+        Existing?.EntitySet ?? EntitySet, _name!.Trim(), WithFormat(Existing?.Query ?? Query, _format, ExportSetDialog.FromTemplate(_format) ? _template : null), Schedule!, string.IsNullOrWhiteSpace(_fileName) ? null : _fileName.Trim(),
         [.. (_recipients ?? string.Empty).Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)])));
 
-    /// <summary>The query string with <paramref name="format"/> instead of the format it had, and the PDF list template <paramref name="template"/> if any.</summary>
+    // the formats of the Pdf module, and the one a schedule has while the server offers it no longer
+    private IEnumerable<ExportFileFormat> TemplateFormats =>
+        (_pdf.ListTemplates.Count == 0 ? [] : _pdf.Offered).Union(ExportSetDialog.FromTemplate(_format) ? [_format] : []).Order();
+
+    /// <summary>The query string with <paramref name="format"/> instead of the format it had, and the list template <paramref name="template"/> if any.</summary>
     internal static string WithFormat(string? query, ExportFileFormat format, string? template = null)
     {
         var parts = (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)

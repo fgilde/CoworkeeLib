@@ -1,16 +1,24 @@
 using System.Globalization;
+using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Pdf;
 using Coworkee.OData.Transfer;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Pdf;
 
-/// <summary>PDF exports: the rows of a list, up to <see cref="PdfOptions.MaxListRows"/>, rendered with a list template (<see cref="CorePdfTemplates.List"/> by default).</summary>
+/// <summary>
+/// PDF, Word and HTML exports: the rows of a list, up to <see cref="PdfOptions.MaxListRows"/>, rendered with a list template (<see cref="CorePdfTemplates.List"/>
+/// by default). Word and HTML need no renderer.
+/// </summary>
 internal sealed class PdfExportWriter(IPdfTemplateService templates, IOptions<PdfOptions> options, TimeProvider clock) : IExportPdfWriter
 {
     public bool Available => templates.Available;
 
-    public async Task<byte[]> WriteAsync(ExportTable table, string? template, CancellationToken cancellationToken)
+    public bool Supports(ExportFileFormat format) => options.Value.Formats(templates.Available).Contains(format);
+
+    public Task<byte[]> WriteAsync(ExportTable table, string? template, CancellationToken cancellationToken) => WriteAsync(table, template, ExportFileFormat.Pdf, cancellationToken);
+
+    public async Task<byte[]> WriteAsync(ExportTable table, string? template, ExportFileFormat format, CancellationToken cancellationToken)
     {
         var key = template ?? CorePdfTemplates.List;
         // an unknown or a document template: the query names something the export cannot render
@@ -22,6 +30,6 @@ internal sealed class PdfExportWriter(IPdfTemplateService templates, IOptions<Pd
         var rows = table.Rows.Take(Math.Max(0, options.Value.MaxListRows)).Select(cells => new ListRow(cells)).ToList();
         var model = new ListModel(table.Title, table.Headers, rows, Math.Max(table.Total, rows.Count),
             clock.GetUtcNow().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC");
-        return await templates.RenderContentAsync(list.Content, model, cancellationToken);
+        return await templates.RenderContentAsync(list.Content, model, format, cancellationToken);
     }
 }

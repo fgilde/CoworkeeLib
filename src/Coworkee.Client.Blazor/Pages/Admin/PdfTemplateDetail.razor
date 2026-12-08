@@ -55,6 +55,21 @@ else
                     <MudItem xs="6" sm="3" Class="d-flex align-center">
                         <MudSwitch T="bool" Value="_form.Landscape" ValueChanged="v => Change(() => _form.Landscape = v)" Label="@L["Landscape"]" Color="Color.Primary" data-testid="pdf-template-landscape" />
                     </MudItem>
+                    @if (_template.Kind == PdfTemplateKind.Document)
+                    {
+                        <MudItem xs="12">
+                            <MudSelect T="string" Value="_form.EntitySet" ValueChanged="SetChangedAsync" ToStringFunc="SetName" Label="@L["Data set"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Disabled="_template.IsCode" HelperText="@(_template.IsCode ? L["Set by the app's code."] : L["The records this template renders; their lists and detail pages offer it for download."])"
+                                       data-testid="pdf-template-set">
+                                <MudSelectItem T="string" Value="@null">@SetName(null)</MudSelectItem>
+                                <MudSelectItem T="string" Value="@DocumentSets.Any">@SetName(DocumentSets.Any)</MudSelectItem>
+                                @foreach (var set in _sets.Union(_form.EntitySet is { } own && own != DocumentSets.Any ? [own] : []))
+                                {
+                                    <MudSelectItem T="string" Value="@set">@set</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    }
                     @foreach (var (label, get, set) in Margins)
                     {
                         <MudItem xs="6" sm="3">
@@ -105,19 +120,38 @@ else
                     }
                     <MudSpacer />
                     <MudTooltip Text="@L["Render again"]">
-                        <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" aria-label="@L["Render again"]" Disabled="@(!_available || _rendering)"
+                        <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" aria-label="@L["Render again"]" Disabled="@_rendering"
                                        OnClick="PreviewAsync" data-testid="pdf-preview-refresh" />
                     </MudTooltip>
                 </MudStack>
+                @if (_form.EntitySet is { } bound)
+                {
+                    <MudStack Row="true" Spacing="2" Class="mb-2">
+                        @if (bound == DocumentSets.Any)
+                        {
+                            <MudSelect T="string" Value="_previewSet" ValueChanged="PreviewSetChangedAsync" Label="@L["Data set"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Clearable="true" Style="max-width:200px" data-testid="pdf-preview-set">
+                                @foreach (var set in _sets)
+                                {
+                                    <MudSelectItem T="string" Value="@set">@set</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        <MudAutocomplete T="DocumentRecordDto" @key="RecordSet" Value="_previewRecord" ValueChanged="RecordChangedAsync" SearchFunc="SearchRecordsAsync"
+                                         ToStringFunc="@(r => r?.Text)" Label="@L["Preview with a record"]" Placeholder="@L["Test data"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                         Clearable="true" ResetValueOnEmptyText="true" DebounceInterval="250" Disabled="@(RecordSet is null)"
+                                         AdornmentIcon="@Icons.Material.Outlined.Search" data-testid="pdf-preview-record" />
+                    </MudStack>
+                }
                 @if (!_available)
                 {
-                    <MudAlert Severity="Severity.Warning" Dense="true" data-testid="pdf-unavailable">@L["No PDF renderer (Gotenberg) is configured: templates can be edited, but previews and PDF exports are off."]</MudAlert>
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-testid="pdf-unavailable">@L["No PDF renderer (Gotenberg) is configured: the preview shows HTML; Word and HTML work, PDF is off."]</MudAlert>
                 }
-                else if (_preview is { } preview)
+                @if (_preview is { } preview)
                 {
                     <div style="flex:1 1 auto;min-height:0" data-testid="pdf-preview">
-                        <MudExFileDisplay @key="_previewVersion" ContentStream="preview" ContentType="application/pdf" FileName="@($"{Key}.pdf")" ShowFileName="false"
-                                          Dense="Density.Dense" Style="height:100%" />
+                        <MudExFileDisplay @key="_previewVersion" ContentStream="preview" ContentType="@(_available ? "application/pdf" : "text/html")"
+                                          FileName="@($"{Key}.{(_available ? "pdf" : "html")}")" ShowFileName="false" Dense="Density.Dense" Style="height:100%" />
                     </div>
                 }
                 else if (_previewError is { } error)

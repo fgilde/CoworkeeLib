@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Coworkee.Mailing\Coworkee.Mailing.csproj" />
     <ProjectReference Include="..\Coworkee.Realtime\Coworkee.Realtime.csproj" />
+    <PackageReference Include="HtmlToOpenXml.dll" />
     <EmbeddedResource Include="Templates\*.scriban" />
   </ItemGroup>
   <ItemGroup>

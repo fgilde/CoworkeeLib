@@ -15,6 +15,9 @@ public sealed class PdfTemplate : AuditedEntity, IMultiTenant, IHasRealtimeSigna
 
     public PdfTemplateKind Kind { get; set; }
 
+    /// <summary>The set a document template renders records of, <c>*</c> for every set; null: the app's code renders it with its own model.</summary>
+    public string? EntitySet { get; set; }
+
     public required string Body { get; set; }
 
     public string? Header { get; set; }

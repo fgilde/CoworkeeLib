@@ -1,6 +1,11 @@
+using Coworkee.Contracts.Data;
+
 namespace Coworkee.Pdf;
 
-/// <summary>Where the PDFs are rendered (<c>Coworkee:Pdf</c>); the Aspire app host gives the services with this module <c>ConnectionStrings:gotenberg</c>.</summary>
+/// <summary>
+/// Where the PDFs are rendered and what documents offer (<c>Coworkee:Pdf</c>); the Aspire app host gives the services with this module
+/// <c>ConnectionStrings:gotenberg</c>.
+/// </summary>
 public sealed class PdfOptions
 {
     public const string Section = "Coworkee:Pdf";
@@ -16,4 +21,19 @@ public sealed class PdfOptions
 
     /// <summary>The most rows a PDF export lists; the list template says when there were more.</summary>
     public int MaxListRows { get; set; } = 5000;
+
+    /// <summary>The most records one bulk download (<c>POST /api/v1/documents/{set}</c>) renders.</summary>
+    public int MaxBulkDocuments { get; set; } = 200;
+
+    /// <summary>
+    /// The formats documents and template exports are offered in, of <see cref="ExportFileFormat.Pdf"/>, <see cref="ExportFileFormat.Docx"/> and
+    /// <see cref="ExportFileFormat.Html"/>; null: all three. PDF also needs Gotenberg.
+    /// </summary>
+    public ExportFileFormat[]? DocumentFormats { get; set; }
+
+    internal static readonly ExportFileFormat[] AllDocumentFormats = [ExportFileFormat.Pdf, ExportFileFormat.Docx, ExportFileFormat.Html];
+
+    /// <summary>The formats offered now: those configured, PDF only while a renderer is <paramref name="pdf"/>.</summary>
+    internal IReadOnlyList<ExportFileFormat> Formats(bool pdf) =>
+        [.. AllDocumentFormats.Where(f => (DocumentFormats ?? AllDocumentFormats).Contains(f) && (f != ExportFileFormat.Pdf || pdf))];
 }

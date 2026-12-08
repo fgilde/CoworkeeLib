@@ -29,14 +29,40 @@ public static class DataExport
 
     public const string PdfContentType = "application/pdf";
 
+    public const string DocxContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+    public const string HtmlContentType = "text/html";
+
     /// <summary>What an export with the format pdf answers while no PDF renderer is configured.</summary>
     public const string PdfUnavailable = "PDF exports are not available: no PDF renderer is configured.";
 
+    /// <summary>What an export with the format docx or html answers in an app without the Pdf module.</summary>
+    public const string TemplatesUnavailable = "Word and HTML exports are not available: the app has no document templates (Coworkee.Pdf).";
+
     private const int ProgressRows = 500;
 
-    /// <summary>The PDF writer of the Pdf module, or the reason the format is refused.</summary>
-    internal static IExportPdfWriter PdfWriter(IServiceProvider services) =>
-        services.GetService<IExportPdfWriter>() is { Available: true } writer ? writer : throw new Microsoft.OData.ODataException(PdfUnavailable);
+    /// <summary>Formats written from a list template by the Pdf module.</summary>
+    public static bool FromTemplate(ExportFileFormat format) => format is ExportFileFormat.Pdf or ExportFileFormat.Docx or ExportFileFormat.Html;
+
+    /// <summary>The content type of a file of <paramref name="format"/>.</summary>
+    public static string ContentType(ExportFileFormat format) => format switch
+    {
+        ExportFileFormat.Csv => "text/csv",
+        ExportFileFormat.Json => "application/json",
+        ExportFileFormat.Pdf => PdfContentType,
+        ExportFileFormat.Docx => DocxContentType,
+        ExportFileFormat.Html => HtmlContentType,
+        _ => XlsxContentType,
+    };
+
+    /// <summary>Why <paramref name="format"/> cannot be exported now; null when it can.</summary>
+    internal static string? Refusal(IServiceProvider services, ExportFileFormat format) =>
+        !FromTemplate(format) || services.GetService<IExportPdfWriter>()?.Supports(format) == true ? null
+        : format == ExportFileFormat.Pdf ? PdfUnavailable : TemplatesUnavailable;
+
+    /// <summary>The template writer of the Pdf module, or the reason the format is refused.</summary>
+    internal static IExportPdfWriter TemplateWriter(IServiceProvider services, ExportFileFormat format) =>
+        Refusal(services, format) is { } refusal ? throw new Microsoft.OData.ODataException(refusal) : services.GetRequiredService<IExportPdfWriter>();
 
     /// <summary>The format the query string asks for (<c>format=</c>), Excel without one.</summary>
     internal static ExportFileFormat FormatOf(string? query) =>
@@ -64,7 +90,7 @@ public static class DataExport
         var options = http.Request.ODataQueryOptions<TEntity>(model);
         ODataLimits.Check(options, services);
         var format = Format(http.Request.Query["format"]);
-        var pdf = format == ExportFileFormat.Pdf ? PdfWriter(services) : null;
+        var writer = FromTemplate(format) ? TemplateWriter(services, format) : null;
         var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, typeof(TEntity), cancellationToken);
         var deniedByType = await ODataEntityAccess.DeniedByTypeAsync(services, cancellationToken);
         if (ODataQueryGuard.Denies(options, deniedByType))
@@ -112,18 +138,18 @@ public static class DataExport
         // a computed column in the route's case (rt/odata: margin)
         string Named(string computedName) =>
             edm.StructuralProperties().FirstOrDefault(p => string.Equals(p.Name, computedName, StringComparison.OrdinalIgnoreCase))?.Name ?? computedName;
-        if (pdf is not null)
+        if (writer is not null)
         {
             var table = new ExportTable(Path.GetFileNameWithoutExtension(name), [.. columns.Select(c => c.Header)],
                 [.. list.Select(row => (IReadOnlyList<string?>)[.. columns.Select(c => Display(c.Value(row)))])], Math.Max(total, list.Count));
-            return new ExportFile(await pdf.WriteAsync(table, http.Request.Query["template"].FirstOrDefault() is { Length: > 0 } template ? template : null, cancellationToken),
-                PdfContentType, name);
+            var template = http.Request.Query["template"].FirstOrDefault() is { Length: > 0 } key ? key : null;
+            return new ExportFile(await writer.WriteAsync(table, template, format, cancellationToken), ContentType(format), name);
         }
 
         return format switch
         {
-            ExportFileFormat.Csv => new ExportFile(Csv(columns, list), "text/csv", name),
-            ExportFileFormat.Json => new ExportFile(Json(columns, list), "application/json", name),
+            ExportFileFormat.Csv => new ExportFile(Csv(columns, list), ContentType(format), name),
+            ExportFileFormat.Json => new ExportFile(Json(columns, list), ContentType(format), name),
             _ => new ExportFile(Xlsx(entitySet, columns, list), XlsxContentType, name),
         };
     }
@@ -152,7 +178,7 @@ public static class DataExport
         ];
     }
 
-    private static async Task<List<ODataComputedProperty>> ExportedAsync<TEntity>(IServiceProvider services, CancellationToken cancellationToken)
+    internal static async Task<List<ODataComputedProperty>> ExportedAsync<TEntity>(IServiceProvider services, CancellationToken cancellationToken)
     {
         var exported = new List<ODataComputedProperty>();
         foreach (var property in services.GetRequiredService<ODataComputedProperties>().Of(typeof(TEntity)).Where(p => p.Exported))
@@ -167,14 +193,14 @@ public static class DataExport
     }
 
     /// <summary>Each row with the values of the computed columns, evaluated by the database in the same query.</summary>
-    private static IQueryable<ExportRow> Rows<TEntity>(IQueryable<TEntity> rows, List<ODataComputedProperty> computed)
+    internal static IQueryable<ExportRow> Rows<TEntity>(IQueryable<TEntity> rows, List<ODataComputedProperty> computed)
     {
         var row = Expression.Parameter(typeof(TEntity));
         var values = Expression.NewArrayInit(typeof(object), computed.Select(c => Expression.Convert(c.Bind(row), typeof(object))));
         return rows.Select(Expression.Lambda<Func<TEntity, ExportRow>>(Expression.New(typeof(ExportRow).GetConstructors()[0], row, values), row));
     }
 
-    private sealed record ExportRow(object Entity, object?[] Computed);
+    internal sealed record ExportRow(object Entity, object?[] Computed);
 
     /// <param name="Name">The field in the route's names; the key of a JSON row.</param>
     /// <param name="Header">The header of a CSV or Excel column.</param>
@@ -193,7 +219,7 @@ public static class DataExport
     };
 
     // a PDF is read by people: numbers and dates in the reader's language
-    private static string? Display(object? value) => value switch
+    internal static string? Display(object? value) => value switch
     {
         null => null,
         bool flag => flag ? "✓" : string.Empty,

@@ -1506,7 +1506,8 @@
     {
       "version": "0.1.41",
       "breaking": [
-        "Import and export: IDataTransferApi has the new method GetSetsAsync (GET /api/v1/data/sets, DataTransferSetDto) and ImportTargetDto the new property Hint: regenerate OpenAPI snapshots and SDKs. Users is an importable set now; tests that list the import targets see it."
+        "Import and export: IDataTransferApi has the new method GetSetsAsync (GET /api/v1/data/sets, DataTransferSetDto) and ImportTargetDto the new property Hint: regenerate OpenAPI snapshots and SDKs. Users is an importable set now; tests that list the import targets see it.",
+        "Document templates (Coworkee.Pdf): ExportFileFormat has the new members Docx and Html; code that switches over it needs branches. PdfStatusDto has Formats, PdfTemplateDto, PdfTemplateSummaryDto and SavePdfTemplateRequest have EntitySet, and the new endpoints /api/v1/documents and /api/v1/pdf/sets come with DocumentOptionsDto, DocumentsRequest, DocumentSampleDto and DocumentRecordDto: regenerate OpenAPI snapshots and SDKs. CoworkeePdfModule depends on CoworkeeODataModule now."
       ],
       "manual": [
         {
@@ -1517,6 +1518,21 @@
         {
           "text": "Own IMailSender implementations may override IsConfiguredAsync (default true): the user import uses it to say whether new users get an invitation mail.",
           "find": ":\\s*[\\w.]*IMailSender\\b",
+          "files": [ "src/**/*.cs", "tests/**/*.cs" ]
+        },
+        {
+          "text": "Add a migration for the new column cw.PdfTemplates.EntitySet (coworkee migrations add DocumentTemplates). The column is nullable, so existing templates need no default on PostgreSQL or SQL Server.",
+          "find": "CoworkeePdfModule",
+          "files": [ "src/**/*.cs" ]
+        },
+        {
+          "text": "Fakes of IPdfApi: PreviewAsync(template, ct) became PreviewAsync(template, recordSet, recordKey, format, ct), and the interface has GetDocumentSetsAsync, GetDocumentSampleAsync, SearchRecordsAsync, GetDocumentOptionsAsync, DownloadDocumentAsync and DownloadDocumentsAsync. NSubstitute setups of PreviewAsync take five arguments.",
+          "find": "\bIPdfApi\b",
+          "files": [ "src/**/*.cs", "tests/**/*.cs" ]
+        },
+        {
+          "text": "Own implementations of IPdfTemplateService implement RenderAsync(key, model, format, ct) and RenderContentAsync(content, model, format, ct); own IExportPdfWriter implementations may override Supports(format) and WriteAsync(table, template, format, ct) to offer Word and HTML exports (the defaults offer PDF only).",
+          "find": ":\\s*[\\w.]*(IPdfTemplateService|IExportPdfWriter)\b",
           "files": [ "src/**/*.cs", "tests/**/*.cs" ]
         }
       ]
