@@ -3110,7 +3110,7 @@
   "Role taken from group": "Role odebrána skupině",
   "Bring rows into the app from files and take them out again, set by set.": "Načtěte řádky ze souborů do aplikace a zase je vyveďte ven, sadu po sadě.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Sady označené Importovat přijímají soubory CSV, Excel nebo JSON. Průvodce přiřadí sloupce, ukáže náhled a zkontroluje každý řádek jako formulář; zkušební běh nic nezapíše.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Každou sadu, kterou smíte vidět, lze exportovat jako Excel, CSV, JSON nebo PDF se zvolenými sloupci, hned nebo podle plánu e-mailem. Pro filtrování a řazení otevřete její seznam.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Každou sadu, kterou smíte vidět, lze exportovat jako Excel, CSV, JSON, PDF, Word nebo HTML se zvolenými sloupci, hned nebo podle plánu e-mailem. Pro filtrování a řazení otevřete její seznam.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Níže s jejich průběhem: stáhněte soubory a neúspěšné řádky, nebo vraťte svůj poslední import sady.",
   "Search sets": "Hledat sady",
   "Import…": "Importovat…",

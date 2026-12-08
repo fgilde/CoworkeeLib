@@ -3110,7 +3110,7 @@
   "Role taken from group": "Gruptan rol alındı",
   "Bring rows into the app from files and take them out again, set by set.": "Dosyalardan uygulamaya satır getirin ve yeniden dışarı aktarın, küme küme.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "İçe aktar olarak işaretli kümeler CSV, Excel veya JSON dosyalarını kabul eder. Bir sihirbaz sütunları eşler, önizleme gösterir ve her satırı bir form gibi denetler; deneme çalıştırması hiçbir şey yazmaz.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Görebildiğiniz her küme, seçtiğiniz sütunlarla Excel, CSV, JSON veya PDF olarak dışa aktarılır; hemen ya da bir zamanlamayla e-postayla. Filtrelemek ve sıralamak için listesini açın.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Görebildiğiniz her küme, seçtiğiniz sütunlarla Excel, CSV, JSON, PDF, Word veya HTML olarak dışa aktarılır; hemen ya da bir zamanlamayla e-postayla. Filtrelemek ve sıralamak için listesini açın.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Aşağıda ilerlemeleriyle listelenir: dosyaları ve başarısız satırları indirin ya da bir kümenin son içe aktarmanızı geri alın.",
   "Search sets": "Kümelerde ara",
   "Import…": "İçe aktar…",

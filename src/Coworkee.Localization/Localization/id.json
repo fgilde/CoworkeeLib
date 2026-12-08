@@ -3110,7 +3110,7 @@
   "Role taken from group": "Peran dicabut dari grup",
   "Bring rows into the app from files and take them out again, set by set.": "Masukkan baris ke aplikasi dari file dan keluarkan lagi, set demi set.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Set bertanda Impor menerima file CSV, Excel, atau JSON. Wizard memetakan kolom, menampilkan pratinjau, dan memeriksa setiap baris seperti formulir; uji coba tidak menulis apa pun.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Setiap set yang boleh Anda lihat dapat diekspor sebagai Excel, CSV, JSON, atau PDF dengan kolom pilihan Anda, sekarang atau terjadwal lewat email. Untuk memfilter dan mengurutkan, buka daftarnya.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Setiap set yang boleh Anda lihat dapat diekspor sebagai Excel, CSV, JSON, PDF, Word, atau HTML dengan kolom pilihan Anda, sekarang atau terjadwal lewat email. Untuk memfilter dan mengurutkan, buka daftarnya.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Tercantum di bawah beserta progresnya: unduh file dan baris yang gagal, atau batalkan impor terakhir Anda untuk suatu set.",
   "Search sets": "Cari set",
   "Import…": "Impor…",

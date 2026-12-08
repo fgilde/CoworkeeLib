@@ -3110,7 +3110,7 @@
   "Role taken from group": "Rol van groep afgenomen",
   "Bring rows into the app from files and take them out again, set by set.": "Haal rijen uit bestanden de app in en zet ze er weer uit, set voor set.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "Sets met het kenmerk Importeren nemen CSV-, Excel- of JSON-bestanden aan. Een wizard koppelt de kolommen, toont een voorbeeld en controleert elke rij als een formulier; een proefrun schrijft niets.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Elke set die je mag zien, exporteer je als Excel, CSV, JSON of PDF met de kolommen die je kiest, nu of volgens een schema per mail. Open de lijst om te filteren en te sorteren.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "Elke set die je mag zien, exporteer je als Excel, CSV, JSON, PDF, Word of HTML met de kolommen die je kiest, nu of volgens een schema per mail. Open de lijst om te filteren en te sorteren.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "Hieronder met hun voortgang: download bestanden en mislukte rijen, of maak je laatste import van een set ongedaan.",
   "Search sets": "Sets zoeken",
   "Import…": "Importeren…",

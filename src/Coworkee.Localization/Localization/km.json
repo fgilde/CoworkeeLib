@@ -3110,7 +3110,7 @@
   "Role taken from group": "បានដកតួនាទីពីក្រុម",
   "Bring rows into the app from files and take them out again, set by set.": "នាំជួរដេកចូលក្នុងកម្មវិធីពីឯកសារ ហើយនាំចេញម្តងទៀត ម្តងមួយសំណុំ។",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "សំណុំដែលមានសញ្ញា នាំចូល ទទួលឯកសារ CSV, Excel ឬ JSON។ អ្នកជំនួយផ្គូផ្គងជួរឈរ បង្ហាញការមើលជាមុន និងពិនិត្យជួរដេកនីមួយៗដូចទម្រង់បែបបទ; ការដំណើរការសាកល្បងមិនសរសេរអ្វីទេ។",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "សំណុំនីមួយៗដែលអ្នកអាចមើលបាន អាចនាំចេញជា Excel, CSV, JSON ឬ PDF ជាមួយជួរឈរដែលអ្នកជ្រើស ឥឡូវនេះ ឬតាមកាលវិភាគតាមអ៊ីមែល។ ដើម្បីតម្រង និងតម្រៀប សូមបើកបញ្ជីរបស់វា។",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "សំណុំនីមួយៗដែលអ្នកអាចមើលបាន អាចនាំចេញជា Excel, CSV, JSON, PDF, Word ឬ HTML ជាមួយជួរឈរដែលអ្នកជ្រើស ឥឡូវនេះ ឬតាមកាលវិភាគតាមអ៊ីមែល។ ដើម្បីតម្រង និងតម្រៀប សូមបើកបញ្ជីរបស់វា។",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "បានរាយខាងក្រោមជាមួយវឌ្ឍនភាព៖ ទាញយកឯកសារ និងជួរដេកដែលបរាជ័យ ឬមិនធ្វើវិញនូវការនាំចូលចុងក្រោយរបស់អ្នកសម្រាប់សំណុំមួយ។",
   "Search sets": "ស្វែងរកសំណុំ",
   "Import…": "នាំចូល…",

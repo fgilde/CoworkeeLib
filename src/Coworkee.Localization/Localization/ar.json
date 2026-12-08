@@ -3110,7 +3110,7 @@
   "Role taken from group": "سُحب دور من المجموعة",
   "Bring rows into the app from files and take them out again, set by set.": "أدخل صفوفًا إلى التطبيق من ملفات وأخرجها مرة أخرى، مجموعةً تلو الأخرى.",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "المجموعات المعلّمة بـ استيراد تقبل ملفات CSV أو Excel أو JSON. يربط معالج الأعمدة ويعرض معاينة ويتحقق من كل صف كنموذج؛ التشغيل التجريبي لا يكتب شيئًا.",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "كل مجموعة يمكنك رؤيتها تُصدَّر بصيغة Excel أو CSV أو JSON أو PDF بالأعمدة التي تختارها، الآن أو وفق جدول عبر البريد. للتصفية والفرز افتح قائمتها.",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "كل مجموعة يمكنك رؤيتها تُصدَّر بصيغة Excel أو CSV أو JSON أو PDF أو Word أو HTML بالأعمدة التي تختارها، الآن أو وفق جدول عبر البريد. للتصفية والفرز افتح قائمتها.",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "مدرجة أدناه مع تقدّمها: نزّل الملفات والصفوف الفاشلة، أو تراجع عن آخر استيراد لك لمجموعة.",
   "Search sets": "البحث في المجموعات",
   "Import…": "استيراد…",

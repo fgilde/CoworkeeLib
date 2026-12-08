@@ -3110,7 +3110,7 @@
   "Role taken from group": "已撤销用户组的角色",
   "Bring rows into the app from files and take them out again, set by set.": "从文件把行导入应用，再把它们导出，一个数据集接一个数据集。",
   "Sets marked Import take CSV, Excel or JSON files. A wizard maps the columns, shows a preview and checks every row like a form; a dry run writes nothing.": "标有“导入”的数据集接受 CSV、Excel 或 JSON 文件。向导会映射列、显示预览，并像表单一样检查每一行；试运行不会写入任何内容。",
-  "Every set you may see exports as Excel, CSV, JSON or PDF with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "你可查看的每个数据集都可以按所选列导出为 Excel、CSV、JSON 或 PDF，可立即导出，也可按计划通过邮件发送。要筛选和排序，请打开其列表。",
+  "Every set you may see exports as Excel, CSV, JSON, PDF, Word or HTML with the columns you choose, now or on a schedule by mail. For filters and sorting, open its list.": "你可查看的每个数据集都可以按所选列导出为 Excel、CSV、JSON、PDF、Word 或 HTML，可立即导出，也可按计划通过邮件发送。要筛选和排序，请打开其列表。",
   "Listed below with their progress: download files and failed rows, or undo your last import of a set.": "下方列出并显示进度：下载文件和失败的行，或撤销你对某个数据集的最近一次导入。",
   "Search sets": "搜索数据集",
   "Import…": "导入…",
