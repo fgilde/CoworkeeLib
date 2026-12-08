@@ -171,7 +171,7 @@ public static class Dutch
         ["Local demo"] = "Lokale demo",
         ["SQLite file, a local model in Ollama, no Redis: runs offline on one machine without keys. One writer at a time and no backups, so not for production."] = "SQLite-bestand, een lokaal model in Ollama, geen Redis: draait offline op één machine zonder sleutels. Eén schrijver tegelijk en geen back-ups, dus niet voor productie.",
         ["Everything"] = "Alles",
-        ["Every module and every container: Postgres, Redis, ClamAV, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Azurite, Keycloak, the samples, CI and a dev container."] = "Elke module en elke container: Postgres, Redis, ClamAV, Ollama met Open WebUI, zoeken met Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Azurite, Keycloak, de voorbeelden, CI en een dev-container.",
+        ["Every module and every container: Postgres, Redis, ClamAV, Gotenberg, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Azurite, Keycloak, the samples, CI and a dev container."] = "Elke module en elke container: Postgres, Redis, ClamAV, Gotenberg, Ollama met Open WebUI, zoeken met Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Azurite, Keycloak, de voorbeelden, CI en een dev-container.",
 
         // infrastructure
         ["WHERE IT RUNS"] = "WAAR HET DRAAIT",
@@ -526,6 +526,13 @@ public static class Dutch
         ["Administrators change pages without a deployment"] = "Beheerders wijzigen pagina's zonder deployment",
         ["Rendered and sanitized on the server"] = "Op de server gerenderd en opgeschoond",
         ["No drafts, media library or page builder"] = "Geen concepten, mediabibliotheek of paginabouwer",
+        ["PDF templates"] = "PDF-sjablonen",
+        ["PDF templates and PDF exports: the table export, export schedules and the export mails gain the format PDF, rendered from a list template; apps add templates of their own in code (invoices, delivery notes) and render them with a model. Administrators change every template or add their own on an admin page with a live preview and test data, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) that renders them."] = "PDF-sjablonen en PDF-exports: de tabelexport, geplande exports en exportmails krijgen het formaat PDF, gemaakt uit een lijstsjabloon; apps voegen in code eigen sjablonen toe (facturen, pakbonnen) en maken ze met een model. Beheerders wijzigen elk sjabloon of voegen eigen sjablonen toe op een beheerpagina met live voorbeeld en testgegevens, per tenant. De app-host voegt een Gotenberg-container toe (Chromium achter een HTTP-API) die ze maakt.",
+        ["When users need lists or documents as PDF, e.g. a weekly report by mail or an invoice from a record."] = "Als gebruikers lijsten of documenten als PDF nodig hebben, bijv. een wekelijks rapport per mail of een factuur uit een record.",
+        ["Templates in HTML and Scriban like the mail templates, changed without a deployment"] = "Sjablonen in HTML en Scriban zoals de mailsjablonen, gewijzigd zonder deployment",
+        ["Gotenberg is open source and runs in the app's own environment, also on Azure"] = "Gotenberg is open source en draait in de eigen omgeving van de app, ook op Azure",
+        ["One more container that needs about 1 GB of memory (2 GiB on Azure)"] = "Een container meer die ongeveer 1 GB geheugen nodig heeft (2 GiB op Azure)",
+        ["Images and fonts of a template are embedded, remote addresses are not loaded"] = "Afbeeldingen en lettertypen van een sjabloon worden ingesloten, externe adressen worden niet geladen",
         ["API reference UIs"] = "API-referentie-UI's",
         ["The reference UIs of the API docs: Swagger UI at /swagger, Scalar at /scalar, Redoc at /redoc (Coworkee:OpenApi:Uis of the api). The navigation entry API opens the default one. The docs are on in Development and where Coworkee:OpenApi:Enabled is set. Empty offers Swagger UI."] = "De referentie-UI's van de API-documentatie: Swagger UI op /swagger, Scalar op /scalar, Redoc op /redoc (Coworkee:OpenApi:Uis van de api). Het navigatie-item API opent de standaard-UI. De documentatie staat aan in Development en waar Coworkee:OpenApi:Enabled is ingesteld. Leeg biedt Swagger UI.",
         ["When the people who call the API prefer another reference than Swagger UI, or several."] = "Als de mensen die de API aanroepen een andere referentie dan Swagger UI willen, of meerdere.",

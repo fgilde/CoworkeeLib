@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Data;
@@ -24,8 +25,12 @@ public partial class ExportScheduleDialog
     private ExportFileFormat _format = ExportFileFormat.Xlsx;
     private string? _fileName;
     private string? _recipients;
+    private string? _template;
+    private Contracts.Pdf.PdfStatusDto _pdf = new(false, []);
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
 
@@ -46,7 +51,18 @@ public partial class ExportScheduleDialog
 
     private DateTimeOffset? Next => Schedule is { } schedule ? ReportSchedules.Next(schedule, DateTimeOffset.UtcNow) : null;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
+    {
+        Load();
+        _template = Param(Existing?.Query ?? Query, "template");
+        if (Services.GetService<Pdf.PdfExports>() is { } pdf)
+        {
+            _pdf = await pdf.GetAsync();
+            _template ??= _pdf.ListTemplates.FirstOrDefault()?.Key;
+        }
+    }
+
+    private void Load()
     {
         _name = Name;
         if (Existing is not { } existing)
@@ -66,15 +82,22 @@ public partial class ExportScheduleDialog
             .Where(id => string.IsNullOrWhiteSpace(text) || id.Contains(text, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal));
 
     private void Save() => Dialog.Close(DialogResult.Ok(new SaveExportScheduleRequest(
-        Existing?.EntitySet ?? EntitySet, _name!.Trim(), WithFormat(Existing?.Query ?? Query, _format), Schedule!, string.IsNullOrWhiteSpace(_fileName) ? null : _fileName.Trim(),
+        Existing?.EntitySet ?? EntitySet, _name!.Trim(), WithFormat(Existing?.Query ?? Query, _format, _format == ExportFileFormat.Pdf ? _template : null), Schedule!, string.IsNullOrWhiteSpace(_fileName) ? null : _fileName.Trim(),
         [.. (_recipients ?? string.Empty).Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)])));
 
-    /// <summary>The query string with <paramref name="format"/> instead of the format it had.</summary>
-    internal static string WithFormat(string? query, ExportFileFormat format)
+    /// <summary>The query string with <paramref name="format"/> instead of the format it had, and the PDF list template <paramref name="template"/> if any.</summary>
+    internal static string WithFormat(string? query, ExportFileFormat format, string? template = null)
     {
-        var parts = (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Where(p => !p.StartsWith("format=", StringComparison.OrdinalIgnoreCase));
-        return "?" + string.Join("&", parts.Append($"format={format.ToString().ToLowerInvariant()}"));
+        var parts = (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !p.StartsWith("format=", StringComparison.OrdinalIgnoreCase) && !p.StartsWith("template=", StringComparison.OrdinalIgnoreCase))
+            .Append($"format={format.ToString().ToLowerInvariant()}");
+        return "?" + string.Join("&", string.IsNullOrEmpty(template) ? parts : parts.Append($"template={Uri.EscapeDataString(template)}"));
     }
+
+    private static string? Param(string? query, string name) =>
+        (query ?? string.Empty).TrimStart('?').Split('&').FirstOrDefault(p => p.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase)) is { } part
+            ? Uri.UnescapeDataString(part[(name.Length + 1)..])
+            : null;
 
     private static ExportFileFormat FormatOf(string? query) =>
         (query ?? string.Empty).TrimStart('?').Split('&').FirstOrDefault(p => p.StartsWith("format=", StringComparison.OrdinalIgnoreCase)) is { } part

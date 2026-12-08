@@ -39,6 +39,22 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Pdf_is_off_by_default_and_brings_the_module_and_a_new_initial_migration()
+    {
+        var app = await template.CreateAsync("pdf", "--pdf", "true");
+        var plain = await template.CreateAsync("no-pdf");
+
+        Read(app, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Pdf\"");
+        Read(app, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Pdf.CoworkeePdfModule)");
+        // the app host adds Gotenberg for the services with the module by itself
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("Gotenberg");
+        // the shipped Initial migration has no table for PDF templates: coworkee new adds Initial with it after the restore
+        Directory.Exists(Path.Combine(app, "src/Shop.Infrastructure/Migrations")).ShouldBeFalse();
+        Read(plain, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("Coworkee.Pdf");
+        Read(plain, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("Pdf");
+    }
+
+    [Fact]
     public async Task Cms_is_off_by_default_and_brings_the_module_the_client_pages_and_their_routes_next_to_the_reports()
     {
         var app = await template.CreateAsync("cms", "--cms", "true");

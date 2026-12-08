@@ -213,6 +213,12 @@ public partial class CoworkeeDataTable<T> : IDisposable
             scope.Changed += Reload;
         }
 
+        if (Exportable && DataSource is null && Services.GetService<Pdf.PdfExports>() is { } pdf)
+        {
+            // warms the cache: the menu asks when it opens
+            _ = pdf.GetAsync();
+        }
+
         if (Searchable && SearchFields.Count == 0 && DataSource is null && Services.GetService<Search.SearchFieldsCatalog>() is { } catalog)
         {
             _declaredSearch = await catalog.OfAsync(EntitySet);
@@ -412,8 +418,16 @@ public partial class CoworkeeDataTable<T> : IDisposable
         .ToList();
 
     /// <summary>Mails this list as it is filtered and sorted now, on a schedule.</summary>
+    private MudMenu? _exportMenu;
+
     private async Task ScheduleExportAsync()
     {
+        // the menu item waits for its click handler before the menu closes: closed first, it does not stay open behind the dialog
+        if (_exportMenu is not null)
+        {
+            await _exportMenu.CloseMenuAsync();
+        }
+
         var query = ExportQueries.Of(ExportFileFormat.Xlsx, new ODataQuery { Filter = CurrentFilter, OrderBy = _orderBy }, ExportColumns());
         var api = Services.GetRequiredService<IDataTransferApi>();
         if (await Exports.ExportScheduleDialog.ShowAsync(Dialogs, L["Schedule export"], EntitySet, query, ExportFileName) is { } request)
@@ -422,12 +436,29 @@ public partial class CoworkeeDataTable<T> : IDisposable
         }
     }
 
-    private async Task ExportAsync(ExportFormat format)
+    private Contracts.Pdf.PdfStatusDto? _pdf;
+
+    // PDF is offered while the server renders it, with each list template of the tenant; asked again on every open (cached until a template changes)
+    private async Task ExportMenuChangedAsync(bool open)
+    {
+        if (open && DataSource is null && Services.GetService<Pdf.PdfExports>() is { } pdf)
+        {
+            _pdf = await pdf.GetAsync();
+        }
+    }
+
+    private string PdfLabel(Contracts.Pdf.PdfStatusDto pdf, Contracts.Pdf.PdfTemplateOptionDto template) =>
+        pdf.ListTemplates.Count == 1 ? "PDF" : $"PDF: {L[template.DisplayName]}";
+
+    private async Task ExportAsync(ExportFormat format, string? template = null)
     {
         if (DataSource is null)
         {
-            var fileFormat = format switch { ExportFormat.Csv => ExportFileFormat.Csv, ExportFormat.Json => ExportFileFormat.Json, _ => ExportFileFormat.Xlsx };
-            var query = ExportQueries.Of(fileFormat, new ODataQuery { Filter = CurrentFilter, OrderBy = _orderBy }, ExportColumns(), ExportFileName);
+            var fileFormat = format switch
+            {
+                ExportFormat.Csv => ExportFileFormat.Csv, ExportFormat.Json => ExportFileFormat.Json, ExportFormat.Pdf => ExportFileFormat.Pdf, _ => ExportFileFormat.Xlsx,
+            };
+            var query = ExportQueries.Of(fileFormat, new ODataQuery { Filter = CurrentFilter, OrderBy = _orderBy }, ExportColumns(), ExportFileName, template);
             await ExportProgressDialog.ShowAsync(Dialogs, L["Export"], EntitySet, query, ExportFileName);
             return;
         }

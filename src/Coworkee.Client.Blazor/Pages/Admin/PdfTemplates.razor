@@ -1,0 +1,58 @@
+@using Coworkee.Contracts.Pdf
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + PdfPermissions.Templates.Manage)]
+
+<RealtimeSubscription Topic="@Topic" OnEvent="ChangedAsync" />
+<PageHeader Title="PDF templates" Description="Layouts of the PDFs the app creates, such as list exports. Change the templates of the app or add your own; every change shows live in the preview.">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy" Style="flex-shrink:0;white-space:nowrap"
+               OnClick="CreateAsync" data-testid="new-pdf-template">@L["New template"]</MudButton>
+</PageHeader>
+@if (_status is { Available: false })
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-testid="pdf-unavailable">
+        @L["No PDF renderer (Gotenberg) is configured: templates can be edited, but previews and PDF exports are off."]
+    </MudAlert>
+}
+<MudPaper Outlined="true">
+    <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="pdf-templates">
+        <thead><tr><th>@L["Template"]</th><th>@L["Key"]</th><th>@L["Kind"]</th><th>@L["State"]</th><th>@L["Modified"]</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var template in _templates)
+            {
+                <tr data-testid="@($"pdf-template-{template.Key}")">
+                    <td>
+                        <MudLink Href="@Edit(template.Key)" Class="d-flex align-center gap-2">
+                            <MudIcon Icon="@(template.Kind == PdfTemplateKind.List ? Icons.Material.Outlined.TableRows : Icons.Material.Outlined.Description)" Size="Size.Small" Color="Color.Primary" />
+                            @L[template.DisplayName]
+                        </MudLink>
+                    </td>
+                    <td><MudText Typo="Typo.caption" Style="font-family:monospace">@template.Key</MudText></td>
+                    <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[template.Kind == PdfTemplateKind.List ? "List" : "Document"]</MudChip></td>
+                    <td>
+                        <MudChip T="string" Size="Size.Small" Color="@StateColor(template)" data-testid="@($"pdf-template-state-{template.Key}")">@L[State(template)]</MudChip>
+                    </td>
+                    <td><MudText Typo="Typo.body2">@(template.ModifiedAt?.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture))</MudText></td>
+                    <td style="text-align:right;white-space:nowrap">
+                        <MudTooltip Text="@L["Duplicate"]">
+                            <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" aria-label="@L["Duplicate"]" Disabled="_busy"
+                                           OnClick="() => DuplicateAsync(template)" data-testid="@($"duplicate-pdf-template-{template.Key}")" />
+                        </MudTooltip>
+                        @if (!template.IsCode)
+                        {
+                            <MudTooltip Text="@L["Delete"]">
+                                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" aria-label="@L["Delete"]" Disabled="_busy"
+                                               OnClick="() => DeleteAsync(template)" data-testid="@($"delete-pdf-template-{template.Key}")" />
+                            </MudTooltip>
+                        }
+                        else if (template.IsOverridden)
+                        {
+                            <MudTooltip Text="@L["Reset to default"]">
+                                <MudIconButton Icon="@Icons.Material.Outlined.SettingsBackupRestore" Size="Size.Small" aria-label="@L["Reset to default"]" Disabled="_busy"
+                                               OnClick="() => DeleteAsync(template)" data-testid="@($"reset-pdf-template-{template.Key}")" />
+                            </MudTooltip>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>

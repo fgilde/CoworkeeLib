@@ -58,6 +58,22 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void Pdf_is_an_optional_module_with_its_package_permission_and_migration()
+    {
+        var option = OptionCatalog.Find("pdf")!;
+        option.Default.ShouldBe("false");
+        option.Package.ShouldBe("Coworkee.Pdf");
+        option.Group.ShouldBe(OptionCatalog.Modules);
+
+        var target = OptionChanges.Apply(Shop(), ["pdf"], remove: false);
+
+        SpecOptions.Resolve(target)["pdf"].ShouldBe("true");
+        OptionChanges.MigrationName(["pdf"], remove: false).ShouldBe("AddPdf");
+        PermissionCatalog.For(target).ShouldContain("Pdf.Templates.Manage");
+        PermissionCatalog.For(Shop()).ShouldNotContain("Pdf.Templates.Manage");
+    }
+
+    [Fact]
     public void Cms_is_an_optional_module_with_its_package_permission_and_migration()
     {
         var option = OptionCatalog.Find("cms")!;

@@ -138,6 +138,7 @@ Bevor Coworkee einen Dienst verdrahtet, liest es dessen `obj/project.assets.json
 | `Coworkee.Search.Elasticsearch` | Elasticsearch (Connection-String `elasticsearch`) |
 | `Coworkee.Search.OpenSearch` | OpenSearch (Connection-String `opensearch`), siehe [Suche](../modules/search.md#opensearch) |
 | `Coworkee.Search.Meilisearch` | Meilisearch mit Master-Key (Connection-String `meilisearch`), siehe [Suche](../modules/search.md#meilisearch) |
+| `Coworkee.Pdf` | Gotenberg (ein Container `gotenberg`, auch im Deployment) als `ConnectionStrings:gotenberg` (nicht die Migrationen); `options.ConfigureGotenberg(...)` ändert den Container, `options.UseGotenberg(...)` nimmt ein eigenes Gotenberg, siehe [PDF-Vorlagen](../modules/pdf.md#gotenberg-im-app-host) |
 | `Coworkee.Notifications` | Links in Zusammenfassungsmails zeigen auf die Web-App; mit `options.UsePush()` das Web-Push-Schlüsselpaar (Parameter `{name}-push-public-key` und `-private-key`, beim ersten Start erzeugt, siehe [Smartphones und Push](../ui/phones-and-pwa.md)) |
 | `Coworkee.Localization` | der Übersetzungsdienst aus `options.UseTranslation(...)` oder `options.UseLibreTranslate([...])` (ein LibreTranslate-Container) und `options.TranslationSource` als Vorgaben der Einstellungen, siehe [Lokalisierung](../modules/localization.md) |
 | `Coworkee.EventBus.RabbitMq` | mit `options.UseRabbitMq()` den Connection-String `rabbitmq` des Brokers, und er wartet auf den Broker, siehe [RabbitMQ](#rabbitmq) |

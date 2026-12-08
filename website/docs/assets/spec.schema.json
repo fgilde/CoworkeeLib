@@ -175,6 +175,11 @@
           "type": "boolean",
           "default": false
         },
+        "pdf": {
+          "description": "PDF templates and PDF exports: the table export, export schedules and the export mails gain the format PDF, rendered from a list template; apps add templates of their own in code (invoices, delivery notes) and render them with a model. Administrators change every template or add their own on an admin page with a live preview and test data, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) that renders them.",
+          "type": "boolean",
+          "default": false
+        },
         "developerPortal": {
           "description": "A page /developer for the people who build on the app: its address, authentication with API keys, the reference UIs, SDK downloads generated with Kiota (TypeScript, C#, Python, Go) and the OpenAPI documents; the navigation entry API opens it (Coworkee:OpenApi:Portal of the api). With the setting Developer.PortalAccess administrators open it to visitors who are not signed in.",
           "type": "boolean",

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Components.Data.Import;
@@ -15,6 +16,7 @@ public partial class DataTransfer : IDisposable
     private IReadOnlyList<ImportTargetDto> _targets = [];
     private List<DataTransferJobDto> _jobs = [];
     private bool _busy = true;
+    private bool _pdf;
 
     [Inject] private IDataTransferApi Api { get; set; } = null!;
 
@@ -28,7 +30,13 @@ public partial class DataTransfer : IDisposable
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
 
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
     public void Dispose() => Watcher.Changed -= OnChanged;
+
+    // a whole set as PDF with the default list template, offered while the server renders PDFs (asked on every open, cached until a template changes)
+    private async Task ExportMenuChangedAsync(bool open) =>
+        _pdf = open ? Services.GetService<Pdf.PdfExports>() is { } pdf && (await pdf.GetAsync()).Available : _pdf;
 
     protected override async Task OnInitializedAsync()
     {

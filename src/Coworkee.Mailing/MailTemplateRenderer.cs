@@ -1,6 +1,4 @@
-using System.Collections;
 using System.Net;
-using System.Text.Json;
 using Coworkee.Application.Localization;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
@@ -72,63 +70,7 @@ internal sealed class MailTemplateRenderer(CoworkeeDbContext db, ICurrentUser cu
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
-    private static async Task<string> RenderAsync(string text, ScriptObject model)
-    {
-        var template = Template.Parse(text);
-        if (template.HasErrors)
-        {
-            throw new InvalidOperationException("Mail template is invalid: " + string.Join("; ", template.Messages));
-        }
+    private static Task<string> RenderAsync(string text, ScriptObject model) => TemplateScript.RenderAsync(text, model, "Mail template");
 
-        var context = new TemplateContext { MemberRenamer = StandardMemberRenamer.Default };
-        context.PushGlobal(model);
-        return await template.RenderAsync(context);
-    }
-
-    private static ScriptObject ToScript(object model, bool escape)
-    {
-        if (model is ScriptObject script)
-        {
-            return script;
-        }
-
-        var result = new ScriptObject();
-        foreach (var (name, value) in Members(model))
-        {
-            result[name] = Convert(value, escape);
-        }
-
-        return result;
-    }
-
-    // dictionaries and JSON objects (models stored as JSON) are named like the properties of an object: OldValue is old_value
-    private static IEnumerable<(string Name, object? Value)> Members(object model) => model switch
-    {
-        JsonElement json => json.EnumerateObject().Select(p => (StandardMemberRenamer.Rename(p.Name), (object?)p.Value)),
-        IEnumerable<KeyValuePair<string, object?>> pairs => pairs.Select(p => (StandardMemberRenamer.Rename(p.Key), p.Value)),
-        _ => model.GetType().GetProperties().Select(p => (StandardMemberRenamer.Default(p), p.GetValue(model))),
-    };
-
-    private static object? Convert(object? value, bool escape) => value switch
-    {
-        null => null,
-        string text => escape ? WebUtility.HtmlEncode(text) : text,
-        Uri uri => escape ? WebUtility.HtmlEncode(uri.ToString()) : uri.ToString(),
-        _ when value.GetType().IsPrimitive || value is decimal or DateTime or DateTimeOffset or Guid or Enum => value,
-        JsonElement json => Convert(json, escape),
-        IEnumerable<KeyValuePair<string, object?>> => ToScript(value, escape),
-        IEnumerable items => new ScriptArray(items.Cast<object?>().Select(item => Convert(item, escape))),
-        _ => ToScript(value, escape),
-    };
-
-    private static object? Convert(JsonElement json, bool escape) => json.ValueKind switch
-    {
-        JsonValueKind.Object => ToScript(json, escape),
-        JsonValueKind.Array => new ScriptArray(json.EnumerateArray().Select(item => Convert(item, escape))),
-        JsonValueKind.String => Convert(json.GetString(), escape),
-        JsonValueKind.Number => json.TryGetInt64(out var number) ? (object)number : json.GetDouble(),
-        JsonValueKind.True => true,
-        JsonValueKind.False => false,
-        _ => null,
-    };
+    private static ScriptObject ToScript(object model, bool escape) => TemplateScript.Model(model, escape);
 }

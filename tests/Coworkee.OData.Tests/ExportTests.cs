@@ -197,6 +197,43 @@ public sealed class ExportTests(ODataApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pdf_is_refused_without_a_renderer_and_mails_and_schedules_render_the_list_with_the_chosen_template()
+    {
+        const string query = "$filter=Category eq 'Tools'&$orderby=Name&columns=Name:Gadget,Price&fileName=Tool list";
+        (await Admin.GetAsync($"/api/v1/data/Gadgets/export?format=pdf&{query}", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync("/api/v1/data/export-schedules", Request() with { Query = $"format=pdf&{query}" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        app.Pdf.Available = true;
+        using (var file = await Admin.GetAsync($"/api/v1/data/Gadgets/export?format=pdf&template=Sales.List&{query}", Ct))
+        {
+            file.StatusCode.ShouldBe(HttpStatusCode.OK);
+            file.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+            file.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("Tool list.pdf");
+        }
+
+        var (table, template) = app.Pdf.Tables.ShouldHaveSingleItem();
+        template.ShouldBe("Sales.List");
+        (table.Title, table.Total).ShouldBe(("Tool list", 2));
+        table.Headers.ShouldBe(["Gadget", "Price"]);
+        table.Rows.Select(r => r[0]).ShouldBe(["Drill", "Hammer"]);
+
+        (await Admin.PostAsJsonAsync("/api/v1/data/Gadgets/export/mail", new MailExportRequest($"format=pdf&{query}"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        var mailed = app.Mails.Sent.ShouldHaveSingleItem().File;
+        (mailed.ContentType, mailed.Name).ShouldBe(("application/pdf", "Tool list.pdf"));
+        app.Mails.Sent.Clear();
+
+        (await Admin.PostAsJsonAsync("/api/v1/data/export-schedules", Request() with { Query = $"format=pdf&{query}" }, Ct)).EnsureSuccessStatusCode();
+        await app.InDbAsync(null, db => db.Set<ExportSchedule>().IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(x => x.NextRunAt, DateTimeOffset.UtcNow.AddMinutes(-1)), Ct));
+        await using (var scope = app.App.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ExportScheduleJob>().ExecuteAsync(Ct);
+        }
+
+        app.Mails.Sent.ShouldHaveSingleItem().File.ContentType.ShouldBe("application/pdf");
+        app.Pdf.Tables.Count.ShouldBe(3);
+    }
+
+    [Fact]
     public async Task An_export_reads_the_names_of_the_route_it_names_with_the_rules_of_the_set()
     {
         const string aliased = "route=alias/odata&format=csv&$filter=Kind eq 'Tools'&$orderby=Kind,Name&columns=Name,Kind:Category";

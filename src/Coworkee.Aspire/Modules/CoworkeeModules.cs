@@ -19,6 +19,7 @@ public static class CoworkeeModules
     public const string Notifications = "Coworkee.Notifications";
     public const string Account = "Coworkee.Account";
     public const string Localization = "Coworkee.Localization";
+    public const string Pdf = "Coworkee.Pdf";
     public const string EventBusRabbitMq = "Coworkee.EventBus.RabbitMq";
     public const string Chat = "Coworkee.Chat";
     public const string Bff = "Coworkee.Bff";

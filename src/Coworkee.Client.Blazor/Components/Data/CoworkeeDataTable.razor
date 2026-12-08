@@ -155,13 +155,20 @@
     }
     @if (Exportable)
     {
-        <MudMenu Dense="Density.Dense" Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Class="mb-2" aria-label="@L["Export"]" data-testid="export">
+        <MudMenu @ref="_exportMenu" Dense="Density.Dense" Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Class="mb-2" aria-label="@L["Export"]" data-testid="export" OpenChanged="ExportMenuChangedAsync">
             @if (DataSource is null)
             {
                 <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Excel)" data-testid="export-excel">Excel</MudMenuItem>
             }
             <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Csv)">CSV</MudMenuItem>
             <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Json)">JSON</MudMenuItem>
+            @if (DataSource is null && _pdf is { Available: true } pdf)
+            {
+                @foreach (var template in pdf.ListTemplates)
+                {
+                    <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Pdf, template.Key)" data-testid="@($"export-pdf-{template.Key}")">@PdfLabel(pdf, template)</MudMenuItem>
+                }
+            }
             @if (DataSource is null)
             {
                 <PermissionGate Permission="@Coworkee.Contracts.Data.DataTransferPermissions.ExportSchedules">

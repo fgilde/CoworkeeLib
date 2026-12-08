@@ -295,6 +295,52 @@ public sealed class DataTableTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Pdf_is_offered_per_list_template_only_while_the_server_renders_pdfs()
+    {
+        var pdf = NSubstitute.Substitute.For<Pdf.IPdfApi>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(pdf.GetStatusAsync(default), Task.FromResult(new Contracts.Pdf.PdfStatusDto(false, [])));
+        Services.AddSingleton(pdf);
+        Services.AddScoped<Pdf.PdfExports>();
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(Transfer.StreamExportAsync(default!, default!, default), AsyncEnumerable.Empty<DataExportProgress>());
+        Render<MudDialogProvider>();
+        var popovers = Render<MudPopoverProvider>();
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.ExportFileName, "gadgets").Add(t => t.Columns, Columns()));
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
+
+        await table.Find("[data-testid='export'] button").ClickAsync(new());
+        popovers.WaitForElements(".mud-menu-item").Select(i => i.TextContent.Trim()).ShouldNotContain(t => t.StartsWith("PDF", StringComparison.Ordinal));
+        await table.Find("[data-testid='export'] button").ClickAsync(new());
+
+        // an administrator adds a list template: the menu offers both from its next opening on
+        NSubstitute.SubstituteExtensions.ReturnsForAnyArgs(pdf.GetStatusAsync(default), Task.FromResult(new Contracts.Pdf.PdfStatusDto(true,
+            [new Contracts.Pdf.PdfTemplateOptionDto("Data.List", "List"), new Contracts.Pdf.PdfTemplateOptionDto("Sales.Orders", "Orders")])));
+        await table.InvokeAsync(() => Services.GetRequiredService<FakeRealtimeConnection>().Push(Contracts.Pdf.PdfTopics.Changed));
+        await table.Find("[data-testid='export'] button").ClickAsync(new());
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-menu-item").Select(i => i.TextContent.Trim()).ShouldContain("PDF: Orders"));
+        await popovers.Find("[data-testid='export-pdf-Sales.Orders']").ClickAsync(new());
+
+        table.WaitForAssertion(() => NSubstitute.Received.InOrder(() => Transfer.StreamExportAsync("Gadgets",
+            NSubstitute.Arg.Is<string>(q => q.Contains("format=pdf") && q.EndsWith("&template=Sales.Orders")), NSubstitute.Arg.Any<CancellationToken>())));
+    }
+
+    [Fact]
+    public async Task Schedule_export_closes_the_export_menu_before_its_dialog_opens()
+    {
+        AddAuthorization().SetPolicies(Security.PermissionPolicy.For(DataTransferPermissions.ExportSchedules));
+        var dialogs = Render<MudDialogProvider>();
+        var popovers = Render<MudPopoverProvider>();
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.ExportFileName, "gadgets").Add(t => t.Columns, Columns()));
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
+
+        await table.Find("[data-testid='export'] button").ClickAsync(new());
+        var schedule = popovers.WaitForElement("[data-testid='export-schedule']");
+        _ = table.InvokeAsync(() => schedule.ClickAsync(new()));
+
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='export-schedule-save']"));
+        popovers.WaitForAssertion(() => popovers.FindAll(".mud-popover-open [data-testid='export-schedule']").ShouldBeEmpty());
+    }
+
+    [Fact]
     public void The_export_query_escapes_the_headers_and_names_the_file()
     {
         var query = System.Web.HttpUtility.ParseQueryString(ExportQueries.Of(ExportFileFormat.Csv, new ODataQuery(), [("Name", "Gadget, name: full"), ("Category", null)], "my gadgets"));

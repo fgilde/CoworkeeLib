@@ -177,6 +177,12 @@
       "defaultValue": "false",
       "description": "Pages administrators write in Markdown or HTML with versions and access rules, shown in navigation, header or footer (Coworkee.Cms)."
     },
+    "pdf": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "PDF templates (code and admin page with live preview) and PDF in table exports, export schedules and mails, rendered by a Gotenberg container the app host adds (Coworkee.Pdf, ConnectionStrings:gotenberg)."
+    },
     "developerPortal": {
       "type": "parameter",
       "datatype": "bool",
@@ -1229,7 +1235,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !cms && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !cms && !pdf && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [

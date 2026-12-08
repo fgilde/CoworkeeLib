@@ -32,6 +32,10 @@ public sealed partial class CoworkeeAppOptions
 
     internal Action<IResourceBuilder<KeycloakResource>>? KeycloakServer { get; private set; }
 
+    internal IResourceBuilder<IResourceWithConnectionString>? PdfRenderer { get; private set; }
+
+    internal Action<IResourceBuilder<GotenbergResource>>? Gotenberg { get; private set; }
+
     internal Action<IResourceBuilder<RabbitMQServerResource>>? RabbitMqServer { get; private set; }
 
     internal HashSet<string> Disabled { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -117,6 +121,15 @@ public sealed partial class CoworkeeAppOptions
     public CoworkeeAppOptions ConfigureMeilisearch(Action<IResourceBuilder<MeilisearchResource>> configure) => Set(() => MeilisearchServer += configure);
 
     public CoworkeeAppOptions ConfigureKeycloak(Action<IResourceBuilder<KeycloakResource>> configure) => Set(() => KeycloakServer += configure);
+
+    /// <summary>
+    /// Gotenberg instead of the container the services with Coworkee.Pdf get, e.g. <c>builder.AddConnectionString("gotenberg")</c> with <c>http://host:3000</c>; it is not awaited.
+    /// Without either the app host adds the Gotenberg container (<see cref="GotenbergResourceExtensions.AddGotenberg"/>) with the first service that has the Pdf module.
+    /// </summary>
+    public CoworkeeAppOptions UseGotenberg(IResourceBuilder<IResourceWithConnectionString> gotenberg) => Set(() => PdfRenderer = gotenberg);
+
+    /// <summary>Changes the Gotenberg container of the Pdf module, e.g. its image tag or more Chromium arguments.</summary>
+    public CoworkeeAppOptions ConfigureGotenberg(Action<IResourceBuilder<GotenbergResource>> configure) => Set(() => Gotenberg += configure);
 
     /// <summary>Switches off the wiring of modules, e.g. <c>Without(CoworkeeModules.Search)</c>: services that use them do not get that infrastructure.</summary>
     public CoworkeeAppOptions Without(params string[] modules) => Set(() => Disabled.UnionWith(modules));

@@ -27,7 +27,20 @@ public static class DataExport
 {
     public const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+    public const string PdfContentType = "application/pdf";
+
+    /// <summary>What an export with the format pdf answers while no PDF renderer is configured.</summary>
+    public const string PdfUnavailable = "PDF exports are not available: no PDF renderer is configured.";
+
     private const int ProgressRows = 500;
+
+    /// <summary>The PDF writer of the Pdf module, or the reason the format is refused.</summary>
+    internal static IExportPdfWriter PdfWriter(IServiceProvider services) =>
+        services.GetService<IExportPdfWriter>() is { Available: true } writer ? writer : throw new Microsoft.OData.ODataException(PdfUnavailable);
+
+    /// <summary>The format the query string asks for (<c>format=</c>), Excel without one.</summary>
+    internal static ExportFileFormat FormatOf(string? query) =>
+        Format(Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(query).TryGetValue("format", out var format) ? format.ToString() : null);
 
     public static ExportFileFormat Format(string? format) =>
         Enum.TryParse<ExportFileFormat>(format, ignoreCase: true, out var parsed) ? parsed : ExportFileFormat.Xlsx;
@@ -50,6 +63,8 @@ public static class DataExport
 
         var options = http.Request.ODataQueryOptions<TEntity>(model);
         ODataLimits.Check(options, services);
+        var format = Format(http.Request.Query["format"]);
+        var pdf = format == ExportFileFormat.Pdf ? PdfWriter(services) : null;
         var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, typeof(TEntity), cancellationToken);
         var deniedByType = await ODataEntityAccess.DeniedByTypeAsync(services, cancellationToken);
         if (ODataQueryGuard.Denies(options, deniedByType))
@@ -97,7 +112,15 @@ public static class DataExport
         // a computed column in the route's case (rt/odata: margin)
         string Named(string computedName) =>
             edm.StructuralProperties().FirstOrDefault(p => string.Equals(p.Name, computedName, StringComparison.OrdinalIgnoreCase))?.Name ?? computedName;
-        return Format(http.Request.Query["format"]) switch
+        if (pdf is not null)
+        {
+            var table = new ExportTable(Path.GetFileNameWithoutExtension(name), [.. columns.Select(c => c.Header)],
+                [.. list.Select(row => (IReadOnlyList<string?>)[.. columns.Select(c => Display(c.Value(row)))])], Math.Max(total, list.Count));
+            return new ExportFile(await pdf.WriteAsync(table, http.Request.Query["template"].FirstOrDefault() is { Length: > 0 } template ? template : null, cancellationToken),
+                PdfContentType, name);
+        }
+
+        return format switch
         {
             ExportFileFormat.Csv => new ExportFile(Csv(columns, list), "text/csv", name),
             ExportFileFormat.Json => new ExportFile(Json(columns, list), "application/json", name),
@@ -166,6 +189,18 @@ public static class DataExport
         DateTime date => date.ToString("o", CultureInfo.InvariantCulture),
         DateTimeOffset date => date.ToString("o", CultureInfo.InvariantCulture),
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString(),
+    };
+
+    // a PDF is read by people: numbers and dates in the reader's language
+    private static string? Display(object? value) => value switch
+    {
+        null => null,
+        bool flag => flag ? "✓" : string.Empty,
+        DateTime date => date.ToString("g", CultureInfo.CurrentCulture),
+        DateTimeOffset date => date.ToString("g", CultureInfo.CurrentCulture),
+        DateOnly date => date.ToString("d", CultureInfo.CurrentCulture),
+        IFormattable formattable => formattable.ToString(null, CultureInfo.CurrentCulture),
         _ => value.ToString(),
     };
 

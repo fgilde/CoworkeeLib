@@ -405,6 +405,41 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![PDF-Vorlagen eines Mandanten](assets/screenshots/pdf-templates-light.webp){ loading=lazy }
+<figcaption>PDF-Vorlagen eines Mandanten</figcaption>
+</figure>
+
+<figure markdown>
+![Editor für PDF-Vorlagen mit Live-Vorschau, dunkel](assets/screenshots/pdf-template-editor-dark.webp){ loading=lazy }
+<figcaption>Editor für PDF-Vorlagen mit Live-Vorschau, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Die Standard-Listenvorlage mit ihren Testdaten](assets/screenshots/pdf-template-list-editor-light.webp){ loading=lazy }
+<figcaption>Die Standard-Listenvorlage mit ihren Testdaten</figcaption>
+</figure>
+
+<figure markdown>
+![Ein von Gotenberg gerenderter Lieferschein](assets/screenshots/pdf-delivery-note.webp){ loading=lazy }
+<figcaption>Ein von Gotenberg gerenderter Lieferschein</figcaption>
+</figure>
+
+<figure markdown>
+![PDF-Listenvorlagen im Export-Menü](assets/screenshots/pdf-export-menu-light.webp){ loading=lazy }
+<figcaption>PDF-Listenvorlagen im Export-Menü</figcaption>
+</figure>
+
+<figure markdown>
+![Ein PDF-Export einer Tabelle](assets/screenshots/pdf-list-export.webp){ loading=lazy }
+<figcaption>Ein PDF-Export einer Tabelle</figcaption>
+</figure>
+
+<figure markdown>
+![Ein geplanter Export als PDF, dunkel](assets/screenshots/pdf-export-schedule-dark.webp){ loading=lazy }
+<figcaption>Ein geplanter Export als PDF, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Datentypen mit einem Datenfilter für alle Mandanten](assets/screenshots/data-filters-light.webp){ loading=lazy }
 <figcaption>Datentypen mit einem Datenfilter für alle Mandanten</figcaption>
 </figure>

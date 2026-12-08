@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1f2937; margin: 0; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2563eb; padding-bottom: 6px; margin-bottom: 10px; }
+  h1 { font-size: 16pt; margin: 0; color: #111827; }
+  .meta { color: #6b7280; font-size: 8.5pt; text-align: right; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th { text-align: left; background: #eff6ff; color: #1e3a8a; font-weight: 600; padding: 5px 6px; border-bottom: 1px solid #bfdbfe; }
+  td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f9fafb; }
+  .empty { padding: 16px; text-align: center; color: #6b7280; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ title }}</h1>
+  <div class="meta">{{ generated }}<br>{{ if truncated }}1–{{ shown }} / {{ total }}{{ else }}Σ {{ total }}{{ end }}</div>
+</header>
+<table>
+  <thead><tr>{{ for column in columns }}<th>{{ column }}</th>{{ end }}</tr></thead>
+  <tbody>
+  {{~ for row in rows ~}}
+    <tr>{{ for cell in row.cells }}<td>{{ cell }}</td>{{ end }}</tr>
+  {{~ end ~}}
+  </tbody>
+</table>
+{{ if rows.size == 0 }}<div class="empty">—</div>{{ end }}
+</body>
+</html>

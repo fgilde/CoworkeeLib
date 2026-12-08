@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Coworkee.Mailing\Coworkee.Mailing.csproj" />
+    <ProjectReference Include="..\Coworkee.Realtime\Coworkee.Realtime.csproj" />
+    <EmbeddedResource Include="Templates\*.scriban" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Coworkee.Pdf.Tests" />
+  </ItemGroup>
+</Project>

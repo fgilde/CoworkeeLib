@@ -42,6 +42,9 @@ namespace MyApp.Infrastructure;
 #if (cms)
     , typeof(Coworkee.Cms.CoworkeeCmsModule)
 #endif
+#if (pdf)
+    , typeof(Coworkee.Pdf.CoworkeePdfModule)
+#endif
 #if (ai)
     , typeof(Coworkee.Ai.CoworkeeAiModule)
 #endif

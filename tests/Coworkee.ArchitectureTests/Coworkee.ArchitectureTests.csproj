@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\Coworkee.Localization\Coworkee.Localization.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Mailing\Coworkee.Mailing.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Notifications\Coworkee.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Pdf\Coworkee.Pdf.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.OData\Coworkee.OData.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Reporting\Coworkee.Reporting.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Retention\Coworkee.Retention.csproj" />

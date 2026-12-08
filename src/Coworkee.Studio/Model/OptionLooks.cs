@@ -32,6 +32,7 @@ public static class OptionLooks
         ["webhooks"] = "Icon.Webhook",
         ["alerts"] = "Icon.Bell",
         ["cms"] = "Icon.File",
+        ["pdf"] = "Icon.FilePdf",
         ["developerPortal"] = "Icon.FileCode",
         ["retention"] = "Icon.Delete",
         ["extendedAttributes"] = "Icon.TagPlus",
