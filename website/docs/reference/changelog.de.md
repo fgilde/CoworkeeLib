@@ -2,6 +2,16 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Added
+
+- Webhooks: Benutzer, Gruppen, Rollen und Mandanten senden standardmäßig Ereignisse (`WebhookOptions.SystemEntities`, `true`): `users.created/updated/deleted`, `groups.*`, `roles.*`, `tenants.*` (nur an Endpunkte des Systemmandanten), `groups.member_added/member_removed`, `users.role_added/role_removed` und `groups.role_added/role_removed` (Daten `{"group": …, "user": …}` usw.). Die Daten werden über die OData-Sets der Bibliothek als Besitzer des Endpunkts gelesen: Passwort-Hashes, Stamps und die anderen verborgenen Spalten gehen nie raus, nur Besitzer mit `Users.View`, `Groups.View` oder `Roles.View` (bei Mitglieds- und Rollenereignissen beide Sets) bekommen sie, und jeder Mandant erfährt nur von seinen eigenen. Der Endpunkt-Dialog listet sie unter *System* mit lesbaren Namen (*Benutzer angelegt*, *Mitglied zur Gruppe hinzugefügt*). Endpunkte, die jedes Ereignis wollen (`*`), bekommen sie mit: Abschalten mit `SystemEntities = false` (auch `Coworkee:Webhooks:SystemEntities`) oder einzeln mit `Exclude<User>()`. `WebhookEventTypeDto` hat eine neue Eigenschaft `System`; Apps mit OpenAPI-Snapshot aktualisieren ihn. Siehe [Systemereignisse](../modules/webhooks.de.md#systemereignisse).
+
+### Changed
+
+- Webhooks: Eine Änderung nur an Spalten, die das Entity-Set verbirgt, oder an den Audit-Spalten (`ModifiedAt`, `ModifiedBy`, `Version`) wird nicht mehr als `updated` gesendet; sie zeigte nichts Neues.
+
 ## 0.1.40 (2026-12-08)
 
 ### Fixed

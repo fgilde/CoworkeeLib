@@ -32,6 +32,7 @@ Statt `AddAllEntities()` kannst du die Sets auch einzeln mit `Entity<Product>()`
 | `IWebhookPublisher.PublishAsync(type, data)` | was du vergibst, z. B. `order.shipped` | `data`, so wie du es übergibst |
 | Workflow-Übergänge (mit `Coworkee.Workflows`) | `workflow.transitioned` | der Übergang: Entity-Typ und Id, von, nach, Übergang, Benutzer, Kommentar |
 | [Regelalarme](alerts.md) (mit `Coworkee.Alerts`) | `alert.raised`, `alert.cleared` | der Alarm: Regel, Schwere, Entity-Set und Id, Bezeichnung, Werte, Signal; nur für Zeilen, die der Eigentümer liest |
+| Benutzer, Gruppen, Rollen und Mandanten (`SystemEntities`, standardmäßig an) | `users.created`, `groups.member_added`, `users.role_added`, `tenants.deleted`, ... | siehe [Systemereignisse](#systemereignisse) |
 | Testereignis senden | `webhook.test` | eine kurze Nachricht |
 
 Ein Endpunkt nennt die Ereignisse, die er haben will: genaue Namen, `products.*` für alle Ereignisse eines Sets oder `*` für alles. Das Testereignis kommt immer durch.
@@ -57,7 +58,7 @@ Auch Domain Events anderer Module können zu Webhook-Ereignissen werden, ohne da
 
 ## Alle Entitäten und überwachte Sets
 
-`AddAllEntities()` nimmt jedes Entity-Set, das die Module der App mit `AddODataEntity` registrieren und dessen Entity eine Guid-`Id` hat; die eigenen Sets der Bibliothek (Benutzer, Dateien, Audit-Einträge usw.) bleiben draußen. `Exclude<T>()` lässt ein Set weg, auch eines, das mit `Entity<T>()` genannt ist. Die Admin-Seite bietet an, was gilt, nach Entität gruppiert.
+`AddAllEntities()` nimmt jedes Entity-Set, das die Module der App mit `AddODataEntity` registrieren und dessen Entity eine Guid-`Id` hat; die eigenen Sets der Bibliothek (Dateien, Audit-Einträge usw.) bleiben draußen; Benutzer, Gruppen, Rollen und Mandanten kommen als [Systemereignisse](#systemereignisse). `Exclude<T>()` lässt ein Set weg, auch eines, das mit `Entity<T>()` genannt ist. Die Admin-Seite bietet an, was gilt, nach Entität gruppiert.
 
 Sets, die ein anderes System schreibt (Zeilen, die nie durch das `SaveChanges` der App laufen, etwa die Lagerartikel eines ERP), senden ebenfalls Ereignisse, wenn sie mit [`AddRealtimeWatch`](realtime.md#anderungen-an-entities) überwacht werden. Die Webhook-Quelle hängt sich an das, was die Überwachung ohnehin liest, es gibt kein zweites Polling: Jeder Blick findet die Zeilen, deren Änderungsspalte neuer ist als beim letzten, und jede solche Zeile wird zu `updated`; hat die Überwachung ein `CreatedAt`-Datum im Fenster und die Zeile noch nicht gesendet, ist sie `created`. Gelöschte Zeilen erkennt ein überwachtes Set nicht, daher bietet es kein `deleted`. Solange ein aktiver Endpunkt irgendeines Mandanten Ereignisse eines überwachten Sets will, liest die Überwachung es, auch wenn keine Seite ihm folgt (der Schalter der Überwachung schaltet es trotzdem ab). Zeilen eines Sets ohne `TenantId` gehen an jeden Mandanten mit einem Endpunkt dafür; wie immer entscheiden die Rechte des Eigentümers, was gesendet wird. Mehrere Instanzen finden dieselbe Änderung: Die Ereignis-ID entsteht aus Set, Zeile und ihrem Datum, sie wird also einmal geschrieben und zugestellt. Findet ein Blick mehr Zeilen als `MaxEvents`, sendet er sie, solange ein Endpunkt das Set will, in Portionen von `MaxEvents`, die ältesten zuerst (Seiten bekommen wie bisher ein Ereignis für das ganze Set); erst ab 10.000 geänderten Zeilen in einem Blick wird das Fenster als Warnung protokolliert und seine Zeilen gehen nicht hinaus. Eine Zeile eines überwachten Sets, die die App selbst speichert, bleibt der Überwachung überlassen und geht so nicht doppelt hinaus.
 
@@ -109,6 +110,47 @@ POST /api/v1/webhooks
 
 ![Der Tab Filter: der Abgleich als zwei Karten, nur wenn eine Zeile neu passt gewählt, Rate mindestens 100 und Barcode oder Description leer, mit dem Filter als Text](../assets/screenshots/webhooks-dialog-filters-light-de.webp){ .shot loading=lazy }
 
+## Systemereignisse
+
+Benutzer, Gruppen, Rollen und Mandanten senden standardmäßig Ereignisse, auch ohne `AddAllEntities()`:
+
+| Ereignistypen | Daten |
+|---|---|
+| `users.created`, `users.updated`, `users.deleted` | der Benutzer, wie ihn das Set `Users` liefert |
+| `groups.created`, `groups.updated`, `groups.deleted` | die Gruppe, wie sie das Set `Groups` liefert (ohne ihre Mitglieder) |
+| `roles.created`, `roles.updated`, `roles.deleted` | die Rolle, wie sie das Set `Roles` liefert |
+| `tenants.created`, `tenants.updated`, `tenants.deleted` | der Mandant; nur für Endpunkte des Systemmandanten |
+| `groups.member_added`, `groups.member_removed` | `{"group": {...}, "user": {...}}` |
+| `users.role_added`, `users.role_removed` (eine Rolle, die dem Benutzer selbst vergeben oder entzogen wird) | `{"user": {...}, "role": {...}}` |
+| `groups.role_added`, `groups.role_removed` | `{"group": {...}, "role": {...}}` |
+
+```json
+{"id":"0199…","type":"groups.member_added","time":"2026-12-08T09:30:00+00:00","tenant":"0199…",
+ "data":{"group":{"id":"0199…","name":"Vertrieb","parentId":null,"code":null,"isDefault":false,…},
+         "user":{"id":"0199…","userName":"lisa@acme.test","email":"lisa@acme.test","firstName":"Lisa","isActive":true,"lockoutEnd":null,…}}}
+```
+
+- **Keine Geheimnisse gehen raus.** Die Daten sind die Spalten des Sets wie bei jedem Entity-Ereignis, ohne das, was das Set verbirgt: Passwort-Hash, Passwort-Verlauf, Security-Stamp, Concurrency-Stamp, die behaltene Sitzung und die normalisierten Namen. Authenticator-Schlüssel, Wiederherstellungscodes und Tokens liegen in eigenen Tabellen und werden nie gelesen.
+- **Gelesen als Besitzer.** `users.*` braucht `Users.View`, `groups.*` `Groups.View`, `roles.*` `Roles.View` und ein Mitglieds- oder Rollenereignis die Berechtigungen beider Sets; die Zeilen laufen durch die Zeilenfilter des Besitzers, ein Administrator eines Gruppen-Teilbaums erfährt also nur von den Benutzern und Gruppen, die er erreicht. Die Ereignisauswahl bietet nur die Systemereignisse an, die der Benutzer bekommen kann.
+- **Mandanten gehören dem Host.** Das Set `Tenants` (Features-Modul, `Features.Tenants`) wird nur im Systemmandanten gelesen. Seine Ereignisse gehen an die Endpunkte des Systemmandanten, wer auch immer den Mandanten gespeichert hat; keinem anderen Mandanten werden sie angeboten oder geschickt.
+- **Pro Mandant.** Ereignisse von Benutzern, Gruppen und Rollen gehen nur an Endpunkte des Mandanten, zu dem sie gehören, und werden dort durch die Filter des Mandanten gelesen: Ein Mandant erfährt nie von den Benutzern eines anderen.
+- Eine Änderung, die nichts von dem ändert, was das Ereignis zeigt (ein bei der Anmeldung erneuerter Security-Stamp, nur die Audit-Spalten), ist kein Ereignis. Ein gesperrter, entsperrter oder deaktivierter Benutzer ist `users.updated`, eine Anmeldung auch (`lastLoginAt`).
+- Ein Mitglieds- oder Rollenereignis braucht beide Zeilen: Wird ein Benutzer oder eine Gruppe samt Mitgliedschaften gelöscht, geht nur `users.deleted` oder `groups.deleted` raus.
+- Filter wirken auf diese Sets wie auf andere; Mitglieds- und Rollenereignisse laufen durch den Filter ihres ersten Sets (die Gruppe bei `groups.member_added`) in seinem aktuellen Zustand.
+
+Abschalten:
+
+```csharp
+context.Services.AddCoworkeeWebhooks(webhooks =>
+{
+    webhooks.AddAllEntities()
+        .Exclude<User>();          // kein users.*, keine Mitgliedsereignisse und keine Rollen an Benutzer; Gruppen, Rollen und Mandanten bleiben
+    // webhooks.SystemEntities = false;  // keines davon
+});
+```
+
+`SystemEntities` ist auch ein Schlüssel von `Coworkee:Webhooks` (`"SystemEntities": false`). Endpunkte, die jedes Ereignis wollen (`*`), bekommen die Systemereignisse mit.
+
 ## Die Admin-Seite
 
 *Administration → System → Webhooks* (`/cw/admin/webhooks`, Berechtigung `Webhooks.Manage`) zeigt die Endpunkte mit ihrem Zustand und die letzten Zustellungen.
@@ -121,7 +163,7 @@ Die Seite:
 
 - **Endpunkt hinzufügen** und der Stift öffnen den Endpunkt-Dialog mit seinen Reitern:
     - *Endpunkt*: Adresse, Beschreibung (höchstens 500 Zeichen) und *Aktiv*.
-    - *Ereignisse*: *Jedes Ereignis* (`*`) oder die Ereignisse nach Entität gruppiert, mit Suche, einem Kästchen für alle Ereignisse einer Entität (gespeichert als `products.*`, so kommen spätere Aktionen mit) und Chips für created, updated und deleted; überwachte Sets tragen die Marke *überwacht*. Domänenereignisse (`workflow.transitioned`) und die eigenen Ereignisse der App haben eigene Gruppen.
+    - *Ereignisse*: *Jedes Ereignis* (`*`) oder die Ereignisse nach Entität gruppiert, mit Suche, einem Kästchen für alle Ereignisse einer Entität (gespeichert als `products.*`, so kommen spätere Aktionen mit) und Chips für created, updated und deleted; überwachte Sets tragen die Marke *überwacht*. Darunter, unter *System*, Benutzer, Gruppen, Rollen und Mandanten mit lesbaren Namen (*Benutzer angelegt*, *Mitglied zur Gruppe hinzugefügt*, *Rolle an Benutzer vergeben*). Domänenereignisse (`workflow.transitioned`) und die eigenen Ereignisse der App haben eigene Gruppen.
     - *Filter* (solange Filter an sind): der Abgleich und ein Filter pro gewählter Entität, siehe [Filter](#filter).
     - *Secret* (gespeicherte Endpunkte): *Secret anzeigen* und *Secret erneuern*.
     - *Testen* (gespeicherte Endpunkte): sendet `webhook.test` und zeigt Status, Dauer, Anfrage (Signatur maskiert) und Antwort des ersten Versuchs.
@@ -181,6 +223,7 @@ Endpunkte dürfen nicht in dein eigenes Netz greifen:
 | `SecretGracePeriod` | `24:00:00` | wie lange das alte Geheimnis nach *Secret erneuern* neben dem neuen signiert |
 | `DomainEvents` | `{ "WorkflowTransitioned": "workflow.transitioned", "AlertRaised": "alert.raised", "AlertCleared": "alert.cleared" }` | Domain Events anderer Module, die zu Webhook-Ereignissen werden |
 | `Filters` | `true` | Endpunkte dürfen Filter anlegen und ändern; aus gelten gespeicherte Filter weiter |
+| `SystemEntities` | `true` | Benutzer, Gruppen, Rollen und Mandanten senden Ereignisse, siehe [Systemereignisse](#systemereignisse); `Exclude<User>()` lässt eines davon weg |
 | `TrustedUrls` | `[]` | Adressen der eigenen Tools des Systems: ein Endpunkt darunter (gleiches Schema, Host und Port, Pfad darunter) ist von den Regeln für https, Ports und private Netze ausgenommen und wird mit dem privaten Client gesendet. Der AppHost trägt dort die Webhook-Adresse seines n8n ein, nur im lokalen Lauf (nie im Deployment), und mit [Midway](../hosting/midway.md) die Adresse seines Capture-Listeners (`Coworkee:Midway:CaptureUrl`, vom Webhook-Modul selbst ergänzt, auch im Deployment); sie gilt für diese Adresse in jeder Organisation |
 | `Provisioned:{name}` | | Endpunkte, die die Migrationen in der System-Organisation halten: `Url`, `Events`, `Secret`, `Owner` (ein Benutzername dort; die Ereignisse tragen, was er lesen darf), `Description` (Standard `{name} (provisioned)`). Über Beschreibung oder Adresse ohne Port wiedergefunden und aktualisiert, Duplikate entfernt; von einem Admin abgeschaltet bleiben sie aus. `SendWebhooksToN8n` des AppHosts setzt sie |
 
