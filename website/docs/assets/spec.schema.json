@@ -170,6 +170,11 @@
           "type": "boolean",
           "default": false
         },
+        "extraction": {
+          "description": "Document extraction: the AI reads fields and line items from PDFs, scans and pictures by a schema (a class of the app, an import target or one it proposes), with a confidence and the quote and page of the document for every value; results are stored next to the document, users correct them, and the import wizard takes PDFs and pictures. A panel shows and corrects them next to the file viewer. Only used with ai.",
+          "type": "boolean",
+          "default": false
+        },
         "cms": {
           "description": "Pages administrators write in Markdown or HTML, such as the imprint, help or a landing page: versions, access for everyone, signed-in users, roles or groups, with or without the app's layout, linked in the navigation, the header or the footer.",
           "type": "boolean",
@@ -265,6 +270,11 @@
         },
         "antivirus": {
           "description": "A ClamAV container in the app host and in a deployment: every upload (files, attachments, chat files, registration documents) is scanned before it is stored, an infected file is refused with the name of the finding. Without it uploads are stored unscanned.",
+          "type": "boolean",
+          "default": false
+        },
+        "ocr": {
+          "description": "An Apache Tika container with Tesseract in the app host and in a deployment: document extraction reads the text of PDFs and Office files page by page and recognises the text of scans and pictures (English and German by default) before the AI reads it. Without it plain text is read directly and other files go to the AI model as they are. Only used with extraction.",
           "type": "boolean",
           "default": false
         },

@@ -171,6 +171,16 @@
       "type": "computed",
       "value": "(alerts && notifications)"
     },
+    "extraction": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Document extraction: the AI reads fields and line items from PDFs, scans and pictures by a schema, with confidence and the place in the document, stored with corrections; the import wizard takes PDFs (Coworkee.Extraction); needs --ai."
+    },
+    "withExtraction": {
+      "type": "computed",
+      "value": "(extraction && ai)"
+    },
     "cms": {
       "type": "parameter",
       "datatype": "bool",
@@ -333,6 +343,16 @@
       "datatype": "bool",
       "defaultValue": "false",
       "description": "ClamAV container, also deployed: every upload is scanned before it is stored (ConnectionStrings:antivirus of the services with Coworkee.Storage)."
+    },
+    "ocr": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Apache Tika container with Tesseract, also deployed: document extraction reads the text of PDFs and Office files and recognises scans and pictures (OCR, ConnectionStrings:tika); needs --extraction."
+    },
+    "withOcr": {
+      "type": "computed",
+      "value": "(ocr && withExtraction)"
     },
     "grafana": {
       "type": "parameter",
@@ -1203,7 +1223,7 @@
     },
     "defaultModel": {
       "type": "computed",
-      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !cms && eventBus == \"none\" && (samples || !extendedAttributes))"
+      "value": "(database == \"postgres\" && auditing && ai && chat && reports && backup && notifications && retention && !files && !features && !social && !workflows && !webhooks && !withAlerts && !withExtraction && !cms && eventBus == \"none\" && (samples || !extendedAttributes))"
     }
   },
   "sources": [

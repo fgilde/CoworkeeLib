@@ -63,6 +63,9 @@ namespace MyApp.Infrastructure;
 #if (withAlerts)
     , typeof(Coworkee.Alerts.CoworkeeAlertsModule)
 #endif
+#if (withExtraction)
+    , typeof(Coworkee.Extraction.CoworkeeExtractionModule)
+#endif
 #if (retention)
     , typeof(Coworkee.Retention.CoworkeeRetentionModule)
 #endif
