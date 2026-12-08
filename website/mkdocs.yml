@@ -154,6 +154,7 @@ plugins:
             Elsa workflows: Elsa-Workflows
             Webhooks: Webhooks
             Rule alerts: Regelalarme
+            Document extraction: Dokumentextraktion
             Retention: Aufbewahrung
             AI assistant and MCP: KI-Assistent und MCP
             MCP server of the app: MCP-Server der App
@@ -286,6 +287,7 @@ nav:
       - Elsa workflows: modules/workflows-elsa.md
       - Webhooks: modules/webhooks.md
       - Rule alerts: modules/alerts.md
+      - Document extraction: modules/extraction.md
       - AI assistant and MCP: modules/ai.md
       - MCP server of the app: modules/mcp.md
       - Database backups: modules/backups.md

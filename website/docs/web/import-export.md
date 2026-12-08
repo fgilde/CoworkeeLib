@@ -30,6 +30,8 @@ A `Guid` property such as `BrandId` next to a navigation `Brand` of another ODat
 3. **Check**: the first 200 rows run through conversion, key lookup and the FluentValidation validators of the commands, without writing anything. You see what each row would do and why a row fails.
 4. **Import**: a *dry run* checks every row in the background, then *Import* writes them. Both run as a background job; the progress arrives live over the user's realtime topic. Failed rows can be downloaded as CSV with an extra *Error* column, fixed and imported again. *Undo import* deletes the rows the user's last import of that set created (updated rows keep their new values).
 
+With [document extraction](../modules/extraction.md#importing-from-pdfs-and-pictures) the first step also takes PDFs and pictures, for users with `Extraction.Run` while an AI model is configured: the AI reads the records of the document (a delivery note, a price list, a scanned table) with the fields of the entity set as schema, they become the rows with the fields' labels as column names, and the wizard goes on with the columns step as for a CSV file. `ImportTargetDto.DocumentExtensions` lists the extensions the user may upload; it is `null` without the module.
+
 Updates start from the stored row: columns you did not map keep their values.
 
 Values are read like this:

@@ -51,7 +51,7 @@ Two things run through every area: security and speed. Permissions are checked o
 
 -   **[AI assistant and MCP](ai.md)**
 
-    An assistant that works with the user's permissions, 14 model providers and an MCP server in every app.
+    An assistant that works with the user's permissions, 14 model providers, an MCP server in every app and [document extraction](../modules/extraction.md) from PDFs, scans and pictures.
 
 -   **[Building with AI](building-with-ai.md)**
 

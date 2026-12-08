@@ -30,6 +30,8 @@ Eine `Guid`-Eigenschaft wie `BrandId` neben einer Navigation `Brand` auf ein and
 3. **Prüfen**: Die ersten 200 Zeilen laufen durch Umwandlung, Schlüsselsuche und die FluentValidation-Validatoren der Commands, ohne dass etwas geschrieben wird. Du siehst, was jede Zeile tun würde und warum eine Zeile scheitert.
 4. **Import**: Ein *Probelauf* prüft im Hintergrund jede Zeile, danach schreibt *Import* sie. Beides läuft als Hintergrundjob, der Fortschritt kommt live über das Realtime-Topic des Nutzers. Fehlerhafte Zeilen lädst du als CSV mit einer zusätzlichen Spalte *Error* herunter, korrigierst sie und importierst sie erneut. *Import rückgängig machen* löscht die Zeilen, die der letzte Import des Nutzers in diesem Set angelegt hat (geänderte Zeilen behalten ihre neuen Werte).
 
+Mit der [Dokumentextraktion](../modules/extraction.md#import-aus-pdfs-und-bildern) nimmt der erste Schritt auch PDFs und Bilder an, für Nutzer mit `Extraction.Run`, sofern ein KI-Modell konfiguriert ist: Die KI liest die Datensätze des Dokuments (ein Lieferschein, eine Preisliste, eine gescannte Tabelle) mit den Feldern des Entity-Sets als Schema, sie werden die Zeilen mit den Beschriftungen der Felder als Spaltennamen, und der Assistent geht wie bei einer CSV-Datei mit dem Schritt Spalten weiter. `ImportTargetDto.DocumentExtensions` listet die Endungen, die der Nutzer hochladen darf; ohne das Modul ist sie `null`.
+
 Änderungen starten bei der gespeicherten Zeile: Spalten, die du nicht zuordnest, behalten ihren Wert.
 
 So werden Werte gelesen:

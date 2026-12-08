@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, workflows and backups in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows and backups in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -482,6 +482,21 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figure markdown>
 ![Alert notifications, dark (Vampire)](assets/screenshots/alerts-notifications-dark.webp){ loading=lazy }
 <figcaption>Alert notifications, dark (Vampire)</figcaption>
+</figure>
+
+<figure markdown>
+![Document extraction: invoice fields with confidence and line items](assets/screenshots/extraction-panel-light.webp){ loading=lazy }
+<figcaption>Document extraction: invoice fields with confidence and line items</figcaption>
+</figure>
+
+<figure markdown>
+![Document extraction: corrected values, dark](assets/screenshots/extraction-panel-dark.webp){ loading=lazy }
+<figcaption>Document extraction: corrected values, dark</figcaption>
+</figure>
+
+<figure markdown>
+![Import wizard: the records of a PDF delivery note as columns](assets/screenshots/extraction-import-light.webp){ loading=lazy }
+<figcaption>Import wizard: the records of a PDF delivery note as columns</figcaption>
 </figure>
 
 <figure markdown>
