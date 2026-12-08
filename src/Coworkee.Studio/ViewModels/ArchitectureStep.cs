@@ -8,27 +8,34 @@ namespace Coworkee.Studio.ViewModels;
 
 public sealed partial class ArchitectureStep : StepViewModel
 {
+    // in the order of the page, under the AI assistant
     private static readonly (string Group, string Description, string Icon)[] GroupInfo =
     [
+        (OptionCatalog.Infrastructure, "Containers and services the Aspire app host starts next to your app.", "Icon.Server"),
         (OptionCatalog.General, "What the solution starts with.", "Icon.Cube"),
         (OptionCatalog.Modules, "Feature modules: each is a NuGet package with its pages, permissions and tables.", "Icon.Puzzle"),
-        (OptionCatalog.Infrastructure, "Containers and services the Aspire app host starts next to your app.", "Icon.Server"),
         (OptionCatalog.Code, "How the CLI generates the code of your entities.", "Icon.Code"),
         (OptionCatalog.Tooling, "Files next to the code: a CI workflow and a dev container.", "Icon.Console"),
     ];
 
-    private static readonly string[] Highlighted = ["database", "redis", "grafana", "signoz", "webDataStudio", "aspireUI"];
+    /// <summary>Database, Redis and the monitoring tools: the choices that decide how the app runs, first of the infrastructure.</summary>
+    public static readonly string[] Highlighted = ["database", "redis", "grafana", "signoz", "webDataStudio", "aspireUI"];
 
-    private static readonly string[] AiOptions = ["aiProvider", "aiModel", "aiEndpoint"];
+    // the AI assistant module with its provider, model and endpoint: the section on top of the page
+    private static readonly string[] AiOptions = ["ai", "aiProvider", "aiModel", "aiEndpoint"];
+
+    // on the Basics page: the title, the git repository and the GitHub repository
+    private static readonly string[] Elsewhere = ["title", .. BasicsStep.OptionIds];
 
     public ArchitectureStep(MainViewModel main)
         : base(main)
     {
         Presets = [.. Preset.All.Select(p => new PresetViewModel(p))];
-        Infrastructure = [.. Highlighted.Select(main.Option)];
         Ai = new AiSetupViewModel(main);
-        var cards = main.Options.Values.Where(o => o.Id != "title" && !Highlighted.Contains(o.Id) && !LanguagesStep.Ids.Contains(o.Id) && !AiOptions.Contains(o.Id)).ToList();
-        Groups = [.. GroupInfo.Select(g => new OptionGroupViewModel(g.Group, g.Description, g.Icon, [.. cards.Where(o => GroupOf(o.Option) == g.Group).SelectMany(o => Follow(o, cards))]))];
+        var cards = main.Options.Values.Where(o => !Elsewhere.Contains(o.Id) && !LanguagesStep.Ids.Contains(o.Id) && !AiOptions.Contains(o.Id)).ToList();
+        Groups = [.. GroupInfo.Select(g => new OptionGroupViewModel(g.Group, g.Description, g.Icon,
+            [.. cards.Where(o => GroupOf(o.Option) == g.Group).SelectMany(o => Follow(o, cards)).OrderBy(o => Highlighted.Contains(o.Id) ? Array.IndexOf(Highlighted, o.Id) : Highlighted.Length)]))];
+        IsList = main.Settings.ArchitectureList;
     }
 
     // a switch that only works with one of another group (Kibana with the search) is shown right after it, so it is seen when it becomes usable
@@ -49,19 +56,45 @@ public sealed partial class ArchitectureStep : StepViewModel
 
     public IReadOnlyList<PresetViewModel> Presets { get; }
 
+    /// <summary>Infrastructure, general, modules, code and tooling, in the order of the page.</summary>
     public IReadOnlyList<OptionGroupViewModel> Groups { get; }
 
-    /// <summary>The remaining infrastructure options (Keycloak, storage), shown with the highlighted ones on top of the page.</summary>
+    /// <summary>Keycloak, the storage and the other services, after the <see cref="Highlighted"/> ones.</summary>
     public OptionGroupViewModel InfrastructureGroup => Groups.Single(g => g.Name == OptionCatalog.Infrastructure);
-
-    /// <summary>The groups below the infrastructure: general, modules, code and tooling.</summary>
-    public IReadOnlyList<OptionGroupViewModel> OtherGroups => [.. Groups.Where(g => g.Name != OptionCatalog.Infrastructure)];
-
-    /// <summary>Database, Redis and the monitoring tools: the choices that decide how the app runs, shown first of the infrastructure.</summary>
-    public IReadOnlyList<OptionViewModel> Infrastructure { get; }
 
     /// <summary>Provider, model, endpoint and key of the AI assistant.</summary>
     public AiSetupViewModel Ai { get; }
+
+    /// <summary>The switch of the AI assistant module, in the head of its section.</summary>
+    public OptionViewModel AiModule => Main.Option("ai");
+
+    /// <summary>Narrows the cards to those whose texts contain it and marks it in them.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFilter))]
+    public partial string? Filter { get; set; }
+
+    public bool HasFilter => !string.IsNullOrWhiteSpace(Filter);
+
+    /// <summary>False while the filter matches nothing of the AI assistant (its texts, the providers, model and endpoint).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NothingFound))]
+    public partial bool AiShown { get; set; } = true;
+
+    public bool NothingFound => !AiShown && Groups.All(g => !g.IsShown);
+
+    public string NothingFoundText => L.Format("No option matches “{0}”.", Filter?.Trim() ?? string.Empty);
+
+    /// <summary>Rows instead of cards: one line per option with its switch, the description shortened. Remembered in the settings.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ViewIndex))]
+    public partial bool IsList { get; set; }
+
+    /// <summary>The switch between cards (0) and rows (1).</summary>
+    public int ViewIndex
+    {
+        get => IsList ? 1 : 0;
+        set => IsList = value == 1;
+    }
 
     [ObservableProperty]
     public partial SolutionSummary Summary { get; set; } = new([], [], []);
@@ -71,6 +104,34 @@ public sealed partial class ArchitectureStep : StepViewModel
     public override bool Owns(string error) =>
         error.StartsWith("options.", StringComparison.Ordinal)
         || Groups.SelectMany(g => g.Options).Select(o => o.Id).Concat(AiOptions).Any(id => error.StartsWith(id + ":", StringComparison.Ordinal));
+
+    [RelayCommand]
+    public void ClearFilter() => Filter = null;
+
+    partial void OnFilterChanged(string? value)
+    {
+        foreach (var group in Groups)
+        {
+            group.Filter(value);
+        }
+
+        var query = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        AiModule.Query = query;
+        AiShown = query is null
+            || AiOptions.Any(id => Main.Option(id).Matches(query))
+            || Ai.Providers.Any(p => p.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+        OnPropertyChanged(nameof(NothingFound));
+        OnPropertyChanged(nameof(NothingFoundText));
+    }
+
+    partial void OnIsListChanged(bool value)
+    {
+        if (Main.Settings.ArchitectureList != value)
+        {
+            Main.Settings.ArchitectureList = value;
+            Main.SaveSettings();
+        }
+    }
 
     [RelayCommand]
     public void ApplyPreset(PresetViewModel preset)
@@ -114,7 +175,7 @@ public sealed partial class ArchitectureStep : StepViewModel
 
         var provider = Main.Option("aiProvider");
         provider.IsAvailable = Main.Option("ai").IsOn;
-        provider.Note = !provider.IsAvailable ? "Only used with the AI assistant module; switch it on under Modules."
+        provider.Note = !provider.IsAvailable ? "Only used with the AI assistant module; switch it on above."
             : provider.Value switch
             {
                 "ollama" => "Adds an Ollama container that pulls the model (several GB) on the first start; no key needed.",

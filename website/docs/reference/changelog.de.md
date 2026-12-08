@@ -6,6 +6,7 @@
 
 ### Changed
 
+- Studio, Seite *Architektur*: Ein Filterfeld grenzt die Seite auf die Optionen ein, deren Texte die Eingabe enthalten, und markiert die Treffer; **Karten** und **Liste** wechseln zu einer Liste mit einer Zeile pro Option (wird gemerkt); der *KI-Assistent* mit seinem Modulschalter steht vorne, damit danach nur Karten folgen; Optionen, die ein Produkt mitbringen, zeigen dessen Logo auf seiner Markenfarbe (PostgreSQL, SQL Server, SQLite, Redis, Grafana, SigNoz, WebDataStudio, Keycloak, Elasticsearch, Kibana, RabbitMQ, n8n, Midway, LiveKit, Elsa, Azure, Git, GitHub, GitHub Actions, PWA), und die Infrastruktur-Karten sehen aus wie alle anderen. *Git-Repository* (`--git`) und *GitHub-Repository* (`--repository`) sind nach *Grundlagen* gezogen, Karte *Versionsverwaltung*. Siehe [Coworkee Studio](../getting-started/studio.md#architektur).
 - Webhooks: Der Abgleich der Filter wird auf zwei Karten gewählt, die sagen, was jeder sendet und wofür er gedacht ist: *Jede Änderung passender Zeilen* (vorher *Jede Änderung, deren neuer Stand passt*; hält ein anderes System auf dem gleichen Stand, eine Zeile, die nicht mehr passt, wird nicht gesendet) und *Nur wenn eine Zeile neu passt* (ein Auslöser: einmal pro Eintritt in den Filter). Dieselben Modi und API-Werte (`NewStateMatches`, `StartsToMatch`). In Apps ist nichts zu ändern.
 
 ## 0.1.38 (2026-12-07)

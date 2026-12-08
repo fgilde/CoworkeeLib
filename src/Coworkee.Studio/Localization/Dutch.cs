@@ -49,7 +49,7 @@ public static class Dutch
         ["Configure a Coworkee app, see what every choice brings, and let the CLI create it."] = "Configureer een Coworkee-app, zie wat elke keuze oplevert en laat de CLI hem aanmaken.",
         ["Business apps without the boilerplate. Identity, permissions, an auth server, a Blazor shell, data tables, theming and an Aspire app host come as packages; your app only holds its own domain."] = "Bedrijfsapps zonder boilerplate. Identity, rechten, een auth-server, een Blazor-shell, datatabellen, thema's en een Aspire-AppHost komen als pakketten; je app bevat alleen zijn eigen domein.",
         ["Basics"] = "Basis",
-        ["Name, title and where the solution goes."] = "Naam, titel en waar de solution komt.",
+        ["Name, title, folder and source control."] = "Naam, titel, map en versiebeheer.",
         ["The name becomes the prefix of every project and namespace, the title is what your users read in the browser, the app bar and on the sign-in pages."] = "De naam wordt het voorvoegsel van elk project en elke namespace, de titel is wat je gebruikers lezen in de browser, de app-balk en op de aanmeldpagina's.",
         ["Branding"] = "Huisstijl",
         ["Logo, theme and brand colors, previewed in light and dark."] = "Logo, thema en merkkleuren, met voorbeeld in licht en donker.",
@@ -179,7 +179,7 @@ public static class Dutch
         ["PostgreSQL container. Every module works, backups and restore from the admin pages included."] = "PostgreSQL-container. Elke module werkt, back-ups en herstel vanuit de beheerpagina's inbegrepen.",
         ["SQL Server container (about 2 GB of RAM). No backups from the admin pages: use those of SQL Server or Azure SQL."] = "SQL Server-container (ongeveer 2 GB RAM). Geen back-ups vanuit de beheerpagina's: gebruik die van SQL Server of Azure SQL.",
         ["No container: one file under .data. One writer at a time, background jobs kept in memory and no backups. For demos and one machine."] = "Geen container: één bestand onder .data. Eén schrijver tegelijk, achtergrondtaken in het geheugen en geen back-ups. Voor demo's en één machine.",
-        ["Only used with the AI assistant module; switch it on under Modules."] = "Alleen gebruikt met de module AI-assistent; zet die aan onder Modules.",
+        ["Only used with the AI assistant module; switch it on above."] = "Alleen gebruikt met de module AI-assistent; zet die hierboven aan.",
         ["Adds an Ollama container that pulls the model (several GB) on the first start; no key needed."] = "Voegt een Ollama-container toe die het model (enkele GB) bij de eerste start ophaalt; geen sleutel nodig.",
         ["Endpoint and model here or in the user secrets of the app host (Parameters:ai-endpoint, ai-model); the key in Parameters:ai-apikey."] = "Endpoint en model hier of in de user secrets van de AppHost (Parameters:ai-endpoint, ai-model); de sleutel in Parameters:ai-apikey.",
         ["Key in the user secrets of the app host (Parameters:ai-apikey) or later on the AI page of the app."] = "Sleutel in de user secrets van de AppHost (Parameters:ai-apikey) of later op de AI-pagina van de app.",
@@ -1121,5 +1121,10 @@ public static class Dutch
         ["Preparing the workspace…"] = "De werkruimte voorbereiden…",
         ["The Studio could not start: {0}"] = "De Studio kon niet starten: {0}",
         ["Reduce motion: a plain fade instead of the animated start"] = "Minder beweging: een eenvoudige overgang in plaats van de geanimeerde start",
+        ["Filter: Redis, backups, --chat, Grafana ..."] = "Filteren: Redis, back-ups, --chat, Grafana …",
+        ["Clear filter"] = "Filter wissen",
+        ["Cards"] = "Kaarten",
+        ["No option matches “{0}”."] = "Geen optie past bij ‘{0}’.",
+        ["Source control"] = "Versiebeheer",
     };
 }

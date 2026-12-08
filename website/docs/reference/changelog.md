@@ -6,6 +6,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Changed
 
+- Studio, page *Architecture*: a filter box narrows the page to the options whose texts contain the input and marks the matches; **Cards** and **List** switch to a list with one row per option (remembered); the *AI assistant* with its module switch comes first, so only cards follow; options that bring a product show its logo on its brand color (PostgreSQL, SQL Server, SQLite, Redis, Grafana, SigNoz, WebDataStudio, Keycloak, Elasticsearch, Kibana, RabbitMQ, n8n, Midway, LiveKit, Elsa, Azure, Git, GitHub, GitHub Actions, PWA), and the infrastructure cards look like all others. *Git repository* (`--git`) and *GitHub repository* (`--repository`) moved to *Basics*, card *Source control*. See [Coworkee Studio](../getting-started/studio.md#architecture).
 - Webhooks: the match mode of the filters is chosen on two cards that say what each sends and what it is for: *Every change of matching rows* (before *Every change whose new state matches*; keeps another system in sync, a row that stops matching is not sent) and *Only when a row starts to match* (a trigger: once per entry into the filter). Same modes and API values (`NewStateMatches`, `StartsToMatch`). Nothing to change in apps.
 
 ## 0.1.38 (2026-12-07)

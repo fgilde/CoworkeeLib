@@ -32,4 +32,9 @@ public sealed record ChoiceViewModel(string Value, string Description, string? I
     public string Label => Looks.TryGetValue(Value, out var look) ? L.Get(look.Label) : Value;
 
     public string Icon => Looks.TryGetValue(Value, out var look) ? look.Icon : "Icon.Cube";
+
+    /// <summary>The logo of the product of the choice (PostgreSQL, RabbitMQ), null for the others.</summary>
+    public Model.Brand? Brand => Model.Brand.For(Value);
+
+    public bool Matches(string query) => Label.Contains(query, StringComparison.CurrentCultureIgnoreCase) || Text.Contains(query, StringComparison.CurrentCultureIgnoreCase);
 }

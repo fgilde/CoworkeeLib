@@ -16,8 +16,19 @@ public static class Converters
     /// <summary>SVG path data (a provider logo) to a geometry.</summary>
     public static IValueConverter PathData { get; } = new FuncValueConverter<string?, Geometry?>(data => data is null ? null : Geometry.Parse(data));
 
-    /// <summary>#rrggbb to a brush.</summary>
-    public static IValueConverter HexBrush { get; } = new FuncValueConverter<string?, IBrush?>(hex => hex is null ? null : new SolidColorBrush(Color.Parse(hex)));
+    /// <summary>#rrggbb to a brush; "#rrggbb,#rrggbb" to a diagonal gradient (the brand of Midway).</summary>
+    public static IValueConverter HexBrush { get; } = new FuncValueConverter<string?, IBrush?>(hex => hex?.Split(',') switch
+    {
+        null => null,
+        [var from, var to] => new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.Parse(from), 0), new GradientStop(Color.Parse(to), 1) },
+        },
+        [var color, ..] => new SolidColorBrush(Color.Parse(color)),
+        _ => null,
+    });
 
     public static IValueConverter Brush { get; } = new FuncValueConverter<Color, IBrush>(color => new SolidColorBrush(color));
 

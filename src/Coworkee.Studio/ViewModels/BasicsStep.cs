@@ -9,7 +9,7 @@ public sealed partial class BasicsStep(MainViewModel main) : StepViewModel(main)
 {
     protected override string TitleText => "Basics";
 
-    protected override string SubtitleText => "Name, title and where the solution goes.";
+    protected override string SubtitleText => "Name, title, folder and source control.";
 
     protected override string PitchText => "The name becomes the prefix of every project and namespace, the title is what your users read in the browser, the app bar and on the sign-in pages.";
 
@@ -29,7 +29,16 @@ public sealed partial class BasicsStep(MainViewModel main) : StepViewModel(main)
         ? location
         : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 
+    /// <summary>The options of this page besides the title: where the code is versioned.</summary>
+    public static readonly string[] OptionIds = ["git", "repository"];
+
     public OptionViewModel TitleOption => Main.Option("title");
+
+    /// <summary>git init in the new folder.</summary>
+    public OptionViewModel GitOption => Main.Option("git");
+
+    /// <summary>owner/repo on GitHub, for the QuickRun badge in the README.</summary>
+    public OptionViewModel RepositoryOption => Main.Option("repository");
 
     public string? Output => string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Location) ? null : Path.Combine(Location, Name.Trim());
 
@@ -49,7 +58,11 @@ public sealed partial class BasicsStep(MainViewModel main) : StepViewModel(main)
 
     public string? TitleError => TitleOption.Value is { } title && !SpecValidator.IsSafeTitle(title) ? L.Get("No quotes, backslashes, <, >, @ or control characters: the title goes into code and HTML.") : null;
 
-    public override bool Owns(string error) => error.StartsWith("name:", StringComparison.Ordinal) || error.StartsWith("title:", StringComparison.Ordinal);
+    /// <summary>The problem with the GitHub repository (not owner/repo), null while there is none.</summary>
+    public string? RepositoryError => Errors.FirstOrDefault(e => e.StartsWith("repository:", StringComparison.Ordinal)) is { } error ? error["repository:".Length..].Trim() : null;
+
+    public override bool Owns(string error) =>
+        OptionIds.Append("name").Append("title").Any(id => error.StartsWith(id + ":", StringComparison.Ordinal));
 
     [RelayCommand]
     public async Task BrowseLocationAsync()
@@ -64,6 +77,7 @@ public sealed partial class BasicsStep(MainViewModel main) : StepViewModel(main)
     {
         OnPropertyChanged(nameof(OutputExists));
         OnPropertyChanged(nameof(TitleError));
+        OnPropertyChanged(nameof(RepositoryError));
     }
 
     partial void OnNameChanged(string value)

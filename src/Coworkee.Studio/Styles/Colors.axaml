@@ -23,6 +23,7 @@
       <SolidColorBrush x:Key="SuccessSoft" Color="#e5f3e6" />
       <SolidColorBrush x:Key="Warning" Color="#b45f06" />
       <SolidColorBrush x:Key="WarningSoft" Color="#fff2e0" />
+      <SolidColorBrush x:Key="Highlight" Color="#ffe082" />
       <SolidColorBrush x:Key="Error" Color="#c62828" />
       <SolidColorBrush x:Key="ErrorSoft" Color="#fdecea" />
       <SolidColorBrush x:Key="CodeBackground" Color="#0f1722" />
@@ -56,6 +57,7 @@
       <SolidColorBrush x:Key="SuccessSoft" Color="#17301d" />
       <SolidColorBrush x:Key="Warning" Color="#ffb74d" />
       <SolidColorBrush x:Key="WarningSoft" Color="#33270f" />
+      <SolidColorBrush x:Key="Highlight" Color="#ffd54f" />
       <SolidColorBrush x:Key="Error" Color="#ef9a9a" />
       <SolidColorBrush x:Key="ErrorSoft" Color="#3a1c1f" />
       <SolidColorBrush x:Key="CodeBackground" Color="#0a1019" />
