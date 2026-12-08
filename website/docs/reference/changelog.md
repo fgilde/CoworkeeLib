@@ -6,6 +6,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Added
 
+- Search engines: next to Elasticsearch, the new packages `Coworkee.Search.OpenSearch` (OpenSearch, the Apache 2.0 fork with the same API) and `Coworkee.Search.Meilisearch` (Meilisearch, one small container) implement `ISearchIndex`; one contract suite runs every member against all three engines. The template option `searchEngine` (`coworkee new --elasticsearch true --search-engine openSearch|meilisearch`, Studio card *Search engine*, inferred from the packages of an existing app) picks the package and module; the app host starts the container of the engine the services reference (`ConfigureOpenSearch`, `ConfigureMeilisearch`, `UseSearch` for each), and `coworkee deploy` takes it along. `UseKibana()` with OpenSearch starts OpenSearch Dashboards behind its own sign-in proxy (`opensearch-dashboards`); Meilisearch's search preview is linked in the dashboard while developing. Meilisearch has no fuzzy filters and runs without a volume on Azure Container Apps. See [Search](../modules/search.md#search-engines-compared).
 - Chat calls on Azure: the LiveKit container instance brings LiveKit's TURN server, on UDP 3478 and over TLS on port 443 (Caddy, now LiveKit's build `livekit/caddyl4` with the layer4 module, serves signalling and TURN on the same port), so calls also work in networks that let nothing out but 443. The next `coworkee deploy azure` updates the instance; the certificate on the Azure Files share stays. See [chat calls](../modules/chat.md#calls).
 
 ### Changed
@@ -15,6 +16,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ### Fixed
 
+- Search on Azure Container Apps: the services got Elasticsearch as `http://…:443` while Container Apps serves `https` on that port; the connection string now takes the scheme of the endpoint (also for OpenSearch and Meilisearch). Nothing to change in apps; the next `coworkee deploy azure` fixes it.
 - Chat: `@` offers the members of the chat (without the writer) instead of every person of the tenant, so a picked person is one who reads the message and gets the mention notification. `@AI` typed and sent without taking it from the list asks the assistant too (where the writer may use it); before, it stayed text and nothing answered. See [chat](../modules/chat.md#mentions-and-notifications).
 
 ## 0.1.38 (2026-12-07)

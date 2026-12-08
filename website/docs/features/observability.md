@@ -31,6 +31,8 @@ Coworkee reads which packages each service uses and starts only the containers t
 | `Coworkee.Mailing` | Mailpit with a web inbox |
 | `Coworkee.Storage` | the shared folder `.data/blobs` |
 | `Coworkee.Search.Elasticsearch` | Elasticsearch |
+| `Coworkee.Search.OpenSearch` | OpenSearch |
+| `Coworkee.Search.Meilisearch` | Meilisearch |
 
 PostgreSQL is the default. `UseSqlServer()` swaps in SQL Server, `UseSqlite()` a file next to `src` and no container at all. `UseKeycloak(...)` adds Keycloak with a realm named after the app and a sign-in page in its colors. Anything can be tuned (`ConfigurePostgres`, `ConfigureRedis`) or replaced with your own resource (`UseDatabase`, `UseRedis`, `UseSearch`).
 

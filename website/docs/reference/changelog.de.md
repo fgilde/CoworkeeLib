@@ -6,6 +6,7 @@
 
 ### Added
 
+- Suchmaschinen: Neben Elasticsearch setzen die neuen Pakete `Coworkee.Search.OpenSearch` (OpenSearch, der Apache-2.0-Fork mit derselben API) und `Coworkee.Search.Meilisearch` (Meilisearch, ein kleiner Container) `ISearchIndex` um; eine Vertragssuite prüft jedes Member gegen alle drei Suchmaschinen. Die Vorlagenoption `searchEngine` (`coworkee new --elasticsearch true --search-engine openSearch|meilisearch`, Studio-Karte *Suchmaschine*, bei einer vorhandenen App aus den Paketen erkannt) wählt Paket und Modul; der AppHost startet den Container der Suchmaschine, die die Dienste referenzieren (`ConfigureOpenSearch`, `ConfigureMeilisearch`, `UseSearch` für jede), und `coworkee deploy` nimmt ihn mit. `UseKibana()` startet mit OpenSearch die OpenSearch Dashboards hinter einem eigenen Anmelde-Proxy (`opensearch-dashboards`); die Suchvorschau von Meilisearch ist während der Entwicklung im Dashboard verlinkt. Meilisearch kennt keine unscharfen Filter und läuft in Azure Container Apps ohne Volume. Siehe [Suche](../modules/search.md#die-suchmaschinen-im-vergleich).
 - Chat-Anrufe auf Azure: Die LiveKit-Container-Instance bringt den TURN-Server von LiveKit mit, auf UDP 3478 und über TLS auf Port 443 (Caddy, jetzt LiveKits Build `livekit/caddyl4` mit dem layer4-Modul, bedient Signalisierung und TURN auf demselben Port), damit Anrufe auch in Netzen gehen, die nichts außer 443 hinauslassen. Das nächste `coworkee deploy azure` aktualisiert die Instanz; das Zertifikat auf der Azure-Files-Freigabe bleibt. Siehe [Chat-Anrufe](../modules/chat.md#anrufe).
 
 ### Changed
@@ -15,6 +16,7 @@
 
 ### Fixed
 
+- Suche in Azure Container Apps: Die Dienste bekamen Elasticsearch als `http://…:443`, während Container Apps auf diesem Port `https` ausliefert; der Connection-String nimmt jetzt das Schema des Endpunkts (auch für OpenSearch und Meilisearch). In Apps ist nichts zu ändern; das nächste `coworkee deploy azure` behebt es.
 - Chat: `@` bietet die Mitglieder des Chats an (ohne den Schreibenden) statt aller Personen des Mandanten, damit eine gewählte Person die Nachricht liest und die Benachrichtigung zur Erwähnung bekommt. Ein getipptes und abgeschicktes `@AI`, nicht aus der Liste gewählt, fragt den Assistenten ebenfalls (wenn der Schreibende ihn nutzen darf); bisher blieb es Text und niemand antwortete. Siehe [Chat](../modules/chat.md#erwahnungen-und-benachrichtigungen).
 
 ## 0.1.38 (2026-12-07)
