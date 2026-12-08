@@ -32,7 +32,7 @@ public sealed class PdfTemplatesTests : ClientTestBase
             new PdfTemplateSummaryDto("Sales.Invoice", "Invoice", PdfTemplateKind.Document, true, true, DateTimeOffset.UtcNow),
             new PdfTemplateSummaryDto("Ops.Note", "Delivery note", PdfTemplateKind.Document, false, false, DateTimeOffset.UtcNow)]);
         _pdf.GetTemplateAsync(default!, default).ReturnsForAnyArgs(call => Template(call.Arg<string>()));
-        _pdf.PreviewAsync(default!, default).ReturnsForAnyArgs(Pdf);
+        _pdf.PreviewAsync(default!, default, default, default, default).ReturnsForAnyArgs(Pdf);
         Render<MudPopoverProvider>();
         Render<MudSnackbarProvider>();
         _dialogs = Render<MudDialogProvider>();
@@ -93,17 +93,59 @@ public sealed class PdfTemplatesTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Without_a_renderer_both_pages_say_so_and_the_editor_asks_for_no_preview()
+    public async Task Without_a_renderer_both_pages_say_so_and_the_editor_previews_html()
     {
         _pdf.GetStatusAsync(default).ReturnsForAnyArgs(new PdfStatusDto(false, []));
+        _pdf.PreviewAsync(default!, default, default, default, default).ReturnsForAnyArgs("<html><body><h1>R-1</h1></body></html>"u8.ToArray());
 
         var list = Render<PdfTemplates>();
         list.WaitForAssertion(() => list.Find("[data-testid='pdf-unavailable']"));
         var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Sales.Invoice"));
-        editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-unavailable']"));
-        editor.Find("[data-testid='pdf-preview-refresh']").HasAttribute("disabled").ShouldBeTrue();
+        editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-preview']"));
+        editor.Find("[data-testid='pdf-unavailable']");
+        editor.Find("[data-testid='pdf-preview-refresh']").HasAttribute("disabled").ShouldBeFalse();
 
-        await _pdf.DidNotReceiveWithAnyArgs().PreviewAsync(default!, default);
+        await _pdf.Received(1).PreviewAsync(Arg.Any<SavePdfTemplateRequest>(), null, null, ExportFileFormat.Html, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_document_template_binds_to_a_set_takes_its_fields_and_previews_a_record_found_by_search()
+    {
+        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs(["Parcels", "Shipments"]);
+        _pdf.GetDocumentSampleAsync("Parcels", Arg.Any<CancellationToken>()).Returns(new DocumentSampleDto("""{ "record": { "name": "Box" } }""",
+            [new MailVariableDto("record.name", "string", "Box", false)]));
+        _pdf.SearchRecordsAsync("Parcels", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([new DocumentRecordDto("7", "Blue box")]);
+        _pdf.GetTemplateAsync("Ops.Note", Arg.Any<CancellationToken>()).Returns(Template("Ops.Note", "Delivery note") with { SampleData = null });
+        var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Ops.Note"));
+        editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-preview']"));
+        editor.FindAll("[data-testid='pdf-preview-record']").ShouldBeEmpty();
+
+        await editor.InvokeAsync(() => editor.FindComponents<MudSelect<string>>().Single().Instance.ValueChanged.InvokeAsync("Parcels"));
+        editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-preview-record']"));
+        await _pdf.Received(1).GetDocumentSampleAsync("Parcels", Arg.Any<CancellationToken>());
+
+        var picker = editor.FindComponent<MudAutocomplete<DocumentRecordDto>>().Instance;
+        (await picker.SearchFunc!("blue", CancellationToken.None)).Single().Text.ShouldBe("Blue box");
+        await editor.InvokeAsync(() => picker.ValueChanged.InvokeAsync(new DocumentRecordDto("7", "Blue box")));
+        await _pdf.Received(1).PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.EntitySet == "Parcels"), "Parcels", "7", ExportFileFormat.Pdf, Arg.Any<CancellationToken>());
+
+        await editor.InvokeAsync(() => editor.Find("[data-testid='save-pdf-template']").ClickAsync(new()));
+        await _pdf.Received(1).SaveTemplateAsync("Ops.Note",
+            Arg.Is<SavePdfTemplateRequest>(r => r.EntitySet == "Parcels" && r.SampleData!.Contains("Box")), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_code_template_shows_its_set_without_letting_it_change()
+    {
+        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs(["Parcels"]);
+        _pdf.GetTemplateAsync("Sales.Invoice", Arg.Any<CancellationToken>()).Returns(Template("Sales.Invoice") with { EntitySet = DocumentSets.Any });
+        var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Sales.Invoice"));
+
+        editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-preview-set']"));
+        var set = editor.FindComponents<MudSelect<string>>().First().Instance;
+        set.Value.ShouldBe(DocumentSets.Any);
+        set.Disabled.ShouldBeTrue();
+        editor.FindComponent<MudAutocomplete<DocumentRecordDto>>().Instance.Disabled.ShouldBeTrue();
     }
 
     [Fact]
@@ -115,12 +157,12 @@ public sealed class PdfTemplatesTests : ClientTestBase
         editor.Find("[data-testid='pdf-template-state']").TextContent.Trim().ShouldBe("customized");
         editor.FindAll("[data-testid='unsaved']").ShouldBeEmpty();
         editor.Find("[data-testid='reset-pdf-template']").HasAttribute("disabled").ShouldBeFalse();
-        await _pdf.Received(1).PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.SampleData!.Contains("R-1")), Arg.Any<CancellationToken>());
+        await _pdf.Received(1).PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.SampleData!.Contains("R-1")), null, null, ExportFileFormat.Pdf, Arg.Any<CancellationToken>());
 
         await editor.InvokeAsync(() => editor.Find("input[data-testid='pdf-template-name']").Change("Invoice 2"));
         editor.WaitForAssertion(() => editor.Find("[data-testid='unsaved']"));
-        editor.WaitForAssertion(() => _pdf.Received(2).PreviewAsync(Arg.Any<SavePdfTemplateRequest>(), Arg.Any<CancellationToken>()));
-        await _pdf.Received(1).PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.DisplayName == "Invoice 2"), Arg.Any<CancellationToken>());
+        editor.WaitForAssertion(() => _pdf.Received(2).PreviewAsync(Arg.Any<SavePdfTemplateRequest>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<ExportFileFormat>(), Arg.Any<CancellationToken>()));
+        await _pdf.Received(1).PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.DisplayName == "Invoice 2"), null, null, ExportFileFormat.Pdf, Arg.Any<CancellationToken>());
 
         _pdf.GetTemplateAsync("Sales.Invoice", Arg.Any<CancellationToken>()).Returns(Template("Sales.Invoice", "Invoice 2"));
         await editor.InvokeAsync(() => editor.Find("[data-testid='save-pdf-template']").ClickAsync(new()));
@@ -134,7 +176,7 @@ public sealed class PdfTemplatesTests : ClientTestBase
     [Fact]
     public async Task Template_errors_of_the_preview_show_under_the_editor()
     {
-        _pdf.PreviewAsync(default!, default).ThrowsAsyncForAnyArgs(new ApiException(400, "Validation", new Dictionary<string, string[]> { ["Body"] = ["Body (1,4): unexpected end"] }));
+        _pdf.PreviewAsync(default!, default, default, default, default).ThrowsAsyncForAnyArgs(new ApiException(400, "Validation", new Dictionary<string, string[]> { ["Body"] = ["Body (1,4): unexpected end"] }));
 
         var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Sales.Invoice"));
 

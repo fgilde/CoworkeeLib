@@ -219,6 +219,8 @@ public partial class CoworkeeDataTable<T> : IDisposable
             _ = pdf.GetAsync();
         }
 
+        await LoadDocumentsAsync();
+
         if (Searchable && SearchFields.Count == 0 && DataSource is null && Services.GetService<Search.SearchFieldsCatalog>() is { } catalog)
         {
             _declaredSearch = await catalog.OfAsync(EntitySet);
@@ -346,6 +348,7 @@ public partial class CoworkeeDataTable<T> : IDisposable
     {
         _selection.Changed -= Reload;
         DisposeCards();
+        DisposeDocuments();
         _live?.Cancel();
         _facetLoad?.Cancel();
         _counting?.Cancel();
@@ -438,7 +441,7 @@ public partial class CoworkeeDataTable<T> : IDisposable
 
     private Contracts.Pdf.PdfStatusDto? _pdf;
 
-    // PDF is offered while the server renders it, with each list template of the tenant; asked again on every open (cached until a template changes)
+    // PDF while the server renders it, Word and HTML with the Pdf module, each with every list template of the tenant; asked again on every open (cached until a template changes)
     private async Task ExportMenuChangedAsync(bool open)
     {
         if (open && DataSource is null && Services.GetService<Pdf.PdfExports>() is { } pdf)
@@ -447,8 +450,13 @@ public partial class CoworkeeDataTable<T> : IDisposable
         }
     }
 
-    private string PdfLabel(Contracts.Pdf.PdfStatusDto pdf, Contracts.Pdf.PdfTemplateOptionDto template) =>
-        pdf.ListTemplates.Count == 1 ? "PDF" : $"PDF: {L[template.DisplayName]}";
+    private string PdfLabel(Contracts.Pdf.PdfStatusDto pdf, ExportFileFormat format, Contracts.Pdf.PdfTemplateOptionDto template) =>
+        pdf.ListTemplates.Count == 1 ? Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton.FormatName(format) : $"{Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton.FormatName(format)}: {L[template.DisplayName]}";
+
+    private Task ExportAsync(ExportFileFormat format, string? template) => ExportAsync(format switch
+    {
+        ExportFileFormat.Docx => ExportFormat.Word, ExportFileFormat.Html => ExportFormat.Html, _ => ExportFormat.Pdf,
+    }, template);
 
     private async Task ExportAsync(ExportFormat format, string? template = null)
     {
@@ -456,7 +464,8 @@ public partial class CoworkeeDataTable<T> : IDisposable
         {
             var fileFormat = format switch
             {
-                ExportFormat.Csv => ExportFileFormat.Csv, ExportFormat.Json => ExportFileFormat.Json, ExportFormat.Pdf => ExportFileFormat.Pdf, _ => ExportFileFormat.Xlsx,
+                ExportFormat.Csv => ExportFileFormat.Csv, ExportFormat.Json => ExportFileFormat.Json, ExportFormat.Pdf => ExportFileFormat.Pdf,
+                ExportFormat.Word => ExportFileFormat.Docx, ExportFormat.Html => ExportFileFormat.Html, _ => ExportFileFormat.Xlsx,
             };
             var query = ExportQueries.Of(fileFormat, new ODataQuery { Filter = CurrentFilter, OrderBy = _orderBy }, ExportColumns(), ExportFileName, template);
             await ExportProgressDialog.ShowAsync(Dialogs, L["Export"], EntitySet, query, ExportFileName);

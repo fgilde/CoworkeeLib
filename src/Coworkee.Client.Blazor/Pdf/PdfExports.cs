@@ -5,13 +5,16 @@ using Coworkee.Contracts.Pdf;
 namespace Coworkee.Client.Blazor.Pdf;
 
 /// <summary>
-/// Whether the export menus offer PDF and with which list templates: asked once per window and asked again when an administrator changes a template
-/// (<see cref="PdfTopics.Changed"/>). Without the Pdf module, or while Gotenberg is not configured, nothing is offered.
+/// What the export menus offer (PDF, Word, HTML with the list templates) and what the "Download as…" menus of each set offer (its document templates and
+/// formats): asked once per window and asked again when an administrator changes a template (<see cref="PdfTopics.Changed"/>). Without the Pdf module
+/// nothing is offered; without Gotenberg no PDF.
 /// </summary>
 public sealed class PdfExports(IPdfApi api, RealtimeClient realtime) : IAsyncDisposable
 {
     private static readonly PdfStatusDto None = new(false, []);
+    private static readonly DocumentOptionsDto NoDocuments = new([], [], 0);
 
+    private readonly Dictionary<string, Task<DocumentOptionsDto>> _documents = new(StringComparer.OrdinalIgnoreCase);
     private Task<PdfStatusDto>? _status;
     private IAsyncDisposable? _subscription;
 
@@ -32,13 +35,45 @@ public sealed class PdfExports(IPdfApi api, RealtimeClient realtime) : IAsyncDis
         }
     }
 
+    /// <summary>The document templates and formats of <paramref name="entitySet"/>; none without the module, the set's view permission or documents.</summary>
+    public async Task<DocumentOptionsDto> DocumentsAsync(string entitySet)
+    {
+        if (!_documents.TryGetValue(entitySet, out var options))
+        {
+            _documents[entitySet] = options = LoadDocumentsAsync(entitySet);
+        }
+
+        try
+        {
+            return await options ?? NoDocuments;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _documents.Remove(entitySet);
+            return NoDocuments;
+        }
+    }
+
+    private async Task<DocumentOptionsDto> LoadDocumentsAsync(string entitySet)
+    {
+        await FollowAsync();
+        return await api.GetDocumentOptionsAsync(entitySet);
+    }
+
     private async Task<PdfStatusDto> LoadAsync()
+    {
+        await FollowAsync();
+        return await api.GetStatusAsync();
+    }
+
+    private async Task FollowAsync()
     {
         try
         {
             _subscription ??= await realtime.SubscribeAsync(PdfTopics.Changed, _ =>
             {
                 _status = null;
+                _documents.Clear();
                 Changed?.Invoke();
                 return Task.CompletedTask;
             });
@@ -47,8 +82,6 @@ public sealed class PdfExports(IPdfApi api, RealtimeClient realtime) : IAsyncDis
         {
             // without the hub the choices stay as they are until the next window
         }
-
-        return await api.GetStatusAsync();
     }
 
     public async ValueTask DisposeAsync()

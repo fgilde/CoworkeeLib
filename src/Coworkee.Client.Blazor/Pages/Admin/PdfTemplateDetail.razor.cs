@@ -4,6 +4,8 @@ using Coworkee.Client.Blazor.Components.Editors;
 using Coworkee.Client.Blazor.Components.Mail;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Pdf;
+using Coworkee.Contracts.Data;
+using Coworkee.Contracts.Mailing;
 using Coworkee.Contracts.Pdf;
 using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
@@ -13,8 +15,9 @@ using MudBlazor;
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
 /// <summary>
-/// Edits a PDF template: body, header, footer and test data in code editors, paper and margins, with a live preview rendered by the server after every
-/// change. A save by another administrator reloads the template unless this one has unsaved changes.
+/// Edits a document template: body, header, footer and test data in code editors, paper and margins, the data set a document template renders records of,
+/// with a live preview rendered by the server after every change (PDF, HTML without Gotenberg), from the test data or a real record. A save by another
+/// administrator reloads the template unless this one has unsaved changes.
 /// </summary>
 public partial class PdfTemplateDetail : IDisposable
 {
@@ -36,6 +39,10 @@ public partial class PdfTemplateDetail : IDisposable
     private bool _busy;
     private int _tab;
     private CancellationTokenSource? _debounce;
+    private IReadOnlyList<string> _sets = [];
+    private string? _autoSample;
+    private string? _previewSet;
+    private DocumentRecordDto? _previewRecord;
 
     [Inject] private IPdfApi Api { get; set; } = null!;
 
@@ -53,6 +60,11 @@ public partial class PdfTemplateDetail : IDisposable
 
     private bool Dirty => _saved is not null && !Same(_form.ToRequest(_template!.Kind), _saved);
 
+    private ExportFileFormat PreviewFormat => _available ? ExportFileFormat.Pdf : ExportFileFormat.Html;
+
+    // a template of one set previews its records; one of every set previews a record of the set chosen for it
+    private string? RecordSet => _form.EntitySet is { } set && set != DocumentSets.Any ? set : _form.EntitySet == DocumentSets.Any ? _previewSet : null;
+
     private (string Label, Func<double> Get, Action<double> Set)[] Margins =>
     [
         ("Top margin", () => _form.MarginTop, v => _form.MarginTop = v), ("Bottom margin", () => _form.MarginBottom, v => _form.MarginBottom = v),
@@ -61,9 +73,13 @@ public partial class PdfTemplateDetail : IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        _breadcrumbs = [new BreadcrumbItem(L["PDF templates"], Links.Href("/admin/pdf/templates")), new BreadcrumbItem(Key, null, disabled: true)];
+        _breadcrumbs = [new BreadcrumbItem(L["Document templates"], Links.Href("/admin/pdf/templates")), new BreadcrumbItem(Key, null, disabled: true)];
         await Snackbar.RunAsync(async () => _available = (await Api.GetStatusAsync()).Available);
         await LoadAsync();
+        if (_template is { Kind: PdfTemplateKind.Document })
+        {
+            await Snackbar.RunAsync(async () => _sets = await Api.GetDocumentSetsAsync());
+        }
     }
 
     private async Task LoadAsync()
@@ -75,16 +91,59 @@ public partial class PdfTemplateDetail : IDisposable
 
         _form.From(_template);
         _saved = _form.ToRequest(_template.Kind);
-        _completions =
-        [
-            .. _template.Variables.Where(v => !v.IsList).Select(v => new CodeCompletion(v.Name, $"{{{{ {v.Expression()} }}}}", v.Type)),
-            new("if", "{{ if $1 }}", Snippet: true),
-            new("else", "{{ else }}"),
-            new("end", "{{ end }}"),
-            new("for", "{{ for item in $1 }}", Snippet: true),
-        ];
+        (_autoSample, _previewRecord) = (_template.SampleData, null);
+        _completions = Completions(_template.Variables);
         await PreviewAsync();
     }
+
+    private static IReadOnlyList<CodeCompletion> Completions(IEnumerable<MailVariableDto> variables) =>
+    [
+        .. variables.Where(v => !v.IsList).Select(v => new CodeCompletion(v.Name, $"{{{{ {v.Expression()} }}}}", v.Type)),
+        new("if", "{{ if $1 }}", Snippet: true),
+        new("else", "{{ else }}"),
+        new("end", "{{ end }}"),
+        new("for", "{{ for item in $1 }}", Snippet: true),
+    ];
+
+    // another set: its fields become the placeholders, and its sample record the test data unless the administrator wrote own test data
+    private async Task SetChangedAsync(string? set)
+    {
+        _form.EntitySet = set;
+        _previewRecord = null;
+        if (set is not null && set != DocumentSets.Any && await Api.GetDocumentSampleAsync(set).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result : null) is { } sample)
+        {
+            if (string.IsNullOrWhiteSpace(_form.SampleData) || _form.SampleData == _autoSample)
+            {
+                _form.SampleData = _autoSample = sample.SampleData;
+            }
+
+            _completions = Completions(sample.Variables);
+        }
+
+        Change(() => { });
+    }
+
+    private async Task PreviewSetChangedAsync(string? set)
+    {
+        (_previewSet, _previewRecord) = (set, null);
+        await PreviewAsync();
+    }
+
+    private async Task<IEnumerable<DocumentRecordDto>> SearchRecordsAsync(string? text, CancellationToken cancellationToken) =>
+        RecordSet is { } set ? await Api.SearchRecordsAsync(set, text, cancellationToken).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result : [], cancellationToken) : [];
+
+    private async Task RecordChangedAsync(DocumentRecordDto? record)
+    {
+        _previewRecord = record;
+        await PreviewAsync();
+    }
+
+    private string SetName(string? set) => set switch
+    {
+        null => L["None: the app's code renders it"],
+        DocumentSets.Any => L["Every data set"],
+        _ => set,
+    };
 
     private void Change(Action change)
     {
@@ -109,7 +168,7 @@ public partial class PdfTemplateDetail : IDisposable
 
     private async Task PreviewAsync()
     {
-        if (!_available || _template is null)
+        if (_template is null)
         {
             return;
         }
@@ -118,7 +177,8 @@ public partial class PdfTemplateDetail : IDisposable
         StateHasChanged();
         try
         {
-            var file = await Api.PreviewAsync(_form.ToRequest(_template.Kind));
+            var record = RecordSet is { } set && _previewRecord is { } chosen ? (set, chosen.Key) : default((string Set, string Key)?);
+            var file = await Api.PreviewAsync(_form.ToRequest(_template.Kind), record?.Set, record?.Key, PreviewFormat);
             (_preview, _previewError, _errors) = (new MemoryStream(file), null, []);
             _previewVersion++;
         }
@@ -203,7 +263,7 @@ public partial class PdfTemplateDetail : IDisposable
 
         if (Dirty)
         {
-            Snackbar.Add(L["Another administrator changed a PDF template. Saving keeps your version."], Severity.Info);
+            Snackbar.Add(L["Another administrator changed a document template. Saving keeps your version."], Severity.Info);
             return;
         }
 
@@ -259,6 +319,8 @@ public partial class PdfTemplateDetail : IDisposable
 
         public string? SampleData { get; set; }
 
+        public string? EntitySet { get; set; }
+
         public PdfPaperSize Paper { get; set; }
 
         public bool Landscape { get; set; }
@@ -273,13 +335,13 @@ public partial class PdfTemplateDetail : IDisposable
 
         public void From(PdfTemplateDto template)
         {
-            (DisplayName, Body, Header, Footer, SampleData) = (template.DisplayName, template.Body, template.Header, template.Footer, template.SampleData);
+            (DisplayName, Body, Header, Footer, SampleData, EntitySet) = (template.DisplayName, template.Body, template.Header, template.Footer, template.SampleData, template.EntitySet);
             (Paper, Landscape, MarginTop, MarginBottom, MarginLeft, MarginRight) =
                 (template.Page.Paper, template.Page.Landscape, template.Page.MarginTop, template.Page.MarginBottom, template.Page.MarginLeft, template.Page.MarginRight);
         }
 
         public SavePdfTemplateRequest ToRequest(PdfTemplateKind kind) => new(DisplayName, kind, Body, Blank(Header), Blank(Footer),
-            new PdfPageSettings(Paper, Landscape, MarginTop, MarginBottom, MarginLeft, MarginRight), Blank(SampleData));
+            new PdfPageSettings(Paper, Landscape, MarginTop, MarginBottom, MarginLeft, MarginRight), Blank(SampleData), kind == PdfTemplateKind.Document ? EntitySet : null);
 
         private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
     }

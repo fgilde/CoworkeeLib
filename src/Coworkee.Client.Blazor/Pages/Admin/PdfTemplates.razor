@@ -2,19 +2,19 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + PdfPermissions.Templates.Manage)]
 
 <RealtimeSubscription Topic="@Topic" OnEvent="ChangedAsync" />
-<PageHeader Title="PDF templates" Description="Layouts of the PDFs the app creates, such as list exports. Change the templates of the app or add your own; every change shows live in the preview.">
+<PageHeader Title="Document templates" Description="Layouts of the documents the app creates as PDF, Word or HTML: list exports and documents of records. Change the templates of the app or add your own; every change shows live in the preview.">
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy" Style="flex-shrink:0;white-space:nowrap"
                OnClick="CreateAsync" data-testid="new-pdf-template">@L["New template"]</MudButton>
 </PageHeader>
 @if (_status is { Available: false })
 {
     <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-testid="pdf-unavailable">
-        @L["No PDF renderer (Gotenberg) is configured: templates can be edited, but previews and PDF exports are off."]
+        @L["No PDF renderer (Gotenberg) is configured: the preview shows HTML; Word and HTML work, PDF is off."]
     </MudAlert>
 }
 <MudPaper Outlined="true">
     <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="pdf-templates">
-        <thead><tr><th>@L["Template"]</th><th>@L["Key"]</th><th>@L["Kind"]</th><th>@L["State"]</th><th>@L["Modified"]</th><th></th></tr></thead>
+        <thead><tr><th>@L["Template"]</th><th>@L["Key"]</th><th>@L["Kind"]</th><th>@L["Data set"]</th><th>@L["State"]</th><th>@L["Modified"]</th><th></th></tr></thead>
         <tbody>
             @foreach (var template in _templates)
             {
@@ -27,6 +27,7 @@
                     </td>
                     <td><MudText Typo="Typo.caption" Style="font-family:monospace">@template.Key</MudText></td>
                     <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[template.Kind == PdfTemplateKind.List ? "List" : "Document"]</MudChip></td>
+                    <td data-testid="@($"pdf-template-set-{template.Key}")">@(template.EntitySet == DocumentSets.Any ? L["Every data set"] : template.EntitySet)</td>
                     <td>
                         <MudChip T="string" Size="Size.Small" Color="@StateColor(template)" data-testid="@($"pdf-template-state-{template.Key}")">@L[State(template)]</MudChip>
                     </td>

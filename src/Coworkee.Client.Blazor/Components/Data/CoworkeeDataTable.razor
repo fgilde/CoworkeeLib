@@ -162,11 +162,14 @@
             }
             <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Csv)">CSV</MudMenuItem>
             <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Json)">JSON</MudMenuItem>
-            @if (DataSource is null && _pdf is { Available: true } pdf)
+            @if (DataSource is null && _pdf is { } pdf)
             {
-                @foreach (var template in pdf.ListTemplates)
+                @foreach (var format in pdf.Offered)
                 {
-                    <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Pdf, template.Key)" data-testid="@($"export-pdf-{template.Key}")">@PdfLabel(pdf, template)</MudMenuItem>
+                    @foreach (var template in pdf.ListTemplates)
+                    {
+                        <MudMenuItem OnClick="() => ExportAsync(format, template.Key)" data-testid="@($"export-{format.ToString().ToLowerInvariant()}-{template.Key}")">@PdfLabel(pdf, format, template)</MudMenuItem>
+                    }
                 }
             }
             @if (DataSource is null)
@@ -177,6 +180,10 @@
                 </PermissionGate>
             }
         </MudMenu>
+    }
+    @if (HasDocuments && MultiSelection && _selected.Count > 0)
+    {
+        <Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton EntitySet="@EntitySet" Keys="SelectedDocumentKeys" Text="@L["Download {0} as…", _selected.Count]" Class="ml-2 mb-2" />
     }
     @if (OnDelete is not null && MultiSelection && _selected.Count > 0)
     {
@@ -327,6 +334,10 @@ if (ShowAdvanced && _advancedOpen)
                     {
                         <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" aria-label="@L["Open"]" OnClick="() => OpenRowAsync(cell.Item)" data-testid="open-row" />
                     }
+                }
+                @if (HasDocuments && DocumentKey(cell.Item) is { } documentKey)
+                {
+                    <Coworkee.Client.Blazor.Components.Documents.DocumentDownloadButton EntitySet="@EntitySet" Key="@documentKey" IconOnly="true" />
                 }
                 @if (History)
                 {
