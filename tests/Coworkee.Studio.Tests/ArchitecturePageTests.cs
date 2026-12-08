@@ -97,6 +97,15 @@ public sealed class ArchitecturePageTests
         }
 
         main.Option("auditing").HasBrand.ShouldBeFalse();
+
+        // the own products show their app icon in color
+        foreach (var id in new[] { "webDataStudio", "aspireUI", "airworks", "midway" })
+        {
+            main.Option(id).HasBrandImage.ShouldBeTrue(id);
+            main.Option(id).HasBrandLogo.ShouldBeFalse(id);
+        }
+
+        main.Option("grafana").HasBrandLogo.ShouldBeTrue();
         var database = main.Option("database");
         database.Value = "postgres";
         database.Brand.ShouldBe(Brand.For("postgres"));
@@ -117,7 +126,14 @@ public sealed class ArchitecturePageTests
         {
             keys.ShouldContain(key, key);
             var brand = Brand.For(key)!;
-            Avalonia.Media.Geometry.Parse(brand.Logo).Bounds.Width.ShouldBeGreaterThan(0, key);
+            if (brand.HasImage)
+            {
+                var icon = (Avalonia.Media.Imaging.Bitmap)Converters.Image.Convert(brand.Image, typeof(Avalonia.Media.Imaging.Bitmap), null, System.Globalization.CultureInfo.InvariantCulture)!;
+                icon.PixelSize.Width.ShouldBeGreaterThanOrEqualTo(68, key); // sharp at 34 pixels on a 2x screen
+                continue;
+            }
+
+            Avalonia.Media.Geometry.Parse(brand.Logo!).Bounds.Width.ShouldBeGreaterThan(0, key);
             Converters.HexBrush.Convert(brand.Color, typeof(Avalonia.Media.IBrush), null, System.Globalization.CultureInfo.InvariantCulture).ShouldNotBeNull(key);
         }
     });

@@ -30,6 +30,10 @@ public static class Converters
         _ => null,
     });
 
+    /// <summary>avares:// address of an image (the icon of a brand) to a bitmap.</summary>
+    public static IValueConverter Image { get; } = new FuncValueConverter<string?, Avalonia.Media.Imaging.Bitmap?>(uri =>
+        uri is null ? null : new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(uri))));
+
     public static IValueConverter Brush { get; } = new FuncValueConverter<Color, IBrush>(color => new SolidColorBrush(color));
 
     public static IValueConverter Hex { get; } = new FuncValueConverter<Color, string>(color => $"#{color.R:x2}{color.G:x2}{color.B:x2}".ToUpper(CultureInfo.InvariantCulture));
