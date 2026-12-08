@@ -17,6 +17,7 @@ public static class ServiceIcons
         ("signoz", Icons.Material.Outlined.Timeline),
         ("n8n", Icons.Material.Outlined.AccountTree),
         ("midway", Icons.Material.Outlined.SwapHoriz),
+        ("uptimekuma", Icons.Material.Outlined.MonitorHeart),
         ("dashboard", Icons.Material.Outlined.Dashboard),
         ("jobs", Icons.Material.Outlined.Schedule),
         ("auth", Icons.Material.Outlined.Key),

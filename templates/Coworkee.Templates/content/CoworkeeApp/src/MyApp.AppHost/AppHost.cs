@@ -2,7 +2,7 @@
 using Coworkee.Aspire.Settings;
 
 #endif
-#if (keycloak || grafana || signoz || webDataStudio || aspireUI || n8n)
+#if (keycloak || grafana || signoz || webDataStudio || aspireUI || n8n || uptimeKuma)
 using MyApp.Migrations;
 #endif
 #if (aspireUI)
@@ -11,11 +11,11 @@ using Nextended.Aspire.Hosting.AspireUI;
 #if (withN8nSample)
 using Nextended.Aspire.Hosting.N8n.Builders;
 #endif
-#if (keycloak || grafana || signoz || webDataStudio || aspireUI || n8n || withN8nSample)
+#if (keycloak || grafana || signoz || webDataStudio || aspireUI || n8n || uptimeKuma || withN8nSample)
 
 #endif
 var builder = DistributedApplication.CreateBuilder(args);
-#if (grafana || signoz || webDataStudio || aspireUI || n8n)
+#if (grafana || signoz || webDataStudio || aspireUI || n8n || uptimeKuma)
 
 var administrator = DemoUsers.All.First(u => u.IsAdmin);
 #endif
@@ -63,7 +63,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #elif (database == "sqlite")
     options.UseSqlite();
 #endif
-#if (grafana || signoz || webDataStudio || aspireUI || n8n)
+#if (grafana || signoz || webDataStudio || aspireUI || n8n || uptimeKuma)
     // the tools take the sign-in of the app's administrator (LOGIN.md); a deployment takes the administrator of its parameters
     options.Administrator = new(administrator.Email, administrator.Password);
 #endif
@@ -129,6 +129,11 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #else
     options.UseN8n();
 #endif
+#endif
+#if (uptimeKuma)
+    // Uptime Kuma: a monitor for every service and tool and the public status page /status/myapp, set up on every start; administrators of the
+    // system tenant sign in at the auth server (LOGIN.md)
+    options.UseUptimeKuma();
 #endif
 #if (midway)
     // Midway, the debugging proxy: administrators of the system tenant sign in at the auth server; the setting "Route outgoing requests through Midway"

@@ -111,6 +111,19 @@ public sealed partial class CoworkeeAppOptions
 
     public CoworkeeAppOptions WithoutMidway() => Set(() => MidwayServer = null);
 
+    internal Action<IResourceBuilder<ContainerResource>>? UptimeKumaServer { get; private set; }
+
+    /// <summary>
+    /// Uptime Kuma, uptime monitoring with a public status page, set up on every start without a click: the app's administrator, an HTTP monitor for every
+    /// service (its <c>/health</c>) and tool of the Services page, and the status page <c>/status/{app}</c> listing them. With the auth server administrators
+    /// of the system organisation sign in through oauth2-proxy (Kuma has no single sign-on, its own login is switched off behind it); the status page passes
+    /// without sign-in. Its data (SQLite) lives in a volume, on Azure in the container. Deployed unless <see cref="CoworkeeTools.UptimeKuma"/> is switched off.
+    /// </summary>
+    public CoworkeeAppOptions UseUptimeKuma(Action<IResourceBuilder<ContainerResource>>? configure = null) =>
+        Set(() => UptimeKumaServer = (UptimeKumaServer ?? (_ => { })) + configure);
+
+    public CoworkeeAppOptions WithoutUptimeKuma() => Set(() => UptimeKumaServer = null);
+
     /// <summary>
     /// What n8n may do in the app's API: permission names (<c>"Catalog.Products.Edit"</c>) granted to n8n's service user <c>n8n</c> of the system
     /// organisation, whose API key n8n gets as credential. Without them the key reaches only what every signed-in user may; the migrations keep the grants in

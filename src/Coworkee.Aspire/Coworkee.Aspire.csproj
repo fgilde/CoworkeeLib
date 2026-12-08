@@ -29,5 +29,6 @@
     <PackageReference Include="Nextended.Aspire.Hosting.AspireUI" />
     <ProjectReference Include="..\Coworkee.Contracts\Coworkee.Contracts.csproj" />
     <EmbeddedResource Include="Dashboards\*.json" LogicalName="Dashboards.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="UptimeKuma\setup.js" LogicalName="UptimeKuma.setup.js" />
   </ItemGroup>
 </Project>

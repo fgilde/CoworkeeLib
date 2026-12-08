@@ -465,6 +465,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Uptime Kuma: die öffentliche Statusseite der App](assets/screenshots/uptime-kuma-status-light.webp){ loading=lazy }
+<figcaption>Uptime Kuma: die öffentliche Statusseite der App</figcaption>
+</figure>
+
+<figure markdown>
+![Uptime Kuma: das Dashboard mit jedem Dienst, dunkel](assets/screenshots/uptime-kuma-dashboard-dark.webp){ loading=lazy }
+<figcaption>Uptime Kuma: das Dashboard mit jedem Dienst, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Regelalarme: offene Alarme (Mint)](assets/screenshots/alerts-open-mint-light.webp){ loading=lazy }
 <figcaption>Regelalarme: offene Alarme (Mint)</figcaption>
 </figure>

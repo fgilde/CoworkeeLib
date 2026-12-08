@@ -45,6 +45,11 @@ public sealed partial class CoworkeeApp
         {
             AddMidway(midway);
         }
+
+        if (Options.UptimeKumaServer is { } kuma && Deploys(CoworkeeTools.UptimeKuma))
+        {
+            AddUptimeKuma(kuma);
+        }
     }
 
     private void AddToolsSignIn()
@@ -84,6 +89,11 @@ public sealed partial class CoworkeeApp
         if (Midway is { } midway)
         {
             AddMidwaySignIn(midway);
+        }
+
+        if (UptimeKuma is { } kuma)
+        {
+            AddUptimeKumaSignIn(kuma);
         }
     }
 

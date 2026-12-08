@@ -54,6 +54,7 @@ public static class OptionLooks
         ["aspireUI"] = "Icon.Apps",
         ["n8n"] = "Icon.CogPlay",
         ["midway"] = "Icon.SwapHorizontal",
+        ["uptimeKuma"] = "Icon.HeartPulse",
         ["openWebUI"] = "Icon.Chat",
         ["database"] = "Icon.Database",
         ["theme"] = "Icon.Palette",

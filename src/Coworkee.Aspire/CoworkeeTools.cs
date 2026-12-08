@@ -20,6 +20,9 @@ public static class CoworkeeTools
     /// <summary>Midway of <see cref="CoworkeeAppOptions.UseMidway"/>, the debugging proxy; it signs the browser in at the auth server itself.</summary>
     public const string Midway = "midway";
 
+    /// <summary>Uptime Kuma of <see cref="CoworkeeAppOptions.UseUptimeKuma"/>, uptime monitoring and the status page; the browser reaches it through <c>uptimekuma-signin</c>.</summary>
+    public const string UptimeKuma = "uptimekuma";
+
     /// <summary>Redis Commander of <see cref="CoworkeeAppOptions.UseRedisCommander"/>; the browser reaches it through <c>rediscommander-signin</c>.</summary>
     public const string RedisCommander = "rediscommander";
 
@@ -35,7 +38,7 @@ public static class CoworkeeTools
     /// <summary>The workflow designer, a project of the app (<c>MyApp.ElsaStudio</c>) that <see cref="CoworkeeApp.AddProjects"/> adds.</summary>
     public const string ElsaStudio = "elsastudio";
 
-    public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus, N8n, Midway];
+    public static readonly IReadOnlyList<string> All = [Keycloak, Mailpit, LibreTranslate, Grafana, SigNoz, WebDataStudio, Ollama, AspireUI, Kibana, OpenWebUI, ElsaStudio, RedisCommander, RedisInsight, RabbitMq, Prometheus, N8n, Midway, UptimeKuma];
 
     /// <summary>The name the Services page shows for a tool, its sign-in proxy or another resource of the app host (<c>Coworkee:Services:{name}:Title</c>); null for the app's own projects.</summary>
     internal static string? Title(string resource) => (resource.EndsWith("-signin", StringComparison.Ordinal) ? resource[..^"-signin".Length] : resource) switch
@@ -56,6 +59,7 @@ public static class CoworkeeTools
         Prometheus => "Prometheus",
         N8n => "n8n",
         Midway => "Midway",
+        UptimeKuma => "Uptime Kuma",
         // the Hangfire dashboard and the parts of Grafana's stack
         "jobs" => "Hangfire",
         "loki" => "Loki",
@@ -88,6 +92,8 @@ public static class CoworkeeTools
         Midway => 8104,
         // LiveKit's signalling (chat calls) behind the host's TLS proxy; its media ports 7881/tcp and 7882/udp are published as they are
         "livekit" => 8105,
+        // Uptime Kuma behind its sign-in proxy, or itself without the auth server
+        UptimeKuma or "uptimekuma-signin" => 8106,
         _ => 8095,
     };
 }

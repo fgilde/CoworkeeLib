@@ -440,6 +440,26 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Uptime_kuma_comes_with_its_sign_in_line_the_administrator_and_is_inferred_from_the_app_host()
+    {
+        var on = await template.CreateAsync("uptimekuma-on", "--samples", "false", "--uptimeKuma", "true");
+        var appHost = Read(on, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldContain("options.UseUptimeKuma();");
+        // Kuma's administrator is the app's
+        appHost.ShouldContain("options.Administrator = new(administrator.Email, administrator.Password);");
+        Read(on, "LOGIN.md").ShouldContain("- *uptimekuma-signin*: Uptime Kuma");
+        Read(on, "LOGIN.md").ShouldContain("`/status/shop`");
+        SignInInfo.Read(on)!.Tools.ShouldContain("Uptime Kuma");
+        SpecOptions.Resolve(ExistingApp.Infer(on))["uptimeKuma"].ShouldBe("true");
+        TemplateTests.ShouldHaveNoLeftovers(on);
+
+        var off = await template.CreateAsync("uptimekuma-off", "--samples", "false");
+        Read(off, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("UptimeKuma");
+        Read(off, "LOGIN.md").ShouldNotContain("uptimekuma");
+        SpecOptions.Resolve(ExistingApp.Infer(off))["uptimeKuma"].ShouldBe("false");
+    }
+
+    [Fact]
     public async Task Open_webui_comes_with_ollama_only()
     {
         var on = await template.CreateAsync("openwebui-on", "--samples", "false", "--aiProvider", "ollama", "--openWebUI", "true");
