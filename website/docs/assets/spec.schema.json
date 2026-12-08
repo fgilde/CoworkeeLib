@@ -181,7 +181,7 @@
           "default": false
         },
         "pdf": {
-          "description": "PDF templates and PDF exports: the table export, export schedules and the export mails gain the format PDF, rendered from a list template; apps add templates of their own in code (invoices, delivery notes) and render them with a model. Administrators change every template or add their own on an admin page with a live preview and test data, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) that renders them.",
+          "description": "Document templates: every record downloads as PDF, Word or HTML from a template of its data set (a record sheet works for any set out of the box), and the table export, export schedules and the export mails gain PDF, Word and HTML from list templates. Apps add templates in code (invoices, delivery notes); administrators change every template or add their own on an admin page with a live preview on real records, per tenant. The app host adds a Gotenberg container (Chromium behind an HTTP API) for PDF.",
           "type": "boolean",
           "default": false
         },
