@@ -28,7 +28,7 @@
     {
         <MudMenu AnchorOrigin="@MenuOrigins.Anchor" TransformOrigin="@MenuOrigins.Transform" Dense="Density.Dense" data-testid="active-role-menu">
             <ActivatorContent Context="menu">
-                <MudTooltip Text="@L["Act as"]">
+                <MudTooltip Text="@L["Act as"]" Placement="@MenuOrigins.Tooltip">
                     <MudButton Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" Style="text-transform:none" StartIcon="@Icons.Material.Outlined.Shield"
                                EndIcon="@Icons.Material.Filled.ArrowDropDown" OnClick="@(() => menu.ToggleAsync())" aria-label="@L["Act as"]" data-testid="active-role">
                         @(Active?.Name ?? L["All roles"])

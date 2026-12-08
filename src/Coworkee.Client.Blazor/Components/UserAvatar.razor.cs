@@ -47,6 +47,9 @@ public partial class UserAvatar : IDisposable
     /// <summary>The dot of the user's status (online, busy, away, ..., an empty circle while offline) with the status in the tooltip.</summary>
     [Parameter] public bool ShowPresence { get; set; } = true;
 
+    /// <summary>In an app bar: its tooltip opens where the bar's tooltips do (beside the icon in a bar at the side).</summary>
+    [CascadingParameter] private Navigation.HeaderMenuOrigins? HeaderOrigins { get; set; }
+
     /// <summary>A click offers "Chat" (the mini chat) and the profile, for other people while the user may chat; off inside lists that select on click.</summary>
     [Parameter] public bool OfferChat { get; set; } = true;
 

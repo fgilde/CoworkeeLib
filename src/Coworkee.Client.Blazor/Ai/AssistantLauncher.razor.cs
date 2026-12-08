@@ -23,6 +23,8 @@ public partial class AssistantLauncher : IAsyncDisposable
     /// <summary>With <see cref="InAppBar"/>: a menu item for the app bar's overflow menu.</summary>
     [Parameter] public bool Nested { get; set; }
 
+    [CascadingParameter] private Navigation.HeaderMenuOrigins? HeaderOrigins { get; set; }
+
     private string Display => Themes.ClientSettings.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display)
         ? display
         : AssistantDisplay.BottomRight;

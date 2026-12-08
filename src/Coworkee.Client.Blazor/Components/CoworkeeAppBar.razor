@@ -47,7 +47,8 @@ else
             else
             {
                 @* the item's menus open away from the edge and towards the middle of the bar *@
-                <CascadingValue Value="HeaderMenuOrigins.For(Position, end)">@InBar(item)</CascadingValue>
+                var origins = HeaderMenuOrigins.For(Position, end);
+                <CascadingValue Value="origins">@InBar(item, origins.Tooltip)</CascadingValue>
             }
         }
         @if (Overflow.Count > 0)
@@ -67,7 +68,7 @@ else
         }
     </text>;
 
-    private RenderFragment InBar(HeaderItem item) => @<text>
+    private RenderFragment InBar(HeaderItem item, Placement tooltip) => @<text>
         @switch (item.Id)
         {
             case HeaderItems.Search:
@@ -80,7 +81,7 @@ else
                 <ThemeMenu />
                 break;
             case HeaderItems.RightToLeft:
-                <MudTooltip Text="@L["Right to left"]">
+                <MudTooltip Text="@L["Right to left"]" Placement="tooltip">
                     <MudIconButton Icon="@Icons.Material.Outlined.FormatTextdirectionRToL" Color="@(Preferences.RightToLeft ? Color.Warning : Color.Inherit)"
                                    OnClick="ToggleRightToLeftAsync" aria-label="@L["Right to left"]" data-testid="rtl-toggle" />
                 </MudTooltip>
@@ -104,7 +105,7 @@ else
                 <MudIconButton Icon="@Icons.Material.Outlined.Info" Color="Color.Inherit" Size="Size.Small" OnClick="ShowAboutAsync" aria-label="@L["About"]" data-testid="about-button" />
                 break;
             case var _ when item.Link is { } link:
-                <MudTooltip Text="@link.Title">
+                <MudTooltip Text="@link.Title" Placement="tooltip">
                     <MudIconButton Icon="@link.Icon" Color="Color.Inherit" Href="@HrefOf(item)" Target="@(link.NewTab ? "_blank" : null)"
                                    rel="@(link.NewTab ? "noopener noreferrer" : null)" aria-label="@link.Title" data-link="@item.Id" />
                 </MudTooltip>

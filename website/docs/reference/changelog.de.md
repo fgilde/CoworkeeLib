@@ -25,6 +25,7 @@
 
 - Suche in Azure Container Apps: Die Dienste bekamen Elasticsearch als `http://…:443`, während Container Apps auf diesem Port `https` ausliefert; der Connection-String nimmt jetzt das Schema des Endpunkts (auch für OpenSearch und Meilisearch). In Apps ist nichts zu ändern; das nächste `coworkee deploy azure` behebt es.
 - Chat: `@` bietet die Mitglieder des Chats an (ohne den Schreibenden) statt aller Personen des Mandanten, damit eine gewählte Person die Nachricht liest und die Benachrichtigung zur Erwähnung bekommt. Ein getipptes und abgeschicktes `@AI`, nicht aus der Liste gewählt, fragt den Assistenten ebenfalls (wenn der Schreibende ihn nutzen darf); bisher blieb es Text und niemand antwortete. Siehe [Chat](../modules/chat.md#erwahnungen-und-benachrichtigungen).
+- App-Leiste am linken oder rechten Rand: Ein Tooltip öffnete sich unter seinem Symbol, und am rechten Rand wurde ein langer vom Fenster abgeschnitten, schmaler umbrochen, neu zentriert und rutschte über mehrere Frames hin und her (eine zitternde Kopfzeile). Die Tooltips einer Seitenleiste öffnen sich jetzt neben dem Symbol, weg vom Rand (links neben einer Leiste rechts, rechts neben einer Leiste links, von rechts nach links gespiegelt); obere und untere Leisten zeigen sie weiter darunter. `HeaderMenuOrigins` hat ein neues Mitglied `Tooltip` (ein `Placement`, auch ein neuer optionaler Konstruktorparameter), das wie die Menüursprünge an jedes Element weitergereicht wird; ein App-Element mit eigenem Tooltip setzt `Placement="@Origins.Tooltip"`.
 
 ## 0.1.38 (2026-12-07)
 
