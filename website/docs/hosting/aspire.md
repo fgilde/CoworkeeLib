@@ -135,18 +135,20 @@ Before wiring a service, Coworkee reads the service's `obj/project.assets.json` 
 | `Coworkee.Realtime` | Redis for the SignalR backplane, presence, cache invalidation and session changes between instances ([Scaling out with Redis](redis.md)); `options.WithoutRedis()` leaves it out |
 | `Coworkee.Mailing` | Mailpit as default SMTP server; in a deployment the mail server of the deploy parameters (see [Deployment](deployment.md#mail)) |
 | `Coworkee.Storage` | the shared blob folder `.data/blobs` (`options.BlobRoot` for another one); in a deployment the volume `{name}-files`; with `options.UseAntivirus()` the ClamAV address `ConnectionStrings:antivirus` (not the migrations), see [Virus scan](../modules/storage.md#virus-scan) |
-| `Coworkee.Search.Elasticsearch` | Elasticsearch |
+| `Coworkee.Search.Elasticsearch` | Elasticsearch (connection string `elasticsearch`) |
+| `Coworkee.Search.OpenSearch` | OpenSearch (connection string `opensearch`), see [Search](../modules/search.md#opensearch) |
+| `Coworkee.Search.Meilisearch` | Meilisearch with a master key (connection string `meilisearch`), see [Search](../modules/search.md#meilisearch) |
 | `Coworkee.Notifications` | links in digest mails point to the web app; with `options.UsePush()` the Web Push key pair (parameters `{name}-push-public-key` and `-private-key`, made at the first start, see [Phones and push](../ui/phones-and-pwa.md)) |
 | `Coworkee.Localization` | the translation service of `options.UseTranslation(...)` or `options.UseLibreTranslate([...])` (a LibreTranslate container) and `options.TranslationSource` as setting defaults, see [Localization](../modules/localization.md) |
 | `Coworkee.EventBus.RabbitMq` | with `options.UseRabbitMq()` the connection string `rabbitmq` of the broker, and it waits for the broker, see [RabbitMQ](#rabbitmq) |
 
 Grafana (with Prometheus, Loki, Tempo and a collector) and WebDataStudio come with `options.UseGrafana()` and `options.UseWebDataStudio()`, see [Grafana and WebDataStudio](observability.md). Kibana comes with `options.UseKibana()`, see [Kibana](#kibana). n8n, workflow automation for integrations with other systems, comes with `options.UseN8n()`, see [n8n](n8n.md). Midway, a debugging proxy for the services' outgoing calls and webhook tests, comes with `options.UseMidway()`, see [Midway](midway.md). Uptime Kuma, uptime monitoring of every service with a public status page, comes with `options.UseUptimeKuma()`, see [Uptime Kuma](uptime-kuma.md). Redis Commander and RedisInsight come with `options.UseRedisCommander()` and `options.UseRedisInsight()`, see [Redis Commander and RedisInsight](redis.md#redis-commander-and-redisinsight); the broker of the event bus with its management UI with `options.UseRabbitMq()`, see [RabbitMQ](#rabbitmq). ClamAV, which scans every upload, comes with `options.UseAntivirus()` (a container `clamav`, also in a deployment) or `options.UseAntivirus(builder.AddConnectionString("antivirus"))` for a clamd of your own, see [Virus scan](../modules/storage.md#clamav-in-the-app-host).
 
-Containers are only created when a service needs them. Postgres, SQL Server, Redis, Elasticsearch and Keycloak keep their data in volumes; `--Coworkee:EphemeralInfrastructure=true` starts them empty, which the tests use.
+Containers are only created when a service needs them. Postgres, SQL Server, Redis, Elasticsearch, OpenSearch, Meilisearch and Keycloak keep their data in volumes (Meilisearch not on Azure Container Apps, see [Search](../modules/search.md#meilisearch)); `--Coworkee:EphemeralInfrastructure=true` starts them empty, which the tests use.
 
 ### Kibana
 
-`options.UseKibana()` adds Kibana next to the Elasticsearch container (not with `UseSearch`, an Elasticsearch of your own brings its own Kibana). Kibana's single sign-on (OpenID Connect, SAML) needs a paid Elastic license, so the app host puts [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) in front of it:
+`options.UseKibana()` adds Kibana next to the Elasticsearch container (not with `UseSearch`, an Elasticsearch of your own brings its own Kibana). With OpenSearch it adds OpenSearch Dashboards instead, the same way: proxy `opensearch-dashboards` (client `<app>-opensearch-dashboards`, Compose port 8107), `opensearch-dashboards-server` behind it, see [OpenSearch](../modules/search.md#opensearch); with Meilisearch it adds nothing, Meilisearch brings its own search preview while developing. Kibana's single sign-on (OpenID Connect, SAML) needs a paid Elastic license, so the app host puts [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) in front of it:
 
 - The resource `kibana` is the proxy and the address you open. It signs in at the app's auth server (client `<app>-kibana`), and with Keycloak on, the auth server sends you on to Keycloak as for the app.
 - The auth server lets only administrators of the system tenant through (`AuthClientOptions.SystemAdministratorsOnly`). Everybody else gets `access_denied`.
@@ -213,13 +215,13 @@ builder.AddCoworkeeApp("myapp", options =>
 | `UseSqlServer(configure)` | Postgres: a SQL Server container (`app.SqlServer`), or with `UseDatabase` a SQL Server of your own |
 | `UseSqlite(path)` | Postgres: a SQLite file, `.data/<name>.db` next to `src` unless given; no container |
 | `UseRedis(resource)` | the Redis container |
-| `UseSearch(resource)` | the Elasticsearch container |
+| `UseSearch(resource)` | the container of the search engine (Elasticsearch, OpenSearch or Meilisearch) |
 | `UseMail(endpoint)` | Mailpit; the SMTP endpoint of another resource |
 | `UseKeycloak(resource, ...)` | the Keycloak container; your Keycloak gets the realm |
 
 `UseSqlServer` and `UseSqlite` also set `Coworkee:Database:Provider` on the services; the migrations of the app must be made for that provider (see [Database providers](../fundamentals/persistence.md#database-providers)).
 
-The services get supplied resources under the names they expect (`ConnectionStrings:myapp`, `redis`, `elasticsearch`). Coworkee does not wait for them; add `WaitFor` through `options.Configure` if you need it.
+The services get supplied resources under the names they expect (`ConnectionStrings:myapp`, `redis`, `elasticsearch`, `opensearch`, `meilisearch`). Coworkee does not wait for them; add `WaitFor` through `options.Configure` if you need it.
 
 ```csharp
 // production: the connection string comes from configuration (ConnectionStrings:myapp) or is asked for on deploy

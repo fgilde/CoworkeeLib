@@ -1,53 +1,11 @@
 using System.Text.Json.Nodes;
-using Coworkee.Core.Modularity;
-using Coworkee.Search.Elasticsearch;
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
-[assembly: AssemblyFixture(typeof(Coworkee.Search.Tests.ElasticFixture))]
 
 namespace Coworkee.Search.Tests;
 
-public sealed class ElasticFixture : IAsyncLifetime
+/// <summary>What every engine has to do the same way; each engine runs it against its own container.</summary>
+public abstract class SearchIndexContract
 {
-    private readonly IContainer _container = new ContainerBuilder("docker.elastic.co/elasticsearch/elasticsearch:9.1.4")
-        .WithEnvironment("discovery.type", "single-node")
-        .WithEnvironment("xpack.security.enabled", "false")
-        .WithEnvironment("ES_JAVA_OPTS", "-Xms512m -Xmx512m -XX:TieredStopAtLevel=1")
-        .WithEnvironment("cluster.routing.allocation.disk.threshold_enabled", "false")
-        .WithPortBinding(9200, true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9200).ForPath("/_cluster/health")))
-        .Build();
-
-    private ServiceProvider _services = null!;
-
-    public ISearchIndex Index { get; private set; } = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        await _container.StartAsync();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:elasticsearch"] = $"http://{_container.Hostname}:{_container.GetMappedPublicPort(9200)}",
-        }).Build();
-        var services = new ServiceCollection();
-        new CoworkeeElasticsearchModule().ConfigureServices(new ModuleServiceContext(services, configuration));
-        _services = services.BuildServiceProvider();
-        Index = _services.GetRequiredService<ISearchIndex>();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        await _services.DisposeAsync();
-        await _container.DisposeAsync();
-    }
-}
-
-public sealed class SearchIndexTests(ElasticFixture elastic)
-{
-    private static readonly SearchSchema Schema = new("tests-" + Guid.NewGuid().ToString("N")[..8], [
+    protected static readonly SearchSchema Schema = new("tests-" + Guid.NewGuid().ToString("N")[..8], [
         new("tenant", SearchFieldType.Keyword),
         new("name", SearchFieldType.Text),
         new("color", SearchFieldType.Keyword),
@@ -59,9 +17,12 @@ public sealed class SearchIndexTests(ElasticFixture elastic)
         new("meta.client", SearchFieldType.Keyword),
     ]);
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private ISearchIndex Index => elastic.Index;
+    protected abstract ISearchIndex Index { get; }
+
+    /// <summary>Meilisearch has no fuzzy filters and refuses them.</summary>
+    protected virtual bool FuzzyFilters => true;
 
     [Fact]
     public async Task Every_operator_filters_as_described()
@@ -76,8 +37,16 @@ public sealed class SearchIndexTests(ElasticFixture elastic)
         (await Ids(new SearchFilter("color", FilterOperator.NotEquals, ["red"]))).ShouldBe(["b", "c", "d"]);
         (await Ids(new SearchFilter("name", FilterOperator.Contains, ["sun"]))).ShouldBe(["a", "c"]);
         (await Ids(new SearchFilter("name", FilterOperator.DoesNotContain, ["sun"]))).ShouldBe(["b", "d"]);
-        (await Ids(new SearchFilter("color", FilterOperator.FuzzyEquals, ["grean"]))).ShouldBe(["c"]);
-        (await Ids(new SearchFilter("name", FilterOperator.FuzzyContains, ["mountian"]))).ShouldBe(["b"]);
+        if (FuzzyFilters)
+        {
+            (await Ids(new SearchFilter("color", FilterOperator.FuzzyEquals, ["grean"]))).ShouldBe(["c"]);
+            (await Ids(new SearchFilter("name", FilterOperator.FuzzyContains, ["mountian"]))).ShouldBe(["b"]);
+        }
+        else
+        {
+            (await Should.ThrowAsync<SearchIndexException>(() => Ids(new SearchFilter("color", FilterOperator.FuzzyEquals, ["grean"])))).IsInvalidRequest.ShouldBeTrue();
+            (await Should.ThrowAsync<SearchIndexException>(() => Ids(new SearchFilter("name", FilterOperator.FuzzyContains, ["mountian"])))).IsInvalidRequest.ShouldBeTrue();
+        }
         (await Ids(new SearchFilter("pages", FilterOperator.GreaterThanOrEquals, ["20"]))).ShouldBe(["b", "c", "d"]);
         (await Ids(new SearchFilter("price", FilterOperator.LessThanOrEquals, ["9.5"]))).ShouldBe(["a", "b"]);
         (await Ids(new SearchFilter("due", FilterOperator.Between, ["2026-02-01", "2026-03-31"]))).ShouldBe(["b", "c"]);
@@ -158,7 +127,7 @@ public sealed class SearchIndexTests(ElasticFixture elastic)
         (await Index.SearchAsync(alias, new SearchQuery(), Ct)).Hits.Select(h => h.Id).ShouldBe(["y"]);
     }
 
-    private async Task<string> SeedAsync()
+    protected async Task<string> SeedAsync()
     {
         var alias = Schema.Alias + "-" + Guid.NewGuid().ToString("N")[..6];
         await Index.EnsureAsync(Schema with { Alias = alias }, Ct);
@@ -171,7 +140,7 @@ public sealed class SearchIndexTests(ElasticFixture elastic)
         return alias;
     }
 
-    private static SearchDocument Doc(string id, string name, string? color, long pages, double price, string due, bool approved, string[] readers, string? client = null)
+    protected static SearchDocument Doc(string id, string name, string? color, long pages, double price, string due, bool approved, string[] readers, string? client = null)
     {
         var body = new JsonObject
         {

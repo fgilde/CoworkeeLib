@@ -69,7 +69,11 @@ namespace MyApp.Infrastructure;
 #if (extendedAttributes)
     , typeof(Coworkee.ExtendedAttributes.CoworkeeExtendedAttributesModule)
 #endif
-#if (elasticsearch)
+#if (elasticsearch && (searchEngine == "openSearch"))
+    , typeof(Coworkee.Search.OpenSearch.CoworkeeOpenSearchModule)
+#elif (elasticsearch && (searchEngine == "meilisearch"))
+    , typeof(Coworkee.Search.Meilisearch.CoworkeeMeilisearchModule)
+#elif (elasticsearch)
     , typeof(Coworkee.Search.Elasticsearch.CoworkeeElasticsearchModule)
 #endif
 #if (eventBus == "inProcess")

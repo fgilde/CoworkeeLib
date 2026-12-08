@@ -25,6 +25,9 @@ public sealed record ChoiceViewModel(string Value, string Description, string? I
         ["azureBlob"] = ("Azure Blob Storage", "Icon.Cloud"),
         ["mapperly"] = ("Mapperly", "Icon.SwapHorizontal"),
         ["npm"] = ("npm", "Icon.Package"),
+        ["elasticsearch"] = ("Elasticsearch", "Icon.DatabaseSearch"),
+        ["openSearch"] = ("OpenSearch", "Icon.DatabaseSearch"),
+        ["meilisearch"] = ("Meilisearch", "Icon.DatabaseSearch"),
     };
 
     public string Text => L.Get(Description);

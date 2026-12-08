@@ -45,7 +45,11 @@
     <!--#if (extendedAttributes) -->
     <CoworkeePackage Include="Coworkee.ExtendedAttributes" />
     <!--#endif -->
-    <!--#if (elasticsearch) -->
+    <!--#if (elasticsearch && (searchEngine == "openSearch")) -->
+    <CoworkeePackage Include="Coworkee.Search.OpenSearch" />
+    <!--#elseif (elasticsearch && (searchEngine == "meilisearch")) -->
+    <CoworkeePackage Include="Coworkee.Search.Meilisearch" />
+    <!--#elseif (elasticsearch) -->
     <CoworkeePackage Include="Coworkee.Search.Elasticsearch" />
     <!--#endif -->
     <!--#if (eventBus == "inProcess") -->

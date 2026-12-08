@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 
 namespace Coworkee.Search.Elasticsearch;
 
+/// <summary>The REST API of Elasticsearch; OpenSearch speaks the same (Coworkee.Search.OpenSearch compiles this file too), the engine name goes into errors.</summary>
 internal sealed class ElasticsearchIndex : ISearchIndex, IDisposable
 {
     private const string IdField = "cw_id";
@@ -17,13 +18,16 @@ internal sealed class ElasticsearchIndex : ISearchIndex, IDisposable
     private readonly ConcurrentDictionary<string, bool> _aliases = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _ensureLock = new(1, 1);
 
-    public ElasticsearchIndex(ElasticsearchOptions options)
+    private readonly string _engine;
+
+    public ElasticsearchIndex(string address, string? userName, string? secret, string engine = "Elasticsearch")
     {
-        var url = new Uri(options.Url!);
+        _engine = engine;
+        var url = new Uri(address);
         _http = new HttpClient { BaseAddress = new Uri(url.GetLeftPart(UriPartial.Authority) + "/"), Timeout = TimeSpan.FromMinutes(2) };
         var (user, password) = url.UserInfo is { Length: > 0 } info && info.Split(':', 2) is [var u, var p]
             ? (Uri.UnescapeDataString(u), Uri.UnescapeDataString(p))
-            : (options.Username, options.Password);
+            : (userName, secret);
         if (user is not null)
         {
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")));
@@ -430,13 +434,13 @@ internal sealed class ElasticsearchIndex : ISearchIndex, IDisposable
         return await ReadAsync(response, cancellationToken);
     }
 
-    private static async Task<JsonObject?> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private async Task<JsonObject?> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var status = (int)response.StatusCode;
-            throw new SearchIndexException($"Elasticsearch answered {status}: {(text.Length > 2000 ? text[..2000] : text)}", isInvalidRequest: status == 400);
+            throw new SearchIndexException($"{_engine} answered {status}: {(text.Length > 2000 ? text[..2000] : text)}", isInvalidRequest: status == 400);
         }
 
         return text.Length == 0 ? null : JsonNode.Parse(text) as JsonObject;

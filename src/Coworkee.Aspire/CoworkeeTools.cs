@@ -52,6 +52,10 @@ public static class CoworkeeTools
         Ollama => "Ollama",
         AspireUI => "AspireUI",
         Kibana => "Kibana",
+        CoworkeeApp.OpenSearchDashboardsName or "opensearch-dashboards-server" => "OpenSearch Dashboards",
+        "elasticsearch" => "Elasticsearch",
+        "opensearch" => "OpenSearch",
+        "meilisearch" => "Meilisearch",
         OpenWebUI => "Open WebUI",
         RedisCommander => "Redis Commander",
         RedisInsight => "RedisInsight",
@@ -94,6 +98,8 @@ public static class CoworkeeTools
         "livekit" => 8105,
         // Uptime Kuma behind its sign-in proxy, or itself without the auth server
         UptimeKuma or "uptimekuma-signin" => 8106,
+        // the Kibana of OpenSearch, behind its sign-in proxy
+        CoworkeeApp.OpenSearchDashboardsName => 8107,
         _ => 8095,
     };
 }

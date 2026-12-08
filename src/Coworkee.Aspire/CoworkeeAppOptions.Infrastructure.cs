@@ -26,6 +26,10 @@ public sealed partial class CoworkeeAppOptions
 
     internal Action<IResourceBuilder<ElasticsearchResource>>? Elasticsearch { get; private set; }
 
+    internal Action<IResourceBuilder<OpenSearchResource>>? OpenSearchServer { get; private set; }
+
+    internal Action<IResourceBuilder<MeilisearchResource>>? MeilisearchServer { get; private set; }
+
     internal Action<IResourceBuilder<KeycloakResource>>? KeycloakServer { get; private set; }
 
     internal Action<IResourceBuilder<RabbitMQServerResource>>? RabbitMqServer { get; private set; }
@@ -56,7 +60,11 @@ public sealed partial class CoworkeeAppOptions
     /// <summary>No Redis container: the SignalR backplane, presence, cache invalidation and sign-in sessions stay in each process (one instance per service).</summary>
     public CoworkeeAppOptions WithoutRedis() => Without(Coworkee.Aspire.Modules.CoworkeeModules.Realtime);
 
-    /// <summary>Elasticsearch instead of the Elasticsearch container; it is not awaited.</summary>
+    /// <summary>
+    /// A search server of your own instead of the search container, e.g. <c>builder.AddConnectionString("search")</c>; it is not awaited. Services get it under the
+    /// connection string name of their engine: <c>elasticsearch</c>, <c>opensearch</c> (both an address, user info for basic auth) or <c>meilisearch</c>
+    /// (an address or <c>Endpoint=...;MasterKey=...</c>).
+    /// </summary>
     public CoworkeeAppOptions UseSearch(IResourceBuilder<IResourceWithConnectionString> search) => Set(() => Search = search);
 
     /// <summary>
@@ -99,7 +107,14 @@ public sealed partial class CoworkeeAppOptions
 
     public CoworkeeAppOptions ConfigureMail(Action<IResourceBuilder<MailPitContainerResource>> configure) => Set(() => MailPit += configure);
 
+    /// <summary>Changes the Elasticsearch container (Coworkee.Search.Elasticsearch).</summary>
     public CoworkeeAppOptions ConfigureSearch(Action<IResourceBuilder<ElasticsearchResource>> configure) => Set(() => Elasticsearch += configure);
+
+    /// <summary>Changes the OpenSearch container (Coworkee.Search.OpenSearch), e.g. its image or heap.</summary>
+    public CoworkeeAppOptions ConfigureOpenSearch(Action<IResourceBuilder<OpenSearchResource>> configure) => Set(() => OpenSearchServer += configure);
+
+    /// <summary>Changes the Meilisearch container (Coworkee.Search.Meilisearch).</summary>
+    public CoworkeeAppOptions ConfigureMeilisearch(Action<IResourceBuilder<MeilisearchResource>> configure) => Set(() => MeilisearchServer += configure);
 
     public CoworkeeAppOptions ConfigureKeycloak(Action<IResourceBuilder<KeycloakResource>> configure) => Set(() => KeycloakServer += configure);
 

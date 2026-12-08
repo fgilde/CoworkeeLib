@@ -84,8 +84,8 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     // RedisInsight next to the Redis container; administrators of the system tenant sign in at the auth server (LOGIN.md)
     options.UseRedisInsight();
 #endif
-#if (elasticsearch && kibana)
-    // Kibana next to the search container; administrators of the system tenant sign in at the auth server (LOGIN.md)
+#if (elasticsearch && kibana && (searchEngine != "meilisearch"))
+    // Kibana (OpenSearch Dashboards with OpenSearch) next to the search container; administrators of the system tenant sign in at the auth server (LOGIN.md)
     options.UseKibana();
 #endif
 #if (translationSource != "en")

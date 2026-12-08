@@ -38,6 +38,8 @@
     <Project Path="src/Coworkee.Notifications/Coworkee.Notifications.csproj" />
     <Project Path="src/Coworkee.OData/Coworkee.OData.csproj" />
     <Project Path="src/Coworkee.Realtime/Coworkee.Realtime.csproj" />
+    <Project Path="src/Coworkee.Search.Meilisearch/Coworkee.Search.Meilisearch.csproj" />
+    <Project Path="src/Coworkee.Search.OpenSearch/Coworkee.Search.OpenSearch.csproj" />
     <Project Path="src/Coworkee.Search/Coworkee.Search.csproj" />
     <Project Path="src/Coworkee.ResponseFilters/Coworkee.ResponseFilters.csproj" />
     <Project Path="src/Coworkee.Retention/Coworkee.Retention.csproj" />

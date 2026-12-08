@@ -85,4 +85,26 @@ public sealed class SolutionSummaryTests
         SpecValidator.Validate(spec).ShouldBeEmpty();
         SolutionSummary.For(spec).Containers.ShouldBe(containers);
     }
+
+    [Theory]
+    [InlineData("elasticsearch", "Elasticsearch", "Kibana", "Coworkee.Search.Elasticsearch")]
+    [InlineData("openSearch", "OpenSearch", "OpenSearch Dashboards", "Coworkee.Search.OpenSearch")]
+    [InlineData("meilisearch", "Meilisearch", null, "Coworkee.Search.Meilisearch")]
+    public void The_search_engine_picks_its_container_tool_and_package(string engine, string container, string? tool, string package)
+    {
+        var spec = new AppSpec
+        {
+            Name = "Shop",
+            Options = new Dictionary<string, JsonNode?> { ["elasticsearch"] = true, ["searchEngine"] = engine, ["kibana"] = true },
+        };
+
+        var summary = SolutionSummary.For(spec);
+
+        SpecValidator.Validate(spec).ShouldBeEmpty();
+        summary.Containers.ShouldContain(container);
+        summary.Containers.Contains("Kibana").ShouldBe(tool == "Kibana");
+        summary.Containers.Contains("OpenSearch Dashboards").ShouldBe(tool == "OpenSearch Dashboards");
+        summary.Packages.ShouldContain(package);
+        summary.Packages.Count(p => p.StartsWith("Coworkee.Search.", StringComparison.Ordinal)).ShouldBe(1);
+    }
 }

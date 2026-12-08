@@ -12,6 +12,8 @@ public sealed partial class CoworkeeApp
     private IResourceBuilder<RedisResource>? _redis;
     private IResourceBuilder<MailPitContainerResource>? _mail;
     private IResourceBuilder<ElasticsearchResource>? _search;
+    private IResourceBuilder<OpenSearchResource>? _openSearch;
+    private IResourceBuilder<MeilisearchResource>? _meilisearch;
     private IResourceBuilder<ClamAvResource>? _clamAv;
 
     /// <summary>Wait for the server, not the database: the migrations create a missing database, and Aspire 13.6 lost the database state after restarts.</summary>
@@ -28,7 +30,14 @@ public sealed partial class CoworkeeApp
 
     public IResourceBuilder<MailPitContainerResource> Mail => _mail ??= AddMail();
 
+    /// <summary>The Elasticsearch container, for the services with Coworkee.Search.Elasticsearch.</summary>
     public IResourceBuilder<ElasticsearchResource> Search => _search ??= AddSearch();
+
+    /// <summary>The OpenSearch container, for the services with Coworkee.Search.OpenSearch; with <see cref="CoworkeeAppOptions.UseKibana"/> OpenSearch Dashboards next to it.</summary>
+    public IResourceBuilder<OpenSearchResource> OpenSearch => _openSearch ??= AddOpenSearchEngine();
+
+    /// <summary>The Meilisearch container, for the services with Coworkee.Search.Meilisearch.</summary>
+    public IResourceBuilder<MeilisearchResource> Meilisearch => _meilisearch ??= AddMeilisearchEngine();
 
     /// <summary>The ClamAV container of <see cref="CoworkeeAppOptions.UseAntivirus(Action{IResourceBuilder{ClamAvResource}}?)"/>.</summary>
     public IResourceBuilder<ClamAvResource> ClamAv => _clamAv ??= Configured(Builder.AddClamAv(), Options.ClamAv);
@@ -104,6 +113,26 @@ public sealed partial class CoworkeeApp
         }
 
         return search;
+    }
+
+    private IResourceBuilder<OpenSearchResource> AddOpenSearchEngine()
+    {
+        var search = Builder.AddOpenSearch();
+        Configured(Persistent ? search.WithDataVolume(DataVolume("opensearch")) : search, Options.OpenSearchServer);
+        if (Options.KibanaServer is { } dashboards && Deploys(CoworkeeTools.Kibana))
+        {
+            AddOpenSearchDashboards(search, dashboards);
+        }
+
+        return search;
+    }
+
+    // Meilisearch keeps its index in LMDB, which does not work on network file systems such as the Azure Files share of a Container App: there it starts
+    // empty after a restart and the app's index jobs fill it again
+    private IResourceBuilder<MeilisearchResource> AddMeilisearchEngine()
+    {
+        var search = Builder.AddMeilisearch(GeneratedSecret($"{Name}-meilisearch-key", 32));
+        return Configured(Persistent && _target != "azure" ? search.WithDataVolume(DataVolume("meilisearch")) : search, Options.MeilisearchServer);
     }
 
     // Aspire names volumes after the app host's folder; a deployment keeps its data when it is published again from another checkout
