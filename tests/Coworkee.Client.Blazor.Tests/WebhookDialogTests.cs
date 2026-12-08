@@ -39,13 +39,16 @@ public sealed class WebhookDialogTests : ClientTestBase
     private static WebhookEventTypeDto Entity(string prefix, string set, string action, bool watched = false) =>
         new($"{prefix}.{action}", null) { Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, Watched = watched };
 
-    private async Task<Task<DialogResult?>> OpenAsync(WebhookSubscriptionDto? webhook = null, WebhookInfoDto? info = null)
+    private static WebhookEventTypeDto System(string prefix, string set, string action, string description) =>
+        new($"{prefix}.{action}", description) { Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, System = true };
+
+    private async Task<Task<DialogResult?>> OpenAsync(WebhookSubscriptionDto? webhook = null, WebhookInfoDto? info = null, WebhookEventTypeDto[]? types = null)
     {
         var service = Services.GetRequiredService<IDialogService>();
         var reference = await _dialogs.InvokeAsync(() => service.ShowAsync<WebhookDialog>("Webhook", new DialogParameters<WebhookDialog>
         {
             { d => d.Webhook, webhook },
-            { d => d.EventTypes, Types },
+            { d => d.EventTypes, types ?? Types },
             { d => d.Info, info ?? new WebhookInfoDto(true, false) },
         }));
         _dialogs.WaitForElement("[data-testid='webhook-dialog']");
@@ -76,6 +79,40 @@ public sealed class WebhookDialogTests : ClientTestBase
         await _webhooks.Received(1).CreateAsync(Arg.Is<WebhookRequest>(r => r.Events.SequenceEqual(new[] { "products.*", "shipments.updated", "workflow.transitioned" })),
             Arg.Any<CancellationToken>());
         ((await result)!.Data as WebhookSecretDto)!.Secret.ShouldBe("whsec_new");
+    }
+
+    [Fact]
+    public async Task System_events_follow_the_entities_under_System_by_their_readable_names()
+    {
+        WebhookEventTypeDto[] system =
+        [
+            System("users", "Users", "created", "User created"), System("users", "Users", "role_added", "Role given to user"),
+            System("groups", "Groups", "deleted", "Group deleted"), System("groups", "Groups", "member_added", "Member added to group"),
+        ];
+        var result = await OpenAsync(types: [.. Types, .. system]);
+        await _dialogs.Find("input[data-testid='webhook-url']").ChangeAsync(new ChangeEventArgs { Value = "https://erp.example.com/in" });
+        await TabAsync("Events");
+
+        _dialogs.Find("[data-testid='webhook-entities']").TextContent.ShouldBe("Entities");
+        _dialogs.Find("[data-testid='webhook-system-events']").TextContent.ShouldBe("System");
+        _dialogs.FindAll("[data-entity]").Select(e => e.GetAttribute("data-entity")).ShouldBe(["Products", "Shipments", "Groups", "Users"]);
+        _dialogs.FindAll("[data-entity='Users'] [data-event]").Select(e => e.TextContent.Trim()).ShouldBe(["User created", "Role given to user"]);
+        _dialogs.Find("[data-event='groups.member_added']").TextContent.ShouldContain("Member added to group");
+        _dialogs.Find("[data-event='products.created']").TextContent.ShouldContain("created");
+
+        // the readable names are searched too
+        await _dialogs.Find("input[data-testid='webhook-event-search']").InputAsync(new ChangeEventArgs { Value = "given to" });
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("[data-entity]").Select(e => e.GetAttribute("data-entity")).ShouldBe(["Users"]));
+        _dialogs.FindAll("[data-testid='webhook-entities']").ShouldBeEmpty();
+        await _dialogs.Find("input[data-testid='webhook-event-search']").InputAsync(new ChangeEventArgs { Value = "" });
+
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("input[data-testid='all-Groups']").ShouldNotBeEmpty());
+        await _dialogs.Find("input[data-testid='all-Groups']").ChangeAsync(new ChangeEventArgs { Value = true });
+        await ClickAsync("[data-event='users.role_added']");
+        await ClickAsync("[data-testid='webhook-save']");
+
+        await _webhooks.Received(1).CreateAsync(Arg.Is<WebhookRequest>(r => r.Events.SequenceEqual(new[] { "groups.*", "users.role_added" })), Arg.Any<CancellationToken>());
+        (await result).ShouldNotBeNull();
     }
 
     [Fact]

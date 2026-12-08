@@ -3093,5 +3093,20 @@
   "Nobody answered": "아무도 응답하지 않았습니다",
   "Calls do not ring for them right now. Leave a message instead.": "지금은 이 사람에게 전화가 울리지 않습니다. 대신 메시지를 남기세요.",
   "Try again later or leave a message.": "나중에 다시 걸거나 메시지를 남기세요.",
-  "Call again": "다시 걸기"
+  "Call again": "다시 걸기",
+  "User updated": "사용자를 수정했습니다",
+  "Group created": "그룹을 만들었습니다",
+  "Group updated": "그룹을 수정했습니다",
+  "Role created": "역할을 만들었습니다",
+  "Role updated": "역할을 수정했습니다",
+  "Role deleted": "역할을 삭제했습니다",
+  "Tenant created": "테넌트를 만들었습니다",
+  "Tenant updated": "테넌트를 수정했습니다",
+  "Tenant deleted": "테넌트를 삭제했습니다",
+  "Member added to group": "그룹에 구성원을 추가했습니다",
+  "Member removed from group": "그룹에서 구성원을 제거했습니다",
+  "Role given to user": "사용자에게 역할을 부여했습니다",
+  "Role taken from user": "사용자에게서 역할을 회수했습니다",
+  "Role given to group": "그룹에 역할을 부여했습니다",
+  "Role taken from group": "그룹에서 역할을 회수했습니다"
 }

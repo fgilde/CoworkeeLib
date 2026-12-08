@@ -16,6 +16,9 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 /// </summary>
 public partial class WebhookDialog : IDisposable
 {
+    // the app's sets first, then the library's own (users, groups, roles, tenants)
+    private static readonly (bool System, string Heading, string TestId)[] EntityHeadings = [(false, "Entities", "webhook-entities"), (true, "System", "webhook-system-events")];
+
     private static readonly (WebhookEventKind Kind, string Title, string TestId)[] OtherGroups =
         [(WebhookEventKind.Domain, "Domain events", "webhook-domain-events"), (WebhookEventKind.App, "App events", "webhook-app-events")];
 
@@ -66,7 +69,8 @@ public partial class WebhookDialog : IDisposable
 
     private bool CanSave => Uri.TryCreate(_url, UriKind.Absolute, out _) && (_everything || _selected.Count > 0 || _custom.Count > 0);
 
-    private IEnumerable<EntityEvents> VisibleEntities => _entities.Where(g => Matches(g.EntitySet) || g.Events.Any(e => Matches(e.Name)));
+    private IEnumerable<EntityEvents> VisibleEntities(bool system) =>
+        _entities.Where(g => g.System == system && (Matches(g.EntitySet) || g.Events.Any(e => Matches(e.Name) || (e.Description is { } text && Matches(L[text])))));
 
     // the sets whose rows the endpoint gets: a filter makes sense for them
     private IEnumerable<string> FilterableSets => _entities.Where(g => _everything || g.Events.Any(e => _selected.Contains(e.Name))).Select(g => g.EntitySet);
@@ -81,7 +85,7 @@ public partial class WebhookDialog : IDisposable
     {
         _entities = [.. EventTypes.Where(t => t is { Kind: WebhookEventKind.Entity, EntitySet: not null })
             .GroupBy(t => t.EntitySet!, StringComparer.Ordinal)
-            .Select(g => new EntityEvents(g.Key, g.Any(t => t.Watched), [.. g.OrderBy(t => ActionOrder(t.Action))]))
+            .Select(g => new EntityEvents(g.Key, g.Any(t => t.Watched), [.. g.OrderBy(t => ActionOrder(t.Action)).ThenBy(t => t.Action, StringComparer.Ordinal)], g.Any(t => t.System)))
             .OrderBy(g => g.EntitySet, StringComparer.OrdinalIgnoreCase)];
         if (Webhook is not { } webhook)
         {
@@ -263,13 +267,23 @@ public partial class WebhookDialog : IDisposable
 
     private static int ActionOrder(string? action) => action switch { "created" => 0, "updated" => 1, "deleted" => 2, _ => 3 };
 
-    private static Color ActionColor(string? action) => action switch { "created" => Color.Success, "updated" => Color.Info, "deleted" => Color.Error, _ => Color.Default };
+    private static Color ActionColor(string? action) => action switch
+    {
+        "created" => Color.Success,
+        "updated" => Color.Info,
+        "deleted" => Color.Error,
+        _ when action?.EndsWith("_added", StringComparison.Ordinal) == true => Color.Success,
+        _ when action?.EndsWith("_removed", StringComparison.Ordinal) == true => Color.Warning,
+        _ => Color.Default,
+    };
 
     private static string ActionIcon(string? action) => action switch
     {
         "created" => Icons.Material.Outlined.AddCircleOutline,
         "updated" => Icons.Material.Outlined.Edit,
         "deleted" => Icons.Material.Outlined.DeleteOutline,
+        _ when action?.EndsWith("_added", StringComparison.Ordinal) == true => Icons.Material.Outlined.AddLink,
+        _ when action?.EndsWith("_removed", StringComparison.Ordinal) == true => Icons.Material.Outlined.LinkOff,
         _ => Icons.Material.Outlined.Bolt,
     };
 
@@ -285,7 +299,8 @@ public partial class WebhookDialog : IDisposable
     }
 
     /// <summary>The events of one entity set; the prefix of their names ("order_lines") names them all with "order_lines.*".</summary>
-    private sealed record EntityEvents(string EntitySet, bool Watched, IReadOnlyList<WebhookEventTypeDto> Events)
+    /// <param name="System">The library's own set (users, groups, roles, tenants): listed under System, its events by their readable names.</param>
+    private sealed record EntityEvents(string EntitySet, bool Watched, IReadOnlyList<WebhookEventTypeDto> Events, bool System)
     {
         public string? Prefix => Events.Select(e => e.Name[..e.Name.LastIndexOf('.')]).Distinct().SingleOrDefault();
     }

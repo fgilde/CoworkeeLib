@@ -3093,5 +3093,20 @@
   "Nobody answered": "Tidak ada yang menjawab",
   "Calls do not ring for them right now. Leave a message instead.": "Panggilan ke orang ini sedang tidak berdering. Tinggalkan pesan sebagai gantinya.",
   "Try again later or leave a message.": "Coba lagi nanti atau tinggalkan pesan.",
-  "Call again": "Panggil lagi"
+  "Call again": "Panggil lagi",
+  "User updated": "Pengguna diubah",
+  "Group created": "Grup dibuat",
+  "Group updated": "Grup diubah",
+  "Role created": "Peran dibuat",
+  "Role updated": "Peran diubah",
+  "Role deleted": "Peran dihapus",
+  "Tenant created": "Tenant dibuat",
+  "Tenant updated": "Tenant diubah",
+  "Tenant deleted": "Tenant dihapus",
+  "Member added to group": "Anggota ditambahkan ke grup",
+  "Member removed from group": "Anggota dihapus dari grup",
+  "Role given to user": "Peran diberikan ke pengguna",
+  "Role taken from user": "Peran dicabut dari pengguna",
+  "Role given to group": "Peran diberikan ke grup",
+  "Role taken from group": "Peran dicabut dari grup"
 }

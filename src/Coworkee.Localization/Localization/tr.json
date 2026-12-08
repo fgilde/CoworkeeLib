@@ -3093,5 +3093,20 @@
   "Nobody answered": "Kimse yanıt vermedi",
   "Calls do not ring for them right now. Leave a message instead.": "Bu kişiye yapılan aramalar şu anda çalmıyor. Bunun yerine mesaj bırakın.",
   "Try again later or leave a message.": "Daha sonra tekrar deneyin veya mesaj bırakın.",
-  "Call again": "Tekrar ara"
+  "Call again": "Tekrar ara",
+  "User updated": "Kullanıcı değiştirildi",
+  "Group created": "Grup oluşturuldu",
+  "Group updated": "Grup değiştirildi",
+  "Role created": "Rol oluşturuldu",
+  "Role updated": "Rol değiştirildi",
+  "Role deleted": "Rol silindi",
+  "Tenant created": "Kiracı oluşturuldu",
+  "Tenant updated": "Kiracı değiştirildi",
+  "Tenant deleted": "Kiracı silindi",
+  "Member added to group": "Gruba üye eklendi",
+  "Member removed from group": "Gruptan üye çıkarıldı",
+  "Role given to user": "Kullanıcıya rol verildi",
+  "Role taken from user": "Kullanıcıdan rol alındı",
+  "Role given to group": "Gruba rol verildi",
+  "Role taken from group": "Gruptan rol alındı"
 }

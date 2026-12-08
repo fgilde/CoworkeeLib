@@ -3093,5 +3093,20 @@
   "Nobody answered": "Nikdo to nevzal",
   "Calls do not ring for them right now. Leave a message instead.": "Hovory u této osoby teď nezvoní. Nechte raději zprávu.",
   "Try again later or leave a message.": "Zkuste to později nebo nechte zprávu.",
-  "Call again": "Zavolat znovu"
+  "Call again": "Zavolat znovu",
+  "User updated": "Uživatel změněn",
+  "Group created": "Skupina vytvořena",
+  "Group updated": "Skupina změněna",
+  "Role created": "Role vytvořena",
+  "Role updated": "Role změněna",
+  "Role deleted": "Role smazána",
+  "Tenant created": "Tenant vytvořen",
+  "Tenant updated": "Tenant změněn",
+  "Tenant deleted": "Tenant smazán",
+  "Member added to group": "Člen přidán do skupiny",
+  "Member removed from group": "Člen odebrán ze skupiny",
+  "Role given to user": "Role přidělena uživateli",
+  "Role taken from user": "Role odebrána uživateli",
+  "Role given to group": "Role přidělena skupině",
+  "Role taken from group": "Role odebrána skupině"
 }

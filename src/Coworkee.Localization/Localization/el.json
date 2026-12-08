@@ -3093,5 +3093,20 @@
   "Nobody answered": "Κανείς δεν απάντησε",
   "Calls do not ring for them right now. Leave a message instead.": "Οι κλήσεις προς αυτό το άτομο δεν χτυπούν αυτή τη στιγμή. Αφήστε καλύτερα ένα μήνυμα.",
   "Try again later or leave a message.": "Δοκιμάστε ξανά αργότερα ή αφήστε ένα μήνυμα.",
-  "Call again": "Νέα κλήση"
+  "Call again": "Νέα κλήση",
+  "User updated": "Ο χρήστης άλλαξε",
+  "Group created": "Η ομάδα δημιουργήθηκε",
+  "Group updated": "Η ομάδα άλλαξε",
+  "Role created": "Ο ρόλος δημιουργήθηκε",
+  "Role updated": "Ο ρόλος άλλαξε",
+  "Role deleted": "Ο ρόλος διαγράφηκε",
+  "Tenant created": "Ο ενοικιαστής δημιουργήθηκε",
+  "Tenant updated": "Ο ενοικιαστής άλλαξε",
+  "Tenant deleted": "Ο ενοικιαστής διαγράφηκε",
+  "Member added to group": "Μέλος προστέθηκε στην ομάδα",
+  "Member removed from group": "Μέλος αφαιρέθηκε από την ομάδα",
+  "Role given to user": "Ρόλος δόθηκε σε χρήστη",
+  "Role taken from user": "Ρόλος αφαιρέθηκε από χρήστη",
+  "Role given to group": "Ρόλος δόθηκε σε ομάδα",
+  "Role taken from group": "Ρόλος αφαιρέθηκε από ομάδα"
 }

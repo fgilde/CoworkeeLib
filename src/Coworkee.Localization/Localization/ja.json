@@ -3093,5 +3093,20 @@
   "Nobody answered": "誰も応答しませんでした",
   "Calls do not ring for them right now. Leave a message instead.": "現在この人への通話は鳴りません。代わりにメッセージを残してください。",
   "Try again later or leave a message.": "後でもう一度かけるか、メッセージを残してください。",
-  "Call again": "もう一度かける"
+  "Call again": "もう一度かける",
+  "User updated": "ユーザーを更新しました",
+  "Group created": "グループを作成しました",
+  "Group updated": "グループを更新しました",
+  "Role created": "ロールを作成しました",
+  "Role updated": "ロールを更新しました",
+  "Role deleted": "ロールを削除しました",
+  "Tenant created": "テナントを作成しました",
+  "Tenant updated": "テナントを更新しました",
+  "Tenant deleted": "テナントを削除しました",
+  "Member added to group": "グループにメンバーを追加しました",
+  "Member removed from group": "グループからメンバーを削除しました",
+  "Role given to user": "ユーザーにロールを付与しました",
+  "Role taken from user": "ユーザーからロールを外しました",
+  "Role given to group": "グループにロールを付与しました",
+  "Role taken from group": "グループからロールを外しました"
 }

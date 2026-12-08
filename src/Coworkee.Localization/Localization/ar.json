@@ -3093,5 +3093,20 @@
   "Nobody answered": "لم يرد أحد",
   "Calls do not ring for them right now. Leave a message instead.": "المكالمات لا ترن لدى هذا الشخص حاليًا. اترك رسالة بدلًا من ذلك.",
   "Try again later or leave a message.": "حاول مرة أخرى لاحقًا أو اترك رسالة.",
-  "Call again": "الاتصال مرة أخرى"
+  "Call again": "الاتصال مرة أخرى",
+  "User updated": "تم تعديل المستخدم",
+  "Group created": "تم إنشاء المجموعة",
+  "Group updated": "تم تعديل المجموعة",
+  "Role created": "تم إنشاء الدور",
+  "Role updated": "تم تعديل الدور",
+  "Role deleted": "تم حذف الدور",
+  "Tenant created": "تم إنشاء المستأجر",
+  "Tenant updated": "تم تعديل المستأجر",
+  "Tenant deleted": "تم حذف المستأجر",
+  "Member added to group": "أُضيف عضو إلى المجموعة",
+  "Member removed from group": "أُزيل عضو من المجموعة",
+  "Role given to user": "مُنح دور للمستخدم",
+  "Role taken from user": "سُحب دور من المستخدم",
+  "Role given to group": "مُنح دور للمجموعة",
+  "Role taken from group": "سُحب دور من المجموعة"
 }

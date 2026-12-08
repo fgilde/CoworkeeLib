@@ -49,31 +49,41 @@
                     {
                         <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="150" Placeholder="@L["Search events"]" Variant="Variant.Outlined"
                                       Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Clearable="true" data-testid="webhook-event-search" />
-                        <MudText Typo="Typo.overline" Class="mud-text-secondary">@L["Entities"]</MudText>
-                        @foreach (var group in VisibleEntities)
+                        @foreach (var (system, heading, testId) in EntityHeadings)
                         {
-                            var chosen = group.Events.Count(e => _selected.Contains(e.Name));
-                            <MudPaper Outlined="true" Class="pa-2 px-3" data-entity="@group.EntitySet">
-                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="flex-wrap">
-                                    <MudCheckBox T="bool?" Value="@(chosen == 0 ? false : chosen == group.Events.Count ? true : null)" TriState="true" Dense="true" Color="Color.Primary"
-                                                 ValueChanged="on => SelectAll(group, on != false)" aria-label="@L["All events of {0}", group.EntitySet]" data-testid="@($"all-{group.EntitySet}")" />
-                                    <MudText Typo="Typo.subtitle2" Style="min-width:9rem">@group.EntitySet</MudText>
-                                    @if (group.Watched)
-                                    {
-                                        <MudTooltip Text="@L["Rows another system writes: a watch finds them by their date."]">
-                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Visibility" Color="Color.Info">@L["watched"]</MudChip>
-                                        </MudTooltip>
-                                    }
-                                    <MudSpacer />
-                                    @foreach (var type in group.Events)
-                                    {
-                                        var on = _selected.Contains(type.Name);
-                                        <MudChip T="string" Size="Size.Small" Variant="@(on ? Variant.Filled : Variant.Outlined)" Color="@ActionColor(type.Action)"
-                                                 Icon="@(on ? Icons.Material.Filled.Check : ActionIcon(type.Action))" OnClick="() => Toggle(type.Name)"
-                                                 aria-pressed="@(on ? "true" : "false")" data-event="@type.Name">@L[type.Action ?? type.Name]</MudChip>
-                                    }
-                                </MudStack>
-                            </MudPaper>
+                            var groups = VisibleEntities(system).ToList();
+                            if (groups.Count == 0)
+                            {
+                                continue;
+                            }
+
+                            <MudText Typo="Typo.overline" Class="mud-text-secondary" data-testid="@testId">@L[heading]</MudText>
+                            @foreach (var group in groups)
+                            {
+                                var chosen = group.Events.Count(e => _selected.Contains(e.Name));
+                                var title = group.System ? L[group.EntitySet] : group.EntitySet;
+                                <MudPaper Outlined="true" Class="pa-2 px-3" data-entity="@group.EntitySet">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="flex-wrap">
+                                        <MudCheckBox T="bool?" Value="@(chosen == 0 ? false : chosen == group.Events.Count ? true : null)" TriState="true" Dense="true" Color="Color.Primary"
+                                                     ValueChanged="on => SelectAll(group, on != false)" aria-label="@L["All events of {0}", title]" data-testid="@($"all-{group.EntitySet}")" />
+                                        <MudText Typo="Typo.subtitle2" Style="min-width:9rem">@title</MudText>
+                                        @if (group.Watched)
+                                        {
+                                            <MudTooltip Text="@L["Rows another system writes: a watch finds them by their date."]">
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Visibility" Color="Color.Info">@L["watched"]</MudChip>
+                                            </MudTooltip>
+                                        }
+                                        <MudSpacer />
+                                        @foreach (var type in group.Events)
+                                        {
+                                            var on = _selected.Contains(type.Name);
+                                            <MudChip T="string" Size="Size.Small" Variant="@(on ? Variant.Filled : Variant.Outlined)" Color="@ActionColor(type.Action)"
+                                                     Icon="@(on ? Icons.Material.Filled.Check : ActionIcon(type.Action))" OnClick="() => Toggle(type.Name)"
+                                                     aria-pressed="@(on ? "true" : "false")" data-event="@type.Name">@L[type.Description ?? type.Action ?? type.Name]</MudChip>
+                                        }
+                                    </MudStack>
+                                </MudPaper>
+                            }
                         }
                         @foreach (var (kind, title, testId) in OtherGroups)
                         {

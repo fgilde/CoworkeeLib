@@ -3093,5 +3093,20 @@
   "Nobody answered": "Nitko se nije javio",
   "Calls do not ring for them right now. Leave a message instead.": "Pozivi se ovoj osobi trenutačno ne oglašavaju. Umjesto toga ostavite poruku.",
   "Try again later or leave a message.": "Pokušajte ponovno kasnije ili ostavite poruku.",
-  "Call again": "Nazovi ponovno"
+  "Call again": "Nazovi ponovno",
+  "User updated": "Korisnik je promijenjen",
+  "Group created": "Grupa izrađena",
+  "Group updated": "Grupa promijenjena",
+  "Role created": "Uloga izrađena",
+  "Role updated": "Uloga promijenjena",
+  "Role deleted": "Uloga izbrisana",
+  "Tenant created": "Zakupac izrađen",
+  "Tenant updated": "Zakupac promijenjen",
+  "Tenant deleted": "Zakupac izbrisan",
+  "Member added to group": "Član dodan u grupu",
+  "Member removed from group": "Član uklonjen iz grupe",
+  "Role given to user": "Uloga dodijeljena korisniku",
+  "Role taken from user": "Uloga oduzeta korisniku",
+  "Role given to group": "Uloga dodijeljena grupi",
+  "Role taken from group": "Uloga oduzeta grupi"
 }

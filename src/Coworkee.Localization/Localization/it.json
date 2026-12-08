@@ -3093,5 +3093,20 @@
   "Nobody answered": "Nessuno ha risposto",
   "Calls do not ring for them right now. Leave a message instead.": "Le chiamate non squillano per questa persona in questo momento. Lascia invece un messaggio.",
   "Try again later or leave a message.": "Riprova più tardi o lascia un messaggio.",
-  "Call again": "Richiama"
+  "Call again": "Richiama",
+  "User updated": "Utente modificato",
+  "Group created": "Gruppo creato",
+  "Group updated": "Gruppo modificato",
+  "Role created": "Ruolo creato",
+  "Role updated": "Ruolo modificato",
+  "Role deleted": "Ruolo eliminato",
+  "Tenant created": "Tenant creato",
+  "Tenant updated": "Tenant modificato",
+  "Tenant deleted": "Tenant eliminato",
+  "Member added to group": "Membro aggiunto al gruppo",
+  "Member removed from group": "Membro rimosso dal gruppo",
+  "Role given to user": "Ruolo assegnato all'utente",
+  "Role taken from user": "Ruolo tolto all'utente",
+  "Role given to group": "Ruolo assegnato al gruppo",
+  "Role taken from group": "Ruolo tolto al gruppo"
 }

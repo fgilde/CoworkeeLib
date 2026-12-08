@@ -3093,5 +3093,20 @@
   "Nobody answered": "Никто не ответил",
   "Calls do not ring for them right now. Leave a message instead.": "Сейчас звонки этому человеку не звучат. Оставьте лучше сообщение.",
   "Try again later or leave a message.": "Повторите попытку позже или оставьте сообщение.",
-  "Call again": "Позвонить снова"
+  "Call again": "Позвонить снова",
+  "User updated": "Пользователь изменён",
+  "Group created": "Группа создана",
+  "Group updated": "Группа изменена",
+  "Role created": "Роль создана",
+  "Role updated": "Роль изменена",
+  "Role deleted": "Роль удалена",
+  "Tenant created": "Тенант создан",
+  "Tenant updated": "Тенант изменён",
+  "Tenant deleted": "Тенант удалён",
+  "Member added to group": "Участник добавлен в группу",
+  "Member removed from group": "Участник удалён из группы",
+  "Role given to user": "Роль назначена пользователю",
+  "Role taken from user": "Роль снята с пользователя",
+  "Role given to group": "Роль назначена группе",
+  "Role taken from group": "Роль снята с группы"
 }

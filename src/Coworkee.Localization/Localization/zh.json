@@ -3093,5 +3093,20 @@
   "Nobody answered": "无人接听",
   "Calls do not ring for them right now. Leave a message instead.": "此人目前不接受来电响铃。请改为留言。",
   "Try again later or leave a message.": "请稍后再试或留言。",
-  "Call again": "重新呼叫"
+  "Call again": "重新呼叫",
+  "User updated": "用户已更新",
+  "Group created": "用户组已创建",
+  "Group updated": "用户组已更新",
+  "Role created": "角色已创建",
+  "Role updated": "角色已更新",
+  "Role deleted": "角色已删除",
+  "Tenant created": "租户已创建",
+  "Tenant updated": "租户已更新",
+  "Tenant deleted": "租户已删除",
+  "Member added to group": "成员已加入用户组",
+  "Member removed from group": "成员已移出用户组",
+  "Role given to user": "已向用户授予角色",
+  "Role taken from user": "已撤销用户的角色",
+  "Role given to group": "已向用户组授予角色",
+  "Role taken from group": "已撤销用户组的角色"
 }
