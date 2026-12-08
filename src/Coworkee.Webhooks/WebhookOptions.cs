@@ -53,6 +53,13 @@ public sealed class WebhookOptions
     /// <summary>Endpoints may filter the changed rows they get with the rules of the query builder; off ignores stored filters and hides the editor.</summary>
     public bool Filters { get; set; } = true;
 
+    /// <summary>
+    /// The library's own sets send events too: users, groups, roles and tenants (users.created, groups.deleted, tenants.created, ...), group
+    /// members (groups.member_added, groups.member_removed) and roles given or taken (users.role_added, groups.role_removed, ...). Off leaves them out;
+    /// <see cref="Exclude{TEntity}"/> leaves out one of them (Exclude&lt;User&gt;() also stops the member and role events that name a user).
+    /// </summary>
+    public bool SystemEntities { get; set; } = true;
+
     internal HashSet<Type> Entities { get; } = [];
 
     internal HashSet<Type> Excluded { get; } = [];
@@ -82,7 +89,7 @@ public sealed class WebhookOptions
         return this;
     }
 
-    /// <summary>Leaves <typeparamref name="TEntity"/> out of <see cref="AddAllEntities"/> (and out of <see cref="Entity{TEntity}"/>).</summary>
+    /// <summary>Leaves <typeparamref name="TEntity"/> out of <see cref="AddAllEntities"/>, <see cref="SystemEntities"/> and <see cref="Entity{TEntity}"/>.</summary>
     public WebhookOptions Exclude<TEntity>()
         where TEntity : class
     {

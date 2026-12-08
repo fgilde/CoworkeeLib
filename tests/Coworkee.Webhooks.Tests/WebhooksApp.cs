@@ -118,6 +118,8 @@ public sealed class WebhooksApp : DatabaseFixture
         var response = await App.GetTestClient().PostAsJsonAsync("/api/v1/setup/complete",
             new CompleteSetupRequest("token", "Acme", "admin@acme.test", "Admin#12345", "Ada", "Admin"));
         response.EnsureSuccessStatusCode();
+        // the setup's own events (its admin, roles and groups) are relayed now, before a test adds its endpoints
+        await SettleAsync();
         return (await response.Content.ReadFromJsonAsync<SetupResultDto>())!;
     }
 
@@ -276,7 +278,8 @@ public sealed class GadgetFilter : ResponseFilter<Gadget>
     public GadgetFilter() => Remove(g => g.Price).UnlessGranted(GadgetPermissions.Prices);
 }
 
-[DependsOn(typeof(CoworkeeWebhooksModule), typeof(CoworkeeNotificationsModule), typeof(CoworkeeIdentityModule))]
+// the features module brings the Tenants set: its events are the system tenant's
+[DependsOn(typeof(CoworkeeWebhooksModule), typeof(CoworkeeNotificationsModule), typeof(CoworkeeIdentityModule), typeof(Features.CoworkeeFeaturesModule))]
 public sealed class TestWebhooksModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)

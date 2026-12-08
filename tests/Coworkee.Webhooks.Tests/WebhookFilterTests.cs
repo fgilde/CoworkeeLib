@@ -146,7 +146,9 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
     {
         var types = (await Admin.GetFromJsonAsync<WebhookEventTypeDto[]>("/api/v1/webhooks/event-types", Ct))!;
 
-        types.Where(t => t.Kind == WebhookEventKind.Entity).Select(t => t.Name).ShouldBe(["gadgets.created", "gadgets.deleted", "gadgets.updated", "parcels.created", "parcels.updated"]);
+        types.Where(t => t is { Kind: WebhookEventKind.Entity, System: false }).Select(t => t.Name).ShouldBe(["gadgets.created", "gadgets.deleted", "gadgets.updated", "parcels.created", "parcels.updated"]);
+        // the library's other sets stay out; its users, groups, roles and tenants come as system events
+        types.Where(t => t.System).Select(t => t.EntitySet).Distinct().Order(StringComparer.Ordinal).ShouldBe(["Groups", "Roles", "Tenants", "Users"]);
         types.Where(t => t.EntitySet == "Parcels").ShouldAllBe(t => t.Watched);
         types.Single(t => t.Name == "gadgets.updated").ShouldSatisfyAllConditions(t => t.EntitySet.ShouldBe("Gadgets"), t => t.Action.ShouldBe("updated"), t => t.Watched.ShouldBeFalse());
         types.Single(t => t.Name == "workflow.transitioned").Kind.ShouldBe(WebhookEventKind.Domain);
@@ -159,7 +161,8 @@ public sealed class WebhookFilterTests(WebhooksApp app) : IAsyncLifetime
             db.Add(new Widget { Name = "Cog", TenantId = _setup.TenantId });
             return await db.SaveChangesAsync(Ct);
         });
-        (await app.WithDbAsync(null, _setup.TenantId, db => db.Set<OutboxMessage>().Select(m => m.Type).ToListAsync(Ct))).ShouldNotContain(t => t.Contains(nameof(WebhookEntityChanged)));
+        (await app.WithDbAsync(null, _setup.TenantId, db => db.Set<OutboxMessage>().Where(m => m.Type.Contains(nameof(WebhookEntityChanged))).Select(m => m.Payload).ToListAsync(Ct)))
+            .ShouldNotContain(p => p.Contains("\"Widgets\"", StringComparison.Ordinal));
     }
 
     [Fact]

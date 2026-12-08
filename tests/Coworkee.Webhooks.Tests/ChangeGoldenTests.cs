@@ -15,7 +15,12 @@ public sealed class ChangeGoldenTests(WebhooksApp app) : IAsyncLifetime
     private readonly StringBuilder _rows = new();
     private readonly Dictionary<string, string> _names = [];
 
-    public async ValueTask InitializeAsync() => _setup = await app.SetupAsync();
+    // the setup's own rows (its users, roles and groups send events too) are not part of the sequence
+    public async ValueTask InitializeAsync()
+    {
+        _setup = await app.SetupAsync();
+        _seen.UnionWith(await app.WithDbAsync(null, _setup.TenantId, db => db.Set<OutboxMessage>().Select(m => m.Id).ToListAsync(TestContext.Current.CancellationToken)));
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

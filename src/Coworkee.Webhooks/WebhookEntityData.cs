@@ -61,6 +61,23 @@ internal static class WebhookEntityData
         return node is JsonObject data ? Keep(data, Columns(services, set, denied)) : node;
     }
 
+    /// <summary>
+    /// A link row added or removed: both rows as the user reads them now, under their names ({"group": ..., "user": ...}), or null when he may not read
+    /// both, when one is gone, or when the first does not pass <paramref name="filter"/> (the filter of its set) in its current state.
+    /// </summary>
+    public static async Task<JsonNode?> ReadLinkAsync(
+        IServiceProvider services, ODataEntityRegistration set, ODataEntityRegistration linkedSet, WebhookLinkChanged link, WebhookRowFilter? filter, DateTimeOffset at,
+        CancellationToken cancellationToken)
+    {
+        if (await ReadAsync(services, set, new WebhookEntityChanged(set.EntitySet, link.Key, WebhookNames.Updated), filter, at, cancellationToken) is not { } row
+            || await ReadAsync(services, linkedSet, new WebhookEntityChanged(linkedSet.EntitySet, link.LinkedKey, WebhookNames.Updated), null, at, cancellationToken) is not { } linked)
+        {
+            return null;
+        }
+
+        return new JsonObject { [link.Name] = row, [link.LinkedName] = linked };
+    }
+
     private static readonly MethodInfo ExistsMethod = typeof(WebhookEntityData).GetMethod(nameof(ExistsTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     /// <summary>Whether the row exists at all, whoever may read it (soft deleted rows count as existing): a row that does not was hard deleted.</summary>

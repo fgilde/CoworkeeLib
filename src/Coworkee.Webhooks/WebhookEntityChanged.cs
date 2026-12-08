@@ -19,3 +19,9 @@ public sealed record WebhookEntityChanged(string EntityType, string Key, string 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyDictionary<string, JsonElement>? After { get; init; }
 }
+
+/// <summary>
+/// A link row of two sets added or removed (a group member, a role given to a user): the event of the first set ("groups.member_added") carries both
+/// rows under their names ("group", "user") as the endpoint's owner reads them, and goes only to owners who may read both.
+/// </summary>
+public sealed record WebhookLinkChanged(string EntitySet, string Key, string Name, string LinkedSet, string LinkedKey, string LinkedName, string Action);
