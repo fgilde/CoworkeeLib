@@ -9,11 +9,11 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Coworkee.Client.Blazor.Pages;
 
-/// <summary>A person of the organisation (where chat mentions lead): picture, name, whether online, a chat with him and, for admins, his account.</summary>
-public partial class Person
+/// <summary>A person of the tenant (where chat mentions lead): picture, name, status, a chat with him and, for admins, his account.</summary>
+public partial class Person : IDisposable
 {
     private UserCardDto? _card;
-    private bool _online;
+    private UserStatusView? _status;
     private bool _mayChat;
     private bool _mayManage;
     private bool _isMe;
@@ -39,9 +39,25 @@ public partial class Person
         var user = AuthenticationState is null ? null : (await AuthenticationState).User;
         _isMe = ClientUser.From(user).UserId == Id;
         _card = await Cards.GetAsync(Id);
-        _online = await Presence.IsOnlineAsync(Id);
+        _status = await Presence.StatusAsync(Id);
         _mayChat = await Permissions.HasAsync(ChatPermissions.Use);
         _mayManage = await Permissions.HasAsync(IdentityPermissions.Users.View);
+    }
+
+    protected override void OnInitialized() => Presence.Changed += StatusChanged;
+
+    public void Dispose() => Presence.Changed -= StatusChanged;
+
+    private void StatusChanged(Guid userId)
+    {
+        if (userId == Id)
+        {
+            _ = InvokeAsync(async () =>
+            {
+                _status = await Presence.StatusAsync(Id);
+                StateHasChanged();
+            });
+        }
     }
 
     private Task ChatAsync() => Dock.OpenWithAsync(Id);

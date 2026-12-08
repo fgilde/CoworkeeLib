@@ -301,6 +301,118 @@ public sealed class ChatCallTests(ChatApp app) : IAsyncLifetime
         (await ChatsAsync(Bob)).Single().Call!.Participants.ShouldBe([_bob.Id, _carol.Id]);
     }
 
+    [Fact]
+    public async Task A_ringing_call_schedules_its_ring_timeout_and_ends_as_missed_when_nobody_answered()
+    {
+        var chat = await DirectAsync(Bob, _carol.Id);
+        var (connection, events) = await app.ConnectAsync(_bob.Id, _setup.TenantId);
+        await using var _ = connection;
+        ScheduledJobs.Scheduled.Clear();
+
+        var token = await JoinAsync(Bob, chat.Id);
+
+        var scheduled = ScheduledJobs.Scheduled.ShouldHaveSingleItem();
+        (scheduled.Job, scheduled.Args, scheduled.Delay).ShouldBe((typeof(ChatCallRingTimeout), new ChatCallRingTimeoutArgs(token.Call.Id, chat.Id), TimeSpan.FromSeconds(45)));
+        await RingTimeoutAsync(scheduled.Args!, TimeSpan.FromHours(1));
+        (await ChatsAsync(Bob)).Single().Call.ShouldNotBeNull("still within the ring timeout");
+
+        // the job runs as the caller, also when his window is closed
+        await RingTimeoutAsync(scheduled.Args!, TimeSpan.Zero);
+
+        await WaitForAsync(() => Calls(events).Any(c => c.EndedAt is not null));
+        var ended = Calls(events).Last();
+        (ended.Answered, ended.Declined.Count).ShouldBe((false, 0), "the caller shows: Carol is not answering");
+        (await MessagesAsync(Carol, chat.Id)).Last().Text.ShouldBe("Missed call");
+        (await app.NotificationsAsync()).Where(n => n.Type == ChatNotificationTypes.MissedCall).Select(n => n.UserId).ShouldBe([_carol.Id]);
+        FakeLiveKit.Deleted.ShouldBe([$"chat-{chat.Id:N}"]);
+    }
+
+    [Fact]
+    public async Task The_ring_timeout_leaves_an_answered_call_and_a_group_call_nobody_answered_ends_for_all()
+    {
+        var chat = await DirectAsync(Bob, _carol.Id);
+        var call = (await JoinAsync(Bob, chat.Id)).Call;
+        await JoinAsync(Carol, chat.Id);
+        await RingTimeoutAsync(new ChatCallRingTimeoutArgs(call.Id, chat.Id), TimeSpan.Zero);
+        (await ChatsAsync(Bob)).Single(c => c.Id == chat.Id).Call!.Answered.ShouldBeTrue();
+
+        var group = await ReadAsync<ChatConversationDto>(await Bob.PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
+        var groupCall = (await JoinAsync(Bob, group.Id)).Call;
+        (await Carol.PostAsync($"/api/v1/chat/chats/{group.Id}/call/decline", null, Ct)).EnsureSuccessStatusCode();
+
+        await RingTimeoutAsync(new ChatCallRingTimeoutArgs(groupCall.Id, group.Id), TimeSpan.Zero);
+
+        (await ChatsAsync(Dave)).Single(c => c.Id == group.Id).Call.ShouldBeNull();
+        (await MessagesAsync(Dave, group.Id)).Last().Call!.Missed.ShouldBeTrue();
+        (await app.NotificationsAsync()).Where(n => n.Type == ChatNotificationTypes.MissedCall).Select(n => n.UserId).ShouldBe([_dave.Id], "Carol declined");
+    }
+
+    [Fact]
+    public async Task A_direct_call_to_someone_who_does_not_want_to_be_disturbed_does_not_ring_and_ends_at_once()
+    {
+        var chat = await DirectAsync(Bob, _carol.Id);
+        (await Carol.PutAsJsonAsync("/api/v1/realtime/status", new SetUserStatusRequest(UserStatusKeys.Busy, "Focus time"), Ct)).EnsureSuccessStatusCode();
+        var (connection, events) = await app.ConnectAsync(_carol.Id, _setup.TenantId);
+        await using var _ = connection;
+        ScheduledJobs.Scheduled.Clear();
+
+        var token = await JoinAsync(Bob, chat.Id);
+
+        token.Token.ShouldBeEmpty("nothing to connect to");
+        token.Call.EndedAt.ShouldNotBeNull();
+        token.Call.Busy.ShouldBe([_carol.Id], "the caller shows: Carol is busy");
+        ScheduledJobs.Scheduled.ShouldBeEmpty();
+        Calls(events).ShouldAllBe(c => c.EndedAt != null, "it never rang for her");
+        (await MessagesAsync(Bob, chat.Id)).Last().Text.ShouldBe("Missed call");
+        (await app.NotificationsAsync()).Where(n => n.Type == ChatNotificationTypes.MissedCall).Select(n => n.UserId).ShouldBe([_carol.Id], "listed for her, delivered silently");
+
+        // the status ended: it rings again
+        (await Carol.PutAsJsonAsync("/api/v1/realtime/status", new SetUserStatusRequest(null), Ct)).EnsureSuccessStatusCode();
+        var again = await JoinAsync(Bob, chat.Id);
+        (again.Token.Length > 0, again.Call.EndedAt).ShouldBe((true, null));
+        again.Call.Busy.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task In_a_group_the_call_rings_for_everyone_but_those_who_do_not_want_to_be_disturbed()
+    {
+        var group = await ReadAsync<ChatConversationDto>(await Bob.PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
+        (await Dave.PutAsJsonAsync("/api/v1/realtime/status", new SetUserStatusRequest(UserStatusKeys.Busy, Until: DateTimeOffset.UtcNow.AddHours(1)), Ct)).EnsureSuccessStatusCode();
+
+        var token = await JoinAsync(Bob, group.Id);
+
+        token.Call.EndedAt.ShouldBeNull();
+        token.Call.Busy.ShouldBe([_dave.Id]);
+        // he may still join; then he is in the call, not busy
+        var joined = await JoinAsync(Dave, group.Id);
+        joined.Call.Participants.ShouldBe([_bob.Id, _dave.Id]);
+        joined.Call.Busy.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_call_the_sweep_ends_unanswered_stores_the_missed_call_notices()
+    {
+        var group = await ReadAsync<ChatConversationDto>(await Bob.PostAsJsonAsync("/api/v1/chat/chats", new CreateChatGroupRequest("Team", [_carol.Id, _dave.Id]), Ct));
+        await JoinAsync(Bob, group.Id);
+        // Bob's window crashed before anyone answered: his room is empty
+
+        await SweepAsync();
+
+        (await MessagesAsync(Carol, group.Id)).Last().Call!.Missed.ShouldBeTrue();
+        (await app.NotificationsAsync()).Where(n => n.Type == ChatNotificationTypes.MissedCall).Select(n => n.UserId).Order().ShouldBe(new[] { _carol.Id, _dave.Id }.Order());
+    }
+
+    // the ring timeout job as the scheduler runs it: as the caller, here with the given timeout
+    private async Task RingTimeoutAsync(object args, TimeSpan timeout)
+    {
+        using var actor = Coworkee.Core.Security.CurrentUserScope.Begin(new Coworkee.Core.Security.ImpersonatedUser(_bob.Id, _setup.TenantId));
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var options = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ChatOptions>>().Value;
+        var calls = ActivatorUtilities.CreateInstance<ChatCalls>(scope.ServiceProvider,
+            Microsoft.Extensions.Options.Options.Create(new ChatOptions { Calls = new ChatCallOptions { Url = options.Calls.Url, ApiKey = options.Calls.ApiKey, ApiSecret = options.Calls.ApiSecret, RingTimeout = timeout } }));
+        await ActivatorUtilities.CreateInstance<ChatCallRingTimeout>(scope.ServiceProvider, calls).ExecuteAsync((ChatCallRingTimeoutArgs)args, Ct);
+    }
+
     private async Task SweepAsync()
     {
         await using var scope = app.App.Services.CreateAsyncScope();

@@ -6,7 +6,7 @@
     @if (Calls.Ringing is { } ring)
     {
         <div class="cw-call-ring" role="alertdialog" aria-live="assertive" aria-label="@RingText(ring)" data-testid="chat-call-ring" data-conversation="@ring.ConversationId">
-            <UserAvatar UserId="ring.StartedBy" Size="Size.Large" OfferChat="false" />
+            <UserAvatar UserId="ring.StartedBy" Size="Size.Large" OfferChat="false" ShowPresence="false" />
             <div class="cw-call-ring-text">
                 <MudText Typo="Typo.subtitle1" Class="cw-chat-ellipsis" data-testid="chat-call-ring-caller">@(_caller ?? "…")</MudText>
                 <MudText Typo="Typo.body2" Class="mud-text-secondary cw-chat-ellipsis">@RingText(ring)</MudText>
@@ -24,6 +24,25 @@
                     <MudIconButton Icon="@Icons.Material.Filled.Videocam" Variant="Variant.Filled" Color="Color.Success" OnClick="() => AcceptAsync(ring, true)"
                                    aria-label="@L["Accept with video"]" data-testid="chat-call-accept-video" />
                 </MudTooltip>
+            </div>
+        </div>
+    }
+    @if (Calls.Outcome is { } outcome && Calls.Active is null)
+    {
+        <div class="@($"cw-call-ring cw-call-outcome {outcome.Reason.ToString().ToLowerInvariant()}")" role="status" aria-live="polite" data-testid="chat-call-outcome"
+             data-reason="@outcome.Reason" data-conversation="@outcome.ConversationId">
+            <MudAvatar Size="Size.Large" Color="@(outcome.Reason == ChatCallOutcomeReason.NoAnswer ? Color.Warning : Color.Error)" Variant="Variant.Outlined">
+                <MudIcon Icon="@OutcomeIcon(outcome)" />
+            </MudAvatar>
+            <div class="cw-call-ring-text">
+                <MudText Typo="Typo.subtitle1" Class="cw-chat-ellipsis" data-testid="chat-call-outcome-title">@OutcomeTitle(outcome)</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@OutcomeHint(outcome)</MudText>
+            </div>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="Calls.DismissOutcome" aria-label="@L["Close"]" data-testid="chat-call-outcome-close" />
+            <div class="cw-call-outcome-actions">
+                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Chat" OnClick="() => WriteAsync(outcome)" data-testid="chat-call-outcome-write">@L["Write a message"]</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@(outcome.Video ? Icons.Material.Filled.Videocam : Icons.Material.Filled.Call)"
+                           OnClick="() => CallAgainAsync(outcome)" data-testid="chat-call-outcome-again">@L["Call again"]</MudButton>
             </div>
         </div>
     }

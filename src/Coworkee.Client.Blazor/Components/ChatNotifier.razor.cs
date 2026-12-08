@@ -14,7 +14,8 @@ namespace Coworkee.Client.Blazor.Components;
 
 /// <summary>
 /// A new chat message shows a snackbar that opens the chat as mini chat, unless that chat is on screen already, in this window or in another
-/// visible window of the user (<see cref="ChatPresence"/>); the navigation shows the unread count on "/chat", live in every tab.
+/// visible window of the user (<see cref="ChatPresence"/>) or the user does not want to be disturbed (<see cref="Presence.DoNotDisturb"/>); the
+/// navigation shows the unread count on "/chat", live in every tab.
 /// </summary>
 public partial class ChatNotifier : IAsyncDisposable
 {
@@ -45,6 +46,8 @@ public partial class ChatNotifier : IAsyncDisposable
     [Inject] private ChatDock Dock { get; set; } = null!;
 
     [Inject] private ChatPresence Presence { get; set; } = null!;
+
+    [Inject] private Presence Status { get; set; } = null!;
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
@@ -139,7 +142,9 @@ public partial class ChatNotifier : IAsyncDisposable
         }
 
         Show(_unread + 1);
-        if (DateTimeOffset.UtcNow - message.SentAt > TimeSpan.FromMinutes(1) || IsOpenHere(message.ConversationId) || await Presence.IsShownAsync(message.ConversationId))
+        // do not disturb: counted, no pop-up
+        if (Status.DoNotDisturb || DateTimeOffset.UtcNow - message.SentAt > TimeSpan.FromMinutes(1) || IsOpenHere(message.ConversationId)
+            || await Presence.IsShownAsync(message.ConversationId))
         {
             return;
         }

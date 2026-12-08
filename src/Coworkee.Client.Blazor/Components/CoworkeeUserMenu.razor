@@ -18,6 +18,7 @@
                 </MudButton>
             </ActivatorContent>
             <ChildContent>
+                <UserStatusMenuItems />
                 <MudMenuItem Href="@Links.Href("/profile")" Icon="@Icons.Material.Outlined.Badge">@L["My profile"]</MudMenuItem>
                 <MudMenuItem Href="@Links.Href("/profile/settings")" Icon="@Icons.Material.Outlined.ManageAccounts">@L["My settings"]</MudMenuItem>
                 @if (context.User.FindFirst("manage_url")?.Value is { } manage)

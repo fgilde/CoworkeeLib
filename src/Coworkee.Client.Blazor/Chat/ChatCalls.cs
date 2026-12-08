@@ -14,8 +14,15 @@ namespace Coworkee.Client.Blazor.Chat;
 /// </summary>
 public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient realtime, IJSRuntime js) : IAsyncDisposable
 {
-    /// <summary>How long a call rings, and how long the one who started a direct call waits for an answer before it ends as missed.</summary>
+    /// <summary>
+    /// How long a call rings, and how long the one who started it waits for an answer before it ends as missed; the server's
+    /// <see cref="ChatCallStatusDto.RingTimeout"/> once known (the server ends it then too, also with the caller's window closed).
+    /// </summary>
     public static TimeSpan RingFor { get; set; } = TimeSpan.FromSeconds(45);
+
+    private TimeSpan? _ringTimeout;
+
+    private TimeSpan Ring => _ringTimeout ?? RingFor;
 
     private readonly Dictionary<Guid, ChatCallDto> _calls = [];
     // when this window first heard of each call, by its own clock: the ring lasts RingFor from there, whatever the server's clock says
@@ -43,6 +50,16 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
 
     /// <summary>A problem to show once (device refused, call lost, moved to another window); the host clears it after showing it.</summary>
     public string? Problem { get; set; }
+
+    /// <summary>A call this window started ended without an answer: nobody answered, the other one declined or does not want to be disturbed.</summary>
+    public ChatCallOutcome? Outcome { get; private set; }
+
+    /// <summary>Closes <see cref="Outcome"/>.</summary>
+    public void DismissOutcome()
+    {
+        Outcome = null;
+        Changed?.Invoke();
+    }
 
     /// <summary>Follows the calls of the user; once per window, later calls (also those while the first still runs) wait for the first.</summary>
     public Task StartAsync(Guid userId) => userId == Guid.Empty ? Task.CompletedTask : _starting ??= FollowAsync(userId);
@@ -89,7 +106,12 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         }
     }
 
-    private async Task<bool> LoadAvailableAsync() => (await api.GetStatusAsync()).Available;
+    private async Task<bool> LoadAvailableAsync()
+    {
+        var status = await api.GetStatusAsync();
+        _ringTimeout = status.RingTimeout;
+        return status.Available;
+    }
 
     /// <summary>
     /// The call running in the chat: the latest event wins over <paramref name="loaded"/>, which a list or panel loaded before, unless that is a
@@ -108,8 +130,9 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     public bool IsInElsewhere(ChatCallDto call) => !IsIn(call.ConversationId) && call.Participants.Contains(_me);
 
     /// <summary>
-    /// Starts the call of the chat or joins the running one, in this window; a call of another chat is left first. <paramref name="direct"/>: a direct
-    /// chat, whose call ends as missed when nobody answers within <see cref="RingFor"/>.
+    /// Starts the call of the chat or joins the running one, in this window; a call of another chat is left first. A call this window starts and that
+    /// rings ends as missed when nobody answers within <see cref="RingFor"/>; <see cref="Outcome"/> tells why (<paramref name="direct"/>: a direct chat,
+    /// whose other member is named there).
     /// </summary>
     public async Task JoinAsync(Guid conversationId, string title, bool video, bool direct)
     {
@@ -123,9 +146,18 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
             await LeaveAsync();
         }
 
+        Outcome = null;
         var token = await api.JoinAsync(conversationId, video);
         Receive(token.Call);
-        Active = new ChatCallSession(conversationId, title, token.Call.StartedBy == _me && direct);
+        // over at once: the other one does not want to be disturbed
+        if (token.Call.EndedAt is not null)
+        {
+            Outcome = Ended(token.Call, title, direct);
+            Changed?.Invoke();
+            return;
+        }
+
+        Active = new ChatCallSession(conversationId, title, token.Call.StartedBy == _me && token.Call.Rings) { Direct = direct, Video = video };
         Media = null;
         Changed?.Invoke();
         try
@@ -238,6 +270,19 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         }
     }
 
+    /// <summary>A short falling tone: a call this window started ended unanswered.</summary>
+    public async Task EndToneAsync()
+    {
+        try
+        {
+            _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/calls.js");
+            await _module.InvokeVoidAsync("endTone");
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+        }
+    }
+
     public async Task FullscreenAsync(Microsoft.AspNetCore.Components.ElementReference element, bool on)
     {
         if (_module is { } module)
@@ -306,9 +351,9 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
         _calls[call.ConversationId] = call;
         var now = DateTimeOffset.UtcNow;
         var heard = _heard.TryAdd(call.Id, now) ? now : _heard[call.Id];
-        var left = RingFor - (now - heard);
+        var left = Ring - (now - heard);
         var ringsMe = call is { Rings: true, EndedAt: null } && call.StartedBy != _me && !call.Participants.Contains(_me) && !call.Declined.Contains(_me)
-                      && left > TimeSpan.Zero && !IsIn(call.ConversationId);
+                      && call.Busy?.Contains(_me) != true && left > TimeSpan.Zero && !IsIn(call.ConversationId);
         if (ringsMe)
         {
             if (Ringing?.Id != call.Id)
@@ -323,9 +368,14 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
             Ringing = null;
         }
 
-        // the other side declined or hung up before answering: the call is over here too
-        if (call.EndedAt is not null && IsIn(call.ConversationId))
+        // the other side declined or hung up before answering, or nobody answered in time: the call is over here too
+        if (call.EndedAt is not null && Active is { } active && active.ConversationId == call.ConversationId)
         {
+            if (active.Unanswered && !call.Answered)
+            {
+                Outcome = Ended(call, active.Title, active.Direct);
+            }
+
             _ = LeaveAsync();
         }
 
@@ -341,18 +391,30 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
             }
         }, TaskScheduler.Default);
 
-    // a direct call nobody answers ends as missed
+    // a call nobody answers ends as missed: on time here while the window is open (the server's job may come up to a poll later)
     private void WaitForAnswer(Guid conversationId)
     {
         _unanswered?.Cancel();
         var waiting = _unanswered = new CancellationTokenSource();
-        _ = Task.Delay(RingFor, waiting.Token).ContinueWith(async _ =>
+        _ = Task.Delay(Ring, waiting.Token).ContinueWith(async _ =>
         {
-            if (!waiting.IsCancellationRequested && IsIn(conversationId) && Running(conversationId, null) is { } call && call.Participants.All(p => p == _me))
+            if (!waiting.IsCancellationRequested && Active is { } active && active.ConversationId == conversationId && Running(conversationId, null) is { Answered: false } call)
             {
+                Outcome = Ended(call, active.Title, active.Direct);
                 await LeaveAsync();
             }
         }, TaskScheduler.Default);
+    }
+
+    // why a call this window started ended unanswered; in a direct chat the other member is named
+    private ChatCallOutcome Ended(ChatCallDto call, string title, bool direct)
+    {
+        var other = direct ? call.Busy?.FirstOrDefault(id => id != _me) ?? call.Declined.FirstOrDefault(id => id != _me) : default;
+        var reason = !direct ? ChatCallOutcomeReason.NoAnswer
+            : call.Busy?.Contains(other) == true && other != Guid.Empty ? ChatCallOutcomeReason.Busy
+            : call.Declined.Contains(other) && other != Guid.Empty ? ChatCallOutcomeReason.Declined
+            : ChatCallOutcomeReason.NoAnswer;
+        return new ChatCallOutcome(call.ConversationId, title, call.Video, direct, reason);
     }
 
     private static async Task TryAsync(Func<Task> action)
@@ -394,8 +456,31 @@ public sealed class ChatCalls(IChatCallApi api, IChatApi chats, RealtimeClient r
     }
 }
 
-/// <summary>The call of this window: its chat, the title to show and whether it waits for the answer of a direct chat.</summary>
-public sealed record ChatCallSession(Guid ConversationId, string Title, bool Unanswered);
+/// <summary>The call of this window: its chat, the title to show and whether this window started it and it rings (it waits for an answer).</summary>
+public sealed record ChatCallSession(Guid ConversationId, string Title, bool Unanswered)
+{
+    /// <summary>The chat is a direct one.</summary>
+    public bool Direct { get; init; }
+
+    /// <summary>Joined with the camera on.</summary>
+    public bool Video { get; init; }
+}
+
+/// <summary>A call this window started that ended without an answer: what the caller is shown (call again, write a message).</summary>
+/// <param name="Title">The chat's title: the other member's name in a direct chat.</param>
+public sealed record ChatCallOutcome(Guid ConversationId, string Title, bool Video, bool Direct, ChatCallOutcomeReason Reason);
+
+public enum ChatCallOutcomeReason
+{
+    /// <summary>Nobody answered within the ring timeout.</summary>
+    NoAnswer,
+
+    /// <summary>The other member of a direct chat declined.</summary>
+    Declined,
+
+    /// <summary>The other member of a direct chat does not want to be disturbed: it did not ring.</summary>
+    Busy,
+}
 
 /// <summary>What LiveKit reports of the call of this window.</summary>
 /// <param name="Connection">LiveKit's connection state: <c>connecting</c>, <c>connected</c>, <c>reconnecting</c>, ...</param>

@@ -5,7 +5,18 @@
     <MudStack AlignItems="AlignItems.Center" Spacing="2">
         <UserAvatar UserId="Id" Pixels="120" OfferChat="false" />
         <MudText Typo="Typo.h5" data-testid="person-name">@(_card?.Name ?? "…")</MudText>
-        <MudChip T="string" Size="Size.Small" Color="@(_online ? Color.Success : Color.Default)" Variant="Variant.Outlined">@(_online ? L["Online"] : L["Offline"])</MudChip>
+        @if (_status is { } status)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" data-testid="person-status" data-status="@status.Key">
+                <span class="d-inline-flex align-center gap-2"><span aria-hidden="true" style="@Components.UserStatusMenuItems.Dot(status, 10)"></span>@L[status.Label]</span>
+            </MudChip>
+            @if (status.Text is { Length: > 0 } || status.Until is not null)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="person-status-text">
+                    @string.Join(" · ", new[] { status.Text, status.Until is { } until ? L["until {0}", Components.UserAvatar.Until(until)] : null }.Where(t => !string.IsNullOrEmpty(t)))
+                </MudText>
+            }
+        }
         <MudStack Row="true" Spacing="2" Class="mt-2">
             @if (_mayChat && !_isMe)
             {

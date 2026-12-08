@@ -38,5 +38,8 @@ public sealed class ChatCallParticipant : Entity, IMultiTenant
 
     public DateTimeOffset? DeclinedAt { get; set; }
 
+    /// <summary>He did not want to be disturbed when the call started: it did not ring for him.</summary>
+    public bool Busy { get; set; }
+
     public bool InCall => JoinedAt is not null && LeftAt is null;
 }

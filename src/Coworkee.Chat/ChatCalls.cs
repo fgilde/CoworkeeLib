@@ -1,7 +1,9 @@
 using System.Globalization;
+using Coworkee.BackgroundJobs;
 using Coworkee.Contracts.Chat;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Notifications;
+using Coworkee.Realtime.Status;
 using Coworkee.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +16,8 @@ namespace Coworkee.Chat;
 /// The state of the calls: who is in the call of a chat, as the browsers report it (join, leave, decline) and <see cref="ChatCallSweep"/> corrects it
 /// from LiveKit's room. Every change saves at once and goes to all members as <see cref="ChatEvents.Call"/>; the end posts the call's message.
 /// Who is out of the call by the server's account (left, declined, no member, the call ended) is disconnected from the room too: a token stays valid
-/// until it expires. Callers hold <see cref="Lock"/> of the chat.
+/// until it expires. A call that rings ends as missed when nobody answered within <see cref="ChatCallOptions.RingTimeout"/> (<see cref="ChatCallRingTimeout"/>,
+/// the sweep as fallback); it does not ring for members who do not want to be disturbed. Callers hold <see cref="Lock"/> of the chat.
 /// </summary>
 internal sealed class ChatCalls(
     CoworkeeDbContext db, ChatViews views, ChatBroadcast broadcast, ChatMessageHandlers messages, LiveKit liveKit, IServiceProvider services, TimeProvider clock,
@@ -30,11 +33,15 @@ internal sealed class ChatCalls(
     public Task<ChatCall?> RunningAsync(Guid conversationId, CancellationToken cancellationToken) =>
         db.Set<ChatCall>().SingleOrDefaultAsync(c => c.ConversationId == conversationId && c.EndedAt == null, cancellationToken);
 
-    /// <summary>Puts <paramref name="userId"/> into the running call of the chat, or starts one with him.</summary>
+    /// <summary>
+    /// Puts <paramref name="userId"/> into the running call of the chat, or starts one with him. A direct call to someone who does not want to be
+    /// disturbed ends at once as missed (the call returned has ended, its <see cref="ChatCallParticipant.Busy"/> names him).
+    /// </summary>
     public async Task<ChatCall> JoinAsync(ChatConversation conversation, Guid userId, bool video, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var call = await RunningAsync(conversation.Id, cancellationToken);
+        var starts = call is null;
         if (call is null)
         {
             call = new ChatCall { TenantId = conversation.TenantId, ConversationId = conversation.Id, StartedBy = userId, StartedAt = now, Video = video };
@@ -48,9 +55,65 @@ internal sealed class ChatCalls(
             call.AnsweredAt ??= now;
         }
 
+        var busy = starts && Rings(conversation) ? await BusyAsync(call, conversation, cancellationToken) : 0;
         await db.SaveChangesAsync(cancellationToken);
+        if (busy > 0 && !conversation.IsGroup)
+        {
+            await EndAsync(call, conversation, cancellationToken);
+            return call;
+        }
+
         await PublishAsync(call, conversation, cancellationToken);
+        if (starts && Rings(conversation))
+        {
+            ScheduleRingTimeout(call);
+        }
+
         return call;
+    }
+
+    /// <summary>Ends a call that rang for <see cref="ChatCallOptions.RingTimeout"/> without an answer, as missed; true when it did.</summary>
+    public async Task<bool> RingOutAsync(ChatCall call, ChatConversation conversation, CancellationToken cancellationToken)
+    {
+        if (call.EndedAt is not null || call.AnsweredAt is not null || !Rings(conversation) || clock.GetUtcNow() - call.StartedAt < options.Value.Calls.RingTimeout)
+        {
+            return false;
+        }
+
+        await EndAsync(call, conversation, cancellationToken);
+        return true;
+    }
+
+    // the members who chose a status that does not want to be disturbed: no ring for them
+    private async Task<int> BusyAsync(ChatCall call, ChatConversation conversation, CancellationToken cancellationToken)
+    {
+        if (services.GetService<UserPresence>() is not { } presence)
+        {
+            return 0;
+        }
+
+        var others = (await views.MemberIdsAsync(conversation.Id, cancellationToken)).Where(id => id != call.StartedBy).ToList();
+        var busy = await presence.DoNotDisturbAsync(others, cancellationToken);
+        db.AddRange(busy.Select(id => new ChatCallParticipant { TenantId = call.TenantId, CallId = call.Id, UserId = id, Busy = true }));
+        return busy.Count;
+    }
+
+    // the job ends it on time, whichever instance runs it and whether the caller's window is still open; the sweep is the fallback
+    private void ScheduleRingTimeout(ChatCall call)
+    {
+        if (services.GetService<IBackgroundJobs>() is not { } jobs)
+        {
+            return;
+        }
+
+        try
+        {
+            jobs.Schedule<ChatCallRingTimeout, ChatCallRingTimeoutArgs>(new ChatCallRingTimeoutArgs(call.Id, call.ConversationId), options.Value.Calls.RingTimeout);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "The ring timeout of call {CallId} could not be scheduled; the sweep ends it", call.Id);
+        }
     }
 
     /// <summary>Takes people out of the call and its room; the call ends when nobody is left.</summary>
@@ -99,6 +162,11 @@ internal sealed class ChatCalls(
     /// </summary>
     public async Task SyncAsync(ChatCall call, ChatConversation conversation, IReadOnlyCollection<string> inRoom, CancellationToken cancellationToken)
     {
+        if (await RingOutAsync(call, conversation, cancellationToken))
+        {
+            return;
+        }
+
         var now = clock.GetUtcNow();
         var settled = now - options.Value.Calls.JoinGrace;
         var members = (await views.MemberIdsAsync(conversation.Id, cancellationToken)).ToHashSet();
@@ -194,6 +262,8 @@ internal sealed class ChatCalls(
             var caller = (await views.NamesAsync([call.StartedBy], cancellationToken)).GetValueOrDefault(call.StartedBy, string.Empty);
             await notifier.NotifyLocalizedAsync(rung, ChatNotificationTypes.MissedCall, "Missed call from {0}", "{1}", [caller, conversation.IsGroup ? conversation.Name ?? string.Empty : caller],
                 $"/chat?c={conversation.Id}", cancellationToken);
+            // saved here like every change of a call: the sweep and the ring timeout run outside a request, nothing saves after them
+            await db.SaveChangesAsync(cancellationToken);
         }
     }
 
@@ -224,7 +294,8 @@ internal sealed class ChatCalls(
     {
         var list = participants.ToList();
         return new ChatCallDto(call.Id, call.ConversationId, call.StartedBy, call.StartedAt, call.Video,
-            [.. list.Where(p => p.InCall).OrderBy(p => p.JoinedAt).Select(p => p.UserId)], [.. list.Where(p => p.DeclinedAt is not null && !p.InCall).Select(p => p.UserId)], rings, call.EndedAt);
+            [.. list.Where(p => p.InCall).OrderBy(p => p.JoinedAt).Select(p => p.UserId)], [.. list.Where(p => p.DeclinedAt is not null && !p.InCall).Select(p => p.UserId)], rings, call.EndedAt,
+            [.. list.Where(p => p.Busy && !p.InCall).Select(p => p.UserId)], call.AnsweredAt is not null);
     }
 
     public static ChatCallMessageDto Summary(ChatCall call) =>

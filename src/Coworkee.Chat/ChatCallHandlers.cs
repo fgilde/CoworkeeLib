@@ -39,8 +39,14 @@ internal sealed class ChatCallHandlers(ChatViews views, ChatCalls calls, LiveKit
 
         var me = views.Me;
         var call = await calls.JoinAsync(conversation, me, command.Video, cancellationToken);
-        var name = (await views.NamesAsync([me], cancellationToken)).GetValueOrDefault(me, string.Empty);
         var room = LiveKit.Room(conversation.Id);
+        // over already (the other one does not want to be disturbed): nothing to connect to
+        if (call.EndedAt is not null)
+        {
+            return new ChatCallTokenDto(options.Value.Calls.Url!, string.Empty, room, await calls.ToDtoAsync(call, conversation, cancellationToken));
+        }
+
+        var name = (await views.NamesAsync([me], cancellationToken)).GetValueOrDefault(me, string.Empty);
         return new ChatCallTokenDto(options.Value.Calls.Url!, liveKit.JoinToken(room, me, name), room, await calls.ToDtoAsync(call, conversation, cancellationToken));
     }
 
@@ -51,7 +57,7 @@ internal sealed class ChatCallHandlers(ChatViews views, ChatCalls calls, LiveKit
         ChangeAsync(command.ConversationId, (call, conversation) => calls.DeclineAsync(call, conversation, views.Me, cancellationToken), cancellationToken);
 
     public async Task<Result<ChatCallStatusDto>> HandleAsync(GetChatCallStatusQuery query, CancellationToken cancellationToken) =>
-        new ChatCallStatusDto(await permissions.IsGrantedAsync(ChatPermissions.Calls, cancellationToken) && await calls.AvailableAsync(cancellationToken));
+        new ChatCallStatusDto(await permissions.IsGrantedAsync(ChatPermissions.Calls, cancellationToken) && await calls.AvailableAsync(cancellationToken), options.Value.Calls.RingTimeout);
 
     // a call that ended meanwhile (the other side hung up first) is no failure: the user wanted out anyway
     private async Task<Result> ChangeAsync(Guid conversationId, Func<ChatCall, ChatConversation, Task> change, CancellationToken cancellationToken)

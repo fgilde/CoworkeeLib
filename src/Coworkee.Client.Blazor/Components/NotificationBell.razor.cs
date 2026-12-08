@@ -7,7 +7,10 @@ using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Components;
 
-/// <summary>The unread count in the app bar, the latest notifications on click and a snackbar for each that arrives.</summary>
+/// <summary>
+/// The unread count in the app bar, the latest notifications on click and a snackbar for each that arrives, unless the user chose a status that does
+/// not want to be disturbed (then they are only counted and listed).
+/// </summary>
 public partial class NotificationBell : IDisposable
 {
     /// <summary>Where the menu opens: cascaded by the app bar the menu sits in.</summary>
@@ -29,6 +32,8 @@ public partial class NotificationBell : IDisposable
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private People.Presence Presence { get; set; } = null!;
+
     private IReadOnlyList<NotificationDto> _items = [];
     private bool _open;
 
@@ -45,7 +50,7 @@ public partial class NotificationBell : IDisposable
             await LoadAsync();
         }
 
-        if (arrived > 0)
+        if (arrived > 0 && !Presence.DoNotDisturb)
         {
             await AnnounceAsync(arrived);
         }

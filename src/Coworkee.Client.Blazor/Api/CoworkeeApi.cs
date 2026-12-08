@@ -122,6 +122,18 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public async Task<IReadOnlyList<Guid>> GetOnlineUsersAsync(CancellationToken cancellationToken = default) =>
         await GetAsync<Guid[]>(Contracts.Realtime.PresenceEvents.Path.TrimStart('/'), cancellationToken);
 
+    public async Task<IReadOnlyList<Contracts.Realtime.PresenceDto>> GetPresenceAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<Contracts.Realtime.PresenceDto[]>(Contracts.Realtime.PresenceEvents.UsersPath.TrimStart('/'), cancellationToken);
+
+    public Task<Contracts.Realtime.UserStatusSetupDto> GetUserStatusAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<Contracts.Realtime.UserStatusSetupDto>(Contracts.Realtime.PresenceEvents.StatusPath.TrimStart('/'), cancellationToken);
+
+    public Task<Contracts.Realtime.UserStatusSetupDto> SetUserStatusAsync(Contracts.Realtime.SetUserStatusRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<Contracts.Realtime.UserStatusSetupDto>(HttpMethod.Put, Contracts.Realtime.PresenceEvents.StatusPath.TrimStart('/'), request, cancellationToken);
+
+    public Task SetUserAwayAsync(bool away, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, Contracts.Realtime.PresenceEvents.AwayPath.TrimStart('/'), new Contracts.Realtime.SetUserAwayRequest(away), cancellationToken);
+
     public Task<PagedResult<UserDto>> GetUsersAsync(PageRequest page, CancellationToken cancellationToken = default) =>
         GetAsync<PagedResult<UserDto>>($"{Identity}/users?page={page.Page}&pageSize={page.PageSize}&search={Uri.EscapeDataString(page.Search ?? string.Empty)}", cancellationToken);
 

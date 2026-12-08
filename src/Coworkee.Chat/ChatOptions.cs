@@ -30,6 +30,12 @@ public sealed class ChatCallOptions
     /// </summary>
     public TimeSpan TokenLifetime { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// How long a call rings: when nobody answered by then it ends as missed (the chat message "Missed call", a notification to those rung who did not
+    /// decline). A job ends it on the server, also when the caller closed his window.
+    /// </summary>
+    public TimeSpan RingTimeout { get; set; } = TimeSpan.FromSeconds(45);
+
     /// <summary>How long someone who got a token may take to connect before the sweep counts him as gone.</summary>
     public TimeSpan JoinGrace { get; set; } = TimeSpan.FromSeconds(45);
 

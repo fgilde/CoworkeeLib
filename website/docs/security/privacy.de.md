@@ -55,6 +55,7 @@ Der Verlauf beantwortet, *was mit welchem Datensatz wann geschah, und ob eine Pe
 | `signIns` | Auth-Server | freigegebene Clients | Freigaben und Tokens gelöscht, jede Sitzung endet |
 | `settings` | Einstellungen | Werte mit Benutzerbereich (Geheimnisse als `***`) | gelöscht |
 | `clientValues` | Einstellungen | seine eigenen [Client-Werte](../modules/settings.de.md#client-werte) (Schlüssel, Wert, letzte Änderung) | gelöscht, in jedem Mandanten; globale Werte bleiben |
+| `status` | Realtime | der gewählte [Status](../modules/user-status.md) (Schlüssel, Text, Ende) und ob er abwesend war | gelöscht |
 | `notifications` | Benachrichtigungen | Benachrichtigungen, Geräte mit Web Push, Einstellungen, gefolgte Datensätze, auf ihre Verzögerung wartende Mails, letzter Digest | gelöscht, in jedem Mandanten |
 | `mails` | Mailversand | Mails an die Adresse in seinem Mandanten, ohne Inhalt | samt Anhängen gelöscht, in seinem Mandanten |
 | `chat` | Chat | `messages` (überall gesendet, in Direkt-Chats empfangen), `memberships`, `reactions`, `attachments` (aufgelistet, ohne Inhalt) | gesendete Nachrichten samt Dateien, Reaktionen und Mitgliedschaften gelöscht; Direkt-Chats mit beiden Seiten gelöscht; Gruppen-Chats, die er angelegt hat, bleiben mit dem Platzhalter als Ersteller |

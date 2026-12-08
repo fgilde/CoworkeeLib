@@ -144,6 +144,23 @@ public sealed class TestChatModule : CoworkeeModule
         context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch, TestSubgroupSwitch>();
         context.Services.AddScoped<Coworkee.Application.Ai.IAiChatResponder, FakeAiResponder>();
         context.Services.AddHttpClient<LiveKit>(LiveKit.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => new FakeLiveKit());
+        context.Services.AddScoped<Coworkee.BackgroundJobs.IBackgroundJobs, ScheduledJobs>();
+    }
+}
+
+/// <summary>Jobs are written down, not run (no job server here): a test runs the one it needs.</summary>
+public sealed class ScheduledJobs : Coworkee.BackgroundJobs.IBackgroundJobs
+{
+    public static readonly ConcurrentQueue<(Type Job, object? Args, TimeSpan Delay)> Scheduled = new();
+
+    public string Enqueue<TJob, TArgs>(TArgs args, string queue = "default")
+        where TJob : Coworkee.BackgroundJobs.IBackgroundJob<TArgs> => Schedule<TJob, TArgs>(args, TimeSpan.Zero, queue);
+
+    public string Schedule<TJob, TArgs>(TArgs args, TimeSpan delay, string queue = "default")
+        where TJob : Coworkee.BackgroundJobs.IBackgroundJob<TArgs>
+    {
+        Scheduled.Enqueue((typeof(TJob), args, delay));
+        return Guid.NewGuid().ToString();
     }
 }
 

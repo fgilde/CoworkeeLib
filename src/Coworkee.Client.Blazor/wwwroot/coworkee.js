@@ -456,3 +456,55 @@ export function dropFilesOn(host, input) {
         },
     };
 }
+
+let idle;
+
+/**
+ * Tells .NET (IdleChanged) whether nobody used any window of this app in this browser for awayAfter ms: every window writes its last activity to
+ * localStorage, every window compares the latest one with the clock. Reports "not away" at the start.
+ */
+export function watchIdle(dotnet, awayAfter) {
+    unwatchIdle();
+    const key = 'coworkee.activity';
+    let away = false;
+    let written = 0;
+    const report = value => dotnet.invokeMethodAsync('IdleChanged', value).catch(() => { });
+    const check = () => {
+        let last = written;
+        try { last = Math.max(last, Number(localStorage.getItem(key)) || 0); } catch { }
+        const now = Date.now() - last >= awayAfter;
+        if (now !== away) {
+            away = now;
+            report(away);
+        }
+    };
+    const touch = () => {
+        const now = Date.now();
+        if (now - written > 5000) {
+            written = now;
+            try { localStorage.setItem(key, String(now)); } catch { }
+        }
+        if (away) {
+            check();
+        }
+    };
+    const shown = () => document.visibilityState === 'visible' && touch();
+    const events = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'focus'];
+    events.forEach(name => window.addEventListener(name, touch, { passive: true }));
+    document.addEventListener('visibilitychange', shown);
+    touch();
+    report(false);
+    const timer = setInterval(check, Math.min(15000, Math.max(1000, awayAfter / 4)));
+    idle = {
+        stop: () => {
+            clearInterval(timer);
+            events.forEach(name => window.removeEventListener(name, touch));
+            document.removeEventListener('visibilitychange', shown);
+        }
+    };
+}
+
+export function unwatchIdle() {
+    idle?.stop();
+    idle = undefined;
+}

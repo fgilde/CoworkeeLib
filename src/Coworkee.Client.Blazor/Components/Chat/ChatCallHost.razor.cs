@@ -18,6 +18,7 @@ public partial class ChatCallHost : IDisposable
 {
     private bool _enabled;
     private bool _ringing;
+    private ChatCallOutcome? _toned;
     private Guid? _ringFor;
     private string? _caller;
     private ChatConversationDto? _ringChat;
@@ -29,6 +30,12 @@ public partial class ChatCallHost : IDisposable
     [Inject] private UserCards Cards { get; set; } = null!;
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
+
+    [Inject] private ChatDock Dock { get; set; } = null!;
+
+    [Inject] private NavigationManager Nav { get; set; } = null!;
+
+    [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -106,6 +113,52 @@ public partial class ChatCallHost : IDisposable
             }
 
             await Calls.RingAsync(ringing);
+        }
+
+        // the end tone once per call that ended unanswered
+        if (Calls.Outcome is { } outcome && !ReferenceEquals(outcome, _toned))
+        {
+            _toned = outcome;
+            await Calls.EndToneAsync();
+        }
+    }
+
+    private static string OutcomeIcon(ChatCallOutcome outcome) => outcome.Reason switch
+    {
+        ChatCallOutcomeReason.Busy => Icons.Material.Outlined.DoNotDisturbOn,
+        ChatCallOutcomeReason.Declined => Icons.Material.Outlined.CallEnd,
+        _ => Icons.Material.Outlined.PhoneMissed,
+    };
+
+    private string OutcomeTitle(ChatCallOutcome outcome) => outcome.Reason switch
+    {
+        ChatCallOutcomeReason.Busy => L["{0} is busy", outcome.Title],
+        ChatCallOutcomeReason.Declined => L["{0} declined", outcome.Title],
+        _ when outcome.Direct => L["{0} is not answering", outcome.Title],
+        _ => L["Nobody answered"],
+    };
+
+    private string OutcomeHint(ChatCallOutcome outcome) => outcome.Reason == ChatCallOutcomeReason.Busy
+        ? L["Calls do not ring for them right now. Leave a message instead."]
+        : L["Try again later or leave a message."];
+
+    private async Task CallAgainAsync(ChatCallOutcome outcome)
+    {
+        Calls.DismissOutcome();
+        await ChatCalls.TryJoinAsync(Calls, Snackbar, L, outcome.ConversationId, outcome.Title, outcome.Video, outcome.Direct);
+    }
+
+    // the mini chat where there is one, else the chat page
+    private async Task WriteAsync(ChatCallOutcome outcome)
+    {
+        Calls.DismissOutcome();
+        if (Dock.Available)
+        {
+            await Dock.OpenAsync(outcome.ConversationId);
+        }
+        else
+        {
+            Nav.NavigateTo(Links.Href($"/chat?c={outcome.ConversationId}")!);
         }
     }
 

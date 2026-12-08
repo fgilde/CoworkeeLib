@@ -1,0 +1,41 @@
+@using Coworkee.Client.Blazor.People
+@using Coworkee.Contracts.Realtime
+@* the own status with a short text and an end: "In a meeting · Weekly planning · until 2:00 PM" *@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="status-dialog">
+    <DialogContent>
+        @if (_setup is { } setup)
+        {
+            <MudStack Spacing="3">
+                <MudSelect T="string" @bind-Value="_status" Label="@L["Status"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="status-dialog-status">
+                    @foreach (var status in Choices(setup))
+                    {
+                        <MudSelectItem T="string" Value="@status.Key">
+                            <span class="d-inline-flex align-center gap-2"><span aria-hidden="true" style="@UserStatusMenuItems.Dot(status, 10)"></span>@L[status.Label]</span>
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" @bind-Value="_text" Label="@L["Status message"]" Placeholder="@L["e.g. Back at 2 pm"]" MaxLength="TextLength" Counter="TextLength"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@(_status == UserStatusKeys.Online)" Clearable="true" data-testid="status-dialog-text" />
+                <MudSelect T="Clear" @bind-Value="_clear" Label="@L["Clear after"]" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@(_status == UserStatusKeys.Online)"
+                           data-testid="status-dialog-clear">
+                    @foreach (var clear in Enum.GetValues<Clear>())
+                    {
+                        <MudSelectItem T="Clear" Value="clear">@L[ClearLabel(clear)]</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_clear == Clear.At && _status != UserStatusKeys.Online)
+                {
+                    <MudTimePicker @bind-Time="_at" Label="@L["Until"]" Variant="Variant.Outlined" Margin="Margin.Dense" AmPm="@AmPm" data-testid="status-dialog-at" />
+                }
+            </MudStack>
+        }
+        else
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_setup is null" data-testid="status-dialog-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
