@@ -94,7 +94,7 @@ else if (_tiles.Count > 0 && !Groups.Any())
 <MudText Typo="Typo.h6" Class="mt-4 mb-2">@L["Your imports and exports"]</MudText>
 <MudDataGrid T="DataTransferJobDto" Items="_jobs" Loading="_busy" Dense="Density.Dense" Hover="true" Elevation="0" Outlined="true" data-testid="transfer-jobs">
     <Columns>
-        <PropertyColumn Property="j => j.CreatedAt" Title="@L["Started"]" Format="g" />
+        <PropertyColumn Property="j => j.CreatedAt.Local()" Title="@L["Started"]" Format="g" />
         <TemplateColumn Title="@L["What"]" Sortable="false">
             <CellTemplate>@L[context.Item.Kind.ToString()] @L[context.Item.EntitySet]@(context.Item.DryRun ? $" ({L["Dry run"]})" : null)</CellTemplate>
         </TemplateColumn>

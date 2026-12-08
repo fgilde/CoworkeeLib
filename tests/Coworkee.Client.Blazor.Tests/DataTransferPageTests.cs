@@ -149,6 +149,21 @@ public sealed class DataTransferPageTests : ClientTestBase
         Pages.Admin.DataTransfer.NavItemOf("UserSessions", items).ShouldBeNull();
     }
 
+    [Fact]
+    public void Jobs_show_their_start_in_the_browsers_time_zone()
+    {
+        // an offset no test machine has, so the raw value and the local time differ everywhere
+        var started = new DateTimeOffset(2026, 12, 8, 23, 1, 0, TimeSpan.FromHours(13.75));
+        Transfer.GetSetsAsync(Arg.Any<CancellationToken>()).Returns([UsersSet]);
+        Transfer.GetJobsAsync(null, Arg.Any<CancellationToken>()).Returns([
+            new DataTransferJobDto(Guid.CreateVersion7(), DataTransferKind.Export, "Users", DataTransferStatus.Completed, false, 1, 1, 0, 0, 0, null, "Users.xlsx", null, started, started, false)]);
+
+        var page = Render<Pages.Admin.DataTransfer>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='transfer-jobs']").TextContent.ShouldContain(started.ToLocalTime().ToString("g")));
+        page.Find("[data-testid='transfer-jobs']").TextContent.ShouldNotContain(started.ToString("g"));
+    }
+
     private sealed class AppNavigation : INavigationContributor
     {
         public IEnumerable<CoworkeeNavItem> Items => [new("Shipments", "/logistics/shipments", Icons.Material.Outlined.LocalShipping, Group: "Logistics")];

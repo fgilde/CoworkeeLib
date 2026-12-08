@@ -31,7 +31,7 @@
                 }
             </CellTemplate>
         </PropertyColumn>
-        <PropertyColumn Property="u => u.LastLoginAt" Title="@L["Last sign-in"]" Format="g" />
+        <PropertyColumn Property="u => u.LastLoginAt.Local()" Title="@L["Last sign-in"]" Format="g" />
         <TemplateColumn T="UserRow" Sortable="false" CellStyle="text-align:right;white-space:nowrap">
             <CellTemplate>
                 @{ var user = context.Item; }

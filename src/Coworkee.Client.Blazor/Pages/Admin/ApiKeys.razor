@@ -17,9 +17,9 @@
                 <MudTooltip Text="@string.Join(", ", context.Item.Scopes)"><MudChip T="string" Size="Size.Small">@context.Item.Scopes.Count</MudChip></MudTooltip>
             </CellTemplate>
         </TemplateColumn>
-        <PropertyColumn Property="k => k.CreatedAt" Title="@L["Created"]" Format="d" />
-        <PropertyColumn Property="k => k.ExpiresAt" Title="@L["Expires"]" Format="d" />
-        <PropertyColumn Property="k => k.LastUsedAt" Title="@L["Last used"]" Format="g" />
+        <PropertyColumn Property="k => k.CreatedAt.Local()" Title="@L["Created"]" Format="d" />
+        <PropertyColumn Property="k => k.ExpiresAt.Local()" Title="@L["Expires"]" Format="d" />
+        <PropertyColumn Property="k => k.LastUsedAt.Local()" Title="@L["Last used"]" Format="g" />
         <PropertyColumn Property="k => k.LastUsedIp" Title="@L["Last IP"]" />
         <PropertyColumn Property="k => k.RevokedAt" Title="@L["Status"]">
             <CellTemplate><ApiKeyStatus Key="context.Item" /></CellTemplate>

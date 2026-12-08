@@ -3,7 +3,7 @@
 <PageHeader Title="AI tool calls" Description="Every tool the assistant and MCP clients ran, with input, result and user." />
 <CoworkeeDataTable T="AiToolCallDto" EntitySet="AiToolCalls" SearchFields="SearchFields" ExportFileName="ai-tool-calls" OnLoaded="LoadNamesAsync">
     <Columns>
-        <PropertyColumn Property="c => c.At" Title="@L["When"]" Format="g" />
+        <PropertyColumn Property="c => c.At.Local()" Title="@L["When"]" Format="g" />
         <PropertyColumn Property="c => c.Channel" Title="@L["Channel"]" />
         <PropertyColumn Property="c => c.Tool" Title="@L["Tool"]" />
         <PropertyColumn Property="c => c.UserId" Title="@L["Who"]">
