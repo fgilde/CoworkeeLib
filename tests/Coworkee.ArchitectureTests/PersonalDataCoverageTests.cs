@@ -40,6 +40,7 @@ public sealed partial class PersonalDataCoverageTests
         ["DataTransferJob.UserId"] = "DataTransferPersonalData",
         ["ExportSchedule.Recipients"] = "DataTransferPersonalData (address removed)",
         ["ExportSchedule.UserId"] = "DataTransferPersonalData",
+        ["StoredExtraction.ReviewedBy"] = "ExtractionPersonalData (tombstone)",
         ["GroupSelection.UserId"] = "IdentityPersonalData (cascade)",
         ["IdentityUserClaim`1.UserId"] = "IdentityPersonalData (cascade)",
         ["IdentityUserLogin`1.UserId"] = "IdentityPersonalData (cascade)",

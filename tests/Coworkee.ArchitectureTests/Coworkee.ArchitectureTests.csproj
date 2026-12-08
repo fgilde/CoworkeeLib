@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\Coworkee.Social\Coworkee.Social.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Theming\Coworkee.Theming.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Alerts\Coworkee.Alerts.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Extraction\Coworkee.Extraction.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Workflows\Coworkee.Workflows.csproj" />
     <PackageReference Include="NetArchTest.eNhancedEdition" />
