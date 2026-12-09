@@ -3150,5 +3150,12 @@
   "Manage document templates": "Documentsjablonen beheren",
   "Record sheet": "Recordblad",
   "CMS pages": "CMS-pagina's",
-  "Folders": "Mappen"
+  "Folders": "Mappen",
+  "Web components": "Webcomponenten",
+  "Widget origins": "Widget-origins",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sites waarvan de pagina's de widgets mogen insluiten en aanmelden, één per regel, bijv. https://shop.example.com. De sites van publiceerbare sleutels en de eigen pagina's van de app hebben geen vermelding nodig.",
+  "Only listed origins": "Alleen vermelde origins",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonieme widgets werken alleen op de vermelde sites, de sites van publiceerbare sleutels en de eigen pagina's van de app. Uit: elke site mag ze tonen.",
+  "Allowed IP ranges": "Toegestane IP-bereiken",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonieme widgets antwoorden alleen bezoekers uit deze netwerken, één bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe."
 }

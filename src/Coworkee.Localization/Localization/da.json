@@ -3150,5 +3150,12 @@
   "Manage document templates": "Administrer dokumentskabeloner",
   "Record sheet": "Postark",
   "CMS pages": "CMS-sider",
-  "Folders": "Mapper"
+  "Folders": "Mapper",
+  "Web components": "Webkomponenter",
+  "Widget origins": "Widget-oprindelser",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Websteder, hvis sider må indlejre widgets og logge ind, ét pr. linje, f.eks. https://shop.example.com. Webstederne for publicerbare nøgler og appens egne sider behøver ingen post.",
+  "Only listed origins": "Kun angivne oprindelser",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyme widgets virker kun på de angivne websteder, webstederne for publicerbare nøgler og appens egne sider. Fra: ethvert websted må vise dem.",
+  "Allowed IP ranges": "Tilladte IP-intervaller",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme widgets svarer kun besøgende fra disse netværk, ét interval pr. linje, f.eks. 203.0.113.0/24. Tom tillader enhver adresse."
 }

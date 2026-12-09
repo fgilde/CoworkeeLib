@@ -3150,5 +3150,12 @@
   "Manage document templates": "管理文档模板",
   "Record sheet": "记录表",
   "CMS pages": "CMS 页面",
-  "Folders": "文件夹"
+  "Folders": "文件夹",
+  "Web components": "Web 组件",
+  "Widget origins": "小组件来源",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "其页面可嵌入小组件并登录的网站，每行一个，例如 https://shop.example.com。可发布密钥的网站和应用自身的页面无需填写。",
+  "Only listed origins": "仅限列出的来源",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "匿名小组件仅在列出的网站、可发布密钥的网站和应用自身的页面上可用。关闭时，任何网站都可以显示它们。",
+  "Allowed IP ranges": "允许的 IP 范围",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名小组件仅响应来自这些网络的访问者，每行一个范围，例如 203.0.113.0/24。留空则允许任何地址。"
 }

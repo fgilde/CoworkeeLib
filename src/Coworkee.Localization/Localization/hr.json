@@ -3150,5 +3150,12 @@
   "Manage document templates": "Upravljanje predlošcima dokumenata",
   "Record sheet": "List zapisa",
   "CMS pages": "CMS stranice",
-  "Folders": "Mape"
+  "Folders": "Mape",
+  "Web components": "Web komponente",
+  "Widget origins": "Izvori widgeta",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Web-mjesta čije stranice smiju ugraditi widgete i prijaviti se, jedno po retku, npr. https://shop.example.com. Web-mjesta ključeva za objavu i vlastite stranice aplikacije ne trebaju unos.",
+  "Only listed origins": "Samo navedeni izvori",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonimni widgeti rade samo na navedenim web-mjestima, web-mjestima ključeva za objavu i vlastitim stranicama aplikacije. Isključeno: svako web-mjesto ih smije prikazati.",
+  "Allowed IP ranges": "Dopušteni IP rasponi",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimni widgeti odgovaraju samo posjetiteljima iz ovih mreža, jedan raspon po retku, npr. 203.0.113.0/24. Prazno dopušta svaku adresu."
 }

@@ -3150,5 +3150,12 @@
   "Manage document templates": "Spravovat šablony dokumentů",
   "Record sheet": "Karta záznamu",
   "CMS pages": "Stránky CMS",
-  "Folders": "Složky"
+  "Folders": "Složky",
+  "Web components": "Webové komponenty",
+  "Widget origins": "Původy widgetů",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Weby, jejichž stránky smějí vkládat widgety a přihlašovat se, jeden na řádek, např. https://shop.example.com. Weby publikovatelných klíčů a vlastní stránky aplikace nepotřebují záznam.",
+  "Only listed origins": "Pouze uvedené původy",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonymní widgety fungují jen na uvedených webech, webech publikovatelných klíčů a vlastních stránkách aplikace. Vypnuto: zobrazit je smí jakýkoli web.",
+  "Allowed IP ranges": "Povolené rozsahy IP",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonymní widgety odpovídají jen návštěvníkům z těchto sítí, jeden rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu."
 }

@@ -8,6 +8,8 @@ using Coworkee.Identity;
 using Coworkee.Identity.Setup;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.OData;
+using Coworkee.Realtime;
+using Coworkee.Settings;
 using Coworkee.Testing;
 using Coworkee.Widgets;
 using Microsoft.AspNetCore.Builder;
@@ -16,6 +18,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -79,6 +82,8 @@ public sealed class WidgetsApp : DatabaseFixture
     {
         await ResetAsync();
         App.Services.GetRequiredService<SystemStateCache>().Reset();
+        // the reset bypassed the save interceptors: what the cache holds of the old rows goes too
+        await App.Services.GetRequiredService<HybridCache>().RemoveByTagAsync([ISettingProvider.CacheTag, WidgetOrigins.CacheTag]);
         var response = await App.GetTestClient().PostAsJsonAsync("/api/v1/setup/complete",
             new CompleteSetupRequest("token", "Acme", "admin@acme.test", "Admin#12345", "Ada", "Admin"));
         response.EnsureSuccessStatusCode();
@@ -102,7 +107,7 @@ public sealed class WidgetsApp : DatabaseFixture
 public sealed class WidgetsTestDbContext(DbContextOptions<WidgetsTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
-[DependsOn(typeof(CoworkeeWidgetsServerModule), typeof(CoworkeeODataModule))]
+[DependsOn(typeof(CoworkeeWidgetsServerModule), typeof(CoworkeeODataModule), typeof(CoworkeeRealtimeModule))]
 public sealed class TestWidgetsModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context)

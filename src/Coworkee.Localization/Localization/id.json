@@ -3150,5 +3150,12 @@
   "Manage document templates": "Kelola templat dokumen",
   "Record sheet": "Lembar rekaman",
   "CMS pages": "Halaman CMS",
-  "Folders": "Folder"
+  "Folders": "Folder",
+  "Web components": "Komponen web",
+  "Widget origins": "Asal widget",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Situs yang halamannya boleh menyematkan widget dan masuk, satu per baris, mis. https://shop.example.com. Situs kunci yang dapat dipublikasikan dan halaman aplikasi sendiri tidak memerlukan entri.",
+  "Only listed origins": "Hanya asal yang terdaftar",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Widget anonim hanya berfungsi di situs yang terdaftar, situs kunci yang dapat dipublikasikan, dan halaman aplikasi sendiri. Jika nonaktif, situs mana pun boleh menampilkannya.",
+  "Allowed IP ranges": "Rentang IP yang diizinkan",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Widget anonim hanya menjawab pengunjung dari jaringan ini, satu rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun."
 }

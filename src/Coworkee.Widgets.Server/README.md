@@ -21,6 +21,9 @@ context.Services.AddCoworkeeWidgetsHost(WidgetCatalog.Register); // the same reg
 - `GET /api/v1/widgets`: base address, manifest and the OData sets with their entity type names. `GET /api/v1/widgets/boot`: theme and texts.
 - Section `Coworkee:Widgets`: `PublicUrl`, `BasePath` (`/widgets`, the widgets app's `StaticWebAssetBasePath`), `AppOrigins` (the web app's
   origins: they count as the app's own in the rate limits), `ClientId`, `AppName`.
+- Global settings (group *Web components*): `Widgets.Origins` (sites that may embed the widgets and sign in, one per line),
+  `Widgets.OnlyListedOrigins` (anonymous widgets only on those sites, the sites of publishable keys and the app's own) and `Widgets.AllowedIpRanges`
+  (networks anonymous widgets answer). CORS follows them and the origins of active publishable keys at once, without a restart.
 
 Part of [Coworkee](https://framework.coworkee.de/), a modular application framework for .NET 10, Blazor and Aspire.
 

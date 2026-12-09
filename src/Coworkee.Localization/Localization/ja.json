@@ -3150,5 +3150,12 @@
   "Manage document templates": "ドキュメントテンプレートの管理",
   "Record sheet": "レコードシート",
   "CMS pages": "CMS ページ",
-  "Folders": "フォルダー"
+  "Folders": "フォルダー",
+  "Web components": "Web コンポーネント",
+  "Widget origins": "ウィジェットのオリジン",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "ページにウィジェットを埋め込みサインインできるサイト。1 行に 1 つ（例: https://shop.example.com）。公開可能なキーのサイトとアプリ自身のページは登録不要です。",
+  "Only listed origins": "登録済みのオリジンのみ",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "匿名ウィジェットは、登録済みのサイト、公開可能なキーのサイト、アプリ自身のページでのみ動作します。オフの場合、どのサイトでも表示できます。",
+  "Allowed IP ranges": "許可する IP 範囲",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名ウィジェットは、これらのネットワークからの訪問者にのみ応答します。1 行に 1 つの範囲（例: 203.0.113.0/24）。空の場合はすべてのアドレスを許可します。"
 }

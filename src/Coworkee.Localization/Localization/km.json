@@ -3150,5 +3150,12 @@
   "Manage document templates": "គ្រប់គ្រងគំរូឯកសារ",
   "Record sheet": "សន្លឹកកំណត់ត្រា",
   "CMS pages": "ទំព័រ CMS",
-  "Folders": "ថត"
+  "Folders": "ថត",
+  "Web components": "សមាសធាតុវេប",
+  "Widget origins": "ប្រភពនៃវិជិត",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "គេហទំព័រដែលទំព័ររបស់វាអាចបង្កប់វិជិត និងចូលបាន មួយក្នុងមួយបន្ទាត់ ដូចជា https://shop.example.com។ គេហទំព័រនៃកូនសោដែលអាចផ្សព្វផ្សាយបាន និងទំព័ររបស់កម្មវិធីផ្ទាល់ មិនត្រូវការធាតុទេ។",
+  "Only listed origins": "តែប្រភពដែលបានរាយ",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "វិជិតអនាមិកដំណើរការតែលើគេហទំព័រដែលបានរាយ គេហទំព័រនៃកូនសោដែលអាចផ្សព្វផ្សាយបាន និងទំព័ររបស់កម្មវិធីផ្ទាល់ប៉ុណ្ណោះ។ បើបិទ គេហទំព័រណាក៏អាចបង្ហាញវាបាន។",
+  "Allowed IP ranges": "ជួរ IP ដែលអនុញ្ញាត",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "វិជិតអនាមិកឆ្លើយតបតែអ្នកទស្សនាពីបណ្ដាញទាំងនេះប៉ុណ្ណោះ មួយជួរក្នុងមួយបន្ទាត់ ដូចជា 203.0.113.0/24។ ទទេ អនុញ្ញាតអាសយដ្ឋានណាក៏បាន។"
 }

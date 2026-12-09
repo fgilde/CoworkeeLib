@@ -3150,5 +3150,12 @@
   "Manage document templates": "Gerenciar modelos de documento",
   "Record sheet": "Ficha do registro",
   "CMS pages": "Páginas do CMS",
-  "Folders": "Pastas"
+  "Folders": "Pastas",
+  "Web components": "Componentes web",
+  "Widget origins": "Origens dos widgets",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sites cujas páginas podem incorporar os widgets e iniciar sessão, um por linha, por ex. https://shop.example.com. Os sites das chaves publicáveis e as páginas da própria aplicação não precisam de entrada.",
+  "Only listed origins": "Apenas origens listadas",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Os widgets anónimos só funcionam nos sites listados, nos sites das chaves publicáveis e nas páginas da própria aplicação. Desligado, qualquer site os pode mostrar.",
+  "Allowed IP ranges": "Intervalos de IP permitidos",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Os widgets anónimos só respondem a visitantes destas redes, um intervalo por linha, por ex. 203.0.113.0/24. Vazio permite qualquer endereço."
 }

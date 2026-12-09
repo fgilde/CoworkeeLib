@@ -3150,5 +3150,12 @@
   "Manage document templates": "Керування шаблонами документів",
   "Record sheet": "Картка запису",
   "CMS pages": "Сторінки CMS",
-  "Folders": "Папки"
+  "Folders": "Папки",
+  "Web components": "Вебкомпоненти",
+  "Widget origins": "Джерела віджетів",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Сайти, сторінки яких можуть вбудовувати віджети та входити в систему, по одному на рядок, наприклад https://shop.example.com. Сайтам публікованих ключів і власним сторінкам застосунку запис не потрібен.",
+  "Only listed origins": "Лише перелічені джерела",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонімні віджети працюють лише на перелічених сайтах, сайтах публікованих ключів і власних сторінках застосунку. Вимкнено: показувати їх може будь-який сайт.",
+  "Allowed IP ranges": "Дозволені діапазони IP",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонімні віджети відповідають лише відвідувачам із цих мереж, по одному діапазону на рядок, наприклад 203.0.113.0/24. Порожньо — дозволено будь-яку адресу."
 }

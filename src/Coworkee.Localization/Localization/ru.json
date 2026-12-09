@@ -3150,5 +3150,12 @@
   "Manage document templates": "Управление шаблонами документов",
   "Record sheet": "Карточка записи",
   "CMS pages": "Страницы CMS",
-  "Folders": "Папки"
+  "Folders": "Папки",
+  "Web components": "Веб-компоненты",
+  "Widget origins": "Источники виджетов",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Сайты, страницы которых могут встраивать виджеты и входить в систему, по одному на строку, например https://shop.example.com. Сайтам публикуемых ключей и собственным страницам приложения запись не нужна.",
+  "Only listed origins": "Только перечисленные источники",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонимные виджеты работают только на перечисленных сайтах, сайтах публикуемых ключей и собственных страницах приложения. Выключено: показывать их может любой сайт.",
+  "Allowed IP ranges": "Разрешённые диапазоны IP",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимные виджеты отвечают только посетителям из этих сетей, по одному диапазону на строку, например 203.0.113.0/24. Пусто — разрешён любой адрес."
 }

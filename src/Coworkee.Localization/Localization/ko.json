@@ -3150,5 +3150,12 @@
   "Manage document templates": "문서 템플릿 관리",
   "Record sheet": "레코드 시트",
   "CMS pages": "CMS 페이지",
-  "Folders": "폴더"
+  "Folders": "폴더",
+  "Web components": "웹 구성 요소",
+  "Widget origins": "위젯 출처",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "페이지에 위젯을 포함하고 로그인할 수 있는 사이트, 한 줄에 하나씩(예: https://shop.example.com). 게시 가능한 키의 사이트와 앱 자체 페이지는 항목이 필요 없습니다.",
+  "Only listed origins": "나열된 출처만",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "익명 위젯은 나열된 사이트, 게시 가능한 키의 사이트, 앱 자체 페이지에서만 작동합니다. 끄면 모든 사이트에서 표시할 수 있습니다.",
+  "Allowed IP ranges": "허용된 IP 범위",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "익명 위젯은 이 네트워크의 방문자에게만 응답합니다. 한 줄에 하나의 범위(예: 203.0.113.0/24). 비워 두면 모든 주소를 허용합니다."
 }

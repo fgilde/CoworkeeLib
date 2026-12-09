@@ -3150,5 +3150,12 @@
   "Manage document templates": "إدارة قوالب المستندات",
   "Record sheet": "ورقة السجل",
   "CMS pages": "صفحات CMS",
-  "Folders": "المجلدات"
+  "Folders": "المجلدات",
+  "Web components": "مكونات الويب",
+  "Widget origins": "مصادر الأدوات",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "المواقع التي يمكن لصفحاتها تضمين الأدوات وتسجيل الدخول، موقع واحد في كل سطر، مثل https://shop.example.com. لا تحتاج مواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه إلى إدخال.",
+  "Only listed origins": "المصادر المدرجة فقط",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "تعمل الأدوات المجهولة فقط على المواقع المدرجة ومواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه. عند الإيقاف، يمكن لأي موقع عرضها.",
+  "Allowed IP ranges": "نطاقات IP المسموح بها",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "لا تجيب الأدوات المجهولة إلا الزوار من هذه الشبكات، نطاق واحد في كل سطر، مثل 203.0.113.0/24. الفراغ يسمح بأي عنوان."
 }

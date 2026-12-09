@@ -9,7 +9,10 @@ using Coworkee.Localization;
 using Coworkee.Settings;
 using Coworkee.Theming;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Widgets.Server;
@@ -27,6 +30,11 @@ public sealed class CoworkeeWidgetsServerModule : CoworkeeModule, IWebModule
         services.AddMessagingFromAssembly(typeof(CoworkeeWidgetsServerModule).Assembly);
         services.Configure<WidgetServerOptions>(context.Configuration.GetSection(WidgetServerOptions.Section));
         services.AddCors(cors => cors.AddPolicy(WidgetCors.Assets, policy => policy.AllowAnyOrigin().WithMethods("GET")));
+        // the widget origins (setting and publishable keys) count for CORS at once, without a restart
+        services.AddSingleton<ISettingDefinitionContributor, WidgetSettingDefinitions>();
+        services.AddSingleton<WidgetOrigins>();
+        services.AddScoped<IInterceptor, WidgetOriginsCacheInterceptor>();
+        services.Replace(ServiceDescriptor.Transient<ICorsPolicyProvider, WidgetCorsPolicyProvider>());
         // the app's own pages count per visitor in the origin budget of the anonymous widget endpoints
         services.AddOptions<CoworkeeRateLimitOptions>().PostConfigure<IOptions<WidgetServerOptions>>((limits, widgets) =>
             limits.OwnOrigins = [.. limits.OwnOrigins.Append(widgets.Value.PublicUrl).Concat(widgets.Value.AppOrigins)

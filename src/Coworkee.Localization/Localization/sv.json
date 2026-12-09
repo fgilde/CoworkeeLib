@@ -3150,5 +3150,12 @@
   "Manage document templates": "Hantera dokumentmallar",
   "Record sheet": "Postblad",
   "CMS pages": "CMS-sidor",
-  "Folders": "Mappar"
+  "Folders": "Mappar",
+  "Web components": "Webbkomponenter",
+  "Widget origins": "Widgetursprung",
+  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Webbplatser vars sidor får bädda in widgetarna och logga in, en per rad, t.ex. https://shop.example.com. Webbplatserna för publicerbara nycklar och appens egna sidor behöver ingen post.",
+  "Only listed origins": "Endast listade ursprung",
+  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyma widgetar fungerar bara på de listade webbplatserna, webbplatserna för publicerbara nycklar och appens egna sidor. Av: alla webbplatser får visa dem.",
+  "Allowed IP ranges": "Tillåtna IP-intervall",
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyma widgetar svarar bara besökare från dessa nätverk, ett intervall per rad, t.ex. 203.0.113.0/24. Tomt tillåter alla adresser."
 }
