@@ -18,7 +18,7 @@
 <body>
   <main>
     <p id="message" role="status" aria-live="polite"></p>
-    <div id="actions" hidden><button id="deny" type="button"></button><button id="allow" type="button" class="primary"></button></div>
+    <div id="actions" hidden><button id="deny" type="button" disabled></button><button id="allow" type="button" class="primary" disabled></button></div>
   </main>
   <script nonce="__nonce__">
     // The popup sign-in of the widgets (cw.login). It runs on the API's origin: asks whether the opener's site may sign in, signs in with code + PKCE
@@ -84,10 +84,22 @@
       const allow = document.getElementById('allow'), deny = document.getElementById('deny');
       allow.textContent = t.allow; deny.textContent = t.deny;
       document.getElementById('actions').hidden = false;
-      allow.focus();
-      deny.onclick = () => post({ error: 'consent_required' });
+      // no focus on Allow and both buttons off until this window has had the focus, visible, for 500 ms: a key held or repeated on the opener's page
+      // (or a click there) must not land on Allow when the popup opens
+      let decided = false, armed;
+      const disarm = () => { clearTimeout(armed); allow.disabled = deny.disabled = true; };
+      const arm = () => {
+        disarm();
+        if (!decided && document.hasFocus() && document.visibilityState === 'visible') armed = setTimeout(() => { allow.disabled = deny.disabled = false; }, 500);
+      };
+      addEventListener('focus', arm);
+      addEventListener('blur', disarm);
+      document.addEventListener('visibilitychange', arm);
+      arm();
+      deny.onclick = () => { decided = true; post({ error: 'consent_required' }); };
       allow.onclick = async () => {
-        allow.disabled = deny.disabled = true;
+        decided = true;
+        disarm();
         const saved = await api('consents', { ...auth, method: 'PUT' }).then(r => r.ok, () => false);
         if (saved) signedIn(); else say(t.failed);
       };

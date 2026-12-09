@@ -8,20 +8,27 @@ using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Widgets.Server;
 
 // Consent is the user's own client value and nobody else's: no global value counts (GetClientValue would fall back to it), so an administrator can
-// never consent for others. Per user, tenant (query filter) and site; exported and erased with the user's client values.
+// never consent for others. Per user, tenant (query filter) and site; exported and erased with the user's client values. The client values API
+// refuses these keys (WidgetOrigin.ConsentKeyPrefix), and the assistant gets neither request.
 
 /// <summary>The signed-in user allowed pages of <paramref name="Origin"/> to use the widgets as him.</summary>
 [NoPermissionRequired("each user decides for himself which sites act as him")]
+[AiTool(Exclude = true)]
 public sealed record GetWidgetConsent(string? Origin) : IQuery<Result<bool>>;
 
-/// <summary>The signed-in user allows pages of <paramref name="Origin"/> to use the widgets as him.</summary>
+/// <summary>
+/// The signed-in user allows pages of <paramref name="Origin"/> to use the widgets as him: his click on the login page, so only a request of that page
+/// (same origin as the API) counts; a site that holds a token cannot grant a consent for another site from its pages.
+/// </summary>
 [NoPermissionRequired("each user decides for himself which sites act as him")]
+[AiTool(Exclude = true)]
 public sealed record GrantWidgetConsent(string? Origin) : ICommand<Result>;
 
 internal sealed class GetWidgetConsentValidator : AbstractValidator<GetWidgetConsent>
@@ -34,7 +41,8 @@ internal sealed class GrantWidgetConsentValidator : AbstractValidator<GrantWidge
     public GrantWidgetConsentValidator() => RuleFor(c => c.Origin).Must(o => WidgetOrigin.Normalize(o) is not null).WithMessage("The origin is no site address.");
 }
 
-internal sealed class WidgetConsentHandlers(CoworkeeDbContext db, ICurrentUser currentUser, IOptions<ClientValueOptions> options)
+internal sealed class WidgetConsentHandlers(
+    CoworkeeDbContext db, ICurrentUser currentUser, IOptions<ClientValueOptions> options, IOptions<WidgetServerOptions> widgets, IHttpContextAccessor http)
     : IHandler<GetWidgetConsent, Result<bool>>, IHandler<GrantWidgetConsent, Result>
 {
     private const string Granted = "true";
@@ -55,6 +63,11 @@ internal sealed class WidgetConsentHandlers(CoworkeeDbContext db, ICurrentUser c
         if (Refused() is { } refused)
         {
             return refused;
+        }
+
+        if (!FromLoginPage())
+        {
+            return Error.Forbidden("widgets.consent_page", "A consent is given on the sign-in page only.");
         }
 
         var userId = currentUser.UserId;
@@ -78,12 +91,28 @@ internal sealed class WidgetConsentHandlers(CoworkeeDbContext db, ICurrentUser c
 
     /// <summary><c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key.</summary>
     internal static string Key(string origin) =>
-        "widgets.consent." + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(WidgetOrigin.Normalize(origin)!)))[..32];
+        WidgetOrigin.ConsentKeyPrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(WidgetOrigin.Normalize(origin)!)))[..32];
 
     // the user himself: not an API key (a publishable one sits in every visitor's page), not a service client, not someone signed in as him
     private Error? Refused() =>
-        currentUser is not { UserId: not null, TenantId: not null } ? Error.Unauthorized("widgets.sign_in", "Consents belong to a signed-in user of a tenant.")
-        : currentUser.ApiKeyId is not null || currentUser.ClientId is not null || currentUser.ImpersonatorId is not null
+        currentUser.ApiKeyId is not null || currentUser.ClientId is not null || currentUser.ImpersonatorId is not null
             ? Error.Forbidden("widgets.consent_own", "Only the user himself gives or reads his consent.")
-            : null;
+        : currentUser is not { UserId: not null, TenantId: not null } ? Error.Unauthorized("widgets.sign_in", "Consents belong to a signed-in user of a tenant.")
+        : null;
+
+    // the browser's own word: Sec-Fetch-Site (scripts cannot set it), else the Origin of an older browser; neither (no browser, no request) is refused
+    private bool FromLoginPage()
+    {
+        if (http.HttpContext?.Request is not { } request)
+        {
+            return false;
+        }
+
+        if (request.Headers["Sec-Fetch-Site"] is { Count: > 0 } site)
+        {
+            return site == "same-origin";
+        }
+
+        return WidgetOrigin.Normalize(request.Headers.Origin) is { } origin && origin == WidgetOrigin.Normalize(GetWidgetsInfoHandler.PublicRoot(widgets.Value, request));
+    }
 }

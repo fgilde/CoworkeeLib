@@ -1,6 +1,7 @@
 using System.Text;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Settings;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Core.Results;
 using FluentValidation;
 using Microsoft.Extensions.Options;
@@ -50,7 +51,11 @@ internal sealed class SetClientValueValidator : AbstractValidator<SetClientValue
     public SetClientValueValidator(IOptions<ClientValueOptions> options)
     {
         var max = options.Value.MaxValueBytes;
-        RuleFor(c => c.Key).ValidClientValueKey();
+        RuleFor(c => c.Key).ValidClientValueKey()
+            // a widget consent is the user's click on the login page, never a value written here (by a key, a token or someone signed in as him);
+            // deleting one only revokes it and stays open. Ignoring case: a case-insensitive collation finds the key in any case
+            .Must(key => key is null || !key.StartsWith(WidgetOrigin.ConsentKeyPrefix, StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Widget consents are given on the sign-in page only.");
         RuleFor(c => c.Scope).IsInEnum();
         RuleFor(c => c.Value).NotNull()
             .Must(value => value is null || Encoding.UTF8.GetByteCount(value) <= max)

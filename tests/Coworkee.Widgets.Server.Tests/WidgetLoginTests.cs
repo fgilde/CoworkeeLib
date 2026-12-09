@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
+using Coworkee.Application.Messaging;
 using System.Security.Cryptography;
 using System.Text;
 using Coworkee.Contracts.Identity;
@@ -7,6 +9,7 @@ using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Widgets;
 using Coworkee.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Widgets.Server.Tests;
 
@@ -32,6 +35,30 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
 
     private static async Task<bool> ConsentAsync(HttpClient client, string origin) =>
         await client.GetFromJsonAsync<bool>($"/api/v1/widgets/consents?origin={Uri.EscapeDataString(origin)}", Ct);
+
+    /// <summary>The PUT of the login page: the browser marks a request of the page itself <c>Sec-Fetch-Site: same-origin</c>.</summary>
+    private static async Task<HttpResponseMessage> GrantAsync(HttpClient client, string origin, string? fetchSite = "same-origin", string? from = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/widgets/consents?origin={Uri.EscapeDataString(origin)}");
+        if (fetchSite is not null)
+        {
+            request.Headers.Add("Sec-Fetch-Site", fetchSite);
+        }
+
+        if (from is not null)
+        {
+            request.Headers.Add("Origin", from);
+        }
+
+        return await client.SendAsync(request, Ct);
+    }
+
+    private HttpClient WithClaims(Guid userId, string claims)
+    {
+        var client = fixture.Anonymous();
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"Test {userId};{_setup.TenantId};;{claims}");
+        return client;
+    }
 
     [Fact]
     public async Task The_origin_check_says_yes_only_for_listed_or_key_origins()
@@ -65,14 +92,14 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
     {
         const string a = "https://a.example";
         (await fixture.Anonymous().GetAsync($"/api/v1/widgets/consents?origin={a}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await fixture.Anonymous().PutAsync($"/api/v1/widgets/consents?origin={a}", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await GrantAsync(fixture.Anonymous(), a)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         var user1 = await WidgetsApp.UserAsync(Admin);
         var user2 = await WidgetsApp.UserAsync(Admin);
         var one = fixture.As(user1, _setup.TenantId);
         (await ConsentAsync(one, a)).ShouldBeFalse();
 
-        (await one.PutAsync($"/api/v1/widgets/consents?origin={Uri.EscapeDataString("HTTPS://A.example/page")}", null, Ct)).EnsureSuccessStatusCode();
+        (await GrantAsync(one, "HTTPS://A.example/page")).EnsureSuccessStatusCode();
 
         (await ConsentAsync(one, a)).ShouldBeTrue();
         (await ConsentAsync(fixture.As(user2, _setup.TenantId), a)).ShouldBeFalse();
@@ -87,14 +114,71 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
     {
         const string a = "https://a.example";
         var key = "widgets.consent." + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(a)))[..32];
-        (await Admin.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key, "true", ClientValueScope.Global), Ct)).EnsureSuccessStatusCode();
-        var user2 = fixture.As(await WidgetsApp.UserAsync(Admin), _setup.TenantId);
-        (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!.Value.ShouldBe("true"); // the key is the consent's
+        var user2Id = await WidgetsApp.UserAsync(Admin);
+        var user2 = fixture.As(user2Id, _setup.TenantId);
+        // the client values API writes no consent, neither the global one nor the user's own (a key or someone signed in as him would use it)
+        (await Admin.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key, "true", ClientValueScope.Global), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await user2.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key.ToUpperInvariant(), "true"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // a global value stored around it (an import, an old version) is still no consent
+        await using (var scope = fixture.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<WidgetsTestDbContext>();
+            db.Add(new Coworkee.Settings.ClientValue { TenantId = _setup.TenantId, UserId = null, Key = key, Value = "true" });
+            await db.SaveChangesAsync(Ct);
+        }
 
+        (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!.Value.ShouldBe("true"); // the key is the consent's
         (await ConsentAsync(user2, a)).ShouldBeFalse();
 
-        (await user2.PutAsync($"/api/v1/widgets/consents?origin={a}", null, Ct)).EnsureSuccessStatusCode();
+        (await GrantAsync(user2, a)).EnsureSuccessStatusCode();
         (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!.IsUserValue.ShouldBeTrue();
+        (await ConsentAsync(user2, a)).ShouldBeTrue();
+        // revoking stays open
+        (await user2.DeleteAsync($"/api/v1/client-values?key={key}", Ct)).EnsureSuccessStatusCode();
+        (await ConsentAsync(user2, a)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Only_the_user_himself_gives_or_reads_his_consent()
+    {
+        const string a = "https://a.example";
+        var userId = await WidgetsApp.UserAsync(Admin);
+        var callers = new Dictionary<string, HttpClient>
+        {
+            ["someone signed in as him"] = WithClaims(userId, $"{ImpersonationClaims.Impersonator}={_setup.AdminUserId}"),
+            ["his API key"] = WithClaims(userId, $"{ApiKeyDefaults.IdClaim}={Guid.NewGuid()}"),
+            // a token of the client credentials grant names the client as subject
+            ["a service client"] = WithClaims(Guid.Empty, "client_id=" + Guid.Empty),
+        };
+
+        foreach (var (who, client) in callers)
+        {
+            (await GrantAsync(client, a)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, who);
+            (await client.GetAsync($"/api/v1/widgets/consents?origin={a}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, who);
+        }
+
+        (await ConsentAsync(fixture.As(userId, _setup.TenantId), a)).ShouldBeFalse();
+        // and not through the assistant
+        typeof(GetWidgetConsent).GetCustomAttribute<AiToolAttribute>()!.Exclude.ShouldBeTrue();
+        typeof(GrantWidgetConsent).GetCustomAttribute<AiToolAttribute>()!.Exclude.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_consent_is_granted_only_from_the_login_page_itself()
+    {
+        const string a = "https://a.example";
+        var user = fixture.As(await WidgetsApp.UserAsync(Admin), _setup.TenantId);
+        // a site that holds a token (here the listed b.example) calls the API from its own pages; a script outside a browser sends neither header
+        foreach (var (site, from) in new (string?, string?)[] { ("cross-site", "https://b.example"), ("same-site", "https://login.localhost"), ("cross-site", "http://localhost"), (null, "https://b.example"), (null, null) })
+        {
+            (await GrantAsync(user, a, site, from)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"{site} {from}");
+        }
+
+        (await ConsentAsync(user, a)).ShouldBeFalse();
+
+        // an older browser without Sec-Fetch-Site: its Origin must be the API's own
+        (await GrantAsync(user, a, fetchSite: null, from: "http://localhost")).EnsureSuccessStatusCode();
+        (await ConsentAsync(user, a)).ShouldBeTrue();
     }
 
     [Fact]
