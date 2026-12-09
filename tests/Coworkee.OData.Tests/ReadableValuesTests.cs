@@ -37,7 +37,8 @@ public sealed class ReadableValuesTests
     {
         var berlin = new DateTimeOffset(2026, 12, 8, 10, 30, 0, TimeSpan.FromHours(1));
 
-        ReadableValues.Text(berlin, English).ShouldBe("12/8/2026 9:30 AM UTC");
+        // ICU (Linux) puts a narrow no-break space before AM, NLS (Windows) a plain one
+        ReadableValues.Text(berlin, English)!.Replace(' ', ' ').ShouldBe("12/8/2026 9:30 AM UTC");
         ReadableValues.Text(berlin, German).ShouldBe("08.12.2026 09:30 UTC");
         ReadableValues.Text(new DateTime(2026, 12, 8, 9, 30, 0, DateTimeKind.Utc), German).ShouldBe("08.12.2026 09:30 UTC");
         ReadableValues.Text(new DateTime(2026, 12, 8, 9, 30, 0, DateTimeKind.Unspecified), German).ShouldBe("08.12.2026 09:30");
