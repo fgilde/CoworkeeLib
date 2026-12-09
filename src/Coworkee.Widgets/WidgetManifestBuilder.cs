@@ -13,8 +13,10 @@ public static class WidgetManifestBuilder
     // defaults are read on the server, where reflection is allowed; enums by name like the attributes
     private static readonly JsonSerializerOptions Defaults = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
+    // css next to the loader (the widgets app's own file); MudBlazor's script at the API's root, where the API host serves the static files of the
+    // widgets app's packages (_content/*), not under the widgets app's base path
     public static WidgetManifestDto Build(WidgetRegistry registry) =>
-        new(["widgets.css"], ["_content/MudBlazor/MudBlazor.min.js"], "cw-overlay", registry.All.Select(Widget).ToList());
+        new(["css/widgets.css"], ["/_content/MudBlazor/MudBlazor.min.js"], "cw-overlay", registry.All.Select(Widget).ToList());
 
     /// <summary>The parameters a page can set by attribute, with their manifest type (<c>string|number|boolean|enum|json</c>).</summary>
     internal static IEnumerable<(PropertyInfo Property, string Type)> Parameters(Type component) =>
@@ -48,7 +50,8 @@ public static class WidgetManifestBuilder
             new NullabilityInfoContext().Create(property).WriteState == NullabilityState.Nullable,
             property.GetCustomAttribute<DescriptionAttribute>()?.Description,
             value is null ? null : JsonSerializer.SerializeToElement(value, property.PropertyType, Defaults),
-            type == "enum" ? Enum.GetNames(enumType) : null);
+            type == "enum" ? Enum.GetNames(enumType) : null,
+            type == "enum" ? [.. Enum.GetNames(enumType).Select(n => Convert.ToInt64(Enum.Parse(enumType, n), System.Globalization.CultureInfo.InvariantCulture))] : null);
     }
 
     private static string TypeOf(Type type)

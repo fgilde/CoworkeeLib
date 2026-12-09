@@ -9,9 +9,12 @@ public sealed record WidgetManifestDto(IReadOnlyList<string> Css, IReadOnlyList<
 public sealed record WidgetDto(string Tag, string Title, string? Group, string? Description, string Auth, string SubmitRequires,
     IReadOnlyList<WidgetParameterDto> Parameters, IReadOnlyList<WidgetEventDto> Events, IReadOnlyList<string> CssParts);
 
-/// <summary>A parameter (or an event field); <see cref="Type"/> is one of <c>string|number|boolean|enum|json</c>.</summary>
+/// <summary>
+/// A parameter (or an event field); <see cref="Type"/> is one of <c>string|number|boolean|enum|json</c>. An enum lists its names in <see cref="Choices"/>
+/// and their numbers in <see cref="ChoiceValues"/>: the loader passes the number, since Blazor reads no enum names from JavaScript.
+/// </summary>
 public sealed record WidgetParameterDto(string Name, string Attribute, string Type, bool Nullable, string? Description, JsonElement? Default,
-    IReadOnlyList<string>? Choices);
+    IReadOnlyList<string>? Choices, IReadOnlyList<long>? ChoiceValues = null);
 
 /// <summary>An event a widget emits, with the fields of its detail.</summary>
 public sealed record WidgetEventDto(string Name, IReadOnlyList<WidgetParameterDto> Fields);

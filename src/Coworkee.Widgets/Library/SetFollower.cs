@@ -22,7 +22,7 @@ internal sealed class SetFollower(Func<string, Func<Task>, Task<IAsyncDisposable
     public async Task FollowAsync(HttpClient api, IWidgetSession session, string set, Func<Task> changed)
     {
         _wanted = set;
-        var user = LoaderWidgetRealtime.SignedInUser(session);
+        var user = WidgetUser.SignedIn(session);
         if (_pending || (_follow is not null && _followed == set && _user == user)) return;
         _pending = true; // before the first await: a second call meanwhile must not subscribe too
         IAsyncDisposable? follow = null;
@@ -40,7 +40,7 @@ internal sealed class SetFollower(Func<string, Func<Task>, Task<IAsyncDisposable
             _pending = false;
         }
 
-        var now = LoaderWidgetRealtime.SignedInUser(session);
+        var now = WidgetUser.SignedIn(session);
         if (follow is not null && now == user && _wanted == set)
         {
             (_follow, _followed, _user) = (follow, set, user);

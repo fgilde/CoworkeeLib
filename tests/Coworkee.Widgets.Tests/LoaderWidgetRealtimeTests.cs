@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NSubstitute;
 
 namespace Coworkee.Widgets.Tests;
 
@@ -96,10 +97,49 @@ public sealed class LoaderWidgetRealtimeTests
     [Fact]
     public void The_user_of_a_token_is_its_subject()
     {
-        LoaderWidgetRealtime.UserOf(Session.Token("A")).ShouldBe("A");
-        LoaderWidgetRealtime.UserOf("opaque").ShouldBe("opaque");
-        LoaderWidgetRealtime.UserOf("a.!!!.c").ShouldBe("a.!!!.c");
-        LoaderWidgetRealtime.UserOf(null).ShouldBeNull();
+        WidgetUser.Of(Session.Token("A")).ShouldBe("A");
+        WidgetUser.Of("opaque").ShouldBe("opaque");
+        WidgetUser.Of("a.!!!.c").ShouldBe("a.!!!.c");
+        WidgetUser.Of(null).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task The_signalr_assemblies_load_with_the_first_subscription_of_a_signed_in_user()
+    {
+        var session = new Session();
+        var (loads, creates) = (0, 0);
+        var inner = Substitute.For<IWidgetRealtime>();
+        var subscription = Substitute.For<IAsyncDisposable>();
+        inner.SubscribeAsync(Topic, Arg.Any<Func<Task>>()).Returns(subscription);
+        await using var realtime = new LazyWidgetRealtime(session,
+            () => ++loads == 1 ? throw new InvalidOperationException("the network is gone") : Task.CompletedTask,
+            () =>
+            {
+                creates++;
+                return inner;
+            });
+
+        (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBeNull(); // signed out: nothing is downloaded
+        (loads, creates).ShouldBe((0, 0));
+
+        session.SignIn("A");
+        (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBeNull(); // the load failed: no realtime, the next subscription tries again
+        (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBe(subscription);
+        (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBe(subscription);
+        (loads, creates).ShouldBe((2, 1));
+    }
+
+    [Fact]
+    public void The_widgets_app_marks_the_assemblies_lazy_that_the_realtime_loads()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx"))) root = root.Parent!;
+        var targets = File.ReadAllText(Path.Combine(root.FullName, "src", "Coworkee.Widgets", "build", "Coworkee.Widgets.targets"));
+
+        var lazy = System.Text.RegularExpressions.Regex.Matches(targets, "<BlazorWebAssemblyLazyLoad Include=\"([^\"]+)\"").Select(m => m.Groups[1].Value);
+
+        lazy.ShouldBe(LazyWidgetRealtime.Assemblies, ignoreOrder: true);
+        LazyWidgetRealtime.Assemblies.ShouldContain("Microsoft.AspNetCore.SignalR.Client.Core.wasm");
     }
 
     internal sealed class Session : IWidgetSession
@@ -156,7 +196,7 @@ public sealed class LoaderWidgetRealtimeTests
 
     public sealed class RecordingHub(Recorder recorder) : Hub
     {
-        private string User => LoaderWidgetRealtime.UserOf(Context.GetHttpContext()!.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.Ordinal)) ?? "none";
+        private string User => WidgetUser.Of(Context.GetHttpContext()!.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.Ordinal)) ?? "none";
 
         public override Task OnConnectedAsync()
         {

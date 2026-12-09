@@ -37,7 +37,7 @@ public partial class CwRecord
 
     protected override void OnInitialized()
     {
-        _user = LoaderWidgetRealtime.SignedInUser(Session);
+        _user = WidgetUser.SignedIn(Session);
         _realtime = new SetFollower(SubscribeAsync);
         On<RowSelected>(async selected =>
         {
@@ -67,7 +67,7 @@ public partial class CwRecord
 
     protected override async Task OnSessionChangedAsync()
     {
-        var user = LoaderWidgetRealtime.SignedInUser(Session);
+        var user = WidgetUser.SignedIn(Session);
         if (user == _user) return;
         _user = user;
         // signed out, in, or another user: what the last one followed goes, and the next one reads as themselves

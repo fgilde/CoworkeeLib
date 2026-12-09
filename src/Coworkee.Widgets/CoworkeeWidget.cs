@@ -115,7 +115,7 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
         // the address with the widget's language (reCAPTCHA, hCaptcha); cw._captcha sets it on the element for the others
         var script = CaptchaProviderInfo.For(challenge.Type).ScriptFor(challenge.SiteKey, Culture.TwoLetterISOLanguageName);
         return await JS.InvokeAsync<string?>("cw._captcha",
-            JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value);
+            JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value, L["Security check"].Value);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

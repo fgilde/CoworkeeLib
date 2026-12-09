@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using System.Text;
 using Microsoft.Extensions.Localization;
 
 namespace Coworkee.Widgets.Library;
 
 /// <summary>Reading OData rows for the library widgets: query strings, keys, labels and values as text.</summary>
-internal static partial class LibraryWidgetData
+internal static class LibraryWidgetData
 {
     /// <summary>A list of the page (<c>"Name, Price"</c>) as names.</summary>
     public static string[] Names(string? list) => list?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
@@ -38,8 +38,7 @@ internal static partial class LibraryWidgetData
         row.ValueKind == JsonValueKind.Object ? [.. row.EnumerateObject().Select(p => p.Name).Where(n => !n.Contains('@', StringComparison.Ordinal))] : [];
 
     /// <summary><c>UnitPrice</c> as <c>Unit price</c>, translated when the app's texts have it.</summary>
-    public static string Label(string name, IStringLocalizer l) =>
-        l[Words().Replace(name, m => " " + m.Value.ToLowerInvariant())].Value;
+    public static string Label(string name, IStringLocalizer l) => l[Words(name)].Value;
 
     /// <summary>A value as text in <paramref name="culture"/>: times in the browser's zone, numbers with its separators, yes/no.</summary>
     public static string Format(JsonElement row, string name, CultureInfo culture, IStringLocalizer l)
@@ -76,7 +75,18 @@ internal static partial class LibraryWidgetData
         }
     }
 
-    // an upper-case letter that starts a word inside a name, not in an abbreviation (OrderID stays)
-    [GeneratedRegex("(?<=[a-z0-9])[A-Z](?=[a-z])")]
-    private static partial Regex Words();
+    // an upper-case letter that starts a word inside a name, not in an abbreviation (OrderID stays); a loop, not a Regex: that assembly costs the
+    // widgets 37 KB of download
+    private static string Words(string name)
+    {
+        var text = new StringBuilder(name.Length + 4);
+        for (var i = 0; i < name.Length; i++)
+        {
+            var word = i > 0 && i + 1 < name.Length && char.IsAsciiLetterUpper(name[i]) && (char.IsAsciiLetterLower(name[i - 1]) || char.IsAsciiDigit(name[i - 1]))
+                && char.IsAsciiLetterLower(name[i + 1]);
+            text.Append(word ? " " + char.ToLowerInvariant(name[i]) : name[i]);
+        }
+
+        return text.ToString();
+    }
 }

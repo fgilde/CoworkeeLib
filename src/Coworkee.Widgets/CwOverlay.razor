@@ -55,7 +55,6 @@
             StateHasChanged();
         }
 
-        await Task.Delay(1); // the providers finish their own first render
         await JS.InvokeVoidAsync("cw._overlayReady");
     }
 

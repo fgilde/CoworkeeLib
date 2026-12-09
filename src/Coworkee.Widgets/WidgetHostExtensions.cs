@@ -21,7 +21,7 @@ public static class WidgetHostExtensions
 
         builder.Services.AddMudServices();
         builder.Services.AddSingleton<IWidgetSession, LoaderWidgetSession>();
-        builder.Services.AddSingleton<IWidgetRealtime, LoaderWidgetRealtime>();
+        builder.Services.AddSingleton<IWidgetRealtime>(LazyWidgetRealtime.Create);
         builder.Services.AddSingleton(sp => ReadConfig((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
         return builder;
     }

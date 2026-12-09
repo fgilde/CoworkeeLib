@@ -34,6 +34,8 @@
 
   const cw = window.cw = {
     base,
+    /** performance.now() marks of the boot: started = Blazor is running */
+    timings: {},
     config: {
       apiBase,
       key: ds.key || null,
@@ -58,7 +60,8 @@
       const popup = window.open(url.href, 'cw-login', 'popup=yes,width=480,height=640');
       if (!popup) return Promise.reject(new Error('cw.js: the browser blocked the sign-in window; call cw.login() from a click.'));
       return pending = new Promise((resolve, reject) => {
-        const finish = () => { removeEventListener('message', receive); clearInterval(closed); pending = null; };
+        let done = false;
+        const finish = () => { done = true; removeEventListener('message', receive); clearInterval(closed); pending = null; };
         const receive = e => {
           if (e.origin !== loginOrigin || e.source !== popup || e.data?.type !== 'cw-login') return;
           finish();
@@ -70,7 +73,12 @@
           resolve({ name: userName });
         };
         addEventListener('message', receive);
-        const closed = setInterval(() => { if (popup.closed) { finish(); reject(new Error('cw.js: the sign-in window was closed.')); } }, 500);
+        // the login page posts, then closes itself: its message can still wait in the queue when the poll sees it closed, so look once more later
+        const closed = setInterval(() => {
+          if (!popup.closed) return;
+          clearInterval(closed);
+          setTimeout(() => { if (!done) { finish(); reject(new Error('cw.js: the sign-in window was closed.')); } }, 500);
+        }, 500);
       });
     },
     /** host page: signs out of the widgets (drops the token); the widgets render signed out */
@@ -96,12 +104,12 @@
     },
     // the widget captcha (CoworkeeWidget.CaptchaTokenAsync, WidgetCaptchaDto): the provider's widget in a dialog over the page, rendered explicitly
     // (the providers only scan the page once). Resolves with the token; null when the visitor closes it or the provider fails. reCAPTCHA v3 has no widget.
-    _captcha(c, closeText) {
+    _captcha(c, closeText, label) {
       const dark = cw.config.theme === 'dark' || (cw.config.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
       const language = cw.config.culture.split('-')[0];
       return captchaScript(c.scriptUrl, c.type === 'FriendlyCaptcha').then(() => new Promise(resolve => {
         if (c.type === 'ReCaptchaV3') return grecaptcha.ready(() => grecaptcha.execute(c.siteKey, { action: c.action }).then(resolve, () => resolve(null)));
-        const backdrop = Object.assign(document.createElement('div'), { role: 'dialog', ariaModal: 'true' });
+        const backdrop = Object.assign(document.createElement('div'), { role: 'dialog', ariaModal: 'true', ariaLabel: label || 'Security check' });
         backdrop.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)';
         const box = document.createElement('div');
         box.style.cssText = `display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:16px;border-radius:8px;background:${dark ? '#1e1e1e' : '#fff'}`;
@@ -114,13 +122,17 @@
         box.append(mount, close); backdrop.append(box);
         (document.querySelector('.cw-overlay') || document.body).append(backdrop);
         close.focus();
-        const options = { sitekey: c.siteKey, theme: dark ? 'dark' : 'light', callback: finish };
+        // a failed or expired challenge ends the dialog without a token: the write goes without one and the server says what it needs
+        const failed = e => { console.error('cw.js: the captcha failed.', e ?? ''); finish(null); };
+        const options = { sitekey: c.siteKey, theme: dark ? 'dark' : 'light', callback: finish, 'error-callback': failed, 'expired-callback': failed };
         try {
           switch (c.type) {
             case 'Turnstile': turnstile.render(mount, { ...options, action: c.action, language }); break;
             case 'HCaptcha': hcaptcha.render(mount, options); break;
             case 'FriendlyCaptcha':
               mount.addEventListener('frc:widget.complete', e => finish(e.detail.response));
+              mount.addEventListener('frc:widget.error', e => failed(e.detail?.error));
+              mount.addEventListener('frc:widget.expire', () => failed());
               frcaptcha.createWidget({ element: mount, sitekey: c.siteKey, language });
               break;
             default: grecaptcha.ready(() => grecaptcha.render(mount, options));
@@ -142,11 +154,17 @@
   // ---- attributes: the rules of WidgetAttributeMapper (.NET). An absent attribute keeps the component's default; undefined = leave out
   const kebab = n => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
   const camel = n => n[0].toLowerCase() + n.slice(1);
+  // an enum goes to .NET as its number (choiceValues): Blazor reads no enum names from JavaScript; undefined when the name is not a choice
+  const enumValue = (p, v) => {
+    if (typeof v !== 'string') return v;
+    const i = p.choices?.findIndex(c => c.toLowerCase() === v.toLowerCase()) ?? -1;
+    return i < 0 ? undefined : p.values ? p.values[i] : p.choices[i];
+  };
   const parse = (v, p) => {
     switch (p.type) {
       case 'boolean': return v !== 'false';                                                         // <x dense> works
       case 'number': { const n = v.trim() === '' ? NaN : Number(v); return Number.isFinite(n) ? n : (p.nullable ? null : undefined); }
-      case 'enum': return p.choices?.find(c => c.toLowerCase() === v.toLowerCase()) ?? (p.nullable ? null : undefined);
+      case 'enum': return enumValue(p, v) ?? (p.nullable ? null : undefined);
       case 'json': return v.trim() === '' ? null : JSON.parse(v);                                   // throws on malformed JSON
       default: return v;
     }
@@ -159,7 +177,9 @@
     const described = manifest.widgets.find(w => w.tag === tag)?.parameters || [];
     const params = blazorParams.map(b => {
       const m = described.find(d => d.name === b.name);
-      return { name: b.name, attr: kebab(b.name), type: m?.type || typeOf(b.type), nullable: m ? m.nullable : b.type.endsWith('?'), choices: m?.choices, default: m?.default ?? null };
+      const p = { name: b.name, attr: m?.attribute || kebab(b.name), type: m?.type || typeOf(b.type), nullable: m ? m.nullable : b.type.endsWith('?'), choices: m?.choices, values: m?.choiceValues };
+      p.default = (p.type === 'enum' ? enumValue(p, m?.default) : m?.default) ?? null;
+      return p;
     });
     const byAttr = Object.fromEntries(params.map(p => [p.attr, p]));
     customElements.define(tag, class extends HTMLElement {
@@ -171,8 +191,9 @@
           const prop = camel(p.name);
           const early = Object.prototype.hasOwnProperty.call(this, prop) ? this[prop] : undefined; // set before upgrade (React etc.)
           delete this[prop];
-          Object.defineProperty(this, prop, { get: () => this.#values[p.name], set: v => { this.#values[p.name] = v; this.#push(p.name); } });
-          if (early !== undefined) this.#values[p.name] = early;
+          const value = v => p.type === 'enum' ? enumValue(p, v) ?? v : v;
+          Object.defineProperty(this, prop, { get: () => this.#values[p.name], set: v => { this.#values[p.name] = value(v); this.#push(p.name); } });
+          if (early !== undefined) this.#values[p.name] = value(early);
         }
       }
       connectedCallback() {
@@ -189,7 +210,10 @@
       attributeChangedCallback(name, _, v) {
         const p = byAttr[name];
         let value;
-        if (v === null) value = p.default;                                      // removed: back to the component's default
+        if (v === null) {                                                       // removed: back to the component's default
+          if (p.default === null && !p.nullable) return;                        // none known: a non-nullable parameter keeps its value
+          value = p.default;
+        }
         else {
           try {
             value = parse(v, p);
@@ -217,7 +241,7 @@
   const head = el => document.head.appendChild(el);
   const link = href => head(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, base).href }));
   const js = src => new Promise((res, rej) => head(Object.assign(document.createElement('script'), { src: new URL(src, base).href, onload: res, onerror: rej })));
-  // the guard against host CSS is the start of widgets.css; the skeleton shows before any of it has loaded
+  // the guard against host CSS is the start of css/widgets.css; the skeleton shows before any of it has loaded
   head(document.createElement('style')).textContent = '.cw-skeleton{display:block;min-height:3em;border-radius:4px;background:linear-gradient(90deg,#eee 25%,#f6f6f6 50%,#eee 75%) 0 0/200% 100%;animation:cw-skeleton 1.2s linear infinite}'
     + '@keyframes cw-skeleton{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.cw-skeleton{animation:none}}';
 
@@ -240,5 +264,5 @@
     // the widgets' origin while Blazor boots, then restore it.
     Object.defineProperty(document, 'baseURI', { configurable: true, get: () => base });
     return Blazor.start({ applicationCulture: cw.config.culture }).finally(() => delete document.baseURI);
-  });
+  }).then(() => { cw.timings.started = performance.now(); });
 })();

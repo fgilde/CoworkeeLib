@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using System.Text;
 
 namespace Coworkee.Contracts.Widgets;
 
@@ -8,10 +8,22 @@ namespace Coworkee.Contracts.Widgets;
 /// The one rule set for widget attributes: names, booleans, numbers, choices and JSON. The manifest, the attribute mapper, event names and
 /// the developer portal use it; the loader's <c>parse</c> in <c>cw.js</c> is its copy for the browser.
 /// </summary>
-public static partial class WidgetAttributes
+public static class WidgetAttributes
 {
     /// <summary><c>PageSize</c> -> <c>page-size</c>, <c>ShipmentSelected</c> -> <c>shipment-selected</c>.</summary>
-    public static string Kebab(string pascalName) => Boundary().Replace(pascalName, "$1-$2").ToLowerInvariant();
+    public static string Kebab(string pascalName)
+    {
+        // a dash before an upper-case letter that follows a lower-case letter or a digit, like /([a-z0-9])([A-Z])/ in cw.js; a loop, not a Regex,
+        // since the widgets call it in the browser and that assembly costs them 37 KB of download
+        var kebab = new StringBuilder(pascalName.Length + 4);
+        for (var i = 0; i < pascalName.Length; i++)
+        {
+            if (i > 0 && char.IsAsciiLetterUpper(pascalName[i]) && (char.IsAsciiLetterLower(pascalName[i - 1]) || char.IsAsciiDigit(pascalName[i - 1]))) kebab.Append('-');
+            kebab.Append(char.ToLowerInvariant(pascalName[i]));
+        }
+
+        return kebab.ToString();
+    }
 
     /// <summary>Absent gives null; present gives true unless the value is <c>false</c>, so <c>&lt;x dense&gt;</c> works.</summary>
     public static bool? ParseBoolean(bool present, string? value) => present ? value != "false" : null;
@@ -42,7 +54,4 @@ public static partial class WidgetAttributes
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString(),
     };
-
-    [GeneratedRegex("([a-z0-9])([A-Z])")]
-    private static partial Regex Boundary();
 }

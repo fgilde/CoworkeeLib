@@ -32,8 +32,9 @@ A widget derives from `CoworkeeWidget`:
 - `<cw-overlay>` loads theme and texts once and hosts popovers, dialogs and snackbars.
 - `WidgetManifestBuilder.Build(registry)` describes the widgets for the loader and the developer portal.
 - `AddCoworkeeWidgetComponents` renders the same widgets inside an app; `wwwroot/cw-bus.js` is their event bus there.
-- Set `<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>` in the widgets app: the build writes `wwwroot/widgets.css` (MudBlazor and the
-  `CoworkeeWidgetCss` items scoped under `.cw-root`).
+- Set `<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>` in the widgets app: the build writes `wwwroot/css/widgets.css` (MudBlazor and the
+  `CoworkeeWidgetCss` items scoped under `.cw-root`). It also trims `Coworkee.Contracts` to what the widgets use and marks the SignalR
+  assemblies lazy: they download with the first realtime subscription of a signed-in user. The sample's cold load is about 2,890 KB brotli.
 
 Library widgets (`w.AddLibraryWidgets()`, namespace `Coworkee.Widgets.Library`):
 

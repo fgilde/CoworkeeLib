@@ -12,6 +12,11 @@ public sealed class WidgetAttributesTests
         WidgetAttributes.Kebab("PageSize").ShouldBe("page-size");
         WidgetAttributes.Kebab("ShipmentSelected").ShouldBe("shipment-selected");
         WidgetAttributes.Kebab("Group").ShouldBe("group");
+        // acronyms run together, as the loader's kebab in cw.js does (/([a-z0-9])([A-Z])/): both sides must name an attribute alike
+        WidgetAttributes.Kebab("APIKey").ShouldBe("apikey");
+        WidgetAttributes.Kebab("OrderID").ShouldBe("order-id");
+        WidgetAttributes.Kebab("Line2Total").ShouldBe("line2-total");
+        WidgetAttributes.Kebab("Top10").ShouldBe("top10");
 
         WidgetAttributes.ParseBoolean(true, "").ShouldBe(true);
         WidgetAttributes.ParseBoolean(true, "true").ShouldBe(true);

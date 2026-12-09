@@ -1,5 +1,4 @@
 using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
 using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Http.Connections;
@@ -49,7 +48,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
         try
         {
             var first = !_topics.ContainsKey(topic);
-            if (Connection is null || Connection.State == HubConnectionState.Disconnected || _user != UserOf(_session.AccessToken))
+            if (Connection is null || Connection.State == HubConnectionState.Disconnected || _user != WidgetUser.Of(_session.AccessToken))
                 await ConnectAsync(); // subscribes the topics there are
             // while reconnecting the topic is subscribed by Resubscribe
             if (first && Connection!.State == HubConnectionState.Connected) await Connection.InvokeAsync(RealtimeHubMethods.Subscribe, topic);
@@ -76,7 +75,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
         await _gate.WaitAsync();
         try
         {
-            var user = _session.IsSignedIn ? UserOf(_session.AccessToken) : null;
+            var user = _session.IsSignedIn ? WidgetUser.Of(_session.AccessToken) : null;
             if (user is null) _topics.Clear();
             if (Connection is null || user == _user) return;
             await CloseAsync();
@@ -97,7 +96,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
     {
         await CloseAsync();
         var connection = Build();
-        var user = UserOf(_session.AccessToken);
+        var user = WidgetUser.Of(_session.AccessToken);
         try
         {
             await connection.StartAsync();
@@ -117,26 +116,6 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
         var connection = Connection;
         (Connection, _user) = (null, null);
         if (connection is not null) await connection.DisposeAsync();
-    }
-
-    /// <summary>The signed-in user of <paramref name="session"/> (see <see cref="UserOf(string?)"/>); null when signed out.</summary>
-    internal static string? SignedInUser(IWidgetSession session) => session.IsSignedIn ? UserOf(session.AccessToken) : null;
-
-    /// <summary>Who a token belongs to: its <c>sub</c>; the token itself when it cannot be read (then every new token counts as another user).</summary>
-    internal static string? UserOf(string? token)
-    {
-        if (token?.Split('.') is not [_, var payload, ..]) return token;
-        try
-        {
-            var base64 = payload.Replace('-', '+').Replace('_', '/');
-            using var json = JsonDocument.Parse(Convert.FromBase64String(base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=')));
-            return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("sub", out var sub)
-                && sub.ValueKind == JsonValueKind.String && sub.GetString() is { Length: > 0 } subject ? subject : token;
-        }
-        catch (Exception exception) when (exception is FormatException or JsonException or DecoderFallbackException)
-        {
-            return token;
-        }
     }
 
     private HubConnection Build()
@@ -182,7 +161,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
     }
 
     // a closed connection or one of the last user (another one signed in, the change is not handled yet) reaches no widget
-    private bool Current(HubConnection connection) => ReferenceEquals(connection, Connection) && _user is not null && _user == SignedInUser(_session);
+    private bool Current(HubConnection connection) => ReferenceEquals(connection, Connection) && _user is not null && _user == WidgetUser.SignedIn(_session);
 
     private void Dispatch(string? topic, bool reconnected)
     {

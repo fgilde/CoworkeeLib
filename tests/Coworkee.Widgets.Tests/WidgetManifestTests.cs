@@ -11,8 +11,8 @@ public sealed class WidgetManifestTests
 
         var manifest = WidgetManifestBuilder.Build(registry);
 
-        manifest.Css.ShouldBe(["widgets.css"]);
-        manifest.Js.ShouldBe(["_content/MudBlazor/MudBlazor.min.js"]);
+        manifest.Css.ShouldBe(["css/widgets.css"]);
+        manifest.Js.ShouldBe(["/_content/MudBlazor/MudBlazor.min.js"]);
         manifest.Overlay.ShouldBe("cw-overlay");
         var widget = manifest.Widgets.ShouldHaveSingleItem();
         (widget.Tag, widget.Title, widget.Group, widget.Auth, widget.SubmitRequires).ShouldBe(("cw-list", "Orders", "Sales", "ApiKey, Login", "None"));
@@ -27,6 +27,7 @@ public sealed class WidgetManifestTests
         var mode = Parameter(widget, "Mode");
         (mode.Type, mode.Default!.Value.GetString()).ShouldBe(("enum", "Normal"));
         mode.Choices.ShouldBe(["Normal", "Compact"]);
+        mode.ChoiceValues.ShouldBe([0L, 5L]); // the loader sends the number: Blazor reads no enum names from JavaScript
         Parameter(widget, "Columns").ShouldBe(new WidgetParameterDto("Columns", "columns", "json", true, null, null, null));
         Parameter(widget, "Title").Default!.Value.GetString().ShouldBe("Orders");
         Parameter(widget, "Group").ShouldBe(new WidgetParameterDto("Group", "group", "string", true, Parameter(widget, "Group").Description, null, null));

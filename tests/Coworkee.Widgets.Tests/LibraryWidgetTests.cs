@@ -327,4 +327,14 @@ public sealed class LibraryWidgetTests
         new(r => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body(r), Encoding.UTF8, "application/json") });
 
     private static HttpClient Client(StubHandler handler) => new(handler) { BaseAddress = new Uri("http://localhost/") };
+
+    [Fact]
+    public void A_column_name_reads_as_words_and_keeps_abbreviations()
+    {
+        var l = Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer>();
+        l[Arg.Any<string>()].Returns(c => new Microsoft.Extensions.Localization.LocalizedString(c.Arg<string>(), c.Arg<string>()));
+
+        string[] names = ["UnitPrice", "OrderID", "Line2Total", "HTMLParser", "Title", "shipDate", "A"];
+        names.Select(n => LibraryWidgetData.Label(n, l)).ShouldBe(["Unit price", "OrderID", "Line2 total", "HTMLParser", "Title", "ship date", "A"]);
+    }
 }

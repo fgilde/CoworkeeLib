@@ -21,7 +21,7 @@ public sealed record RowSelected(int Id);
 
 public sealed record Columns(int X);
 
-public enum ListMode { Normal, Compact }
+public enum ListMode { Normal, Compact = 5 }
 
 [JsonSerializable(typeof(PortSelected))]
 [JsonSerializable(typeof(ShipmentSelected))]

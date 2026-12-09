@@ -1,10 +1,31 @@
 <Project>
-  <!-- the widgets app (CoworkeeWidgetsApp=true) gets wwwroot/widgets.css: the guard sheet, MudBlazor and the app's widget CSS scoped under .cw-root -->
+  <!-- the widgets app (CoworkeeWidgetsApp=true) gets wwwroot/css/widgets.css: the guard sheet, MudBlazor and the app's widget CSS scoped under .cw-root.
+       Not wwwroot/widgets.css: the SDK leaves a route that starts with the StaticWebAssetBasePath (widgets) without that base path in the API host. -->
   <PropertyGroup>
     <_CoworkeeWidgetsBuildDll>$(MSBuildThisFileDirectory)Coworkee.Widgets.Build.dll</_CoworkeeWidgetsBuildDll>
     <!-- project mode (this repo): the build project's output -->
     <_CoworkeeWidgetsBuildDll Condition="!Exists('$(_CoworkeeWidgetsBuildDll)')">$(MSBuildThisFileDirectory)../../Coworkee.Widgets.Build/bin/$(Configuration)/netstandard2.0/Coworkee.Widgets.Build.dll</_CoworkeeWidgetsBuildDll>
   </PropertyGroup>
+  <!-- the app's contracts come along for the DTOs the widgets read; trimmed to what the widgets use (it is not marked trimmable for the other apps) -->
+  <ItemGroup Condition="'$(CoworkeeWidgetsApp)' == 'true'">
+    <TrimmableAssembly Include="Coworkee.Contracts" />
+  </ItemGroup>
+  <!-- SignalR comes with the first realtime subscription of a signed-in user (LazyWidgetRealtime, whose list a test compares with this one):
+       a page whose visitors never sign in does not download it -->
+  <ItemGroup Condition="'$(CoworkeeWidgetsApp)' == 'true'">
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Client.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Client.Core.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Common.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Protocols.Json.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.Http.Connections.Client.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.Http.Connections.Common.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.Connections.Abstractions.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.Extensions.Features.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="System.Threading.Channels.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="System.Net.WebSockets.Client.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="System.Net.WebSockets.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="System.Net.ServerSentEvents.wasm" />
+  </ItemGroup>
   <!-- TaskHostFactory: the task runs in its own process, so no MSBuild node keeps the dll locked after the build -->
   <UsingTask TaskName="Coworkee.Widgets.Build.ScopeWidgetsCss" AssemblyFile="$(_CoworkeeWidgetsBuildDll)" TaskFactory="TaskHostFactory" />
 
@@ -16,10 +37,10 @@
     <PropertyGroup Condition="'$(PkgMudBlazor)' == ''">
       <PkgMudBlazor>@(_CoworkeeMudBlazorCss->'%(ContentRoot)..')</PkgMudBlazor>
     </PropertyGroup>
-    <ScopeWidgetsCss Inputs="$(PkgMudBlazor)/staticwebassets/MudBlazor.min.css;@(CoworkeeWidgetCss)" Output="wwwroot/widgets.css" />
+    <ScopeWidgetsCss Inputs="$(PkgMudBlazor)/staticwebassets/MudBlazor.min.css;@(CoworkeeWidgetCss)" Output="wwwroot/css/widgets.css" />
     <ItemGroup>
-      <_CoworkeeWidgetsCssContent Include="@(Content)" Condition="'%(Identity)' == 'wwwroot/widgets.css' Or '%(Identity)' == 'wwwroot\widgets.css'" />
-      <Content Include="wwwroot/widgets.css" Condition="'@(_CoworkeeWidgetsCssContent)' == ''" />
+      <_CoworkeeWidgetsCssContent Include="@(Content)" Condition="'%(Identity)' == 'wwwroot/css/widgets.css' Or '%(Identity)' == 'wwwroot\css\widgets.css'" />
+      <Content Include="wwwroot/css/widgets.css" Condition="'@(_CoworkeeWidgetsCssContent)' == ''" />
     </ItemGroup>
   </Target>
 </Project>

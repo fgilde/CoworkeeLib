@@ -55,7 +55,7 @@ public partial class CwDataTable
 
     protected override void OnInitialized()
     {
-        _user = LoaderWidgetRealtime.SignedInUser(Session);
+        _user = WidgetUser.SignedIn(Session);
         _realtime = new SetFollower(SubscribeAsync);
     }
 
@@ -80,7 +80,7 @@ public partial class CwDataTable
 
     protected override async Task OnSessionChangedAsync()
     {
-        var user = LoaderWidgetRealtime.SignedInUser(Session);
+        var user = WidgetUser.SignedIn(Session);
         if (user == _user) return; // a refused key: the access line follows the session itself
         _user = user;
         // signed out, in, or another user: what the last one followed goes, and the next one reads as themselves

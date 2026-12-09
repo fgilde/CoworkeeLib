@@ -228,4 +228,48 @@ public sealed class AnonymousEndpointTests(WidgetsApp fixture) : IAsyncLifetime
 
         (await fixture.Anonymous().GetAsync("/test/anon", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task A_refused_site_never_reaches_the_captcha_provider()
+    {
+        await UseWidgetCaptchaAsync();
+        await SetAsync(Admin, new() { [WidgetSettingNames.OnlyListedOrigins] = "true", [WidgetSettingNames.Origins] = Listed });
+        var calls = fixture.CaptchaHttp.Calls;
+
+        var refused = await SendAsync(fixture.App, "POST", "/test/anon", "https://unlisted.example", setup: c => c.Request.Headers[WidgetCaptchaFilter.Header] = CaptchaStub.GoodToken);
+
+        refused.Response.StatusCode.ShouldBe(StatusCodes.Status403Forbidden);
+        fixture.CaptchaHttp.Calls.ShouldBe(calls);
+    }
+
+    [Fact]
+    public async Task A_caller_with_a_key_still_needs_the_captcha_token()
+    {
+        const string shop = "https://shop.example";
+        await UseWidgetCaptchaAsync();
+        var scope = (await Admin.GetFromJsonAsync<PermissionGroupDto[]>("/api/v1/identity/api-keys/scopes?kind=Publishable", Ct))!.SelectMany(g => g.Permissions).First().Name;
+        var created = await Admin.PostAsJsonAsync("/api/v1/identity/api-keys",
+            new CreateApiKeyRequest("Shop", null, DateTimeOffset.UtcNow.AddDays(30), [scope], ApiKeyKind.Publishable, [shop]), Ct);
+        created.EnsureSuccessStatusCode();
+        var secret = (await created.Content.ReadFromJsonAsync<CreatedApiKeyDto>(Ct))!.Secret;
+
+        (await SendAsync(fixture.App, "POST", "/test/anon", shop, setup: c => c.Request.Headers[ApiKeyDefaults.Header] = secret))
+            .Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        (await SendAsync(fixture.App, "POST", "/test/anon", shop, setup: c =>
+        {
+            c.Request.Headers[ApiKeyDefaults.Header] = secret;
+            c.Request.Headers[WidgetCaptchaFilter.Header] = CaptchaStub.GoodToken;
+        })).Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
+    }
+
+    [Fact]
+    public async Task A_widget_captcha_choice_that_cannot_be_read_refuses_writes()
+    {
+        await SetAsync(Admin, new() { [CaptchaSettings.Widgets] = Guid.NewGuid().ToString() }); // a configuration that does not exist
+
+        var refused = await fixture.Anonymous().PostAsync("/test/anon", null, Ct);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain($"\"failure\":\"{CaptchaFailures.Unavailable}\"");
+    }
 }

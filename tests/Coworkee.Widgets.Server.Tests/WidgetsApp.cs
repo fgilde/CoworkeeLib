@@ -137,8 +137,14 @@ public sealed class CaptchaStub : HttpMessageHandler
 {
     public const string GoodToken = "good-token";
 
+    private int _calls;
+
+    /// <summary>How often a provider was asked.</summary>
+    public int Calls => _calls;
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        Interlocked.Increment(ref _calls);
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(cancellationToken));
         return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = JsonContent.Create(new { success = form["response"] == GoodToken }) };
     }

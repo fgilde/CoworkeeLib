@@ -47,6 +47,7 @@ public sealed class WidgetBaseTests
         cut.WaitForAssertion(() => cut.Find("#send").TextContent.ShouldBe("solved"));
         var invocation = ctx.JSInterop.Invocations["cw._captcha"].Single();
         invocation.Arguments[1].ShouldBe("Cancel");
+        invocation.Arguments[2].ShouldBe("Security check"); // the dialog's name for screen readers
         var challenge = (JsonElement)invocation.Arguments[0]!;
         challenge.GetProperty("type").GetString().ShouldBe("HCaptcha");
         challenge.GetProperty("siteKey").GetString().ShouldBe("site");
