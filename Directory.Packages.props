@@ -86,6 +86,7 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
     <PackageVersion Include="bunit" Version="2.13.3" />
+    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="17.14.28" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <PackageVersion Include="Anthropic" Version="12.55.0" />
