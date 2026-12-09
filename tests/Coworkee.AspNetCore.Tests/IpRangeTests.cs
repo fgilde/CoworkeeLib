@@ -19,6 +19,10 @@ public sealed class IpRangeTests
     [InlineData("10.0.0.0/-1")]
     [InlineData("10.0.0.0/8/8")]
     [InlineData("abc")]
+    [InlineData("10/8")]
+    [InlineData("192.168/16")]
+    [InlineData("010.0.0.0/8")]
+    [InlineData("0x0A.0.0.0/8")]
     [InlineData("")]
     [InlineData(null)]
     public void Refuses_garbage(string? text) => IpRange.TryParse(text, out _).ShouldBeFalse();

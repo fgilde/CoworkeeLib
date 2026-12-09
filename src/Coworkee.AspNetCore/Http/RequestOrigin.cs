@@ -10,7 +10,7 @@ namespace Coworkee.AspNetCore.Http;
 /// <summary>The proxies whose <c>X-Forwarded-*</c> headers are believed, parsed once per host from <see cref="ForwardedHeadersTrustOptions"/>.</summary>
 public sealed class TrustedProxies(IOptions<ForwardedHeadersTrustOptions> options)
 {
-    private readonly IReadOnlyList<IpRange> _ranges = IpRange.ParseList(string.Join('\n', options.Value.TrustedProxies));
+    private readonly IReadOnlyList<IpRange> _ranges = IpRange.ParseList(string.Join('\n', options.Value.TrustedProxies.Count > 0 ? (IEnumerable<string>)options.Value.TrustedProxies : ForwardedHeadersTrustOptions.DefaultTrustedProxies));
 
     public bool IsTrusted(IPAddress? address) => IpRange.AnyContains(_ranges, address);
 }

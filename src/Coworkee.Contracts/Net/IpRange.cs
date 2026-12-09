@@ -11,7 +11,9 @@ public readonly record struct IpRange(IPAddress Network, int PrefixLength)
     {
         range = default;
         var parts = text?.Trim().Split('/');
-        if (parts is not { Length: 1 or 2 } || !IPAddress.TryParse(parts[0], out var address) || (address.AddressFamily == AddressFamily.InterNetworkV6 && address.ScopeId != 0))
+        if (parts is not { Length: 1 or 2 } || !IPAddress.TryParse(parts[0], out var address) || (address.AddressFamily == AddressFamily.InterNetworkV6 && address.ScopeId != 0)
+            // IPAddress also reads "10", "192.168", "010.0.0.1" and "0x0A.0.0.0" as other addresses: IPv4 needs four plain decimal octets
+            || (!parts[0].Contains(':') && address.ToString() != parts[0]))
         {
             return false;
         }
