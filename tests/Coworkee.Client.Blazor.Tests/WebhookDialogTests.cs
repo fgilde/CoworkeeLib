@@ -82,6 +82,33 @@ public sealed class WebhookDialogTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Sets_show_their_titles_in_the_event_picker_and_the_filters()
+    {
+        WebhookEventTypeDto[] types =
+        [
+            Entity("document_types", "DocumentTypes", "created") with { SetTitle = "Document types" },
+            Entity("cms_pages", "CmsPages", "created") with { SetTitle = "CMS pages" },
+            Entity("order_lines", "OrderLines", "created"),
+        ];
+        await OpenAsync(types: types);
+        await TabAsync("Events");
+
+        _dialogs.Find("[data-entity='DocumentTypes']").TextContent.ShouldContain("Document types");
+        _dialogs.Find("[data-entity='CmsPages']").TextContent.ShouldContain("CMS pages");
+        // without a title from the server: the set's name in words
+        _dialogs.Find("[data-entity='OrderLines']").TextContent.ShouldContain("Order lines");
+        _dialogs.FindAll("[data-entity]").Select(e => e.TextContent).ShouldAllBe(text => !text.Contains("DocumentTypes") && !text.Contains("CmsPages"));
+        await _dialogs.Find("input[data-testid='webhook-event-search']").InputAsync(new ChangeEventArgs { Value = "cms p" });
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("[data-entity]").Select(e => e.GetAttribute("data-entity")).ShouldBe(["CmsPages"]));
+        await _dialogs.Find("input[data-testid='webhook-event-search']").InputAsync(new ChangeEventArgs { Value = "" });
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("[data-entity]").Count.ShouldBe(3));
+
+        await _dialogs.InvokeAsync(() => ClickAsync("[data-event='cms_pages.created']"));
+        await TabAsync("Filters");
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-filter-set='CmsPages']").TextContent.ShouldContain("CMS pages"));
+    }
+
+    [Fact]
     public async Task System_events_follow_the_entities_under_System_by_their_readable_names()
     {
         WebhookEventTypeDto[] system =

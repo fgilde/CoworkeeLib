@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "Daftar merender baris ekspor, dokumen merender satu rekaman dari kumpulan data atau model sendiri.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Tata letak dokumen yang dibuat aplikasi sebagai PDF, Word, atau HTML.",
   "Manage document templates": "Kelola templat dokumen",
-  "Record sheet": "Lembar rekaman"
+  "Record sheet": "Lembar rekaman",
+  "CMS pages": "Halaman CMS",
+  "Folders": "Folder"
 }

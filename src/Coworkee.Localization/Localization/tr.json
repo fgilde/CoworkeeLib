@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "Liste bir dışa aktarımın satırlarını, belge bir veri kümesinin bir kaydını veya kendi modelini oluşturur.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Uygulamanın PDF, Word veya HTML olarak oluşturduğu belgelerin düzenleri.",
   "Manage document templates": "Belge şablonlarını yönet",
-  "Record sheet": "Kayıt sayfası"
+  "Record sheet": "Kayıt sayfası",
+  "CMS pages": "CMS sayfaları",
+  "Folders": "Klasörler"
 }

@@ -47,6 +47,20 @@ public sealed class DataTransferPageTests : ClientTestBase
     }
 
     [Fact]
+    public void Tiles_are_titled_by_the_sets_title_from_the_server_else_the_name_in_words()
+    {
+        Transfer.GetSetsAsync(Arg.Any<CancellationToken>()).Returns([
+            new DataTransferSetDto("CmsPages", System: true, CanImport: false, ["Title"]) { Title = "CMS pages" },
+            new DataTransferSetDto("DocumentTypes", System: false, CanImport: false, ["Name"])]);
+
+        var page = Render<Pages.Admin.DataTransfer>();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='transfer-set-CmsPages']").TextContent.ShouldContain("CMS pages"));
+        page.Find("[data-testid='transfer-set-CmsPages']").TextContent.ShouldNotContain("Cms pages", Case.Sensitive);
+        page.Find("[data-testid='transfer-set-DocumentTypes']").TextContent.ShouldContain("Document types");
+    }
+
+    [Fact]
     public void The_search_narrows_the_tiles_and_says_when_nothing_matches()
     {
         Transfer.GetSetsAsync(Arg.Any<CancellationToken>()).Returns([UsersSet, ShipmentsSet]);

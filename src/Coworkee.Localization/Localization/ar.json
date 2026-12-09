@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "تعرض القائمة صفوف التصدير، ويعرض المستند سجلاً واحداً من مجموعة بيانات أو نموذجاً خاصاً به.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "تخطيطات المستندات التي ينشئها التطبيق بصيغة PDF أو Word أو HTML.",
   "Manage document templates": "إدارة قوالب المستندات",
-  "Record sheet": "ورقة السجل"
+  "Record sheet": "ورقة السجل",
+  "CMS pages": "صفحات CMS",
+  "Folders": "المجلدات"
 }

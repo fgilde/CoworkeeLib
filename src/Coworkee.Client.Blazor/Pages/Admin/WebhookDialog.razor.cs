@@ -2,6 +2,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Webhooks;
+using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Query;
 using Coworkee.Contracts.Webhooks;
 using Microsoft.AspNetCore.Components;
@@ -70,12 +71,14 @@ public partial class WebhookDialog : IDisposable
     private bool CanSave => Uri.TryCreate(_url, UriKind.Absolute, out _) && (_everything || _selected.Count > 0 || _custom.Count > 0);
 
     private IEnumerable<EntityEvents> VisibleEntities(bool system) =>
-        _entities.Where(g => g.System == system && (Matches(g.EntitySet) || g.Events.Any(e => Matches(e.Name) || (e.Description is { } text && Matches(L[text])))));
+        _entities.Where(g => g.System == system && (Matches(g.EntitySet) || Matches(L[g.Title]) || g.Events.Any(e => Matches(e.Name) || (e.Description is { } text && Matches(L[text])))));
 
     // the sets whose rows the endpoint gets: a filter makes sense for them
     private IEnumerable<string> FilterableSets => _entities.Where(g => _everything || g.Events.Any(e => _selected.Contains(e.Name))).Select(g => g.EntitySet);
 
     private int ActiveFilters => FilterableSets.Count(set => _filters.GetValueOrDefault(set) is { IsEmpty: false });
+
+    private string SetTitle(string set) => L[_entities.FirstOrDefault(g => g.EntitySet == set)?.Title ?? EnumLabels.Humanize(set)];
 
     private IEnumerable<WebhookEventTypeDto> VisibleOthers(WebhookEventKind kind) => EventTypes.Where(t => t.Kind == kind && Matches(t.Name));
 
@@ -302,6 +305,9 @@ public partial class WebhookDialog : IDisposable
     /// <param name="System">The library's own set (users, groups, roles, tenants): listed under System, its events by their readable names.</param>
     private sealed record EntityEvents(string EntitySet, bool Watched, IReadOnlyList<WebhookEventTypeDto> Events, bool System)
     {
+        /// <summary>The set's title for people (English, translated where shown).</summary>
+        public string Title => Events.Select(e => e.SetTitle).FirstOrDefault(t => t is not null) ?? EnumLabels.Humanize(EntitySet);
+
         public string? Prefix => Events.Select(e => e.Name[..e.Name.LastIndexOf('.')]).Distinct().SingleOrDefault();
     }
 }

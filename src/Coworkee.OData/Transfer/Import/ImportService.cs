@@ -53,7 +53,10 @@ public sealed class ImportService(
         var importable = (await TargetsAsync(cancellationToken)).Select(t => t.EntitySet).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return
         [
-            .. sets.Value.Select(s => new DataTransferSetDto(s.Name, IsLibrary(registry.Find(s.Name)!.EntityType), importable.Contains(s.Name), [.. s.Fields.Keys]))
+            .. sets.Value.Select(s => new DataTransferSetDto(s.Name, IsLibrary(registry.Find(s.Name)!.EntityType), importable.Contains(s.Name), [.. s.Fields.Keys])
+            {
+                Title = registry.Find(s.Name)!.Title,
+            })
                 .OrderBy(s => !s.System).ThenBy(s => s.EntitySet, StringComparer.OrdinalIgnoreCase),
         ];
     }

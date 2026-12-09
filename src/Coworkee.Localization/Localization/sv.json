@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "En lista återger raderna i en export, ett dokument en post i en datamängd eller en egen modell.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Layouter för dokumenten som appen skapar som PDF, Word eller HTML.",
   "Manage document templates": "Hantera dokumentmallar",
-  "Record sheet": "Postblad"
+  "Record sheet": "Postblad",
+  "CMS pages": "CMS-sidor",
+  "Folders": "Mappar"
 }

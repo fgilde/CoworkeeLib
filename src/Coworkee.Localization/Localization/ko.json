@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "목록은 내보내기의 행을, 문서는 데이터 세트의 레코드 하나 또는 자체 모델을 렌더링합니다.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "앱이 PDF, Word 또는 HTML로 만드는 문서의 레이아웃.",
   "Manage document templates": "문서 템플릿 관리",
-  "Record sheet": "레코드 시트"
+  "Record sheet": "레코드 시트",
+  "CMS pages": "CMS 페이지",
+  "Folders": "폴더"
 }

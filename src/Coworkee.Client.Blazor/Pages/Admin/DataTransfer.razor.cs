@@ -63,7 +63,7 @@ public partial class DataTransfer : IDisposable
             {
                 var nav = NavItemOf(set.EntitySet, items);
                 var group = set.System ? L["System"] : nav?.Group is { Length: > 0 } navGroup ? L[navGroup.Split('/')[^1]] : L["App data"];
-                return new SetTile(set, L[nav?.Title ?? EnumLabels.Humanize(set.EntitySet)], nav?.Icon ?? Icons.Material.Outlined.TableChart,
+                return new SetTile(set, L[set.Title ?? EnumLabels.Humanize(set.EntitySet)], nav?.Icon ?? Icons.Material.Outlined.TableChart,
                     nav is null ? null : Links.Href(nav.Href), group);
             }),
         ];

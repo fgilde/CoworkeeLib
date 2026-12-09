@@ -36,7 +36,7 @@ public sealed partial class SystemEntityWebhookTests(WebhooksApp app) : IAsyncLi
     {
         var all = (await Admin.GetFromJsonAsync<WebhookEventTypeDto[]>("/api/v1/webhooks/event-types", Ct))!.ToDictionary(e => e.Name);
 
-        all["users.created"].ShouldBe(new WebhookEventTypeDto("users.created", "User created") { Kind = WebhookEventKind.Entity, EntitySet = "Users", Action = "created", System = true });
+        all["users.created"].ShouldBe(new WebhookEventTypeDto("users.created", "User created") { Kind = WebhookEventKind.Entity, EntitySet = "Users", SetTitle = "Users", Action = "created", System = true });
         all["groups.member_added"].Description.ShouldBe("Member added to group");
         all["groups.member_added"].EntitySet.ShouldBe("Groups");
         all["users.role_added"].Description.ShouldBe("Role given to user");
@@ -44,6 +44,9 @@ public sealed partial class SystemEntityWebhookTests(WebhooksApp app) : IAsyncLi
         all["roles.deleted"].Description.ShouldBe("Role deleted");
         all["tenants.created"].Description.ShouldBe("Tenant created");
         all["gadgets.created"].System.ShouldBeFalse();
+        // the picker shows the set's title: its display name, else its name in words
+        all["gadgets.created"].SetTitle.ShouldBe("Gadgets");
+        all["parcels.created"].SetTitle.ShouldBe("Parcel boxes");
         all.Keys.ShouldNotContain("api_keys.created");
         all.Keys.ShouldNotContain("user_sessions.created");
 

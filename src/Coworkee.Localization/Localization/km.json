@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "បញ្ជីបង្ហាញជួរដេកនៃការនាំចេញ ឯកសារបង្ហាញកំណត់ត្រាមួយនៃសំណុំទិន្នន័យ ឬម៉ូដែលផ្ទាល់ខ្លួន។",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "ប្លង់នៃឯកសារដែលកម្មវិធីបង្កើតជា PDF, Word ឬ HTML។",
   "Manage document templates": "គ្រប់គ្រងគំរូឯកសារ",
-  "Record sheet": "សន្លឹកកំណត់ត្រា"
+  "Record sheet": "សន្លឹកកំណត់ត្រា",
+  "CMS pages": "ទំព័រ CMS",
+  "Folders": "ថត"
 }

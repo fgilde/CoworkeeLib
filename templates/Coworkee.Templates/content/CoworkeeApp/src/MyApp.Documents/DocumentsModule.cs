@@ -38,7 +38,8 @@ public sealed class MyAppDocumentsModule : CoworkeeModule, IWebModule
         services.AddScoped<IDashboardCounts, DocumentDashboardCounts>();
         services.AddScoped<Coworkee.Application.Privacy.IPersonalDataContributor, Privacy.DocumentPersonalData>();
         services.AddODataEntity<Document>("Documents", DocumentPermissions.Documents.View, d => d.BlobKey);
-        services.AddODataEntity<DocumentType>("DocumentTypes", DocumentPermissions.Types.View);
+        // the name the import and export tiles, webhook events and documents show, as the navigation names it
+        services.AddODataEntity<DocumentType>("DocumentTypes", DocumentPermissions.Types.View, o => o.DisplayName("Document Types"));
         services.AddGlobalSearch<Document>(s => s.Fields(d => d.Title, d => d.FileName, d => d.Description).Subtitle(d => d.FileName).Page("/document-store").Icon("Description"));
         services.AddExtendedAttributes<Document>("Documents", DocumentPermissions.Documents.View, DocumentPermissions.Documents.Edit);
         services.AddODataImport("DocumentTypes", (Guid? id, AddEditDocumentTypeRequest row) => new AddEditDocumentTypeCommand(id, row), id => new DeleteDocumentTypesCommand([id]));

@@ -22,6 +22,29 @@ public sealed partial class LiteralKeysTests
         allowed.Except(missing, StringComparer.Ordinal).ShouldBeEmpty("these texts exist now: remove them from UntranslatedKeys.txt");
     }
 
+    // the title of every library set (ODataEntityOptions.DisplayName, else the set's name in words) shows on the import and export page, in the webhook
+    // events, the document templates and in documents: each has a German text
+    [Fact]
+    public void Titles_of_the_library_sets_exist_in_its_German_file()
+    {
+        var known = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Source, "Coworkee.Localization", "Localization", "de.json")))!;
+        var titles = Directory.EnumerateFiles(Source, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && !IsFolder(f, "Coworkee.Cli"))
+            .SelectMany(f => Registration().Matches(File.ReadAllText(f)))
+            .Select(m => DisplayName().Match(m.Groups["rest"].Value) is { Success: true } name ? name.Groups[1].Value : Contracts.Data.EnumLabels.Humanize(m.Groups["set"].Value))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        titles.ShouldContain("CMS pages");
+        titles.Where(t => !known.ContainsKey(t)).ShouldBeEmpty("give the set a DisplayName or add its title to de.json and every language file");
+    }
+
+    [GeneratedRegex("""AddODataEntity<[^>]+>\(\s*"(?<set>\w+)"(?<rest>[^;]*);""")]
+    private static partial Regex Registration();
+
+    [GeneratedRegex("""\.DisplayName\("([^"]*)"\)""")]
+    private static partial Regex DisplayName();
+
     [Fact]
     public void Literal_keys_of_the_account_pages_exist_in_their_German_file() =>
         Missing(Path.Combine("Coworkee.AuthServer", "Texts", "de.json"), file => IsFolder(file, "Coworkee.AuthServer")).ShouldBeEmpty();

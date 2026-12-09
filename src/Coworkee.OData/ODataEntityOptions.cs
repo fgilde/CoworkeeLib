@@ -22,6 +22,19 @@ public sealed class ODataEntityOptions<TEntity>
 
     internal bool NoDocuments { get; private set; }
 
+    internal string? Title { get; private set; }
+
+    /// <summary>
+    /// The set's name for people when its name in words does not fit, e.g. <c>o =&gt; o.DisplayName("CMS pages")</c> for <c>CmsPages</c>: an English text,
+    /// translated through the app's texts. Import and export tiles, webhook events, document templates, record documents and list exports show it.
+    /// </summary>
+    public ODataEntityOptions<TEntity> DisplayName(string displayName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+        Title = displayName;
+        return this;
+    }
+
     /// <summary>
     /// The set offers no documents from templates (Coworkee.Pdf): no "Download as…" in its tables, and the documents endpoints refuse its records.
     /// </summary>

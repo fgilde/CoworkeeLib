@@ -43,7 +43,7 @@ public sealed class CoworkeeAiModule : CoworkeeModule, IWebModule
         services.AddSingleton<ISettingDefinitionContributor, AiSettingDefinitions>();
         services.AddSingleton<AiToolSchemas>();
         services.AddSingleton<AiToolCatalog>();
-        services.AddODataEntity<AiToolCall>("AiToolCalls", AiPermissions.Audit);
+        services.AddODataEntity<AiToolCall>("AiToolCalls", AiPermissions.Audit, o => o.DisplayName("AI tool calls"));
         services.AddScoped<IODataEntityFilter<AiToolCall>, OData.AiToolCallODataFilter>();
         services.AddScoped<AiToolRunner>();
         services.AddScoped<AiChat>();
