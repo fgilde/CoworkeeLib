@@ -11,7 +11,7 @@
   <!--element-->
   <script nonce="__nonce__">
     // the preview frame of the developer portal: the loader with the chosen key, culture and theme; the page's height and the widget's
-    // events go to the parent, which accepts them from this origin only
+    // events go to the parent, only when it is one of the app's own pages (the browser drops a message whose target is not the parent's origin)
     (() => {
       const config = /*config*/null;
       const loader = document.createElement('script');
@@ -22,7 +22,7 @@
       if (config.theme) loader.dataset.theme = config.theme;
       document.head.appendChild(loader);
 
-      const post = message => parent.postMessage(message, '*');
+      const post = message => config.parents.forEach(origin => parent.postMessage(message, origin));
       new ResizeObserver(() => post({ type: 'cw-frame-height', height: document.documentElement.scrollHeight })).observe(document.body);
       const widget = document.querySelector(config.tag);
       for (const name of config.events) widget.addEventListener(name, e => post({ type: 'cw-frame-event', name, detail: e.detail }));

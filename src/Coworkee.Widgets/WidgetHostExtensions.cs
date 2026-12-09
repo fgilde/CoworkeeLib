@@ -21,10 +21,14 @@ public static class WidgetHostExtensions
 
         builder.Services.AddMudServices();
         builder.Services.AddSingleton<IWidgetSession, LoaderWidgetSession>();
-        builder.Services.AddSingleton(sp =>
-            ((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()).Invoke<JsonElement>("cw._config").Deserialize(CoworkeeWidgetsJson.Default.WidgetConfig)!);
+        builder.Services.AddSingleton(sp => ReadConfig((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
         return builder;
     }
+
+    internal static WidgetConfig ReadConfig(IJSInProcessRuntime js) =>
+        js.Invoke<JsonElement>("cw._config") is { ValueKind: JsonValueKind.Object } config && config.Deserialize(CoworkeeWidgetsJson.Default.WidgetConfig) is { } read
+            ? read
+            : throw new InvalidOperationException("cw._config returned no configuration: the widgets app starts only through cw.js.");
 
     /// <summary>Sets the culture of the loader's config (unknown: English), then runs the host.</summary>
     public static Task RunCoworkeeWidgetsAsync(this WebAssemblyHost host)

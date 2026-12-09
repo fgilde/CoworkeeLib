@@ -2555,7 +2555,7 @@
   "Captcha": "CAPTCHA",
   "Where a captcha is asked": "CAPTCHA を求める場所",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "パスワードを試す前、またはアカウントを作成する前に、ボットはチェックを解く必要があります。各フォームは下のプロバイダーのいずれかを使うか、使いません。",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "これがオンの間、プロバイダーが確認できないときはサインインと登録が CAPTCHA なしで通り、ボットも通ります。障害を乗り切るときだけオンにしてください。",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "これがオンの間、プロバイダーが確認できないときはサインイン、登録、匿名の Web コンポーネントのフォームが CAPTCHA なしで通り、ボットも通ります。障害を乗り切るときだけオンにしてください。",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "壊れた CAPTCHA のせいで誰もサインインできませんか? 構成で Coworkee:Captcha:Disabled を true に設定し (環境変数 Coworkee__Captcha__Disabled)、再起動してください。値を削除するまで、すべての CAPTCHA はオフのままです。",
   "Providers": "プロバイダー",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "アカウントのキーを使った Google reCAPTCHA, Cloudflare Turnstile, hCaptcha または Friendly Captcha。シークレットキーは暗号化して保存され、二度と表示されません。",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "登録時の CAPTCHA",
   "The password form; passkeys and external providers skip it.": "パスワードフォームです。パスキーと外部プロバイダーはスキップします。",
   "Before the account is created; a sign-up with an external provider skips it.": "アカウント作成前です。外部プロバイダーでの登録はスキップします。",
-  "Let sign-ins pass while the captcha cannot be checked": "CAPTCHA を確認できない間はサインインを通す",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "オフの場合、プロバイダーが 5 秒以内に応答しない、構成を拒否する (シークレットキーまたはサイトキーの誤り)、または選択した構成を読み取れない間は、サインインと登録を拒否します。",
+  "Let forms pass while the captcha cannot be checked": "CAPTCHA を確認できない間はフォームを通す",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "オフの場合、プロバイダーが 5 秒以内に応答しない、構成を拒否する (シークレットキーまたはサイトキーの誤り)、または選択した構成を読み取れない間は、サインイン、登録、匿名の Web コンポーネントのフォームを拒否します。",
   "Who may read the API documentation": "API ドキュメントを閲覧できるユーザー",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "サインイン済み: API ドキュメントの閲覧権限を持つユーザー。公開: ログインしていない人も含む全員。その場合、リクエストを試すには APIキーが必要です。",
   "Developer portal": "開発者ポータル",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "許可する IP 範囲",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名ウィジェットは、これらのネットワークからの訪問者にのみ応答します。1 行に 1 つの範囲（例: 203.0.113.0/24）。空の場合はすべてのアドレスを許可します。",
   "Captcha on web components": "Web コンポーネントの CAPTCHA",
-  "Anonymous web components on other sites ask for it before they send a form.": "他のサイト上の匿名の Web コンポーネントが、フォームを送信する前に求めます。"
+  "Anonymous web components on other sites ask for it before they send a form.": "他のサイト上の匿名の Web コンポーネントが、フォームを送信する前に求めます。",
+  "Signing in…": "サインインしています…",
+  "This site may not sign in to {0}": "このサイトは {0} にサインインできません",
+  "{0} wants to use {1} as {2}": "{0} が {2} として {1} を使用しようとしています",
+  "Allow": "許可",
+  "Deny": "拒否",
+  "The sign-in failed. Close this window and try again.": "サインインに失敗しました。このウィンドウを閉じて、もう一度お試しください。",
+  "You can close this window.": "このウィンドウを閉じてもかまいません。"
 }

@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Gdzie wymagana jest captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Boty muszą rozwiązać weryfikację, zanim hasło zostanie sprawdzone lub konto utworzone. Każdy formularz korzysta z jednego z dostawców poniżej albo z żadnego.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Dopóki to jest włączone, logowania i rejestracje przechodzą bez captchy, gdy dostawca nie może jej sprawdzić, a razem z nimi boty. Włączaj tylko, aby przetrwać awarię.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Dopóki to jest włączone, logowania, rejestracje i formularze anonimowych komponentów webowych przechodzą bez captchy, gdy dostawca nie może jej sprawdzić, a razem z nimi boty. Włączaj tylko, aby przetrwać awarię.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Nikt nie może się zalogować z powodu zepsutej captchy? Ustaw Coworkee:Captcha:Disabled na true w konfiguracji (zmienna środowiskowa Coworkee__Captcha__Disabled) i uruchom ponownie: każda captcha pozostaje wyłączona, dopóki wartość nie zostanie usunięta.",
   "Providers": "Dostawcy",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha lub Friendly Captcha z kluczami Twojego konta; klucze tajne są przechowywane w postaci zaszyfrowanej i nigdy więcej nie są pokazywane.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha przy rejestracji",
   "The password form; passkeys and external providers skip it.": "Formularz hasła; klucze dostępu i zewnętrzni dostawcy go pomijają.",
   "Before the account is created; a sign-up with an external provider skips it.": "Przed utworzeniem konta; rejestracja przez zewnętrznego dostawcę go pomija.",
-  "Let sign-ins pass while the captcha cannot be checked": "Przepuszczaj logowania, dopóki captchy nie da się sprawdzić",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Wyłączone odrzuca logowania i rejestracje, dopóki dostawca nie odpowiada w ciągu 5 sekund, odrzuca konfigurację (zły klucz tajny lub klucz witryny) albo wybranej konfiguracji nie da się odczytać.",
+  "Let forms pass while the captcha cannot be checked": "Przepuszczaj formularze, dopóki captchy nie da się sprawdzić",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Wyłączone odrzuca logowania, rejestracje i formularze anonimowych komponentów webowych, dopóki dostawca nie odpowiada w ciągu 5 sekund, odrzuca konfigurację (zły klucz tajny lub klucz witryny) albo wybranej konfiguracji nie da się odczytać.",
   "Who may read the API documentation": "Kto może czytać dokumentację API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Zalogowani: użytkownicy z uprawnieniem do przeglądania dokumentacji API. Publiczny: wszyscy, także bez logowania; wypróbowanie żądań wymaga wtedy klucza API.",
   "Developer portal": "Portal deweloperski",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Dozwolone zakresy IP",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimowe widżety odpowiadają tylko odwiedzającym z tych sieci, jeden zakres na wiersz, np. 203.0.113.0/24. Puste zezwala na każdy adres.",
   "Captcha on web components": "Captcha w komponentach webowych",
-  "Anonymous web components on other sites ask for it before they send a form.": "Anonimowe komponenty webowe na innych stronach wymagają jej przed wysłaniem formularza."
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonimowe komponenty webowe na innych stronach wymagają jej przed wysłaniem formularza.",
+  "Signing in…": "Logowanie…",
+  "This site may not sign in to {0}": "Ta witryna nie może logować się do {0}",
+  "{0} wants to use {1} as {2}": "{0} chce używać {1} jako {2}",
+  "Allow": "Zezwól",
+  "Deny": "Odmów",
+  "The sign-in failed. Close this window and try again.": "Logowanie nie powiodło się. Zamknij to okno i spróbuj ponownie.",
+  "You can close this window.": "Możesz zamknąć to okno."
 }

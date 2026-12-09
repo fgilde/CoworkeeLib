@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Waar een captcha wordt gevraagd",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Bots moeten een controle oplossen voordat het wachtwoord wordt geprobeerd of een account wordt aangemaakt. Elk formulier gebruikt een van de aanbieders hieronder, of geen.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Zolang dit aan staat, komen aanmeldingen en registraties zonder captcha door wanneer de aanbieder niet kan controleren, en bots ook. Zet het alleen aan om een storing te overbruggen.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Zolang dit aan staat, komen aanmeldingen, registraties en de formulieren van anonieme webcomponenten zonder captcha door wanneer de aanbieder niet kan controleren, en bots ook. Zet het alleen aan om een storing te overbruggen.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Kan niemand zich aanmelden door een kapotte captcha? Zet Coworkee:Captcha:Disabled op true in de configuratie (omgevingsvariabele Coworkee__Captcha__Disabled) en start opnieuw: elke captcha blijft uit tot de waarde is verwijderd.",
   "Providers": "Aanbieders",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha of Friendly Captcha met de sleutels van uw account; geheime sleutels worden versleuteld opgeslagen en nooit meer getoond.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha bij registratie",
   "The password form; passkeys and external providers skip it.": "Het wachtwoordformulier; passkeys en externe aanbieders slaan het over.",
   "Before the account is created; a sign-up with an external provider skips it.": "Voordat het account wordt aangemaakt; een registratie via een externe aanbieder slaat het over.",
-  "Let sign-ins pass while the captcha cannot be checked": "Aanmeldingen doorlaten zolang de captcha niet te controleren is",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Uit weigert aanmeldingen en registraties zolang de aanbieder niet binnen 5 seconden antwoordt, de configuratie weigert (verkeerde geheime of sitesleutel) of de gekozen configuratie niet te lezen is.",
+  "Let forms pass while the captcha cannot be checked": "Formulieren doorlaten zolang de captcha niet te controleren is",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Uit weigert aanmeldingen, registraties en de formulieren van anonieme webcomponenten zolang de aanbieder niet binnen 5 seconden antwoordt, de configuratie weigert (verkeerde geheime of sitesleutel) of de gekozen configuratie niet te lezen is.",
   "Who may read the API documentation": "Wie de API-documentatie mag lezen",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Aangemeld: gebruikers met de machtiging om de API-documentatie te bekijken. Openbaar: iedereen, ook zonder aan te melden; verzoeken uitproberen vraagt dan een API-sleutel.",
   "Developer portal": "Ontwikkelaarsportaal",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Toegestane IP-bereiken",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonieme widgets antwoorden alleen bezoekers uit deze netwerken, één bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe.",
   "Captcha on web components": "Captcha bij webcomponenten",
-  "Anonymous web components on other sites ask for it before they send a form.": "Anonieme webcomponenten op andere sites vragen erom voordat ze een formulier versturen."
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonieme webcomponenten op andere sites vragen erom voordat ze een formulier versturen.",
+  "Signing in…": "Bezig met aanmelden…",
+  "This site may not sign in to {0}": "Deze site mag zich niet aanmelden bij {0}",
+  "{0} wants to use {1} as {2}": "{0} wil {1} gebruiken als {2}",
+  "Allow": "Toestaan",
+  "Deny": "Weigeren",
+  "The sign-in failed. Close this window and try again.": "Aanmelden is mislukt. Sluit dit venster en probeer het opnieuw.",
+  "You can close this window.": "U kunt dit venster sluiten."
 }

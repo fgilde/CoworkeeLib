@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Де запитується captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Боти мають пройти перевірку, перш ніж буде перевірено пароль або створено обліковий запис. Кожна форма використовує одного з постачальників нижче або жодного.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Поки це ввімкнено, входи й реєстрації проходять без captcha, коли постачальник не може її перевірити, а разом із ними й боти. Вмикайте лише на час збою.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Поки це ввімкнено, входи, реєстрації й форми анонімних вебкомпонентів проходять без captcha, коли постачальник не може її перевірити, а разом із ними й боти. Вмикайте лише на час збою.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Ніхто не може увійти через зламану captcha? Установіть Coworkee:Captcha:Disabled у true в конфігурації (змінна середовища Coworkee__Captcha__Disabled) і перезапустіть: усі captcha залишаються вимкненими, доки значення не буде видалено.",
   "Providers": "Постачальники",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha або Friendly Captcha з ключами вашого облікового запису; секретні ключі зберігаються зашифрованими й більше ніколи не показуються.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha під час реєстрації",
   "The password form; passkeys and external providers skip it.": "Форма з паролем; ключі доступу й зовнішні постачальники її пропускають.",
   "Before the account is created; a sign-up with an external provider skips it.": "Перед створенням облікового запису; реєстрація через зовнішнього постачальника її пропускає.",
-  "Let sign-ins pass while the captcha cannot be checked": "Пропускати входи, поки captcha неможливо перевірити",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Вимкнено відхиляє входи й реєстрації, поки постачальник не відповідає протягом 5 секунд, відхиляє конфігурацію (неправильний секретний ключ або ключ сайту) або вибрану конфігурацію неможливо прочитати.",
+  "Let forms pass while the captcha cannot be checked": "Пропускати форми, поки captcha неможливо перевірити",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Вимкнено відхиляє входи, реєстрації й форми анонімних вебкомпонентів, поки постачальник не відповідає протягом 5 секунд, відхиляє конфігурацію (неправильний секретний ключ або ключ сайту) або вибрану конфігурацію неможливо прочитати.",
   "Who may read the API documentation": "Хто може читати документацію API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Ті, хто увійшов: користувачі з дозволом переглядати документацію API. Загальнодоступний: усі, зокрема без входу; для пробних запитів тоді потрібен ключ API.",
   "Developer portal": "Портал розробника",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Дозволені діапазони IP",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонімні віджети відповідають лише відвідувачам із цих мереж, по одному діапазону на рядок, наприклад 203.0.113.0/24. Порожньо — дозволено будь-яку адресу.",
   "Captcha on web components": "Captcha у вебкомпонентах",
-  "Anonymous web components on other sites ask for it before they send a form.": "Анонімні вебкомпоненти на інших сайтах запитують її перед надсиланням форми."
+  "Anonymous web components on other sites ask for it before they send a form.": "Анонімні вебкомпоненти на інших сайтах запитують її перед надсиланням форми.",
+  "Signing in…": "Виконується вхід…",
+  "This site may not sign in to {0}": "Цьому сайту не можна входити в {0}",
+  "{0} wants to use {1} as {2}": "{0} хоче використовувати {1} від імені {2}",
+  "Allow": "Дозволити",
+  "Deny": "Відхилити",
+  "The sign-in failed. Close this window and try again.": "Не вдалося увійти. Закрийте це вікно й повторіть спробу.",
+  "You can close this window.": "Це вікно можна закрити."
 }

@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Πού ζητείται captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Τα bots πρέπει να λύσουν έναν έλεγχο πριν δοκιμαστεί ο κωδικός πρόσβασης ή δημιουργηθεί λογαριασμός. Κάθε φόρμα χρησιμοποιεί έναν από τους παρόχους παρακάτω ή κανέναν.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Όσο αυτό είναι ενεργό, οι συνδέσεις και οι εγγραφές περνούν χωρίς captcha όταν ο πάροχος δεν μπορεί να ελέγξει, και μαζί τους και τα bots. Ενεργοποιήστε το μόνο για να ξεπεραστεί μια διακοπή.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Όσο αυτό είναι ενεργό, οι συνδέσεις, οι εγγραφές και οι φόρμες ανώνυμων στοιχείων ιστού περνούν χωρίς captcha όταν ο πάροχος δεν μπορεί να ελέγξει, και μαζί τους και τα bots. Ενεργοποιήστε το μόνο για να ξεπεραστεί μια διακοπή.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Κανείς δεν μπορεί να συνδεθεί εξαιτίας ενός χαλασμένου captcha; Ορίστε το Coworkee:Captcha:Disabled σε true στη ρύθμιση (μεταβλητή περιβάλλοντος Coworkee__Captcha__Disabled) και κάντε επανεκκίνηση: κάθε captcha μένει ανενεργό μέχρι να αφαιρεθεί η τιμή.",
   "Providers": "Πάροχοι",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ή Friendly Captcha με τα κλειδιά του λογαριασμού σας· τα μυστικά κλειδιά αποθηκεύονται κρυπτογραφημένα και δεν εμφανίζονται ποτέ ξανά.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha στην εγγραφή",
   "The password form; passkeys and external providers skip it.": "Η φόρμα κωδικού πρόσβασης· τα passkeys και οι εξωτερικοί πάροχοι την παρακάμπτουν.",
   "Before the account is created; a sign-up with an external provider skips it.": "Πριν δημιουργηθεί ο λογαριασμός· μια εγγραφή μέσω εξωτερικού παρόχου το παρακάμπτει.",
-  "Let sign-ins pass while the captcha cannot be checked": "Να περνούν οι συνδέσεις όσο το captcha δεν μπορεί να ελεγχθεί",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Ανενεργό: απορρίπτει συνδέσεις και εγγραφές όσο ο πάροχος δεν απαντά μέσα σε 5 δευτερόλεπτα, απορρίπτει τη ρύθμιση (λάθος μυστικό κλειδί ή κλειδί ιστότοπου) ή η επιλεγμένη ρύθμιση δεν μπορεί να διαβαστεί.",
+  "Let forms pass while the captcha cannot be checked": "Να περνούν οι φόρμες όσο το captcha δεν μπορεί να ελεγχθεί",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Ανενεργό: απορρίπτει συνδέσεις, εγγραφές και τις φόρμες ανώνυμων στοιχείων ιστού όσο ο πάροχος δεν απαντά μέσα σε 5 δευτερόλεπτα, απορρίπτει τη ρύθμιση (λάθος μυστικό κλειδί ή κλειδί ιστότοπου) ή η επιλεγμένη ρύθμιση δεν μπορεί να διαβαστεί.",
   "Who may read the API documentation": "Ποιος μπορεί να διαβάσει την τεκμηρίωση API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Συνδεδεμένοι: χρήστες με το δικαίωμα προβολής της τεκμηρίωσης API. Δημόσιο: όλοι, και χωρίς σύνδεση· η δοκιμή αιτημάτων απαιτεί τότε κλειδί API.",
   "Developer portal": "Πύλη προγραμματιστών",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Επιτρεπόμενα εύρη IP",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Τα ανώνυμα widget απαντούν μόνο σε επισκέπτες από αυτά τα δίκτυα, ένα εύρος ανά γραμμή, π.χ. 203.0.113.0/24. Κενό επιτρέπει κάθε διεύθυνση.",
   "Captcha on web components": "Captcha στα στοιχεία ιστού",
-  "Anonymous web components on other sites ask for it before they send a form.": "Τα ανώνυμα στοιχεία ιστού σε άλλους ιστότοπους το ζητούν πριν στείλουν μια φόρμα."
+  "Anonymous web components on other sites ask for it before they send a form.": "Τα ανώνυμα στοιχεία ιστού σε άλλους ιστότοπους το ζητούν πριν στείλουν μια φόρμα.",
+  "Signing in…": "Σύνδεση…",
+  "This site may not sign in to {0}": "Αυτός ο ιστότοπος δεν επιτρέπεται να συνδεθεί στο {0}",
+  "{0} wants to use {1} as {2}": "Ο ιστότοπος {0} θέλει να χρησιμοποιήσει το {1} ως {2}",
+  "Allow": "Να επιτρέπεται",
+  "Deny": "Άρνηση",
+  "The sign-in failed. Close this window and try again.": "Η σύνδεση απέτυχε. Κλείστε αυτό το παράθυρο και δοκιμάστε ξανά.",
+  "You can close this window.": "Μπορείτε να κλείσετε αυτό το παράθυρο."
 }

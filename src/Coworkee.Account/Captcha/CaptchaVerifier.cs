@@ -172,7 +172,8 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
         {
             CaptchaUse.SignIn => CaptchaSettings.SignIn,
             CaptchaUse.Registration => CaptchaSettings.Registration,
-            _ => CaptchaSettings.Widgets,
+            CaptchaUse.Widget => CaptchaSettings.Widgets,
+            _ => throw new ArgumentOutOfRangeException(nameof(use), use, null),
         };
         // a tenant's empty value inherits the global choice, it never opts out of it; the widgets' choice is global only
         var chosen = use != CaptchaUse.Widget
@@ -186,7 +187,7 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
 
         if (!Guid.TryParse(chosen, out var id) || await providers.FindAsync(id, cancellationToken) is not { } provider)
         {
-            logger.LogError("{Setting} names the captcha provider {Id}, which cannot be found or read; the form refuses sign-ins unless {FailOpen} is on",
+            logger.LogError("{Setting} names the captcha provider {Id}, which cannot be found or read; its form (sign-in, registration or anonymous web component) refuses every submission unless {FailOpen} is on",
                 name, chosen, CaptchaSettings.FailOpen);
             return (null, true);
         }
@@ -198,7 +199,8 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
     {
         CaptchaUse.SignIn => CaptchaSettings.SignInAction,
         CaptchaUse.Registration => CaptchaSettings.RegistrationAction,
-        _ => CaptchaSettings.WidgetAction,
+        CaptchaUse.Widget => CaptchaSettings.WidgetAction,
+        _ => throw new ArgumentOutOfRangeException(nameof(use), use, null),
     };
 
     // availability over locking everyone out: FailOpen decides for outages and for configurations the provider refuses

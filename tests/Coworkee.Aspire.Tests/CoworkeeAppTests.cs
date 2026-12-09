@@ -250,6 +250,47 @@ public sealed class CoworkeeAppTests : IDisposable
     }
 
     [Fact]
+    public async Task With_widgets_registers_the_public_client_at_the_api_and_its_public_url()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o => o.DisplayName = "Demo");
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+        var web = app.AddWeb<FakeProjects.Web>();
+
+        app.WithWidgets(api).ShouldBe(api);
+
+        var settings = await Environment(auth.Resource);
+        settings["Coworkee__Auth__Clients__1__ClientId"].ShouldBe("widgets");
+        settings.ShouldNotContainKey("Coworkee__Auth__Clients__1__ClientSecret");
+        var redirect = settings["Coworkee__Auth__Clients__1__RedirectUris__0"];
+        redirect.ShouldBe("{demo-api.bindings.https.url}/widgets/login");
+        settings["Coworkee__Cors__Origins__0"].ShouldBe("{demo-api.bindings.https.url}");
+        var apiSettings = await Environment(api.Resource);
+        redirect.ShouldBe(apiSettings["Coworkee__Widgets__PublicUrl"] + "/widgets/login");
+        apiSettings["Coworkee__Widgets__AppName"].ShouldBe("Demo");
+        apiSettings["Coworkee__Widgets__AppOrigins__0"].ShouldBe("{demo-web.bindings.https.url}");
+        (await Environment(web.Resource)).Where(e => e.Key.StartsWith("Coworkee__Bff__SecurityHeaders__Sources__frame-src__", StringComparison.Ordinal))
+            .Select(e => e.Value).ShouldBe(["{demo-api.bindings.https.url}"]);
+    }
+
+    [Fact]
+    public async Task A_deployed_app_registers_the_widgets_redirect_at_the_apis_public_url()
+    {
+        var builder = DistributedApplication.CreateBuilder(["--operation", "publish"]);
+        var app = builder.AddCoworkeeApp("demo");
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+
+        app.WithWidgets(api);
+
+        (await Environment(auth.Resource))["Coworkee__Auth__Clients__0__RedirectUris__0"].ShouldBe("{demo-api-url.value}/widgets/login");
+        var apiSettings = await Environment(api.Resource);
+        apiSettings["Coworkee__Widgets__PublicUrl"].ShouldBe("{demo-api-url.value}");
+        apiSettings.ShouldNotContainKey("Coworkee__Widgets__AppOrigins__0");
+    }
+
+    [Fact]
     public async Task A_deployed_spa_client_takes_its_address_from_a_parameter()
     {
         var builder = DistributedApplication.CreateBuilder(["--operation", "publish"]);

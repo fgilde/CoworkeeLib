@@ -61,6 +61,7 @@ public sealed class CoworkeeWidgetsServerModule : CoworkeeModule, IWebModule
         var options = app.Services.GetRequiredService<IOptions<WidgetServerOptions>>().Value;
         WidgetAssetEndpoints.Map(app, options.BasePath);
         WidgetInfoEndpoints.Map(app);
+        WidgetLoginEndpoints.Map(app, options.BasePath);
         WidgetHostingExtensions.MapWidgetsApp(app);
     }
 }

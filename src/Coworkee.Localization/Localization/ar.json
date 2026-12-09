@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "أين يُطلب captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "يجب على الروبوتات حل اختبار قبل تجربة كلمة المرور أو إنشاء حساب. يستخدم كل نموذج أحد المزوّدين أدناه أو لا شيء.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "ما دام هذا مفعّلًا، تمر عمليات تسجيل الدخول والتسجيل دون captcha عندما يتعذر على المزوّد التحقق، وتمر الروبوتات معها. فعّله فقط لتجاوز انقطاع.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "ما دام هذا مفعّلًا، تمر عمليات تسجيل الدخول والتسجيل ونماذج مكونات الويب المجهولة دون captcha عندما يتعذر على المزوّد التحقق، وتمر الروبوتات معها. فعّله فقط لتجاوز انقطاع.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "لا يستطيع أحد تسجيل الدخول بسبب captcha معطّل؟ اضبط Coworkee:Captcha:Disabled على true في الإعدادات (متغير البيئة Coworkee__Captcha__Disabled) وأعد التشغيل: يبقى كل captcha معطّلًا حتى تُزال القيمة.",
   "Providers": "المزوّدون",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha أو Friendly Captcha بمفاتيح حسابك؛ تُخزَّن المفاتيح السرية مشفّرة ولا تُعرض مرة أخرى أبدًا.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "captcha عند التسجيل",
   "The password form; passkeys and external providers skip it.": "نموذج كلمة المرور؛ تتخطاه مفاتيح المرور والمزوّدون الخارجيون.",
   "Before the account is created; a sign-up with an external provider skips it.": "قبل إنشاء الحساب؛ يتخطاه التسجيل عبر مزوّد خارجي.",
-  "Let sign-ins pass while the captcha cannot be checked": "السماح بتسجيل الدخول ما دام captcha لا يمكن التحقق منه",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "عند التعطيل تُرفض عمليات تسجيل الدخول والتسجيل ما دام المزوّد لا يردّ خلال 5 ثوانٍ، أو يرفض الإعداد (مفتاح سري أو مفتاح موقع خاطئ)، أو تعذّرت قراءة الإعداد المختار.",
+  "Let forms pass while the captcha cannot be checked": "السماح بمرور النماذج ما دام captcha لا يمكن التحقق منه",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "عند التعطيل تُرفض عمليات تسجيل الدخول والتسجيل ونماذج مكونات الويب المجهولة ما دام المزوّد لا يردّ خلال 5 ثوانٍ، أو يرفض الإعداد (مفتاح سري أو مفتاح موقع خاطئ)، أو تعذّرت قراءة الإعداد المختار.",
   "Who may read the API documentation": "من يمكنه قراءة وثائق API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "المسجّلون: المستخدمون الذين لديهم صلاحية عرض وثائق API. عام: الجميع، حتى دون تسجيل الدخول؛ وتجربة الطلبات تتطلب حينئذٍ مفتاح API.",
   "Developer portal": "بوابة المطورين",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "نطاقات IP المسموح بها",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "لا تجيب الأدوات المجهولة إلا الزوار من هذه الشبكات، نطاق واحد في كل سطر، مثل 203.0.113.0/24. الفراغ يسمح بأي عنوان.",
   "Captcha on web components": "captcha على مكونات الويب",
-  "Anonymous web components on other sites ask for it before they send a form.": "تطلبه مكونات الويب المجهولة على المواقع الأخرى قبل أن ترسل نموذجًا."
+  "Anonymous web components on other sites ask for it before they send a form.": "تطلبه مكونات الويب المجهولة على المواقع الأخرى قبل أن ترسل نموذجًا.",
+  "Signing in…": "جارٍ تسجيل الدخول…",
+  "This site may not sign in to {0}": "لا يُسمح لهذا الموقع بتسجيل الدخول إلى {0}",
+  "{0} wants to use {1} as {2}": "يريد {0} استخدام {1} باسم {2}",
+  "Allow": "سماح",
+  "Deny": "رفض",
+  "The sign-in failed. Close this window and try again.": "فشل تسجيل الدخول. أغلق هذه النافذة وحاول مرة أخرى.",
+  "You can close this window.": "يمكنك إغلاق هذه النافذة."
 }

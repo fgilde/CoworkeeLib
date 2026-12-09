@@ -1,0 +1,89 @@
+using System.Security.Cryptography;
+using System.Text;
+using Coworkee.Application.Authorization;
+using Coworkee.Application.Messaging;
+using Coworkee.Contracts.Widgets;
+using Coworkee.Core.Results;
+using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
+using Coworkee.Settings;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Coworkee.Widgets.Server;
+
+// Consent is the user's own client value and nobody else's: no global value counts (GetClientValue would fall back to it), so an administrator can
+// never consent for others. Per user, tenant (query filter) and site; exported and erased with the user's client values.
+
+/// <summary>The signed-in user allowed pages of <paramref name="Origin"/> to use the widgets as him.</summary>
+[NoPermissionRequired("each user decides for himself which sites act as him")]
+public sealed record GetWidgetConsent(string? Origin) : IQuery<Result<bool>>;
+
+/// <summary>The signed-in user allows pages of <paramref name="Origin"/> to use the widgets as him.</summary>
+[NoPermissionRequired("each user decides for himself which sites act as him")]
+public sealed record GrantWidgetConsent(string? Origin) : ICommand<Result>;
+
+internal sealed class GetWidgetConsentValidator : AbstractValidator<GetWidgetConsent>
+{
+    public GetWidgetConsentValidator() => RuleFor(q => q.Origin).Must(o => WidgetOrigin.Normalize(o) is not null).WithMessage("The origin is no site address.");
+}
+
+internal sealed class GrantWidgetConsentValidator : AbstractValidator<GrantWidgetConsent>
+{
+    public GrantWidgetConsentValidator() => RuleFor(c => c.Origin).Must(o => WidgetOrigin.Normalize(o) is not null).WithMessage("The origin is no site address.");
+}
+
+internal sealed class WidgetConsentHandlers(CoworkeeDbContext db, ICurrentUser currentUser, IOptions<ClientValueOptions> options)
+    : IHandler<GetWidgetConsent, Result<bool>>, IHandler<GrantWidgetConsent, Result>
+{
+    private const string Granted = "true";
+
+    public async Task<Result<bool>> HandleAsync(GetWidgetConsent query, CancellationToken cancellationToken)
+    {
+        if (Refused() is { } refused)
+        {
+            return refused;
+        }
+
+        var key = Key(query.Origin!);
+        return await db.Set<ClientValue>().AnyAsync(v => v.UserId == currentUser.UserId && v.Key == key && v.Value == Granted, cancellationToken);
+    }
+
+    public async Task<Result> HandleAsync(GrantWidgetConsent command, CancellationToken cancellationToken)
+    {
+        if (Refused() is { } refused)
+        {
+            return refused;
+        }
+
+        var userId = currentUser.UserId;
+        var key = Key(command.Origin!);
+        if (await db.Set<ClientValue>().FirstOrDefaultAsync(v => v.UserId == userId && v.Key == key, cancellationToken) is { } row)
+        {
+            row.Value = Granted;
+            return Result.Success();
+        }
+
+        // the limit of the user's own client values: no endless rows from made-up sites
+        var max = options.Value.MaxKeysPerUser;
+        if (await db.Set<ClientValue>().CountAsync(v => v.UserId == userId, cancellationToken) >= max)
+        {
+            return Error.Validation(nameof(command.Origin), $"A user keeps at most {max} client values; delete one first.");
+        }
+
+        db.Add(new ClientValue { UserId = userId, Key = key, Value = Granted });
+        return Result.Success();
+    }
+
+    /// <summary><c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key.</summary>
+    internal static string Key(string origin) =>
+        "widgets.consent." + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(WidgetOrigin.Normalize(origin)!)))[..32];
+
+    // the user himself: not an API key (a publishable one sits in every visitor's page), not a service client, not someone signed in as him
+    private Error? Refused() =>
+        currentUser is not { UserId: not null, TenantId: not null } ? Error.Unauthorized("widgets.sign_in", "Consents belong to a signed-in user of a tenant.")
+        : currentUser.ApiKeyId is not null || currentUser.ClientId is not null || currentUser.ImpersonatorId is not null
+            ? Error.Forbidden("widgets.consent_own", "Only the user himself gives or reads his consent.")
+            : null;
+}

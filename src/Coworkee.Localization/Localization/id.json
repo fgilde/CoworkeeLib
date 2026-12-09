@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Tempat captcha diminta",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Bot harus menyelesaikan pemeriksaan sebelum kata sandi dicoba atau akun dibuat. Setiap formulir memakai salah satu penyedia di bawah, atau tidak sama sekali.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Selama ini aktif, proses masuk dan pendaftaran lolos tanpa captcha saat penyedia tidak dapat memeriksanya, dan bot ikut lolos. Aktifkan hanya untuk melewati gangguan.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Selama ini aktif, proses masuk, pendaftaran, dan formulir komponen web anonim lolos tanpa captcha saat penyedia tidak dapat memeriksanya, dan bot ikut lolos. Aktifkan hanya untuk melewati gangguan.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Tidak ada yang bisa masuk karena captcha rusak? Atur Coworkee:Captcha:Disabled ke true di konfigurasi (variabel lingkungan Coworkee__Captcha__Disabled) lalu mulai ulang: semua captcha tetap mati sampai nilainya dihapus.",
   "Providers": "Penyedia",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha atau Friendly Captcha dengan kunci akun Anda; kunci rahasia disimpan terenkripsi dan tidak pernah ditampilkan lagi.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha saat pendaftaran",
   "The password form; passkeys and external providers skip it.": "Formulir kata sandi; passkey dan penyedia eksternal melewatinya.",
   "Before the account is created; a sign-up with an external provider skips it.": "Sebelum akun dibuat; pendaftaran melalui penyedia eksternal melewatinya.",
-  "Let sign-ins pass while the captcha cannot be checked": "Loloskan proses masuk selama captcha tidak dapat diperiksa",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Saat mati, proses masuk dan pendaftaran ditolak selama penyedia tidak menjawab dalam 5 detik, menolak konfigurasi (kunci rahasia atau kunci situs salah), atau konfigurasi yang dipilih tidak dapat dibaca.",
+  "Let forms pass while the captcha cannot be checked": "Loloskan formulir selama captcha tidak dapat diperiksa",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Saat mati, proses masuk, pendaftaran, dan formulir komponen web anonim ditolak selama penyedia tidak menjawab dalam 5 detik, menolak konfigurasi (kunci rahasia atau kunci situs salah), atau konfigurasi yang dipilih tidak dapat dibaca.",
   "Who may read the API documentation": "Siapa yang boleh membaca dokumentasi API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Sudah masuk: pengguna dengan izin melihat dokumentasi API. Publik: semua orang, juga tanpa masuk; mencoba permintaan lalu memerlukan kunci API.",
   "Developer portal": "Portal pengembang",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Rentang IP yang diizinkan",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Widget anonim hanya menjawab pengunjung dari jaringan ini, satu rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun.",
   "Captcha on web components": "Captcha pada komponen web",
-  "Anonymous web components on other sites ask for it before they send a form.": "Komponen web anonim di situs lain memintanya sebelum mengirim formulir."
+  "Anonymous web components on other sites ask for it before they send a form.": "Komponen web anonim di situs lain memintanya sebelum mengirim formulir.",
+  "Signing in…": "Sedang masuk…",
+  "This site may not sign in to {0}": "Situs ini tidak boleh masuk ke {0}",
+  "{0} wants to use {1} as {2}": "{0} ingin menggunakan {1} sebagai {2}",
+  "Allow": "Izinkan",
+  "Deny": "Tolak",
+  "The sign-in failed. Close this window and try again.": "Gagal masuk. Tutup jendela ini dan coba lagi.",
+  "You can close this window.": "Anda dapat menutup jendela ini."
 }

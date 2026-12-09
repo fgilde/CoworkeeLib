@@ -26,5 +26,7 @@ public static class WidgetServiceCollectionExtensions
         return registry;
     }
 
-    private static Uri ApiBase(string apiBase) => new(apiBase.EndsWith('/') ? apiBase : apiBase + "/");
+    // not an http(s) address: no base, the calls fail one by one (the overlay boots with its defaults) instead of the client throwing for every widget
+    private static Uri? ApiBase(string? apiBase) =>
+        Uri.TryCreate(apiBase is null || apiBase.EndsWith('/') ? apiBase : apiBase + "/", UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" ? uri : null;
 }

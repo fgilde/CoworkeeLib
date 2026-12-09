@@ -2555,7 +2555,7 @@
   "Captcha": "CAPTCHA",
   "Where a captcha is asked": "CAPTCHA를 요구하는 곳",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "비밀번호를 확인하거나 계정을 만들기 전에 봇은 확인을 풀어야 합니다. 각 양식은 아래 제공자 중 하나를 사용하거나 사용하지 않습니다.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "이 설정이 켜져 있는 동안 제공자가 확인할 수 없으면 로그인과 가입이 CAPTCHA 없이 통과하며, 봇도 함께 통과합니다. 장애를 넘길 때만 켜세요.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "이 설정이 켜져 있는 동안 제공자가 확인할 수 없으면 로그인, 가입 및 익명 웹 구성 요소의 양식이 CAPTCHA 없이 통과하며, 봇도 함께 통과합니다. 장애를 넘길 때만 켜세요.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "고장 난 CAPTCHA 때문에 아무도 로그인할 수 없나요? 구성에서 Coworkee:Captcha:Disabled를 true로 설정하고(환경 변수 Coworkee__Captcha__Disabled) 다시 시작하세요. 값을 제거할 때까지 모든 CAPTCHA가 꺼집니다.",
   "Providers": "제공자",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "계정의 키를 사용하는 Google reCAPTCHA, Cloudflare Turnstile, hCaptcha 또는 Friendly Captcha. 비밀 키는 암호화되어 저장되며 다시 표시되지 않습니다.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "가입 시 CAPTCHA",
   "The password form; passkeys and external providers skip it.": "비밀번호 양식입니다. 패스키와 외부 제공자는 건너뜁니다.",
   "Before the account is created; a sign-up with an external provider skips it.": "계정을 만들기 전입니다. 외부 제공자를 통한 가입은 건너뜁니다.",
-  "Let sign-ins pass while the captcha cannot be checked": "CAPTCHA를 확인할 수 없는 동안 로그인 허용",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "끄면 제공자가 5초 안에 응답하지 않거나, 구성을 거부하거나(잘못된 비밀 키 또는 사이트 키), 선택한 구성을 읽을 수 없는 동안 로그인과 가입이 거부됩니다.",
+  "Let forms pass while the captcha cannot be checked": "CAPTCHA를 확인할 수 없는 동안 양식 허용",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "끄면 제공자가 5초 안에 응답하지 않거나, 구성을 거부하거나(잘못된 비밀 키 또는 사이트 키), 선택한 구성을 읽을 수 없는 동안 로그인, 가입 및 익명 웹 구성 요소의 양식이 거부됩니다.",
   "Who may read the API documentation": "API 문서를 볼 수 있는 사람",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "로그인한 사용자: API 문서 보기 권한이 있는 사용자. 공개: 로그인하지 않은 사람을 포함한 모든 사람. 이때 요청을 시험해 보려면 API 키가 필요합니다.",
   "Developer portal": "개발자 포털",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "허용된 IP 범위",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "익명 위젯은 이 네트워크의 방문자에게만 응답합니다. 한 줄에 하나의 범위(예: 203.0.113.0/24). 비워 두면 모든 주소를 허용합니다.",
   "Captcha on web components": "웹 구성 요소의 CAPTCHA",
-  "Anonymous web components on other sites ask for it before they send a form.": "다른 사이트의 익명 웹 구성 요소가 양식을 보내기 전에 요청합니다."
+  "Anonymous web components on other sites ask for it before they send a form.": "다른 사이트의 익명 웹 구성 요소가 양식을 보내기 전에 요청합니다.",
+  "Signing in…": "로그인하는 중…",
+  "This site may not sign in to {0}": "이 사이트는 {0}에 로그인할 수 없습니다",
+  "{0} wants to use {1} as {2}": "{0}에서 {2}(으)로 {1}을(를) 사용하려고 합니다",
+  "Allow": "허용",
+  "Deny": "거부",
+  "The sign-in failed. Close this window and try again.": "로그인하지 못했습니다. 이 창을 닫고 다시 시도하세요.",
+  "You can close this window.": "이 창을 닫아도 됩니다."
 }

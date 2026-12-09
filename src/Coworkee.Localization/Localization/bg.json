@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Къде се изисква captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Ботовете трябва да решат проверка, преди паролата да бъде проверена или да бъде създаден акаунт. Всеки формуляр използва един от доставчиците по-долу или никой.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Докато това е включено, влизанията и регистрациите минават без captcha, когато доставчикът не може да провери, а с тях и ботовете. Включвайте само за преодоляване на прекъсване.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Докато това е включено, влизанията, регистрациите и формулярите на анонимни уеб компоненти минават без captcha, когато доставчикът не може да провери, а с тях и ботовете. Включвайте само за преодоляване на прекъсване.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Никой не може да влезе заради повредена captcha? Задайте Coworkee:Captcha:Disabled на true в конфигурацията (променлива на средата Coworkee__Captcha__Disabled) и рестартирайте: всяка captcha остава изключена, докато стойността не бъде премахната.",
   "Providers": "Доставчици",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha или Friendly Captcha с ключовете на вашия акаунт; тайните ключове се съхраняват криптирани и никога повече не се показват.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha при регистрация",
   "The password form; passkeys and external providers skip it.": "Формулярът с парола; ключовете за достъп и външните доставчици го пропускат.",
   "Before the account is created; a sign-up with an external provider skips it.": "Преди създаването на акаунта; регистрация чрез външен доставчик го пропуска.",
-  "Let sign-ins pass while the captcha cannot be checked": "Пропускане на влизанията, докато captcha не може да се провери",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Изключено отхвърля влизания и регистрации, докато доставчикът не отговаря в рамките на 5 секунди, отхвърля конфигурацията (грешен таен ключ или ключ на сайта) или избраната конфигурация не може да се прочете.",
+  "Let forms pass while the captcha cannot be checked": "Пропускане на формулярите, докато captcha не може да се провери",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Изключено отхвърля влизания, регистрации и формулярите на анонимни уеб компоненти, докато доставчикът не отговаря в рамките на 5 секунди, отхвърля конфигурацията (грешен таен ключ или ключ на сайта) или избраната конфигурация не може да се прочете.",
   "Who may read the API documentation": "Кой може да чете API документацията",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Влезли: потребители с право да преглеждат API документацията. Публичен: всички, и без вписване; тогава за изпробване на заявки е нужен API ключ.",
   "Developer portal": "Портал за разработчици",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Разрешени IP диапазони",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимните уиджети отговарят само на посетители от тези мрежи, по един диапазон на ред, напр. 203.0.113.0/24. Празно разрешава всеки адрес.",
   "Captcha on web components": "Captcha в уеб компонентите",
-  "Anonymous web components on other sites ask for it before they send a form.": "Анонимните уеб компоненти на други сайтове го искат, преди да изпратят формуляр."
+  "Anonymous web components on other sites ask for it before they send a form.": "Анонимните уеб компоненти на други сайтове го искат, преди да изпратят формуляр.",
+  "Signing in…": "Влизане…",
+  "This site may not sign in to {0}": "Този сайт няма право да влиза в {0}",
+  "{0} wants to use {1} as {2}": "{0} иска да използва {1} като {2}",
+  "Allow": "Разрешаване",
+  "Deny": "Отказ",
+  "The sign-in failed. Close this window and try again.": "Влизането не бе успешно. Затворете този прозорец и опитайте отново.",
+  "You can close this window.": "Можете да затворите този прозорец."
 }

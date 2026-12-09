@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Captcha'nın sorulduğu yerler",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Botlar, parola denenmeden veya hesap oluşturulmadan önce bir denetimi çözmek zorundadır. Her form aşağıdaki sağlayıcılardan birini kullanır ya da hiçbirini.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Bu açık olduğu sürece, sağlayıcı denetleyemediğinde oturum açmalar ve kayıtlar captcha olmadan geçer, botlar da onlarla birlikte. Yalnızca bir kesintiyi atlatmak için açın.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Bu açık olduğu sürece, sağlayıcı denetleyemediğinde oturum açmalar, kayıtlar ve anonim web bileşenlerinin formları captcha olmadan geçer, botlar da onlarla birlikte. Yalnızca bir kesintiyi atlatmak için açın.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Bozuk bir captcha yüzünden kimse oturum açamıyor mu? Yapılandırmada Coworkee:Captcha:Disabled değerini true yapın (ortam değişkeni Coworkee__Captcha__Disabled) ve yeniden başlatın: değer kaldırılana kadar tüm captcha'lar kapalı kalır.",
   "Providers": "Sağlayıcılar",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Hesabınızın anahtarlarıyla Google reCAPTCHA, Cloudflare Turnstile, hCaptcha veya Friendly Captcha; gizli anahtarlar şifreli saklanır ve bir daha gösterilmez.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Kayıtta captcha",
   "The password form; passkeys and external providers skip it.": "Parola formu; geçiş anahtarları ve harici sağlayıcılar onu atlar.",
   "Before the account is created; a sign-up with an external provider skips it.": "Hesap oluşturulmadan önce; harici bir sağlayıcıyla kayıt onu atlar.",
-  "Let sign-ins pass while the captcha cannot be checked": "Captcha denetlenemezken oturum açmalara izin ver",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Kapalıyken, sağlayıcı 5 saniye içinde yanıt vermediği, yapılandırmayı reddettiği (yanlış gizli anahtar veya site anahtarı) ya da seçilen yapılandırma okunamadığı sürece oturum açmalar ve kayıtlar reddedilir.",
+  "Let forms pass while the captcha cannot be checked": "Captcha denetlenemezken formlara izin ver",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Kapalıyken, sağlayıcı 5 saniye içinde yanıt vermediği, yapılandırmayı reddettiği (yanlış gizli anahtar veya site anahtarı) ya da seçilen yapılandırma okunamadığı sürece oturum açmalar, kayıtlar ve anonim web bileşenlerinin formları reddedilir.",
   "Who may read the API documentation": "API belgelerini kimler okuyabilir",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Oturum açmış: API belgelerini görüntüleme iznine sahip kullanıcılar. Herkese açık: oturum açmadan da herkes; istekleri denemek için o zaman bir API anahtarı gerekir.",
   "Developer portal": "Geliştirici portalı",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "İzin verilen IP aralıkları",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonim widget'lar yalnızca bu ağlardaki ziyaretçilere yanıt verir, satır başına bir aralık, ör. 203.0.113.0/24. Boş bırakılırsa her adrese izin verilir.",
   "Captcha on web components": "Web bileşenlerinde captcha",
-  "Anonymous web components on other sites ask for it before they send a form.": "Diğer sitelerdeki anonim web bileşenleri bir form göndermeden önce bunu ister."
+  "Anonymous web components on other sites ask for it before they send a form.": "Diğer sitelerdeki anonim web bileşenleri bir form göndermeden önce bunu ister.",
+  "Signing in…": "Oturum açılıyor…",
+  "This site may not sign in to {0}": "Bu site {0} uygulamasında oturum açamaz",
+  "{0} wants to use {1} as {2}": "{0}, {1} uygulamasını {2} olarak kullanmak istiyor",
+  "Allow": "İzin ver",
+  "Deny": "Reddet",
+  "The sign-in failed. Close this window and try again.": "Oturum açılamadı. Bu pencereyi kapatıp yeniden deneyin.",
+  "You can close this window.": "Bu pencereyi kapatabilirsiniz."
 }

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>…</title>
+  <style nonce="__nonce__">
+    html, body { margin: 0; height: 100%; font: 16px/1.5 system-ui, sans-serif; color: #222; background: #fafafa; }
+    main { display: flex; flex-direction: column; justify-content: center; gap: 24px; max-width: 360px; height: 100%; margin: 0 auto; padding: 0 24px; }
+    p { margin: 0; overflow-wrap: anywhere; }
+    div { display: flex; gap: 12px; justify-content: flex-end; }
+    button { padding: 8px 20px; border: 1px solid #888; border-radius: 4px; background: #fff; font: inherit; cursor: pointer; }
+    button.primary { border-color: #1565c0; background: #1565c0; color: #fff; }
+    @media (prefers-color-scheme: dark) { html, body { color: #eee; background: #1e1e1e; } button { background: #2a2a2a; color: #eee; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="actions" hidden><button id="deny" type="button"></button><button id="allow" type="button" class="primary"></button></div>
+  </main>
+  <script nonce="__nonce__">
+    // The popup sign-in of the widgets (cw.login). It runs on the API's origin: asks whether the opener's site may sign in, signs in with code + PKCE
+    // in this one window (prompt=none first, then the auth server's own page), asks the user once per site, and posts the token to the opener at
+    // that site only. The browser delivers the message only when the opener really is at the site the check allowed.
+    (async () => {
+      const config = /*config*/null;
+      const t = config.texts;
+      const say = (text, ...args) => { document.getElementById('message').textContent = text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? ''); };
+      document.title = t.title;
+      say(t.working);
+
+      const store = 'cw-login';
+      const query = new URLSearchParams(location.search);
+      const callback = query.has('code') || query.has('error');
+      let flow;
+      if (callback) {
+        flow = JSON.parse(sessionStorage.getItem(store) || 'null');
+        sessionStorage.removeItem(store);
+        history.replaceState(null, '', location.pathname); // the code leaves the address bar
+        if (!flow || query.get('state') !== flow.state) return say(t.failed);
+      } else {
+        // the site as the browser names origins (what the check, the consent and postMessage compare); 'null' for anything else
+        const origin = (() => { try { return new URL(query.get('origin')).origin; } catch { return 'null'; } })();
+        flow = { origin, key: query.get('key') || '', silent: query.get('silent') === '1', interactive: false };
+      }
+
+      // only to the checked site; nothing goes out before the check passed
+      const post = message => {
+        if (!window.opener) return say(t.done);
+        window.opener.postMessage({ type: 'cw-login', ...message }, flow.origin);
+        window.close();
+      };
+      const api = (path, init, more = '') => fetch(`${config.api}/api/v1/widgets/${path}?origin=${encodeURIComponent(flow.origin)}${more}`, init);
+
+      if (!callback) {
+        const check = await api('origins/check', {}, `&key=${encodeURIComponent(flow.key)}`).then(r => r.ok ? r.json() : { allowed: false }, () => ({ allowed: false }));
+        if (!check.allowed) return say(t.refused, config.appName);
+        return authorize(flow, { prompt: 'none' });
+      }
+
+      const error = query.get('error');
+      if (error) {
+        // not signed in at the auth server or no consent there yet: its own page, in this window (a second popup would be blocked)
+        if (!flow.interactive && !flow.silent && ['login_required', 'consent_required', 'interaction_required', 'account_selection_required'].includes(error)) {
+          return authorize({ ...flow, interactive: true }, {});
+        }
+        return post({ error });
+      }
+
+      const body = new URLSearchParams({ grant_type: 'authorization_code', code: query.get('code'), redirect_uri: config.redirectUri, client_id: config.clientId, code_verifier: flow.verifier });
+      const token = await fetch(`${config.authority}/connect/token`, { method: 'POST', body }).then(r => r.ok ? r.json() : null, () => null);
+      if (!token?.access_token) return say(t.failed);
+      const name = claims(token.id_token).name || claims(token.id_token).email || '';
+      const auth = { headers: { Authorization: `Bearer ${token.access_token}` } };
+      const signedIn = () => post({ access_token: token.access_token, expires_in: token.expires_in, name });
+
+      const consent = await api('consents', auth).then(r => r.ok ? r.json() : null, () => null);
+      if (consent === null) return say(t.failed);
+      if (consent) return signedIn();
+      if (flow.silent) return post({ error: 'consent_required' });
+      say(t.consent, flow.origin, config.appName, name);
+      const allow = document.getElementById('allow'), deny = document.getElementById('deny');
+      allow.textContent = t.allow; deny.textContent = t.deny;
+      document.getElementById('actions').hidden = false;
+      allow.focus();
+      deny.onclick = () => post({ error: 'consent_required' });
+      allow.onclick = async () => {
+        allow.disabled = deny.disabled = true;
+        const saved = await api('consents', { ...auth, method: 'PUT' }).then(r => r.ok, () => false);
+        if (saved) signedIn(); else say(t.failed);
+      };
+
+      // code + PKCE (S256) at the auth server; what the callback needs waits in this window's session storage
+      async function authorize(flow, extra) {
+        const random = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
+        const verifier = random(), state = random();
+        const challenge = base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+        sessionStorage.setItem(store, JSON.stringify({ ...flow, verifier, state }));
+        const url = new URL(`${config.authority}/connect/authorize`);
+        url.search = new URLSearchParams({
+          client_id: config.clientId, redirect_uri: config.redirectUri, response_type: 'code', scope: config.scope,
+          state, code_challenge: challenge, code_challenge_method: 'S256', ...extra,
+        });
+        location.assign(url);
+      }
+
+      function base64Url(bytes) { return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+
+      // the ID token's claims for the user's name; it came straight from the auth server over TLS, its signature is the API's business
+      function claims(jwt) {
+        try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); }
+        catch { return {}; }
+      }
+    })();
+  </script>
+</body>
+</html>

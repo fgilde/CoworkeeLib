@@ -36,7 +36,7 @@ public sealed partial class SignInConfigurationTests
         page.FindAll("[data-testid='captcha-fail-open-warning']").ShouldBeEmpty();
 
         await page.InvokeAsync(() => Picker(page, "Captcha on the registration").ValueChanged.InvokeAsync(Spare.Id.ToString()));
-        Input(page, "Let sign-ins pass while the captcha cannot be checked").Change(true);
+        Input(page, "Let forms pass while the captcha cannot be checked").Change(true);
         page.Find("[data-testid='captcha-fail-open-warning']");
         page.Find("[data-testid='captcha-providers'] tbody tr").QuerySelector("[data-testid='captcha-provider-status']")!.TextContent.ShouldContain("Sign-in");
         await page.Find("[data-testid='sign-in-save']").ClickAsync(new());
@@ -257,7 +257,7 @@ public sealed partial class SignInConfigurationTests
                 new(CaptchaSettings.SignIn, "Captcha on the sign-in", null, SettingType.String, string.Empty, both, null),
                 new(CaptchaSettings.Registration, "Captcha on the registration", null, SettingType.String, string.Empty, both, null),
                 .. widgets ? [new SettingDefinitionDto(CaptchaSettings.Widgets, "Captcha on web components", null, SettingType.String, string.Empty, Global, null)] : Array.Empty<SettingDefinitionDto>(),
-                new(CaptchaSettings.FailOpen, "Let sign-ins pass while the captcha cannot be checked", null, SettingType.Bool, "false", Global, null),
+                new(CaptchaSettings.FailOpen, "Let forms pass while the captcha cannot be checked", null, SettingType.Bool, "false", Global, null),
                 new(CaptchaSettings.Providers, "Captcha providers", null, SettingType.Secret, null, Global, null),
             ], "/admin/sign-in"),
         ]);

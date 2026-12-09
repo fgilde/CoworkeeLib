@@ -185,6 +185,15 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         (await Admin.DeleteAsync($"{Url}/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
+    [Fact]
+    public async Task An_unknown_use_is_a_programming_error_not_the_widgets_captcha()
+    {
+        await UseAsync(CaptchaSettings.Widgets, await CreateAsync(CaptchaProviderType.Turnstile));
+
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => ChallengeAsync((CaptchaUse)99));
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => VerifyAsync((CaptchaUse)99, "tok", null));
+    }
+
     [Theory]
     [InlineData("unknown")]
     [InlineData("not-a-guid")]

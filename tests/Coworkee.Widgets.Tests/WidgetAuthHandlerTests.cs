@@ -30,7 +30,7 @@ public sealed class WidgetAuthHandlerTests
     [Fact]
     public async Task A_key_alone_is_sent_as_header()
     {
-        var request = await SendAsync(new LoaderWidgetSession(), "pk_1");
+        var request = await SendAsync(new LoaderWidgetSession(Substitute.For<Microsoft.JSInterop.IJSInProcessRuntime>()), "pk_1");
 
         request.Headers.GetValues("X-Api-Key").ShouldBe(["pk_1"]);
         request.Headers.Authorization.ShouldBeNull();
@@ -39,7 +39,7 @@ public sealed class WidgetAuthHandlerTests
     [Fact]
     public async Task Anonymous_sends_neither()
     {
-        var request = await SendAsync(new LoaderWidgetSession(), null);
+        var request = await SendAsync(new LoaderWidgetSession(Substitute.For<Microsoft.JSInterop.IJSInProcessRuntime>()), null);
 
         request.Headers.Authorization.ShouldBeNull();
         request.Headers.Contains("X-Api-Key").ShouldBeFalse();
@@ -48,7 +48,7 @@ public sealed class WidgetAuthHandlerTests
     [Fact]
     public async Task A_401_with_a_key_refuses_the_key()
     {
-        var session = new LoaderWidgetSession();
+        var session = new LoaderWidgetSession(Substitute.For<Microsoft.JSInterop.IJSInProcessRuntime>());
         var changed = 0;
         session.Changed += () => changed++;
 

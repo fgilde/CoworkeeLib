@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "កន្លែងដែលសួរ captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "បូតត្រូវដោះស្រាយការត្រួតពិនិត្យ មុនពេលសាកល្បងពាក្យសម្ងាត់ ឬបង្កើតគណនី។ ទម្រង់នីមួយៗប្រើអ្នកផ្តល់សេវាមួយខាងក្រោម ឬមិនប្រើទេ។",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "ពេលបើកនេះ ការចូល និងការចុះឈ្មោះឆ្លងកាត់ដោយគ្មាន captcha នៅពេលអ្នកផ្តល់សេវាមិនអាចពិនិត្យបាន ហើយបូតក៏ឆ្លងកាត់ជាមួយដែរ។ បើកតែដើម្បីឆ្លងកាត់ការដាច់សេវាប៉ុណ្ណោះ។",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "ពេលបើកនេះ ការចូល ការចុះឈ្មោះ និងទម្រង់នៃសមាសធាតុវេបអនាមិក ឆ្លងកាត់ដោយគ្មាន captcha នៅពេលអ្នកផ្តល់សេវាមិនអាចពិនិត្យបាន ហើយបូតក៏ឆ្លងកាត់ជាមួយដែរ។ បើកតែដើម្បីឆ្លងកាត់ការដាច់សេវាប៉ុណ្ណោះ។",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "គ្មាននរណាអាចចូលបានដោយសារ captcha ខូចមែនទេ? កំណត់ Coworkee:Captcha:Disabled ទៅ true ក្នុងការកំណត់រចនាសម្ព័ន្ធ (អថេរបរិស្ថាន Coworkee__Captcha__Disabled) ហើយចាប់ផ្តើមឡើងវិញ៖ captcha ទាំងអស់នៅតែបិទ រហូតដល់តម្លៃនោះត្រូវបានលុប។",
   "Providers": "អ្នកផ្តល់សេវា",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ឬ Friendly Captcha ជាមួយសោនៃគណនីរបស់អ្នក។ សោសម្ងាត់ត្រូវបានរក្សាទុកដោយអ៊ិនគ្រីប ហើយមិនបង្ហាញម្តងទៀតទេ។",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha ពេលចុះឈ្មោះ",
   "The password form; passkeys and external providers skip it.": "ទម្រង់ពាក្យសម្ងាត់។ passkey និងអ្នកផ្តល់សេវាខាងក្រៅរំលងវា។",
   "Before the account is created; a sign-up with an external provider skips it.": "មុនពេលបង្កើតគណនី។ ការចុះឈ្មោះតាមអ្នកផ្តល់សេវាខាងក្រៅរំលងវា។",
-  "Let sign-ins pass while the captcha cannot be checked": "អនុញ្ញាតការចូល ពេល captcha មិនអាចពិនិត្យបាន",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "ពេលបិទ ការចូល និងការចុះឈ្មោះត្រូវបានបដិសេធ ពេលអ្នកផ្តល់សេវាមិនឆ្លើយតបក្នុងរយៈពេល 5 វិនាទី បដិសេធការកំណត់រចនាសម្ព័ន្ធ (សោសម្ងាត់ ឬសោគេហទំព័រខុស) ឬមិនអាចអានការកំណត់រចនាសម្ព័ន្ធដែលបានជ្រើសរើស។",
+  "Let forms pass while the captcha cannot be checked": "អនុញ្ញាតទម្រង់ ពេល captcha មិនអាចពិនិត្យបាន",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "ពេលបិទ ការចូល ការចុះឈ្មោះ និងទម្រង់នៃសមាសធាតុវេបអនាមិក ត្រូវបានបដិសេធ ពេលអ្នកផ្តល់សេវាមិនឆ្លើយតបក្នុងរយៈពេល 5 វិនាទី បដិសេធការកំណត់រចនាសម្ព័ន្ធ (សោសម្ងាត់ ឬសោគេហទំព័រខុស) ឬមិនអាចអានការកំណត់រចនាសម្ព័ន្ធដែលបានជ្រើសរើស។",
   "Who may read the API documentation": "អ្នកណាអាចអានឯកសារ API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "អ្នកបានចូល: អ្នកប្រើដែលមានសិទ្ធិមើលឯកសារ API។ សាធារណៈ: គ្រប់គ្នា ទោះមិនបានចូលក៏ដោយ; ពេលនោះការសាកល្បងសំណើត្រូវការសោ API។",
   "Developer portal": "វិបផតថលអ្នកអភិវឌ្ឍន៍",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "ជួរ IP ដែលអនុញ្ញាត",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "វិជិតអនាមិកឆ្លើយតបតែអ្នកទស្សនាពីបណ្ដាញទាំងនេះប៉ុណ្ណោះ មួយជួរក្នុងមួយបន្ទាត់ ដូចជា 203.0.113.0/24។ ទទេ អនុញ្ញាតអាសយដ្ឋានណាក៏បាន។",
   "Captcha on web components": "Captcha លើសមាសធាតុវេប",
-  "Anonymous web components on other sites ask for it before they send a form.": "សមាសធាតុវេបអនាមិកនៅលើគេហទំព័រផ្សេងទៀតស្នើសុំវា មុនពេលផ្ញើទម្រង់។"
+  "Anonymous web components on other sites ask for it before they send a form.": "សមាសធាតុវេបអនាមិកនៅលើគេហទំព័រផ្សេងទៀតស្នើសុំវា មុនពេលផ្ញើទម្រង់។",
+  "Signing in…": "កំពុងចូល…",
+  "This site may not sign in to {0}": "គេហទំព័រនេះមិនអាចចូលទៅ {0} បានទេ",
+  "{0} wants to use {1} as {2}": "{0} ចង់ប្រើ {1} ជា {2}",
+  "Allow": "អនុញ្ញាត",
+  "Deny": "បដិសេធ",
+  "The sign-in failed. Close this window and try again.": "ការចូលបានបរាជ័យ។ បិទបង្អួចនេះ ហើយព្យាយាមម្តងទៀត។",
+  "You can close this window.": "អ្នកអាចបិទបង្អួចនេះបាន។"
 }

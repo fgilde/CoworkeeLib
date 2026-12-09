@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Hvor der spørges om en captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Bots skal løse et tjek, før adgangskoden prøves, eller en konto oprettes. Hver formular bruger en af udbyderne nedenfor eller ingen.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Så længe dette er slået til, slipper logins og registreringer igennem uden captcha, når udbyderen ikke kan tjekke, og bots med dem. Slå det kun til for at klare et nedbrud.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Så længe dette er slået til, slipper logins, registreringer og formularer fra anonyme webkomponenter igennem uden captcha, når udbyderen ikke kan tjekke, og bots med dem. Slå det kun til for at klare et nedbrud.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Kan ingen logge ind på grund af en defekt captcha? Sæt Coworkee:Captcha:Disabled til true i konfigurationen (miljøvariablen Coworkee__Captcha__Disabled) og genstart: alle captchas er slået fra, indtil værdien fjernes.",
   "Providers": "Udbydere",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha eller Friendly Captcha med nøglerne fra din konto; hemmelige nøgler gemmes krypteret og vises aldrig igen.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha ved registrering",
   "The password form; passkeys and external providers skip it.": "Adgangskodeformularen; passkeys og eksterne udbydere springer den over.",
   "Before the account is created; a sign-up with an external provider skips it.": "Før kontoen oprettes; en registrering via en ekstern udbyder springer den over.",
-  "Let sign-ins pass while the captcha cannot be checked": "Lad logins slippe igennem, mens captchaen ikke kan tjekkes",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Fra afviser logins og registreringer, så længe udbyderen ikke svarer inden for 5 sekunder, afviser konfigurationen (forkert hemmelig nøgle eller webstedsnøgle) eller den valgte konfiguration ikke kan læses.",
+  "Let forms pass while the captcha cannot be checked": "Lad formularer slippe igennem, mens captchaen ikke kan tjekkes",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Fra afviser logins, registreringer og formularer fra anonyme webkomponenter, så længe udbyderen ikke svarer inden for 5 sekunder, afviser konfigurationen (forkert hemmelig nøgle eller webstedsnøgle) eller den valgte konfiguration ikke kan læses.",
   "Who may read the API documentation": "Hvem må læse API-dokumentationen",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Logget ind: brugere med tilladelse til at se API-dokumentationen. Offentlig: alle, også uden at logge ind; at afprøve forespørgsler kræver så en API-nøgle.",
   "Developer portal": "Udviklerportal",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Tilladte IP-intervaller",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme widgets svarer kun besøgende fra disse netværk, ét interval pr. linje, f.eks. 203.0.113.0/24. Tom tillader enhver adresse.",
   "Captcha on web components": "Captcha i webkomponenter",
-  "Anonymous web components on other sites ask for it before they send a form.": "Anonyme webkomponenter på andre websteder beder om den, før de sender en formular."
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonyme webkomponenter på andre websteder beder om den, før de sender en formular.",
+  "Signing in…": "Logger ind…",
+  "This site may not sign in to {0}": "Dette websted må ikke logge ind på {0}",
+  "{0} wants to use {1} as {2}": "{0} vil bruge {1} som {2}",
+  "Allow": "Tillad",
+  "Deny": "Afvis",
+  "The sign-in failed. Close this window and try again.": "Login mislykkedes. Luk dette vindue, og prøv igen.",
+  "You can close this window.": "Du kan lukke dette vindue."
 }

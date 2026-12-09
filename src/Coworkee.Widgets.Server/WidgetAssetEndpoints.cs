@@ -97,19 +97,23 @@ internal static partial class WidgetAssetEndpoints
         }
 
         element.Append("></").Append(widget.Tag).Append('>');
+        var root = GetWidgetsInfoHandler.PublicRoot(options.Value, context.Request);
+        // the app's own pages (the developer portal) frame it and get its messages; nobody else
+        var parents = options.Value.AppOrigins.Prepend(root).Select(WidgetOrigin.Normalize).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
         var config = JsonSerializer.Serialize(new
         {
             tag = widget.Tag,
-            api = GetWidgetsInfoHandler.PublicRoot(options.Value, context.Request) + "/",
+            api = root + "/",
             key,
             culture,
             theme,
             events = (events ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(e => widget.Events.Any(w => w.Name == e)).Distinct().ToArray(),
+            parents,
         });
         // only the frame's own script runs, and what it loads: no inline handler, even if markup slipped through
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
-        context.Response.Headers.ContentSecurityPolicy = $"script-src 'nonce-{nonce}' 'strict-dynamic' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'";
+        context.Response.Headers.ContentSecurityPolicy = $"script-src 'nonce-{nonce}' 'strict-dynamic' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'self' {string.Join(' ', parents)}";
         context.Response.Headers.CacheControl = "no-store";
         // one pass over the template: a value is never searched for placeholders again
         var page = Placeholder().Replace(FrameTemplate.Value, m => m.Value switch
@@ -134,5 +138,5 @@ internal static partial class WidgetAssetEndpoints
 
     // BCP 47 shape: de, de-DE, zh-Hant-TW
     [GeneratedRegex(@"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8}){0,3}\z")]
-    private static partial Regex CulturePattern();
+    internal static partial Regex CulturePattern();
 }

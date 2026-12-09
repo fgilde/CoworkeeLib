@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Où un captcha est demandé",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Les bots doivent résoudre une vérification avant que le mot de passe soit testé ou qu'un compte soit créé. Chaque formulaire utilise l'un des fournisseurs ci-dessous, ou aucun.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Tant que cette option est active, les connexions et inscriptions passent sans captcha lorsque le fournisseur ne peut pas vérifier, et les bots aussi. Ne l'activez que pour surmonter une panne.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Tant que cette option est active, les connexions, inscriptions et formulaires des composants web anonymes passent sans captcha lorsque le fournisseur ne peut pas vérifier, et les bots aussi. Ne l'activez que pour surmonter une panne.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Plus personne ne peut se connecter à cause d'un captcha défaillant ? Définissez Coworkee:Captcha:Disabled sur true dans la configuration (variable d'environnement Coworkee__Captcha__Disabled) et redémarrez : tous les captchas restent désactivés jusqu'à ce que la valeur soit supprimée.",
   "Providers": "Fournisseurs",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ou Friendly Captcha avec les clés de votre compte ; les clés secrètes sont stockées chiffrées et ne sont plus jamais affichées.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha à l'inscription",
   "The password form; passkeys and external providers skip it.": "Le formulaire de mot de passe ; les passkeys et les fournisseurs externes l'ignorent.",
   "Before the account is created; a sign-up with an external provider skips it.": "Avant la création du compte ; une inscription via un fournisseur externe l'ignore.",
-  "Let sign-ins pass while the captcha cannot be checked": "Laisser passer les connexions tant que le captcha ne peut pas être vérifié",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Désactivé, les connexions et inscriptions sont refusées tant que le fournisseur ne répond pas dans les 5 secondes, refuse la configuration (clé secrète ou de site erronée) ou que la configuration choisie est illisible.",
+  "Let forms pass while the captcha cannot be checked": "Laisser passer les formulaires tant que le captcha ne peut pas être vérifié",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Désactivé, les connexions, inscriptions et formulaires des composants web anonymes sont refusés tant que le fournisseur ne répond pas dans les 5 secondes, refuse la configuration (clé secrète ou de site erronée) ou que la configuration choisie est illisible.",
   "Who may read the API documentation": "Qui peut lire la documentation de l'API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Connecté : les utilisateurs autorisés à consulter la documentation de l'API. Public : tout le monde, même sans connexion ; essayer des requêtes nécessite alors une clé API.",
   "Developer portal": "Portail développeur",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Plages IP autorisées",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Les widgets anonymes ne répondent qu'aux visiteurs de ces réseaux, une plage par ligne, par ex. 203.0.113.0/24. Vide autorise toute adresse.",
   "Captcha on web components": "Captcha sur les composants web",
-  "Anonymous web components on other sites ask for it before they send a form.": "Les composants web anonymes sur d'autres sites le demandent avant d'envoyer un formulaire."
+  "Anonymous web components on other sites ask for it before they send a form.": "Les composants web anonymes sur d'autres sites le demandent avant d'envoyer un formulaire.",
+  "Signing in…": "Connexion…",
+  "This site may not sign in to {0}": "Ce site n'est pas autorisé à se connecter à {0}",
+  "{0} wants to use {1} as {2}": "{0} veut utiliser {1} en tant que {2}",
+  "Allow": "Autoriser",
+  "Deny": "Refuser",
+  "The sign-in failed. Close this window and try again.": "La connexion a échoué. Fermez cette fenêtre et réessayez.",
+  "You can close this window.": "Vous pouvez fermer cette fenêtre."
 }

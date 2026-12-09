@@ -36,9 +36,9 @@
                 Texts.Load(boot.Texts);
             }
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException or TaskCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException or TaskCanceledException or InvalidOperationException)
         {
-            // widgets still start, with MudBlazor's theme and English texts
+            // widgets still start, with MudBlazor's theme and English texts (InvalidOperationException: no API address)
         }
 
         _booted = true;

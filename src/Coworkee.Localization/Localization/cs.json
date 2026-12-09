@@ -2555,7 +2555,7 @@
   "Captcha": "Captcha",
   "Where a captcha is asked": "Kde se vyžaduje captcha",
   "Bots have to solve a check before the password is tried or an account is created. Each form takes one of the providers below, or none.": "Boti musí vyřešit kontrolu dříve, než se ověří heslo nebo vytvoří účet. Každý formulář používá jednoho z poskytovatelů níže, nebo žádného.",
-  "While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Dokud je to zapnuté, přihlášení a registrace projdou bez captchy, když ji poskytovatel nemůže ověřit, a s nimi i boti. Zapínejte jen pro překlenutí výpadku.",
+  "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Dokud je to zapnuté, přihlášení, registrace a formuláře anonymních webových komponent projdou bez captchy, když ji poskytovatel nemůže ověřit, a s nimi i boti. Zapínejte jen pro překlenutí výpadku.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Kvůli rozbité captche se nikdo nemůže přihlásit? Nastavte v konfiguraci Coworkee:Captcha:Disabled na true (proměnná prostředí Coworkee__Captcha__Disabled) a restartujte: všechny captchy zůstanou vypnuté, dokud hodnotu neodstraníte.",
   "Providers": "Poskytovatelé",
   "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha nebo Friendly Captcha s klíči vašeho účtu; tajné klíče se ukládají šifrovaně a už se nikdy nezobrazí.",
@@ -2595,8 +2595,8 @@
   "Captcha on the registration": "Captcha při registraci",
   "The password form; passkeys and external providers skip it.": "Formulář s heslem; přístupové klíče a externí poskytovatelé ho přeskakují.",
   "Before the account is created; a sign-up with an external provider skips it.": "Před vytvořením účtu; registrace přes externího poskytovatele ho přeskakuje.",
-  "Let sign-ins pass while the captcha cannot be checked": "Pouštět přihlášení, dokud nelze captchu ověřit",
-  "Off refuses sign-ins and registrations while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Vypnuto odmítá přihlášení a registrace, dokud poskytovatel neodpoví do 5 sekund, odmítá konfiguraci (špatný tajný klíč nebo klíč webu) nebo nelze přečíst zvolenou konfiguraci.",
+  "Let forms pass while the captcha cannot be checked": "Pouštět formuláře, dokud nelze captchu ověřit",
+  "Off refuses sign-ins, registrations and the forms of anonymous web components while the provider does not answer within 5 seconds, refuses the configuration (wrong secret or site key) or the chosen configuration cannot be read.": "Vypnuto odmítá přihlášení, registrace a formuláře anonymních webových komponent, dokud poskytovatel neodpoví do 5 sekund, odmítá konfiguraci (špatný tajný klíč nebo klíč webu) nebo nelze přečíst zvolenou konfiguraci.",
   "Who may read the API documentation": "Kdo smí číst dokumentaci API",
   "Signed in: users with the permission to view the API documentation. Public: everyone, also without signing in; trying requests out then needs an API key.": "Přihlášení: uživatelé s oprávněním zobrazit dokumentaci API. Veřejný: všichni, i bez přihlášení; vyzkoušení požadavků pak vyžaduje klíč API.",
   "Developer portal": "Vývojářský portál",
@@ -3159,5 +3159,12 @@
   "Allowed IP ranges": "Povolené rozsahy IP",
   "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonymní widgety odpovídají jen návštěvníkům z těchto sítí, jeden rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu.",
   "Captcha on web components": "Captcha ve webových komponentách",
-  "Anonymous web components on other sites ask for it before they send a form.": "Anonymní webové komponenty na jiných webech ho vyžadují, než odešlou formulář."
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonymní webové komponenty na jiných webech ho vyžadují, než odešlou formulář.",
+  "Signing in…": "Přihlašování…",
+  "This site may not sign in to {0}": "Tento web se nesmí přihlásit do {0}",
+  "{0} wants to use {1} as {2}": "{0} chce používat {1} jako {2}",
+  "Allow": "Povolit",
+  "Deny": "Zamítnout",
+  "The sign-in failed. Close this window and try again.": "Přihlášení se nezdařilo. Zavřete toto okno a zkuste to znovu.",
+  "You can close this window.": "Toto okno můžete zavřít."
 }

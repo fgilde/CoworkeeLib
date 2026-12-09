@@ -1,6 +1,7 @@
 // cw.js: one script tag boots the widgets app once for every widget on the page; the widgets are served next to this script.
 // <script src="https://api.example/widgets/cw.js" data-key="pk_..." data-culture="de" data-theme="light|dark|auto|<theme name>"
 //         data-api="https://api.example/"></script>
+// The page: cw.on/cw.emit talk to the widgets, cw.login() signs in through a popup (from a click), cw.logout() signs out.
 (() => {
   const script = document.currentScript;
   if (!script) throw new Error('cw.js: load it with a classic <script src> tag.');
@@ -15,11 +16,26 @@
   const key = (group, name) => (group || 'default') + '|' + name;
   let overlayReady; const overlay = new Promise(r => overlayReady = r);
   let manifest = { css: [], js: [], widgets: [] };
+  // a bad data-api must not stop the widgets: they call the script's own origin then
+  const apiBase = (() => {
+    try {
+      const url = new URL(ds.api || '/', script.src);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.href.replace(/\/?$/, '/');
+    } catch { }
+    console.error(`cw.js: data-api "${ds.api}" is no http(s) address; the widgets call ${new URL('/', script.src).href} instead.`);
+    return new URL('/', script.src).href;
+  })();
+  // ---- sign-in: the token lives in this closure only (memory, never storage); the login page next to this script posts it from its origin
+  const loginOrigin = new URL(base).origin;
+  let token = null, expires = 0, userName = null, expiry, pending = null, session = null;
+  const signedIn = () => token !== null && expires - Date.now() > 30000;
+  const changed = () => session?.invokeMethodAsync('OnSignInChanged', signedIn() ? userName : null).catch(e => console.error(e));
+  const signOut = () => { clearTimeout(expiry); token = userName = null; expires = 0; changed(); };
 
   const cw = window.cw = {
     base,
     config: {
-      apiBase: new URL(ds.api || '/', script.src).href.replace(/\/?$/, '/'),
+      apiBase,
       key: ds.key || null,
       culture: ds.culture || navigator.language || 'en',
       theme: ds.theme || 'light',
@@ -31,9 +47,41 @@
     },
     /** host page: drive the widgets of a group (the same path the widgets use among themselves) */
     emit(name, detail, group) { subs.get(key(group, name))?.forEach(fn => { try { fn(detail); } catch (e) { console.error(e); } }); },
+    /**
+     * host page: signs in through a popup (call it from a click: a popup needs the user's gesture); resolves with {name}, rejects when the user
+     * closes it, denies, or the site may not sign in. silent: renews without asking, fails where the user would have to act.
+     */
+    login({ silent = false } = {}) {
+      if (pending) return pending;
+      const url = new URL('login', base);
+      url.search = new URLSearchParams({ origin: location.origin, key: cw.config.key || '', culture: cw.config.culture, silent: silent ? '1' : '0' });
+      const popup = window.open(url.href, 'cw-login', 'popup=yes,width=480,height=640');
+      if (!popup) return Promise.reject(new Error('cw.js: the browser blocked the sign-in window; call cw.login() from a click.'));
+      return pending = new Promise((resolve, reject) => {
+        const finish = () => { removeEventListener('message', receive); clearInterval(closed); pending = null; };
+        const receive = e => {
+          if (e.origin !== loginOrigin || e.source !== popup || e.data?.type !== 'cw-login') return;
+          finish();
+          if (e.data.error || !e.data.access_token) return reject(new Error(e.data.error || 'sign-in failed'));
+          token = e.data.access_token; userName = e.data.name || null;
+          expires = Date.now() + (Number(e.data.expires_in) || 300) * 1000;
+          clearTimeout(expiry); expiry = setTimeout(changed, Math.max(0, expires - Date.now() - 30000)); // the widgets show signed out in time
+          changed();
+          resolve({ name: userName });
+        };
+        addEventListener('message', receive);
+        const closed = setInterval(() => { if (popup.closed) { finish(); reject(new Error('cw.js: the sign-in window was closed.')); } }, 500);
+      });
+    },
+    /** host page: signs out of the widgets (drops the token); the widgets render signed out */
+    logout() { signOut(); return Promise.resolve(); },
 
     // --- called from .NET (CoworkeeWidget, CwOverlay) ---
     _config: () => cw.config,
+    _token: () => signedIn() ? token : null,
+    _login: silent => cw.login({ silent }).then(() => true, () => false),
+    _logout: () => cw.logout(),
+    _session(ref) { session = ref; return signedIn() ? userName : null; },
     _emit(el, name, group, detail) {
       el?.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
       cw.emit(name, detail, group);
