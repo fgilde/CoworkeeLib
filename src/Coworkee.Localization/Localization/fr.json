@@ -3152,12 +3152,12 @@
   "CMS pages": "Pages CMS",
   "Folders": "Dossiers",
   "Web components": "Composants web",
-  "Widget origins": "Origines des widgets",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sites dont les pages peuvent intégrer les widgets et se connecter, un par ligne, par ex. https://shop.example.com. Les sites des clés publiables et les pages de l'application n'ont pas besoin d'entrée.",
+  "Web component origins": "Origines des composants web",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sites dont les pages peuvent intégrer les composants web et se connecter, un par ligne, par ex. https://shop.example.com. Les sites des clés publiables et les pages de l'application n'ont pas besoin d'entrée.",
   "Only listed origins": "Origines listées uniquement",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Les widgets anonymes ne fonctionnent que sur les sites listés, les sites des clés publiables et les pages de l'application. Désactivé, tout site peut les afficher.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Les composants web anonymes ne fonctionnent que sur les sites listés, les sites des clés publiables et les pages de l'application. Désactivé, tout site peut les afficher.",
   "Allowed IP ranges": "Plages IP autorisées",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Les widgets anonymes ne répondent qu'aux visiteurs de ces réseaux, une plage par ligne, par ex. 203.0.113.0/24. Vide autorise toute adresse.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Les composants web anonymes ne répondent qu'aux visiteurs de ces réseaux, une plage par ligne, par ex. 203.0.113.0/24. Vide autorise toute adresse.",
   "Captcha on web components": "Captcha sur les composants web",
   "Anonymous web components on other sites ask for it before they send a form.": "Les composants web anonymes sur d'autres sites le demandent avant d'envoyer un formulaire.",
   "Signing in…": "Connexion…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Ce composant web n'a pas d'attributs.",
   "To preview with a publishable key, create one first.": "Pour l'aperçu avec une clé publiable, créez-en d'abord une.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Les sites qui peuvent intégrer les composants web et s'y connecter, et où les composants anonymes répondent. Les modifications s'appliquent immédiatement.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Votre page peut modifier le thème avec les variables --cw-primary, --cw-radius et --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Votre page peut modifier le thème avec les variables --cw-primary, --cw-radius et --cw-font.",
+  "Detail: {0}": "Détail : {0}"
 }

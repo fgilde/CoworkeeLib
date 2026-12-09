@@ -11,7 +11,11 @@ namespace Coworkee.Client.Blazor.Components.Widgets;
 public static class WidgetSnippet
 {
     /// <summary>The script tag of the loader at <paramref name="baseUrl"/> (the widgets' address) with the chosen key, culture and theme, then <see cref="Tag"/>.</summary>
-    public static string Build(string baseUrl, WidgetDto widget, IReadOnlyDictionary<string, object?> values, string? key, string? culture, string? theme)
+    public static string Build(string baseUrl, WidgetDto widget, IReadOnlyDictionary<string, object?> values, string? key, string? culture, string? theme) =>
+        Script(baseUrl, key, culture, theme) + "\n" + Tag(widget, values);
+
+    /// <summary>The loader's script tag at <paramref name="baseUrl"/> (the widgets' address), with <c>data-*</c> only for the given key, culture and theme.</summary>
+    public static string Script(string baseUrl, string? key = null, string? culture = null, string? theme = null)
     {
         var script = new StringBuilder("<script src=\"").Append(Encode($"{baseUrl.TrimEnd('/')}/cw.js", '"')).Append('"');
         foreach (var (name, value) in new[] { ("data-key", key), ("data-culture", culture), ("data-theme", theme) })
@@ -22,7 +26,7 @@ public static class WidgetSnippet
             }
         }
 
-        return script.Append("></script>\n").Append(Tag(widget, values)).ToString();
+        return script.Append("></script>").ToString();
     }
 
     /// <summary>
@@ -56,10 +60,11 @@ public static class WidgetSnippet
     public static IReadOnlyDictionary<string, object?> Attributes(WidgetDto widget, IReadOnlyDictionary<string, object?> values) =>
         Changed(widget, values).ToDictionary(c => c.Parameter.Attribute, c => c.Value, StringComparer.Ordinal);
 
-    // equal when the loader would read the same: the formatted texts, so 25 and 25.0, or a record and its JSON, are one value
+    // null is "use the default" (a cleared field), never a value of its own; equal when the loader would read the same: the formatted texts, so 25 and
+    // 25.0, or a record and its JSON, are one value
     private static IEnumerable<(WidgetParameterDto Parameter, object? Value)> Changed(WidgetDto widget, IReadOnlyDictionary<string, object?> values) =>
         widget.Parameters
-            .Where(p => values.ContainsKey(p.Name))
+            .Where(p => values.TryGetValue(p.Name, out var value) && value is not null and not JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined })
             .Select(p => (Parameter: p, Value: values[p.Name]))
             .Where(c => Text(c.Parameter, c.Value) != Text(c.Parameter, c.Parameter.Default));
 

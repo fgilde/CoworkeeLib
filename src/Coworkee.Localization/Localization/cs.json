@@ -3152,12 +3152,12 @@
   "CMS pages": "Stránky CMS",
   "Folders": "Složky",
   "Web components": "Webové komponenty",
-  "Widget origins": "Původy widgetů",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Weby, jejichž stránky smějí vkládat widgety a přihlašovat se, jeden na řádek, např. https://shop.example.com. Weby publikovatelných klíčů a vlastní stránky aplikace nepotřebují záznam.",
+  "Web component origins": "Původy webových komponent",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Weby, jejichž stránky smějí vkládat webové komponenty a přihlašovat se, jeden na řádek, např. https://shop.example.com. Weby publikovatelných klíčů a vlastní stránky aplikace nepotřebují záznam.",
   "Only listed origins": "Pouze uvedené původy",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonymní widgety fungují jen na uvedených webech, webech publikovatelných klíčů a vlastních stránkách aplikace. Vypnuto: zobrazit je smí jakýkoli web.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonymní webové komponenty fungují jen na uvedených webech, webech publikovatelných klíčů a vlastních stránkách aplikace. Vypnuto: zobrazit je smí jakýkoli web.",
   "Allowed IP ranges": "Povolené rozsahy IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonymní widgety odpovídají jen návštěvníkům z těchto sítí, jeden rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonymní webové komponenty odpovídají jen návštěvníkům z těchto sítí, jeden rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu.",
   "Captcha on web components": "Captcha ve webových komponentách",
   "Anonymous web components on other sites ask for it before they send a form.": "Anonymní webové komponenty na jiných webech ho vyžadují, než odešlou formulář.",
   "Signing in…": "Přihlašování…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Tato webová komponenta nemá žádné atributy.",
   "To preview with a publishable key, create one first.": "Pro náhled s publikovatelným klíčem si ho nejprve vytvořte.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Které weby smějí vkládat webové komponenty a přihlašovat se přes ně a kde odpovídají anonymní. Změny platí okamžitě.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Vaše stránka může změnit motiv proměnnými --cw-primary, --cw-radius a --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Vaše stránka může změnit motiv proměnnými --cw-primary, --cw-radius a --cw-font.",
+  "Detail: {0}": "Podrobnosti: {0}"
 }

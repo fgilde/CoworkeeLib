@@ -3152,12 +3152,12 @@
   "CMS pages": "CMS-pagina's",
   "Folders": "Mappen",
   "Web components": "Webcomponenten",
-  "Widget origins": "Widget-herkomst",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sites waarvan de pagina's de widgets mogen insluiten en aanmelden, één per regel, bijv. https://shop.example.com. De sites van publiceerbare sleutels en de eigen pagina's van de app hebben geen vermelding nodig.",
+  "Web component origins": "Herkomst van webcomponenten",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sites waarvan de pagina's de webcomponenten mogen insluiten en aanmelden, één per regel, bijv. https://shop.example.com. De sites van publiceerbare sleutels en de eigen pagina's van de app hebben geen vermelding nodig.",
   "Only listed origins": "Alleen vermelde herkomsten",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonieme widgets werken alleen op de vermelde sites, de sites van publiceerbare sleutels en de eigen pagina's van de app. Uit: elke site mag ze tonen.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonieme webcomponenten werken alleen op de vermelde sites, de sites van publiceerbare sleutels en de eigen pagina's van de app. Uit: elke site mag ze tonen.",
   "Allowed IP ranges": "Toegestane IP-bereiken",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonieme widgets antwoorden alleen bezoekers uit deze netwerken, één bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonieme webcomponenten antwoorden alleen bezoekers uit deze netwerken, één bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe.",
   "Captcha on web components": "Captcha bij webcomponenten",
   "Anonymous web components on other sites ask for it before they send a form.": "Anonieme webcomponenten op andere sites vragen erom voordat ze een formulier versturen.",
   "Signing in…": "Bezig met aanmelden…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Deze webcomponent heeft geen kenmerken.",
   "To preview with a publishable key, create one first.": "Maak eerst een publiceerbare sleutel aan om er een voorbeeld mee te zien.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Welke sites de webcomponenten mogen insluiten en zich erbij mogen aanmelden, en waar anonieme antwoorden. Wijzigingen gelden direct.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Uw pagina kan het thema wijzigen met de variabelen --cw-primary, --cw-radius en --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Uw pagina kan het thema wijzigen met de variabelen --cw-primary, --cw-radius en --cw-font.",
+  "Detail: {0}": "Detail: {0}"
 }

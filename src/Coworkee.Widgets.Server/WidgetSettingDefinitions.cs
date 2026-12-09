@@ -11,13 +11,13 @@ internal sealed class WidgetSettingDefinitions : ISettingDefinitionContributor
     {
         SettingScope[] global = [SettingScope.Global];
         context.Group(WidgetSettingNames.Group, "Web components", page: "/developer/web-components")
-            .Add(WidgetSettingNames.Origins, "Widget origins", SettingType.Text, global,
-                description: "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.",
+            .Add(WidgetSettingNames.Origins, "Web component origins", SettingType.Text, global,
+                description: "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.",
                 check: OriginsProblem)
             .Add(WidgetSettingNames.OnlyListedOrigins, "Only listed origins", SettingType.Bool, global, "false",
-                description: "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.")
+                description: "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.")
             .Add(WidgetSettingNames.AllowedIpRanges, "Allowed IP ranges", SettingType.Text, global,
-                description: "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.",
+                description: "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.",
                 check: v => { try { IpRange.ParseList(v); return null; } catch (FormatException e) { return e.Message; } });
     }
 

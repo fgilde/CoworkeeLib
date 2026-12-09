@@ -3152,12 +3152,12 @@
   "CMS pages": "Σελίδες CMS",
   "Folders": "Φάκελοι",
   "Web components": "Στοιχεία ιστού",
-  "Widget origins": "Προελεύσεις widget",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Ιστότοποι των οποίων οι σελίδες μπορούν να ενσωματώνουν τα widget και να συνδέονται, ένας ανά γραμμή, π.χ. https://shop.example.com. Οι ιστότοποι των δημοσιεύσιμων κλειδιών και οι σελίδες της εφαρμογής δεν χρειάζονται καταχώριση.",
+  "Web component origins": "Προελεύσεις στοιχείων ιστού",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Ιστότοποι των οποίων οι σελίδες μπορούν να ενσωματώνουν τα στοιχεία ιστού και να συνδέονται, ένας ανά γραμμή, π.χ. https://shop.example.com. Οι ιστότοποι των δημοσιεύσιμων κλειδιών και οι σελίδες της εφαρμογής δεν χρειάζονται καταχώριση.",
   "Only listed origins": "Μόνο οι καταχωρισμένες προελεύσεις",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Τα ανώνυμα widget λειτουργούν μόνο στους καταχωρισμένους ιστότοπους, στους ιστότοπους των δημοσιεύσιμων κλειδιών και στις σελίδες της εφαρμογής. Ανενεργό: κάθε ιστότοπος μπορεί να τα εμφανίζει.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Τα ανώνυμα στοιχεία ιστού λειτουργούν μόνο στους καταχωρισμένους ιστότοπους, στους ιστότοπους των δημοσιεύσιμων κλειδιών και στις σελίδες της εφαρμογής. Ανενεργό: κάθε ιστότοπος μπορεί να τα εμφανίζει.",
   "Allowed IP ranges": "Επιτρεπόμενα εύρη IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Τα ανώνυμα widget απαντούν μόνο σε επισκέπτες από αυτά τα δίκτυα, ένα εύρος ανά γραμμή, π.χ. 203.0.113.0/24. Κενό επιτρέπει κάθε διεύθυνση.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Τα ανώνυμα στοιχεία ιστού απαντούν μόνο σε επισκέπτες από αυτά τα δίκτυα, ένα εύρος ανά γραμμή, π.χ. 203.0.113.0/24. Κενό επιτρέπει κάθε διεύθυνση.",
   "Captcha on web components": "Captcha στα στοιχεία ιστού",
   "Anonymous web components on other sites ask for it before they send a form.": "Τα ανώνυμα στοιχεία ιστού σε άλλους ιστότοπους το ζητούν πριν στείλουν μια φόρμα.",
   "Signing in…": "Σύνδεση…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Αυτό το στοιχείο ιστού δεν έχει χαρακτηριστικά.",
   "To preview with a publishable key, create one first.": "Για προεπισκόπηση με δημοσιεύσιμο κλειδί, δημιουργήστε πρώτα ένα.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Ποιοι ιστότοποι μπορούν να ενσωματώνουν τα στοιχεία ιστού και να συνδέονται μέσω αυτών, και πού απαντούν τα ανώνυμα. Οι αλλαγές ισχύουν αμέσως.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Η σελίδα σας μπορεί να αλλάξει το θέμα με τις μεταβλητές --cw-primary, --cw-radius και --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Η σελίδα σας μπορεί να αλλάξει το θέμα με τις μεταβλητές --cw-primary, --cw-radius και --cw-font.",
+  "Detail: {0}": "Λεπτομέρειες: {0}"
 }

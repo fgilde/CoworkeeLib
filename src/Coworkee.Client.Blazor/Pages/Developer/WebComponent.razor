@@ -2,6 +2,7 @@
 @using Coworkee.Client.Blazor.Components.Widgets
 
 <PageTitle>@(_widget?.Title ?? L["Web components"]) · @Options.AppTitle</PageTitle>
+<RealtimeSubscription Topic="@_userTopic" OnEvent="UserChangedAsync" />
 
 @if (_notFound)
 {
@@ -40,13 +41,16 @@
 
 <div class="cw-wcd" data-tag="@_widget.Tag">
     <div>
-        <MudButton Href="developer/web-components" Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ArrowBack" Class="mb-2">@L["Web components"]</MudButton>
+        @if (Links.Href("/developer/web-components") is { } back)
+        {
+            <MudButton Href="@back" Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ArrowBack" Class="mb-2" data-testid="wc-back">@L["Web components"]</MudButton>
+        }
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
             <MudText Typo="Typo.h4" HtmlTag="h1">@_widget.Title</MudText>
             <code>&lt;@_widget.Tag&gt;</code>
             @foreach (var mode in WebComponents.Modes(_widget.Auth))
             {
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@mode.Icon" Color="@(mode.Key == "Anonymous" ? Color.Success : Color.Default)" Class="ma-0" data-auth="@mode.Key">@L[mode.Label]</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@mode.Icon" Color="@(mode.Key == "Anonymous" ? Color.Success : Color.Default)" Class="ma-0" data-auth="@mode.Key">@WebComponents.Label(L, mode)</MudChip>
             }
         </MudStack>
         @if (_widget.Description is { Length: > 0 } description)
@@ -55,7 +59,7 @@
         }
         @if (WebComponents.Modes(_widget.SubmitRequires).ToList() is { Count: > 0 } submit)
         {
-            <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1" data-testid="wc-submit">@L["Sending needs: {0}", string.Join(", ", submit.Select(m => L[m.Label]))]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1" data-testid="wc-submit">@L["Sending needs: {0}", string.Join(", ", submit.Select(m => WebComponents.Label(L, m)))]</MudText>
         }
     </div>
 
@@ -89,12 +93,12 @@
                 </MudSelect>
                 <MudSwitch T="bool" @bind-Value="_hostile" Label="@L["Hostile CSS"]" Color="Color.Warning" Class="ma-0" data-testid="wc-hostile" />
             </div>
-            @if (_keys.Count == 0 && _signedIn)
+            @if (_keys.Count == 0 && _signedIn && Links.Href("/profile/api-keys") is { } keysPage)
             {
                 <PermissionView Permission="@ApiKeyPermissions.CreatePublishable">
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
                         @L["To preview with a publishable key, create one first."]
-                        <MudLink Href="/profile/api-keys" Typo="Typo.caption" data-testid="wc-create-key">@L["API keys"]</MudLink>
+                        <MudLink Href="@keysPage" Typo="Typo.caption" data-testid="wc-create-key">@L["API keys"]</MudLink>
                     </MudText>
                 </PermissionView>
             }
@@ -133,7 +137,7 @@
                             <code>@e.Name</code>
                             @if (e.Fields.Count > 0)
                             {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">detail: @string.Join(", ", e.Fields.Select(f => $"{f.Attribute} ({f.Type})"))</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Detail: {0}", string.Join(", ", e.Fields.Select(f => $"{f.Attribute} ({f.Type})"))]</MudText>
                             }
                         </div>
                     }

@@ -81,16 +81,21 @@ internal static partial class WidgetAssetEndpoints
         var written = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (name, value) in values)
         {
+            var parameter = widget.Parameters.FirstOrDefault(p => string.Equals(p.Attribute, name, StringComparison.OrdinalIgnoreCase));
             var (attribute, type) = string.Equals(name, "group", StringComparison.OrdinalIgnoreCase) ? ("group", "string")
-                : widget.Parameters.FirstOrDefault(p => string.Equals(p.Attribute, name, StringComparison.OrdinalIgnoreCase)) is { } parameter ? (parameter.Attribute, parameter.Type)
+                : parameter is not null ? (parameter.Attribute, parameter.Type)
                 : (null, null);
-            if (attribute is null || !written.Add(attribute) || WidgetAttributes.Format(type!, value) is not { } text)
+            // false against a default of true must be written (dense="false"), else the loader reads the absent attribute as the default
+            var text = type == "boolean" && value.ValueKind == JsonValueKind.False && parameter?.Default is { ValueKind: JsonValueKind.True }
+                ? "false"
+                : WidgetAttributes.Format(type ?? "string", value);
+            if (attribute is null || !written.Add(attribute) || text is null)
             {
                 continue;
             }
 
             element.Append(' ').Append(attribute);
-            if (type != "boolean")
+            if (type != "boolean" || text == "false")
             {
                 element.Append("=\"").Append(HtmlEncoder.Default.Encode(text)).Append('"');
             }

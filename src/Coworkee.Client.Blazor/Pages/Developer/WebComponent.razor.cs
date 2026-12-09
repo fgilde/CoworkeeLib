@@ -3,6 +3,7 @@ using Coworkee.Client.Blazor.Components.Widgets;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Realtime;
 using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -18,6 +19,9 @@ public partial class WebComponent
 {
     internal const int LogSize = 100;
 
+    // the loader's theme without data-theme
+    private const string DefaultTheme = "light";
+
     private WidgetsInfoDto? _info;
     private WidgetDto? _widget;
     private IReadOnlyDictionary<string, object?> _values = new Dictionary<string, object?>();
@@ -26,10 +30,11 @@ public partial class WebComponent
     private bool _notFound;
     private bool _failed;
     private bool _signedIn;
-    private string? _theme = "light";
+    private string? _theme = DefaultTheme;
     private string? _culture;
     private Guid? _keyId;
     private bool _hostile;
+    private string _userTopic = string.Empty;
 
     [Inject] private WidgetsInfoStore Widgets { get; set; } = null!;
 
@@ -39,13 +44,16 @@ public partial class WebComponent
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     [Parameter] public string Tag { get; set; } = string.Empty;
 
     private ApiKeyDto? Key => _keys.FirstOrDefault(k => k.Id == _keyId);
 
-    private string Snippet => WidgetSnippet.Build(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme);
+    // the default theme needs no data-theme, like the attributes at their defaults
+    private string Snippet => WidgetSnippet.Build(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme == DefaultTheme ? null : _theme);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -77,8 +85,23 @@ public partial class WebComponent
 
         _values = WidgetPropertyEditor.FromAttributes(_widget, new Dictionary<string, string?>());
         _log.Clear();
-        _signedIn = AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true;
+        var user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        _signedIn = user?.Identity?.IsAuthenticated == true;
+        _userTopic = _signedIn && ClientUser.From(user!).TryGetUserId(out var userId) ? RealtimeTopics.User(userId) : string.Empty;
         _keys = _signedIn ? await PublishableKeysAsync() : [];
+    }
+
+    // a key created or revoked here or in another tab (ApiKey publishes on its owner's topic, which carries other events too): the picker follows
+    private async Task UserChangedAsync(RealtimeEnvelope envelope)
+    {
+        if (EntityChangedPayload.From(envelope) is { EntityType: "ApiKey" })
+        {
+            _keys = await PublishableKeysAsync();
+            if (Key is null)
+            {
+                _keyId = null;
+            }
+        }
     }
 
     // the keys the preview and the snippet can use: the user's own publishable ones that still work

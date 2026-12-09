@@ -1,4 +1,5 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components.Widgets;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
@@ -22,7 +23,9 @@ public partial class WebComponents
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
-    private string Loader => $"<script src=\"{_info!.BaseUrl}/cw.js\"></script>";
+    [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
+
+    private string Loader => WidgetSnippet.Script(_info!.BaseUrl);
 
     // named groups by name, the ungrouped last
     private IEnumerable<IGrouping<string?, WidgetDto>> Groups =>
@@ -44,15 +47,21 @@ public partial class WebComponents
         }
     }
 
-    private static string Detail(WidgetDto widget) => $"developer/web-components/{Uri.EscapeDataString(widget.Tag)}";
+    // through the page registry: an app may have moved or replaced the detail page; null when it turned it off
+    private string? Detail(WidgetDto widget) => Links.Href($"/developer/web-components/{Uri.EscapeDataString(widget.Tag)}");
 
-    /// <summary>Who may use a widget (the manifest's <see cref="WidgetDto.Auth"/> or <see cref="WidgetDto.SubmitRequires"/>), as chips.</summary>
-    internal static IEnumerable<(string Key, string Label, string Icon)> Modes(string auth) =>
+    /// <summary>
+    /// Who may use a widget (the manifest's <see cref="WidgetDto.Auth"/> or <see cref="WidgetDto.SubmitRequires"/>), as chips; <c>Label</c> is the text
+    /// key, null for a mode this page does not know (shown by its name, <see cref="Label"/>).
+    /// </summary>
+    internal static IEnumerable<(string Key, string? Label, string Icon)> Modes(string auth) =>
         auth.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(mode => mode != "None").Select(mode => mode switch
         {
             "Anonymous" => (mode, "Anonymous", Icons.Material.Outlined.Public),
             "ApiKey" => (mode, "Publishable key", Icons.Material.Outlined.VpnKey),
             "Login" => (mode, "Sign-in", Icons.Material.Outlined.Login),
-            _ => (mode, mode, Icons.Material.Outlined.Lock),
+            _ => (mode, (string?)null, Icons.Material.Outlined.Lock),
         });
+
+    internal static string Label(CoworkeeLocalizer l, (string Key, string? Label, string Icon) mode) => mode.Label is null ? mode.Key : l[mode.Label];
 }

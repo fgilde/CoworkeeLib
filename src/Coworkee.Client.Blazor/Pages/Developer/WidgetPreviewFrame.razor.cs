@@ -13,9 +13,15 @@ namespace Coworkee.Client.Blazor.Pages.Developer;
 /// </summary>
 public partial class WidgetPreviewFrame : IAsyncDisposable
 {
+    /// <summary>How long the frame waits for the next change before it loads again, so typing does not reload it on every key.</summary>
+    internal static TimeSpan Debounce { get; set; } = TimeSpan.FromMilliseconds(400);
+
     private ElementReference _frame;
     private IJSObjectReference? _listener;
     private DotNetObjectReference<WidgetPreviewFrame>? _self;
+    private string? _source;
+    private CancellationTokenSource? _pending;
+    private bool _disposed;
 
     [Inject] private IJSRuntime JS { get; set; } = null!;
 
@@ -53,14 +59,69 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
         ("events", string.Join(',', Widget.Events.Select(e => e.Name))),
     }.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Name}={Uri.EscapeDataString(p.Value!)}"));
 
+    protected override void OnParametersSet()
+    {
+        var next = Source;
+        _pending?.Cancel();
+        if (_source is null)
+        {
+            _source = next;
+        }
+        else if (next != _source)
+        {
+            _ = LoadLaterAsync(next, (_pending = new CancellationTokenSource()).Token);
+        }
+    }
+
+    // the last change after a quiet moment wins; the frame keeps showing the previous state until then
+    private async Task LoadLaterAsync(string source, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(Debounce, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (!cancellationToken.IsCancellationRequested && !_disposed)
+            {
+                _source = source;
+                StateHasChanged();
+            }
+        });
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && Uri.TryCreate(BaseUrl, UriKind.Absolute, out var url))
+        if (!firstRender || !Uri.TryCreate(BaseUrl, UriKind.Absolute, out var url))
         {
-            _self = DotNetObjectReference.Create(this);
-            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/widget-preview.js");
-            _listener = await module.InvokeAsync<IJSObjectReference>("listen", _frame, url.GetLeftPart(UriPartial.Authority), _self);
+            return;
         }
+
+        _self = DotNetObjectReference.Create(this);
+        IJSObjectReference listener;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/widget-preview.js");
+            listener = await module.InvokeAsync<IJSObjectReference>("listen", _frame, url.GetLeftPart(UriPartial.Authority), _self);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        // the page was left while the listener started: nobody disposes it later
+        if (_disposed)
+        {
+            await StopAsync(listener);
+            return;
+        }
+
+        _listener = listener;
     }
 
     /// <summary>An event the widget in the frame emitted.</summary>
@@ -69,19 +130,35 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _pending?.Cancel();
+        _pending?.Dispose();
+        _pending = null;
+        if (_listener is not null)
+        {
+            await StopAsync(_listener);
+            _listener = null;
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    private async Task StopAsync(IJSObjectReference listener)
+    {
         try
         {
-            if (_listener is not null)
-            {
-                await _listener.InvokeVoidAsync("dispose");
-                await _listener.DisposeAsync();
-            }
+            await listener.InvokeVoidAsync("dispose");
+            await listener.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {
         }
 
         _self?.Dispose();
-        GC.SuppressFinalize(this);
     }
 }

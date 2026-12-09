@@ -3152,12 +3152,12 @@
   "CMS pages": "CMS-sider",
   "Folders": "Mapper",
   "Web components": "Webkomponenter",
-  "Widget origins": "Widget-oprindelser",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Websteder, hvis sider må indlejre widgets og logge ind, ét pr. linje, f.eks. https://shop.example.com. Webstederne for publicerbare nøgler og appens egne sider behøver ingen post.",
+  "Web component origins": "Webkomponent-oprindelser",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Websteder, hvis sider må indlejre webkomponenter og logge ind, ét pr. linje, f.eks. https://shop.example.com. Webstederne for publicerbare nøgler og appens egne sider behøver ingen post.",
   "Only listed origins": "Kun angivne oprindelser",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyme widgets virker kun på de angivne websteder, webstederne for publicerbare nøgler og appens egne sider. Fra: ethvert websted må vise dem.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyme webkomponenter virker kun på de angivne websteder, webstederne for publicerbare nøgler og appens egne sider. Fra: ethvert websted må vise dem.",
   "Allowed IP ranges": "Tilladte IP-intervaller",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme widgets svarer kun besøgende fra disse netværk, ét interval pr. linje, f.eks. 203.0.113.0/24. Tom tillader enhver adresse.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme webkomponenter svarer kun besøgende fra disse netværk, ét interval pr. linje, f.eks. 203.0.113.0/24. Tom tillader enhver adresse.",
   "Captcha on web components": "Captcha i webkomponenter",
   "Anonymous web components on other sites ask for it before they send a form.": "Anonyme webkomponenter på andre websteder beder om den, før de sender en formular.",
   "Signing in…": "Logger ind…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Denne webkomponent har ingen attributter.",
   "To preview with a publishable key, create one first.": "Opret først en publicerbar nøgle for at se forhåndsvisningen med den.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Hvilke websteder der må indlejre webkomponenterne og logge ind via dem, og hvor anonyme svarer. Ændringer gælder straks.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Din side kan ændre temaet med variablerne --cw-primary, --cw-radius og --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Din side kan ændre temaet med variablerne --cw-primary, --cw-radius og --cw-font.",
+  "Detail: {0}": "Detalje: {0}"
 }

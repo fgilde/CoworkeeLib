@@ -41,7 +41,7 @@ internal sealed class ApiDocsNavigation : INavigationContributor
             Visible: services => GrantedAsync(services, AiPermissions.Chat),
             Description: "Connect AI clients such as Claude, VS Code or Cursor to the MCP server of the app."),
         new("Web components", "/developer/web-components", Icons.Material.Outlined.Widgets, Group: Group, Order: 6, Visible: WidgetsAsync,
-            Description: "Widgets of the app for other sites: browse, configure, preview and copy their HTML."),
+            Description: "Web components of the app for other sites: browse, configure, preview and copy their HTML."),
     ];
 
     // without the portal /developer answers "Not found."

@@ -64,10 +64,18 @@
             <div class="cw-wc-grid">
                 @foreach (var widget in group)
                 {
+                    var href = Detail(widget);
                     <MudPaper Outlined="true" Class="cw-wc-card" data-tag="@widget.Tag">
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             <MudIcon Icon="@Icons.Material.Outlined.Widgets" Color="Color.Primary" />
-                            <MudLink Href="@Detail(widget)" Typo="Typo.h6" Underline="Underline.Hover" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudLink>
+                            @if (href is null)
+                            {
+                                <MudText Typo="Typo.h6" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudText>
+                            }
+                            else
+                            {
+                                <MudLink Href="@href" Typo="Typo.h6" Underline="Underline.Hover" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudLink>
+                            }
                         </MudStack>
                         <code>&lt;@widget.Tag&gt;</code>
                         @if (widget.Description is { Length: > 0 } description)
@@ -79,10 +87,13 @@
                             @foreach (var mode in Modes(widget.Auth))
                             {
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@mode.Icon" Color="@(mode.Key == "Anonymous" ? Color.Success : Color.Default)" Class="ma-0"
-                                         data-auth="@mode.Key">@L[mode.Label]</MudChip>
+                                         data-auth="@mode.Key">@Label(L, mode)</MudChip>
                             }
                             <MudSpacer />
-                            <MudButton Href="@Detail(widget)" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" EndIcon="@Icons.Material.Outlined.ArrowForward">@L["Configure"]</MudButton>
+                            @if (href is not null)
+                            {
+                                <MudButton Href="@href" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" EndIcon="@Icons.Material.Outlined.ArrowForward">@L["Configure"]</MudButton>
+                            }
                         </MudStack>
                     </MudPaper>
                 }
@@ -93,7 +104,7 @@
     <PermissionView Permission="@SettingsPermissions.Manage">
         <section id="origins" data-testid="wc-origins">
             <div class="cw-wc-head">
-                <MudText Typo="Typo.h5" HtmlTag="h2">@L["Widget origins"]</MudText>
+                <MudText Typo="Typo.h5" HtmlTag="h2">@L["Web component origins"]</MudText>
                 <MudText Typo="Typo.body2" Class="mud-text-secondary" HtmlTag="p" Style="flex-basis:100%">
                     @L["Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once."]
                 </MudText>

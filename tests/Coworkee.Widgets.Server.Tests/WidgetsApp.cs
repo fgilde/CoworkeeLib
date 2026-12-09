@@ -169,6 +169,10 @@ public sealed class TestWidget : CoworkeeWidget
 
     [Parameter] public int PageSize { get; set; } = 10;
 
+    [Parameter] public bool Dense { get; set; }
+
+    [Parameter] public bool Header { get; set; } = true;
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, "div");

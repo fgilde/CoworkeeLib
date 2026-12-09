@@ -3152,12 +3152,12 @@
   "CMS pages": "CMS sayfaları",
   "Folders": "Klasörler",
   "Web components": "Web bileşenleri",
-  "Widget origins": "Widget kaynakları",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sayfaları widget'ları gömebilen ve oturum açabilen siteler, satır başına bir tane, ör. https://shop.example.com. Yayınlanabilir anahtarların siteleri ve uygulamanın kendi sayfaları için giriş gerekmez.",
+  "Web component origins": "Web bileşeni kaynakları",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Sayfaları web bileşenlerini gömebilen ve oturum açabilen siteler, satır başına bir tane, ör. https://shop.example.com. Yayınlanabilir anahtarların siteleri ve uygulamanın kendi sayfaları için giriş gerekmez.",
   "Only listed origins": "Yalnızca listelenen kaynaklar",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonim widget'lar yalnızca listelenen sitelerde, yayınlanabilir anahtarların sitelerinde ve uygulamanın kendi sayfalarında çalışır. Kapalıyken her site bunları gösterebilir.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonim web bileşenleri yalnızca listelenen sitelerde, yayınlanabilir anahtarların sitelerinde ve uygulamanın kendi sayfalarında çalışır. Kapalıyken her site bunları gösterebilir.",
   "Allowed IP ranges": "İzin verilen IP aralıkları",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonim widget'lar yalnızca bu ağlardaki ziyaretçilere yanıt verir, satır başına bir aralık, ör. 203.0.113.0/24. Boş bırakılırsa her adrese izin verilir.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonim web bileşenleri yalnızca bu ağlardaki ziyaretçilere yanıt verir, satır başına bir aralık, ör. 203.0.113.0/24. Boş bırakılırsa her adrese izin verilir.",
   "Captcha on web components": "Web bileşenlerinde captcha",
   "Anonymous web components on other sites ask for it before they send a form.": "Diğer sitelerdeki anonim web bileşenleri bir form göndermeden önce bunu ister.",
   "Signing in…": "Oturum açılıyor…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Bu web bileşeninin özniteliği yok.",
   "To preview with a publishable key, create one first.": "Yayınlanabilir bir anahtarla önizlemek için önce bir tane oluşturun.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Hangi sitelerin web bileşenlerini yerleştirebileceği ve onlar üzerinden oturum açabileceği, anonim olanların nerede yanıt verdiği. Değişiklikler hemen geçerli olur.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Sayfanız temayı --cw-primary, --cw-radius ve --cw-font değişkenleriyle değiştirebilir."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Sayfanız temayı --cw-primary, --cw-radius ve --cw-font değişkenleriyle değiştirebilir.",
+  "Detail: {0}": "Ayrıntı: {0}"
 }

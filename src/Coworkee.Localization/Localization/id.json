@@ -3152,12 +3152,12 @@
   "CMS pages": "Halaman CMS",
   "Folders": "Folder",
   "Web components": "Komponen web",
-  "Widget origins": "Asal widget",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Situs yang halamannya boleh menyematkan widget dan masuk, satu per baris, mis. https://shop.example.com. Situs kunci yang dapat dipublikasikan dan halaman aplikasi sendiri tidak memerlukan entri.",
+  "Web component origins": "Asal komponen web",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Situs yang halamannya boleh menyematkan komponen web dan masuk, satu per baris, mis. https://shop.example.com. Situs kunci yang dapat dipublikasikan dan halaman aplikasi sendiri tidak memerlukan entri.",
   "Only listed origins": "Hanya asal yang terdaftar",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Widget anonim hanya berfungsi di situs yang terdaftar, situs kunci yang dapat dipublikasikan, dan halaman aplikasi sendiri. Jika nonaktif, situs mana pun boleh menampilkannya.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Komponen web anonim hanya berfungsi di situs yang terdaftar, situs kunci yang dapat dipublikasikan, dan halaman aplikasi sendiri. Jika nonaktif, situs mana pun boleh menampilkannya.",
   "Allowed IP ranges": "Rentang IP yang diizinkan",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Widget anonim hanya menjawab pengunjung dari jaringan ini, satu rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Komponen web anonim hanya menjawab pengunjung dari jaringan ini, satu rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun.",
   "Captcha on web components": "Captcha pada komponen web",
   "Anonymous web components on other sites ask for it before they send a form.": "Komponen web anonim di situs lain memintanya sebelum mengirim formulir.",
   "Signing in…": "Sedang masuk…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Komponen web ini tidak memiliki atribut.",
   "To preview with a publishable key, create one first.": "Untuk pratinjau dengan kunci yang dapat dipublikasikan, buat satu terlebih dahulu.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Situs mana yang boleh menyematkan komponen web dan masuk melaluinya, serta di mana komponen anonim menjawab. Perubahan langsung berlaku.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Halaman Anda dapat mengubah tema dengan variabel --cw-primary, --cw-radius, dan --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Halaman Anda dapat mengubah tema dengan variabel --cw-primary, --cw-radius, dan --cw-font.",
+  "Detail: {0}": "Detail: {0}"
 }

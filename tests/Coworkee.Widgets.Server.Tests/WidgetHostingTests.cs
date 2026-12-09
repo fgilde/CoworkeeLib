@@ -68,6 +68,15 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
     }
 
     [Fact]
+    public async Task The_frame_writes_false_only_against_a_default_of_true()
+    {
+        var body = await FrameAsync("tag=cw-test&attrs=" + Uri.EscapeDataString("""{"header":false,"dense":false}"""));
+        body.ShouldContain("""<cw-test header="false"></cw-test>""");
+
+        (await FrameAsync("tag=cw-test&attrs=" + Uri.EscapeDataString("""{"header":true,"dense":true}"""))).ShouldContain("<cw-test header dense></cw-test>");
+    }
+
+    [Fact]
     public async Task The_frame_renders_only_registered_tags_and_encodes_attributes()
     {
         var body = await FrameAsync("tag=cw-test&attrs=" + Uri.EscapeDataString("""{"title":"<b>","page-size":5}"""));

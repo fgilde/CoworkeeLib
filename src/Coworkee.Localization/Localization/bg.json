@@ -3152,12 +3152,12 @@
   "CMS pages": "CMS страници",
   "Folders": "Папки",
   "Web components": "Уеб компоненти",
-  "Widget origins": "Произход на уиджетите",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Сайтове, чиито страници могат да вграждат уиджетите и да влизат, по един на ред, напр. https://shop.example.com. Сайтовете на публикуемите ключове и собствените страници на приложението не се нуждаят от запис.",
+  "Web component origins": "Произход на уеб компонентите",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Сайтове, чиито страници могат да вграждат уеб компонентите и да влизат, по един на ред, напр. https://shop.example.com. Сайтовете на публикуемите ключове и собствените страници на приложението не се нуждаят от запис.",
   "Only listed origins": "Само изброени произходи",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонимните уиджети работят само на изброените сайтове, сайтовете на публикуемите ключове и собствените страници на приложението. Изключено: всеки сайт може да ги показва.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонимните уеб компоненти работят само на изброените сайтове, сайтовете на публикуемите ключове и собствените страници на приложението. Изключено: всеки сайт може да ги показва.",
   "Allowed IP ranges": "Разрешени IP диапазони",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимните уиджети отговарят само на посетители от тези мрежи, по един диапазон на ред, напр. 203.0.113.0/24. Празно разрешава всеки адрес.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимните уеб компоненти отговарят само на посетители от тези мрежи, по един диапазон на ред, напр. 203.0.113.0/24. Празно разрешава всеки адрес.",
   "Captcha on web components": "Captcha в уеб компонентите",
   "Anonymous web components on other sites ask for it before they send a form.": "Анонимните уеб компоненти на други сайтове го искат, преди да изпратят формуляр.",
   "Signing in…": "Влизане…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Този уеб компонент няма атрибути.",
   "To preview with a publishable key, create one first.": "За преглед с публикуем ключ първо създайте такъв.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Кои сайтове могат да вграждат уеб компонентите и да влизат чрез тях и къде отговарят анонимните. Промените важат веднага.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Вашата страница може да промени темата с променливите --cw-primary, --cw-radius и --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Вашата страница може да промени темата с променливите --cw-primary, --cw-radius и --cw-font.",
+  "Detail: {0}": "Подробности: {0}"
 }

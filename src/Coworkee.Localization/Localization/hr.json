@@ -3152,12 +3152,12 @@
   "CMS pages": "CMS stranice",
   "Folders": "Mape",
   "Web components": "Web komponente",
-  "Widget origins": "Podrijetla widgeta",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Web-mjesta čije stranice smiju ugraditi widgete i prijaviti se, jedno po retku, npr. https://shop.example.com. Web-mjesta ključeva za objavu i vlastite stranice aplikacije ne trebaju unos.",
+  "Web component origins": "Podrijetla web komponenti",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "Web-mjesta čije stranice smiju ugraditi web komponente i prijaviti se, jedno po retku, npr. https://shop.example.com. Web-mjesta ključeva za objavu i vlastite stranice aplikacije ne trebaju unos.",
   "Only listed origins": "Samo navedena podrijetla",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonimni widgeti rade samo na navedenim web-mjestima, web-mjestima ključeva za objavu i vlastitim stranicama aplikacije. Isključeno: svako web-mjesto ih smije prikazati.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonimne web komponente rade samo na navedenim web-mjestima, web-mjestima ključeva za objavu i vlastitim stranicama aplikacije. Isključeno: svako web-mjesto ih smije prikazati.",
   "Allowed IP ranges": "Dopušteni IP rasponi",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimni widgeti odgovaraju samo posjetiteljima iz ovih mreža, jedan raspon po retku, npr. 203.0.113.0/24. Prazno dopušta svaku adresu.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimne web komponente odgovaraju samo posjetiteljima iz ovih mreža, jedan raspon po retku, npr. 203.0.113.0/24. Prazno dopušta svaku adresu.",
   "Captcha on web components": "Captcha na web komponentama",
   "Anonymous web components on other sites ask for it before they send a form.": "Anonimne web komponente na drugim stranicama traže ga prije slanja obrasca.",
   "Signing in…": "Prijava…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "Ova web komponenta nema atribute.",
   "To preview with a publishable key, create one first.": "Za pregled s ključem za objavu najprije izradite jedan.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Koja web-mjesta smiju ugraditi web komponente i prijavljivati se putem njih te gdje anonimne odgovaraju. Promjene vrijede odmah.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Vaša stranica može promijeniti temu varijablama --cw-primary, --cw-radius i --cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Vaša stranica može promijeniti temu varijablama --cw-primary, --cw-radius i --cw-font.",
+  "Detail: {0}": "Pojedinosti: {0}"
 }

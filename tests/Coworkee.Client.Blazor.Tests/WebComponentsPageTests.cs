@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bunit;
@@ -6,6 +7,7 @@ using Coworkee.Client.Blazor.Components.Widgets;
 using Coworkee.Client.Blazor.Pages.Developer;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Realtime;
 using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Widgets;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,11 +50,13 @@ public sealed class WebComponentsPageTests : ClientTestBase
             .Returns(new WidgetsInfoDto(BaseUrl, new WidgetManifestDto([], [], "cw-overlay", [Test, Map, SignIn]), new Dictionary<string, string>()));
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
         Services.AddSingleton(_keys);
+        // the real pages, so links follow Replace and Disable
+        Services.AddSingleton(sp => new Navigation.CoworkeePages(Navigation.LibraryPages.All, sp.GetRequiredService<CoworkeeClientOptions>()));
         Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
         [
             new SettingGroupDto(WidgetSettingNames.Group, "Web components",
             [
-                new(WidgetSettingNames.Origins, "Widget origins", null, SettingType.Text, null, Global, null),
+                new(WidgetSettingNames.Origins, "Web component origins", null, SettingType.Text, null, Global, null),
                 new(WidgetSettingNames.OnlyListedOrigins, "Only listed origins", null, SettingType.Bool, "false", Global, null),
                 new(WidgetSettingNames.AllowedIpRanges, "Allowed IP ranges", null, SettingType.Text, null, Global, null),
             ], "/developer/web-components"),
@@ -73,7 +77,7 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.FindAll("[data-auth='Anonymous']").Select(c => c.Closest("[data-tag]")!.GetAttribute("data-tag")).ShouldBe(["cw-test", "cw-sign-in"]);
         page.Find("[data-tag='cw-map']").TextContent.ShouldContain("Publishable key");
         page.Find("[data-tag='cw-map']").TextContent.ShouldContain("Sign-in");
-        page.Find("[data-tag='cw-test'] a").GetAttribute("href").ShouldBe("developer/web-components/cw-test");
+        page.Find("[data-tag='cw-test'] a").GetAttribute("href").ShouldBe("/developer/web-components/cw-test");
         page.Find("[data-testid='wc-loader'] code").TextContent.ShouldBe($"<script src=\"{BaseUrl}/cw.js\"></script>");
     }
 
@@ -91,7 +95,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
             var snippet = page.Find("[data-testid='wc-snippet-code'] code").TextContent;
             snippet.ShouldContain("<cw-test page-size=\"25\" dense></cw-test>");
             snippet.ShouldNotContain("group=");
-            snippet.ShouldStartWith($"<script src=\"{BaseUrl}/cw.js\" data-theme=\"light\"></script>");
+            // the default theme needs no data-theme
+            snippet.ShouldStartWith($"<script src=\"{BaseUrl}/cw.js\"></script>");
         });
     }
 
@@ -142,6 +147,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
 
         await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
         await page.InvokeAsync(() => page.FindComponents<MudSelect<string>>().First(s => s.Instance.Label == "Theme").Instance.ValueChanged.InvokeAsync("dark"));
+        await page.InvokeAsync(() => page.FindComponents<MudSelect<string>>().First(s => s.Instance.Label == "Language").Instance.ValueChanged.InvokeAsync("de-DE"));
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "25" });
         await page.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Hostile CSS").Find("input").ChangeAsync(new() { Value = true });
 
         page.WaitForAssertion(() =>
@@ -149,14 +156,15 @@ public sealed class WebComponentsPageTests : ClientTestBase
             var source = page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!;
             source.ShouldStartWith($"{BaseUrl}/frame?");
             source.ShouldContain("tag=cw-test");
-            source.ShouldContain("attrs=%7B%7D");
+            source.ShouldContain("attrs=" + Uri.EscapeDataString("""{"page-size":25}"""));
+            source.ShouldContain("culture=de-DE");
             source.ShouldContain("key=pk_abc123");
             source.ShouldContain("theme=dark");
             source.ShouldContain("hostile=1");
             source.ShouldContain("events=row-selected");
         });
         page.Find("iframe[data-testid='widget-preview']").GetAttribute("sandbox").ShouldBe("allow-scripts allow-same-origin allow-popups allow-forms");
-        page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("data-key=\"pk_abc123\"");
+        page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldStartWith($"<script src=\"{BaseUrl}/cw.js\" data-key=\"pk_abc123\" data-culture=\"de-DE\" data-theme=\"dark\">");
         // only publishable keys are offered
         page.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ShouldBe([null, key.Id]);
         // the frame's messages count only from the widgets' origin
@@ -231,6 +239,101 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page = Render<WebComponents>();
 
         page.WaitForAssertion(() => page.Find("[data-testid='wc-origins'] [data-testid='widget-settings']"));
+    }
+
+    [Fact]
+    public void A_cleared_value_means_the_default_and_writes_no_attribute()
+    {
+        var values = new Dictionary<string, object?> { ["PageSize"] = null, ["Sort"] = null, ["Title"] = null, ["Columns"] = JsonDocument.Parse("null").RootElement };
+
+        WidgetSnippet.Tag(Test, values).ShouldBe("<cw-test></cw-test>");
+        WidgetSnippet.Attributes(Test, values).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void An_unknown_auth_mode_shows_its_name()
+    {
+        var mode = WebComponents.Modes("Anonymous, Partner").Last();
+
+        mode.Label.ShouldBeNull();
+        WebComponents.Label(Services.GetRequiredService<Localization.CoworkeeLocalizer>(), mode).ShouldBe("Partner");
+    }
+
+    [Fact]
+    public void Links_go_through_the_page_registry()
+    {
+        var options = Services.GetRequiredService<CoworkeeClientOptions>();
+        options.Pages.Replace("web-component", "/tools/components/{Tag}");
+        var list = Render<WebComponents>();
+        list.WaitForAssertion(() => list.Find("[data-tag='cw-test'] a").GetAttribute("href").ShouldBe("/tools/components/cw-test"));
+
+        // the detail page turned off: the cards link nowhere
+        options.Pages.Disable("web-component");
+        list = Render<WebComponents>();
+        list.WaitForAssertion(() => list.Find("[data-tag='cw-test']"));
+        list.FindAll("[data-tag='cw-test'] a").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_detail_page_hides_links_to_pages_that_are_turned_off()
+    {
+        _authorization.SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(ApiKeyPermissions.CreatePublishable));
+        var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+        page.WaitForAssertion(() => page.Find("[data-testid='wc-create-key']").GetAttribute("href").ShouldBe("/profile/api-keys"));
+        page.Find("[data-testid='wc-back']").GetAttribute("href").ShouldBe("/developer/web-components");
+
+        // the API keys live on the profile page
+        Services.GetRequiredService<CoworkeeClientOptions>().Pages.Disable("profile").Disable("web-components");
+        page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+
+        page.WaitForAssertion(() => page.Find("[data-testid='wc-snippet']"));
+        page.FindAll("[data-testid='wc-create-key']").ShouldBeEmpty();
+        page.FindAll("[data-testid='wc-back']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_key_picker_follows_keys_created_and_revoked_elsewhere()
+    {
+        var me = Guid.NewGuid();
+        _authorization.SetAuthorized("Ada").SetClaims(new Claim("sub", me.ToString()));
+        var key = new ApiKeyDto(Guid.NewGuid(), me, "Shop", null, "pk_abc", ["Products.View"], DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30),
+            null, null, null, ApiKeyKind.Publishable, ["https://shop.example.com"], null, "pk_abc123");
+        var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+        page.WaitForAssertion(() => page.Find("[data-testid='wc-snippet']"));
+        page.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ShouldBe([null]);
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
+        realtime.Push(RealtimeTopics.User(me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("ApiKey", key.Id.ToString(), EntityChangedPayload.Created, []));
+
+        page.WaitForAssertion(() => page.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ShouldBe([null, key.Id]));
+        await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
+        page.WaitForAssertion(() => page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("data-key=\"pk_abc123\""));
+
+        // revoked: gone from the picker and from the snippet; other events of the user's topic change nothing
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key with { RevokedAt = DateTimeOffset.UtcNow }]);
+        realtime.Push(RealtimeTopics.User(me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("SettingValue", "x", EntityChangedPayload.Updated, []));
+        page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("data-key=");
+        realtime.Push(RealtimeTopics.User(me), RealtimeEventTypes.EntityChanged, new EntityChangedPayload("ApiKey", key.Id.ToString(), EntityChangedPayload.Updated, ["RevokedAt"]));
+
+        page.WaitForAssertion(() => page.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ShouldBe([null]));
+        page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldNotContain("data-key=");
+    }
+
+    [Fact]
+    public async Task Typing_reloads_the_preview_once_after_a_quiet_moment()
+    {
+        var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']"));
+        var first = page.Find("iframe[data-testid='widget-preview']").GetAttribute("src");
+
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "2" });
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "25" });
+
+        // the snippet follows at once, the frame after the pause, with the last value only
+        page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("page-size=\"25\"");
+        page.Find("iframe[data-testid='widget-preview']").GetAttribute("src").ShouldBe(first);
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain(Uri.EscapeDataString("""{"page-size":25}""")));
     }
 
     [Fact]

@@ -3152,12 +3152,12 @@
   "CMS pages": "صفحات CMS",
   "Folders": "المجلدات",
   "Web components": "مكونات الويب",
-  "Widget origins": "مصادر الأدوات",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "المواقع التي يمكن لصفحاتها تضمين الأدوات وتسجيل الدخول، موقع واحد في كل سطر، مثل https://shop.example.com. لا تحتاج مواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه إلى إدخال.",
+  "Web component origins": "مصادر مكونات الويب",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "المواقع التي يمكن لصفحاتها تضمين مكونات الويب وتسجيل الدخول، موقع واحد في كل سطر، مثل https://shop.example.com. لا تحتاج مواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه إلى إدخال.",
   "Only listed origins": "المصادر المدرجة فقط",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "تعمل الأدوات المجهولة فقط على المواقع المدرجة ومواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه. عند الإيقاف، يمكن لأي موقع عرضها.",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "تعمل مكونات الويب المجهولة فقط على المواقع المدرجة ومواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه. عند الإيقاف، يمكن لأي موقع عرضها.",
   "Allowed IP ranges": "نطاقات IP المسموح بها",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "لا تجيب الأدوات المجهولة إلا الزوار من هذه الشبكات، نطاق واحد في كل سطر، مثل 203.0.113.0/24. الفراغ يسمح بأي عنوان.",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "لا تجيب مكونات الويب المجهولة إلا الزوار من هذه الشبكات، نطاق واحد في كل سطر، مثل 203.0.113.0/24. الفراغ يسمح بأي عنوان.",
   "Captcha on web components": "captcha على مكونات الويب",
   "Anonymous web components on other sites ask for it before they send a form.": "تطلبه مكونات الويب المجهولة على المواقع الأخرى قبل أن ترسل نموذجًا.",
   "Signing in…": "جارٍ تسجيل الدخول…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "لا يملك مكون الويب هذا أي سمات.",
   "To preview with a publishable key, create one first.": "للمعاينة باستخدام مفتاح قابل للنشر، أنشئ واحدًا أولًا.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "المواقع التي يمكنها تضمين مكونات الويب وتسجيل الدخول عبرها، وأين تستجيب المكونات المجهولة. تسري التغييرات فورًا.",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "يمكن لصفحتك تغيير السمة بالمتغيرات --cw-primary و--cw-radius و--cw-font."
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "يمكن لصفحتك تغيير السمة بالمتغيرات --cw-primary و--cw-radius و--cw-font.",
+  "Detail: {0}": "التفاصيل: {0}"
 }

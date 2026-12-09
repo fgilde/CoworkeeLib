@@ -3152,12 +3152,12 @@
   "CMS pages": "ទំព័រ CMS",
   "Folders": "ថត",
   "Web components": "សមាសធាតុវេប",
-  "Widget origins": "ប្រភពនៃវិជិត",
-  "Sites whose pages may embed the widgets and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "គេហទំព័រដែលទំព័ររបស់វាអាចបង្កប់វិជិត និងចូលបាន មួយក្នុងមួយបន្ទាត់ ដូចជា https://shop.example.com។ គេហទំព័រនៃកូនសោដែលអាចផ្សព្វផ្សាយបាន និងទំព័ររបស់កម្មវិធីផ្ទាល់ មិនត្រូវការធាតុទេ។",
+  "Web component origins": "ប្រភពនៃសមាសធាតុវេប",
+  "Sites whose pages may embed the web components and sign in, one per line, like https://shop.example.com. The sites of publishable keys and the app's own pages need no entry.": "គេហទំព័រដែលទំព័ររបស់វាអាចបង្កប់សមាសធាតុវេប និងចូលបាន មួយក្នុងមួយបន្ទាត់ ដូចជា https://shop.example.com។ គេហទំព័រនៃកូនសោដែលអាចផ្សព្វផ្សាយបាន និងទំព័ររបស់កម្មវិធីផ្ទាល់ មិនត្រូវការធាតុទេ។",
   "Only listed origins": "តែប្រភពដែលបានរាយ",
-  "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "វិជិតអនាមិកដំណើរការតែលើគេហទំព័រដែលបានរាយ គេហទំព័រនៃកូនសោដែលអាចផ្សព្វផ្សាយបាន និងទំព័ររបស់កម្មវិធីផ្ទាល់ប៉ុណ្ណោះ។ បើបិទ គេហទំព័រណាក៏អាចបង្ហាញវាបាន។",
+  "Anonymous web components work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "សមាសធាតុវេបអនាមិកដំណើរការតែលើគេហទំព័រដែលបានរាយ គេហទំព័រនៃកូនសោដែលអាចផ្សព្វផ្សាយបាន និងទំព័ររបស់កម្មវិធីផ្ទាល់ប៉ុណ្ណោះ។ បើបិទ គេហទំព័រណាក៏អាចបង្ហាញវាបាន។",
   "Allowed IP ranges": "ជួរ IP ដែលអនុញ្ញាត",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "វិជិតអនាមិកឆ្លើយតបតែអ្នកទស្សនាពីបណ្ដាញទាំងនេះប៉ុណ្ណោះ មួយជួរក្នុងមួយបន្ទាត់ ដូចជា 203.0.113.0/24។ ទទេ អនុញ្ញាតអាសយដ្ឋានណាក៏បាន។",
+  "Anonymous web components answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "សមាសធាតុវេបអនាមិកឆ្លើយតបតែអ្នកទស្សនាពីបណ្ដាញទាំងនេះប៉ុណ្ណោះ មួយជួរក្នុងមួយបន្ទាត់ ដូចជា 203.0.113.0/24។ ទទេ អនុញ្ញាតអាសយដ្ឋានណាក៏បាន។",
   "Captcha on web components": "Captcha លើសមាសធាតុវេប",
   "Anonymous web components on other sites ask for it before they send a form.": "សមាសធាតុវេបអនាមិកនៅលើគេហទំព័រផ្សេងទៀតស្នើសុំវា មុនពេលផ្ញើទម្រង់។",
   "Signing in…": "កំពុងចូល…",
@@ -3213,5 +3213,6 @@
   "This web component has no attributes.": "សមាសធាតុវេបនេះគ្មានលក្ខណៈទេ។",
   "To preview with a publishable key, create one first.": "ដើម្បីមើលជាមុនជាមួយកូនសោដែលអាចផ្សព្វផ្សាយបាន សូមបង្កើតមួយជាមុនសិន។",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "គេហទំព័រណាខ្លះអាចបង្កប់សមាសធាតុវេប និងចូលគណនីតាមរយៈវា ហើយកន្លែងណាដែលសមាសធាតុអនាមិកឆ្លើយតប។ ការផ្លាស់ប្ដូរមានប្រសិទ្ធភាពភ្លាមៗ។",
-  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "ទំព័ររបស់អ្នកអាចប្ដូររចនាប័ទ្មដោយអថេរ --cw-primary, --cw-radius និង --cw-font។"
+  "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "ទំព័ររបស់អ្នកអាចប្ដូររចនាប័ទ្មដោយអថេរ --cw-primary, --cw-radius និង --cw-font។",
+  "Detail: {0}": "ព័ត៌មានលម្អិត៖ {0}"
 }
