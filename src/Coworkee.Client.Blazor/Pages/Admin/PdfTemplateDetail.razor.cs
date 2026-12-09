@@ -60,6 +60,9 @@ public partial class PdfTemplateDetail : IDisposable
 
     private bool Dirty => _saved is not null && !Same(_form.ToRequest(_template!.Kind), _saved);
 
+    // the preview is narrow: the page itself, without the thumbnail column of the PDF viewer
+    private static readonly IDictionary<string, object> PreviewViewer = new Dictionary<string, object> { [nameof(MudBlazor.Extensions.Components.MudExFileDisplayPdf.HideThumbnails)] = true };
+
     private ExportFileFormat PreviewFormat => _available ? ExportFileFormat.Pdf : ExportFileFormat.Html;
 
     // a template of one set previews its records; one of every set previews a record of the set chosen for it

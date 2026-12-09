@@ -2,6 +2,17 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Changed
+
+- Packages: ASP.NET Core, EF Core and Microsoft.Extensions 10.0.16, Nextended 10.1.75, MudBlazor.Extensions 9.14.1. Apps raise their 10.0.15 references to 10.0.16 (`coworkee update` lists them), otherwise restore fails with NU1605.
+- The preview of a document template shows the page without the PDF viewer's thumbnail column.
+
+### Fixed
+
+- `coworkee update`: three manual steps (0.1.39, 0.1.41) searched for a backspace character instead of a word boundary and never matched.
+
 ## 0.1.43 (2026-12-09)
 
 ### Added
