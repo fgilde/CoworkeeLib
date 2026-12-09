@@ -307,6 +307,12 @@ public static class BffExtensions
             var docs = ApiDocsPaths.Contains(prefix, StringComparer.OrdinalIgnoreCase);
             var forwarder = app.MapForwarder(prefix + "/{**catch-all}", options.ApiAddress, longRequests, transforms =>
             {
+                // the API sees the chain (client, then the BFF's peer) instead of only the BFF: it decides whom to trust (RequestOrigin)
+                transforms.UseDefaultForwarders = false;
+                transforms.AddXForwardedFor(action: ForwardedTransformActions.Append);
+                transforms.AddXForwardedHost();
+                transforms.AddXForwardedProto();
+                transforms.AddXForwardedPrefix();
                 transforms.AddRequestTransform(async transform =>
                 {
                     // a request with its own API key (e.g. tried out on the API docs) acts as that key, never as the session

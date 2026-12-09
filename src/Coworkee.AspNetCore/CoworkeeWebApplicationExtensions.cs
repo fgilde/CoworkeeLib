@@ -37,6 +37,8 @@ public static class CoworkeeWebApplicationExtensions
         builder.Services.Configure<CoworkeeRateLimitOptions>(builder.Configuration.GetSection(CoworkeeRateLimitOptions.Section));
         builder.Services.Configure<Contracts.Configuration.CoworkeeServicesOptions>(builder.Configuration.GetSection(Contracts.Configuration.CoworkeeServicesOptions.Section));
         builder.Services.Configure<Contracts.Configuration.CoworkeeAspireUIOptions>(builder.Configuration.GetSection(Contracts.Configuration.CoworkeeAspireUIOptions.Section));
+        builder.Services.Configure<Contracts.Configuration.ForwardedHeadersTrustOptions>(builder.Configuration.GetSection(Contracts.Configuration.ForwardedHeadersTrustOptions.Section));
+        builder.Services.TryAddSingleton<Http.TrustedProxies>();
         builder.Services.AddCoworkeeCors(builder.Configuration);
         builder.Services.AddRateLimiter(_ => { });
         builder.Services.AddOptions<RateLimiterOptions>().Configure<IOptions<CoworkeeRateLimitOptions>>(CoworkeeRateLimiter.Configure);
