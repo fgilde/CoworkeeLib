@@ -33,8 +33,13 @@ A widget derives from `CoworkeeWidget`:
 - `WidgetManifestBuilder.Build(registry)` describes the widgets for the loader and the developer portal.
 - `AddCoworkeeWidgetComponents` renders the same widgets inside an app; `wwwroot/cw-bus.js` is their event bus there.
 - Set `<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>` in the widgets app: the build writes `wwwroot/css/widgets.css` (MudBlazor and the
-  `CoworkeeWidgetCss` items scoped under `.cw-root`). It also trims `Coworkee.Contracts` to what the widgets use and marks the SignalR
-  assemblies lazy: they download with the first realtime subscription of a signed-in user. The sample's cold load is about 2,890 KB brotli.
+  `CoworkeeWidgetCss` items scoped under `.cw-root`). The sample's cold load is about 2,890 KB brotli, with two size settings on by default:
+  - `CoworkeeWidgetsLazySignalR` marks the assemblies SignalR needs as lazy: they download with the first realtime subscription of a signed-in
+    user. Some are general assemblies (`System.Threading.Channels`, `System.Net.WebSockets`, `System.Net.WebSockets.Client`,
+    `System.Net.ServerSentEvents`, `Microsoft.Extensions.Features`). A widget that uses one of them before a sign-in fails at run time with a
+    missing assembly: set `<CoworkeeWidgetsLazySignalR>false</CoworkeeWidgetsLazySignalR>`, and all of them load at start (about 145 KB more).
+  - `CoworkeeWidgetsTrimContracts` trims `Coworkee.Contracts` to what the widgets use. A widget that reaches its types through reflection
+    (not through source-generated JSON) sets `<CoworkeeWidgetsTrimContracts>false</CoworkeeWidgetsTrimContracts>` (about 270 KB more).
 
 Library widgets (`w.AddLibraryWidgets()`, namespace `Coworkee.Widgets.Library`):
 

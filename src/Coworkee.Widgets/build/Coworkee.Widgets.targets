@@ -6,13 +6,15 @@
     <!-- project mode (this repo): the build project's output -->
     <_CoworkeeWidgetsBuildDll Condition="!Exists('$(_CoworkeeWidgetsBuildDll)')">$(MSBuildThisFileDirectory)../../Coworkee.Widgets.Build/bin/$(Configuration)/netstandard2.0/Coworkee.Widgets.Build.dll</_CoworkeeWidgetsBuildDll>
   </PropertyGroup>
-  <!-- the app's contracts come along for the DTOs the widgets read; trimmed to what the widgets use (it is not marked trimmable for the other apps) -->
-  <ItemGroup Condition="'$(CoworkeeWidgetsApp)' == 'true'">
+  <!-- the app's contracts come along for the DTOs the widgets read; trimmed to what the widgets use (it is not marked trimmable for the other apps).
+       CoworkeeWidgetsTrimContracts=false keeps all of it, for a widget that reaches its types through reflection -->
+  <ItemGroup Condition="'$(CoworkeeWidgetsApp)' == 'true' and '$(CoworkeeWidgetsTrimContracts)' != 'false'">
     <TrimmableAssembly Include="Coworkee.Contracts" />
   </ItemGroup>
   <!-- SignalR comes with the first realtime subscription of a signed-in user (LazyWidgetRealtime, whose list a test compares with this one):
-       a page whose visitors never sign in does not download it -->
-  <ItemGroup Condition="'$(CoworkeeWidgetsApp)' == 'true'">
+       a page whose visitors never sign in does not download it. Some of these are general assemblies (channels, WebSockets, server-sent events,
+       features): a widget that uses one of them before a sign-in needs CoworkeeWidgetsLazySignalR=false, which loads them all at start -->
+  <ItemGroup Condition="'$(CoworkeeWidgetsApp)' == 'true' and '$(CoworkeeWidgetsLazySignalR)' != 'false'">
     <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Client.wasm" />
     <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Client.Core.wasm" />
     <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.SignalR.Common.wasm" />

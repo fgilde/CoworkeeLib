@@ -22,6 +22,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -219,10 +220,39 @@ public sealed class E2EHost : DatabaseFixture
 
         // port B: the customer's pages, nothing of the app
         app.Use((context, next) => context.Connection.LocalPort == _portB ? HostPageAsync(context) : next(context));
+        ServePublish(app);
         app.UseCoworkee();
         await app.StartAsync();
         var ports = app.Urls.Select(u => new Uri(u).Port).ToArray();
         (Api, _portB, _app) = ($"http://localhost:{ports[0]}/", ports[1], app);
+    }
+
+    /// <summary>
+    /// CW_E2E_WIDGETS names the <c>wwwroot/widgets</c> folder of a Release publish of the sample: the tests then run against the trimmed app with
+    /// its lazy assemblies (<c>dotnet publish tests/Coworkee.Widgets.Sample -c Release</c>) instead of the Debug build's static web assets.
+    /// </summary>
+    private static void ServePublish(WebApplication app)
+    {
+        if (Environment.GetEnvironmentVariable("CW_E2E_WIDGETS") is not { Length: > 0 } widgets) return;
+        if (!Directory.Exists(Path.Combine(widgets, "_framework"))) throw new DirectoryNotFoundException("CW_E2E_WIDGETS has no _framework: " + widgets);
+        foreach (var (folder, path) in new[] { (widgets, "/widgets"), (Path.Combine(widgets, "_content"), "/_content") })
+        {
+            var files = new PhysicalFileProvider(folder);
+            // routing ran first and matched the Debug build's static asset endpoint, which the static files middleware leaves alone: drop it for
+            // the files the publish has (cw.js, the manifest and the login page stay the API's)
+            app.Use((context, next) =>
+            {
+                if (context.Request.Path.StartsWithSegments(path, out var rest) && files.GetFileInfo(rest.Value ?? "").Exists) context.SetEndpoint(null);
+                return next(context);
+            });
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = files,
+                RequestPath = path,
+                ServeUnknownFileTypes = true,
+                OnPrepareResponse = file => file.Context.Response.Headers.AccessControlAllowOrigin = "*",
+            });
+        }
     }
 
     // host.html, and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in

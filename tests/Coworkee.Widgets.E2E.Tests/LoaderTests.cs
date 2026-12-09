@@ -53,6 +53,12 @@ public sealed class LoaderTests(E2EHost fixture)
 
         await host.Page.EvaluateAsync("() => document.getElementById('list-g').setAttribute('sort', 'PRICE')");
         await Expect(host.Page.Locator("#list-g .cw-sample-list__item").First).ToHaveTextAsync("Pea");
+        // an unknown name through the property is skipped like the attribute (Blazor would throw on it); a known one works
+        await host.Page.EvaluateAsync("() => document.getElementById('list-g').sort = 'Bogus'");
+        await host.Page.WaitForTimeoutAsync(300);
+        await Expect(host.Page.Locator("#list-g .cw-sample-list__item").First).ToHaveTextAsync("Pea");
+        await host.Page.EvaluateAsync("() => document.getElementById('list-g').sort = 'name'");
+        await Expect(host.Page.Locator("#list-g .cw-sample-list__item").First).ToHaveTextAsync("Apple");
         await host.Page.EvaluateAsync("() => document.getElementById('dense').removeAttribute('dense')");
         await Expect(host.Page.Locator("#dense .mud-list-item-dense")).ToHaveCountAsync(0);
         host.Errors.ShouldBeEmpty();

@@ -147,38 +147,56 @@ public sealed class LoginPopupTests(E2EHost fixture)
         await using var host = await fixture.OpenAsync();
         await AuthServer.RouteAsync(host.Context, fixture, fixture.Token(fixture.AdminId, E2EHost.AdminName));
         var sockets = new List<string>();
-        var negotiations = 0;
-        var signalr = 0;
+        var (negotiations, signalr, reads) = (0, 0, 0);
+        var output = TestContext.Current.TestOutputHelper!;
         host.Page.WebSocket += (_, socket) => sockets.Add(socket.Url);
         host.Page.Request += (_, request) =>
         {
             if (request.Url.Contains("/negotiate", StringComparison.Ordinal)) negotiations++;
-            if (request.Url.Contains("/_framework/Microsoft.AspNetCore.SignalR.Client.Core", StringComparison.Ordinal)) signalr++;
+            if (request.Url.Contains("/_framework/Microsoft.AspNetCore.SignalR.Client.Core", StringComparison.Ordinal))
+            {
+                signalr++;
+                output.WriteLine("SignalR downloaded: " + request.Url);
+            }
+
+            if (request.Url.Contains("/odata/Notes", StringComparison.Ordinal)) Interlocked.Increment(ref reads);
         };
         await host.Page.GotoAsync(fixture.Site("host.html"));
         await host.ReadyAsync();
         var rows = host.Page.Locator("#table tr.cw-data-table__row");
         await Expect(rows).ToHaveCountAsync(4); // with the key: no realtime
         signalr.ShouldBe(0); // not downloaded before someone signs in
+        var keyed = reads;
 
         var popupOpens = host.Page.WaitForPopupAsync();
         var login = host.Page.EvaluateAsync<string>("() => cw.login().then(r => r.name)");
         var popup = await popupOpens;
         var allow = popup.Locator("#allow");
-        if (await Task.WhenAny(login, allow.WaitForAsync(new() { State = WaitForSelectorState.Visible })) != login)
+        var consent = allow.WaitForAsync(new() { State = WaitForSelectorState.Visible });
+        _ = consent.ContinueWith(t => t.Exception, TaskScheduler.Default); // observed: it times out when no consent is asked
+        if (await Task.WhenAny(login, consent) != login)
         {
             await Expect(allow).ToBeEnabledAsync();
             await allow.ClickAsync(); // the administrator's first sign-in on this site
         }
 
         (await login).ShouldBe(E2EHost.AdminName);
-        for (var i = 0; i < 100 && sockets.Count == 0; i++) await Task.Delay(100, Ct);
-        await host.Page.WaitForTimeoutAsync(1000); // ponytail: the subscription follows the socket; no event tells the page when it is there
+        // the table follows the set as the signed-in user, then reads once: after that read the subscription is there
+        await WaitForAsync(() => reads > keyed);
+        int signedIn;
+        do
+        {
+            signedIn = reads;
+            await Task.Delay(1000, Ct); // no further read follows the sign-in
+        }
+        while (reads != signedIn);
+
         var id = await fixture.AddNoteAsync("Echo");
         try
         {
             await Expect(rows).ToHaveCountAsync(5);
             await Expect(rows.Last).ToHaveTextAsync("Echo");
+            reads.ShouldBeGreaterThan(signedIn); // the reload came from the hub's message
         }
         finally
         {
@@ -191,6 +209,12 @@ public sealed class LoginPopupTests(E2EHost fixture)
         socketUrl.ShouldContain("access_token=");
         negotiations.ShouldBe(0);
         signalr.ShouldBe(1);
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 300 && !condition(); i++) await Task.Delay(100, Ct);
+        condition().ShouldBeTrue();
     }
 
     /// <summary>The auth server of the tests: answers the authorize redirect with a code (or, once, with <c>consent_required</c>) and the code with a token.</summary>

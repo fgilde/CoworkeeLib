@@ -12,7 +12,10 @@ namespace Coworkee.Widgets;
 /// </summary>
 internal sealed class LazyWidgetRealtime(IWidgetSession session, Func<Task> load, Func<IWidgetRealtime> create) : IWidgetRealtime, IAsyncDisposable
 {
-    /// <summary>The assemblies only SignalR uses; the targets file marks the same ones lazy (a test compares them).</summary>
+    /// <summary>
+    /// The assemblies SignalR needs and the widgets library does not use before it; the targets file marks the same ones lazy (a test compares
+    /// them) unless the app sets <c>CoworkeeWidgetsLazySignalR=false</c>.
+    /// </summary>
     internal static readonly string[] Assemblies =
     [
         "Microsoft.AspNetCore.SignalR.Client.wasm", "Microsoft.AspNetCore.SignalR.Client.Core.wasm", "Microsoft.AspNetCore.SignalR.Common.wasm",
@@ -44,7 +47,16 @@ internal sealed class LazyWidgetRealtime(IWidgetSession session, Func<Task> load
         {
             if (_realtime is null)
             {
-                await load();
+                try
+                {
+                    await load();
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // not marked lazy (CoworkeeWidgetsLazySignalR=false, or no build/ targets): loaded at start; when they are missing instead,
+                    // creating the realtime fails below
+                }
+
                 _realtime = create();
             }
 
@@ -52,7 +64,7 @@ internal sealed class LazyWidgetRealtime(IWidgetSession session, Func<Task> load
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return null; // not downloaded (offline): the widget works without realtime, the next subscription tries again
+            return null; // not there (offline): the widget works without realtime, the next subscription tries again
         }
         finally
         {
@@ -62,15 +74,7 @@ internal sealed class LazyWidgetRealtime(IWidgetSession session, Func<Task> load
 
     private static async Task LoadAsync(IServiceProvider services)
     {
-        if (services.GetService<LazyAssemblyLoader>() is not { } loader) return;
-        try
-        {
-            await loader.LoadAssembliesAsync(Assemblies);
-        }
-        catch (Microsoft.JSInterop.JSException)
-        {
-            // not marked lazy in this app (no build/ targets): loaded at start; when they are missing instead, creating the realtime fails
-        }
+        if (services.GetService<LazyAssemblyLoader>() is { } loader) await loader.LoadAssembliesAsync(Assemblies);
     }
 
     // compiled only when called, after the load: it names LoaderWidgetRealtime and with it HubConnection

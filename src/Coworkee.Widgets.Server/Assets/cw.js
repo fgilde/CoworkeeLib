@@ -191,9 +191,13 @@
           const prop = camel(p.name);
           const early = Object.prototype.hasOwnProperty.call(this, prop) ? this[prop] : undefined; // set before upgrade (React etc.)
           delete this[prop];
-          const value = v => p.type === 'enum' ? enumValue(p, v) ?? v : v;
-          Object.defineProperty(this, prop, { get: () => this.#values[p.name], set: v => { this.#values[p.name] = value(v); this.#push(p.name); } });
-          if (early !== undefined) this.#values[p.name] = value(early);
+          // an enum name becomes its number; an unknown name is skipped like the attribute (Blazor would throw on it)
+          const value = v => p.type === 'enum' ? enumValue(p, v) : v;
+          Object.defineProperty(this, prop, {
+            get: () => this.#values[p.name],
+            set: v => { const x = value(v); if (x === undefined) return; this.#values[p.name] = x; this.#push(p.name); },
+          });
+          if (early !== undefined && value(early) !== undefined) this.#values[p.name] = value(early);
         }
       }
       connectedCallback() {

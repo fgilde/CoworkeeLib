@@ -111,22 +111,20 @@ public sealed class LoaderWidgetRealtimeTests
         var inner = Substitute.For<IWidgetRealtime>();
         var subscription = Substitute.For<IAsyncDisposable>();
         inner.SubscribeAsync(Topic, Arg.Any<Func<Task>>()).Returns(subscription);
+        // the first load fails (not marked lazy, or offline) and the first creation too (the assemblies are missing): no realtime, the next
+        // subscription tries both again
         await using var realtime = new LazyWidgetRealtime(session,
-            () => ++loads == 1 ? throw new InvalidOperationException("the network is gone") : Task.CompletedTask,
-            () =>
-            {
-                creates++;
-                return inner;
-            });
+            () => ++loads == 1 ? throw new InvalidOperationException("not marked lazy") : Task.CompletedTask,
+            () => ++creates == 1 ? throw new FileNotFoundException("Microsoft.AspNetCore.SignalR.Client") : inner);
 
         (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBeNull(); // signed out: nothing is downloaded
         (loads, creates).ShouldBe((0, 0));
 
         session.SignIn("A");
-        (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBeNull(); // the load failed: no realtime, the next subscription tries again
+        (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBeNull();
         (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBe(subscription);
         (await realtime.SubscribeAsync(Topic, () => Task.CompletedTask)).ShouldBe(subscription);
-        (loads, creates).ShouldBe((2, 1));
+        (loads, creates).ShouldBe((2, 2));
     }
 
     [Fact]
@@ -140,6 +138,39 @@ public sealed class LoaderWidgetRealtimeTests
 
         lazy.ShouldBe(LazyWidgetRealtime.Assemblies, ignoreOrder: true);
         LazyWidgetRealtime.Assemblies.ShouldContain("Microsoft.AspNetCore.SignalR.Client.Core.wasm");
+    }
+
+    [Fact]
+    public async Task A_widgets_app_can_turn_off_lazy_signalr_and_trimming_the_contracts()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx"))) root = root.Parent!;
+        var sample = Path.Combine(root.FullName, "tests", "Coworkee.Widgets.Sample", "Coworkee.Widgets.Sample.csproj");
+
+        // what MSBuild evaluates for the sample widgets app, with and without the two properties
+        async Task<(string[] Lazy, string[] Trimmable)> ItemsAsync(params string[] properties)
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("dotnet", ["msbuild", sample, "-getItem:BlazorWebAssemblyLazyLoad", "-getItem:TrimmableAssembly", .. properties])
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+            };
+            using var msbuild = System.Diagnostics.Process.Start(start)!;
+            var output = await msbuild.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await msbuild.WaitForExitAsync(TestContext.Current.CancellationToken);
+            msbuild.ExitCode.ShouldBe(0, output);
+            var items = System.Text.Json.JsonDocument.Parse(output).RootElement.GetProperty("Items");
+            string[] Of(string name) => items.TryGetProperty(name, out var list) ? [.. list.EnumerateArray().Select(i => i.GetProperty("Identity").GetString()!)] : [];
+            return (Of("BlazorWebAssemblyLazyLoad"), Of("TrimmableAssembly"));
+        }
+
+        var on = await ItemsAsync();
+        on.Lazy.ShouldBe(LazyWidgetRealtime.Assemblies, ignoreOrder: true);
+        on.Trimmable.ShouldContain("Coworkee.Contracts");
+
+        var off = await ItemsAsync("-p:CoworkeeWidgetsLazySignalR=false", "-p:CoworkeeWidgetsTrimContracts=false");
+        off.Lazy.ShouldBeEmpty();
+        off.Trimmable.ShouldNotContain("Coworkee.Contracts");
     }
 
     internal sealed class Session : IWidgetSession
