@@ -69,6 +69,31 @@ public sealed class StructuredGeneratorTests(AiApp app) : IAsyncLifetime
         app.Claude.Requests.Last()["messages"]!.ToJsonString().ShouldNotContain("\"image\"");
     }
 
+    [Fact]
+    public async Task A_schema_the_provider_rejects_goes_in_the_instructions_and_the_json_is_read_from_the_text()
+    {
+        app.Claude.Refuse("Schemas contains too many parameters with union types (38 parameters with type arrays or anyOf).");
+        app.Claude.Text("""Here it is: ```json {"total":42} ```""");
+
+        var answer = await GenerateAsync(new AiStructuredRequest("Read the invoice.", "Invoice text", Schema, "invoice"));
+
+        answer.Value.Value.GetProperty("total").GetDecimal().ShouldBe(42m);
+        app.Claude.Requests.Count.ShouldBe(2);
+        var retry = app.Claude.Requests.Last();
+        retry.ToJsonString().ShouldNotContain("json_schema");
+        var system = retry["system"]!.ToJsonString();
+        system.ShouldContain("Read the invoice.");
+        system.ShouldContain("additionalProperties"); // the schema itself
+    }
+
+    [Fact]
+    public void The_json_part_of_an_answer_is_the_outermost_object()
+    {
+        AiStructuredGenerator.JsonPart("""{"a":1}""").ShouldBe("""{"a":1}""");
+        AiStructuredGenerator.JsonPart("```json\n{\"a\":{\"b\":2}}\n```").ShouldBe("""{"a":{"b":2}}""");
+        AiStructuredGenerator.JsonPart("no json").ShouldBe("no json");
+    }
+
     private async Task<Coworkee.Core.Results.Result<AiStructuredAnswer>> GenerateAsync(AiStructuredRequest request)
     {
         using var actor = CurrentUserScope.Begin(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));

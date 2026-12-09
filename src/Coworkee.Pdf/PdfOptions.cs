@@ -22,6 +22,12 @@ public sealed class PdfOptions
     /// <summary>The most rows a PDF export lists; the list template says when there were more.</summary>
     public int MaxListRows { get; set; } = 5000;
 
+    /// <summary>
+    /// The most rows of a PDF export rendered in one go; a longer list renders in parts of this many rows, merged into one file (Chromium fails to print a
+    /// single document of a few thousand table rows). Each part's footer names its rows, its page numbers count within the part.
+    /// </summary>
+    public int ListRowsPerPart { get; set; } = 1000;
+
     /// <summary>The most records one bulk download (<c>POST /api/v1/documents/{set}</c>) renders.</summary>
     public int MaxBulkDocuments { get; set; } = 200;
 

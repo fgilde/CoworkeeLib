@@ -2,6 +2,14 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Behoben
+
+- PDF-Listenexporte mit einigen tausend Zeilen schlugen fehl (*Export fehlgeschlagen*): Chromium kann ein Dokument mit so vielen Tabellenzeilen nicht drucken. Listen mit mehr als `Coworkee:Pdf:ListRowsPerPart` (1.000) Zeilen werden in Teilen gerendert und zu einem PDF zusammengefügt; das neue `part` im Listenmodell (`number`, `count`, `first`, `last`, `of`) nennt die Zeilen jedes Teils, die Standard-Listenvorlage zeigt sie im Kopf und in der Fußzeile. Eigene Listenvorlagen können `part` ebenfalls zeigen. Siehe [Optionen](../modules/pdf.md).
+- Die Dokumentextraktion mit einem Schema von mehr als 16 Feldern schlug bei Anthropic fehl (*too many parameters with union types*): Structured Output, das der Anbieter wegen des Schemas ablehnt, wird ein zweites Mal mit dem Schema in den Anweisungen angefragt, und das JSON wird aus der Antwort gelesen (auch aus einem Code-Block).
+- Das Menü von *Herunterladen als…* (`DocumentDownloadButton`, auch in Tabellenzeilen) öffnet sich unterhalb des Knopfs nach links und wird am rechten Seitenrand nicht mehr abgeschnitten.
+
 ## 0.1.41 (2026-12-09)
 
 ### Added

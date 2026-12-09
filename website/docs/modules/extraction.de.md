@@ -57,7 +57,7 @@ public sealed class Invoice
 }
 ```
 
-Feldtypen sind `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` und `Items` (Positionen mit eigenen Feldern). `ToJsonSchema()` gibt die Felder als JSON-Schema der Antwort aus: jedes Feld aufgeführt und nullable, keine weiteren Properties, wie striktes Structured Output es verlangt. Felder lassen sich auch von Hand schreiben (`new ExtractionSchema { Key = "...", Fields = [...] }`); `Problem()` nennt den ersten Fehler (ein leeres Schema, ein doppelter Name, eine Liste ohne Felder), und `AddSchema` lehnt so ein Schema schon beim Start ab.
+Feldtypen sind `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` und `Items` (Positionen mit eigenen Feldern). `ToJsonSchema()` gibt die Felder als JSON-Schema der Antwort aus: jedes Feld aufgeführt und nullable, keine weiteren Properties, wie striktes Structured Output es verlangt. Lehnt ein Anbieter so ein Schema als Ausgabeformat ab (Anthropic erlaubt höchstens 16 nullable Properties, ein Schema mit 30 Feldern hat mehr), bekommt er es stattdessen in den Anweisungen, und das JSON wird aus seiner Antwort gelesen. Felder lassen sich auch von Hand schreiben (`new ExtractionSchema { Key = "...", Fields = [...] }`); `Problem()` nennt den ersten Fehler (ein leeres Schema, ein doppelter Name, eine Liste ohne Felder), und `AddSchema` lehnt so ein Schema schon beim Start ab.
 
 Panel und API nennen ein Schema über seinen Schlüssel. Im Code kannst du jedes Schema übergeben; ohne Schlüssel wird es unter `schema-` und einem Hash seiner Felder gespeichert.
 

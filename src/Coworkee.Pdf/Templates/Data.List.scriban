@@ -21,7 +21,7 @@
 <body>
 <header>
   <h1>{{ title }}</h1>
-  <div class="meta">{{ generated }}<br>{{ if truncated }}1–{{ shown }} / {{ total }}{{ else }}Σ {{ total }}{{ end }}</div>
+  <div class="meta">{{ generated }}<br>{{ if part }}{{ part.first }}–{{ part.last }} / {{ total }}{{ else if truncated }}1–{{ shown }} / {{ total }}{{ else }}Σ {{ total }}{{ end }}</div>
 </header>
 <table>
   <thead><tr>{{ for column in columns }}<th>{{ column }}</th>{{ end }}</tr></thead>

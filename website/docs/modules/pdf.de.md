@@ -226,6 +226,7 @@ Außerhalb von Aspire zeigt `ConnectionStrings:gotenberg` oder `Coworkee:Pdf:Got
 | `GotenbergUrl` | der Connection String `gotenberg` | die Adresse von Gotenberg; fehlt beides, wird nichts gerendert und kein PDF angeboten |
 | `Timeout` | 2 Minuten | wie lange ein PDF dauern darf |
 | `MaxListRows` | 5000 | höchstens so viele Zeilen listet ein Export aus einer Vorlage; die Listenvorlage sagt, wenn es mehr gab |
+| `ListRowsPerPart` | 1000 | eine längere PDF-Liste wird in Teilen mit so vielen Zeilen gerendert und zu einer Datei zusammengefügt: Chromium scheitert daran, ein Dokument mit einigen tausend Tabellenzeilen zu drucken. `part` im Modell (`number`, `count`, `first`, `last`, `of`) nennt die Zeilen jedes Teils; die Standard-Listenvorlage zeigt sie im Kopf und in der Fußzeile, die Seitenzahlen zählen innerhalb des Teils. Word und HTML bleiben ein Dokument |
 | `MaxBulkDocuments` | 200 | höchstens so viele Datensätze rendert ein Download mehrerer |
 | `DocumentFormats` | alle | die angebotenen Formate, z. B. `["Pdf", "Docx"]`; PDF nur, solange Gotenberg konfiguriert ist |
 
