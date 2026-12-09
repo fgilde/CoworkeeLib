@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unreleased
+## 0.1.43 (2026-12-09)
 
 ### Hinzugefügt
 
