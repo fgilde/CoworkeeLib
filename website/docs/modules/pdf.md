@@ -135,7 +135,9 @@ A document template with a data set (`EntitySet`) renders one record of that [OD
 
 ### Values and names
 
-Documents and PDF, Word and HTML exports show values and names the way people read them, in the language of the request:
+Documents and PDF, Word and HTML exports show values and names the way people read them, in the language chosen in the app (the request's `Accept-Language`, which the Blazor client sets; numbers and dates included, while the API itself keeps parsing in English). Texts of a template translate with `{{ t "Shipper" }}`: the app's translations (`Localization/<culture>.json`), HTML-escaped, the text itself where none exists. A time of exactly midnight UTC reads as a date without time (an ETA stored as `DateTimeOffset`).
+
+
 
 | | |
 |---|---|

@@ -197,7 +197,7 @@ public sealed record DataRecordField(string Name, Type Type, object? Value, stri
     internal Func<string, string>? Translate { get; init; }
 
     /// <summary>This field with <paramref name="value"/> and its text in the current culture.</summary>
-    public DataRecordField With(object? value) => this with { Value = value, Text = ReadableValues.Text(value, CultureInfo.CurrentCulture, Translate, Money) };
+    public DataRecordField With(object? value) => this with { Value = value, Text = ReadableValues.Text(value, ReadableValues.Culture, Translate, Money) };
 }
 
 /// <summary>A record found by search: its key and a short text (its first text fields).</summary>

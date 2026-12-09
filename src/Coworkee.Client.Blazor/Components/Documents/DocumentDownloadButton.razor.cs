@@ -72,8 +72,11 @@ public partial class DocumentDownloadButton : IDisposable
         StateHasChanged();
     });
 
+    private bool _open;
+
     private async Task OpenChangedAsync(bool open)
     {
+        _open = open;
         if (open)
         {
             _options = await Exports.DocumentsAsync(EntitySet);

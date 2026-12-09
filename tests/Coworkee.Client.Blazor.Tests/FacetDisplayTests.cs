@@ -60,6 +60,17 @@ public sealed class FacetDisplayTests : ClientTestBase
         Render<FacetCheckboxView>(p => p.Add(v => v.Group, Countries).Add(v => v.Selection, _selection))
             .Find("[data-option=\"Country eq 'DE'\"]").TextContent.ShouldContain("[DE]");
         options.ValueRenderers.Find("nothing").ShouldBeNull();
+
+        // the yes/no switch renders its options through the display too
+        options.ValueRenderers.Add("tracked", c => b => b.AddContent(0, c.Label == "Yes" ? "Live tracked" : "Not tracked"));
+        var tracked = Countries with
+        {
+            Key = "tracked", Label = "Tracked", Display = "tracked", ValueKind = FacetValueKind.Boolean,
+            Options = [Option("true", "Yes", 6) with { OData = "Tracked eq true" }, Option("false", "No", 4) with { OData = "Tracked eq false" }],
+        };
+        var toggle = Render<FacetToggleView>(p => p.Add(v => v.Group, tracked).Add(v => v.Selection, _selection));
+        toggle.Find("[data-option='Tracked eq true']").TextContent.ShouldContain("Live tracked");
+        toggle.Find("[data-option='Tracked eq false']").TextContent.ShouldContain("Not tracked");
     }
 
     [Fact]

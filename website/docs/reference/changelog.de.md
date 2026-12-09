@@ -2,6 +2,18 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Hinzugefügt
+
+- Dokumentvorlagen übersetzen ihre Texte mit `{{ t "Shipper" }}` in die Sprache des Lesers (die Übersetzungen der App, HTML-maskiert). Siehe [Werte und Namen](../modules/pdf.md#werte-und-namen).
+
+### Behoben
+
+- Dokumente sowie PDF-, Word- und HTML-Exporte formatierten Zahlen und Datumsangaben auch in einer deutschen App englisch (`3/15/2025 12:00 AM UTC`): Sie folgen jetzt der in der App gewählten Sprache (`ReadableValues.Culture`, die UI-Kultur der Anfrage). Eine Uhrzeit von genau Mitternacht UTC erscheint als Datum (`15.03.2025`).
+- Der Ja/Nein-Schalter der Facetten (`FacetToggleView`) zeigte *Ja*/*Nein* statt der Anzeige der Gruppe (`ValueRenderers`), wie es die anderen Facettenansichten tun.
+- Der Tooltip eines reinen Icon-Knopfs *Herunterladen als…* bleibt nicht mehr über dem offenen Menü stehen.
+
 ## 0.1.42 (2026-12-09)
 
 ### Behoben

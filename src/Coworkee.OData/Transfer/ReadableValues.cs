@@ -75,7 +75,16 @@ public static class ReadableValues
         return text => translators.Translate(text, culture);
     }
 
-    private static string Utc(DateTime date, CultureInfo culture) => date.ToString("g", culture) + " UTC";
+    // ponytail: a time of exactly midnight UTC is taken as a date without time (ETD, ETA, birthdays stored as DateTimeOffset); a real event at 00:00:00 UTC
+    // loses its time, a [DataType(DataType.Date)] per field would be exact
+    private static string Utc(DateTime date, CultureInfo culture) =>
+        date.TimeOfDay == TimeSpan.Zero ? date.ToString("d", culture) : date.ToString("g", culture) + " UTC";
+
+    /// <summary>
+    /// The culture of texts for people: the language chosen in the app (Accept-Language, <see cref="CultureInfo.CurrentUICulture"/>). The request culture
+    /// stays English for the API's parsing, documents and exports read like the app.
+    /// </summary>
+    public static CultureInfo Culture => CultureInfo.CurrentUICulture;
 
     // 89.9000 (a column of scale 4) reads 89.9, 1234.5 reads 1,234.5; money keeps two places
     private static string Number(decimal value, bool money, CultureInfo culture) =>

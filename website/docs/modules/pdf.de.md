@@ -135,7 +135,9 @@ Eine Dokumentvorlage mit Datenbestand (`EntitySet`) rendert einen Datensatz dies
 
 ### Werte und Namen
 
-Dokumente und PDF-, Word- und HTML-Exporte zeigen Werte und Namen so, wie Menschen sie lesen, in der Sprache der Anfrage:
+Dokumente und PDF-, Word- und HTML-Exporte zeigen Werte und Namen so, wie Menschen sie lesen, in der in der App gewählten Sprache (`Accept-Language` der Anfrage, die der Blazor-Client setzt; auch Zahlen und Datumsangaben, während die API selbst weiter englisch parst). Texte einer Vorlage übersetzt `{{ t "Shipper" }}`: die Übersetzungen der App (`Localization/<culture>.json`), HTML-maskiert, ohne Übersetzung der Text selbst. Eine Uhrzeit von genau Mitternacht UTC erscheint als Datum ohne Uhrzeit (eine als `DateTimeOffset` gespeicherte ETA).
+
+
 
 | | |
 |---|---|
