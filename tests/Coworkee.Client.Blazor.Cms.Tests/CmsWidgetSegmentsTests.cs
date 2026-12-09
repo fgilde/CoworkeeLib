@@ -51,4 +51,63 @@ public sealed class CmsWidgetSegmentsTests
         Parse(string.Empty).ShouldBeEmpty();
         Parse("<p>no widget</p>").ShouldBe([new CmsMarkup("<p>no widget</p>")]);
     }
+
+    // a tag name the reader's grammar cannot read hides tags in its attribute value (the sanitizer writes < and > raw there)
+    [Theory]
+    [InlineData("cw_a-b")]
+    [InlineData("cw.a-b")]
+    [InlineData("cKw-a")]
+    public void A_tag_the_reader_cannot_read_renders_the_page_as_markup_without_components(string odd)
+    {
+        var html = $"<{odd} set=\"<cw-test></cw-test><img src=x onerror=alert(document.domain)>\"></{odd}><cw-test></cw-test>";
+
+        // the whole page stays one piece of markup: the img stays inside the attribute value, no component is cut out of it
+        Parse(html).ShouldBe([new CmsMarkup(html)]);
+        Should.Throw<ArgumentException>(() => new WidgetRegistry().Add<TestWidget>(odd));
+    }
+
+    [Theory]
+    [InlineData("<p>a <!-- x --> b</p><cw-test></cw-test>")]
+    [InlineData("<p>1 < 2</p><cw-test></cw-test>")]
+    public void Any_raw_less_than_outside_the_tags_read_renders_the_page_as_markup(string html) =>
+        Parse(html).ShouldBe([new CmsMarkup(html)]);
+
+    [Theory]
+    [InlineData("CW-Test")]
+    [InlineData("cw-te_st")]
+    [InlineData("1cw-x")]
+    [InlineData("cwx")]
+    [InlineData("cw-é")]
+    public void Widget_tags_are_lower_case_ascii_with_a_hyphen(string tag)
+    {
+        WidgetRegistry.IsTag(tag).ShouldBeFalse();
+        Should.Throw<ArgumentException>(() => new WidgetRegistry().Add<TestWidget>(tag));
+    }
+
+    // deep nesting must not overflow the stack of the browser: every visitor and the editor would lose the app
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_page_nested_50000_levels_deep_renders_as_markup(bool closed)
+    {
+        const int depth = 50_000;
+        var html = string.Concat(Enumerable.Repeat("<div>", depth)) + "<cw-test></cw-test>" + (closed ? string.Concat(Enumerable.Repeat("</div>", depth)) : string.Empty);
+
+        Parse(html).ShouldBe([new CmsMarkup(html)]);
+    }
+
+    [Fact]
+    public void Nesting_up_to_the_limit_keeps_the_component_in_place()
+    {
+        var depth = CmsWidgetSegments.MaxDepth;
+        var html = string.Concat(Enumerable.Repeat("<div>", depth)) + "<cw-test></cw-test>" + string.Concat(Enumerable.Repeat("</div>", depth));
+
+        var node = Parse(html).ShouldHaveSingleItem();
+        for (var level = 0; level < depth; level++)
+        {
+            node = node.ShouldBeOfType<CmsElement>().Children.ShouldHaveSingleItem();
+        }
+
+        node.ShouldBeOfType<CmsWidgetTag>();
+    }
 }

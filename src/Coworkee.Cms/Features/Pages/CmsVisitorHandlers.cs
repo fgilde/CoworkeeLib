@@ -22,28 +22,28 @@ internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser curr
 
     public async Task<Result<CmsPageViewDto>> HandleAsync(GetCmsPageBySlugQuery query, CancellationToken cancellationToken)
     {
-        // outside its IP ranges or domains the page does not exist, as for a page the caller may not see
-        var page = (await VisibleAsync(p => p.Slug == query.Slug, cancellationToken)).FirstOrDefault();
+        // outside its IP ranges or domains the page does not exist, as for a page the caller may not see; only this page's source is read
+        var page = (await VisibleAsync(p => p.Slug == query.Slug,
+            p => new { p.Id, p.Slug, p.Title, p.Format, p.Content, p.RenderedHtml, p.WithLayout, p.Version }, cancellationToken)).FirstOrDefault();
         return page is null ? NotFound
             : new CmsPageViewDto(page.Id, page.Slug, page.Title, CmsRenderer.Current(page.Format, page.Content, page.RenderedHtml, elements.Value), page.WithLayout, page.Version);
     }
 
-    // the navigation, the header and the footer read this list: a page outside its IP ranges or domains is left out there too
+    // the navigation, the header and the footer read this list on every page: a page outside its IP ranges or domains is left out there too
     public async Task<Result<IReadOnlyList<CmsVisiblePageDto>>> HandleAsync(GetVisibleCmsPagesQuery query, CancellationToken cancellationToken) =>
-        (await VisibleAsync(_ => true, cancellationToken))
-            .Select(p => new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access))
-            .ToList();
+        Result<IReadOnlyList<CmsVisiblePageDto>>.Success(await VisibleAsync(_ => true,
+            p => new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access), cancellationToken));
 
     // signed out there is no tenant, so the tenant filter would hide everything; the access rule keeps only anonymous pages, and only those of active tenants
-    private async Task<IReadOnlyList<CmsPage>> VisibleAsync(Expression<Func<CmsPage, bool>> where, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<T>> VisibleAsync<T>(Expression<Func<CmsPage, bool>> where, Expression<Func<CmsPage, T>> select, CancellationToken cancellationToken)
     {
         if (currentUser.UserId is not null)
         {
-            return await access.VisibleAsync(Ordered(db.Set<CmsPage>().Where(where)), cancellationToken);
+            return await access.VisibleAsync(Ordered(db.Set<CmsPage>().Where(where)), select, cancellationToken);
         }
 
         var active = await tenants.GetActiveTenantIdsAsync(cancellationToken);
-        return await access.VisibleAsync(Ordered(db.Set<CmsPage>().IgnoreQueryFilters().Where(p => active.Contains(p.TenantId)).Where(where)), cancellationToken);
+        return await access.VisibleAsync(Ordered(db.Set<CmsPage>().IgnoreQueryFilters().Where(p => active.Contains(p.TenantId)).Where(where)), select, cancellationToken);
     }
 
     // the order of the navigation and the footer

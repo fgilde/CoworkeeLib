@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Coworkee.Application.Authorization;
 using Coworkee.Application.Groups;
 using Coworkee.AspNetCore.Http;
@@ -18,13 +19,34 @@ namespace Coworkee.Cms;
 public sealed class CmsAccessService(ICurrentUser currentUser, IPermissionChecker permissions, IGroupScope groups, IHttpContextAccessor http)
 {
     /// <summary>
-    /// The pages of <paramref name="pages"/> the caller may open, read: the access rule runs in the database, the IP ranges and domains after it on
-    /// the rows (the database cannot compare addresses). Every reader of pages for visitors (a page, the navigation, a search, a sitemap) goes
-    /// through here, so none can skip the restrictions.
+    /// What <paramref name="select"/> reads of the pages of <paramref name="pages"/> the caller may open: the access rule runs in the database, the
+    /// IP ranges and domains after it on the rows (the database cannot compare addresses). Every reader of pages for visitors (a page, the
+    /// navigation, a search, a sitemap) goes through here, so none can skip the restrictions; each reads only the columns it needs.
     /// </summary>
-    // ponytail: reads whole rows (also the source); project in the database first if a tenant ever has thousands of pages
-    public async Task<IReadOnlyList<CmsPage>> VisibleAsync(IQueryable<CmsPage> pages, CancellationToken cancellationToken) =>
-        [.. (await (await AccessibleAsync(pages, cancellationToken)).AsNoTracking().ToListAsync(cancellationToken)).Where(p => Admits(p.AllowedIpRanges, p.AllowedDomains))];
+    public async Task<IReadOnlyList<T>> VisibleAsync<T>(IQueryable<CmsPage> pages, Expression<Func<CmsPage, T>> select, CancellationToken cancellationToken)
+    {
+        var rows = await (await AccessibleAsync(pages, cancellationToken)).AsNoTracking().Select(WithRestrictions(select)).ToListAsync(cancellationToken);
+        return [.. rows.Where(r => Admits(r.Ranges, r.Domains)).Select(r => r.Value)];
+    }
+
+    // p => new Restricted<T> { Value = select(p), Ranges = p.AllowedIpRanges, Domains = p.AllowedDomains }, one query
+    private static Expression<Func<CmsPage, Restricted<T>>> WithRestrictions<T>(Expression<Func<CmsPage, T>> select)
+    {
+        var page = select.Parameters[0];
+        return Expression.Lambda<Func<CmsPage, Restricted<T>>>(Expression.MemberInit(Expression.New(typeof(Restricted<T>)),
+            Expression.Bind(typeof(Restricted<T>).GetProperty(nameof(Restricted<T>.Value))!, select.Body),
+            Expression.Bind(typeof(Restricted<T>).GetProperty(nameof(Restricted<T>.Ranges))!, Expression.Property(page, nameof(CmsPage.AllowedIpRanges))),
+            Expression.Bind(typeof(Restricted<T>).GetProperty(nameof(Restricted<T>.Domains))!, Expression.Property(page, nameof(CmsPage.AllowedDomains)))), page);
+    }
+
+    private sealed class Restricted<T>
+    {
+        public T Value { get; init; } = default!;
+
+        public List<string> Ranges { get; init; } = [];
+
+        public List<string> Domains { get; init; } = [];
+    }
 
     private async Task<IQueryable<CmsPage>> AccessibleAsync(IQueryable<CmsPage> pages, CancellationToken cancellationToken)
     {

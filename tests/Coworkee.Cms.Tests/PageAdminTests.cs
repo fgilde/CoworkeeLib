@@ -421,7 +421,7 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
         Task<List<string>> VisibleAsync(ICurrentUser user) => app.InDbAsync(user, async services =>
         {
             var pages = services.GetRequiredService<CmsTestDbContext>().Set<CmsPage>().IgnoreQueryFilters().Where(p => p.TenantId == _setup.TenantId);
-            return (await services.GetRequiredService<CmsAccessService>().VisibleAsync(pages, Ct)).Select(p => p.Slug).Order(StringComparer.Ordinal).ToList();
+            return (await services.GetRequiredService<CmsAccessService>().VisibleAsync(pages, p => p.Slug, Ct)).Order(StringComparer.Ordinal).ToList();
         });
 
         (await VisibleAsync(new ImpersonatedUser(null, null))).ShouldBe(["public"]);

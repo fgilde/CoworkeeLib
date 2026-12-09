@@ -23,12 +23,20 @@ public static partial class CmsWidgetSegments
     private static readonly HashSet<string> Void = new(StringComparer.OrdinalIgnoreCase)
         { "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr" };
 
+    /// <summary>The deepest nesting of elements around a web component the page renders as elements; deeper pages render as markup.</summary>
+    public const int MaxDepth = 256;
+
     /// <summary>
     /// The nodes of <paramref name="sanitizedHtml"/>, the server's output (well-formed, attributes in double quotes and encoded). Every element of a
     /// registered tag becomes a <see cref="CmsWidgetTag"/> (its inner content is dropped), every element with one inside a <see cref="CmsElement"/>,
     /// everything else stays <see cref="CmsMarkup"/> as written. Tags are read as whole tokens, so a tag name inside an attribute value or encoded
     /// text is never taken for an element.
     /// </summary>
+    /// <remarks>
+    /// Fails closed: sanitized text holds no raw <c>&lt;</c> outside tags (no raw text elements are allowed), so a <c>&lt;</c> between the tags
+    /// it reads means a tag it cannot read (a name outside the widget grammar, whose attribute values may hold tags). The page then renders as one
+    /// piece of markup without components, which is safe: the server sanitized it. Nesting deeper than <see cref="MaxDepth"/> does the same.
+    /// </remarks>
     public static IReadOnlyList<CmsNode> Parse(string sanitizedHtml, WidgetRegistry registry)
     {
         if (string.IsNullOrEmpty(sanitizedHtml))
@@ -36,113 +44,169 @@ public static partial class CmsWidgetSegments
             return [];
         }
 
+        var whole = new CmsNode[] { new CmsMarkup(sanitizedHtml) };
         var widgets = registry.All.ToDictionary(w => w.Tag, StringComparer.OrdinalIgnoreCase);
         if (widgets.Count == 0)
         {
-            return [new CmsMarkup(sanitizedHtml)];
+            return whole;
         }
 
-        var index = 0;
-        return new Reader(sanitizedHtml, Tag().Matches(sanitizedHtml), widgets).Children(ref index, null, out _);
+        var tags = Tag().Matches(sanitizedHtml);
+        return Readable(sanitizedHtml, tags) && Read(sanitizedHtml, tags, widgets) is { } nodes ? nodes : whole;
     }
 
-    private sealed class Reader(string html, MatchCollection tags, Dictionary<string, WidgetRegistration> widgets)
+    // no '<' outside the tags read
+    private static bool Readable(string html, MatchCollection tags)
     {
-        // the nodes up to the end tag of parent (null: the end of the page); index then stands on that end tag, or past the last tag
-        public List<CmsNode> Children(ref int index, string? parent, out bool hasWidget)
+        var position = 0;
+        foreach (Match tag in tags)
         {
-            var nodes = new List<CmsNode>();
-            hasWidget = false;
-            var markup = index == 0 ? 0 : tags[index - 1].Index + tags[index - 1].Length;
-            for (; index < tags.Count; index++)
+            if (html.AsSpan(position, tag.Index - position).Contains('<'))
             {
-                var tag = tags[index];
-                var name = tag.Groups["name"].Value;
-                if (tag.Groups["close"].Success)
-                {
-                    if (parent is not null && name.Equals(parent, StringComparison.OrdinalIgnoreCase))
-                    {
-                        Flush(nodes, markup, tag.Index);
-                        return nodes;
-                    }
-
-                    continue; // a stray end tag stays markup
-                }
-
-                if (widgets.TryGetValue(name, out var widget))
-                {
-                    Flush(nodes, markup, tag.Index);
-                    nodes.Add(new CmsWidgetTag(widget, Attributes(tag.Groups["attributes"].Value)));
-                    hasWidget = true;
-                    // an element that is never closed ends with its start tag: the rest of the page stays
-                    var end = tag.Groups["self"].Success ? index : Close(index);
-                    index = end < 0 ? index : end;
-                    markup = tags[index].Index + tags[index].Length;
-                    continue;
-                }
-
-                if (tag.Groups["self"].Success || Void.Contains(name))
-                {
-                    continue;
-                }
-
-                index++;
-                var children = Children(ref index, name, out var inner);
-                var closed = index < tags.Count;
-                if (!inner)
-                {
-                    // no component inside: the element stays part of the markup around it
-                    if (!closed)
-                    {
-                        break;
-                    }
-
-                    continue;
-                }
-
-                Flush(nodes, markup, tag.Index);
-                nodes.Add(new CmsElement(name, [.. Attributes(tag.Groups["attributes"].Value).Select(a => KeyValuePair.Create(a.Key, a.Value ?? string.Empty))], children));
-                hasWidget = true;
-                if (!closed)
-                {
-                    return nodes; // never closed: it ends with the page, its children hold the rest
-                }
-
-                markup = tags[index].Index + tags[index].Length;
+                return false;
             }
 
-            Flush(nodes, markup, html.Length);
-            return nodes;
+            position = tag.Index + tag.Length;
         }
 
-        private void Flush(List<CmsNode> nodes, int from, int to)
+        return !html.AsSpan(position).Contains('<');
+    }
+
+    // one pass with a stack of open elements (no recursion: a deeply nested page must not end the app); null when nested deeper than MaxDepth
+    private static List<CmsNode>? Read(string html, MatchCollection tags, Dictionary<string, WidgetRegistration> widgets)
+    {
+        var stack = new Stack<Open>();
+        stack.Push(new Open(null, null, null, 0));
+        for (var index = 0; index < tags.Count; index++)
         {
-            if (to > from)
+            var tag = tags[index];
+            var name = tag.Groups["name"].Value;
+            var top = stack.Peek();
+            var closing = tag.Groups["close"].Success;
+            if (top.Widget is { } inside)
             {
-                nodes.Add(new CmsMarkup(html[from..to]));
+                // inside a web component: its content is dropped, only elements of its own name count
+                if (name.Equals(inside.Tag, StringComparison.OrdinalIgnoreCase) && !tag.Groups["self"].Success)
+                {
+                    top.Depth += closing ? -1 : 1;
+                    if (top.Depth == 0)
+                    {
+                        stack.Pop();
+                        var parent = stack.Peek();
+                        parent.Flush(html, top.Tag!.Index);
+                        parent.Add(new CmsWidgetTag(inside, Attributes(top.Tag.Groups["attributes"].Value)));
+                        parent.Markup = tag.Index + tag.Length;
+                    }
+                }
+
+                continue;
+            }
+
+            if (closing)
+            {
+                if (top.Name is not null && name.Equals(top.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    stack.Pop();
+                    top.Flush(html, tag.Index);
+                    Close(stack.Peek(), top, html, tag.Index + tag.Length);
+                }
+
+                continue; // a stray end tag stays markup
+            }
+
+            if (widgets.TryGetValue(name, out var widget))
+            {
+                if (tag.Groups["self"].Success)
+                {
+                    top.Flush(html, tag.Index);
+                    top.Add(new CmsWidgetTag(widget, Attributes(tag.Groups["attributes"].Value)));
+                    top.Markup = tag.Index + tag.Length;
+                }
+                else
+                {
+                    stack.Push(new Open(name, tag, widget, tag.Index + tag.Length) { Depth = 1 });
+                }
+
+                continue;
+            }
+
+            if (!tag.Groups["self"].Success && !Void.Contains(name))
+            {
+                if (stack.Count > MaxDepth)
+                {
+                    return null;
+                }
+
+                stack.Push(new Open(name, tag, null, tag.Index + tag.Length));
             }
         }
 
-        // index of the end tag of the element opened at tags[open], counting elements of the same name inside; -1 when it is never closed
-        private int Close(int open)
+        // what is never closed ends with the page; a web component that is never closed ends with its start tag, the rest stays
+        while (stack.Count > 1)
         {
-            var name = tags[open].Groups["name"].Value;
-            var depth = 0;
-            for (var k = open; k < tags.Count; k++)
+            var open = stack.Pop();
+            var parent = stack.Peek();
+            if (open.Widget is { } widget)
             {
-                if (!tags[k].Groups["name"].Value.Equals(name, StringComparison.OrdinalIgnoreCase) || tags[k].Groups["self"].Success)
-                {
-                    continue;
-                }
-
-                depth += tags[k].Groups["close"].Success ? -1 : 1;
-                if (depth == 0)
-                {
-                    return k;
-                }
+                parent.Flush(html, open.Tag!.Index);
+                parent.Add(new CmsWidgetTag(widget, Attributes(open.Tag.Groups["attributes"].Value)));
+                parent.Markup = open.Tag.Index + open.Tag.Length;
+                continue;
             }
 
-            return -1;
+            open.Flush(html, html.Length);
+            Close(parent, open, html, html.Length);
+        }
+
+        var root = stack.Pop();
+        root.Flush(html, html.Length);
+        return root.Nodes;
+    }
+
+    // an element ends: with a web component inside it becomes an element of its parent, else it stays in the parent's markup
+    private static void Close(Open parent, Open element, string html, int end)
+    {
+        if (!element.HasWidget)
+        {
+            return;
+        }
+
+        parent.Flush(html, element.Tag!.Index);
+        parent.Add(new CmsElement(element.Name!, [.. Attributes(element.Tag.Groups["attributes"].Value).Select(a => KeyValuePair.Create(a.Key, a.Value ?? string.Empty))], element.Nodes));
+        parent.Markup = end;
+    }
+
+    // an element being read: its nodes so far and where its markup not yet added starts
+    private sealed class Open(string? name, Match? tag, WidgetRegistration? widget, int markup)
+    {
+        public string? Name { get; } = name;
+
+        public Match? Tag { get; } = tag;
+
+        public WidgetRegistration? Widget { get; } = widget;
+
+        public int Markup { get; set; } = markup;
+
+        public int Depth { get; set; }
+
+        public List<CmsNode> Nodes { get; } = [];
+
+        public bool HasWidget { get; private set; }
+
+        public void Add(CmsNode node)
+        {
+            Nodes.Add(node);
+            HasWidget = true;
+        }
+
+        public void Flush(string html, int to)
+        {
+            if (to > Markup)
+            {
+                Nodes.Add(new CmsMarkup(html[Markup..to]));
+            }
+
+            Markup = Math.Max(Markup, to);
         }
     }
 

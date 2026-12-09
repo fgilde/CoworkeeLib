@@ -5,7 +5,8 @@ namespace Coworkee.Application.Html;
 /// <summary>
 /// Custom elements that HTML written by users may hold: each tag with the attributes it keeps. The module that registers elements (web components)
 /// fills it, the modules that sanitize HTML (CMS pages) read it; neither knows the other. Tags and attribute names are case-insensitive. Only valid
-/// custom element names (a letter first, a hyphen inside, not one of the names SVG and MathML use) are accepted, so no built-in element such as
+/// custom element names (ASCII lower case letters, digits and hyphens: a letter first, a hyphen inside, not one of the names SVG and MathML
+/// use) are accepted, so no built-in element such as
 /// <c>script</c> or <c>iframe</c> can ever be allowed through here.
 /// </summary>
 public sealed partial class CustomElementOptions
@@ -25,7 +26,7 @@ public sealed partial class CustomElementOptions
     {
         if (!IsCustomElement(tag))
         {
-            throw new ArgumentException($"'{tag}' is no custom element name: it needs a letter first and a hyphen, as in my-widget.", nameof(tag));
+            throw new ArgumentException($"'{tag}' is no custom element name: it needs lower case ASCII letters, digits and a hyphen, a letter first, as in my-widget.", nameof(tag));
         }
 
         if (!Elements.TryGetValue(tag, out var known))
@@ -37,6 +38,7 @@ public sealed partial class CustomElementOptions
         return this;
     }
 
-    [GeneratedRegex("^[a-z][a-z0-9._]*-[a-z0-9._-]*$", RegexOptions.IgnoreCase)]
+    // ASCII lower case only (no IgnoreCase: it lets the Kelvin sign pass for k), the same grammar as WidgetRegistry.Add and the client's tag reader
+    [GeneratedRegex("^[a-z][a-z0-9]*-[a-z0-9-]*$")]
     private static partial Regex Name();
 }

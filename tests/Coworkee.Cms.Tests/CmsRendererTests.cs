@@ -178,6 +178,11 @@ public sealed class CmsRendererTests
     [InlineData("1-x")]
     [InlineData("font-face")]
     [InlineData("annotation-xml")]
+    [InlineData("cw_a-b")]
+    [InlineData("cw.a-b")]
+    [InlineData("cKw-a")]
+    [InlineData("CW-X")]
+    [InlineData("cw-é")]
     [InlineData("")]
     public void Only_custom_element_names_can_be_allowed(string tag)
     {
@@ -196,5 +201,17 @@ public sealed class CmsRendererTests
         var html = CmsRenderer.Render(CmsFormat.Html, "<script src=\"https://x.test/a.js\"></script><iframe src=\"https://x.test\"></iframe><cw-ok></cw-ok>", options);
 
         html.ShouldBe("<cw-ok></cw-ok>");
+    }
+
+    // a name outside the grammar never gets in, so its attribute value (where < and > stay raw) never reaches the page reader
+    [Fact]
+    public void A_widget_name_outside_the_grammar_put_in_by_hand_stays_stripped()
+    {
+        var options = new CustomElementOptions().Add("cw-test", ["set"]);
+        options.Elements["cw_a-b"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "set" };
+
+        var html = CmsRenderer.Render(CmsFormat.Html, "<cw_a-b set=\"<cw-test></cw-test><img src=x onerror=alert(1)>\"></cw_a-b><p>after</p>", options);
+
+        html.ShouldBe("<p>after</p>");
     }
 }
