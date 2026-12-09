@@ -93,6 +93,10 @@ public sealed class DocumentDownloadTests : ClientTestBase
 
         await button.Find("[data-testid='document-download-button']").ClickAsync(new());
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-testid^='document-template-']").ShouldBeEmpty());
+        // right-aligned below the button, opening to the left: at the right edge of a page head it stays on screen
+        var popover = _popovers.Find(".mud-popover-open").ClassName!;
+        popover.ShouldContain("mud-popover-top-right");
+        popover.ShouldContain("mud-popover-anchor-bottom-right");
         await _popovers.Find("[data-testid='document-Gadgets.Label-html']").ClickAsync(new());
 
         await _pdf.Received(1).DownloadDocumentAsync("Shipments", "42", "Gadgets.Label", ExportFileFormat.Html, Arg.Any<CancellationToken>());

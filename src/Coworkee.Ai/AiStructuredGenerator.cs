@@ -8,7 +8,8 @@ namespace Coworkee.Ai;
 
 /// <summary>
 /// Structured output of the saved model: the JSON schema goes to the provider as response format (OpenAI's json_schema, Anthropic's output format), the
-/// answer is parsed as JSON. A model that refuses the pictures of a request is asked once more without them.
+/// answer is parsed as JSON. A provider that rejects the schema as output format (Anthropic allows at most 16 nullable or union-typed properties) is asked
+/// once more with the schema in the instructions instead. A model that refuses the pictures of a request is asked once more without them.
 /// </summary>
 internal sealed class AiStructuredGenerator(AiConnections connections, IAiChatClientFactory clients, ILogger<AiStructuredGenerator> logger) : IAiStructuredGenerator
 {
@@ -34,6 +35,14 @@ internal sealed class AiStructuredGenerator(AiConnections connections, IAiChatCl
         var options = new ChatOptions { ResponseFormat = ChatResponseFormat.ForJsonSchema(request.Schema, request.SchemaName) };
         using var client = clients.Create(connection);
         var answer = await AskAsync(client, messages, options, cancellationToken);
+        if (SchemaRejected(answer))
+        {
+            logger.LogInformation("The AI provider rejected the schema {Schema} as output format; it goes in the instructions instead", request.SchemaName);
+            messages[0] = new ChatMessage(ChatRole.System, InstructionsWithSchema(request));
+            options = new ChatOptions();
+            answer = await AskAsync(client, messages, options, cancellationToken);
+        }
+
         if (answer.Error?.Code == ProviderFailed && AiFiles.WithoutPictures(messages) is { } withoutPictures)
         {
             answer = await AskAsync(client, withoutPictures, options, cancellationToken);
@@ -43,6 +52,25 @@ internal sealed class AiStructuredGenerator(AiConnections connections, IAiChatCl
     }
 
     private const string ProviderFailed = "ai.provider";
+
+    // the provider names the schema when it refuses it (too many unions, an unsupported keyword); a refused picture or an overloaded model does not
+    private static bool SchemaRejected(Result<JsonElement> answer) =>
+        answer.Error is { Code: ProviderFailed } error && error.Message.Contains("schema", StringComparison.OrdinalIgnoreCase);
+
+    internal static string InstructionsWithSchema(AiStructuredRequest request) =>
+        $"""
+        {request.Instructions}
+
+        Answer with one JSON object only, no other text and no code fence. It follows this JSON schema:
+        {request.Schema.GetRawText()}
+        """;
+
+    // a model without an output format may still wrap the object in a code fence or a sentence
+    internal static string JsonPart(string text)
+    {
+        var (start, end) = (text.IndexOf('{'), text.LastIndexOf('}'));
+        return start >= 0 && end > start ? text[start..(end + 1)] : text;
+    }
 
     private async Task<Result<JsonElement>> AskAsync(IChatClient client, List<ChatMessage> messages, ChatOptions options, CancellationToken cancellationToken)
     {
@@ -64,7 +92,7 @@ internal sealed class AiStructuredGenerator(AiConnections connections, IAiChatCl
 
         try
         {
-            using var document = JsonDocument.Parse(response.Text);
+            using var document = JsonDocument.Parse(JsonPart(response.Text));
             return document.RootElement.Clone();
         }
         catch (JsonException)

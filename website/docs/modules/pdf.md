@@ -226,6 +226,7 @@ Outside Aspire, set `ConnectionStrings:gotenberg` or `Coworkee:Pdf:GotenbergUrl`
 | `GotenbergUrl` | the connection string `gotenberg` | Gotenberg's address; neither: nothing is rendered, PDF is not offered |
 | `Timeout` | 2 minutes | how long one PDF may take |
 | `MaxListRows` | 5000 | the most rows an export from a template lists; the list template says when there were more |
+| `ListRowsPerPart` | 1000 | a longer PDF list renders in parts of this many rows, merged into one file: Chromium fails to print one document of a few thousand table rows. The model's `part` (`number`, `count`, `first`, `last`, `of`) names the rows of each part; the default list template shows them in its head and footer, page numbers count within the part. Word and HTML stay one document |
 | `MaxBulkDocuments` | 200 | the most records one download of several renders |
 | `DocumentFormats` | all | the formats offered, e.g. `["Pdf", "Docx"]`; PDF only while Gotenberg is configured |
 

@@ -89,7 +89,7 @@ public sealed class PdfRenderingTests(PdfApp app)
         templates.ResolveAsync(InvoiceTemplates.Key, Arg.Any<CancellationToken>()).Returns(list with { Kind = PdfTemplateKind.Document });
         object? rendered = null;
         templates.RenderContentAsync(list.Content, Arg.Do<object>(m => rendered = m), Contracts.Data.ExportFileFormat.Pdf, Arg.Any<CancellationToken>()).Returns([1]);
-        var writer = new PdfExportWriter(templates, Options.Create(new PdfOptions { MaxListRows = 2 }), TimeProvider.System);
+        var writer = new PdfExportWriter(templates, Substitute.For<IPdfRenderer>(), Options.Create(new PdfOptions { MaxListRows = 2 }), TimeProvider.System);
         var table = new ExportTable("Parcels", ["Name"], [["a"], ["b"], ["c"]], 3);
 
         (await writer.WriteAsync(table, null, Ct)).ShouldBe([1]);
@@ -101,5 +101,32 @@ public sealed class PdfRenderingTests(PdfApp app)
         (model.Title, model.Shown, model.Total, model.Truncated).ShouldBe(("Parcels", 2, 3, true));
         await Should.ThrowAsync<Microsoft.OData.ODataException>(() => writer.WriteAsync(table, "Nope", Ct));
         await Should.ThrowAsync<Microsoft.OData.ODataException>(() => writer.WriteAsync(table, InvoiceTemplates.Key, Ct));
+    }
+
+    [Fact]
+    public async Task A_long_pdf_list_renders_in_parts_merged_into_one_file_while_word_stays_one_document()
+    {
+        var templates = Substitute.For<IPdfTemplateService>();
+        var renderer = Substitute.For<IPdfRenderer>();
+        var list = new PdfTemplateDefinition("Data.List", "List", PdfTemplateKind.List, new PdfTemplateContent("x"), new object());
+        templates.ResolveAsync("Data.List", Arg.Any<CancellationToken>()).Returns(list);
+        var models = new List<ListModel>();
+        templates.RenderContentAsync(list.Content, Arg.Do<object>(m => models.Add((ListModel)m)), Arg.Any<Contracts.Data.ExportFileFormat>(), Arg.Any<CancellationToken>())
+            .Returns(_ => [(byte)models.Count]);
+        IReadOnlyList<byte[]>? merged = null;
+        renderer.MergeAsync(Arg.Do<IReadOnlyList<byte[]>>(f => merged = f), Arg.Any<CancellationToken>()).Returns([9]);
+        var writer = new PdfExportWriter(templates, renderer, Options.Create(new PdfOptions { MaxListRows = 5, ListRowsPerPart = 2 }), TimeProvider.System);
+        var table = new ExportTable("Parcels", ["Name"], [.. Enumerable.Range(1, 6).Select(i => (IReadOnlyList<string?>)[$"p{i}"])], 6);
+
+        (await writer.WriteAsync(table, null, Contracts.Data.ExportFileFormat.Pdf, Ct)).ShouldBe([9]);
+
+        merged!.Select(f => f[0]).ShouldBe([(byte)1, (byte)2, (byte)3]);
+        models.Select(m => (m.Rows.Count, m.Part!.First, m.Part.Last)).ShouldBe([(2, 1, 2), (2, 3, 4), (1, 5, 5)]);
+        models.ShouldAllBe(m => m.Shown == 5 && m.Total == 6 && m.Truncated && m.Part!.Count == 3);
+
+        models.Clear();
+        await writer.WriteAsync(table, null, Contracts.Data.ExportFileFormat.Docx, Ct);
+        models.Single().Part.ShouldBeNull();
+        models.Single().Rows.Count.ShouldBe(5);
     }
 }

@@ -2,7 +2,8 @@
 
 @if (_options is { Templates.Count: > 0, Formats.Count: > 0 } options)
 {
-    <MudMenu Dense="Density.Dense" OpenChanged="OpenChangedAsync" data-testid="@TestId">
+    @* right-aligned and opening to the left: the button sits at the right edge of page heads and table rows, a menu opening to the right is cut off there *@
+    <MudMenu Dense="Density.Dense" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" OpenChanged="OpenChangedAsync" data-testid="@TestId">
         <ActivatorContent Context="menu">
             @if (IconOnly)
             {

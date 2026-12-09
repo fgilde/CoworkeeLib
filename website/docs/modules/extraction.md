@@ -57,7 +57,7 @@ public sealed class Invoice
 }
 ```
 
-Field types are `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` and `Items` (line items with fields of their own). `ToJsonSchema()` renders the fields as the JSON schema of the answer: every field listed and nullable, no other properties, as strict structured output wants it. Fields can also be written by hand (`new ExtractionSchema { Key = "...", Fields = [...] }`); `Problem()` names the first mistake (an empty schema, a name given twice, a list without fields), and `AddSchema` refuses such a schema at the start.
+Field types are `Text`, `Number`, `Money`, `Date`, `DateTime`, `Boolean`, `Enum` and `Items` (line items with fields of their own). `ToJsonSchema()` renders the fields as the JSON schema of the answer: every field listed and nullable, no other properties, as strict structured output wants it. A provider that refuses such a schema as output format (Anthropic allows at most 16 nullable properties, a schema of 30 fields has more) gets it in the instructions instead, and the JSON is read from its answer. Fields can also be written by hand (`new ExtractionSchema { Key = "...", Fields = [...] }`); `Problem()` names the first mistake (an empty schema, a name given twice, a list without fields), and `AddSchema` refuses such a schema at the start.
 
 The panel and the API name a schema by its key. In code you may pass any schema; without a key it is stored under `schema-` and a hash of its fields.
 

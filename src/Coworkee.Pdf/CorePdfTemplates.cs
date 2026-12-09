@@ -15,7 +15,7 @@ internal sealed class CorePdfTemplates : IPdfTemplateContributor
         "<div style=\"display:flex;justify-content:space-between\"><span>{{ set }} · {{ key }}</span><span><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></span></div>";
 
     internal const string ListFooter =
-        "<div style=\"display:flex;justify-content:space-between\"><span>{{ title }}</span><span><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></span></div>";
+        "<div style=\"display:flex;justify-content:space-between\"><span>{{ title }}{{ if part }} · {{ part.first }}–{{ part.last }} / {{ total }}{{ end }}</span><span><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></span></div>";
 
     public void Define(PdfTemplateContext context) => context
         .AddEmbedded(typeof(CorePdfTemplates).Assembly, List, "List", PdfTemplateKind.List, ListModel.Sample, footer: ListFooter,
@@ -30,13 +30,19 @@ internal sealed class CorePdfTemplates : IPdfTemplateContributor
 /// people in the order of the columns, and <c>values</c>, the same values as they are stored), <c>total</c> (rows the query matched), <c>shown</c>,
 /// <c>truncated</c> and <c>generated</c> (when, in UTC, as text).
 /// </summary>
+/// <summary>The rows <see cref="First"/> to <see cref="Last"/> (counted from 1) of the <see cref="Of"/> rows of a list rendered in parts.</summary>
+public sealed record ListPart(int Number, int Count, int First, int Last, int Of);
+
 public sealed record ListModel(string Title, IReadOnlyList<string> Columns, IReadOnlyList<ListRow> Rows, int Total, string Generated)
 {
     public IReadOnlyList<string> Fields { get; init; } = [];
 
-    public int Shown => Rows.Count;
+    /// <summary>Set when a long list renders in parts (<see cref="PdfOptions.ListRowsPerPart"/>): which rows this part shows.</summary>
+    public ListPart? Part { get; init; }
 
-    public bool Truncated => Total > Rows.Count;
+    public int Shown => Part?.Of ?? Rows.Count;
+
+    public bool Truncated => Total > Shown;
 
     internal static ListModel Sample { get; } = new("Products", ["Name", "Brand", "Price", "In stock"],
     [

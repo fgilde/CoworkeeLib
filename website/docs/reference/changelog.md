@@ -2,6 +2,14 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Fixed
+
+- PDF list exports of a few thousand rows failed (*Export failed*): Chromium cannot print one document of that many table rows. Lists longer than `Coworkee:Pdf:ListRowsPerPart` (1,000) render in parts merged into one PDF; the list model's new `part` (`number`, `count`, `first`, `last`, `of`) names the rows of each part, the default list template shows them in its head and footer. Own list templates may show `part` too. See [options](../modules/pdf.md).
+- Document extraction with a schema of more than 16 fields failed against Anthropic (*too many parameters with union types*): structured output that the provider refuses because of its schema is asked once more with the schema in the instructions, and the JSON is read from the answer (also from inside a code fence).
+- The menu of *Download as…* (`DocumentDownloadButton`, also in table rows) opens to the left below the button, so it is no longer cut off at the right edge of the page.
+
 ## 0.1.41 (2026-12-09)
 
 ### Added
