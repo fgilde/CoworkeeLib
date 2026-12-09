@@ -3166,5 +3166,11 @@
   "Allow": "Erlauben",
   "Deny": "Ablehnen",
   "The sign-in failed. Close this window and try again.": "Die Anmeldung ist fehlgeschlagen. Schließen Sie dieses Fenster und versuchen Sie es erneut.",
-  "You can close this window.": "Sie können dieses Fenster schließen."
+  "You can close this window.": "Sie können dieses Fenster schließen.",
+  "Sign in again": "Erneut anmelden",
+  "This key no longer works": "Dieser Schlüssel funktioniert nicht mehr",
+  "You are not allowed to see this": "Sie dürfen das nicht sehen",
+  "Sign in to see this": "Melden Sie sich an, um das zu sehen",
+  "Your sign-in has expired": "Ihre Anmeldung ist abgelaufen",
+  "Signed in as {0}": "Angemeldet als {0}"
 }

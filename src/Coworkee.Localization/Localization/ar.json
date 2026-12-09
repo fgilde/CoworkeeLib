@@ -3166,5 +3166,11 @@
   "Allow": "سماح",
   "Deny": "رفض",
   "The sign-in failed. Close this window and try again.": "فشل تسجيل الدخول. أغلق هذه النافذة وحاول مرة أخرى.",
-  "You can close this window.": "يمكنك إغلاق هذه النافذة."
+  "You can close this window.": "يمكنك إغلاق هذه النافذة.",
+  "Sign in again": "سجّل الدخول مرة أخرى",
+  "This key no longer works": "لم يعد هذا المفتاح صالحًا",
+  "You are not allowed to see this": "لا يُسمح لك برؤية هذا",
+  "Sign in to see this": "سجّل الدخول لرؤية هذا",
+  "Your sign-in has expired": "انتهت صلاحية تسجيل دخولك",
+  "Signed in as {0}": "تم تسجيل الدخول باسم {0}"
 }

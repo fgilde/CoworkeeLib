@@ -3166,5 +3166,11 @@
   "Allow": "Tillåt",
   "Deny": "Neka",
   "The sign-in failed. Close this window and try again.": "Inloggningen misslyckades. Stäng det här fönstret och försök igen.",
-  "You can close this window.": "Du kan stänga det här fönstret."
+  "You can close this window.": "Du kan stänga det här fönstret.",
+  "Sign in again": "Logga in igen",
+  "This key no longer works": "Den här nyckeln fungerar inte längre",
+  "You are not allowed to see this": "Du får inte se detta",
+  "Sign in to see this": "Logga in för att se detta",
+  "Your sign-in has expired": "Din inloggning har gått ut",
+  "Signed in as {0}": "Inloggad som {0}"
 }

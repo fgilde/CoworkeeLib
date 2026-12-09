@@ -1,0 +1,205 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Bunit;
+using Coworkee.Contracts.Realtime;
+using Coworkee.Widgets.Library;
+using Coworkee.Widgets.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using NSubstitute;
+using LibraryRowSelected = Coworkee.Widgets.Library.RowSelected;
+
+namespace Coworkee.Widgets.Tests;
+
+public sealed class LibraryWidgetTests
+{
+    private static readonly Action<WidgetRegistry> Widgets = w => w.AddLibraryWidgets();
+
+    private const string Rows = """{"@odata.count":2,"value":[{"Id":7,"Name":"Pen","Price":6.5},{"Id":8,"Name":"Ink","Price":9}]}""";
+
+    [Fact]
+    public async Task Data_table_reads_the_set_with_select_filter_and_paging()
+    {
+        var handler = Json(_ => Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(handler) };
+
+        var cut = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products").Add(w => w.Columns, "Name, Price").Add(w => w.Filter, "Price gt 5").Add(w => w.Title, "Products"));
+
+        cut.WaitForAssertion(() => cut.FindAll("tr.cw-data-table__row").Count.ShouldBe(2));
+        Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.PathAndQuery).ShouldBe("/odata/Products?$select=Name,Price&$filter=Price gt 5&$top=10&$skip=0&$count=true");
+        cut.Find(".cw-data-table__title").TextContent.ShouldBe("Products");
+        cut.FindAll("th").Select(h => h.TextContent.Trim()).ShouldBe(["Name", "Price"]);
+        cut.FindAll("tr.cw-data-table__row")[0].TextContent.ShouldContain("Pen");
+        cut.Find(".cw-data-table__pager").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Clicking_a_row_emits_row_selected_with_its_key()
+    {
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(Json(_ => Rows)) };
+        var cut = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products").Add(w => w.Group, "a"));
+        cut.WaitForAssertion(() => cut.FindAll("tr.cw-data-table__row").Count.ShouldBe(2));
+
+        cut.FindAll("tr.cw-data-table__row")[1].Click();
+
+        var emit = ctx.JSInterop.VerifyInvoke("cw._emit");
+        emit.Arguments[1].ShouldBe("row-selected");
+        emit.Arguments[2].ShouldBe("a");
+        var detail = (JsonElement)emit.Arguments[3]!;
+        (detail.GetProperty("set").GetString(), detail.GetProperty("id").GetString()).ShouldBe(("Products", "8"));
+        detail.GetProperty("row").GetProperty("Name").GetString().ShouldBe("Ink");
+    }
+
+    [Fact]
+    public async Task Record_follows_row_selected_of_its_group_only()
+    {
+        var handler = Json(r => r.RequestUri!.AbsolutePath.EndsWith("(7)", StringComparison.Ordinal) ? """{"Id":7,"Name":"Pen","Price":6.5}""" : "{}");
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(handler) };
+        var a = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Products").Add(w => w.Fields, "Name,Price").Add(w => w.Group, "a"));
+        var b = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Products").Add(w => w.Group, "b"));
+        var row = JsonSerializer.SerializeToElement(new { Id = 7 });
+
+        await ctx.PublishAsync(new LibraryRowSelected("Orders", "7", row), "a");
+        handler.Requests.ShouldBeEmpty(); // another set
+        await ctx.PublishAsync(new LibraryRowSelected("Products", "7", row), "a");
+
+        a.WaitForAssertion(() => a.FindAll(".cw-record__value").Select(v => v.TextContent).ShouldBe(["Pen", 6.5.ToString(System.Globalization.CultureInfo.GetCultureInfo("en"))]));
+        a.FindAll(".cw-record__label").Select(l => l.TextContent).ShouldBe(["Name", "Price"]);
+        Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.PathAndQuery).ShouldBe("/odata/Products(7)?$select=Name,Price");
+        b.FindAll(".cw-record__field").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_401_shows_sign_in_again()
+    {
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized))) };
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        var record = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Products").Add(w => w.Id, "7"));
+
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Sign in again"));
+        record.WaitForAssertion(() => record.Markup.ShouldContain("Sign in again"));
+        table.Find(".cw-access-error button").Click();
+
+        ctx.LoginRequests.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_refused_key_says_so_and_anonymous_visitors_are_asked_to_sign_in()
+    {
+        var handler = Json(_ => Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Api = Client(handler) };
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Sign in to see this"));
+        handler.Requests.ShouldBeEmpty(); // no key, no sign-in: nothing to ask the API
+
+        ctx.Services.GetRequiredService<IWidgetSession>().RefuseKey();
+        table.WaitForAssertion(() => table.Markup.ShouldContain("This key no longer works"));
+        ctx.Render<CwSignIn>().Markup.ShouldContain("This key no longer works");
+
+        ctx.CompleteLogin("Ann", "t");
+        table.WaitForAssertion(() => table.FindAll("tr.cw-data-table__row").Count.ShouldBe(2));
+        table.FindAll(".cw-access-error").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Sign_in_emits_signed_in_after_the_popup()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        ctx.Services.AddSingleton<IWidgetSession>(sp => new LoaderWidgetSession(sp.GetRequiredService<IJSRuntime>()));
+        ctx.JSInterop.Setup<string?>("cw._session", _ => true).SetResult("Ann");
+        var login = ctx.JSInterop.Setup<bool>("cw._login", _ => true);
+        var cut = ctx.Render<CwSignIn>(p => p.Add(w => w.Text, "Customer login"));
+        cut.Find(".cw-sign-in__button").TextContent.Trim().ShouldBe("Customer login");
+
+        cut.Find(".cw-sign-in__button").Click();
+        ctx.Emitted.ShouldBeEmpty();
+        ctx.JSInterop.Setup<string?>("cw._token", _ => true).SetResult("t");
+        login.SetResult(true);
+
+        cut.WaitForAssertion(() => ctx.Emitted.ShouldHaveSingleItem().Name.ShouldBe("signed-in"));
+        ctx.Emitted[0].Detail.GetProperty("name").GetString().ShouldBe("Ann");
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Signed in as Ann"));
+    }
+
+    [Fact]
+    public async Task Sign_in_that_is_refused_emits_nothing()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        var cut = ctx.Render<CwSignIn>(p => p.Add(w => w.Outlined, true));
+        cut.Find(".cw-sign-in__button").ClassList.ShouldContain("mud-button-outlined");
+
+        cut.Find(".cw-sign-in__button").Click();
+        ctx.RefuseLogin();
+
+        cut.WaitForAssertion(() => cut.Find(".cw-sign-in__button").HasAttribute("disabled").ShouldBeFalse());
+        ctx.Emitted.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Sign_out_calls_the_session()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        ctx.CompleteLogin("Ann", "t");
+        var cut = ctx.Render<CwSignIn>();
+        cut.Markup.ShouldContain("Signed in as Ann");
+
+        cut.Find(".cw-sign-in__button").Click();
+
+        ctx.LogoutRequests.ShouldBe(1);
+        cut.WaitForAssertion(() => cut.Find(".cw-sign-in__button").TextContent.Trim().ShouldBe("Sign in"));
+    }
+
+    [Fact]
+    public async Task Realtime_is_used_only_when_signed_in()
+    {
+        var session = Substitute.For<IWidgetSession>();
+        await using (var realtime = new LoaderWidgetRealtime(session, new WidgetConfig("http://localhost/", "pk_test", "en", "light")))
+        {
+            (await realtime.SubscribeAsync(RealtimeTopics.Type("Product"), () => Task.CompletedTask)).ShouldBeNull();
+            realtime.Connection.ShouldBeNull();
+        }
+
+        LoaderWidgetRealtime.HubUrl("https://api.example/").ShouldBe("https://api.example/hubs/realtime");
+        LoaderWidgetRealtime.HubUrl("https://api.example/app/").ShouldBe("https://api.example/app/hubs/realtime");
+
+        // a key without a sign-in: the table neither looks up its set's type nor subscribes
+        var handler = Json(r => r.RequestUri!.AbsolutePath == "/api/v1/widgets" ? """{"sets":{"Products":"Product"}}""" : Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(handler) };
+        var cut = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        cut.WaitForAssertion(() => cut.FindAll("tr.cw-data-table__row").Count.ShouldBe(2));
+        ctx.RealtimeSubscriptions.ShouldBeEmpty();
+        handler.Requests.ShouldNotContain(r => r.RequestUri!.AbsolutePath == "/api/v1/widgets");
+    }
+
+    [Fact]
+    public async Task Data_table_reloads_on_its_sets_topic()
+    {
+        var handler = Json(r => r.RequestUri!.AbsolutePath == "/api/v1/widgets" ? """{"sets":{"Products":"Product"}}""" : Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Api = Client(handler) };
+        ctx.CompleteLogin("Ann", "t");
+        var products = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        products.WaitForAssertion(() => ctx.RealtimeSubscriptions.ShouldBe([RealtimeTopics.Type("Product")]));
+        var reads = Reads(handler, "Products");
+
+        await ctx.PushAsync(RealtimeTopics.Type("Product"));
+
+        products.WaitForAssertion(() => Reads(handler, "Products").ShouldBe(reads + 1));
+
+        var orders = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Orders"));
+        orders.WaitForAssertion(() => Reads(handler, "Orders").ShouldBe(1));
+        ctx.RealtimeSubscriptions.ShouldBe([RealtimeTopics.Type("Product")]); // no entry for Orders: no topic
+
+        await products.Instance.DisposeAsync();
+        ctx.RealtimeSubscriptions.ShouldBeEmpty();
+    }
+
+    private static int Reads(StubHandler handler, string set) =>
+        handler.Requests.Count(r => r.RequestUri!.AbsolutePath == "/odata/" + set);
+
+    private static StubHandler Json(Func<HttpRequestMessage, string> body) =>
+        new(r => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body(r), Encoding.UTF8, "application/json") });
+
+    private static HttpClient Client(StubHandler handler) => new(handler) { BaseAddress = new Uri("http://localhost/") };
+}

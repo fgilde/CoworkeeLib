@@ -8,25 +8,39 @@ namespace Coworkee.Widgets.Testing;
 
 /// <summary>
 /// bUnit context for widgets: a fake sign-in, the page's key or none (<see cref="Anonymous"/>), the widget's API client (<see cref="Api"/>),
-/// recorded events (<see cref="Emitted"/>) and events from the page or other widgets (<see cref="PublishAsync{TEvent}"/>).
+/// recorded events (<see cref="Emitted"/>), events from the page or other widgets (<see cref="PublishAsync{TEvent}"/>) and realtime messages
+/// (<see cref="PushAsync"/>). Set <see cref="Api"/>, <see cref="Anonymous"/>, <see cref="Culture"/> and <see cref="Theme"/> before the first
+/// <c>Render</c>: a widget keeps the client and the config it got.
 /// </summary>
 public sealed class WidgetTestContext : BunitContext
 {
     private readonly FakeSession _session = new();
+    private readonly FakeRealtime _realtime;
     private HttpClient? _api;
 
     public WidgetTestContext(Action<WidgetRegistry>? register = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
+        _realtime = new FakeRealtime(_session);
         Services.AddMudServices();
         Services.AddCoworkeeWidgetComponents(register ?? (_ => { }));
         Services.AddSingleton<IWidgetSession>(_session);
-        Services.AddTransient(_ => new WidgetConfig("http://localhost/", Anonymous ? null : "pk_test", "en", "light"));
+        Services.AddSingleton<IWidgetRealtime>(_realtime);
+        Services.AddTransient(_ => new WidgetConfig("http://localhost/", Anonymous ? null : "pk_test", Culture, Theme));
         Services.AddSingleton<IHttpClientFactory>(new ClientFactory(() => _api ??= new HttpClient(new NotFound()) { BaseAddress = new Uri("http://localhost/") }));
     }
 
-    /// <summary>The widget's <c>Api</c>; without one every call answers 404.</summary>
+    /// <summary>The widget's <c>Api</c>; without one every call answers 404. Set it before the first <c>Render</c>.</summary>
     public HttpClient? Api { set => _api = value; }
+
+    /// <summary>The page's <c>data-culture</c> (default <c>en</c>).</summary>
+    public string Culture { get; set; } = "en";
+
+    /// <summary>The page's <c>data-theme</c> (default <c>light</c>).</summary>
+    public string Theme { get; set; } = "light";
+
+    /// <summary>The realtime topics the widgets follow; only signed-in widgets get any, as with the real hub.</summary>
+    public IReadOnlyList<string> RealtimeSubscriptions => _realtime.All.Select(s => s.Topic).ToList();
 
     /// <summary>No key (the default); false gives the widgets a publishable key.</summary>
     public bool Anonymous { get; set; } = true;
@@ -65,6 +79,39 @@ public sealed class WidgetTestContext : BunitContext
             }
 
             await widget.OnBusEvent(name, detail);
+        }
+    }
+
+    /// <summary>Sends a realtime message on <paramref name="topic"/> to the widgets that follow it, as the app's hub would after a change.</summary>
+    public async Task PushAsync(string topic)
+    {
+        foreach (var subscription in _realtime.All.Where(s => s.Topic == topic).ToList())
+            await subscription.Changed();
+    }
+
+    private sealed class FakeRealtime(FakeSession session) : IWidgetRealtime
+    {
+        public List<Subscription> All { get; } = [];
+
+        public Task<IAsyncDisposable?> SubscribeAsync(string topic, Func<Task> changed)
+        {
+            if (!session.IsSignedIn) return Task.FromResult<IAsyncDisposable?>(null);
+            var subscription = new Subscription(topic, changed, All);
+            All.Add(subscription);
+            return Task.FromResult<IAsyncDisposable?>(subscription);
+        }
+    }
+
+    private sealed class Subscription(string topic, Func<Task> changed, List<Subscription> all) : IAsyncDisposable
+    {
+        public string Topic => topic;
+
+        public Func<Task> Changed => changed;
+
+        public ValueTask DisposeAsync()
+        {
+            all.Remove(this);
+            return ValueTask.CompletedTask;
         }
     }
 

@@ -3166,5 +3166,11 @@
   "Allow": "Povolit",
   "Deny": "Zamítnout",
   "The sign-in failed. Close this window and try again.": "Přihlášení se nezdařilo. Zavřete toto okno a zkuste to znovu.",
-  "You can close this window.": "Toto okno můžete zavřít."
+  "You can close this window.": "Toto okno můžete zavřít.",
+  "Sign in again": "Přihlásit se znovu",
+  "This key no longer works": "Tento klíč již nefunguje",
+  "You are not allowed to see this": "Nemáte oprávnění to zobrazit",
+  "Sign in to see this": "Pro zobrazení se přihlaste",
+  "Your sign-in has expired": "Vaše přihlášení vypršelo",
+  "Signed in as {0}": "Přihlášen jako {0}"
 }

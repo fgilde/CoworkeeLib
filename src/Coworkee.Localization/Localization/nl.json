@@ -3166,5 +3166,11 @@
   "Allow": "Toestaan",
   "Deny": "Weigeren",
   "The sign-in failed. Close this window and try again.": "Aanmelden is mislukt. Sluit dit venster en probeer het opnieuw.",
-  "You can close this window.": "U kunt dit venster sluiten."
+  "You can close this window.": "U kunt dit venster sluiten.",
+  "Sign in again": "Opnieuw aanmelden",
+  "This key no longer works": "Deze sleutel werkt niet meer",
+  "You are not allowed to see this": "U mag dit niet zien",
+  "Sign in to see this": "Meld u aan om dit te zien",
+  "Your sign-in has expired": "Uw aanmelding is verlopen",
+  "Signed in as {0}": "Aangemeld als {0}"
 }

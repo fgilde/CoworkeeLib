@@ -3166,5 +3166,11 @@
   "Allow": "Zezwól",
   "Deny": "Odmów",
   "The sign-in failed. Close this window and try again.": "Logowanie nie powiodło się. Zamknij to okno i spróbuj ponownie.",
-  "You can close this window.": "Możesz zamknąć to okno."
+  "You can close this window.": "Możesz zamknąć to okno.",
+  "Sign in again": "Zaloguj się ponownie",
+  "This key no longer works": "Ten klucz już nie działa",
+  "You are not allowed to see this": "Nie masz uprawnień, aby to zobaczyć",
+  "Sign in to see this": "Zaloguj się, aby to zobaczyć",
+  "Your sign-in has expired": "Twoje logowanie wygasło",
+  "Signed in as {0}": "Zalogowano jako {0}"
 }

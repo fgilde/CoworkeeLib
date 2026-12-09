@@ -3166,5 +3166,11 @@
   "Allow": "İzin ver",
   "Deny": "Reddet",
   "The sign-in failed. Close this window and try again.": "Oturum açılamadı. Bu pencereyi kapatıp yeniden deneyin.",
-  "You can close this window.": "Bu pencereyi kapatabilirsiniz."
+  "You can close this window.": "Bu pencereyi kapatabilirsiniz.",
+  "Sign in again": "Yeniden oturum açın",
+  "This key no longer works": "Bu anahtar artık çalışmıyor",
+  "You are not allowed to see this": "Bunu görme izniniz yok",
+  "Sign in to see this": "Bunu görmek için oturum açın",
+  "Your sign-in has expired": "Oturumunuzun süresi doldu",
+  "Signed in as {0}": "{0} olarak oturum açıldı"
 }

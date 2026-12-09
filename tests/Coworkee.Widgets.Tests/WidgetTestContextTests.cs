@@ -1,5 +1,6 @@
 using Bunit;
 using Coworkee.Widgets.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Widgets.Tests;
 
@@ -55,5 +56,15 @@ public sealed class WidgetTestContextTests
 
         ctx.LogoutRequests.ShouldBe(1);
         cut.Find("#view").TextContent.ShouldBe("anonymous");
+    }
+
+    [Fact]
+    public async Task Culture_and_theme_reach_the_widgets_config()
+    {
+        await using var ctx = new WidgetTestContext(Widgets) { Culture = "de", Theme = "dark" };
+
+        var config = ctx.Services.GetRequiredService<WidgetConfig>();
+
+        (config.Culture, config.Theme).ShouldBe(("de", "dark"));
     }
 }

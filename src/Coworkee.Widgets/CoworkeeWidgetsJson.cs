@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Coworkee.Contracts.Widgets;
+using Coworkee.Widgets.Library;
 
 namespace Coworkee.Widgets;
 
@@ -10,4 +11,6 @@ namespace Coworkee.Widgets;
 [JsonSerializable(typeof(WidgetBootDto))]
 [JsonSerializable(typeof(WidgetCaptchaDto))]
 [JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(RowSelected))]
+[JsonSerializable(typeof(SignedIn))]
 public sealed partial class CoworkeeWidgetsJson : JsonSerializerContext;

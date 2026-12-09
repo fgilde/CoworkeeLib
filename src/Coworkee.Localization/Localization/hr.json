@@ -3166,5 +3166,11 @@
   "Allow": "Dopusti",
   "Deny": "Odbij",
   "The sign-in failed. Close this window and try again.": "Prijava nije uspjela. Zatvorite ovaj prozor i pokušajte ponovno.",
-  "You can close this window.": "Možete zatvoriti ovaj prozor."
+  "You can close this window.": "Možete zatvoriti ovaj prozor.",
+  "Sign in again": "Prijavite se ponovno",
+  "This key no longer works": "Ovaj ključ više ne radi",
+  "You are not allowed to see this": "Nemate dopuštenje to vidjeti",
+  "Sign in to see this": "Prijavite se da biste ovo vidjeli",
+  "Your sign-in has expired": "Vaša je prijava istekla",
+  "Signed in as {0}": "Prijavljeni kao {0}"
 }

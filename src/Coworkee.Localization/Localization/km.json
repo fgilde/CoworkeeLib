@@ -3166,5 +3166,11 @@
   "Allow": "អនុញ្ញាត",
   "Deny": "បដិសេធ",
   "The sign-in failed. Close this window and try again.": "ការចូលបានបរាជ័យ។ បិទបង្អួចនេះ ហើយព្យាយាមម្តងទៀត។",
-  "You can close this window.": "អ្នកអាចបិទបង្អួចនេះបាន។"
+  "You can close this window.": "អ្នកអាចបិទបង្អួចនេះបាន។",
+  "Sign in again": "ចូលគណនីម្តងទៀត",
+  "This key no longer works": "សោនេះលែងដំណើរការហើយ",
+  "You are not allowed to see this": "អ្នកមិនមានសិទ្ធិមើលវាទេ",
+  "Sign in to see this": "ចូលគណនីដើម្បីមើលវា",
+  "Your sign-in has expired": "ការចូលគណនីរបស់អ្នកបានផុតកំណត់",
+  "Signed in as {0}": "បានចូលគណនីជា {0}"
 }

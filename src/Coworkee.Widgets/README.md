@@ -24,12 +24,28 @@ A widget derives from `CoworkeeWidget`:
 - `Api`: the app's API with the signed-in user's token or the page's publishable key.
 - `Emit(e)` / `On<T>(handler)`: events between widgets of the same `group` and to the page (`cw.on("order-selected", fn)`).
 - `IsAnonymous`, `RequireLoginAsync()`, `L["Text"]` (the app's texts), `Culture`, `Theme`.
+- `SubscribeAsync(topic, changed)`: realtime for signed-in widgets through the app's hub (`IWidgetRealtime`), e.g.
+  `RealtimeTopics.Type("Order")`; null without a sign-in. `OnSessionChangedAsync()` runs when the user signs in or out.
 - `CaptchaTokenAsync()`: before an anonymous write, the token for the header `X-Captcha-Token` (null when no captcha is chosen); the provider's
   widget shows in a dialog over the page.
+- `<CwAccessError Status="..." />`: the line for a refused key, 401 or 403 with a sign-in, as the library widgets show it.
 - `<cw-overlay>` loads theme and texts once and hosts popovers, dialogs and snackbars.
 - `WidgetManifestBuilder.Build(registry)` describes the widgets for the loader and the developer portal.
 - `AddCoworkeeWidgetComponents` renders the same widgets inside an app; `wwwroot/cw-bus.js` is their event bus there.
 - Set `<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>` in the widgets app: the build writes `wwwroot/widgets.css` (MudBlazor and the
   `CoworkeeWidgetCss` items scoped under `.cw-root`).
+
+Library widgets (`w.AddLibraryWidgets()`, namespace `Coworkee.Widgets.Library`):
+
+```html
+<cw-sign-in></cw-sign-in>
+<cw-data-table set="Products" columns="Id,Name,Price" filter="Price gt 5" group="shop"></cw-data-table>
+<cw-record set="Products" fields="Name,Price" group="shop"></cw-record>
+```
+
+- `cw-data-table`: an OData set a page at a time, sortable; a click emits `row-selected` (`RowSelected`, keep `Id` among the columns);
+  signed in, it reloads when the set's rows change.
+- `cw-record`: one record (`id`), then the row a table of its group selects.
+- `cw-sign-in`: the popup sign-in (`signed-in`), then the user's name and a sign-out.
 
 Docs: https://fgilde.github.io/CoworkeeLib/

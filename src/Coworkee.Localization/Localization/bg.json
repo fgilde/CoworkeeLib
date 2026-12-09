@@ -3166,5 +3166,11 @@
   "Allow": "Разрешаване",
   "Deny": "Отказ",
   "The sign-in failed. Close this window and try again.": "Влизането не бе успешно. Затворете този прозорец и опитайте отново.",
-  "You can close this window.": "Можете да затворите този прозорец."
+  "You can close this window.": "Можете да затворите този прозорец.",
+  "Sign in again": "Влезте отново",
+  "This key no longer works": "Този ключ вече не работи",
+  "You are not allowed to see this": "Нямате право да виждате това",
+  "Sign in to see this": "Влезте, за да видите това",
+  "Your sign-in has expired": "Вашият вход е изтекъл",
+  "Signed in as {0}": "Влезли сте като {0}"
 }

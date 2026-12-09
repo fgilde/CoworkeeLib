@@ -3166,5 +3166,11 @@
   "Allow": "Autoriser",
   "Deny": "Refuser",
   "The sign-in failed. Close this window and try again.": "La connexion a échoué. Fermez cette fenêtre et réessayez.",
-  "You can close this window.": "Vous pouvez fermer cette fenêtre."
+  "You can close this window.": "Vous pouvez fermer cette fenêtre.",
+  "Sign in again": "Se reconnecter",
+  "This key no longer works": "Cette clé ne fonctionne plus",
+  "You are not allowed to see this": "Vous n'êtes pas autorisé à voir ceci",
+  "Sign in to see this": "Connectez-vous pour voir ceci",
+  "Your sign-in has expired": "Votre connexion a expiré",
+  "Signed in as {0}": "Connecté en tant que {0}"
 }

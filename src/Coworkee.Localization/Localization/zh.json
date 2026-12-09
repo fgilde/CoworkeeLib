@@ -3166,5 +3166,11 @@
   "Allow": "允许",
   "Deny": "拒绝",
   "The sign-in failed. Close this window and try again.": "登录失败。请关闭此窗口后重试。",
-  "You can close this window.": "你可以关闭此窗口。"
+  "You can close this window.": "你可以关闭此窗口。",
+  "Sign in again": "重新登录",
+  "This key no longer works": "此密钥已失效",
+  "You are not allowed to see this": "您无权查看此内容",
+  "Sign in to see this": "登录后查看",
+  "Your sign-in has expired": "您的登录已过期",
+  "Signed in as {0}": "已登录为 {0}"
 }

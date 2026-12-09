@@ -3166,5 +3166,11 @@
   "Allow": "Να επιτρέπεται",
   "Deny": "Άρνηση",
   "The sign-in failed. Close this window and try again.": "Η σύνδεση απέτυχε. Κλείστε αυτό το παράθυρο και δοκιμάστε ξανά.",
-  "You can close this window.": "Μπορείτε να κλείσετε αυτό το παράθυρο."
+  "You can close this window.": "Μπορείτε να κλείσετε αυτό το παράθυρο.",
+  "Sign in again": "Συνδεθείτε ξανά",
+  "This key no longer works": "Αυτό το κλειδί δεν λειτουργεί πλέον",
+  "You are not allowed to see this": "Δεν επιτρέπεται να το δείτε αυτό",
+  "Sign in to see this": "Συνδεθείτε για να το δείτε αυτό",
+  "Your sign-in has expired": "Η σύνδεσή σας έληξε",
+  "Signed in as {0}": "Συνδεδεμένος ως {0}"
 }

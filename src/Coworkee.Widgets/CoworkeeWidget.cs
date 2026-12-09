@@ -3,6 +3,7 @@ using System.Text.Json;
 using Coworkee.Contracts.Captcha;
 using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
 
@@ -10,8 +11,8 @@ namespace Coworkee.Widgets;
 
 /// <summary>
 /// Base of every widget: the <see cref="Group"/> attribute, the API client, events to and from the page (<see cref="Emit{TEvent}"/>,
-/// <see cref="On{TEvent}"/>), the sign-in state and texts. Render the outermost element with <c>@ref="Root"</c> and <c>class="cw-root …"</c>;
-/// an override of <see cref="OnAfterRenderAsync"/> calls the base.
+/// <see cref="On{TEvent}"/>), the sign-in state, realtime (<see cref="SubscribeAsync"/>) and texts. Render the outermost element with
+/// <c>@ref="Root"</c> and <c>class="cw-root …"</c>; an override of <see cref="OnAfterRenderAsync"/> calls the base.
 /// </summary>
 public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
 {
@@ -19,6 +20,8 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
 
     private readonly Dictionary<string, Func<JsonElement, Task>> _handlers = [];
     private readonly List<int> _subscriptions = [];
+    private readonly List<IAsyncDisposable> _realtime = [];
+    private bool _disposed;
     private DotNetObjectReference<CoworkeeWidget>? _self;
     private HttpClient? _api;
 
@@ -28,6 +31,7 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
     [Inject] private IWidgetSession Session { get; set; } = default!;
     [Inject] private WidgetRegistry Registry { get; set; } = default!;
     [Inject] private WidgetLocalizer Localizer { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     /// <summary>Widgets of the same group talk to each other; no group is the group <c>default</c>.</summary>
     [Parameter] public string? Group { get; set; }
@@ -59,12 +63,49 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
     protected async Task<bool> RequireLoginAsync() => Session.IsSignedIn || await Session.LoginAsync();
 
     /// <summary>
-    /// The token of the widget captcha for an anonymous write, sent in the header <see cref="WidgetCaptchaDto.Header"/>; null when none is chosen or the
-    /// visitor closed it. Shows the provider's widget in the overlay: call it right before the write, a token is good for one request.
+    /// Calls <paramref name="changed"/> for every realtime message on <paramref name="topic"/> (e.g. <c>RealtimeTopics.Type("Order")</c>), then renders
+    /// again; ends with the widget. Null without a sign-in, when the host offers no <see cref="IWidgetRealtime"/> or the hub cannot be reached:
+    /// subscribe again when the sign-in changes (<see cref="OnSessionChangedAsync"/>).
+    /// </summary>
+    protected async Task<IAsyncDisposable?> SubscribeAsync(string topic, Func<Task> changed)
+    {
+        if (Services.GetService<IWidgetRealtime>() is not { } realtime) return null;
+        var subscription = await realtime.SubscribeAsync(topic, () => InvokeAsync(async () =>
+        {
+            await changed();
+            StateHasChanged();
+        }));
+        if (subscription is null) return null;
+        if (_disposed)
+        {
+            await subscription.DisposeAsync();
+            return null;
+        }
+
+        _realtime.Add(subscription);
+        return subscription;
+    }
+
+    /// <summary>The user signed in or out, or the page's key was refused; runs before the widget renders again.</summary>
+    protected virtual Task OnSessionChangedAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// The token of the widget captcha for an anonymous write, sent in the header <see cref="WidgetCaptchaDto.Header"/>; null when none is chosen, the
+    /// visitor closed it, or the captcha call failed (refused origin 403, rate limit 429, no network). Shows the provider's widget in the overlay:
+    /// call it right before the write, a token is good for one request.
     /// </summary>
     protected async Task<string?> CaptchaTokenAsync()
     {
-        var json = await Api.GetStringAsync("api/v1/widgets/captcha");
+        string json;
+        try
+        {
+            json = await Api.GetStringAsync("api/v1/widgets/captcha");
+        }
+        catch (HttpRequestException)
+        {
+            return null; // the write goes without a token, and the server answers what it requires
+        }
+
         if (json.Length == 0 || JsonSerializer.Deserialize(json, CoworkeeWidgetsJson.Default.WidgetCaptchaDto) is not { } challenge) return null;
         // the address with the widget's language (reCAPTCHA, hCaptcha); cw._captcha sets it on the element for the others
         var script = CaptchaProviderInfo.For(challenge.Type).ScriptFor(challenge.SiteKey, Culture.TwoLetterISOLanguageName);
@@ -92,11 +133,17 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
             })
             : Task.CompletedTask;
 
-    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnSessionChanged() => _ = InvokeAsync(async () =>
+    {
+        await OnSessionChangedAsync();
+        StateHasChanged();
+    });
 
     public virtual async ValueTask DisposeAsync()
     {
+        _disposed = true;
         Session.Changed -= OnSessionChanged;
+        foreach (var subscription in _realtime) await subscription.DisposeAsync();
         try
         {
             foreach (var id in _subscriptions) await JS.InvokeVoidAsync("cw._off", id);

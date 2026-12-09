@@ -3166,5 +3166,11 @@
   "Allow": "Tillad",
   "Deny": "Afvis",
   "The sign-in failed. Close this window and try again.": "Login mislykkedes. Luk dette vindue, og prøv igen.",
-  "You can close this window.": "Du kan lukke dette vindue."
+  "You can close this window.": "Du kan lukke dette vindue.",
+  "Sign in again": "Log ind igen",
+  "This key no longer works": "Denne nøgle virker ikke længere",
+  "You are not allowed to see this": "Du har ikke tilladelse til at se dette",
+  "Sign in to see this": "Log ind for at se dette",
+  "Your sign-in has expired": "Dit login er udløbet",
+  "Signed in as {0}": "Logget ind som {0}"
 }

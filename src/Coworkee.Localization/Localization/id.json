@@ -3166,5 +3166,11 @@
   "Allow": "Izinkan",
   "Deny": "Tolak",
   "The sign-in failed. Close this window and try again.": "Gagal masuk. Tutup jendela ini dan coba lagi.",
-  "You can close this window.": "Anda dapat menutup jendela ini."
+  "You can close this window.": "Anda dapat menutup jendela ini.",
+  "Sign in again": "Masuk lagi",
+  "This key no longer works": "Kunci ini tidak berfungsi lagi",
+  "You are not allowed to see this": "Anda tidak diizinkan melihat ini",
+  "Sign in to see this": "Masuk untuk melihat ini",
+  "Your sign-in has expired": "Sesi masuk Anda telah berakhir",
+  "Signed in as {0}": "Masuk sebagai {0}"
 }

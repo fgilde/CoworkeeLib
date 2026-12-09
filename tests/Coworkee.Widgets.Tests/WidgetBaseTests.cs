@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Bunit;
 using Coworkee.Widgets.Testing;
@@ -52,6 +53,21 @@ public sealed class WidgetBaseTests
         challenge.GetProperty("action").GetString().ShouldBe("widget");
         // the widget's language goes into the script address
         challenge.GetProperty("scriptUrl").GetString().ShouldBe("https://js.hcaptcha.com/1/api.js?hl=en");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task The_captcha_token_is_null_when_the_captcha_call_is_refused(HttpStatusCode status)
+    {
+        var handler = new StubHandler(_ => new System.Net.Http.HttpResponseMessage(status));
+        await using var ctx = new WidgetTestContext(Widgets) { Api = new System.Net.Http.HttpClient(handler) { BaseAddress = new Uri("http://localhost/") } };
+        var cut = ctx.Render<CaptchaWidget>();
+
+        cut.Find("#send").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#send").TextContent.ShouldBe("none"));
+        ctx.JSInterop.Invocations["cw._captcha"].ShouldBeEmpty();
     }
 
     [Fact]

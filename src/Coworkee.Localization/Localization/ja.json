@@ -3166,5 +3166,11 @@
   "Allow": "許可",
   "Deny": "拒否",
   "The sign-in failed. Close this window and try again.": "サインインに失敗しました。このウィンドウを閉じて、もう一度お試しください。",
-  "You can close this window.": "このウィンドウを閉じてもかまいません。"
+  "You can close this window.": "このウィンドウを閉じてもかまいません。",
+  "Sign in again": "再度ログイン",
+  "This key no longer works": "このキーは使用できなくなりました",
+  "You are not allowed to see this": "これを表示する権限がありません",
+  "Sign in to see this": "表示するにはログインしてください",
+  "Your sign-in has expired": "ログインの有効期限が切れました",
+  "Signed in as {0}": "{0} としてログイン中"
 }

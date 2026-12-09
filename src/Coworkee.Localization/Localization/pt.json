@@ -3166,5 +3166,11 @@
   "Allow": "Permitir",
   "Deny": "Recusar",
   "The sign-in failed. Close this window and try again.": "O início de sessão falhou. Feche esta janela e tente novamente.",
-  "You can close this window.": "Pode fechar esta janela."
+  "You can close this window.": "Pode fechar esta janela.",
+  "Sign in again": "Entrar novamente",
+  "This key no longer works": "Esta chave já não funciona",
+  "You are not allowed to see this": "Não tem permissão para ver isto",
+  "Sign in to see this": "Inicie sessão para ver isto",
+  "Your sign-in has expired": "A sua sessão expirou",
+  "Signed in as {0}": "Sessão iniciada como {0}"
 }

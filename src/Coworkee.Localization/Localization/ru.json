@@ -3166,5 +3166,11 @@
   "Allow": "Разрешить",
   "Deny": "Отклонить",
   "The sign-in failed. Close this window and try again.": "Не удалось войти. Закройте это окно и повторите попытку.",
-  "You can close this window.": "Это окно можно закрыть."
+  "You can close this window.": "Это окно можно закрыть.",
+  "Sign in again": "Войти снова",
+  "This key no longer works": "Этот ключ больше не работает",
+  "You are not allowed to see this": "У вас нет права это видеть",
+  "Sign in to see this": "Войдите, чтобы увидеть это",
+  "Your sign-in has expired": "Срок действия входа истёк",
+  "Signed in as {0}": "Вы вошли как {0}"
 }

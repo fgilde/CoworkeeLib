@@ -13,5 +13,7 @@ ctx.CompleteLogin("Ann", "token");
 
 - `Anonymous` (default true): no key; false gives the widgets a publishable key.
 - `LoginRequests`, `CompleteLogin`, `RefuseLogin`, `LogoutRequests`: the sign-in without a popup.
+- `PushAsync(topic)`, `RealtimeSubscriptions`: realtime messages to signed-in widgets.
+- `Culture`, `Theme`: the page's `data-culture` and `data-theme`. Set them, `Api` and `Anonymous` before the first `Render`.
 
 Docs: https://fgilde.github.io/CoworkeeLib/

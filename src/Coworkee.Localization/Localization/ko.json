@@ -3166,5 +3166,11 @@
   "Allow": "허용",
   "Deny": "거부",
   "The sign-in failed. Close this window and try again.": "로그인하지 못했습니다. 이 창을 닫고 다시 시도하세요.",
-  "You can close this window.": "이 창을 닫아도 됩니다."
+  "You can close this window.": "이 창을 닫아도 됩니다.",
+  "Sign in again": "다시 로그인",
+  "This key no longer works": "이 키는 더 이상 작동하지 않습니다",
+  "You are not allowed to see this": "이 항목을 볼 권한이 없습니다",
+  "Sign in to see this": "보려면 로그인하세요",
+  "Your sign-in has expired": "로그인이 만료되었습니다",
+  "Signed in as {0}": "{0}(으)로 로그인됨"
 }

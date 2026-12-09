@@ -3166,5 +3166,11 @@
   "Allow": "Consenti",
   "Deny": "Nega",
   "The sign-in failed. Close this window and try again.": "Accesso non riuscito. Chiudi questa finestra e riprova.",
-  "You can close this window.": "Puoi chiudere questa finestra."
+  "You can close this window.": "Puoi chiudere questa finestra.",
+  "Sign in again": "Accedi di nuovo",
+  "This key no longer works": "Questa chiave non funziona più",
+  "You are not allowed to see this": "Non hai il permesso di vedere questo contenuto",
+  "Sign in to see this": "Accedi per vedere questo contenuto",
+  "Your sign-in has expired": "Il tuo accesso è scaduto",
+  "Signed in as {0}": "Accesso effettuato come {0}"
 }
