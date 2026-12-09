@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Du har ikke tilladelse til at se dette",
   "Sign in to see this": "Log ind for at se dette",
   "Your sign-in has expired": "Dit login er udløbet",
-  "Signed in as {0}": "Logget ind som {0}"
+  "Signed in as {0}": "Logget ind som {0}",
+  "Overview": "Oversigt",
+  "Reference": "Reference",
+  "Personal": "Personlig",
+  "Publishable": "Publicerbar",
+  "Origins": "Oprindelser",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Til webkomponenter på andre websteder. Nøglen står i deres sider, hvor alle kan læse den: Den virker kun på sine oprindelser og giver kun læserettigheder.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Til scripts, servere og MCP-klienter. Hold den hemmelig: Den handler på dine vegne.",
+  "For example: our website": "For eksempel: vores websted",
+  "{0} is not a site address like https://shop.example.com.": "{0} er ikke en webstedsadresse som https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "De websteder, nøglen virker på, ét pr. linje, f.eks. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} er ikke en IP-adresse eller et interval som 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Valgfrit: Nøglen virker kun fra disse netværk, én adresse eller ét interval pr. linje, f.eks. 203.0.113.0/24. Tomt tillader enhver adresse.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Nøglen kan højst det, du selv kan; hvis dine rettigheder indskrænkes, indskrænkes nøglens også.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Indsæt nøglen i siderne på dens oprindelser. Den bliver i listen nedenfor, klar til at kopiere.",
+  "The MCP setup below already holds it.": "MCP-opsætningen nedenfor indeholder den allerede.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-klienter forbinder til denne apps MCP-server med en personlig API-nøgle; nøglen har brug for rettigheden til assistenten."
 }

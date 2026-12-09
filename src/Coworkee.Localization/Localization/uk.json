@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Вам не дозволено це бачити",
   "Sign in to see this": "Увійдіть, щоб побачити це",
   "Your sign-in has expired": "Термін дії входу минув",
-  "Signed in as {0}": "Ви увійшли як {0}"
+  "Signed in as {0}": "Ви увійшли як {0}",
+  "Overview": "Огляд",
+  "Reference": "Довідник",
+  "Personal": "Особистий",
+  "Publishable": "Публікований",
+  "Origins": "Джерела",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Для вебкомпонентів на інших сайтах. Ключ міститься в їхніх сторінках, де його може прочитати будь-хто: він працює лише на своїх джерелах і дає лише дозволи на перегляд.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Для скриптів, серверів і клієнтів MCP. Тримайте його в таємниці: він діє від вашого імені.",
+  "For example: our website": "Наприклад: наш вебсайт",
+  "{0} is not a site address like https://shop.example.com.": "{0} не є адресою сайту на кшталт https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Сайти, на яких працює ключ, по одному на рядок, наприклад https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} не є IP-адресою чи діапазоном на кшталт 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Необов'язково: ключ працює лише з цих мереж, по одній адресі чи діапазону на рядок, наприклад 203.0.113.0/24. Порожнє поле дозволяє будь-яку адресу.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Ключ може робити не більше, ніж можете ви самі; якщо ваші дозволи зменшуються, зменшуються й дозволи ключа.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Вставте ключ у сторінки його джерел. Він залишається в списку нижче, готовий до копіювання.",
+  "The MCP setup below already holds it.": "Налаштування MCP нижче вже містить його.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Клієнти ШІ підключаються до сервера MCP цього застосунку з особистим ключем API; ключу потрібен дозвіл на використання асистента."
 }

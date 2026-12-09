@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Sie dürfen das nicht sehen",
   "Sign in to see this": "Melden Sie sich an, um das zu sehen",
   "Your sign-in has expired": "Ihre Anmeldung ist abgelaufen",
-  "Signed in as {0}": "Angemeldet als {0}"
+  "Signed in as {0}": "Angemeldet als {0}",
+  "Overview": "Übersicht",
+  "Reference": "Referenz",
+  "Personal": "Persönlich",
+  "Publishable": "Veröffentlichbar",
+  "Origins": "Ursprünge",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Für Web-Komponenten auf anderen Websites. Der Schlüssel steht in deren Seiten, wo ihn jeder lesen kann: Er funktioniert nur auf seinen Ursprüngen und bietet nur Leseberechtigungen.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Für Skripte, Server und MCP-Clients. Halten Sie ihn geheim: Er handelt in Ihrem Namen.",
+  "For example: our website": "Zum Beispiel: unsere Website",
+  "{0} is not a site address like https://shop.example.com.": "{0} ist keine Website-Adresse wie https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Die Websites, auf denen der Schlüssel funktioniert, eine pro Zeile, z. B. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} ist keine IP-Adresse und kein Bereich wie 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Optional: Der Schlüssel funktioniert nur aus diesen Netzwerken, eine Adresse oder ein Bereich pro Zeile, z. B. 203.0.113.0/24. Leer erlaubt jede Adresse.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Der Schlüssel darf höchstens das, was Sie selbst dürfen; verlieren Sie Berechtigungen, verliert sie auch der Schlüssel.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Setzen Sie den Schlüssel in die Seiten seiner Ursprünge ein. Er bleibt in der Liste unten und lässt sich jederzeit kopieren.",
+  "The MCP setup below already holds it.": "Die MCP-Einrichtung unten enthält ihn bereits.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "KI-Clients verbinden sich mit einem persönlichen API-Schlüssel mit dem MCP-Server dieser App; der Schlüssel braucht die Berechtigung für den Assistenten."
 }

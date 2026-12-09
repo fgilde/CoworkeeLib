@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "لا يُسمح لك برؤية هذا",
   "Sign in to see this": "سجّل الدخول لرؤية هذا",
   "Your sign-in has expired": "انتهت صلاحية تسجيل دخولك",
-  "Signed in as {0}": "تم تسجيل الدخول باسم {0}"
+  "Signed in as {0}": "تم تسجيل الدخول باسم {0}",
+  "Overview": "نظرة عامة",
+  "Reference": "المرجع",
+  "Personal": "شخصي",
+  "Publishable": "قابل للنشر",
+  "Origins": "المصادر",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "لمكونات الويب على مواقع أخرى. يوجد المفتاح في صفحاتها حيث يمكن لأي شخص قراءته: فهو يعمل على مصادره فقط ويقدم صلاحيات العرض فقط.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "للنصوص البرمجية والخوادم وعملاء MCP. احتفظ به سرًا: فهو يعمل باسمك.",
+  "For example: our website": "مثال: موقعنا الإلكتروني",
+  "{0} is not a site address like https://shop.example.com.": "{0} ليس عنوان موقع مثل https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "المواقع التي يعمل عليها المفتاح، موقع واحد في كل سطر، مثل https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} ليس عنوان IP أو نطاقًا مثل 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "اختياري: يعمل المفتاح من هذه الشبكات فقط، عنوان أو نطاق واحد في كل سطر، مثل 203.0.113.0/24. الحقل الفارغ يسمح بأي عنوان.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "لا يستطيع المفتاح فعل أكثر مما تستطيع أنت فعله؛ وإذا تقلصت صلاحياتك تقلصت صلاحياته.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "ضع المفتاح في صفحات مصادره. يبقى في القائمة أدناه جاهزًا للنسخ.",
+  "The MCP setup below already holds it.": "إعداد MCP أدناه يتضمنه بالفعل.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "يتصل عملاء الذكاء الاصطناعي بخادم MCP لهذا التطبيق باستخدام مفتاح API شخصي؛ ويحتاج المفتاح إلى صلاحية المساعد."
 }

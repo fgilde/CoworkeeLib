@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Δεν επιτρέπεται να το δείτε αυτό",
   "Sign in to see this": "Συνδεθείτε για να το δείτε αυτό",
   "Your sign-in has expired": "Η σύνδεσή σας έληξε",
-  "Signed in as {0}": "Συνδεδεμένος ως {0}"
+  "Signed in as {0}": "Συνδεδεμένος ως {0}",
+  "Overview": "Επισκόπηση",
+  "Reference": "Αναφορά API",
+  "Personal": "Προσωπικό",
+  "Publishable": "Δημοσιεύσιμο",
+  "Origins": "Προελεύσεις",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Για στοιχεία ιστού σε άλλους ιστότοπους. Το κλειδί βρίσκεται στις σελίδες τους, όπου μπορεί να το διαβάσει οποιοσδήποτε: λειτουργεί μόνο στις προελεύσεις του και προσφέρει μόνο δικαιώματα προβολής.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Για σενάρια, διακομιστές και πελάτες MCP. Κρατήστε το μυστικό: ενεργεί για λογαριασμό σας.",
+  "For example: our website": "Για παράδειγμα: ο ιστότοπός μας",
+  "{0} is not a site address like https://shop.example.com.": "Το {0} δεν είναι διεύθυνση ιστότοπου όπως https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Οι ιστότοποι στους οποίους λειτουργεί το κλειδί, ένας ανά γραμμή, π.χ. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "Το {0} δεν είναι διεύθυνση IP ή εύρος όπως 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Προαιρετικό: το κλειδί λειτουργεί μόνο από αυτά τα δίκτυα, μία διεύθυνση ή ένα εύρος ανά γραμμή, π.χ. 203.0.113.0/24. Κενό επιτρέπει κάθε διεύθυνση.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Το κλειδί μπορεί να κάνει το πολύ όσα μπορείτε να κάνετε εσείς· αν περιοριστούν τα δικαιώματά σας, περιορίζονται και τα δικαιώματα του κλειδιού.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Βάλτε το κλειδί στις σελίδες των προελεύσεών του. Παραμένει στη λίστα παρακάτω, έτοιμο για αντιγραφή.",
+  "The MCP setup below already holds it.": "Η ρύθμιση MCP παρακάτω το περιέχει ήδη.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Οι πελάτες AI συνδέονται στον διακομιστή MCP αυτής της εφαρμογής με ένα προσωπικό κλειδί API· το κλειδί χρειάζεται το δικαίωμα για τον βοηθό."
 }

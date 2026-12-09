@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Nemáte oprávnění to zobrazit",
   "Sign in to see this": "Pro zobrazení se přihlaste",
   "Your sign-in has expired": "Vaše přihlášení vypršelo",
-  "Signed in as {0}": "Přihlášen jako {0}"
+  "Signed in as {0}": "Přihlášen jako {0}",
+  "Overview": "Přehled",
+  "Reference": "Reference",
+  "Personal": "Osobní",
+  "Publishable": "Veřejný",
+  "Origins": "Původy",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Pro webové komponenty na jiných webech. Klíč je v jejich stránkách, kde si ho může přečíst kdokoli: funguje jen na svých původech a nabízí jen oprávnění ke čtení.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Pro skripty, servery a klienty MCP. Uchovejte ho v tajnosti: jedná vaším jménem.",
+  "For example: our website": "Například: náš web",
+  "{0} is not a site address like https://shop.example.com.": "{0} není adresa webu jako https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Weby, na kterých klíč funguje, jeden na řádek, např. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} není adresa IP ani rozsah jako 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Volitelné: klíč funguje jen z těchto sítí, jedna adresa nebo rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Klíč smí nejvýše to, co smíte vy sami; když přijdete o oprávnění, přijde o ně i klíč.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Vložte klíč do stránek jeho původů. Zůstane v seznamu níže, připravený ke zkopírování.",
+  "The MCP setup below already holds it.": "Nastavení MCP níže ho už obsahuje.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Klienti AI se připojují k serveru MCP této aplikace osobním klíčem API; klíč potřebuje oprávnění k asistentovi."
 }

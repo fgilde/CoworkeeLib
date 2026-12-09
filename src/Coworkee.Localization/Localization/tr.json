@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Bunu görme izniniz yok",
   "Sign in to see this": "Bunu görmek için oturum açın",
   "Your sign-in has expired": "Oturumunuzun süresi doldu",
-  "Signed in as {0}": "{0} olarak oturum açıldı"
+  "Signed in as {0}": "{0} olarak oturum açıldı",
+  "Overview": "Genel bakış",
+  "Reference": "Başvuru",
+  "Personal": "Kişisel",
+  "Publishable": "Yayınlanabilir",
+  "Origins": "Kaynaklar",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Diğer sitelerdeki web bileşenleri için. Anahtar, herkesin okuyabildiği sayfalarında durur: yalnızca kendi kaynaklarında çalışır ve yalnızca görüntüleme izinleri sunar.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Betikler, sunucular ve MCP istemcileri için. Gizli tutun: sizin adınıza hareket eder.",
+  "For example: our website": "Örneğin: web sitemiz",
+  "{0} is not a site address like https://shop.example.com.": "{0}, https://shop.example.com gibi bir site adresi değil.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Anahtarın çalıştığı siteler, satır başına bir tane, ör. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0}, 203.0.113.0/24 gibi bir IP adresi veya aralığı değil.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "İsteğe bağlı: anahtar yalnızca bu ağlardan çalışır, satır başına bir adres veya aralık, ör. 203.0.113.0/24. Boş bırakılırsa her adrese izin verilir.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Anahtar en fazla sizin yapabildiğiniz şeyleri yapabilir; izinleriniz azaldığında anahtarın izinleri de azalır.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Anahtarı kaynaklarının sayfalarına ekleyin. Aşağıdaki listede kalır ve her zaman kopyalanabilir.",
+  "The MCP setup below already holds it.": "Aşağıdaki MCP kurulumu onu zaten içeriyor.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Yapay zekâ istemcileri bu uygulamanın MCP sunucusuna kişisel bir API anahtarıyla bağlanır; anahtarın asistan iznine ihtiyacı vardır."
 }

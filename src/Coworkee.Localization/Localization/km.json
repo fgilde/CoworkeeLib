@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "អ្នកមិនមានសិទ្ធិមើលវាទេ",
   "Sign in to see this": "ចូលគណនីដើម្បីមើលវា",
   "Your sign-in has expired": "ការចូលគណនីរបស់អ្នកបានផុតកំណត់",
-  "Signed in as {0}": "បានចូលគណនីជា {0}"
+  "Signed in as {0}": "បានចូលគណនីជា {0}",
+  "Overview": "ទិដ្ឋភាពទូទៅ",
+  "Reference": "ឯកសារយោង",
+  "Personal": "ផ្ទាល់ខ្លួន",
+  "Publishable": "អាចផ្សព្វផ្សាយបាន",
+  "Origins": "ប្រភព",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "សម្រាប់សមាសធាតុវេបនៅលើគេហទំព័រផ្សេងទៀត។ កូនសោស្ថិតនៅក្នុងទំព័ររបស់ពួកគេ ដែលអ្នកណាក៏អាចអានវាបាន៖ វាដំណើរការតែលើប្រភពរបស់វា ហើយផ្តល់តែសិទ្ធិមើលប៉ុណ្ណោះ។",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "សម្រាប់ស្គ្រីប ម៉ាស៊ីនមេ និងម៉ាស៊ីនភ្ញៀវ MCP។ រក្សាវាជាសម្ងាត់៖ វាធ្វើសកម្មភាពជំនួសអ្នក។",
+  "For example: our website": "ឧទាហរណ៍៖ គេហទំព័ររបស់យើង",
+  "{0} is not a site address like https://shop.example.com.": "{0} មិនមែនជាអាសយដ្ឋានគេហទំព័រដូចជា https://shop.example.com ទេ។",
+  "The sites the key works on, one per line, like https://shop.example.com.": "គេហទំព័រដែលកូនសោដំណើរការ មួយក្នុងមួយបន្ទាត់ ដូចជា https://shop.example.com។",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} មិនមែនជាអាសយដ្ឋាន IP ឬជួរដូចជា 203.0.113.0/24 ទេ។",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "ស្រេចចិត្ត៖ កូនសោដំណើរការតែពីបណ្តាញទាំងនេះ អាសយដ្ឋាន ឬជួរមួយក្នុងមួយបន្ទាត់ ដូចជា 203.0.113.0/24។ ទទេ អនុញ្ញាតអាសយដ្ឋានណាមួយ។",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "កូនសោអាចធ្វើបានយ៉ាងច្រើនតែអ្វីដែលអ្នកអាចធ្វើបាន; នៅពេលសិទ្ធិរបស់អ្នកថយចុះ សិទ្ធិរបស់កូនសោក៏ថយចុះដែរ។",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "ដាក់កូនសោនៅក្នុងទំព័រនៃប្រភពរបស់វា។ វានៅតែក្នុងបញ្ជីខាងក្រោម ត្រៀមរួចសម្រាប់ចម្លង។",
+  "The MCP setup below already holds it.": "ការរៀបចំ MCP ខាងក្រោមមានវារួចហើយ។",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "ម៉ាស៊ីនភ្ញៀវ AI ភ្ជាប់ទៅម៉ាស៊ីនមេ MCP នៃកម្មវិធីនេះដោយប្រើកូនសោ API ផ្ទាល់ខ្លួន; កូនសោត្រូវការសិទ្ធិជំនួយការ។"
 }

@@ -246,10 +246,11 @@ public sealed class DeveloperPortalTests : ClientTestBase
     [Fact]
     public void The_navigation_entry_and_the_api_docs_address_lead_into_the_client_page()
     {
-        var entry = new ApiDocsNavigation().Items.Single();
-        entry.Href.ShouldBe("/api-docs");
-        // the page decides (portal in place, else on to the default reference): no reload of the app on the way to the portal
+        var entry = new ApiDocsNavigation().Items.First();
+        entry.Href.ShouldBe("/developer");
+        // no reload of the app on the way to the portal; /api-docs (the former entry) still decides between portal and default reference
         entry.ForceLoad.ShouldBeFalse();
+        entry.FormerHrefs.ShouldNotBeNull().ShouldContain("/api-docs");
         var pages = new CoworkeePages(LibraryPages.All, new CoworkeeClientOptions());
         pages.Match("api-docs")!.Component.ShouldBe(typeof(DeveloperPortal));
         pages.Match("developer")!.Component.ShouldBe(typeof(DeveloperPortal));

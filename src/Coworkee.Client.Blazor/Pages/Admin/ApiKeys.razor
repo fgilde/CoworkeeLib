@@ -9,6 +9,12 @@
         <PropertyColumn Property="k => k.UserId" Title="@L["Owner"]">
             <CellTemplate>@_names.GetValueOrDefault(context.Item.UserId, context.Item.UserId.ToString())</CellTemplate>
         </PropertyColumn>
+        <PropertyColumn Property="k => k.Kind" Title="@L["Kind"]">
+            <CellTemplate>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.Item.Kind == ApiKeyKind.Publishable ? Color.Info : Color.Default)"
+                         data-kind="@context.Item.Kind">@L[context.Item.Kind.ToString()]</MudChip>
+            </CellTemplate>
+        </PropertyColumn>
         <PropertyColumn Property="k => k.Prefix" Title="@L["Key"]">
             <CellTemplate><code>@context.Item.Prefix…</code></CellTemplate>
         </PropertyColumn>

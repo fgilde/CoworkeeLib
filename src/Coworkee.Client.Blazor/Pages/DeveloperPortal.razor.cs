@@ -27,6 +27,8 @@ public partial class DeveloperPortal : IDisposable
     private bool _sdksFailed;
     private int _version;
     private string? _downloading;
+    // a link to a section (/developer#sdks, the navigation entry SDKs) scrolls there once it shows
+    private string? _scrollTo;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -41,6 +43,8 @@ public partial class DeveloperPortal : IDisposable
     [Inject] private FileDownloader Files { get; set; } = null!;
 
     [Inject] private ThemeService Themes { get; set; } = null!;
+
+    [Inject] private IScrollManager Scroll { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
@@ -64,7 +68,21 @@ public partial class DeveloperPortal : IDisposable
     // Swagger UI and Redoc follow the app's colour mode (?theme), Scalar has its own switch
     private string Frame => ReferencePage(DefaultUi) + (DefaultUi != "scalar" && Themes.Mode is "dark" or "light" ? $"?theme={Themes.Mode}" : string.Empty);
 
-    protected override void OnInitialized() => Themes.Changed += Changed;
+    protected override void OnInitialized()
+    {
+        Themes.Changed += Changed;
+        _scrollTo = new Uri(Nav.Uri).Fragment.TrimStart('#') is { Length: > 0 } id ? id : null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // the sections show once the docs loaded, the SDKs once they are listed
+        if (_scrollTo is { } id && _docs is not null && (id != "sdks" || _sdks is not null || _sdksFailed))
+        {
+            _scrollTo = null;
+            await Scroll.ScrollIntoViewAsync("#" + id, ScrollBehavior.Smooth);
+        }
+    }
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

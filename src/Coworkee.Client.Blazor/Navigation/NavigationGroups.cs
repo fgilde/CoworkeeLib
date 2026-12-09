@@ -4,6 +4,9 @@ public static class NavigationGroups
 {
     public const string Administration = "Administration";
 
+    /// <summary>The developer area: docs, SDKs, API keys, webhooks, MCP and web components.</summary>
+    public const string Api = "API";
+
     public const string Identity = Administration + "/Identity";
 
     public const string System = Administration + "/System";

@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "이 항목을 볼 권한이 없습니다",
   "Sign in to see this": "보려면 로그인하세요",
   "Your sign-in has expired": "로그인이 만료되었습니다",
-  "Signed in as {0}": "{0}(으)로 로그인됨"
+  "Signed in as {0}": "{0}(으)로 로그인됨",
+  "Overview": "개요",
+  "Reference": "참조",
+  "Personal": "개인",
+  "Publishable": "게시 가능",
+  "Origins": "출처",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "다른 사이트의 웹 구성 요소용입니다. 키는 누구나 읽을 수 있는 해당 사이트의 페이지에 들어갑니다. 키는 자신의 출처에서만 작동하며 보기 권한만 제공합니다.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "스크립트, 서버 및 MCP 클라이언트용입니다. 비밀로 유지하세요. 회원님으로서 작동합니다.",
+  "For example: our website": "예: 당사 웹사이트",
+  "{0} is not a site address like https://shop.example.com.": "{0}은(는) https://shop.example.com 같은 사이트 주소가 아닙니다.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "키가 작동하는 사이트, 한 줄에 하나씩(예: https://shop.example.com).",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0}은(는) 203.0.113.0/24 같은 IP 주소나 범위가 아닙니다.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "선택 사항: 키는 이 네트워크에서만 작동합니다. 한 줄에 주소나 범위 하나씩(예: 203.0.113.0/24). 비워 두면 모든 주소를 허용합니다.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "키는 회원님이 할 수 있는 작업까지만 수행할 수 있으며, 회원님의 권한이 줄어들면 키의 권한도 줄어듭니다.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "키를 해당 출처의 페이지에 넣으세요. 키는 아래 목록에 남아 있어 언제든 복사할 수 있습니다.",
+  "The MCP setup below already holds it.": "아래 MCP 설정에 이미 포함되어 있습니다.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI 클라이언트는 개인 API 키로 이 앱의 MCP 서버에 연결합니다. 키에는 어시스턴트 권한이 필요합니다."
 }

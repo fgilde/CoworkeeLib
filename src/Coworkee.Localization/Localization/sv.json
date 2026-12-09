@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Du får inte se detta",
   "Sign in to see this": "Logga in för att se detta",
   "Your sign-in has expired": "Din inloggning har gått ut",
-  "Signed in as {0}": "Inloggad som {0}"
+  "Signed in as {0}": "Inloggad som {0}",
+  "Overview": "Översikt",
+  "Reference": "Referens",
+  "Personal": "Personlig",
+  "Publishable": "Publicerbar",
+  "Origins": "Ursprung",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "För webbkomponenter på andra webbplatser. Nyckeln står i deras sidor, där vem som helst kan läsa den: den fungerar bara på sina ursprung och ger bara visningsbehörigheter.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "För skript, servrar och MCP-klienter. Håll den hemlig: den agerar som du.",
+  "For example: our website": "Till exempel: vår webbplats",
+  "{0} is not a site address like https://shop.example.com.": "{0} är ingen webbplatsadress som https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Webbplatserna som nyckeln fungerar på, en per rad, t.ex. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} är ingen IP-adress eller intervall som 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Valfritt: nyckeln fungerar bara från dessa nätverk, en adress eller ett intervall per rad, t.ex. 203.0.113.0/24. Tomt tillåter alla adresser.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Nyckeln kan som mest göra det du själv kan göra; när dina behörigheter minskar minskar även nyckelns.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Lägg in nyckeln i sidorna på dess ursprung. Den finns kvar i listan nedan, redo att kopieras.",
+  "The MCP setup below already holds it.": "MCP-inställningen nedan innehåller den redan.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-klienter ansluter till appens MCP-server med en personlig API-nyckel; nyckeln behöver behörighet till assistenten."
 }

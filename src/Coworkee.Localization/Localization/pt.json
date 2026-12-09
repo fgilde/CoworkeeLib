@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Não tem permissão para ver isto",
   "Sign in to see this": "Inicie sessão para ver isto",
   "Your sign-in has expired": "A sua sessão expirou",
-  "Signed in as {0}": "Sessão iniciada como {0}"
+  "Signed in as {0}": "Sessão iniciada como {0}",
+  "Overview": "Visão geral",
+  "Reference": "Referência",
+  "Personal": "Pessoal",
+  "Publishable": "Publicável",
+  "Origins": "Origens",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Para componentes web em outros sites. A chave fica nas páginas deles, onde qualquer pessoa pode lê-la: ela funciona apenas nas suas origens e oferece apenas permissões de visualização.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Para scripts, servidores e clientes MCP. Mantenha-a em segredo: ela age em seu nome.",
+  "For example: our website": "Por exemplo: o nosso site",
+  "{0} is not a site address like https://shop.example.com.": "{0} não é um endereço de site como https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Os sites em que a chave funciona, um por linha, por ex. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} não é um endereço IP nem um intervalo como 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Opcional: a chave funciona apenas a partir destas redes, um endereço ou intervalo por linha, por ex. 203.0.113.0/24. Vazio permite qualquer endereço.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "A chave pode fazer no máximo o que você pode fazer; se você perder permissões, a chave também as perde.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Coloque a chave nas páginas das suas origens. Ela permanece na lista abaixo, pronta para copiar.",
+  "The MCP setup below already holds it.": "A configuração de MCP abaixo já a contém.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Os clientes de IA ligam-se ao servidor MCP desta aplicação com uma chave de API pessoal; a chave precisa da permissão do assistente."
 }

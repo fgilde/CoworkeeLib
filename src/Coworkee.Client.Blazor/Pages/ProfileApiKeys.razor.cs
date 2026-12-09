@@ -11,7 +11,10 @@ using MudBlazor.Extensions;
 
 namespace Coworkee.Client.Blazor.Pages;
 
-/// <summary>The API keys tab of the account page: the user's keys, a new one with its secret shown once, and how to connect MCP clients.</summary>
+/// <summary>
+/// The API keys tab of the account page: the user's personal and publishable keys, a new one with its secret (a personal one shown once), and how
+/// to connect MCP clients (anchor <c>#mcp</c>, the navigation entry MCP).
+/// </summary>
 public partial class ProfileApiKeys
 {
     private IReadOnlyList<ApiKeyDto>? _keys;
@@ -31,6 +34,8 @@ public partial class ProfileApiKeys
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private IScrollManager Scroll { get; set; } = null!;
+
     // the web host forwards /mcp to the API, so clients use the address of the app
     private string McpUrl => Nav.BaseUri + "mcp";
 
@@ -43,15 +48,29 @@ public partial class ProfileApiKeys
             "{{ServerName}}": {
               "type": "http",
               "url": "{{McpUrl}}",
-              "headers": { "Authorization": "Bearer {{_created?.Secret}}" }
+              "headers": { "Authorization": "Bearer {{McpKey}}" }
             }
           }
         }
         """;
 
-    private string ClaudeCode => $"claude mcp add --transport http {ServerName} {McpUrl} --header \"Authorization: Bearer {_created?.Secret}\"";
+    private string ClaudeCode => $"claude mcp add --transport http {ServerName} {McpUrl} --header \"Authorization: Bearer {McpKey}\"";
+
+    // the personal key just created, else where the user's key goes
+    private string McpKey => _created is { Key.Kind: ApiKeyKind.Personal } created ? created.Secret : ApiKeyDefaults.Prefix + "…";
+
+    private static string Listed(IReadOnlyList<string>? values, string none) => values is { Count: > 0 } ? string.Join('\n', values) : none;
 
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    // /profile/api-keys#mcp (the navigation entry MCP): the tab renders after the account page, so the browser did not find the block
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && new Uri(Nav.Uri).Fragment == "#mcp")
+        {
+            await Scroll.ScrollIntoViewAsync("#mcp", ScrollBehavior.Smooth);
+        }
+    }
 
     private Task LoadAsync() => Snackbar.RunAsync(async () => _keys = await Api.GetMineAsync());
 

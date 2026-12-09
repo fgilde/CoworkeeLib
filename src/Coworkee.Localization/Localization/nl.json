@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "U mag dit niet zien",
   "Sign in to see this": "Meld u aan om dit te zien",
   "Your sign-in has expired": "Uw aanmelding is verlopen",
-  "Signed in as {0}": "Aangemeld als {0}"
+  "Signed in as {0}": "Aangemeld als {0}",
+  "Overview": "Overzicht",
+  "Reference": "Naslag",
+  "Personal": "Persoonlijk",
+  "Publishable": "Publiceerbaar",
+  "Origins": "Origins",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Voor webcomponenten op andere sites. De sleutel staat in hun pagina's, waar iedereen hem kan lezen: hij werkt alleen op zijn origins en biedt alleen leesrechten.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Voor scripts, servers en MCP-clients. Houd hem geheim: hij handelt namens u.",
+  "For example: our website": "Bijvoorbeeld: onze website",
+  "{0} is not a site address like https://shop.example.com.": "{0} is geen siteadres zoals https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "De sites waarop de sleutel werkt, één per regel, bijv. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} is geen IP-adres of bereik zoals 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Optioneel: de sleutel werkt alleen vanuit deze netwerken, één adres of bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "De sleutel mag maximaal wat u zelf mag; als uw rechten kleiner worden, worden die van de sleutel dat ook.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Plaats de sleutel in de pagina's van zijn origins. Hij blijft in de lijst hieronder staan, klaar om te kopiëren.",
+  "The MCP setup below already holds it.": "De MCP-instelling hieronder bevat hem al.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-clients maken met een persoonlijke API-sleutel verbinding met de MCP-server van deze app; de sleutel heeft het recht voor de assistent nodig."
 }

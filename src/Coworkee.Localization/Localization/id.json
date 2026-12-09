@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Anda tidak diizinkan melihat ini",
   "Sign in to see this": "Masuk untuk melihat ini",
   "Your sign-in has expired": "Sesi masuk Anda telah berakhir",
-  "Signed in as {0}": "Masuk sebagai {0}"
+  "Signed in as {0}": "Masuk sebagai {0}",
+  "Overview": "Ikhtisar",
+  "Reference": "Referensi",
+  "Personal": "Pribadi",
+  "Publishable": "Dapat dipublikasikan",
+  "Origins": "Asal",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Untuk komponen web di situs lain. Kunci berada di halaman mereka, tempat siapa pun dapat membacanya: kunci hanya berfungsi di asalnya dan hanya menawarkan izin melihat.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Untuk skrip, server, dan klien MCP. Rahasiakan: kunci ini bertindak atas nama Anda.",
+  "For example: our website": "Contoh: situs web kami",
+  "{0} is not a site address like https://shop.example.com.": "{0} bukan alamat situs seperti https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Situs tempat kunci berfungsi, satu per baris, mis. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} bukan alamat IP atau rentang seperti 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Opsional: kunci hanya berfungsi dari jaringan ini, satu alamat atau rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Kunci ini paling banyak dapat melakukan apa yang dapat Anda lakukan; jika izin Anda berkurang, izin kunci ini juga berkurang.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Masukkan kunci ke halaman asalnya. Kunci tetap ada di daftar di bawah, siap disalin.",
+  "The MCP setup below already holds it.": "Pengaturan MCP di bawah sudah memuatnya.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Klien AI terhubung ke server MCP aplikasi ini dengan kunci API pribadi; kunci memerlukan izin asisten."
 }

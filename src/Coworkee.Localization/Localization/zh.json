@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "您无权查看此内容",
   "Sign in to see this": "登录后查看",
   "Your sign-in has expired": "您的登录已过期",
-  "Signed in as {0}": "已登录为 {0}"
+  "Signed in as {0}": "已登录为 {0}",
+  "Overview": "概览",
+  "Reference": "参考",
+  "Personal": "个人",
+  "Publishable": "可发布",
+  "Origins": "来源",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "用于其他网站上的 Web 组件。密钥位于这些网站的页面中，任何人都能读取：它只在自己的来源上有效，且只提供查看权限。",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "用于脚本、服务器和 MCP 客户端。请妥善保密：它以您的身份执行操作。",
+  "For example: our website": "例如：我们的网站",
+  "{0} is not a site address like https://shop.example.com.": "{0} 不是类似 https://shop.example.com 的网站地址。",
+  "The sites the key works on, one per line, like https://shop.example.com.": "密钥有效的网站，每行一个，例如 https://shop.example.com。",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} 不是类似 203.0.113.0/24 的 IP 地址或范围。",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "可选：密钥只在这些网络中有效，每行一个地址或范围，例如 203.0.113.0/24。留空则允许任何地址。",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "密钥的权限最多与您自己的权限相同；您的权限减少时，密钥的权限也随之减少。",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "请将密钥放入其来源的页面中。它会保留在下方列表中，可随时复制。",
+  "The MCP setup below already holds it.": "下方的 MCP 设置已包含它。",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI 客户端使用个人 API 密钥连接到此应用的 MCP 服务器；该密钥需要助手权限。"
 }

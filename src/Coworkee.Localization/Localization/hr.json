@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Nemate dopuštenje to vidjeti",
   "Sign in to see this": "Prijavite se da biste ovo vidjeli",
   "Your sign-in has expired": "Vaša je prijava istekla",
-  "Signed in as {0}": "Prijavljeni kao {0}"
+  "Signed in as {0}": "Prijavljeni kao {0}",
+  "Overview": "Pregled",
+  "Reference": "Referenca",
+  "Personal": "Osobni",
+  "Publishable": "Za objavu",
+  "Origins": "Izvori",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Za web komponente na drugim web-mjestima. Ključ stoji u njihovim stranicama, gdje ga svatko može pročitati: radi samo na svojim izvorima i nudi samo ovlaštenja za pregled.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Za skripte, poslužitelje i MCP klijente. Čuvajte ga u tajnosti: djeluje u vaše ime.",
+  "For example: our website": "Na primjer: naše web-mjesto",
+  "{0} is not a site address like https://shop.example.com.": "{0} nije adresa web-mjesta poput https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Web-mjesta na kojima ključ radi, jedno po retku, npr. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} nije IP adresa ni raspon poput 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Neobavezno: ključ radi samo iz ovih mreža, jedna adresa ili raspon po retku, npr. 203.0.113.0/24. Prazno dopušta bilo koju adresu.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Ključ smije najviše ono što smijete i vi; kada se vaša ovlaštenja smanje, smanjuju se i ona ključa.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Stavite ključ u stranice njegovih izvora. Ostaje na popisu ispod, spreman za kopiranje.",
+  "The MCP setup below already holds it.": "Postavljanje MCP-a ispod već ga sadrži.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI klijenti povezuju se s MCP poslužiteljem ove aplikacije osobnim API ključem; ključ treba ovlaštenje za asistenta."
 }

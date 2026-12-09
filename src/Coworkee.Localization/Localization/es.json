@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "No tiene permiso para ver esto",
   "Sign in to see this": "Inicie sesión para ver esto",
   "Your sign-in has expired": "Su sesión ha caducado",
-  "Signed in as {0}": "Sesión iniciada como {0}"
+  "Signed in as {0}": "Sesión iniciada como {0}",
+  "Overview": "Resumen",
+  "Reference": "Referencia",
+  "Personal": "Personal",
+  "Publishable": "Publicable",
+  "Origins": "Orígenes",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Para componentes web en otros sitios. La clave está en sus páginas, donde cualquiera puede leerla: solo funciona en sus orígenes y solo ofrece permisos de visualización.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Para scripts, servidores y clientes MCP. Mantenla en secreto: actúa en tu nombre.",
+  "For example: our website": "Por ejemplo: nuestro sitio web",
+  "{0} is not a site address like https://shop.example.com.": "{0} no es una dirección de sitio como https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Los sitios en los que funciona la clave, uno por línea, p. ej. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} no es una dirección IP ni un rango como 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Opcional: la clave solo funciona desde estas redes, una dirección o rango por línea, p. ej. 203.0.113.0/24. Vacío permite cualquier dirección.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "La clave puede hacer como máximo lo que puedes hacer tú; si pierdes permisos, la clave también los pierde.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Coloca la clave en las páginas de sus orígenes. Permanece en la lista de abajo, lista para copiar.",
+  "The MCP setup below already holds it.": "La configuración de MCP de abajo ya la incluye.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Los clientes de IA se conectan al servidor MCP de esta aplicación con una clave de API personal; la clave necesita el permiso del asistente."
 }

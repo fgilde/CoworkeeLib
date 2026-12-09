@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Нямате право да виждате това",
   "Sign in to see this": "Влезте, за да видите това",
   "Your sign-in has expired": "Вашият вход е изтекъл",
-  "Signed in as {0}": "Влезли сте като {0}"
+  "Signed in as {0}": "Влезли сте като {0}",
+  "Overview": "Преглед",
+  "Reference": "Справочник",
+  "Personal": "Личен",
+  "Publishable": "Публикуем",
+  "Origins": "Произход",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "За уеб компоненти на други сайтове. Ключът стои в техните страници, където всеки може да го прочете: работи само на своя произход и предлага само права за преглед.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "За скриптове, сървъри и MCP клиенти. Пазете го в тайна: той действа от ваше име.",
+  "For example: our website": "Например: нашият уебсайт",
+  "{0} is not a site address like https://shop.example.com.": "{0} не е адрес на сайт като https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Сайтовете, на които ключът работи, по един на ред, напр. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} не е IP адрес или диапазон като 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "По избор: ключът работи само от тези мрежи, по един адрес или диапазон на ред, напр. 203.0.113.0/24. Празно разрешава всеки адрес.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Ключът може най-много това, което можете и вие; когато вашите права намаляват, намаляват и правата на ключа.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Поставете ключа в страниците на неговия произход. Той остава в списъка по-долу, готов за копиране.",
+  "The MCP setup below already holds it.": "Настройката на MCP по-долу вече го съдържа.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI клиентите се свързват с MCP сървъра на това приложение с личен API ключ; ключът се нуждае от правото за асистента."
 }

@@ -37,7 +37,7 @@ public sealed class MyAppApiModule : CoworkeeModule, IWebModule
 
 Without the suppressions NuGet audit reports the Kiota builder, and a build that treats warnings as errors fails. In Coworkee Studio the portal is the card *Developer portal* among the modules.
 
-With the portal on, the navigation entry **API** and `/api-docs` open the portal instead of the default reference UI. The portal is a library page with the key `developer`: `options.Pages.Disable("developer")` takes it and the navigation entry away, `options.Pages.Replace("developer", "/my/portal")` sends both to your own page.
+With the portal on, the entry *Overview* of the [navigation group **API**](http-api.md#the-navigation-group-api) and `/api-docs` open the portal instead of the default reference UI. The portal is a library page with the key `developer`: `options.Pages.Disable("developer")` takes it and the entries *Overview*, *Reference* and *SDKs* away, `options.Pages.Replace("developer", "/my/portal")` sends Overview and `/api-docs` to your own page.
 
 ## What it shows
 

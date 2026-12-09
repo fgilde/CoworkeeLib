@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "Vous n'êtes pas autorisé à voir ceci",
   "Sign in to see this": "Connectez-vous pour voir ceci",
   "Your sign-in has expired": "Votre connexion a expiré",
-  "Signed in as {0}": "Connecté en tant que {0}"
+  "Signed in as {0}": "Connecté en tant que {0}",
+  "Overview": "Vue d’ensemble",
+  "Reference": "Référence",
+  "Personal": "Personnelle",
+  "Publishable": "Publiable",
+  "Origins": "Origines",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "Pour les composants web sur d’autres sites. La clé figure dans leurs pages, où chacun peut la lire : elle ne fonctionne que sur ses origines et n’offre que des autorisations de consultation.",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "Pour les scripts, les serveurs et les clients MCP. Gardez-la secrète : elle agit en votre nom.",
+  "For example: our website": "Par exemple : notre site web",
+  "{0} is not a site address like https://shop.example.com.": "{0} n’est pas une adresse de site comme https://shop.example.com.",
+  "The sites the key works on, one per line, like https://shop.example.com.": "Les sites sur lesquels la clé fonctionne, un par ligne, par ex. https://shop.example.com.",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} n’est pas une adresse IP ni une plage comme 203.0.113.0/24.",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "Facultatif : la clé ne fonctionne que depuis ces réseaux, une adresse ou une plage par ligne, par ex. 203.0.113.0/24. Vide autorise toute adresse.",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "La clé ne peut faire que ce que vous pouvez faire vous-même ; si vous perdez des autorisations, la clé les perd aussi.",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Placez la clé dans les pages de ses origines. Elle reste dans la liste ci-dessous, prête à être copiée.",
+  "The MCP setup below already holds it.": "La configuration MCP ci-dessous la contient déjà.",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Les clients IA se connectent au serveur MCP de cette application avec une clé API personnelle ; la clé a besoin de l’autorisation d’utiliser l’assistant."
 }

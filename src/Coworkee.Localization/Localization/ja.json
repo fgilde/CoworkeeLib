@@ -3172,5 +3172,21 @@
   "You are not allowed to see this": "これを表示する権限がありません",
   "Sign in to see this": "表示するにはログインしてください",
   "Your sign-in has expired": "ログインの有効期限が切れました",
-  "Signed in as {0}": "{0} としてログイン中"
+  "Signed in as {0}": "{0} としてログイン中",
+  "Overview": "概要",
+  "Reference": "リファレンス",
+  "Personal": "個人用",
+  "Publishable": "公開可能",
+  "Origins": "オリジン",
+  "For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions.": "他のサイト上の Web コンポーネント用です。キーはそのサイトのページに置かれ、誰でも読めます。キーは自身のオリジンでのみ動作し、閲覧権限のみを提供します。",
+  "For scripts, servers and MCP clients. Keep it secret: it acts as you.": "スクリプト、サーバー、MCP クライアント用です。秘密にしてください。あなたとして動作します。",
+  "For example: our website": "例: 当社の Web サイト",
+  "{0} is not a site address like https://shop.example.com.": "{0} は https://shop.example.com のようなサイトのアドレスではありません。",
+  "The sites the key works on, one per line, like https://shop.example.com.": "キーが動作するサイト。1 行に 1 つ（例: https://shop.example.com）。",
+  "{0} is not an IP address or range like 203.0.113.0/24.": "{0} は 203.0.113.0/24 のような IP アドレスまたは範囲ではありません。",
+  "Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address.": "任意: キーはこれらのネットワークからのみ動作します。1 行に 1 つのアドレスまたは範囲（例: 203.0.113.0/24）。空欄の場合はすべてのアドレスを許可します。",
+  "The key can do at most what you can do; when your permissions shrink, so do the key's.": "キーで実行できるのは、あなた自身が実行できる操作までです。あなたの権限が減ると、キーの権限も減ります。",
+  "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "キーをそのオリジンのページに入れてください。キーは下の一覧に残り、いつでもコピーできます。",
+  "The MCP setup below already holds it.": "下の MCP の設定にはすでにキーが含まれています。",
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI クライアントは個人用 API キーでこのアプリの MCP サーバーに接続します。キーにはアシスタントの権限が必要です。"
 }
