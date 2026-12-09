@@ -1,0 +1,57 @@
+@* cw-sample-list: the items of a category (attribute or the picker of its group), a page of them, and a MudMenu whose popover lives in the overlay *@
+@inherits CoworkeeWidget
+<div @ref="Root" class="cw-root cw-sample-list">
+    <div class="d-flex align-center justify-space-between gap-2">
+        <MudText Typo="Typo.h6" Class="cw-sample-list__title">@(_category ?? L["All"].Value)</MudText>
+        <MudMenu Class="cw-sample-list__menu" Label="@L["Actions"]" Variant="Variant.Filled" Color="Color.Primary" Dense="Dense">
+            <MudMenuItem>@L["Refresh"]</MudMenuItem>
+            <MudMenuItem>@L["Details"]</MudMenuItem>
+        </MudMenu>
+    </div>
+    <MudList T="string" Dense="Dense">
+        @foreach (var item in Shown)
+        {
+            <MudListItem T="string" Class="cw-sample-list__item">@Text(item)</MudListItem>
+        }
+    </MudList>
+</div>
+
+@code {
+    private string? _category;
+    private string? _lastCategory;
+
+    [Parameter] public string? Category { get; set; }
+
+    [Parameter] public int PageSize { get; set; } = 10;
+
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>The fields each item shows, of name, category and price.</summary>
+    [Parameter] public string[]? Columns { get; set; }
+
+    [Parameter] public SampleSort Sort { get; set; }
+
+    private IEnumerable<SampleItem> Shown => SampleWidgets.Items.Where(i => _category is null || i.Category == _category) is var items
+        ? (Sort == SampleSort.Price ? items.OrderBy(i => i.Price) : items.OrderBy(i => i.Name)).Take(Math.Max(PageSize, 0))
+        : [];
+
+    protected override void OnInitialized() => On<CategorySelected>(e =>
+    {
+        _category = e.Category == "All" ? null : e.Category;
+        return Task.CompletedTask;
+    });
+
+    // only a changed attribute replaces what the picker chose
+    protected override void OnParametersSet()
+    {
+        if (Category == _lastCategory) return;
+        _category = _lastCategory = Category;
+    }
+
+    private string Text(SampleItem item) => string.Join(" · ", (Columns is { Length: > 0 } ? Columns : ["name"]).Select(c => c.ToLowerInvariant() switch
+    {
+        "category" => item.Category,
+        "price" => item.Price.ToString("0.00", Culture),
+        _ => item.Name,
+    }));
+}

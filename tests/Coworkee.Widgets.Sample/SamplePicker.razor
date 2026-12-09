@@ -1,0 +1,22 @@
+@* cw-sample-picker: a MudSelect (its popover lives in the overlay) that emits category-selected to its group *@
+@inherits CoworkeeWidget
+<div @ref="Root" class="cw-root cw-sample-picker">
+    <MudSelect T="string" Label="@L["Category"]" Value="_category" ValueChanged="PickAsync" Variant="Variant.Outlined" Dense="true">
+        @foreach (var category in Categories)
+        {
+            <MudSelectItem T="string" Value="category">@category</MudSelectItem>
+        }
+    </MudSelect>
+</div>
+
+@code {
+    private static readonly string[] Categories = ["All", "Fruit", "Dairy", "Vegetables"];
+
+    private string? _category;
+
+    private async Task PickAsync(string category)
+    {
+        _category = category;
+        await Emit(new CategorySelected(category));
+    }
+}

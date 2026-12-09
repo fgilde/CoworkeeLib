@@ -120,5 +120,7 @@
     <Project Path="tests/Coworkee.Pdf.Tests/Coworkee.Pdf.Tests.csproj" />
     <Project Path="tests/Coworkee.Widgets.Tests/Coworkee.Widgets.Tests.csproj" />
     <Project Path="tests/Coworkee.Widgets.Server.Tests/Coworkee.Widgets.Server.Tests.csproj" />
+    <Project Path="tests/Coworkee.Widgets.Sample/Coworkee.Widgets.Sample.csproj" />
+    <Project Path="tests/Coworkee.Widgets.E2E.Tests/Coworkee.Widgets.E2E.Tests.csproj" />
   </Folder>
 </Solution>
