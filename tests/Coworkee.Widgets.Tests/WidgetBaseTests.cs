@@ -1,0 +1,94 @@
+using System.Text.Json;
+using Bunit;
+using Coworkee.Widgets.Testing;
+using Microsoft.AspNetCore.Components;
+
+namespace Coworkee.Widgets.Tests;
+
+public sealed class WidgetBaseTests
+{
+    private static readonly Action<WidgetRegistry> Widgets = w => w.UseJson(AppJson.Default);
+
+    [Fact]
+    public async Task Emit_sends_the_kebab_name_with_the_group()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        var cut = ctx.Render<EmitWidget>(p => p.Add(w => w.Group, "search"));
+
+        cut.Find("#ship").Click();
+        cut.Find("#pick").Click();
+
+        var emits = ctx.JSInterop.Invocations["cw._emit"];
+        emits[0].Arguments[1].ShouldBe("shipment-selected");
+        emits[0].Arguments[2].ShouldBe("search");
+        ((JsonElement)emits[0].Arguments[3]!).GetProperty("number").GetString().ShouldBe("S1");
+        emits[1].Arguments[1].ShouldBe("picked");
+        ctx.JSInterop.VerifyInvoke("cw._rendered");
+    }
+
+    [Fact]
+    public async Task On_receives_bus_events_and_rerenders()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        var cut = ctx.Render<PortWidget>(p => p.Add(w => w.Group, "map"));
+        var on = ctx.JSInterop.VerifyInvoke("cw._on");
+        (on.Arguments[1], on.Arguments[2]).ShouldBe(("port-selected", "map"));
+
+        await cut.Instance.OnBusEvent("port-selected", JsonSerializer.SerializeToElement(new { code = "DEHAM" }));
+        await cut.Instance.OnBusEvent("other", JsonSerializer.SerializeToElement(new { code = "x" }));
+
+        cut.Find("#port").TextContent.ShouldBe("DEHAM");
+    }
+
+    [Fact]
+    public async Task Is_anonymous_only_without_key_and_sign_in()
+    {
+        await using (var anonymous = new WidgetTestContext(Widgets))
+        {
+            var cut = anonymous.Render<PortWidget>();
+            cut.Find("#view").TextContent.ShouldBe("anonymous");
+            anonymous.CompleteLogin("Ann", "t");
+            cut.WaitForAssertion(() => cut.Find("#view").TextContent.ShouldBe("full"));
+        }
+
+        await using var keyed = new WidgetTestContext(Widgets) { Anonymous = false };
+        keyed.Render<PortWidget>().Find("#view").TextContent.ShouldBe("full");
+    }
+
+    [Fact]
+    public async Task L_translates_from_the_loaded_texts_and_falls_back_to_english()
+    {
+        await using var ctx = new WidgetTestContext(Widgets) { Api = StubHandler.Boot(null, new() { ["Sign in"] = "Anmelden" }, out var boot) };
+        var overlay = ctx.Render<CwOverlay>();
+        await Eventually.AssertAsync(() => ctx.JSInterop.VerifyInvoke("cw._overlayReady"));
+
+        ctx.Render<PortWidget>().Find("#texts").TextContent.ShouldBe("Anmelden|Other");
+        boot.Requests.ShouldHaveSingleItem().RequestUri!.PathAndQuery.ShouldBe("/api/v1/widgets/boot?culture=en&theme=light");
+    }
+
+    [Fact]
+    public async Task Overlay_signals_ready_after_first_render()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+
+        var overlay = ctx.Render<CwOverlay>();
+        await Eventually.AssertAsync(() => ctx.JSInterop.VerifyInvoke("cw._overlayReady"));
+        overlay.Render();
+        await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+
+        ctx.JSInterop.VerifyInvoke("cw._overlayReady", 1);
+        overlay.Find(".cw-root.cw-overlay").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Dispose_unsubscribes_from_the_bus()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        ctx.JSInterop.Setup<int>("cw._on", _ => true).SetResult(5);
+        var cut = ctx.Render<PortWidget>();
+
+        await cut.Instance.DisposeAsync();
+
+        ctx.JSInterop.VerifyInvoke("cw._off").Arguments[0].ShouldBe(5);
+    }
+}

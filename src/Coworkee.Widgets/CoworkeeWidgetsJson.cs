@@ -1,0 +1,12 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Coworkee.Contracts.Widgets;
+
+namespace Coworkee.Widgets;
+
+/// <summary>The library's source-generated JSON (survives trimming): the loader's config, the boot call and the library's events.</summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(WidgetConfig))]
+[JsonSerializable(typeof(WidgetBootDto))]
+[JsonSerializable(typeof(JsonElement))]
+public sealed partial class CoworkeeWidgetsJson : JsonSerializerContext;

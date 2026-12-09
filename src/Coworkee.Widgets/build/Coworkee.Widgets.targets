@@ -1,0 +1,25 @@
+<Project>
+  <!-- the widgets app (CoworkeeWidgetsApp=true) gets wwwroot/widgets.css: the guard sheet, MudBlazor and the app's widget CSS scoped under .cw-root -->
+  <PropertyGroup>
+    <_CoworkeeWidgetsBuildDll>$(MSBuildThisFileDirectory)Coworkee.Widgets.Build.dll</_CoworkeeWidgetsBuildDll>
+    <!-- project mode (this repo): the build project's output -->
+    <_CoworkeeWidgetsBuildDll Condition="!Exists('$(_CoworkeeWidgetsBuildDll)')">$(MSBuildThisFileDirectory)../../Coworkee.Widgets.Build/bin/$(Configuration)/netstandard2.0/Coworkee.Widgets.Build.dll</_CoworkeeWidgetsBuildDll>
+  </PropertyGroup>
+  <!-- TaskHostFactory: the task runs in its own process, so no MSBuild node keeps the dll locked after the build -->
+  <UsingTask TaskName="Coworkee.Widgets.Build.ScopeWidgetsCss" AssemblyFile="$(_CoworkeeWidgetsBuildDll)" TaskFactory="TaskHostFactory" />
+
+  <Target Name="CoworkeeScopeWidgetsCss" BeforeTargets="ResolveProjectStaticWebAssets" Condition="'$(CoworkeeWidgetsApp)' == 'true'">
+    <!-- MudBlazor comes transitively without GeneratePathProperty: find its package folder through its static web asset -->
+    <ItemGroup Condition="'$(PkgMudBlazor)' == ''">
+      <_CoworkeeMudBlazorCss Include="@(StaticWebAsset)" Condition="'%(SourceId)' == 'MudBlazor' And '%(RelativePath)' == 'MudBlazor.min.css'" />
+    </ItemGroup>
+    <PropertyGroup Condition="'$(PkgMudBlazor)' == ''">
+      <PkgMudBlazor>@(_CoworkeeMudBlazorCss->'%(ContentRoot)..')</PkgMudBlazor>
+    </PropertyGroup>
+    <ScopeWidgetsCss Inputs="$(PkgMudBlazor)/staticwebassets/MudBlazor.min.css;@(CoworkeeWidgetCss)" Output="wwwroot/widgets.css" />
+    <ItemGroup>
+      <_CoworkeeWidgetsCssContent Include="@(Content)" Condition="'%(Identity)' == 'wwwroot/widgets.css' Or '%(Identity)' == 'wwwroot\widgets.css'" />
+      <Content Include="wwwroot/widgets.css" Condition="'@(_CoworkeeWidgetsCssContent)' == ''" />
+    </ItemGroup>
+  </Target>
+</Project>

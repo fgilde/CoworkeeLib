@@ -1,0 +1,67 @@
+@* <cw-overlay>: one per page, added by the loader before any widget. MudBlazor allows one popover provider per renderer, so theme,
+   popovers, dialogs and snackbars live here, not in each widget. It boots theme and texts in one public call, then lets the widgets in. *@
+@using System.Net.Http.Json
+@using System.Text.Json
+@inject WidgetConfig Config
+@inject IJSRuntime JS
+@inject IHttpClientFactory HttpClients
+@inject WidgetLocalizer Texts
+<div class="cw-root cw-overlay">
+    <style>@WidgetTheme.CustomerVariables(_theme, _dark)</style>
+    <MudThemeProvider @ref="_provider" Theme="_theme" IsDarkMode="_dark" ObserveSystemDarkModeChange="Auto" />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+</div>
+
+@code {
+    private MudThemeProvider? _provider;
+    private MudTheme _theme = WidgetTheme.ToMudTheme(null);
+    private bool _dark;
+    private bool _booted;
+    private bool _ready;
+
+    private bool Auto => Config.Theme == "auto";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _dark = Config.Theme == "dark";
+        try
+        {
+            var url = $"api/v1/widgets/boot?culture={Uri.EscapeDataString(Config.Culture)}&theme={Uri.EscapeDataString(Config.Theme)}";
+            var boot = await HttpClients.CreateClient(CoworkeeWidget.HttpClientName).GetFromJsonAsync(url, CoworkeeWidgetsJson.Default.WidgetBootDto);
+            if (boot is not null)
+            {
+                _theme = WidgetTheme.ToMudTheme(boot.Theme);
+                Texts.Load(boot.Texts);
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException or TaskCanceledException)
+        {
+            // widgets still start, with MudBlazor's theme and English texts
+        }
+
+        _booted = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_booted || _ready) return;
+        _ready = true;
+        if (Auto && _provider is not null)
+        {
+            _dark = await _provider.GetSystemDarkModeAsync();
+            await _provider.WatchSystemDarkModeAsync(OnSystemDarkModeChanged);
+            StateHasChanged();
+        }
+
+        await Task.Delay(1); // the providers finish their own first render
+        await JS.InvokeVoidAsync("cw._overlayReady");
+    }
+
+    private Task OnSystemDarkModeChanged(bool dark)
+    {
+        _dark = dark;
+        return InvokeAsync(StateHasChanged);
+    }
+}

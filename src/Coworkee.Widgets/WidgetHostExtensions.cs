@@ -1,0 +1,37 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using MudBlazor.Services;
+
+namespace Coworkee.Widgets;
+
+/// <summary>The widgets app behind the loader: every widget a custom element, configured by the loader's script tag.</summary>
+public static class WidgetHostExtensions
+{
+    /// <summary>Registers each widget and the overlay (<c>cw-overlay</c>) as custom elements, MudBlazor, the loader's session and config.</summary>
+    public static WebAssemblyHostBuilder AddCoworkeeWidgets(this WebAssemblyHostBuilder builder, Action<WidgetRegistry> register)
+    {
+        var registry = WidgetServiceCollectionExtensions.AddWidgetCore(builder.Services, register);
+        foreach (var widget in registry.All)
+            builder.RootComponents.RegisterForJavaScript(widget.Component, widget.Tag, "cwRegister");
+        builder.RootComponents.RegisterForJavaScript<CwOverlay>("cw-overlay", "cwRegister");
+
+        builder.Services.AddMudServices();
+        builder.Services.AddSingleton<IWidgetSession, LoaderWidgetSession>();
+        builder.Services.AddSingleton(sp =>
+            ((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()).Invoke<JsonElement>("cw._config").Deserialize(CoworkeeWidgetsJson.Default.WidgetConfig)!);
+        return builder;
+    }
+
+    /// <summary>Sets the culture of the loader's config (unknown: English), then runs the host.</summary>
+    public static Task RunCoworkeeWidgetsAsync(this WebAssemblyHost host)
+    {
+        var culture = WidgetCulture.From(host.Services.GetRequiredService<WidgetConfig>().Culture);
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = culture;
+        return host.RunAsync();
+    }
+}

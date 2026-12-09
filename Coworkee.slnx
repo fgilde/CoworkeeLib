@@ -58,7 +58,9 @@
     <Project Path="src/Coworkee.Alerts/Coworkee.Alerts.csproj" />
     <Project Path="src/Coworkee.Webhooks/Coworkee.Webhooks.csproj" />
     <Project Path="src/Coworkee.Pdf/Coworkee.Pdf.csproj" />
+    <Project Path="src/Coworkee.Widgets/Coworkee.Widgets.csproj" />
     <Project Path="src/Coworkee.Widgets.Build/Coworkee.Widgets.Build.csproj" />
+    <Project Path="src/Coworkee.Widgets.Testing/Coworkee.Widgets.Testing.csproj" />
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/Coworkee.Templates/Coworkee.Templates.csproj" />

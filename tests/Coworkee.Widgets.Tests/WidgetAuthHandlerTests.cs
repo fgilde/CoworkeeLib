@@ -1,0 +1,64 @@
+using System.Net;
+using NSubstitute;
+
+namespace Coworkee.Widgets.Tests;
+
+public sealed class WidgetAuthHandlerTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static async Task<HttpRequestMessage> SendAsync(IWidgetSession session, string? key, HttpStatusCode status = HttpStatusCode.OK)
+    {
+        var inner = new StubHandler(_ => new HttpResponseMessage(status));
+        using var invoker = new HttpMessageInvoker(new WidgetAuthHandler(session, new WidgetConfig("http://api/", key, "en", "light")) { InnerHandler = inner });
+        await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, "http://api/x"), Ct);
+        return inner.Requests.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_token_wins_over_the_key()
+    {
+        var session = Substitute.For<IWidgetSession>();
+        session.AccessToken.Returns("t");
+
+        var request = await SendAsync(session, "pk_1");
+
+        request.Headers.Authorization!.ToString().ShouldBe("Bearer t");
+        request.Headers.Contains("X-Api-Key").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_key_alone_is_sent_as_header()
+    {
+        var request = await SendAsync(new LoaderWidgetSession(), "pk_1");
+
+        request.Headers.GetValues("X-Api-Key").ShouldBe(["pk_1"]);
+        request.Headers.Authorization.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Anonymous_sends_neither()
+    {
+        var request = await SendAsync(new LoaderWidgetSession(), null);
+
+        request.Headers.Authorization.ShouldBeNull();
+        request.Headers.Contains("X-Api-Key").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_401_with_a_key_refuses_the_key()
+    {
+        var session = new LoaderWidgetSession();
+        var changed = 0;
+        session.Changed += () => changed++;
+
+        await SendAsync(session, "pk_1", HttpStatusCode.Forbidden);
+        session.KeyRefused.ShouldBeFalse();
+        await SendAsync(session, null, HttpStatusCode.Unauthorized);
+        session.KeyRefused.ShouldBeFalse();
+        await SendAsync(session, "pk_1", HttpStatusCode.Unauthorized);
+
+        session.KeyRefused.ShouldBeTrue();
+        changed.ShouldBe(1);
+    }
+}

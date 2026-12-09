@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- no MudBlazor.Extensions, Coworkee.Client.Blazor or Nextended here: widgets run on foreign pages and stay small -->
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <ProjectReference Include="..\Coworkee.Contracts\Coworkee.Contracts.csproj" />
+    <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <None Include="build\Coworkee.Widgets.targets" Pack="true" PackagePath="build;buildTransitive" />
+    <ProjectReference Include="..\Coworkee.Widgets.Build\Coworkee.Widgets.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\Coworkee.Widgets.Build\bin\$(Configuration)\netstandard2.0\Coworkee.Widgets.Build.dll" Pack="true" PackagePath="build;buildTransitive" Visible="false" />
+  </ItemGroup>
+</Project>

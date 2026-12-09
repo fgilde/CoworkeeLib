@@ -1,0 +1,95 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
+
+namespace Coworkee.Widgets;
+
+/// <summary>
+/// Base of every widget: the <see cref="Group"/> attribute, the API client, events to and from the page (<see cref="Emit{TEvent}"/>,
+/// <see cref="On{TEvent}"/>), the sign-in state and texts. Render the outermost element with <c>@ref="Root"</c> and <c>class="cw-root …"</c>;
+/// an override of <see cref="OnAfterRenderAsync"/> calls the base.
+/// </summary>
+public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
+{
+    internal const string HttpClientName = "coworkee-widgets";
+
+    private readonly Dictionary<string, Func<JsonElement, Task>> _handlers = [];
+    private readonly List<int> _subscriptions = [];
+    private DotNetObjectReference<CoworkeeWidget>? _self;
+    private HttpClient? _api;
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private IHttpClientFactory HttpClients { get; set; } = default!;
+    [Inject] private WidgetConfig Config { get; set; } = default!;
+    [Inject] private IWidgetSession Session { get; set; } = default!;
+    [Inject] private WidgetRegistry Registry { get; set; } = default!;
+    [Inject] private WidgetLocalizer Localizer { get; set; } = default!;
+
+    /// <summary>Widgets of the same group talk to each other; no group is the group <c>default</c>.</summary>
+    [Parameter] public string? Group { get; set; }
+
+    /// <summary>The outermost element; events are dispatched from here and bubble to the custom element.</summary>
+    protected ElementReference Root;
+
+    /// <summary>The app's API with the signed-in user's token or the page's key.</summary>
+    protected HttpClient Api => _api ??= HttpClients.CreateClient(HttpClientName);
+
+    protected CultureInfo Culture => WidgetCulture.From(Config.Culture);
+
+    protected string Theme => Config.Theme;
+
+    /// <summary>Neither a key nor a sign-in: the widget shows its anonymous view.</summary>
+    protected bool IsAnonymous => string.IsNullOrEmpty(Config.Key) && !Session.IsSignedIn;
+
+    protected IStringLocalizer L => Localizer;
+
+    /// <summary>Sends <paramref name="e"/> as DOM event on the element and to the widgets and page listeners of the group.</summary>
+    protected ValueTask Emit<TEvent>(TEvent e) =>
+        JS.InvokeVoidAsync("cw._emit", Root, WidgetEventName.Of(typeof(TEvent)), Group, JsonSerializer.SerializeToElement(e, Registry.JsonOptions.GetTypeInfo(typeof(TEvent))));
+
+    /// <summary>Calls <paramref name="handler"/> for <typeparamref name="TEvent"/> of the group, then renders again; register in <c>OnInitialized</c>.</summary>
+    protected void On<TEvent>(Func<TEvent, Task> handler) =>
+        _handlers[WidgetEventName.Of(typeof(TEvent))] = detail => handler((TEvent)detail.Deserialize(Registry.JsonOptions.GetTypeInfo(typeof(TEvent)))!);
+
+    /// <summary>True when signed in, else signs in (from a click: the loader opens a popup).</summary>
+    protected async Task<bool> RequireLoginAsync() => Session.IsSignedIn || await Session.LoginAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        Session.Changed += OnSessionChanged;
+        _self = DotNetObjectReference.Create(this);
+        foreach (var name in _handlers.Keys)
+            _subscriptions.Add(await JS.InvokeAsync<int>("cw._on", _self, name, Group));
+        await JS.InvokeVoidAsync("cw._rendered", Root);
+    }
+
+    [JSInvokable]
+    public Task OnBusEvent(string name, JsonElement detail) =>
+        _handlers.TryGetValue(name, out var handler)
+            ? InvokeAsync(async () =>
+            {
+                await handler(detail);
+                StateHasChanged();
+            })
+            : Task.CompletedTask;
+
+    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public virtual async ValueTask DisposeAsync()
+    {
+        Session.Changed -= OnSessionChanged;
+        try
+        {
+            foreach (var id in _subscriptions) await JS.InvokeVoidAsync("cw._off", id);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        _self?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}
