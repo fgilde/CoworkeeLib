@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.TestHost;
@@ -81,12 +82,50 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         attributes.ShouldContain("""<cw-test title="a"></cw-test>""");
         attributes.ShouldNotContain("onload");
 
-        var key = await FrameAsync("tag=cw-test&key=" + Uri.EscapeDataString("pk_x\"><script>alert(2)</script>"));
-        key.ShouldNotContain("pk_x\"");
-        key.ShouldNotContain("alert(2)</script>");
-        key.ShouldContain("pk_x\\u0022\\u003E\\u003Cscript\\u003Ealert(2)\\u003C/script\\u003E");
+        // a placeholder in a value is not replaced: the config is written once, in the script
+        var placeholder = await FrameAsync("tag=cw-test&attrs=" + Uri.EscapeDataString("""{"title":"/*config*/null <!--element--> __nonce__"}"""));
+        placeholder.ShouldContain("""<cw-test title="/*config*/null &lt;!--element--&gt; __nonce__"></cw-test>""");
+        Regex.Count(placeholder, "\"tag\":\"cw-test\"").ShouldBe(1);
+
+        var key = await FrameAsync("tag=cw-test&key=pk_0a1b2c&culture=de-DE&theme=dark");
+        key.ShouldContain("\"key\":\"pk_0a1b2c\",\"culture\":\"de-DE\",\"theme\":\"dark\"");
+
+        string[] refused =
+        [
+            "key=" + Uri.EscapeDataString("\" onfocus=alert(1) x=\""),
+            "key=" + Uri.EscapeDataString("pk_x\"><script>alert(2)</script>"),
+            "key=" + Uri.EscapeDataString("pk_abc\n"),
+            "culture=" + Uri.EscapeDataString("de\" onfocus=alert(1) x=\""),
+            "theme=" + Uri.EscapeDataString("dark\" style=animation-name:cw-skeleton onanimationstart=alert(1) x=\""),
+            "theme=no-such-theme",
+        ];
+        foreach (var query in refused)
+        {
+            var response = await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-test&" + query);
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest, query);
+            var body = await response.Content.ReadAsStringAsync(Ct);
+            body.ShouldNotContain("onfocus=");
+            body.ShouldNotContain("onanimationstart=");
+        }
+
+        var builtIn = (await fixture.Anonymous().GetFromJsonAsync<Coworkee.Contracts.Theming.ThemeDto[]>("/api/v1/themes/built-in", Ct))!;
+        (await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-test&theme=" + Uri.EscapeDataString(builtIn[0].Name))).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         (await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-test&attrs=%7Bbad")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task The_frame_runs_only_its_own_script()
+    {
+        var response = await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-test");
+        var policy = response.Headers.GetValues("Content-Security-Policy").Single();
+        var nonce = Regex.Match(policy, "'nonce-([^']+)'").Groups[1].Value;
+
+        nonce.Length.ShouldBeGreaterThan(16);
+        policy.ShouldContain("'strict-dynamic'");
+        policy.ShouldContain("object-src 'none'");
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain($"<script nonce=\"{nonce}\">");
+        (await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-test")).Headers.GetValues("Content-Security-Policy").Single().ShouldNotContain(nonce);
     }
 
     [Fact]

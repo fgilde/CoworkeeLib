@@ -1,6 +1,11 @@
+using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Coworkee.Application.Messaging;
+using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Widgets;
+using Coworkee.Theming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -9,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace Coworkee.Widgets.Server;
 
 /// <summary>The loader, the manifest and the preview frame, next to the files of the widgets app.</summary>
-internal static class WidgetAssetEndpoints
+internal static partial class WidgetAssetEndpoints
 {
     public static void Map(IEndpointRouteBuilder app, string basePath)
     {
@@ -37,12 +42,29 @@ internal static class WidgetAssetEndpoints
 
     // The frame runs on the API's origin, so nothing of the query reaches the page unchecked: only registered tags, the widget's own attribute
     // and event names; values HTML-encoded in the markup and JSON-encoded (JsonSerializer escapes <, > and quotes) in the script.
-    private static IResult Frame(HttpContext context, WidgetManifestDto manifest, IOptions<WidgetServerOptions> options,
+    private static async Task<IResult> Frame(HttpContext context, WidgetManifestDto manifest, IOptions<WidgetServerOptions> options, IDispatcher dispatcher,
         string? tag, string? attrs, string? key, string? theme, string? culture, string? hostile, string? events)
     {
         if (manifest.Widgets.FirstOrDefault(w => string.Equals(w.Tag, tag, StringComparison.OrdinalIgnoreCase)) is not { } widget)
         {
             return Results.NotFound();
+        }
+
+        if (!string.IsNullOrEmpty(key) && !KeyPattern().IsMatch(key))
+        {
+            return Invalid("key is no publishable key");
+        }
+
+        if (!string.IsNullOrEmpty(culture) && !CulturePattern().IsMatch(culture))
+        {
+            return Invalid("culture is no culture name");
+        }
+
+        if (!string.IsNullOrEmpty(theme) && !ThemeModes.Contains(theme, StringComparer.OrdinalIgnoreCase)
+            && !(await dispatcher.SendAsync(new GetBuiltInThemes(), context.RequestAborted) is { IsSuccess: true } themes
+                && themes.Value.Any(t => string.Equals(t.Name, theme, StringComparison.OrdinalIgnoreCase))))
+        {
+            return Invalid("theme is no mode and no built-in theme");
         }
 
         Dictionary<string, JsonElement> values;
@@ -52,7 +74,7 @@ internal static class WidgetAssetEndpoints
         }
         catch (JsonException)
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "attrs is no JSON object");
+            return Invalid("attrs is no JSON object");
         }
 
         var element = new System.Text.StringBuilder("<").Append(widget.Tag);
@@ -85,10 +107,32 @@ internal static class WidgetAssetEndpoints
             events = (events ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(e => widget.Events.Any(w => w.Name == e)).Distinct().ToArray(),
         });
+        // only the frame's own script runs, and what it loads: no inline handler, even if markup slipped through
+        var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        context.Response.Headers.ContentSecurityPolicy = $"script-src 'nonce-{nonce}' 'strict-dynamic' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'";
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Content(FrameTemplate.Value
-            .Replace("<!--hostile-->", hostile == "1" ? """<link rel="stylesheet" href="hostile.css">""" : "", StringComparison.Ordinal)
-            .Replace("<!--element-->", element.ToString(), StringComparison.Ordinal)
-            .Replace("/*config*/null", config, StringComparison.Ordinal), "text/html; charset=utf-8");
+        // one pass over the template: a value is never searched for placeholders again
+        var page = Placeholder().Replace(FrameTemplate.Value, m => m.Value switch
+        {
+            "<!--hostile-->" => hostile == "1" ? """<link rel="stylesheet" href="hostile.css">""" : "",
+            "<!--element-->" => element.ToString(),
+            "/*config*/null" => config,
+            _ => nonce,
+        });
+        return Results.Content(page, "text/html; charset=utf-8");
     }
+
+    private static readonly string[] ThemeModes = ["light", "dark", "auto"];
+
+    private static IResult Invalid(string title) => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: title);
+
+    [GeneratedRegex(@"<!--hostile-->|<!--element-->|/\*config\*/null|__nonce__")]
+    private static partial Regex Placeholder();
+
+    [GeneratedRegex("^" + ApiKeyDefaults.PublishablePrefix + @"[A-Za-z0-9_-]{1,128}\z")]
+    private static partial Regex KeyPattern();
+
+    // BCP 47 shape: de, de-DE, zh-Hant-TW
+    [GeneratedRegex(@"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8}){0,3}\z")]
+    private static partial Regex CulturePattern();
 }
