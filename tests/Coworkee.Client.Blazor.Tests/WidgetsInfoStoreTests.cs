@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Security;
 using Coworkee.Client.Blazor.Theming;
 using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Widgets;
@@ -73,6 +74,32 @@ public sealed class WidgetsInfoStoreTests : ClientTestBase
         await Should.ThrowAsync<HttpRequestException>(store.GetAsync);
         (await store.GetAsync()).ShouldNotBeNull().Url.ShouldBe("/scalar");
         await Api.Received(3).GetApiDocsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_refusal_is_asked_again_once_the_permissions_changed()
+    {
+        Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<ApiDocsDto>(new ApiException(403, null, null)), Task.FromResult(new ApiDocsDto("/scalar")));
+        var store = Services.GetRequiredService<ApiDocsStore>();
+        (await store.GetAsync()).ShouldBeNull();
+        (await store.GetAsync()).ShouldBeNull();
+
+        // a role granted live: the permissions reload, and the menu, rebuilt on the same signal, asks again
+        Services.GetRequiredService<PermissionStore>().Reset();
+
+        (await store.GetAsync()).ShouldNotBeNull().Url.ShouldBe("/scalar");
+        await Api.Received(2).GetApiDocsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_refused_widgets_info_is_no_answer_to_keep()
+    {
+        Api.GetWidgetsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<WidgetsInfoDto?>(new ApiException(403, null, null)), Task.FromResult<WidgetsInfoDto?>(Info()));
+        var store = Services.GetRequiredService<WidgetsInfoStore>();
+
+        await Should.ThrowAsync<ApiException>(store.GetAsync);
+
+        (await store.AvailableAsync()).ShouldBeTrue();
     }
 
     [Fact]

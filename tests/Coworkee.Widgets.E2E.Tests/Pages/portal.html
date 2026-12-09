@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The developer portal</title>
+  <script type="module">
+    // the portal's preview of a web component: the API's frame page, heard through the library's widget-preview.js
+    import { listen } from './widget-preview.js';
+    window.heard = [];
+    listen(document.querySelector('iframe'), '__API_ORIGIN__', { invokeMethodAsync: (method, name, detail) => heard.push({ method, name, detail: JSON.parse(detail) }) });
+    // a message of another window (this page) must not count
+    postMessage({ type: 'cw-frame-event', name: 'category-selected', detail: { category: 'forged' } }, '*');
+  </script>
+</head>
+<body>
+  <iframe src="__API__widgets/frame?tag=cw-sample-picker&events=category-selected" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+          style="width:100%;height:120px;border:0"></iframe>
+</body>
+</html>

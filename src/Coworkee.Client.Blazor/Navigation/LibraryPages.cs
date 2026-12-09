@@ -62,5 +62,7 @@ internal static class LibraryPages
         new("search", typeof(SearchResults), "search"),
         new("user-settings", typeof(UserSettings), "settings"),
         new("developer", typeof(DeveloperPortal), "developer", "api-docs"),
+        new("web-components", typeof(Pages.Developer.WebComponents), "developer/web-components"),
+        new("web-component", typeof(Pages.Developer.WebComponent), "developer/web-components/{Tag}"),
     ];
 }

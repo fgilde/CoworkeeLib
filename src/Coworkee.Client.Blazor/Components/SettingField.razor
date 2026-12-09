@@ -27,7 +27,8 @@
             default:
                 <MudTextField T="string" Value="@(Shown as string)" ValueChanged="(string? v) => SetAsync(v)" Label="@L[setting.DisplayName]" HelperText="@Hint" Disabled="!Model.Editable(setting.Name)"
                               Placeholder="@setting.DefaultValue" Variant="Variant.Outlined" Margin="Density.Margin"
-                              InputType="@(setting.Type == SettingType.Secret ? InputType.Password : InputType.Text)" />
+                              InputType="@(setting.Type == SettingType.Secret ? InputType.Password : InputType.Text)" Lines="@(setting.Type == SettingType.Text ? 3 : 1)"
+                              Sizing="@(setting.Type == SettingType.Text ? InputSizing.Auto : InputSizing.Fixed)" MaxLines="10" />
                 break;
         }
     </div>

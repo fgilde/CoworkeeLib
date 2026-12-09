@@ -235,6 +235,39 @@ public sealed class LoaderTests(E2EHost fixture)
     }
 
     [Fact]
+    public async Task The_portal_frames_the_preview_and_hears_only_the_frame()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(fixture.Portal("portal.html"));
+        var frame = host.Page.FrameLocator("iframe");
+
+        await frame.Locator(".cw-sample-picker .mud-select .mud-input-control").ClickAsync(new() { Timeout = 60_000 });
+        await frame.Locator(".mud-popover-open .mud-list-item", new() { HasText = "Dairy" }).ClickAsync();
+
+        await host.Page.WaitForFunctionAsync("() => heard.length > 0");
+        (await host.Page.EvaluateAsync<string>("() => JSON.stringify(heard)")).ShouldBe("""[{"method":"OnFrameEvent","name":"category-selected","detail":{"category":"Dairy"}}]""");
+        // the frame's height reached the page: at least the room popovers need
+        (await host.Page.Locator("iframe").EvaluateAsync<string>("f => f.style.height")).ShouldBe("320px");
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_its_frame_src_entry_the_portal_cannot_frame_the_preview()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        var refused = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Page.Console += (_, m) =>
+        {
+            if (m.Text.Contains("frame-src", StringComparison.Ordinal)) refused.TrySetResult(m.Text);
+        };
+
+        await host.Page.GotoAsync(fixture.Portal("portal.html?bare=1"));
+
+        (await refused.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)).ShouldContain("violates the following Content Security Policy directive: \"frame-src");
+    }
+
+    [Fact]
     public async Task The_captcha_dialog_gives_the_token_and_none_when_the_provider_fails()
     {
         fixture.RequireApp();

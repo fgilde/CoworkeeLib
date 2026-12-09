@@ -1,0 +1,13 @@
+@using MudBlazor.Extensions.Components.ObjectEdit
+@using MudBlazor.Extensions.Components.ObjectEdit.Options
+
+@if (Widget.Parameters.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="widget-no-attributes">@L["This web component has no attributes."]</MudText>
+}
+else
+{
+    <MudExObjectEdit T="object" @key="_revision" Value="_model" MetaInformation="_meta" PropertyChanged="_ => ChangedAsync()" GroupingStyle="GroupingStyle.Flat"
+                     DisableGrouping="true" ShowToolbar="false" AutoSaveRestoreState="false" GlobalResetSettings="@(new GlobalResetSettings { AllowReset = false })"
+                     data-testid="widget-attributes" />
+}

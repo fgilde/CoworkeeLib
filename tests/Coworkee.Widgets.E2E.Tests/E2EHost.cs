@@ -38,7 +38,8 @@ namespace Coworkee.Widgets.E2E.Tests;
 /// <summary>
 /// One Kestrel app on two ports. Port A (<see cref="Api"/>, <c>localhost</c>) is the app's API with the widgets module and the sample widgets, on a
 /// database with a tenant, the set <c>Notes</c> and a publishable key for <see cref="SiteOrigin"/>. Port B serves the customer pages of <c>Pages/</c>
-/// under two names the browser maps to the loopback address: <c>site.test</c> (the key's origin) and <c>unlisted.test</c> (in no list). The auth server
+/// under names the browser maps to the loopback address: <c>site.test</c> (the key's origin), <c>unlisted.test</c> (in no list) and <c>portal.test</c> (the
+/// app's own web app, <see cref="Portal"/>). The auth server
 /// is <see cref="Authority"/>, which only exists in the tests' routes; the API accepts the tokens <see cref="Token"/> signs.
 /// </summary>
 public sealed class E2EHost : DatabaseFixture
@@ -77,6 +78,9 @@ public sealed class E2EHost : DatabaseFixture
     public string Site(string page) => $"{SiteOrigin}/{page}";
 
     public string Unlisted(string page) => $"http://unlisted.test:{_portB}/{page}";
+
+    /// <summary>A page of the app's own web app (an entry of <c>Coworkee:Widgets:AppOrigins</c>), like the developer portal that frames the preview.</summary>
+    public string Portal(string page) => $"http://portal.test:{_portB}/{page}";
 
     protected override string[] SchemasToExclude => ["hangfire"];
 
@@ -191,11 +195,16 @@ public sealed class E2EHost : DatabaseFixture
 
     private async Task StartAsync()
     {
+        // port B is known before the start: the portal's origin is one of the app's own
+        var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        _portB = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.WebHost.UseKestrel(kestrel =>
         {
             kestrel.Listen(IPAddress.Loopback, 0);
-            kestrel.Listen(IPAddress.Loopback, 0);
+            kestrel.Listen(IPAddress.Loopback, _portB);
         });
         builder.Logging.SetMinimumLevel(LogLevel.Warning).AddFilter("Hangfire", LogLevel.None);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -206,6 +215,7 @@ public sealed class E2EHost : DatabaseFixture
             ["Coworkee:Jobs:ConnectionStringName"] = "test",
             ["Coworkee:Jobs:RunServer"] = "false",
             ["Coworkee:ApiAuth:Authority"] = Authority,
+            ["Coworkee:Widgets:AppOrigins:0"] = Portal(""),
         });
         builder.AddCoworkee<E2EModule>();
         builder.Services.AddCoworkeeApiAuthentication(builder.Configuration, Audience);
@@ -223,8 +233,7 @@ public sealed class E2EHost : DatabaseFixture
         ServePublish(app);
         app.UseCoworkee();
         await app.StartAsync();
-        var ports = app.Urls.Select(u => new Uri(u).Port).ToArray();
-        (Api, _portB, _app) = ($"http://localhost:{ports[0]}/", ports[1], app);
+        (Api, _app) = ($"http://localhost:{app.Urls.Select(u => new Uri(u).Port).First(p => p != _portB)}/", app);
     }
 
     /// <summary>
@@ -255,17 +264,35 @@ public sealed class E2EHost : DatabaseFixture
         }
     }
 
-    // host.html, and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in
+    // host.html, and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
+    // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js
     private async Task HostPageAsync(HttpContext context)
     {
         var name = context.Request.Path.Value?.TrimStart('/');
+        string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Pages", file));
+        var api = new Uri(Api).GetLeftPart(UriPartial.Authority);
+        if (name == "widget-preview.js")
+        {
+            context.Response.ContentType = "text/javascript";
+            await context.Response.WriteAsync(Read(name));
+            return;
+        }
+
+        if (name == "portal.html")
+        {
+            context.Response.ContentType = "text/html; charset=utf-8";
+            context.Response.Headers.ContentSecurityPolicy =
+                $"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self' data: blob:{(context.Request.Query["bare"] == "1" ? "" : " " + api)}";
+            await context.Response.WriteAsync(Read(name).Replace("__API_ORIGIN__", api, StringComparison.Ordinal).Replace("__API__", Api, StringComparison.Ordinal));
+            return;
+        }
+
         if (name is not ("host.html" or "hostile.html"))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
-        string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Pages", file));
         var page = Read("host.html").Replace("<!--hostile-->", name == "hostile.html" ? Read("hostile.html") : "", StringComparison.Ordinal)
             .Replace("__API__", Api, StringComparison.Ordinal).Replace("__KEY__", Key, StringComparison.Ordinal);
         context.Response.ContentType = "text/html; charset=utf-8";
