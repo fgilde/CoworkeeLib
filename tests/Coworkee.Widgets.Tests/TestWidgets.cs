@@ -131,6 +131,21 @@ internal static class Eventually
     }
 }
 
+/// <summary>Asks for the captcha token on click and shows it.</summary>
+public sealed class CaptchaWidget : CoworkeeWidget
+{
+    private string? _token = "unasked";
+
+    protected override void BuildRenderTree(RenderTreeBuilder b)
+    {
+        b.OpenElement(0, "button");
+        b.AddAttribute(1, "id", "send");
+        b.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, async () => _token = await CaptchaTokenAsync() ?? "none"));
+        b.AddContent(3, _token);
+        b.CloseElement();
+    }
+}
+
 internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
 {
     public List<HttpRequestMessage> Requests { get; } = [];

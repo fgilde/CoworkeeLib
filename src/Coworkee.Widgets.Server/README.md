@@ -19,6 +19,12 @@ context.Services.AddCoworkeeWidgetsHost(WidgetCatalog.Register); // the same reg
 - `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=`: a preview page with one widget; it posts its height and the widget's
   events to the parent page.
 - `GET /api/v1/widgets`: base address, manifest and the OData sets with their entity type names. `GET /api/v1/widgets/boot`: theme and texts.
+  `GET /api/v1/widgets/captcha`: the widget captcha's provider and public site key, or nothing.
+- `.AllowWidgetAnonymous(captcha: true)` on an app's endpoint opens it to anonymous widgets: CORS after the settings below, rate limits per visitor
+  and per site, 403 for refused sites and addresses, and with `captcha` the token of the captcha chosen as *Captcha on web components* in the header
+  `X-Captcha-Token`. Callers with a key or token skip the site and address checks; their key's own rules apply.
+- `Coworkee:Widgets:Anonymous`: `PermitLimit` (60 per minute and visitor) and `OriginPermitLimit` (600 per minute and site). Stored rate limit rules
+  win over `Coworkee:RateLimiting:Policies:widgets`/`widgetsOrigin`, which win over these values.
 - Section `Coworkee:Widgets`: `PublicUrl`, `BasePath` (`/widgets`, the widgets app's `StaticWebAssetBasePath`), `AppOrigins` (the web app's
   origins: they count as the app's own in the rate limits), `ClientId`, `AppName`.
 - Global settings (group *Web components*): `Widgets.Origins` (sites that may embed the widgets and sign in, one per line),

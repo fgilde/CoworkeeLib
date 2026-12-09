@@ -113,6 +113,43 @@ public sealed class WidgetCorsTests(WidgetsApp fixture) : IAsyncLifetime
         policy.SupportsCredentials.ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task Erasing_a_user_drops_the_origins_of_his_publishable_keys_at_once()
+    {
+        const string shop = "https://erased.example";
+        var scope = (await Admin.GetFromJsonAsync<PermissionGroupDto[]>("/api/v1/identity/api-keys/scopes?kind=Publishable", Ct))!.SelectMany(g => g.Permissions).First().Name;
+        var role = await (await Admin.PostAsJsonAsync("/api/v1/identity/roles", new RoleRequest("Publisher", null), Ct)).Content.ReadFromJsonAsync<Guid>(Ct);
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/permissions/grants/Role/{role}", new NameListRequest([ApiKeyPermissions.CreatePublishable, scope]), Ct)).EnsureSuccessStatusCode();
+        var userId = await WidgetsApp.UserAsync(Admin);
+        (await Admin.PutAsJsonAsync($"/api/v1/identity/users/{userId}/roles", new IdListRequest([role]), Ct)).EnsureSuccessStatusCode();
+        (await fixture.As(userId, _setup.TenantId).PostAsJsonAsync("/api/v1/identity/api-keys",
+            new CreateApiKeyRequest("Shop", null, DateTimeOffset.UtcNow.AddDays(30), [scope], ApiKeyKind.Publishable, [shop]), Ct)).EnsureSuccessStatusCode();
+        (await AllowedOriginAsync(shop)).ShouldBe(shop);
+
+        (await Admin.DeleteAsync($"/api/v1/identity/users/{userId}", Ct)).EnsureSuccessStatusCode();
+
+        (await AllowedOriginAsync(shop)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_stored_unreadable_ip_range_list_closes_only_the_anonymous_widgets()
+    {
+        const string site = "https://site.example";
+        (await SetAsync(Admin, WidgetSettingNames.Origins, site)).EnsureSuccessStatusCode();
+        // around the setting's check, as an import or an old version might have stored it
+        await using (var scope = fixture.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<WidgetsTestDbContext>();
+            db.Add(new Coworkee.Settings.SettingValue { Name = WidgetSettingNames.AllowedIpRanges, Scope = SettingScope.Global, Value = "203.0.113.0/24\nnope" });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        (await AllowedOriginAsync(site)).ShouldBe(site);
+        using var anonymous = new HttpRequestMessage(HttpMethod.Get, "/test/anon");
+        anonymous.Headers.Add("Origin", site);
+        (await fixture.Anonymous().SendAsync(anonymous, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     private async Task<CorsPolicy> AnonymousPolicyAsync()
     {
         await using var scope = fixture.App.Services.CreateAsyncScope();

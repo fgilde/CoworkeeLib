@@ -28,6 +28,17 @@ public sealed class IpRangeTests
     public void Refuses_garbage(string? text) => IpRange.TryParse(text, out _).ShouldBeFalse();
 
     [Fact]
+    public void Serializes_as_its_text()
+    {
+        IpRange[] ranges = [IpRange.Parse("203.0.113.0/24"), IpRange.Parse("2001:db8::/32")];
+
+        var json = System.Text.Json.JsonSerializer.Serialize(ranges);
+
+        json.ShouldBe("""["203.0.113.0/24","2001:db8::/32"]""");
+        System.Text.Json.JsonSerializer.Deserialize<IpRange[]>(json).ShouldBe(ranges);
+    }
+
+    [Fact]
     public void A_list_names_the_invalid_entry()
     {
         IpRange.ParseList("10.0.0.0/8, 192.168.0.0/16").Count.ShouldBe(2);

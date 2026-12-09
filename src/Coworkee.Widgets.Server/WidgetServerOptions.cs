@@ -19,4 +19,21 @@ public sealed class WidgetServerOptions
 
     /// <summary>The web app's public origins: its pages (CMS pages, the preview frame) count as the app's own.</summary>
     public List<string> AppOrigins { get; set; } = [];
+
+    /// <summary>The rate limits of the anonymous widget endpoints, section <c>Coworkee:Widgets:Anonymous</c>.</summary>
+    public WidgetAnonymousOptions Anonymous { get; set; } = new();
+}
+
+/// <summary>
+/// The permit limits per minute of the anonymous widget endpoints (<see cref="WidgetEndpointExtensions.AllowWidgetAnonymous{TBuilder}"/>): they become the
+/// built-in rules of the rate limit policies <c>widgets</c> and <c>widgetsOrigin</c>. What wins, first to last: rules stored by administrators,
+/// <c>Coworkee:RateLimiting:Policies:widgets</c> / <c>widgetsOrigin</c>, these values, the library's defaults.
+/// </summary>
+public sealed class WidgetAnonymousOptions
+{
+    /// <summary>Calls per minute of one visitor (client IP address, behind trusted proxies the forwarded one).</summary>
+    public int PermitLimit { get; set; } = 60;
+
+    /// <summary>Calls per minute from the pages of one site (origin); the app's own pages count per visitor.</summary>
+    public int OriginPermitLimit { get; set; } = 600;
 }

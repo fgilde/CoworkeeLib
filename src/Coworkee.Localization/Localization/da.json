@@ -2565,7 +2565,7 @@
   "Test": "Test",
   "Deleted provider": "Slettet udbyder",
   "Delete captcha provider": "Slet captcha-udbyder",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Login eller registrering bruger {0}. Vælg en anden udbyder der, gem, og slet den derefter.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Login, registrering eller webkomponenterne bruger {0}. Vælg en anden udbyder der, gem, og slet den derefter.",
   "Only for you, e.g. Production or Registration.": "Kun for dig, f.eks. Produktion eller Registrering.",
   "Public; the page shows it to every visitor.": "Offentlig; siden viser den til alle besøgende.",
   "Secret key": "Hemmelig nøgle",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Kun angivne oprindelser",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyme widgets virker kun på de angivne websteder, webstederne for publicerbare nøgler og appens egne sider. Fra: ethvert websted må vise dem.",
   "Allowed IP ranges": "Tilladte IP-intervaller",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme widgets svarer kun besøgende fra disse netværk, ét interval pr. linje, f.eks. 203.0.113.0/24. Tom tillader enhver adresse."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme widgets svarer kun besøgende fra disse netværk, ét interval pr. linje, f.eks. 203.0.113.0/24. Tom tillader enhver adresse.",
+  "Captcha on web components": "Captcha i webkomponenter",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonyme webkomponenter på andre websteder beder om den, før de sender en formular."
 }

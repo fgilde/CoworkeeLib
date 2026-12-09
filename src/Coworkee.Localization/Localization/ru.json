@@ -2565,7 +2565,7 @@
   "Test": "Проверить",
   "Deleted provider": "Удалённый поставщик",
   "Delete captcha provider": "Удалить поставщика captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Вход или регистрация использует {0}. Выберите там другого поставщика, сохраните, затем удалите его.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Вход, регистрация или веб-компоненты используют {0}. Выберите там другого поставщика, сохраните, затем удалите его.",
   "Only for you, e.g. Production or Registration.": "Только для вас, например Продакшен или Регистрация.",
   "Public; the page shows it to every visitor.": "Публичный; страница показывает его каждому посетителю.",
   "Secret key": "Секретный ключ",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Только перечисленные источники",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонимные виджеты работают только на перечисленных сайтах, сайтах публикуемых ключей и собственных страницах приложения. Выключено: показывать их может любой сайт.",
   "Allowed IP ranges": "Разрешённые диапазоны IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимные виджеты отвечают только посетителям из этих сетей, по одному диапазону на строку, например 203.0.113.0/24. Пусто — разрешён любой адрес."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимные виджеты отвечают только посетителям из этих сетей, по одному диапазону на строку, например 203.0.113.0/24. Пусто — разрешён любой адрес.",
+  "Captcha on web components": "Captcha в веб-компонентах",
+  "Anonymous web components on other sites ask for it before they send a form.": "Анонимные веб-компоненты на других сайтах запрашивают её перед отправкой формы."
 }

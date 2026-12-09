@@ -2565,7 +2565,7 @@
   "Test": "Testuj",
   "Deleted provider": "Usunięty dostawca",
   "Delete captcha provider": "Usuń dostawcę captchy",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Logowanie lub rejestracja korzysta z {0}. Wybierz tam innego dostawcę, zapisz, a potem go usuń.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Logowanie, rejestracja lub komponenty webowe korzystają z {0}. Wybierz tam innego dostawcę, zapisz, a potem go usuń.",
   "Only for you, e.g. Production or Registration.": "Tylko dla Ciebie, np. Produkcja lub Rejestracja.",
   "Public; the page shows it to every visitor.": "Publiczny; strona pokazuje go każdemu odwiedzającemu.",
   "Secret key": "Klucz tajny",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Tylko wymienione źródła",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonimowe widżety działają tylko na wymienionych witrynach, witrynach kluczy publikowalnych i własnych stronach aplikacji. Wyłączone: każda witryna może je wyświetlać.",
   "Allowed IP ranges": "Dozwolone zakresy IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimowe widżety odpowiadają tylko odwiedzającym z tych sieci, jeden zakres na wiersz, np. 203.0.113.0/24. Puste zezwala na każdy adres."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimowe widżety odpowiadają tylko odwiedzającym z tych sieci, jeden zakres na wiersz, np. 203.0.113.0/24. Puste zezwala na każdy adres.",
+  "Captcha on web components": "Captcha w komponentach webowych",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonimowe komponenty webowe na innych stronach wymagają jej przed wysłaniem formularza."
 }

@@ -295,7 +295,7 @@ else
                                     </div>
                                 </div>
                                 <div class="cw-signin-grid">
-                                    @foreach (var (setting, label, help, testId) in CaptchaUses)
+                                    @foreach (var (setting, label, help, testId) in CaptchaUses.Where(u => _settings.Definition(u.Setting) is not null))
                                     {
                                         <div class="cw-setting-field" data-setting="@setting">
                                             <MudSelect T="string" Value="CaptchaChoice(setting)" ValueChanged="v => SetCaptchaChoice(setting, v)" ToStringFunc="ProviderName" Label="@L[label]"

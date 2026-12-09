@@ -2565,7 +2565,7 @@
   "Test": "Δοκιμή",
   "Deleted provider": "Διαγραμμένος πάροχος",
   "Delete captcha provider": "Διαγραφή παρόχου captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Η σύνδεση ή η εγγραφή χρησιμοποιεί τον {0}. Επιλέξτε εκεί άλλον πάροχο, αποθηκεύστε και μετά διαγράψτε τον.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Η σύνδεση, η εγγραφή ή τα στοιχεία ιστού χρησιμοποιούν τον {0}. Επιλέξτε εκεί άλλον πάροχο, αποθηκεύστε και μετά διαγράψτε τον.",
   "Only for you, e.g. Production or Registration.": "Μόνο για εσάς, π.χ. Παραγωγή ή Εγγραφή.",
   "Public; the page shows it to every visitor.": "Δημόσιο· η σελίδα το δείχνει σε κάθε επισκέπτη.",
   "Secret key": "Μυστικό κλειδί",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Μόνο οι καταχωρισμένες προελεύσεις",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Τα ανώνυμα widget λειτουργούν μόνο στους καταχωρισμένους ιστότοπους, στους ιστότοπους των δημοσιεύσιμων κλειδιών και στις σελίδες της εφαρμογής. Ανενεργό: κάθε ιστότοπος μπορεί να τα εμφανίζει.",
   "Allowed IP ranges": "Επιτρεπόμενα εύρη IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Τα ανώνυμα widget απαντούν μόνο σε επισκέπτες από αυτά τα δίκτυα, ένα εύρος ανά γραμμή, π.χ. 203.0.113.0/24. Κενό επιτρέπει κάθε διεύθυνση."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Τα ανώνυμα widget απαντούν μόνο σε επισκέπτες από αυτά τα δίκτυα, ένα εύρος ανά γραμμή, π.χ. 203.0.113.0/24. Κενό επιτρέπει κάθε διεύθυνση.",
+  "Captcha on web components": "Captcha στα στοιχεία ιστού",
+  "Anonymous web components on other sites ask for it before they send a form.": "Τα ανώνυμα στοιχεία ιστού σε άλλους ιστότοπους το ζητούν πριν στείλουν μια φόρμα."
 }

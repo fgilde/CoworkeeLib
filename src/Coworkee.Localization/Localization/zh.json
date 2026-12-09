@@ -2565,7 +2565,7 @@
   "Test": "测试",
   "Deleted provider": "已删除的提供商",
   "Delete captcha provider": "删除验证码提供商",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "登录或注册正在使用 {0}。请在那里选择其他提供商并保存，然后再删除它。",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "登录、注册或 Web 组件正在使用 {0}。请在那里选择其他提供商并保存，然后再删除它。",
   "Only for you, e.g. Production or Registration.": "仅供你自己识别，例如“生产”或“注册”。",
   "Public; the page shows it to every visitor.": "公开；页面会向每位访客显示它。",
   "Secret key": "密钥",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "仅限列出的来源",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "匿名小组件仅在列出的网站、可发布密钥的网站和应用自身的页面上可用。关闭时，任何网站都可以显示它们。",
   "Allowed IP ranges": "允许的 IP 范围",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名小组件仅响应来自这些网络的访问者，每行一个范围，例如 203.0.113.0/24。留空则允许任何地址。"
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名小组件仅响应来自这些网络的访问者，每行一个范围，例如 203.0.113.0/24。留空则允许任何地址。",
+  "Captcha on web components": "Web 组件的验证码",
+  "Anonymous web components on other sites ask for it before they send a form.": "其他网站上的匿名 Web 组件在发送表单前会要求它。"
 }

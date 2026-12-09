@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
+using Coworkee.Account.Captcha;
 using Coworkee.AspNetCore;
+using Coworkee.AspNetCore.Authentication;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Modularity;
 using Coworkee.Core.Security;
@@ -30,6 +32,9 @@ namespace Coworkee.Widgets.Server.Tests;
 public sealed class WidgetsApp : DatabaseFixture
 {
     public WebApplication App { get; private set; } = null!;
+
+    /// <summary>The captcha providers' verify endpoints: Turnstile's form answer, success for the token <see cref="CaptchaStub.GoodToken"/>.</summary>
+    public CaptchaStub CaptchaHttp { get; } = new();
 
     protected override string[] SchemasToExclude => ["hangfire"];
 
@@ -66,6 +71,8 @@ public sealed class WidgetsApp : DatabaseFixture
 
         builder.AddCoworkee<TestWidgetsModule>();
         builder.Services.AddTestAuthentication();
+        builder.Services.AddCoworkeeApiKeys();
+        builder.Services.AddHttpClient(CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
         var app = builder.Build();
         if (createDatabase)
         {
@@ -108,8 +115,14 @@ public sealed class WidgetsTestDbContext(DbContextOptions<WidgetsTestDbContext> 
     : CoworkeeDbContext(options, currentUser, contributors);
 
 [DependsOn(typeof(CoworkeeWidgetsServerModule), typeof(CoworkeeODataModule), typeof(CoworkeeRealtimeModule))]
-public sealed class TestWidgetsModule : CoworkeeModule
+public sealed class TestWidgetsModule : CoworkeeModule, IWebModule
 {
+    public void ConfigureApplication(WebApplication app)
+    {
+        app.MapPost("/test/anon", () => "posted").AllowWidgetAnonymous(captcha: true);
+        app.MapGet("/test/anon", () => "read").AllowWidgetAnonymous();
+    }
+
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddCoworkeeDbContext<WidgetsTestDbContext>((provider, options) =>
@@ -117,6 +130,17 @@ public sealed class TestWidgetsModule : CoworkeeModule
         context.Services.AddSingleton<IModelContributor, TestNoteModel>();
         context.Services.AddODataEntity<TestNote>("TestNotes");
         context.Services.AddCoworkeeWidgetsHost(TestWidgets.Register);
+    }
+}
+
+public sealed class CaptchaStub : HttpMessageHandler
+{
+    public const string GoodToken = "good-token";
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(cancellationToken));
+        return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = JsonContent.Create(new { success = form["response"] == GoodToken }) };
     }
 }
 

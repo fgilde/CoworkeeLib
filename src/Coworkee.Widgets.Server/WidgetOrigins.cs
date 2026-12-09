@@ -10,6 +10,7 @@ using Coworkee.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Widgets.Server;
@@ -18,8 +19,9 @@ namespace Coworkee.Widgets.Server;
 /// The sites the widgets work on: <see cref="Listed"/> in the setting, the <see cref="KeyOrigins"/> of active publishable keys and the app's <see cref="Own"/>
 /// pages (its public address and <see cref="WidgetServerOptions.AppOrigins"/>). All normalized with <see cref="WidgetOrigin.Normalize"/>.
 /// </summary>
+/// <param name="AnonymousIpRanges">Empty: any address; null: the stored list cannot be read and no address may use the anonymous widgets.</param>
 [ImmutableObject(true)]
-public sealed record WidgetOriginSet(IReadOnlySet<string> Listed, IReadOnlySet<string> KeyOrigins, IReadOnlySet<string> Own, bool OnlyListed, IReadOnlyList<IpRange> AnonymousIpRanges)
+public sealed record WidgetOriginSet(IReadOnlySet<string> Listed, IReadOnlySet<string> KeyOrigins, IReadOnlySet<string> Own, bool OnlyListed, IReadOnlyList<IpRange>? AnonymousIpRanges)
 {
     /// <summary>Pages of <paramref name="origin"/> may sign in to the widgets and call the API from the browser.</summary>
     public bool MayLogin(string origin) => WidgetOrigin.Normalize(origin) is { } o && (Listed.Contains(o) || KeyOrigins.Contains(o) || Own.Contains(o));
@@ -28,7 +30,7 @@ public sealed record WidgetOriginSet(IReadOnlySet<string> Listed, IReadOnlySet<s
     public bool MayUseAnonymous(string origin) => !OnlyListed || MayLogin(origin);
 
     /// <summary>A visitor from <paramref name="client"/> may use the anonymous widgets: no ranges set, or one of them contains the address.</summary>
-    public bool MayUseAnonymousFrom(IPAddress? client) => AnonymousIpRanges.Count == 0 || IpRange.AnyContains(AnonymousIpRanges, client);
+    public bool MayUseAnonymousFrom(IPAddress? client) => AnonymousIpRanges is { } ranges && (ranges.Count == 0 || IpRange.AnyContains(ranges, client));
 }
 
 /// <summary>
@@ -37,9 +39,9 @@ public sealed record WidgetOriginSet(IReadOnlySet<string> Listed, IReadOnlySet<s
 /// </summary>
 internal sealed class WidgetOrigins(HybridCache cache, IServiceScopeFactory scopes)
 {
-    public const string CacheTag = "coworkee:widget-origins";
+    public const string CacheTag = WidgetOrigin.CacheTag;
 
-    // the set holds IP addresses, which do not serialize: it stays in each instance's memory, removals reach the others through RedisHybridCache
+    // read on every cross-origin request: it stays in each instance's memory, removals reach the others through RedisHybridCache
     private static readonly HybridCacheEntryOptions Entry = new()
     {
         Expiration = TimeSpan.FromMinutes(5), LocalCacheExpiration = TimeSpan.FromMinutes(5), Flags = HybridCacheEntryFlags.DisableDistributedCache,
@@ -62,11 +64,26 @@ internal sealed class WidgetOrigins(HybridCache cache, IServiceScopeFactory scop
             .Select(k => k.Origins)
             .ToListAsync(ct);
         return Build(await settings.GetAsync(WidgetSettingNames.Origins, ct), await settings.GetAsync<bool>(WidgetSettingNames.OnlyListedOrigins, ct),
-            await settings.GetAsync(WidgetSettingNames.AllowedIpRanges, ct), keyOrigins.SelectMany(o => o), services.GetRequiredService<IOptions<WidgetServerOptions>>().Value);
+            await settings.GetAsync(WidgetSettingNames.AllowedIpRanges, ct), keyOrigins.SelectMany(o => o), services.GetRequiredService<IOptions<WidgetServerOptions>>().Value,
+            services.GetRequiredService<ILogger<WidgetOrigins>>());
     }
 
-    internal static WidgetOriginSet Build(string? origins, bool onlyListed, string? ipRanges, IEnumerable<string> keyOrigins, WidgetServerOptions options) =>
-        new(Normalized(Lines(origins)), Normalized(keyOrigins), Normalized(options.AppOrigins.Prepend(options.PublicUrl)), onlyListed, IpRange.ParseList(ipRanges));
+    internal static WidgetOriginSet Build(string? origins, bool onlyListed, string? ipRanges, IEnumerable<string> keyOrigins, WidgetServerOptions options, ILogger? logger = null) =>
+        new(Normalized(Lines(origins)), Normalized(keyOrigins), Normalized(options.AppOrigins.Prepend(options.PublicUrl)), onlyListed, Ranges(ipRanges, logger));
+
+    // the setting's check refuses bad lines; one stored around it must not break CORS for everyone: the anonymous widgets close, sign-in and the app go on
+    private static IReadOnlyList<IpRange>? Ranges(string? text, ILogger? logger)
+    {
+        try
+        {
+            return IpRange.ParseList(text);
+        }
+        catch (FormatException exception)
+        {
+            logger?.LogError(exception, "The setting {Setting} cannot be read; the anonymous widgets answer no address until it is fixed", WidgetSettingNames.AllowedIpRanges);
+            return null;
+        }
+    }
 
     internal static IEnumerable<string> Lines(string? text) => (text ?? "").Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 

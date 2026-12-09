@@ -24,6 +24,8 @@ A widget derives from `CoworkeeWidget`:
 - `Api`: the app's API with the signed-in user's token or the page's publishable key.
 - `Emit(e)` / `On<T>(handler)`: events between widgets of the same `group` and to the page (`cw.on("order-selected", fn)`).
 - `IsAnonymous`, `RequireLoginAsync()`, `L["Text"]` (the app's texts), `Culture`, `Theme`.
+- `CaptchaTokenAsync()`: before an anonymous write, the token for the header `X-Captcha-Token` (null when no captcha is chosen); the provider's
+  widget shows in a dialog over the page.
 - `<cw-overlay>` loads theme and texts once and hosts popovers, dialogs and snackbars.
 - `WidgetManifestBuilder.Build(registry)` describes the widgets for the loader and the developer portal.
 - `AddCoworkeeWidgetComponents` renders the same widgets inside an app; `wwwroot/cw-bus.js` is their event bus there.

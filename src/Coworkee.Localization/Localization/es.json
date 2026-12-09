@@ -2565,7 +2565,7 @@
   "Test": "Probar",
   "Deleted provider": "Proveedor eliminado",
   "Delete captcha provider": "Eliminar proveedor de captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "El inicio de sesión o el registro usa {0}. Elige allí otro proveedor, guarda y luego elimínalo.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "El inicio de sesión, el registro o los componentes web usan {0}. Elige allí otro proveedor, guarda y luego elimínalo.",
   "Only for you, e.g. Production or Registration.": "Solo para ti, p. ej. Producción o Registro.",
   "Public; the page shows it to every visitor.": "Pública; la página la muestra a cada visitante.",
   "Secret key": "Clave secreta",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Solo orígenes de la lista",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Los widgets anónimos solo funcionan en los sitios de la lista, los sitios de las claves publicables y las páginas propias de la aplicación. Desactivado, cualquier sitio puede mostrarlos.",
   "Allowed IP ranges": "Rangos de IP permitidos",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Los widgets anónimos solo responden a visitantes de estas redes, un rango por línea, p. ej. 203.0.113.0/24. Vacío permite cualquier dirección."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Los widgets anónimos solo responden a visitantes de estas redes, un rango por línea, p. ej. 203.0.113.0/24. Vacío permite cualquier dirección.",
+  "Captcha on web components": "Captcha en los componentes web",
+  "Anonymous web components on other sites ask for it before they send a form.": "Los componentes web anónimos de otros sitios lo piden antes de enviar un formulario."
 }

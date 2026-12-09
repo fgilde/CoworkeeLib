@@ -166,6 +166,25 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         app.CaptchaHttp.Requests.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task The_widget_choice_is_its_own_setting()
+    {
+        await UseAsync(CaptchaSettings.SignIn, await CreateAsync(CaptchaProviderType.Turnstile));
+        var id = await CreateAsync(CaptchaProviderType.ReCaptchaV3);
+
+        (await ChallengeAsync(CaptchaUse.Widget)).ShouldBeNull();
+        (await VerifyAsync(CaptchaUse.Widget, null, null)).ShouldBe(CaptchaResult.NotRequired);
+
+        await UseAsync(CaptchaSettings.Widgets, id);
+        (await ChallengeAsync(CaptchaUse.Widget))!.Action.ShouldBe(CaptchaSettings.WidgetAction);
+        app.CaptchaHttp.Respond = _ => Json(new { success = true, score = 0.9, action = CaptchaSettings.SignInAction });
+        (await VerifyAsync(CaptchaUse.Widget, "v3", null)).Failure.ShouldBe(CaptchaFailures.WrongAction);
+        app.CaptchaHttp.Respond = _ => Json(new { success = true, score = 0.9, action = CaptchaSettings.WidgetAction });
+        (await VerifyAsync(CaptchaUse.Widget, "v3", null)).Succeeded.ShouldBeTrue();
+        // in use by the widgets alone: not deleted
+        (await Admin.DeleteAsync($"{Url}/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
     [Theory]
     [InlineData("unknown")]
     [InlineData("not-a-guid")]
@@ -456,6 +475,9 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         definitions.Find(CaptchaSettings.FailOpen)!.DefaultValue.ShouldBe("false");
         definitions.Find(CaptchaSettings.SignIn)!.Scopes.ShouldBe([SettingScope.Global, SettingScope.Tenant]);
         definitions.Find(CaptchaSettings.Registration)!.Scopes.ShouldBe([SettingScope.Global, SettingScope.Tenant]);
+        // widgets run on other sites before anybody signs in: one global choice
+        definitions.Find(CaptchaSettings.Widgets)!.Scopes.ShouldBe([SettingScope.Global]);
+        definitions.Find(CaptchaSettings.Widgets)!.DefaultValue.ShouldBe(string.Empty);
         definitions.All.Where(d => d.Name.StartsWith("Captcha.", StringComparison.Ordinal)).ShouldAllBe(d => !d.IsClientVisible && d.Group == "Captcha");
         definitions.Groups.Single(g => g.Name == "Captcha").Page.ShouldBe("/admin/sign-in");
     }

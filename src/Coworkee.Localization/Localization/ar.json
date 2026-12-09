@@ -2565,7 +2565,7 @@
   "Test": "اختبار",
   "Deleted provider": "مزوّد محذوف",
   "Delete captcha provider": "حذف مزوّد captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "يستخدم تسجيل الدخول أو التسجيل {0}. اختر مزوّدًا آخر هناك واحفظ ثم احذفه.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "يستخدم تسجيل الدخول أو التسجيل أو مكونات الويب {0}. اختر مزوّدًا آخر هناك واحفظ ثم احذفه.",
   "Only for you, e.g. Production or Registration.": "لك فقط، مثل الإنتاج أو التسجيل.",
   "Public; the page shows it to every visitor.": "عام؛ تعرضه الصفحة لكل زائر.",
   "Secret key": "المفتاح السري",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "المصادر المدرجة فقط",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "تعمل الأدوات المجهولة فقط على المواقع المدرجة ومواقع المفاتيح القابلة للنشر وصفحات التطبيق نفسه. عند الإيقاف، يمكن لأي موقع عرضها.",
   "Allowed IP ranges": "نطاقات IP المسموح بها",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "لا تجيب الأدوات المجهولة إلا الزوار من هذه الشبكات، نطاق واحد في كل سطر، مثل 203.0.113.0/24. الفراغ يسمح بأي عنوان."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "لا تجيب الأدوات المجهولة إلا الزوار من هذه الشبكات، نطاق واحد في كل سطر، مثل 203.0.113.0/24. الفراغ يسمح بأي عنوان.",
+  "Captcha on web components": "captcha على مكونات الويب",
+  "Anonymous web components on other sites ask for it before they send a form.": "تطلبه مكونات الويب المجهولة على المواقع الأخرى قبل أن ترسل نموذجًا."
 }

@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using Coworkee.Contracts.Captcha;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
@@ -55,6 +57,20 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
 
     /// <summary>True when signed in, else signs in (from a click: the loader opens a popup).</summary>
     protected async Task<bool> RequireLoginAsync() => Session.IsSignedIn || await Session.LoginAsync();
+
+    /// <summary>
+    /// The token of the widget captcha for an anonymous write, sent in the header <see cref="WidgetCaptchaDto.Header"/>; null when none is chosen or the
+    /// visitor closed it. Shows the provider's widget in the overlay: call it right before the write, a token is good for one request.
+    /// </summary>
+    protected async Task<string?> CaptchaTokenAsync()
+    {
+        var json = await Api.GetStringAsync("api/v1/widgets/captcha");
+        if (json.Length == 0 || JsonSerializer.Deserialize(json, CoworkeeWidgetsJson.Default.WidgetCaptchaDto) is not { } challenge) return null;
+        // the address with the widget's language (reCAPTCHA, hCaptcha); cw._captcha sets it on the element for the others
+        var script = CaptchaProviderInfo.For(challenge.Type).ScriptFor(challenge.SiteKey, Culture.TwoLetterISOLanguageName);
+        return await JS.InvokeAsync<string?>("cw._captcha",
+            JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

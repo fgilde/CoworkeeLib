@@ -2565,7 +2565,7 @@
   "Test": "Otestovat",
   "Deleted provider": "Smazaný poskytovatel",
   "Delete captcha provider": "Smazat poskytovatele captchy",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Přihlášení nebo registrace používá {0}. Vyberte tam jiného poskytovatele, uložte a pak ho smažte.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Přihlášení, registrace nebo webové komponenty používají {0}. Vyberte tam jiného poskytovatele, uložte a pak ho smažte.",
   "Only for you, e.g. Production or Registration.": "Jen pro vás, např. Produkce nebo Registrace.",
   "Public; the page shows it to every visitor.": "Veřejný; stránka ho ukazuje každému návštěvníkovi.",
   "Secret key": "Tajný klíč",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Pouze uvedené původy",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonymní widgety fungují jen na uvedených webech, webech publikovatelných klíčů a vlastních stránkách aplikace. Vypnuto: zobrazit je smí jakýkoli web.",
   "Allowed IP ranges": "Povolené rozsahy IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonymní widgety odpovídají jen návštěvníkům z těchto sítí, jeden rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonymní widgety odpovídají jen návštěvníkům z těchto sítí, jeden rozsah na řádek, např. 203.0.113.0/24. Prázdné povoluje jakoukoli adresu.",
+  "Captcha on web components": "Captcha ve webových komponentách",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonymní webové komponenty na jiných webech ho vyžadují, než odešlou formulář."
 }

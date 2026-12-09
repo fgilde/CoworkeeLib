@@ -27,6 +27,34 @@ public sealed class WidgetBaseTests
     }
 
     [Fact]
+    public async Task The_captcha_token_comes_from_the_overlay_only_when_a_captcha_is_chosen()
+    {
+        var answer = "";
+        var handler = new StubHandler(_ => new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new System.Net.Http.StringContent(answer) });
+        await using var ctx = new WidgetTestContext(Widgets) { Api = new System.Net.Http.HttpClient(handler) { BaseAddress = new Uri("http://localhost/") } };
+        ctx.JSInterop.Setup<string?>("cw._captcha", _ => true).SetResult("solved");
+        var cut = ctx.Render<CaptchaWidget>();
+
+        cut.Find("#send").Click();
+        cut.WaitForAssertion(() => cut.Find("#send").TextContent.ShouldBe("none"));
+        ctx.JSInterop.Invocations["cw._captcha"].ShouldBeEmpty();
+        handler.Requests.Single().RequestUri!.PathAndQuery.ShouldBe("/api/v1/widgets/captcha");
+
+        answer = """{"type":"HCaptcha","siteKey":"site","action":"widget","scriptUrl":"https://js.hcaptcha.com/1/api.js"}""";
+        cut.Find("#send").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#send").TextContent.ShouldBe("solved"));
+        var invocation = ctx.JSInterop.Invocations["cw._captcha"].Single();
+        invocation.Arguments[1].ShouldBe("Cancel");
+        var challenge = (JsonElement)invocation.Arguments[0]!;
+        challenge.GetProperty("type").GetString().ShouldBe("HCaptcha");
+        challenge.GetProperty("siteKey").GetString().ShouldBe("site");
+        challenge.GetProperty("action").GetString().ShouldBe("widget");
+        // the widget's language goes into the script address
+        challenge.GetProperty("scriptUrl").GetString().ShouldBe("https://js.hcaptcha.com/1/api.js?hl=en");
+    }
+
+    [Fact]
     public async Task On_receives_bus_events_and_rerenders()
     {
         await using var ctx = new WidgetTestContext(Widgets);

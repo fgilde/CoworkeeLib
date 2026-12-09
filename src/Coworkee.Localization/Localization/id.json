@@ -2565,7 +2565,7 @@
   "Test": "Uji",
   "Deleted provider": "Penyedia yang dihapus",
   "Delete captcha provider": "Hapus penyedia captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Proses masuk atau pendaftaran memakai {0}. Pilih penyedia lain di sana, simpan, lalu hapus.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Proses masuk, pendaftaran, atau komponen web memakai {0}. Pilih penyedia lain di sana, simpan, lalu hapus.",
   "Only for you, e.g. Production or Registration.": "Hanya untuk Anda, mis. Produksi atau Pendaftaran.",
   "Public; the page shows it to every visitor.": "Publik; halaman menampilkannya kepada setiap pengunjung.",
   "Secret key": "Kunci rahasia",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Hanya asal yang terdaftar",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Widget anonim hanya berfungsi di situs yang terdaftar, situs kunci yang dapat dipublikasikan, dan halaman aplikasi sendiri. Jika nonaktif, situs mana pun boleh menampilkannya.",
   "Allowed IP ranges": "Rentang IP yang diizinkan",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Widget anonim hanya menjawab pengunjung dari jaringan ini, satu rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Widget anonim hanya menjawab pengunjung dari jaringan ini, satu rentang per baris, mis. 203.0.113.0/24. Kosong mengizinkan alamat apa pun.",
+  "Captcha on web components": "Captcha pada komponen web",
+  "Anonymous web components on other sites ask for it before they send a form.": "Komponen web anonim di situs lain memintanya sebelum mengirim formulir."
 }

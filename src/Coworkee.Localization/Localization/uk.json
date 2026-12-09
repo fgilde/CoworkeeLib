@@ -2565,7 +2565,7 @@
   "Test": "Перевірити",
   "Deleted provider": "Видалений постачальник",
   "Delete captcha provider": "Видалити постачальника captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Вхід або реєстрація використовує {0}. Виберіть там іншого постачальника, збережіть, а потім видаліть його.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Вхід, реєстрація або вебкомпоненти використовують {0}. Виберіть там іншого постачальника, збережіть, а потім видаліть його.",
   "Only for you, e.g. Production or Registration.": "Лише для вас, наприклад Продакшн або Реєстрація.",
   "Public; the page shows it to every visitor.": "Публічний; сторінка показує його кожному відвідувачу.",
   "Secret key": "Секретний ключ",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Лише перелічені джерела",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонімні віджети працюють лише на перелічених сайтах, сайтах публікованих ключів і власних сторінках застосунку. Вимкнено: показувати їх може будь-який сайт.",
   "Allowed IP ranges": "Дозволені діапазони IP",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонімні віджети відповідають лише відвідувачам із цих мереж, по одному діапазону на рядок, наприклад 203.0.113.0/24. Порожньо — дозволено будь-яку адресу."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонімні віджети відповідають лише відвідувачам із цих мереж, по одному діапазону на рядок, наприклад 203.0.113.0/24. Порожньо — дозволено будь-яку адресу.",
+  "Captcha on web components": "Captcha у вебкомпонентах",
+  "Anonymous web components on other sites ask for it before they send a form.": "Анонімні вебкомпоненти на інших сайтах запитують її перед надсиланням форми."
 }

@@ -11,7 +11,10 @@ public static class CaptchaSettings
     /// <summary>The provider configuration (its id) on the registration's submit; empty: none. Global and per tenant like <see cref="SignIn"/>.</summary>
     public const string Registration = "Captcha.Registration";
 
-    /// <summary>True lets a sign-in or registration pass while the provider cannot be reached or refuses the configuration; false (default) refuses it.</summary>
+    /// <summary>The provider configuration (its id) anonymous widgets ask for before they send a form; empty: none. Global only.</summary>
+    public const string Widgets = "Captcha.Widgets";
+
+    /// <summary>True lets a sign-in, registration or widget form pass while the provider cannot be reached or refuses the configuration; false (default) refuses it.</summary>
     public const string FailOpen = "Captcha.FailOpen";
 
     /// <summary>The provider configurations, encrypted as a whole; read and written only through the captcha API, which never returns a secret key.</summary>
@@ -22,6 +25,9 @@ public static class CaptchaSettings
 
     /// <summary>The reCAPTCHA v3 action of the registration.</summary>
     public const string RegistrationAction = "register";
+
+    /// <summary>The reCAPTCHA v3 action of the widgets.</summary>
+    public const string WidgetAction = "widget";
 
     /// <summary>The reCAPTCHA v3 action of the admin page's test.</summary>
     public const string TestAction = "test";

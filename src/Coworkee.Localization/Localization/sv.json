@@ -2565,7 +2565,7 @@
   "Test": "Testa",
   "Deleted provider": "Borttagen leverantör",
   "Delete captcha provider": "Ta bort captcha-leverantör",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Inloggningen eller registreringen använder {0}. Välj en annan leverantör där, spara och ta sedan bort den.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Inloggningen, registreringen eller webbkomponenterna använder {0}. Välj en annan leverantör där, spara och ta sedan bort den.",
   "Only for you, e.g. Production or Registration.": "Bara för dig, t.ex. Produktion eller Registrering.",
   "Public; the page shows it to every visitor.": "Offentlig; sidan visar den för alla besökare.",
   "Secret key": "Hemlig nyckel",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Endast listade ursprung",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyma widgetar fungerar bara på de listade webbplatserna, webbplatserna för publicerbara nycklar och appens egna sidor. Av: alla webbplatser får visa dem.",
   "Allowed IP ranges": "Tillåtna IP-intervall",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyma widgetar svarar bara besökare från dessa nätverk, ett intervall per rad, t.ex. 203.0.113.0/24. Tomt tillåter alla adresser."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyma widgetar svarar bara besökare från dessa nätverk, ett intervall per rad, t.ex. 203.0.113.0/24. Tomt tillåter alla adresser.",
+  "Captcha on web components": "Captcha i webbkomponenter",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonyma webbkomponenter på andra webbplatser ber om den innan de skickar ett formulär."
 }

@@ -2565,7 +2565,7 @@
   "Test": "テスト",
   "Deleted provider": "削除されたプロバイダー",
   "Delete captcha provider": "CAPTCHA プロバイダーを削除",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "サインインまたは登録が {0} を使っています。そこで別のプロバイダーを選んで保存してから削除してください。",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "サインイン、登録、または Web コンポーネントが {0} を使っています。そこで別のプロバイダーを選んで保存してから削除してください。",
   "Only for you, e.g. Production or Registration.": "自分用の名前です。例: 本番、登録。",
   "Public; the page shows it to every visitor.": "公開されます。ページはすべての訪問者に表示します。",
   "Secret key": "シークレットキー",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "登録済みのオリジンのみ",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "匿名ウィジェットは、登録済みのサイト、公開可能なキーのサイト、アプリ自身のページでのみ動作します。オフの場合、どのサイトでも表示できます。",
   "Allowed IP ranges": "許可する IP 範囲",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名ウィジェットは、これらのネットワークからの訪問者にのみ応答します。1 行に 1 つの範囲（例: 203.0.113.0/24）。空の場合はすべてのアドレスを許可します。"
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "匿名ウィジェットは、これらのネットワークからの訪問者にのみ応答します。1 行に 1 つの範囲（例: 203.0.113.0/24）。空の場合はすべてのアドレスを許可します。",
+  "Captcha on web components": "Web コンポーネントの CAPTCHA",
+  "Anonymous web components on other sites ask for it before they send a form.": "他のサイト上の匿名の Web コンポーネントが、フォームを送信する前に求めます。"
 }

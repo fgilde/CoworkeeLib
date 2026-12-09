@@ -2565,7 +2565,7 @@
   "Test": "Testen",
   "Deleted provider": "Verwijderde aanbieder",
   "Delete captcha provider": "Captcha-aanbieder verwijderen",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "De aanmelding of de registratie gebruikt {0}. Kies daar een andere aanbieder, sla op en verwijder hem dan.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "De aanmelding, de registratie of de webcomponenten gebruiken {0}. Kies daar een andere aanbieder, sla op en verwijder hem dan.",
   "Only for you, e.g. Production or Registration.": "Alleen voor u, bijv. Productie of Registratie.",
   "Public; the page shows it to every visitor.": "Openbaar; de pagina toont hem aan elke bezoeker.",
   "Secret key": "Geheime sleutel",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Alleen vermelde origins",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonieme widgets werken alleen op de vermelde sites, de sites van publiceerbare sleutels en de eigen pagina's van de app. Uit: elke site mag ze tonen.",
   "Allowed IP ranges": "Toegestane IP-bereiken",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonieme widgets antwoorden alleen bezoekers uit deze netwerken, één bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonieme widgets antwoorden alleen bezoekers uit deze netwerken, één bereik per regel, bijv. 203.0.113.0/24. Leeg staat elk adres toe.",
+  "Captcha on web components": "Captcha bij webcomponenten",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonieme webcomponenten op andere sites vragen erom voordat ze een formulier versturen."
 }

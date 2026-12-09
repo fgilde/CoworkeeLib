@@ -2565,7 +2565,7 @@
   "Test": "Тест",
   "Deleted provider": "Изтрит доставчик",
   "Delete captcha provider": "Изтриване на доставчик на captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Влизането или регистрацията използва {0}. Изберете там друг доставчик, запазете и след това го изтрийте.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Влизането, регистрацията или уеб компонентите използват {0}. Изберете там друг доставчик, запазете и след това го изтрийте.",
   "Only for you, e.g. Production or Registration.": "Само за вас, напр. Продукция или Регистрация.",
   "Public; the page shows it to every visitor.": "Публичен; страницата го показва на всеки посетител.",
   "Secret key": "Таен ключ",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Само изброени произходи",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Анонимните уиджети работят само на изброените сайтове, сайтовете на публикуемите ключове и собствените страници на приложението. Изключено: всеки сайт може да ги показва.",
   "Allowed IP ranges": "Разрешени IP диапазони",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимните уиджети отговарят само на посетители от тези мрежи, по един диапазон на ред, напр. 203.0.113.0/24. Празно разрешава всеки адрес."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Анонимните уиджети отговарят само на посетители от тези мрежи, по един диапазон на ред, напр. 203.0.113.0/24. Празно разрешава всеки адрес.",
+  "Captcha on web components": "Captcha в уеб компонентите",
+  "Anonymous web components on other sites ask for it before they send a form.": "Анонимните уеб компоненти на други сайтове го искат, преди да изпратят формуляр."
 }

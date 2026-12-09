@@ -46,6 +46,47 @@
       host?.querySelector(':scope > .cw-skeleton')?.remove();
       host?.dispatchEvent(new CustomEvent('cw-rendered', { bubbles: true, composed: true }));
     },
+    // the widget captcha (CoworkeeWidget.CaptchaTokenAsync, WidgetCaptchaDto): the provider's widget in a dialog over the page, rendered explicitly
+    // (the providers only scan the page once). Resolves with the token; null when the visitor closes it or the provider fails. reCAPTCHA v3 has no widget.
+    _captcha(c, closeText) {
+      const dark = cw.config.theme === 'dark' || (cw.config.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      const language = cw.config.culture.split('-')[0];
+      return captchaScript(c.scriptUrl, c.type === 'FriendlyCaptcha').then(() => new Promise(resolve => {
+        if (c.type === 'ReCaptchaV3') return grecaptcha.ready(() => grecaptcha.execute(c.siteKey, { action: c.action }).then(resolve, () => resolve(null)));
+        const backdrop = Object.assign(document.createElement('div'), { role: 'dialog', ariaModal: 'true' });
+        backdrop.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4)';
+        const box = document.createElement('div');
+        box.style.cssText = `display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:16px;border-radius:8px;background:${dark ? '#1e1e1e' : '#fff'}`;
+        const mount = document.createElement('div');
+        const close = Object.assign(document.createElement('button'), { type: 'button', textContent: closeText || '×' });
+        let done = false;
+        const finish = token => { if (done) return; done = true; backdrop.remove(); resolve(token || null); };
+        close.onclick = () => finish(null);
+        backdrop.addEventListener('keydown', e => e.key === 'Escape' && finish(null));
+        box.append(mount, close); backdrop.append(box);
+        (document.querySelector('.cw-overlay') || document.body).append(backdrop);
+        close.focus();
+        const options = { sitekey: c.siteKey, theme: dark ? 'dark' : 'light', callback: finish };
+        try {
+          switch (c.type) {
+            case 'Turnstile': turnstile.render(mount, { ...options, action: c.action, language }); break;
+            case 'HCaptcha': hcaptcha.render(mount, options); break;
+            case 'FriendlyCaptcha':
+              mount.addEventListener('frc:widget.complete', e => finish(e.detail.response));
+              frcaptcha.createWidget({ element: mount, sitekey: c.siteKey, language });
+              break;
+            default: grecaptcha.ready(() => grecaptcha.render(mount, options));
+          }
+        } catch (e) { console.error(e); finish(null); }
+      })).catch(e => { console.error('cw.js: the captcha could not be loaded.', e); return null; });
+    },
+  };
+
+  const scripts = new Map();
+  const captchaScript = (src, module) => {
+    if (!scripts.has(src)) scripts.set(src, new Promise((res, rej) => document.head.appendChild(Object.assign(document.createElement('script'),
+      { src, type: module ? 'module' : 'text/javascript', onload: res, onerror: () => { scripts.delete(src); rej(new Error(src)); } }))));
+    return scripts.get(src);
   };
 
   const skeleton = el => { if (!el.firstElementChild) el.appendChild(Object.assign(document.createElement('span'), { className: 'cw-skeleton' })); };

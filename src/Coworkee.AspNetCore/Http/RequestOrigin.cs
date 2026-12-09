@@ -55,6 +55,13 @@ public static class RequestOrigin
         return scheme is "http" or "https" ? scheme : context.Request.Scheme.ToLowerInvariant();
     }
 
+    /// <summary>
+    /// <paramref name="origin"/> (normalized) is the page origin the visitor asked for, behind proxies too. ponytail: the port is not compared,
+    /// <see cref="Host"/> has none.
+    /// </summary>
+    public static bool IsRequestOrigin(HttpContext context, string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == Scheme(context) && uri.Host == Host(context);
+
     private static bool FromTrustedPeer(HttpContext context) =>
         context.RequestServices.GetRequiredService<TrustedProxies>().IsTrusted(context.Connection.RemoteIpAddress is { } peer ? Unmap(peer) : null);
 

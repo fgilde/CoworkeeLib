@@ -2565,7 +2565,7 @@
   "Test": "Testiraj",
   "Deleted provider": "Izbrisani pružatelj",
   "Delete captcha provider": "Izbriši pružatelja captche",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Prijava ili registracija koristi {0}. Ondje odaberite drugog pružatelja, spremite, a zatim ga izbrišite.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Prijava, registracija ili web komponente koriste {0}. Ondje odaberite drugog pružatelja, spremite, a zatim ga izbrišite.",
   "Only for you, e.g. Production or Registration.": "Samo za vas, npr. Produkcija ili Registracija.",
   "Public; the page shows it to every visitor.": "Javan; stranica ga prikazuje svakom posjetitelju.",
   "Secret key": "Tajni ključ",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Samo navedeni izvori",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonimni widgeti rade samo na navedenim web-mjestima, web-mjestima ključeva za objavu i vlastitim stranicama aplikacije. Isključeno: svako web-mjesto ih smije prikazati.",
   "Allowed IP ranges": "Dopušteni IP rasponi",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimni widgeti odgovaraju samo posjetiteljima iz ovih mreža, jedan raspon po retku, npr. 203.0.113.0/24. Prazno dopušta svaku adresu."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonimni widgeti odgovaraju samo posjetiteljima iz ovih mreža, jedan raspon po retku, npr. 203.0.113.0/24. Prazno dopušta svaku adresu.",
+  "Captcha on web components": "Captcha na web komponentama",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonimne web komponente na drugim stranicama traže ga prije slanja obrasca."
 }

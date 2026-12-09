@@ -11,6 +11,7 @@ using Coworkee.Theming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -35,10 +36,24 @@ public sealed class CoworkeeWidgetsServerModule : CoworkeeModule, IWebModule
         services.AddSingleton<WidgetOrigins>();
         services.AddScoped<IInterceptor, WidgetOriginsCacheInterceptor>();
         services.Replace(ServiceDescriptor.Transient<ICorsPolicyProvider, WidgetCorsPolicyProvider>());
-        // the app's own pages count per visitor in the origin budget of the anonymous widget endpoints
+        // the app's own pages count per visitor in the origin budget of the anonymous widget endpoints; Coworkee:Widgets:Anonymous feeds the built-in
+        // rules of both policies unless Coworkee:RateLimiting:Policies names them (stored admin rules win over both)
+        var configuration = context.Configuration;
         services.AddOptions<CoworkeeRateLimitOptions>().PostConfigure<IOptions<WidgetServerOptions>>((limits, widgets) =>
+        {
             limits.OwnOrigins = [.. limits.OwnOrigins.Append(widgets.Value.PublicUrl).Concat(widgets.Value.AppOrigins)
-                .Select(WidgetOrigin.Normalize).OfType<string>().Distinct(StringComparer.Ordinal)]);
+                .Select(WidgetOrigin.Normalize).OfType<string>().Distinct(StringComparer.Ordinal)];
+            Feed(CoworkeeRateLimitOptions.Widgets, widgets.Value.Anonymous.PermitLimit);
+            Feed(CoworkeeRateLimitOptions.WidgetsOrigin, widgets.Value.Anonymous.OriginPermitLimit);
+
+            void Feed(string policy, int permitLimit)
+            {
+                if (!configuration.GetSection($"{CoworkeeRateLimitOptions.Section}:Policies:{policy}").Exists() && limits.Policies.TryGetValue(policy, out var rule))
+                {
+                    rule.PermitLimit = permitLimit;
+                }
+            }
+        });
     }
 
     public void ConfigureApplication(WebApplication app)

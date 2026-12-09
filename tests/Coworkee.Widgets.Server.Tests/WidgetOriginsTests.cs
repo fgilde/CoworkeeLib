@@ -65,4 +65,16 @@ public sealed class WidgetOriginsTests
         open.MayUseAnonymousFrom(IPAddress.Parse("198.51.100.1")).ShouldBeTrue();
         open.MayUseAnonymousFrom(null).ShouldBeTrue();
     }
+
+    [Fact]
+    public void An_unreadable_ip_range_list_closes_the_anonymous_widgets_only()
+    {
+        var set = Set("https://site.example", ipRanges: "203.0.113.0/24\nnope");
+
+        set.AnonymousIpRanges.ShouldBeNull();
+        set.MayUseAnonymousFrom(IPAddress.Parse("203.0.113.5")).ShouldBeFalse();
+        set.MayUseAnonymousFrom(null).ShouldBeFalse();
+        set.MayLogin("https://site.example").ShouldBeTrue();
+        set.MayUseAnonymous("https://any.example").ShouldBeTrue();
+    }
 }

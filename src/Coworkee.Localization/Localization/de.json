@@ -2565,7 +2565,7 @@
   "Test": "Testen",
   "Deleted provider": "Gelöschter Anbieter",
   "Delete captcha provider": "Captcha-Anbieter löschen",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Die Anmeldung oder die Registrierung nutzt {0}. Wählen Sie dort einen anderen Anbieter, speichern Sie und löschen Sie ihn dann.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Die Anmeldung, die Registrierung oder die Web-Komponenten nutzen {0}. Wählen Sie dort einen anderen Anbieter, speichern Sie und löschen Sie ihn dann.",
   "Only for you, e.g. Production or Registration.": "Nur für Sie, z. B. Produktion oder Registrierung.",
   "Public; the page shows it to every visitor.": "Öffentlich; die Seite zeigt ihn jedem Besucher.",
   "Secret key": "Geheimer Schlüssel",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Nur aufgeführte Ursprünge",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonyme Widgets funktionieren nur auf den aufgeführten Websites, den Websites veröffentlichbarer Schlüssel und den eigenen Seiten der App. Ausgeschaltet darf jede Website sie zeigen.",
   "Allowed IP ranges": "Erlaubte IP-Bereiche",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme Widgets antworten nur Besuchern aus diesen Netzwerken, ein Bereich pro Zeile, z. B. 203.0.113.0/24. Leer erlaubt jede Adresse."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonyme Widgets antworten nur Besuchern aus diesen Netzwerken, ein Bereich pro Zeile, z. B. 203.0.113.0/24. Leer erlaubt jede Adresse.",
+  "Captcha on web components": "Captcha bei Web-Komponenten",
+  "Anonymous web components on other sites ask for it before they send a form.": "Anonyme Web-Komponenten auf anderen Websites verlangen es, bevor sie ein Formular senden."
 }

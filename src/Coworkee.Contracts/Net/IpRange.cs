@@ -1,9 +1,15 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Coworkee.Contracts.Net;
 
-/// <summary>An IP network (<c>203.0.113.0/24</c>, <c>2001:db8::/32</c>) for opt-in address restrictions; IPv4-mapped IPv6 addresses count as IPv4.</summary>
+/// <summary>
+/// An IP network (<c>203.0.113.0/24</c>, <c>2001:db8::/32</c>) for opt-in address restrictions; IPv4-mapped IPv6 addresses count as IPv4. JSON writes it
+/// as its text (<see cref="IPAddress"/> itself does not serialize), so caches can hold it.
+/// </summary>
+[JsonConverter(typeof(IpRangeJsonConverter))]
 public readonly record struct IpRange(IPAddress Network, int PrefixLength)
 {
     /// <summary>Reads <c>a.b.c.d</c>, <c>a.b.c.d/n</c> or IPv6 with or without <c>/n</c>; a bare address is a single host. Host bits are cleared.</summary>
@@ -92,4 +98,12 @@ public readonly record struct IpRange(IPAddress Network, int PrefixLength)
         (lines ?? "").Split(['\n', '\r', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Parse).ToList();
 
     public static bool AnyContains(IReadOnlyList<IpRange> ranges, IPAddress? address) => address is not null && ranges.Any(r => r.Contains(address));
+}
+
+internal sealed class IpRangeJsonConverter : JsonConverter<IpRange>
+{
+    public override IpRange Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        IpRange.TryParse(reader.GetString(), out var range) ? range : throw new JsonException("No IP address or range.");
+
+    public override void Write(Utf8JsonWriter writer, IpRange value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());
 }

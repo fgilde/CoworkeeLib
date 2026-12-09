@@ -158,7 +158,7 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         var response = await GetAsync(fixture.Anonymous(), "/api/v1/widgets/boot?culture=de", "https://unlisted.example");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["*"]);
+        response.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["https://unlisted.example"]);
         var boot = (await response.Content.ReadFromJsonAsync<WidgetBootDto>(Ct))!;
         boot.Theme.ShouldNotBeNull();
         boot.Texts["Save"].ShouldBe("Speichern");

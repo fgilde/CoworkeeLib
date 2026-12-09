@@ -2565,7 +2565,7 @@
   "Test": "Tester",
   "Deleted provider": "Fournisseur supprimé",
   "Delete captcha provider": "Supprimer le fournisseur de captcha",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "La connexion ou l'inscription utilise {0}. Choisissez-y un autre fournisseur, enregistrez, puis supprimez-le.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "La connexion, l'inscription ou les composants web utilisent {0}. Choisissez-y un autre fournisseur, enregistrez, puis supprimez-le.",
   "Only for you, e.g. Production or Registration.": "Pour vous seul, p. ex. Production ou Inscription.",
   "Public; the page shows it to every visitor.": "Publique ; la page l'affiche à chaque visiteur.",
   "Secret key": "Clé secrète",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Origines listées uniquement",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Les widgets anonymes ne fonctionnent que sur les sites listés, les sites des clés publiables et les pages de l'application. Désactivé, tout site peut les afficher.",
   "Allowed IP ranges": "Plages IP autorisées",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Les widgets anonymes ne répondent qu'aux visiteurs de ces réseaux, une plage par ligne, par ex. 203.0.113.0/24. Vide autorise toute adresse."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Les widgets anonymes ne répondent qu'aux visiteurs de ces réseaux, une plage par ligne, par ex. 203.0.113.0/24. Vide autorise toute adresse.",
+  "Captcha on web components": "Captcha sur les composants web",
+  "Anonymous web components on other sites ask for it before they send a form.": "Les composants web anonymes sur d'autres sites le demandent avant d'envoyer un formulaire."
 }

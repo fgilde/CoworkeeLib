@@ -2565,7 +2565,7 @@
   "Test": "Test et",
   "Deleted provider": "Silinmiş sağlayıcı",
   "Delete captcha provider": "Captcha sağlayıcısını sil",
-  "The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.": "Oturum açma veya kayıt {0} kullanıyor. Orada başka bir sağlayıcı seçin, kaydedin, ardından silin.",
+  "The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.": "Oturum açma, kayıt veya web bileşenleri {0} kullanıyor. Orada başka bir sağlayıcı seçin, kaydedin, ardından silin.",
   "Only for you, e.g. Production or Registration.": "Yalnızca sizin için, örn. Üretim veya Kayıt.",
   "Public; the page shows it to every visitor.": "Herkese açık; sayfa her ziyaretçiye gösterir.",
   "Secret key": "Gizli anahtar",
@@ -3157,5 +3157,7 @@
   "Only listed origins": "Yalnızca listelenen kaynaklar",
   "Anonymous widgets work only on the listed sites, the sites of publishable keys and the app's own pages. Off, any site may show them.": "Anonim widget'lar yalnızca listelenen sitelerde, yayınlanabilir anahtarların sitelerinde ve uygulamanın kendi sayfalarında çalışır. Kapalıyken her site bunları gösterebilir.",
   "Allowed IP ranges": "İzin verilen IP aralıkları",
-  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonim widget'lar yalnızca bu ağlardaki ziyaretçilere yanıt verir, satır başına bir aralık, ör. 203.0.113.0/24. Boş bırakılırsa her adrese izin verilir."
+  "Anonymous widgets answer only visitors from these networks, one range per line, like 203.0.113.0/24. Empty allows any address.": "Anonim widget'lar yalnızca bu ağlardaki ziyaretçilere yanıt verir, satır başına bir aralık, ör. 203.0.113.0/24. Boş bırakılırsa her adrese izin verilir.",
+  "Captcha on web components": "Web bileşenlerinde captcha",
+  "Anonymous web components on other sites ask for it before they send a form.": "Diğer sitelerdeki anonim web bileşenleri bir form göndermeden önce bunu ister."
 }

@@ -4,9 +4,10 @@ using Coworkee.Contracts.Widgets;
 
 namespace Coworkee.Widgets;
 
-/// <summary>The library's source-generated JSON (survives trimming): the loader's config, the boot call and the library's events.</summary>
+/// <summary>The library's source-generated JSON (survives trimming): the loader's config, the boot and captcha calls and the library's events.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(WidgetConfig))]
 [JsonSerializable(typeof(WidgetBootDto))]
+[JsonSerializable(typeof(WidgetCaptchaDto))]
 [JsonSerializable(typeof(JsonElement))]
 public sealed partial class CoworkeeWidgetsJson : JsonSerializerContext;

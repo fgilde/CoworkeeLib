@@ -45,6 +45,7 @@ public partial class SignInConfiguration
     [
         (CaptchaSettings.SignIn, "Captcha on the sign-in", "The password form; passkeys and external providers skip it.", "captcha-choice-sign-in"),
         (CaptchaSettings.Registration, "Captcha on the registration", "Before the account is created; a sign-up with an external provider skips it.", "captcha-choice-registration"),
+        (CaptchaSettings.Widgets, "Captcha on web components", "Anonymous web components on other sites ask for it before they send a form.", "captcha-choice-widgets"),
     ];
 
     private static readonly string[] PasswordRules =
@@ -62,7 +63,7 @@ public partial class SignInConfiguration
     // what the page arranges itself; any other setting of the two groups (an app's own, the active role) shows under More settings
     private static readonly HashSet<string> Arranged =
         [AuthSettings.LoginMode, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
-            CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.FailOpen];
+            CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.Widgets, CaptchaSettings.FailOpen];
 
     private static readonly (string Value, string Label, string Icon)[] LoginModes =
     [
@@ -152,7 +153,7 @@ public partial class SignInConfiguration
 
     private bool HasRegistration => Any(RegistrationSettings) || _registration is not null;
 
-    private bool HasCaptcha => _system && _providers is not null && Any([CaptchaSettings.SignIn, CaptchaSettings.Registration]);
+    private bool HasCaptcha => _system && _providers is not null && Any([CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.Widgets]);
 
     private bool FailOpen => _settings?.Definition(CaptchaSettings.FailOpen) is not null && _settings.Get(CaptchaSettings.FailOpen) is true;
 
@@ -215,7 +216,12 @@ public partial class SignInConfiguration
         : L["Deleted provider"];
 
     private IEnumerable<string> Uses(CaptchaProviderDto provider) =>
-        CaptchaUses.Where(u => CaptchaChoice(u.Setting) == provider.Id.ToString()).Select(u => u.Setting == CaptchaSettings.SignIn ? L["Sign-in"] : L["Registration"]);
+        CaptchaUses.Where(u => _settings!.Definition(u.Setting) is not null && CaptchaChoice(u.Setting) == provider.Id.ToString()).Select(u => u.Setting switch
+        {
+            CaptchaSettings.SignIn => L["Sign-in"],
+            CaptchaSettings.Registration => L["Registration"],
+            _ => L["Web components"],
+        });
 
     private async Task EditProviderAsync(CaptchaProviderDto? provider, bool test = false)
     {
@@ -239,7 +245,7 @@ public partial class SignInConfiguration
         }
         catch (ApiException exception) when (exception.Status == 409)
         {
-            Snackbar.Add(L["The sign-in or the registration uses {0}. Choose another provider there, save, then delete it.", provider.Name], Severity.Warning);
+            Snackbar.Add(L["The sign-in, the registration or the web components use {0}. Choose another provider there, save, then delete it.", provider.Name], Severity.Warning);
         }
         catch (ApiException exception)
         {
