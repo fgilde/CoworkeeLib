@@ -120,6 +120,7 @@ public static class CoworkeeClientExtensions
         services.AddScoped<Data.IClientValues, Data.ClientValues>();
         services.AddScoped<Theming.ThemeService>();
         services.AddScoped<Api.WidgetsInfoStore>();
+        services.AddScoped<Api.ApiDocsStore>();
         services.AddCascadingValue(sp => sp.GetRequiredService<Theming.ThemeService>().DensitySource);
         // an app's AddSingleton<DialogOptionsContributor, MyDialogOptions>() wins, before or after this call
         services.TryAddSingleton<Dialogs.DialogOptionsContributor>();

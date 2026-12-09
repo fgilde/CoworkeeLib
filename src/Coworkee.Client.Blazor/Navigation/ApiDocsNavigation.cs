@@ -55,9 +55,9 @@ internal sealed class ApiDocsNavigation : INavigationContributor
     {
         try
         {
-            return services.GetService<ICoworkeeApi>() is { } api && await api.GetApiDocsAsync() is { Url.Length: > 0 } docs ? docs : null;
+            return services.GetService<ApiDocsStore>() is { } docs ? await docs.GetAsync() : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
         {
             return null;
         }

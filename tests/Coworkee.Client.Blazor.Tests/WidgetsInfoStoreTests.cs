@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Theming;
+using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Widgets;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -40,6 +41,38 @@ public sealed class WidgetsInfoStoreTests : ClientTestBase
         await Should.ThrowAsync<HttpRequestException>(store.GetAsync);
 
         (await store.AvailableAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_faulted_read_is_tried_again()
+    {
+        Api.GetWidgetsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<WidgetsInfoDto?>(new HttpRequestException("down")), Task.FromResult<WidgetsInfoDto?>(Info()));
+        var store = Services.GetRequiredService<WidgetsInfoStore>();
+
+        await Should.ThrowAsync<HttpRequestException>(store.GetAsync);
+
+        (await store.AvailableAsync()).ShouldBeTrue();
+        await Api.Received(2).GetWidgetsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_api_docs_are_read_once_until_the_client_settings_reload_and_a_refusal_is_no_docs()
+    {
+        Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<ApiDocsDto>(new ApiException(403, null, null)),
+            Task.FromException<ApiDocsDto>(new HttpRequestException("down")), Task.FromResult(new ApiDocsDto("/scalar")));
+        Api.GetClientSettingsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?>());
+        var store = Services.GetRequiredService<ApiDocsStore>();
+
+        // not for this visitor: a stable answer, kept
+        (await store.GetAsync()).ShouldBeNull();
+        (await store.GetAsync()).ShouldBeNull();
+        await Api.Received(1).GetApiDocsAsync(Arg.Any<CancellationToken>());
+
+        // after a settings reload read again; the API down is asked again next time
+        await Services.GetRequiredService<ThemeService>().LoadAsync();
+        await Should.ThrowAsync<HttpRequestException>(store.GetAsync);
+        (await store.GetAsync()).ShouldNotBeNull().Url.ShouldBe("/scalar");
+        await Api.Received(3).GetApiDocsAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

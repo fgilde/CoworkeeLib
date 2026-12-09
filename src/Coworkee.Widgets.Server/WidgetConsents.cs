@@ -100,9 +100,9 @@ internal sealed class WidgetConsentHandlers(
         db.Set<ClientValue>().Where(v => v.UserId == userId && v.Key == key).ToListAsync(cancellationToken);
 
     /// <summary>
-/// <c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key. The value is the normalized
-/// origin, and only that value is the consent.
-/// </summary>
+    /// <c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key. The value is the
+    /// normalized origin, and only that value is the consent.
+    /// </summary>
     internal static string Key(string origin) =>
         WidgetOrigin.ConsentKeyPrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(WidgetOrigin.Normalize(origin)!)))[..32];
 

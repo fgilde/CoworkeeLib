@@ -117,17 +117,18 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
         var user2Id = await WidgetsApp.UserAsync(Admin);
         var user2 = fixture.As(user2Id, _setup.TenantId);
         // the client values API writes no consent, neither the global one nor the user's own (a key or someone signed in as him would use it)
-        (await Admin.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key, "true", ClientValueScope.Global), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await user2.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key.ToUpperInvariant(), "true"), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key, a, ClientValueScope.Global), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await user2.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(key.ToUpperInvariant(), a), Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         // a global value stored around it (an import, an old version) is still no consent
         await using (var scope = fixture.App.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<WidgetsTestDbContext>();
-            db.Add(new Coworkee.Settings.ClientValue { TenantId = _setup.TenantId, UserId = null, Key = key, Value = "true" });
+            // the value a real consent holds: only the missing user tells it apart
+            db.Add(new Coworkee.Settings.ClientValue { TenantId = _setup.TenantId, UserId = null, Key = key, Value = a });
             await db.SaveChangesAsync(Ct);
         }
 
-        (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!.Value.ShouldBe("true"); // the key is the consent's
+        (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!.Value.ShouldBe(a); // the key is the consent's
         (await ConsentAsync(user2, a)).ShouldBeFalse();
 
         (await GrantAsync(user2, a)).EnsureSuccessStatusCode();
@@ -150,7 +151,8 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
         var user = fixture.As(await WidgetsApp.UserAsync(Admin), _setup.TenantId);
         var key = "widgets.consent." + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(a)))[..32];
         var lookAlike = prefix + key["widgets.consent.".Length..];
-        (await user.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(lookAlike, "true"), Ct)).EnsureSuccessStatusCode();
+        // the value a real consent holds: only the key's exact spelling tells it apart
+        (await user.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(lookAlike, a), Ct)).EnsureSuccessStatusCode();
 
         (await ConsentAsync(user, a)).ShouldBeFalse();
 

@@ -71,6 +71,8 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
         AddAuthorization().SetAuthorized("Ada").SetPolicies(Policies(ApiKeyPermissions.Create, WebhookPermissions.Manage, AiPermissions.Chat));
 
         (await ApiItemsAsync()).Select(i => i.Title).ShouldBe(["Overview", "Reference", "SDKs", "API keys", "Webhooks", "MCP", "Web components"]);
+        // Overview, Reference and SDKs share one read
+        await Api.Received(1).GetApiDocsAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

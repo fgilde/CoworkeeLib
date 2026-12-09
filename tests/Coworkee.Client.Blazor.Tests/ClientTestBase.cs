@@ -63,6 +63,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<Navigation.LinkNavigation>();
         Services.AddScoped<Theming.ThemeService>();
         Services.AddScoped<WidgetsInfoStore>();
+        Services.AddScoped<ApiDocsStore>();
         ClientValues.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
         Services.AddSingleton(ClientValues);
         Services.AddSingleton<Dialogs.DialogOptionsContributor>();
