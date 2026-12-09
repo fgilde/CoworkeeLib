@@ -2,6 +2,17 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+### Geändert
+
+- Pakete: ASP.NET Core, EF Core und Microsoft.Extensions 10.0.16, Nextended 10.1.75, MudBlazor.Extensions 9.14.1. Apps heben ihre 10.0.15-Verweise auf 10.0.16 an (`coworkee update` listet sie), sonst scheitert das Restore mit NU1605.
+- Die Vorschau einer Dokumentvorlage zeigt die Seite ohne die Miniaturansichten des PDF-Viewers.
+
+### Behoben
+
+- `coworkee update`: drei manuelle Schritte (0.1.39, 0.1.41) suchten nach einem Backspace-Zeichen statt einer Wortgrenze und trafen nie.
+
 ## 0.1.43 (2026-12-09)
 
 ### Hinzugefügt

@@ -1480,7 +1480,7 @@
       "manual": [
         {
           "text": "Add a migration for user statuses (coworkee migrations add UserStatus); cw.UserStatuses starts empty, cw.ChatCallParticipants.Busy defaults to false.",
-          "find": "class \\w+DbContext\b",
+          "find": "class \\w+DbContext\\b",
           "files": [
             "src/**/*.cs"
           ]
@@ -1527,14 +1527,41 @@
         },
         {
           "text": "Fakes of IPdfApi: PreviewAsync(template, ct) became PreviewAsync(template, recordSet, recordKey, format, ct), and the interface has GetDocumentSetsAsync, GetDocumentSampleAsync, SearchRecordsAsync, GetDocumentOptionsAsync, DownloadDocumentAsync and DownloadDocumentsAsync. NSubstitute setups of PreviewAsync take five arguments.",
-          "find": "\bIPdfApi\b",
+          "find": "\\bIPdfApi\\b",
           "files": [ "src/**/*.cs", "tests/**/*.cs" ]
         },
         {
           "text": "Own implementations of IPdfTemplateService implement RenderAsync(key, model, format, ct) and RenderContentAsync(content, model, format, ct); own IExportPdfWriter implementations may override Supports(format) and WriteAsync(table, template, format, ct) to offer Word and HTML exports (the defaults offer PDF only).",
-          "find": ":\\s*[\\w.]*(IPdfTemplateService|IExportPdfWriter)\b",
+          "find": ":\\s*[\\w.]*(IPdfTemplateService|IExportPdfWriter)\\b",
           "files": [ "src/**/*.cs", "tests/**/*.cs" ]
         }
+      ]
+    },
+    {
+      "version": "0.1.44",
+      "breaking": [
+        "Security updates: ASP.NET Core, EF Core and Microsoft.Extensions packages 10.0.16 (MudBlazor.Extensions 9.14.1 needs them), Nextended 10.1.75."
+      ],
+      "needsMigration": false,
+      "manual": [
+        {
+          "text": "Raise Microsoft.AspNetCore.*, Microsoft.EntityFrameworkCore.*, Microsoft.Extensions.*, Microsoft.Data.Sqlite and System.Security.Cryptography.* references from 10.0.15 to 10.0.16; otherwise restore fails with NU1605 (downgrade).",
+          "find": "Version=\"10\\.0\\.15\"",
+          "files": [ "**/*.csproj", "Directory.Packages.props" ]
+        }
+      ],
+      "packages": [
+        { "id": "Microsoft.AspNetCore.Components.WebAssembly", "version": "10.0.16" },
+        { "id": "Microsoft.AspNetCore.Components.WebAssembly.Server", "version": "10.0.16" },
+        { "id": "Microsoft.AspNetCore.Authentication.JwtBearer", "version": "10.0.16" },
+        { "id": "Microsoft.EntityFrameworkCore.Design", "version": "10.0.16" },
+        { "id": "Microsoft.Extensions.Configuration", "version": "10.0.16" },
+        { "id": "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore", "version": "10.0.16" },
+        { "id": "Microsoft.Extensions.Hosting", "version": "10.0.16" },
+        { "id": "Microsoft.AspNetCore.Mvc.Testing", "version": "10.0.16" },
+        { "id": "Nextended.Aspire.Hosting.AspireUI", "version": "10.1.75" },
+        { "id": "Nextended.Core", "version": "10.1.75" },
+        { "id": "Nextended.Web", "version": "10.1.75" }
       ]
     }
   ]

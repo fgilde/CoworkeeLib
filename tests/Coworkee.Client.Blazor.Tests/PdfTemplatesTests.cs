@@ -104,6 +104,9 @@ public sealed class PdfTemplatesTests : ClientTestBase
         editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-preview']"));
         editor.Find("[data-testid='pdf-unavailable']");
         editor.Find("[data-testid='pdf-preview-refresh']").HasAttribute("disabled").ShouldBeFalse();
+        // the preview is narrow: the PDF viewer gets no thumbnail column
+        editor.FindComponent<MudBlazor.Extensions.Components.MudExFileDisplay>().Instance.ParametersForSubControls
+            .ShouldContainKeyAndValue(nameof(MudBlazor.Extensions.Components.MudExFileDisplayPdf.HideThumbnails), true);
 
         await _pdf.Received(1).PreviewAsync(Arg.Any<SavePdfTemplateRequest>(), null, null, ExportFileFormat.Html, Arg.Any<CancellationToken>());
     }

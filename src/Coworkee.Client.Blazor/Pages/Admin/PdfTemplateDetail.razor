@@ -151,7 +151,8 @@ else
                 {
                     <div style="flex:1 1 auto;min-height:0" data-testid="pdf-preview">
                         <MudExFileDisplay @key="_previewVersion" ContentStream="preview" ContentType="@(_available ? "application/pdf" : "text/html")"
-                                          FileName="@($"{Key}.{(_available ? "pdf" : "html")}")" ShowFileName="false" Dense="Density.Dense" Style="height:100%" />
+                                          FileName="@($"{Key}.{(_available ? "pdf" : "html")}")" ShowFileName="false" Dense="Density.Dense" Style="height:100%"
+                                          ParametersForSubControls="PreviewViewer" />
                     </div>
                 }
                 else if (_previewError is { } error)

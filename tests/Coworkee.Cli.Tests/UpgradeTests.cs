@@ -41,6 +41,8 @@ public sealed class UpgradeTests
         UpgradeRules.Between(null, "0.0.1.15").Select(r => r.Version).ShouldBe(["0.0.1.15"]);
         UpgradeRules.All.ShouldAllBe(r => r.Breaking != null && r.Breaking.Length > 0);
         UpgradeRules.All.SelectMany(r => (r.Renames ?? []).Select(x => x.Find).Concat((r.Insertions ?? []).Select(i => i.InsertAfter)).Concat((r.Manual ?? []).Select(m => m.Find))).ShouldAllBe(p => new Regex(p) != null);
+        // a word boundary written with one backslash in JSON is a backspace character, not a regex escape
+        UpgradeRules.All.SelectMany(r => (r.Renames ?? []).Select(x => x.Find).Concat((r.Manual ?? []).Select(m => m.Find))).ShouldAllBe(p => !p.Any(char.IsControl));
     }
 
     [Fact]
