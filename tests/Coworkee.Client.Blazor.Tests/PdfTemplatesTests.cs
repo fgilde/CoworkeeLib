@@ -111,7 +111,7 @@ public sealed class PdfTemplatesTests : ClientTestBase
     [Fact]
     public async Task A_document_template_binds_to_a_set_takes_its_fields_and_previews_a_record_found_by_search()
     {
-        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs(["Parcels", "Shipments"]);
+        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs([new DocumentSetDto("Parcels", "Parcels"), new DocumentSetDto("Shipments", "Shipments")]);
         _pdf.GetDocumentSampleAsync("Parcels", Arg.Any<CancellationToken>()).Returns(new DocumentSampleDto("""{ "record": { "name": "Box" } }""",
             [new MailVariableDto("record.name", "string", "Box", false)]));
         _pdf.SearchRecordsAsync("Parcels", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([new DocumentRecordDto("7", "Blue box")]);
@@ -135,9 +135,35 @@ public sealed class PdfTemplatesTests : ClientTestBase
     }
 
     [Fact]
+    public void Sets_show_their_titles_in_the_list_and_both_selects_of_the_editor()
+    {
+        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs([new DocumentSetDto("CmsPages", "CMS pages"), new DocumentSetDto("DocumentTypes", "Document types")]);
+        _pdf.GetTemplatesAsync(default).ReturnsForAnyArgs([
+            new PdfTemplateSummaryDto("Cms.Sheet", "Page sheet", PdfTemplateKind.Document, false, false, null, "CmsPages"),
+            new PdfTemplateSummaryDto("Data.Record", "Record sheet", PdfTemplateKind.Document, true, false, null, DocumentSets.Any)]);
+        var list = Render<PdfTemplates>();
+        list.WaitForAssertion(() => list.Find("[data-testid='pdf-template-set-Cms.Sheet']").TextContent.Trim().ShouldBe("CMS pages"));
+        list.Find("[data-testid='pdf-template-set-Data.Record']").TextContent.Trim().ShouldBe("Every data set");
+
+        _pdf.GetTemplateAsync("Ops.Note", Arg.Any<CancellationToken>()).Returns(Template("Ops.Note", "Delivery note") with { EntitySet = "DocumentTypes" });
+        var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Ops.Note"));
+        editor.WaitForAssertion(() => editor.Find("[data-testid='pdf-preview']"));
+        var bound = editor.FindComponents<MudSelect<string>>().First().Instance;
+        bound.Value.ShouldBe("DocumentTypes");
+        bound.ToStringFunc!("DocumentTypes").ShouldBe("Document types");
+        bound.ToStringFunc("CmsPages").ShouldBe("CMS pages");
+        _pdf.GetTemplateAsync("Data.Record", Arg.Any<CancellationToken>()).Returns(Template("Data.Record", "Record sheet") with { EntitySet = DocumentSets.Any });
+        var sheet = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Data.Record"));
+        sheet.WaitForAssertion(() => sheet.Find("[data-testid='pdf-preview-set']"));
+        var preview = sheet.FindComponents<MudSelect<string>>().Single(s => s.Instance.Clearable).Instance;
+        preview.ToStringFunc!("CmsPages").ShouldBe("CMS pages");
+        preview.ToStringFunc(null).ShouldBeNull();
+    }
+
+    [Fact]
     public void A_code_template_shows_its_set_without_letting_it_change()
     {
-        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs(["Parcels"]);
+        _pdf.GetDocumentSetsAsync(default).ReturnsForAnyArgs([new DocumentSetDto("Parcels", "Parcels")]);
         _pdf.GetTemplateAsync("Sales.Invoice", Arg.Any<CancellationToken>()).Returns(Template("Sales.Invoice") with { EntitySet = DocumentSets.Any });
         var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Sales.Invoice"));
 

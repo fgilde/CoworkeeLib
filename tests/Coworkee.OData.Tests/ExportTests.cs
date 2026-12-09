@@ -213,9 +213,14 @@ public sealed class ExportTests(ODataApp app) : IAsyncLifetime
 
         var (table, template) = app.Pdf.Tables.ShouldHaveSingleItem();
         template.ShouldBe("Sales.List");
-        (table.Title, table.Total).ShouldBe(("Tool list", 2));
+        // the title is the set's, whatever the file is called; the values are texts for people, the stored values come along
+        (table.Title, table.Total).ShouldBe(("Gadgets", 2));
         table.Headers.ShouldBe(["Gadget", "Price"]);
         table.Rows.Select(r => r[0]).ShouldBe(["Drill", "Hammer"]);
+        table.Rows[0][1].ShouldMatch("^99[.,]5$");
+        table.Rows[1][1].ShouldBe("19");
+        table.Fields.ShouldBe(["Name", "Price"]);
+        table.Values[0][1].ShouldBeOfType<decimal>().ShouldBe(99.5m);
 
         (await Admin.PostAsJsonAsync("/api/v1/data/Gadgets/export/mail", new MailExportRequest($"format=pdf&{query}"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
         var mailed = app.Mails.Sent.ShouldHaveSingleItem().File;
@@ -231,6 +236,20 @@ public sealed class ExportTests(ODataApp app) : IAsyncLifetime
 
         app.Mails.Sent.ShouldHaveSingleItem().File.ContentType.ShouldBe("application/pdf");
         app.Pdf.Tables.Count.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Template_exports_name_columns_without_a_header_by_their_label_and_show_times_in_utc()
+    {
+        app.Pdf.Available = true;
+
+        (await Admin.GetAsync("/api/v1/data/Gadgets/export?format=pdf&$orderby=Name&columns=Name,CreatedAt,Price:Net price&fileName=gadgets", Ct)).EnsureSuccessStatusCode();
+
+        var (table, _) = app.Pdf.Tables.ShouldHaveSingleItem();
+        table.Title.ShouldBe("Gadgets");
+        table.Headers.ShouldBe(["Name", "Created at", "Net price"]);
+        table.Rows.ShouldAllBe(row => row[1]!.EndsWith(" UTC"));
+        table.Values[0][1].ShouldBeOfType<DateTimeOffset>();
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Coworkee.Application.Groups;
+using Coworkee.Contracts.Data;
 using Coworkee.Core.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -90,14 +91,35 @@ public sealed class DataRecords(IServiceProvider services, ODataEntityRegistry r
         var rows = await scope.ApplyAsync((await ODataEntityAccess.VisibleAsync<TEntity>(services, cancellationToken)).Where(match), cancellationToken);
         var (columns, computed) = await ColumnsAsync<TEntity>(services, cancellationToken);
         var key = typeof(TEntity).GetProperty(entity.Key)!;
+        // the record's title: its display property (Name, Title, ...) when the user may read it, else its key
+        var display = Import.Lookup.DisplayOf(typeof(TEntity)) is { } property && columns.Any(c => c.Property == property) ? property : null;
         var read = await DataExport.Rows(rows, computed).Take(keys.Count).ToListAsync(cancellationToken);
+        var fields = Readable<TEntity>(services, columns, computed);
         return
         [
             .. read.Select(r => new DataRecord(Text(key.GetValue(r.Entity)),
             [
-                .. columns.Select(c => Field(c.Name, c.Property.PropertyType, c.Property.GetValue(r.Entity))),
-                .. computed.Select((c, i) => Field(c.Name, c.Type, r.Computed[i])),
-            ])),
+                .. columns.Select((c, i) => fields[i].With(c.Property.GetValue(r.Entity))),
+                .. computed.Select((c, i) => fields[columns.Count + i].With(r.Computed[i])),
+            ])
+            {
+                Title = display?.GetValue(r.Entity) is string title && !string.IsNullOrWhiteSpace(title) ? title : null,
+            }),
+        ];
+    }
+
+    /// <summary>The fields with their labels and number formats, without values.</summary>
+    private static List<DataRecordField> Readable<TEntity>(
+        IServiceProvider services, List<(string Name, PropertyInfo Property)> columns, List<Computed.ODataComputedProperty> computed)
+    {
+        var translate = ReadableValues.Translator(services);
+        return
+        [
+            .. columns.Select(c => new DataRecordField(c.Name, c.Property.PropertyType, null, null)
+            {
+                Label = translate(ReadableValues.Label(c.Property, typeof(TEntity))), Money = ReadableValues.IsMoney(services, typeof(TEntity), c.Property), Translate = translate,
+            }),
+            .. computed.Select(c => new DataRecordField(c.Name, c.Type, null, null) { Label = translate(EnumLabels.Humanize(c.Name)), Translate = translate }),
         ];
     }
 
@@ -123,7 +145,7 @@ public sealed class DataRecords(IServiceProvider services, ODataEntityRegistry r
     private static async Task<List<DataRecordField>> FieldsCoreAsync<TEntity>(IServiceProvider services, CancellationToken cancellationToken)
     {
         var (columns, computed) = await ColumnsAsync<TEntity>(services, cancellationToken);
-        return [.. columns.Select(c => new DataRecordField(c.Name, c.Property.PropertyType, null, null)), .. computed.Select(c => new DataRecordField(c.Name, c.Type, null, null))];
+        return Readable<TEntity>(services, columns, computed);
     }
 
     private static Expression<Func<TEntity, object>> Order<TEntity>(PropertyInfo key)
@@ -138,8 +160,6 @@ public sealed class DataRecords(IServiceProvider services, ODataEntityRegistry r
         var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, typeof(TEntity), cancellationToken);
         return (DataExport.Columns<TEntity>(services.GetRequiredService<IEdmModel>(), denied), await DataExport.ExportedAsync<TEntity>(services, cancellationToken));
     }
-
-    private static DataRecordField Field(string name, Type type, object? value) => new(name, type, value, DataExport.Display(value));
 
     private static object? Parse(string key, Type type)
     {
@@ -157,11 +177,28 @@ public sealed class DataRecords(IServiceProvider services, ODataEntityRegistry r
 }
 
 /// <summary>A record of a set: its key (as text) and its fields in the order of the export's columns.</summary>
-public sealed record DataRecord(string Key, IReadOnlyList<DataRecordField> Fields);
+public sealed record DataRecord(string Key, IReadOnlyList<DataRecordField> Fields)
+{
+    /// <summary>Its display property (Name, Title, DisplayName, Code, Key, else the first text) when the user may read it and it has a value; else null.</summary>
+    public string? Title { get; init; }
+}
 
 /// <param name="Name">The field as the OData route names it.</param>
-/// <param name="Text">The value for people: numbers and dates in the current culture, ✓ for true.</param>
-public sealed record DataRecordField(string Name, Type Type, object? Value, string? Text);
+/// <param name="Value">The value as it is stored.</param>
+/// <param name="Text">The value for people (<see cref="ReadableValues"/>): numbers and dates in the reader's language, times in UTC with "UTC", Yes and No.</param>
+public sealed record DataRecordField(string Name, Type Type, object? Value, string? Text)
+{
+    /// <summary>The field's name for people in the reader's language (<see cref="ReadableValues.Label"/>); null: the name in words.</summary>
+    public string? Label { get; init; }
+
+    /// <summary>The field holds amounts (<see cref="ReadableValues.IsMoney"/>): two decimal places at least.</summary>
+    public bool Money { get; init; }
+
+    internal Func<string, string>? Translate { get; init; }
+
+    /// <summary>This field with <paramref name="value"/> and its text in the current culture.</summary>
+    public DataRecordField With(object? value) => this with { Value = value, Text = ReadableValues.Text(value, CultureInfo.CurrentCulture, Translate, Money) };
+}
 
 /// <summary>A record found by search: its key and a short text (its first text fields).</summary>
 public sealed record DataRecordOption(string Key, string Text);

@@ -22,5 +22,15 @@ public interface IExportPdfWriter
         format == ExportFileFormat.Pdf ? WriteAsync(table, template, cancellationToken) : throw new NotSupportedException($"{GetType().Name} writes no {format}.");
 }
 
-/// <summary>The rows of an export as text, in the columns and with the headers of the list; <paramref name="Total"/> counts the rows the query matched.</summary>
-public sealed record ExportTable(string Title, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string?>> Rows, int Total);
+/// <summary>
+/// The rows of an export as text for people (<see cref="ReadableValues"/>), in the columns and with the headers of the list; <paramref name="Title"/> is the set's
+/// title (<see cref="ODataEntityRegistration.Title"/>) and <paramref name="Total"/> counts the rows the query matched.
+/// </summary>
+public sealed record ExportTable(string Title, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string?>> Rows, int Total)
+{
+    /// <summary>The fields of the columns as the OData route names them.</summary>
+    public IReadOnlyList<string> Fields { get; init; } = [];
+
+    /// <summary>The values of <see cref="Rows"/> as they are stored, in the same order.</summary>
+    public IReadOnlyList<IReadOnlyList<object?>> Values { get; init; } = [];
+}

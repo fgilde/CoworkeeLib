@@ -40,11 +40,15 @@ public sealed class DocumentTests(PdfApp app) : IAsyncLifetime
         var response = await viewer.GetAsync($"/api/v1/documents/Parcels/{id}?template={CorePdfTemplates.Record}&format=html", Ct);
 
         response.Content.Headers.ContentType!.MediaType.ShouldBe("text/html");
-        response.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe($"Parcels-{id}.html");
+        // the record sheet is for every set: named after the set and the record's name
+        response.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("Parcels - Box A.html");
         var html = await Text(response);
         html.ShouldContain("<h1>Box &lt;A&gt;</h1>");
         html.ShouldContain("<th>Weight</th>");
-        html.ShouldMatch(@"<td>12[.,]50*</td>");
+        html.ShouldMatch(@"<td>12[.,]5</td>");
+        html.ShouldContain("<th>Created at</th>");
+        html.ShouldMatch(@"<td>[^<]+ UTC</td>");
+        html.ShouldContain("<th>Fragile</th><td>Yes</td>");
         html.ShouldNotContain("Secret");
         html.ShouldNotContain("s3cret");
         html.ShouldNotContain("internal-note");
@@ -130,13 +134,15 @@ public sealed class DocumentTests(PdfApp app) : IAsyncLifetime
         var zipped = await viewer.PostAsJsonAsync("/api/v1/documents/Parcels", new DocumentsRequest([a.ToString(), b.ToString(), hidden.ToString()], Format: ExportFileFormat.Html), Ct);
         zipped.EnsureSuccessStatusCode();
         zipped.Content.Headers.ContentType!.MediaType.ShouldBe("application/zip");
+        zipped.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("Parcel label.zip");
         using (var zip = new ZipArchive(new MemoryStream(await zipped.Content.ReadAsByteArrayAsync(Ct))))
         {
-            zip.Entries.Select(e => e.Name).ShouldBe([$"Parcels-{a}.html", $"Parcels-{b}.html"]);
+            zip.Entries.Select(e => e.Name).ShouldBe(["Parcel label - First.html", "Parcel label - Second.html"]);
         }
 
         var merged = await viewer.PostAsJsonAsync("/api/v1/documents/Parcels",
             new DocumentsRequest([a.ToString(), b.ToString()], CorePdfTemplates.Record, ExportFileFormat.Pdf, Merge: true), Ct);
+        merged.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("Parcels.pdf");
         var file = await merged.Content.ReadAsByteArrayAsync(Ct);
         file.ShouldBePdf();
         PdfFiles.Pages(file).ShouldBe(2);
@@ -145,6 +151,53 @@ public sealed class DocumentTests(PdfApp app) : IAsyncLifetime
         (await viewer.PostAsJsonAsync("/api/v1/documents/Parcels", tooMany, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await viewer.PostAsJsonAsync("/api/v1/documents/Parcels", new DocumentsRequest([a.ToString()], Format: ExportFileFormat.Html, Merge: true), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Files_are_named_by_template_and_record_and_zip_entries_never_collide()
+    {
+        var a = await app.AddParcelAsync(_setup.TenantId, "Twin");
+        var b = await app.AddParcelAsync(_setup.TenantId, "Twin");
+        var slash = await app.AddParcelAsync(_setup.TenantId, "In/Out");
+        var viewer = await ViewerAsync();
+
+        (await viewer.GetAsync($"/api/v1/documents/Parcels/{a}?format=html", Ct)).Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("Parcel label - Twin.html");
+        (await viewer.GetAsync($"/api/v1/documents/Parcels/{slash}?template={CorePdfTemplates.Record}&format=docx", Ct)).Content.Headers.ContentDisposition!.FileNameStar
+            .ShouldBe("Parcels - InOut.docx");
+
+        var zipped = await viewer.PostAsJsonAsync("/api/v1/documents/Parcels", new DocumentsRequest([a.ToString(), b.ToString(), slash.ToString()], CorePdfTemplates.Record, ExportFileFormat.Html), Ct);
+        using var zip = new ZipArchive(new MemoryStream(await zipped.Content.ReadAsByteArrayAsync(Ct)));
+        zip.Entries.Select(e => e.Name).ShouldBe(["Parcels - Twin.html", "Parcels - Twin (2).html", "Parcels - InOut.html"]);
+        zipped.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("Parcels.zip");
+    }
+
+    [Fact]
+    public void File_names_drop_what_file_systems_refuse_and_stay_short()
+    {
+        DocumentHandlers.FileName("Parcels - In/Out\0. ", ExportFileFormat.Pdf).ShouldBe("Parcels - InOut.pdf");
+        // Windows' refused characters on every server: the file usually lands on Windows
+        DocumentHandlers.FileName("Invoice: 7 <a|b>?*\"x\\y", ExportFileFormat.Pdf).ShouldBe("Invoice 7 abxy.pdf");
+        DocumentHandlers.FileName("  ", ExportFileFormat.Html).ShouldBe("document.html");
+        DocumentHandlers.FileName(new string('x', 300), null).ShouldBe(new string('x', 150) + ".zip");
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        new[] { "A.pdf", "a.pdf", "A.pdf", "B.pdf" }.Select(n => DocumentHandlers.Unique(n, taken)).ShouldBe(["A.pdf", "a (2).pdf", "A (3).pdf", "B.pdf"]);
+    }
+
+    [Fact]
+    public async Task Templates_get_values_for_people_and_the_stored_values_and_false_reads_no()
+    {
+        var id = await app.AddParcelAsync(_setup.TenantId, "Light box", fragile: false);
+        var request = new SavePdfTemplateRequest("Raw", PdfTemplateKind.Document,
+            "{{ record.fragile }}|{{ raw.fragile }}|{{ raw.weight > 12 }}|{{ for f in fields }}{{ if f.name == 'Weight' }}{{ f.label }}={{ f.raw }}{{ end }}{{ end }}|{{ set }}|{{ title }}",
+            EntitySet: "Parcels");
+
+        var preview = await Admin.PostAsJsonAsync($"/api/v1/pdf/templates/preview?record={id}&format=html", request, Ct);
+
+        var html = Encoding.UTF8.GetString((await preview.Content.ReadFromJsonAsync<byte[]>(Ct))!);
+        html.ShouldMatch(@"No\|false\|true\|Weight=12[.,]50*\|Parcels\|Light box");
+        var sample = await Admin.GetFromJsonAsync<DocumentSampleDto>("/api/v1/pdf/sets/Parcels/sample", Ct);
+        sample!.Variables.Select(v => v.Name).ShouldContain("raw.weight");
+        sample.SampleData.ShouldContain("\"Yes\"");
     }
 
     [Fact]
@@ -163,9 +216,9 @@ public sealed class DocumentTests(PdfApp app) : IAsyncLifetime
         saved.Variables.Select(v => v.Name).ShouldNotContain("record.internal_note");
         saved.SampleData.ShouldContain("\"Weight\"");
         (await Admin.GetFromJsonAsync<List<PdfTemplateSummaryDto>>("/api/v1/pdf/templates", Ct))!.Single(t => t.Key == "Parcels.Slip").EntitySet.ShouldBe("Parcels");
-        var sets = await Admin.GetFromJsonAsync<List<string>>("/api/v1/pdf/sets", Ct);
-        sets.ShouldContain("Parcels");
-        sets.ShouldNotContain("Crates");
+        var sets = (await Admin.GetFromJsonAsync<List<DocumentSetDto>>("/api/v1/pdf/sets", Ct))!;
+        sets.ShouldContain(new DocumentSetDto("Parcels", "Parcels"));
+        sets.Select(s => s.EntitySet).ShouldNotContain("Crates");
         (await Admin.GetFromJsonAsync<DocumentSampleDto>("/api/v1/pdf/sets/Parcels/sample", Ct))!.Variables.Select(v => v.Name).ShouldContain("record.fragile");
         var found = await Admin.GetFromJsonAsync<List<DocumentRecordDto>>("/api/v1/pdf/sets/Parcels/records?search=preview", Ct);
         // the first two text fields the administrator may read
@@ -192,10 +245,14 @@ public sealed class DocumentTests(PdfApp app) : IAsyncLifetime
         await app.AddParcelAsync(_setup.TenantId, "Hidden");
         var viewer = await ViewerAsync();
 
-        var html = await viewer.GetAsync("/api/v1/data/Parcels/export?format=html&columns=Name,Weight&fileName=parcels", Ct);
+        var html = await viewer.GetAsync("/api/v1/data/Parcels/export?format=html&columns=Name,Weight,Fragile,CreatedAt&fileName=parcels", Ct);
         html.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe("parcels.html");
         var text = await Text(html);
         text.ShouldContain("<td>Listed</td>");
+        // titled by the set, not the file; columns by their labels; values for people
+        text.ShouldContain("<h1>Parcels</h1>");
+        text.ShouldContain("<th>Name</th><th>Weight</th><th>Fragile</th><th>Created at</th>");
+        text.ShouldMatch(@"<td>Listed</td><td>12[.,]5</td><td>Yes</td><td>[^<]+ UTC</td>");
         text.ShouldNotContain("Hidden");
 
         var docx = await viewer.GetAsync("/api/v1/data/Parcels/export?format=docx&columns=Name", Ct);

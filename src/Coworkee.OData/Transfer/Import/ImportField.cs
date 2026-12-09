@@ -56,7 +56,7 @@ public sealed record ImportField(string Name, string Label, Type Type, bool Requ
         property.GetCustomAttribute<RequiredAttribute>() is not null
         || property.GetCustomAttribute<System.Runtime.CompilerServices.RequiredMemberAttribute>() is not null;
 
-    private static string LabelOf(PropertyInfo property, Type? entity) =>
+    internal static string LabelOf(PropertyInfo property, Type? entity) =>
         property.GetCustomAttribute<DisplayAttribute>()?.GetName() is { Length: > 0 } display ? display
         : property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName is { Length: > 0 } displayName ? displayName
         : property.GetCustomAttribute<DescriptionAttribute>()?.Description is { Length: > 0 } description ? description

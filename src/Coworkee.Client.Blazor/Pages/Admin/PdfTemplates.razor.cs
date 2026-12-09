@@ -39,7 +39,14 @@ public partial class PdfTemplates
     {
         await LoadAsync();
         await Snackbar.RunAsync(async () => _status = await Api.GetStatusAsync());
+        await Snackbar.RunAsync(async () => _sets = await Api.GetDocumentSetsAsync());
     }
+
+    private IReadOnlyList<DocumentSetDto> _sets = [];
+
+    private string SetName(string set) => set == DocumentSets.Any
+        ? L["Every data set"]
+        : L[_sets.FirstOrDefault(s => string.Equals(s.EntitySet, set, StringComparison.OrdinalIgnoreCase))?.Title ?? Contracts.Data.EnumLabels.Humanize(set)];
 
     private Task LoadAsync() => Snackbar.RunAsync(async () => _templates = await Api.GetTemplatesAsync());
 

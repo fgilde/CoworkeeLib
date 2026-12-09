@@ -18,7 +18,7 @@ namespace Coworkee.Pdf;
 /// <summary>The admin side of the templates: code templates merged with the tenant's stored ones, which override them by key.</summary>
 internal sealed class PdfTemplateHandlers(
     CoworkeeDbContext db, ICurrentUser currentUser, PdfTemplateDefinitions definitions, IPdfTemplateService templates, DataRecords records, ODataEntityRegistry registry,
-    IOptions<PdfOptions> options, TimeProvider clock)
+    IOptions<PdfOptions> options, TimeProvider clock, IServiceProvider services)
     : IHandler<GetPdfStatusQuery, Result<PdfStatusDto>>,
       IHandler<GetPdfTemplatesQuery, Result<IReadOnlyList<PdfTemplateSummaryDto>>>,
       IHandler<GetPdfTemplateQuery, Result<PdfTemplateDto>>,
@@ -56,7 +56,7 @@ internal sealed class PdfTemplateHandlers(
 
         // a template of one set without own test data: a record of the set with sample values
         var model = stored?.SampleData is not { Length: > 0 } && template.EntitySet is { } set && set != DocumentSets.Any
-                    && await DocumentHandlers.SampleAsync(records, registry, clock.GetUtcNow(), set, cancellationToken) is { IsSuccess: true } fields
+                    && await DocumentHandlers.SampleAsync(services, records, registry, clock.GetUtcNow(), set, cancellationToken) is { IsSuccess: true } fields
             ? fields.Value
             : template.SampleModel;
         var sample = stored?.SampleData is { Length: > 0 } json ? json : JsonSerializer.Serialize(model, SampleJson);
@@ -130,7 +130,7 @@ internal sealed class PdfTemplateHandlers(
                 return Error.Validation(nameof(query.RecordSet), "Choose a data set.");
             }
 
-            var record = await DocumentHandlers.ModelAsync(records, registry, clock.GetUtcNow(), set, key, cancellationToken);
+            var record = await DocumentHandlers.ModelAsync(services, records, registry, clock.GetUtcNow(), set, key, cancellationToken);
             if (!record.IsSuccess)
             {
                 return record.Error!;

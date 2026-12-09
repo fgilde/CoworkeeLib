@@ -125,14 +125,22 @@ public static class DataExport
         progress?.Report(new DataExportProgress(DataExportProgress.Writing, 80) { Rows = list.Count, Total = list.Count });
         var wanted = ExportColumns.Parse(http.Request.Query["columns"]);
         var edm = (IEdmStructuredType)model.FindDeclaredType(typeof(TEntity).FullName);
+        // documents for people (PDF, Word, HTML) name the columns like the import does, in the reader's language
+        var translate = writer is null ? null : ReadableValues.Translator(services);
         List<Column> all =
         [
-            .. Columns<TEntity>(model, denied).Select(p => new Column(p.Name, p.Name, row => p.Property.GetValue(row.Entity))),
-            .. computed.Select((c, i) => new Column(Named(c.Name), Named(c.Name), row => row.Computed[i])),
+            .. Columns<TEntity>(model, denied).Select(p => new Column(p.Name, p.Name, row => p.Property.GetValue(row.Entity))
+            {
+                Label = translate?.Invoke(ReadableValues.Label(p.Property, typeof(TEntity))) ?? p.Name,
+                Money = writer is not null && ReadableValues.IsMoney(services, typeof(TEntity), p.Property),
+            }),
+            .. computed.Select((c, i) => new Column(Named(c.Name), Named(c.Name), row => row.Computed[i]) { Label = translate?.Invoke(EnumLabels.Humanize(c.Name)) ?? c.Name }),
         ];
         var columns = wanted.Count == 0
             ? all
-            : [.. wanted.Select(w => all.FirstOrDefault(c => string.Equals(c.Name, w.Field, StringComparison.OrdinalIgnoreCase)) is { } c ? c with { Header = w.Header ?? c.Name } : null).OfType<Column>()];
+            : [.. wanted.Select(w => all.FirstOrDefault(c => string.Equals(c.Name, w.Field, StringComparison.OrdinalIgnoreCase)) is { } c
+                ? c with { Header = w.Header ?? c.Name, Label = w.Header ?? c.Label }
+                : null).OfType<Column>()];
         var name = DataExports.FileName(null, entitySet, query);
 
         // a computed column in the route's case (rt/odata: margin)
@@ -140,8 +148,15 @@ public static class DataExport
             edm.StructuralProperties().FirstOrDefault(p => string.Equals(p.Name, computedName, StringComparison.OrdinalIgnoreCase))?.Name ?? computedName;
         if (writer is not null)
         {
-            var table = new ExportTable(Path.GetFileNameWithoutExtension(name), [.. columns.Select(c => c.Header)],
-                [.. list.Select(row => (IReadOnlyList<string?>)[.. columns.Select(c => Display(c.Value(row)))])], Math.Max(total, list.Count));
+            var registration = services.GetRequiredService<ODataEntityRegistry>().Find(entitySet);
+            var values = list.Select(row => columns.Select(c => c.Value(row)).ToList()).ToList();
+            var table = new ExportTable(translate!(registration?.Title ?? EnumLabels.Humanize(entitySet)), [.. columns.Select(c => c.Label)],
+                [.. values.Select(row => (IReadOnlyList<string?>)[.. row.Select((value, i) => ReadableValues.Text(value, CultureInfo.CurrentCulture, translate, columns[i].Money))])],
+                Math.Max(total, list.Count))
+            {
+                Fields = [.. columns.Select(c => c.Name)],
+                Values = [.. values.Select(row => (IReadOnlyList<object?>)row)],
+            };
             var template = http.Request.Query["template"].FirstOrDefault() is { Length: > 0 } key ? key : null;
             return new ExportFile(await writer.WriteAsync(table, template, format, cancellationToken), ContentType(format), name);
         }
@@ -204,7 +219,13 @@ public static class DataExport
 
     /// <param name="Name">The field in the route's names; the key of a JSON row.</param>
     /// <param name="Header">The header of a CSV or Excel column.</param>
-    private sealed record Column(string Name, string Header, Func<ExportRow, object?> Value);
+    private sealed record Column(string Name, string Header, Func<ExportRow, object?> Value)
+    {
+        /// <summary>The header of a PDF, Word or HTML column: the one asked for, else the field's name for people.</summary>
+        public string Label { get; init; } = Name;
+
+        public bool Money { get; init; }
+    }
 
     private static byte[] Csv(List<Column> columns, List<ExportRow> rows) =>
         CsvFile.Write([columns.Select(c => c.Header), .. rows.Select(row => columns.Select(c => Text(c.Value(row))))]);
@@ -215,18 +236,6 @@ public static class DataExport
         DateTime date => date.ToString("o", CultureInfo.InvariantCulture),
         DateTimeOffset date => date.ToString("o", CultureInfo.InvariantCulture),
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-        _ => value.ToString(),
-    };
-
-    // a PDF is read by people: numbers and dates in the reader's language
-    internal static string? Display(object? value) => value switch
-    {
-        null => null,
-        bool flag => flag ? "✓" : string.Empty,
-        DateTime date => date.ToString("g", CultureInfo.CurrentCulture),
-        DateTimeOffset date => date.ToString("g", CultureInfo.CurrentCulture),
-        DateOnly date => date.ToString("d", CultureInfo.CurrentCulture),
-        IFormattable formattable => formattable.ToString(null, CultureInfo.CurrentCulture),
         _ => value.ToString(),
     };
 

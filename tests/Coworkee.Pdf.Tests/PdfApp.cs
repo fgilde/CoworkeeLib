@@ -123,10 +123,11 @@ public sealed class PdfApp : DatabaseFixture
     });
 
     /// <summary>A parcel of the tenant, saved as its admin would.</summary>
-    public Task<Guid> AddParcelAsync(Guid tenantId, string name, string? secret = "s3cret", string? note = "internal-note") => InScopeAsync(new ImpersonatedUser(null, tenantId), async services =>
+    public Task<Guid> AddParcelAsync(Guid tenantId, string name, string? secret = "s3cret", string? note = "internal-note", bool fragile = true) =>
+        InScopeAsync(new ImpersonatedUser(null, tenantId), async services =>
     {
         var db = services.GetRequiredService<PdfTestDbContext>();
-        var parcel = new Parcel { Name = name, Secret = secret, InternalNote = note, Weight = 12.5m, Fragile = true };
+        var parcel = new Parcel { Name = name, Secret = secret, InternalNote = note, Weight = 12.5m, Fragile = fragile };
         db.Add(parcel);
         await db.SaveChangesAsync();
         return parcel.Id;
