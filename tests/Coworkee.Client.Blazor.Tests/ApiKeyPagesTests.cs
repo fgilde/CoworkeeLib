@@ -4,6 +4,7 @@ using Coworkee.Client.Blazor.Pages;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Realtime;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using NSubstitute;
@@ -305,6 +306,28 @@ public sealed class ApiKeyPagesTests : ClientTestBase
             {
             }
         }
+    }
+
+    [Fact]
+    public async Task A_key_created_elsewhere_shows_without_reloading()
+    {
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        var page = Render<ProfileApiKeys>();
+        page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        page.WaitForAssertion(() => realtime.Invocations.ShouldContain((RealtimeHubMethods.Subscribe, RealtimeTopics.User(AdaId))));
+
+        // another tab or the MCP server creates a key: the user's topic says so
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Elsewhere")]);
+        await page.InvokeAsync(() => realtime.Push(RealtimeTopics.User(AdaId), RealtimeEventTypes.EntityChanged,
+            new EntityChangedPayload("ApiKey", Guid.NewGuid().ToString(), EntityChangedPayload.Created, [])));
+        page.WaitForAssertion(() => page.Find("[data-key='Elsewhere']").ShouldNotBeNull());
+
+        // other changes of the user leave the list alone
+        _keys.ClearReceivedCalls();
+        await page.InvokeAsync(() => realtime.Push(RealtimeTopics.User(AdaId), RealtimeEventTypes.EntityChanged,
+            new EntityChangedPayload("AiChatSession", Guid.NewGuid().ToString(), EntityChangedPayload.Created, [])));
+        await _keys.DidNotReceive().GetMineAsync(Arg.Any<CancellationToken>());
     }
 
     private static AngleSharp.Dom.IElement Origins(IRenderedComponent<MudDialogProvider> dialogs) =>

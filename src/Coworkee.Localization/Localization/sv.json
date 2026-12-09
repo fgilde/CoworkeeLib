@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Skapa först en publicerbar nyckel för att förhandsvisa med den.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Vilka webbplatser som får bädda in webbkomponenterna och logga in via dem, och var anonyma svarar. Ändringar gäller direkt.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Din sida kan ändra temat med variablerna --cw-primary, --cw-radius och --cw-font.",
-  "Detail: {0}": "Detalj: {0}"
+  "Detail: {0}": "Detalj: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Attributet {0} på <{1}> kunde inte läsas och utelämnas.",
+  "The web component <{0}> failed and is not shown.": "Webbkomponenten <{0}> misslyckades och visas inte.",
+  "This content uses markup the visual editor would change": "Det här innehållet använder märkning som den visuella redigeraren skulle ändra",
+  "Insert web component": "Infoga webbkomponent",
+  "Only from": "Endast från",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Tomma fält begränsar ingenting. En begäran från ett annat nätverk eller för en annan domän hittar ingen sida, inte heller i navigeringen och sidfoten.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "En per rad, t.ex. 203.0.113.0/24 eller 2001:db8::/32.",
+  "Allowed domains": "Tillåtna domäner",
+  "One host name per line, e.g. tracking.example.com.": "Ett värdnamn per rad, t.ex. tracking.example.com.",
+  "Web component": "Webbkomponent",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Sidan visar webbkomponenten med appens inloggning; en webbkomponent som registreras senare visas när sidan har sparats igen.",
+  "Insert": "Infoga",
+  "At most 50 IP ranges.": "Högst 50 IP-intervall.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Ange IP-adresser eller intervall som 203.0.113.0/24, en per rad.",
+  "At most 50 domains.": "Högst 50 domäner.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Ange värdnamn som tracking.example.com, utan https:// eller sökväg, ett per rad."
 }

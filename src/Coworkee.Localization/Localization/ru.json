@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Чтобы посмотреть предпросмотр с публикуемым ключом, сначала создайте его.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Какие сайты могут встраивать веб-компоненты и входить через них, и где отвечают анонимные. Изменения действуют сразу.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Ваша страница может изменить тему переменными --cw-primary, --cw-radius и --cw-font.",
-  "Detail: {0}": "Подробности: {0}"
+  "Detail: {0}": "Подробности: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Атрибут {0} элемента <{1}> не удалось прочитать, он пропущен.",
+  "The web component <{0}> failed and is not shown.": "Веб-компонент <{0}> завершился с ошибкой и не показан.",
+  "This content uses markup the visual editor would change": "Это содержимое использует разметку, которую визуальный редактор изменил бы",
+  "Insert web component": "Вставить веб-компонент",
+  "Only from": "Только из",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Пустые поля ничего не ограничивают. Запрос из другой сети или для другого домена не находит страницу, в том числе в навигации и нижнем колонтитуле.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "По одному на строку, например 203.0.113.0/24 или 2001:db8::/32.",
+  "Allowed domains": "Разрешённые домены",
+  "One host name per line, e.g. tracking.example.com.": "По одному имени хоста на строку, например tracking.example.com.",
+  "Web component": "Веб-компонент",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Страница показывает веб-компонент со входом приложения; веб-компонент, зарегистрированный позже, появится после повторного сохранения страницы.",
+  "Insert": "Вставить",
+  "At most 50 IP ranges.": "Не более 50 диапазонов IP.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Введите IP-адреса или диапазоны, например 203.0.113.0/24, по одному на строку.",
+  "At most 50 domains.": "Не более 50 доменов.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Введите имена хостов, например tracking.example.com, без https:// и пути, по одному на строку."
 }

@@ -33,8 +33,11 @@ public interface IWidgetSession
 /// <summary>Who is signed in, compared by widgets and the realtime connection to notice that another user signed in.</summary>
 internal static class WidgetUser
 {
-    /// <summary>The signed-in user of <paramref name="session"/> (see <see cref="Of(string?)"/>); null when signed out.</summary>
-    internal static string? SignedIn(IWidgetSession session) => session.IsSignedIn ? Of(session.AccessToken) : null;
+    /// <summary>
+    /// The signed-in user of <paramref name="session"/> (see <see cref="Of(string?)"/>); null when signed out. Inside the app there is no token (the
+    /// calls go with the app's cookie): the user name stands for the user then.
+    /// </summary>
+    internal static string? SignedIn(IWidgetSession session) => session.IsSignedIn ? Of(session.AccessToken) ?? session.UserName ?? string.Empty : null;
 
     /// <summary>Who a token belongs to: its <c>sub</c>; the token itself when it cannot be read (then every new token counts as another user).</summary>
     internal static string? Of(string? token)

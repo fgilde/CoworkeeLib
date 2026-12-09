@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "要使用可发布密钥预览，请先创建一个。",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "哪些网站可以嵌入 Web 组件并通过它们登录，以及匿名组件在何处响应。更改立即生效。",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "您的页面可以用变量 --cw-primary、--cw-radius 和 --cw-font 更改主题。",
-  "Detail: {0}": "详细信息：{0}"
+  "Detail: {0}": "详细信息：{0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "无法读取 <{1}> 的属性 {0}，已将其省略。",
+  "The web component <{0}> failed and is not shown.": "Web 组件 <{0}> 出错，未显示。",
+  "This content uses markup the visual editor would change": "此内容使用了可视化编辑器会更改的标记",
+  "Insert web component": "插入 Web 组件",
+  "Only from": "仅限来自",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "留空则不做限制。来自其他网络或访问其他域名的请求找不到该页面，导航和页脚中也不显示。",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "每行一个，例如 203.0.113.0/24 或 2001:db8::/32。",
+  "Allowed domains": "允许的域名",
+  "One host name per line, e.g. tracking.example.com.": "每行一个主机名，例如 tracking.example.com。",
+  "Web component": "Web 组件",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "页面使用应用的登录显示 Web 组件；之后注册的 Web 组件在页面重新保存后显示。",
+  "Insert": "插入",
+  "At most 50 IP ranges.": "最多 50 个 IP 范围。",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "请输入 IP 地址或范围，例如 203.0.113.0/24，每行一个。",
+  "At most 50 domains.": "最多 50 个域名。",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "请输入主机名，例如 tracking.example.com，不带 https:// 或路径，每行一个。"
 }

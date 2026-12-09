@@ -1,4 +1,5 @@
 @attribute [AllowAnonymous]
+@using Coworkee.Client.Blazor.Cms.Widgets
 
 @if (_page is not null)
 {
@@ -6,8 +7,7 @@
     <CmsContentStyles />
     <article class="cw-cms-page" data-testid="cms-page">
         <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-6">@_page.Title</MudText>
-        @* sanitized by the server *@
-        <div class="cw-cms-content" data-testid="cms-content">@((MarkupString)_page.Html)</div>
+        <div class="cw-cms-content" data-testid="cms-content"><CmsHtml Html="@_page.Html" /></div>
     </article>
 }
 else if (_notFound)

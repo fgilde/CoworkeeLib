@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "للمعاينة باستخدام مفتاح قابل للنشر، أنشئ واحدًا أولًا.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "المواقع التي يمكنها تضمين مكونات الويب وتسجيل الدخول عبرها، وأين تستجيب المكونات المجهولة. تسري التغييرات فورًا.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "يمكن لصفحتك تغيير السمة بالمتغيرات --cw-primary و--cw-radius و--cw-font.",
-  "Detail: {0}": "التفاصيل: {0}"
+  "Detail: {0}": "التفاصيل: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "تعذّرت قراءة السمة {0} للعنصر <{1}> وتم تجاهلها.",
+  "The web component <{0}> failed and is not shown.": "فشل مكون الويب <{0}> ولا يُعرض.",
+  "This content uses markup the visual editor would change": "يستخدم هذا المحتوى ترميزًا قد يغيّره المحرر المرئي",
+  "Insert web component": "إدراج مكون ويب",
+  "Only from": "فقط من",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "الحقول الفارغة لا تقيّد شيئًا. الطلب من شبكة أخرى أو لنطاق آخر لا يجد الصفحة، ولا تظهر في التنقل والتذييل أيضًا.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "واحد في كل سطر، مثل 203.0.113.0/24 أو 2001:db8::/32.",
+  "Allowed domains": "النطاقات المسموح بها",
+  "One host name per line, e.g. tracking.example.com.": "اسم مضيف واحد في كل سطر، مثل tracking.example.com.",
+  "Web component": "مكون ويب",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "تعرض الصفحة مكون الويب بتسجيل دخول التطبيق؛ يظهر مكون الويب المسجّل لاحقًا بعد حفظ الصفحة مرة أخرى.",
+  "Insert": "إدراج",
+  "At most 50 IP ranges.": "50 نطاق IP على الأكثر.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "أدخل عناوين أو نطاقات IP مثل 203.0.113.0/24، واحدًا في كل سطر.",
+  "At most 50 domains.": "50 نطاقًا على الأكثر.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "أدخل أسماء مضيفين مثل tracking.example.com، بدون https:// أو مسار، واحدًا في كل سطر."
 }

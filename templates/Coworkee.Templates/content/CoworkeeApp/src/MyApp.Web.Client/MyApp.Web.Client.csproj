@@ -17,5 +17,8 @@
     <!--#endif -->
     <InternalsVisibleTo Include="MyApp.Web.Client.Tests" />
     <ProjectReference Include="..\MyApp.Contracts\MyApp.Contracts.csproj" />
+    <!--#if (withCmsWidgets) -->
+    <ProjectReference Include="..\MyApp.Widgets.Components\MyApp.Widgets.Components.csproj" />
+    <!--#endif -->
   </ItemGroup>
 </Project>

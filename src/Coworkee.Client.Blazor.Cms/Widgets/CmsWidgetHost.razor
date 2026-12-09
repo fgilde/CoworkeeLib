@@ -1,0 +1,18 @@
+@using Coworkee.Client.Blazor.Security
+
+@if (_error is not null)
+{
+    <PermissionView Permission="@CmsPermissions.Manage">
+        <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block" data-testid="cms-widget-error">@L["The attribute {0} of <{1}> could not be read and is left out.", _error, Tag.Widget.Tag]</MudText>
+    </PermissionView>
+}
+<ErrorBoundary @ref="_boundary">
+    <ChildContent>
+        <DynamicComponent Type="Tag.Widget.Component" Parameters="_parameters" />
+    </ChildContent>
+    <ErrorContent>
+        <PermissionView Permission="@CmsPermissions.Manage">
+            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block" data-testid="cms-widget-failed">@L["The web component <{0}> failed and is not shown.", Tag.Widget.Tag]</MudText>
+        </PermissionView>
+    </ErrorContent>
+</ErrorBoundary>

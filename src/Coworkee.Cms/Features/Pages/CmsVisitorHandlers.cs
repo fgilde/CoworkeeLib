@@ -19,16 +19,21 @@ internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser curr
     {
         var pages = await VisibleAsync(cancellationToken);
         var page = await pages.AsNoTracking().Where(p => p.Slug == query.Slug)
-            .Select(p => new CmsPageViewDto(p.Id, p.Slug, p.Title, p.RenderedHtml, p.WithLayout, p.Version))
+            .Select(p => new { View = new CmsPageViewDto(p.Id, p.Slug, p.Title, p.RenderedHtml, p.WithLayout, p.Version), p.AllowedIpRanges, p.AllowedDomains })
             .FirstOrDefaultAsync(cancellationToken);
-        return page is null ? NotFound : page;
+        // outside its IP ranges or domains the page does not exist, as for a page the caller may not see
+        return page is null || !access.Admits(page.AllowedIpRanges, page.AllowedDomains) ? NotFound : page.View;
     }
 
+    // the navigation, the header and the footer read this list: a page outside its IP ranges or domains is left out there too
     public async Task<Result<IReadOnlyList<CmsVisiblePageDto>>> HandleAsync(GetVisibleCmsPagesQuery query, CancellationToken cancellationToken) =>
-        await (await VisibleAsync(cancellationToken)).AsNoTracking()
+        (await (await VisibleAsync(cancellationToken)).AsNoTracking()
             .OrderBy(p => p.FooterOrder).ThenBy(p => p.Title).ThenBy(p => p.Slug)
-            .Select(p => new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access))
-            .ToListAsync(cancellationToken);
+            .Select(p => new { Page = new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access), p.AllowedIpRanges, p.AllowedDomains })
+            .ToListAsync(cancellationToken))
+            .Where(p => access.Admits(p.AllowedIpRanges, p.AllowedDomains))
+            .Select(p => p.Page)
+            .ToList();
 
     // signed out there is no tenant, so the tenant filter would hide everything; the access rule keeps only anonymous pages, and only those of active tenants
     private async Task<IQueryable<CmsPage>> VisibleAsync(CancellationToken cancellationToken)

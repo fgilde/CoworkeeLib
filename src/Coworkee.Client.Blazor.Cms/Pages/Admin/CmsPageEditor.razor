@@ -1,5 +1,7 @@
 @using Coworkee.Client.Blazor.Components.Editors
 @using Coworkee.Client.Blazor.Components.Groups
+@using Coworkee.Client.Blazor.Components.Mail
+@using Coworkee.Client.Blazor.Cms.Widgets
 @using Coworkee.Client.Blazor.Security
 @using MudBlazor.Extensions.Components
 @using Microsoft.AspNetCore.Components.Routing
@@ -86,11 +88,24 @@ else
                     <MudToggleItem Value="CmsFormat.Markdown" Text="Markdown" />
                     <MudToggleItem Value="CmsFormat.Html" Text="HTML" />
                 </MudToggleGroup>
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Scripts, frames, forms and event handlers are removed when the page is shown."]</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary flex-grow-1">@L["Scripts, frames, forms and event handlers are removed when the page is shown."]</MudText>
+                @if (_format == CmsFormat.Html && _widgets is { Count: > 0 })
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Widgets" OnClick="InsertWidgetAsync"
+                               data-testid="cms-insert-widget">@L["Insert web component"]</MudButton>
+                }
             </MudStack>
             <div class="cw-cms-write">
                 <div>
-                    <CodeEditor Value="@_content" ValueChanged="ContentChanged" Language="@(_format == CmsFormat.Html ? "html" : "markdown")" Label="@L["Source"]" Height="460px" />
+                    @if (_format == CmsFormat.Html)
+                    {
+                        @* the mail editor's visual and source modes, the engine of the editor setting; markup the visual editor would change stays a protected chip *@
+                        <MailBodyEditor @ref="_html" Value="@_content" ValueChanged="ContentChanged" Placeholders="false" Label="@L["Source"]" Height="460px" />
+                    }
+                    else
+                    {
+                        <CodeEditor Value="@_content" ValueChanged="ContentChanged" Language="markdown" Label="@L["Source"]" Height="460px" />
+                    }
                     @if (Error("Content") is { } contentError)
                     {
                         <MudText Typo="Typo.caption" Color="Color.Error" Class="px-2" data-testid="cms-content-error">@contentError</MudText>
@@ -105,8 +120,8 @@ else
                         }
                         else
                         {
-                            @* sanitized by the server *@
-                            <div class="cw-cms-content">@((MarkupString)_preview)</div>
+                            @* sanitized by the server with the web components registered now *@
+                            <div class="cw-cms-content"><CmsHtml Html="@_preview" /></div>
                         }
                     </div>
                 </div>
@@ -153,6 +168,17 @@ else
                     </div>
                 }
                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-3">@AccessHint</MudText>
+                <MudDivider Class="my-4" />
+                <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Only from"]</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">@L["Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer."]</MudText>
+                <MudStack Spacing="3">
+                    <MudTextField T="string" @bind-Value="_allowedIpRanges" Label="@L["Allowed IP ranges"]" Variant="Variant.Outlined" Lines="3" Sizing="InputSizing.Auto" MaxLines="8"
+                                  HelperText="@L["One per line, e.g. 203.0.113.0/24 or 2001:db8::/32."]" Error="@(Error("AllowedIpRanges") is not null)" ErrorText="@Error("AllowedIpRanges")"
+                                  data-testid="cms-allowed-ips" />
+                    <MudTextField T="string" @bind-Value="_allowedDomains" Label="@L["Allowed domains"]" Variant="Variant.Outlined" Lines="3" Sizing="InputSizing.Auto" MaxLines="8"
+                                  HelperText="@L["One host name per line, e.g. tracking.example.com."]" Error="@(Error("AllowedDomains") is not null)" ErrorText="@Error("AllowedDomains")"
+                                  data-testid="cms-allowed-domains" />
+                </MudStack>
             </MudPaper>
 
             <MudPaper Outlined="true" Class="cw-cms-section">

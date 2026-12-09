@@ -629,6 +629,26 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Cms_and_widgets_together_wire_the_web_components_into_cms_pages()
+    {
+        var both = await template.CreateAsync("cms-widgets", "--cms", "true", "--widgets", "true");
+        Read(both, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain(@"..\Shop.Widgets.Components\Shop.Widgets.Components.csproj");
+        var program = Read(both, "src/Shop.Web.Client/Program.cs");
+        program.ShouldContain("AddCoworkeeCmsWidgets(baseAddress, WidgetCatalog.Register);");
+        program.IndexOf("AddCoworkeeCmsWidgets(", StringComparison.Ordinal).ShouldBeGreaterThan(program.IndexOf("AddCoworkeeCms(", StringComparison.Ordinal));
+        TemplateTests.ShouldHaveNoLeftovers(both);
+
+        var widgetsOnly = await template.CreateAsync("widgets-only", "--widgets", "true");
+        Read(widgetsOnly, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldNotContain("Shop.Widgets.Components");
+        Read(widgetsOnly, "src/Shop.Web.Client/Program.cs").ShouldNotContain("AddCoworkeeCmsWidgets");
+        TemplateTests.ShouldHaveNoLeftovers(widgetsOnly);
+
+        var cmsOnly = await template.CreateAsync("cms-only", "--cms", "true");
+        Read(cmsOnly, "src/Shop.Web.Client/Program.cs").ShouldNotContain("AddCoworkeeCmsWidgets");
+        Read(cmsOnly, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldNotContain("Shop.Widgets.Components");
+    }
+
+    [Fact]
     public async Task Generated_app_with_widgets_builds_and_scopes_the_css()
     {
         var app = await template.CreateAsync("build-widgets", "--widgets", "true", "--samples", "true", "--grafana", "false", "--webDataStudio", "false");

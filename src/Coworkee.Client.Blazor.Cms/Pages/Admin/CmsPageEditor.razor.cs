@@ -4,11 +4,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Cms.Api;
+using Coworkee.Client.Blazor.Cms.Widgets;
+using Coworkee.Client.Blazor.Components.Mail;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
@@ -19,6 +22,8 @@ namespace Coworkee.Client.Blazor.Cms.Pages.Admin;
 /// Creates (<c>admin/pages/new</c>) or edits (<c>admin/pages/{Id}</c>) a page: content with a live preview from the server, access, placement and
 /// the versions. Validation messages of the API show at their fields. A save elsewhere reloads the form, or, with unsaved input, offers the newest
 /// version; saving over it is refused by the server (409, <see cref="SaveCmsPageRequest.ExpectedVersion"/>). Leaving with unsaved input asks first.
+/// HTML pages are written in the mail editor's visual and source modes and take web components (<see cref="WidgetInsertDialog"/>); Markdown pages in
+/// the source only.
 /// </summary>
 public partial class CmsPageEditor : IDisposable
 {
@@ -49,6 +54,13 @@ public partial class CmsPageEditor : IDisposable
     private List<Guid> _groupIds = [];
     private bool _inFooter;
     private int _footerOrder;
+    // one per line, as the fields show them
+    private string _allowedIpRanges = string.Empty;
+    private string _allowedDomains = string.Empty;
+
+    // the web components the API describes; null while it serves none
+    private IReadOnlyList<WidgetDto>? _widgets;
+    private MailBodyEditor? _html;
 
     private IReadOnlyList<RoleDto> _roles = [];
     // until the roles are read every chosen role would show as unknown for a moment
@@ -79,6 +91,8 @@ public partial class CmsPageEditor : IDisposable
     [Inject] private IDialogService Dialogs { get; set; } = null!;
 
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
+
+    [Inject] private WidgetsInfoStore WidgetsInfo { get; set; } = null!;
 
     /// <summary>The form differs from the page as loaded or saved last.</summary>
     public bool Dirty => _unavailable is null && Snapshot() != _baseline;
@@ -114,6 +128,8 @@ public partial class CmsPageEditor : IDisposable
         _rolesLoaded = true;
         StateHasChanged();
         _groupNames = await VisibleFor.GroupNamesAsync(Identity);
+        StateHasChanged();
+        _widgets = (await WidgetsInfo.GetAsync())?.Manifest.Widgets;
         StateHasChanged();
     }
 
@@ -171,6 +187,7 @@ public partial class CmsPageEditor : IDisposable
         _groupIds = [];
         _inFooter = false;
         _footerOrder = 0;
+        _allowedIpRanges = _allowedDomains = string.Empty;
         ClearMessages();
         _baseline = Snapshot();
     }
@@ -248,6 +265,8 @@ public partial class CmsPageEditor : IDisposable
         _groupIds = [.. page.GroupIds];
         _inFooter = page.InFooter;
         _footerOrder = page.FooterOrder;
+        _allowedIpRanges = string.Join('\n', page.AllowedIpRanges ?? []);
+        _allowedDomains = string.Join('\n', page.AllowedDomains ?? []);
         ClearMessages();
         _baseline = Snapshot();
     }
@@ -310,7 +329,19 @@ public partial class CmsPageEditor : IDisposable
 
     private SaveCmsPageRequest Request() => new(
         _slug, _title.Trim(), _format, _content, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _withLayout, _access,
-        _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder, _version > 0 ? _version : null);
+        _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder, _version > 0 ? _version : null,
+        Lines(_allowedIpRanges), Lines(_allowedDomains));
+
+    private static string[] Lines(string text) => text.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    // the plain tag at the cursor: the visual editor shows it as a chip, the preview as the web component
+    private async Task InsertWidgetAsync()
+    {
+        if (_widgets is { Count: > 0 } widgets && await WidgetInsertDialog.ShowAsync(Dialogs, L, widgets) is { } tag && _html is not null)
+        {
+            await _html.InsertHtmlAsync(tag);
+        }
+    }
 
     private async Task SaveAsync()
     {
@@ -364,9 +395,11 @@ public partial class CmsPageEditor : IDisposable
         {
             // the request is validated as "Page": Page.Slug, Page.Title, ...
             var field = key.StartsWith("Page.", StringComparison.Ordinal) ? key["Page.".Length..] : key;
-            if (field is "Title" or "Slug" or "Content" or "RoleIds" or "GroupIds")
+            // an entry of a list (AllowedIpRanges[2]) shows at its field
+            field = field.Split('[')[0];
+            if (field is "Title" or "Slug" or "Content" or "RoleIds" or "GroupIds" or "AllowedIpRanges" or "AllowedDomains")
             {
-                _errors[field] = [.. _errors.GetValueOrDefault(field, []), .. messages];
+                _errors[field] = [.. _errors.GetValueOrDefault(field, []).Concat(messages).Distinct()];
             }
             else
             {

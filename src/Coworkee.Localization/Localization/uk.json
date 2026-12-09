@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Щоб переглянути з публікованим ключем, спершу створіть його.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Які сайти можуть вбудовувати вебкомпоненти й входити через них, і де відповідають анонімні. Зміни діють одразу.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Ваша сторінка може змінити тему змінними --cw-primary, --cw-radius і --cw-font.",
-  "Detail: {0}": "Подробиці: {0}"
+  "Detail: {0}": "Подробиці: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Атрибут {0} елемента <{1}> не вдалося прочитати, його пропущено.",
+  "The web component <{0}> failed and is not shown.": "Вебкомпонент <{0}> завершився з помилкою і не показаний.",
+  "This content uses markup the visual editor would change": "Цей вміст використовує розмітку, яку візуальний редактор змінив би",
+  "Insert web component": "Вставити вебкомпонент",
+  "Only from": "Лише з",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Порожні поля нічого не обмежують. Запит з іншої мережі або для іншого домену не знаходить сторінку, зокрема в навігації та нижньому колонтитулі.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "По одному на рядок, наприклад 203.0.113.0/24 або 2001:db8::/32.",
+  "Allowed domains": "Дозволені домени",
+  "One host name per line, e.g. tracking.example.com.": "По одному імені хоста на рядок, наприклад tracking.example.com.",
+  "Web component": "Вебкомпонент",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Сторінка показує вебкомпонент із входом застосунку; вебкомпонент, зареєстрований пізніше, з'явиться після повторного збереження сторінки.",
+  "Insert": "Вставити",
+  "At most 50 IP ranges.": "Не більше 50 діапазонів IP.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Введіть IP-адреси або діапазони, наприклад 203.0.113.0/24, по одному на рядок.",
+  "At most 50 domains.": "Не більше 50 доменів.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Введіть імена хостів, наприклад tracking.example.com, без https:// і шляху, по одному на рядок."
 }

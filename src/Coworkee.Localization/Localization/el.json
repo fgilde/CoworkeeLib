@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Για προεπισκόπηση με δημοσιεύσιμο κλειδί, δημιουργήστε πρώτα ένα.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Ποιοι ιστότοποι μπορούν να ενσωματώνουν τα στοιχεία ιστού και να συνδέονται μέσω αυτών, και πού απαντούν τα ανώνυμα. Οι αλλαγές ισχύουν αμέσως.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Η σελίδα σας μπορεί να αλλάξει το θέμα με τις μεταβλητές --cw-primary, --cw-radius και --cw-font.",
-  "Detail: {0}": "Λεπτομέρειες: {0}"
+  "Detail: {0}": "Λεπτομέρειες: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Το χαρακτηριστικό {0} του <{1}> δεν ήταν δυνατό να διαβαστεί και παραλείπεται.",
+  "The web component <{0}> failed and is not shown.": "Το στοιχείο ιστού <{0}> απέτυχε και δεν εμφανίζεται.",
+  "This content uses markup the visual editor would change": "Αυτό το περιεχόμενο χρησιμοποιεί σήμανση που ο οπτικός επεξεργαστής θα άλλαζε",
+  "Insert web component": "Εισαγωγή στοιχείου ιστού",
+  "Only from": "Μόνο από",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Τα κενά πεδία δεν περιορίζουν τίποτα. Ένα αίτημα από άλλο δίκτυο ή για άλλο τομέα δεν βρίσκει τη σελίδα, ούτε στην πλοήγηση και στο υποσέλιδο.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Ένα ανά γραμμή, π.χ. 203.0.113.0/24 ή 2001:db8::/32.",
+  "Allowed domains": "Επιτρεπόμενοι τομείς",
+  "One host name per line, e.g. tracking.example.com.": "Ένα όνομα κεντρικού υπολογιστή ανά γραμμή, π.χ. tracking.example.com.",
+  "Web component": "Στοιχείο ιστού",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Η σελίδα εμφανίζει το στοιχείο ιστού με τη σύνδεση της εφαρμογής· ένα στοιχείο ιστού που καταχωρίζεται αργότερα εμφανίζεται αφού η σελίδα αποθηκευτεί ξανά.",
+  "Insert": "Εισαγωγή",
+  "At most 50 IP ranges.": "Το πολύ 50 εύρη IP.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Εισαγάγετε διευθύνσεις ή εύρη IP όπως 203.0.113.0/24, ένα ανά γραμμή.",
+  "At most 50 domains.": "Το πολύ 50 τομείς.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Εισαγάγετε ονόματα κεντρικών υπολογιστών όπως tracking.example.com, χωρίς https:// ή διαδρομή, ένα ανά γραμμή."
 }

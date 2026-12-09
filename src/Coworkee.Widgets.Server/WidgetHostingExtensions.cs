@@ -1,3 +1,5 @@
+using Coworkee.Application.Html;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,7 +19,8 @@ public static class WidgetHostingExtensions
 {
     /// <summary>
     /// The widgets of the app on the API: the manifest, the preview frame and the info call describe them. Pass the same <paramref name="register"/>
-    /// the widgets app uses (<c>WidgetCatalog.Register</c>).
+    /// the widgets app uses (<c>WidgetCatalog.Register</c>). HTML pages (CMS) keep the tags of these widgets with their attributes
+    /// (<see cref="CustomElementOptions"/>).
     /// </summary>
     public static IServiceCollection AddCoworkeeWidgetsHost(this IServiceCollection services, Action<WidgetRegistry> register)
     {
@@ -25,6 +28,13 @@ public static class WidgetHostingExtensions
         register(registry);
         services.AddSingleton(registry);
         services.AddSingleton(_ => WidgetManifestBuilder.Build(registry));
+        services.AddOptions<CustomElementOptions>().Configure<WidgetManifestDto>((options, manifest) =>
+        {
+            foreach (var widget in manifest.Widgets)
+            {
+                options.Add(widget.Tag, [.. widget.Parameters.Select(p => p.Attribute), "group", "class"]);
+            }
+        });
         return services;
     }
 

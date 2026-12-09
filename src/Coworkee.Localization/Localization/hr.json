@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Za pregled s ključem za objavu najprije izradite jedan.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Koja web-mjesta smiju ugraditi web komponente i prijavljivati se putem njih te gdje anonimne odgovaraju. Promjene vrijede odmah.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Vaša stranica može promijeniti temu varijablama --cw-primary, --cw-radius i --cw-font.",
-  "Detail: {0}": "Pojedinosti: {0}"
+  "Detail: {0}": "Pojedinosti: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Atribut {0} elementa <{1}> nije moguće pročitati i izostavljen je.",
+  "The web component <{0}> failed and is not shown.": "Web komponenta <{0}> nije uspjela i ne prikazuje se.",
+  "This content uses markup the visual editor would change": "Ovaj sadržaj koristi oznake koje bi vizualni uređivač promijenio",
+  "Insert web component": "Umetni web komponentu",
+  "Only from": "Samo s",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Prazna polja ništa ne ograničavaju. Zahtjev s druge mreže ili za drugu domenu ne pronalazi stranicu, ni u navigaciji ni u podnožju.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Jedan po retku, npr. 203.0.113.0/24 ili 2001:db8::/32.",
+  "Allowed domains": "Dopuštene domene",
+  "One host name per line, e.g. tracking.example.com.": "Jedan naziv hosta po retku, npr. tracking.example.com.",
+  "Web component": "Web komponenta",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Stranica prikazuje web komponentu s prijavom aplikacije; web komponenta registrirana kasnije pojavljuje se nakon ponovnog spremanja stranice.",
+  "Insert": "Umetni",
+  "At most 50 IP ranges.": "Najviše 50 IP raspona.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Unesite IP adrese ili raspone poput 203.0.113.0/24, jedan po retku.",
+  "At most 50 domains.": "Najviše 50 domena.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Unesite nazive hostova poput tracking.example.com, bez https:// ili putanje, jedan po retku."
 }

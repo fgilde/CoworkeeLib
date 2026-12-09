@@ -2,5 +2,7 @@
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <ProjectReference Include="..\Coworkee.Client.Blazor\Coworkee.Client.Blazor.csproj" />
+    <!-- web components on HTML pages render as their components in the app (AddCoworkeeCmsWidgets) -->
+    <ProjectReference Include="..\Coworkee.Widgets\Coworkee.Widgets.csproj" />
   </ItemGroup>
 </Project>

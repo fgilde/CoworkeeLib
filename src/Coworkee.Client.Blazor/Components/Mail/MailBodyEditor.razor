@@ -11,7 +11,7 @@
     .cw-mail-visual span.mention[data-__data-json^='{"raw"']::after { color: var(--mud-palette-secondary); }
 </style>
 <MudGrid Spacing="2">
-    <MudItem xs="12" md="9">
+    <MudItem xs="12" md="@(Placeholders ? 9 : 12)">
         <MudStack Spacing="1">
             <MudStack Row="true" AlignItems="AlignItems.Center">
                 <MudToggleGroup T="EditorMode" Value="_mode" ValueChanged="SetModeAsync" Size="Size.Small" Color="Color.Primary" Outlined="true" Delimiters="false">
@@ -20,14 +20,20 @@
                 </MudToggleGroup>
                 @if (_mode == EditorMode.Visual)
                 {
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@L["Type { or press Ctrl+Space to insert a placeholder"]</MudText>
+                    @if (Placeholders)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@L["Type { or press Ctrl+Space to insert a placeholder"]</MudText>
+                    }
                 }
                 else
                 {
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@L["Type {{ or press Ctrl+Space for placeholders"]</MudText>
+                    @if (Placeholders)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@L["Type {{ or press Ctrl+Space for placeholders"]</MudText>
+                    }
                     @if (!VisualAllowed)
                     {
-                        <MudText Typo="Typo.caption" Color="Color.Secondary" data-testid="mail-visual-hint">@L["This template uses layout or logic the visual editor would change"]</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" data-testid="mail-visual-hint">@(Placeholders ? L["This template uses layout or logic the visual editor would change"] : L["This content uses markup the visual editor would change"])</MudText>
                     }
                 }
             </MudStack>
@@ -39,11 +45,15 @@
             }
             else
             {
-                <CodeEditor @ref="_source" Value="@Value" ValueChanged="SourceChangedAsync" Language="html" Label="@L["Body"]" Completions="_completions" CompletionTrigger="{{" Highlight="@PlaceholderPattern" Height="@Height" />
+                <CodeEditor @ref="_source" Value="@Value" ValueChanged="SourceChangedAsync" Language="html" Label="@(Label ?? L["Body"])" Completions="@(Placeholders ? _completions : null)"
+                            CompletionTrigger="@(Placeholders ? "{{" : null)" Highlight="@(Placeholders ? PlaceholderPattern : null)" Height="@Height" />
             }
         </MudStack>
     </MudItem>
-    <MudItem xs="12" md="3">
-        <MailVariablesPanel Variables="Variables" OnPick="InsertVariableAsync" Height="@Height" />
-    </MudItem>
+    @if (Placeholders)
+    {
+        <MudItem xs="12" md="3">
+            <MailVariablesPanel Variables="Variables" OnPick="InsertVariableAsync" Height="@Height" />
+        </MudItem>
+    }
 </MudGrid>

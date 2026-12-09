@@ -42,4 +42,21 @@ public sealed class WidgetAttributeMapperTests
         error.ShouldBeNull();
         parameters.Keys.ShouldBe(["Striped"]);
     }
+
+    // a JSON parameter whose type the app's options do not know (a source generated context without it) is an error, not a crash
+    [Fact]
+    public void A_json_type_the_options_cannot_read_is_reported_not_thrown()
+    {
+        var withoutColumns = new JsonSerializerOptions { TypeInfoResolver = AppJson.Default };
+
+        var (parameters, error) = WidgetAttributeMapper.ToParameters(List, new Dictionary<string, string?> { ["columns"] = """{"x":1}""", ["page-size"] = "3" }, withoutColumns);
+
+        error.ShouldBe("columns");
+        parameters.ContainsKey("Columns").ShouldBeFalse();
+        parameters["PageSize"].ShouldBe(3);
+        // an empty JSON attribute means no value
+        WidgetAttributeMapper.ToParameters(List, new Dictionary<string, string?> { ["columns"] = " " }, Json).ShouldSatisfyAllConditions(
+            r => r.Error.ShouldBeNull(),
+            r => r.Parameters["Columns"].ShouldBeNull());
+    }
 }

@@ -11,7 +11,9 @@ namespace Coworkee.Client.Blazor.Components.Mail;
 
 /// <summary>
 /// Edits a mail body visually (placeholders as chips: <c>{</c>, <c>{{</c>, Ctrl+Space or the toolbar button open the list) or as source
-/// (suggestions after <c>{{</c> and on Ctrl+Space, placeholders highlighted); the value is always plain Scriban/HTML.
+/// (suggestions after <c>{{</c> and on Ctrl+Space, placeholders highlighted); the value is always plain Scriban/HTML. Without
+/// <see cref="Placeholders"/> it edits plain HTML (CMS pages): no placeholder list, trigger or suggestions; markup the editor would change still
+/// opens as protected chips.
 /// </summary>
 public partial class MailBodyEditor : IAsyncDisposable
 {
@@ -26,7 +28,7 @@ public partial class MailBodyEditor : IAsyncDisposable
         Source,
     }
 
-    private readonly object[] _modules;
+    private object[] _modules = [];
     private EditorMode _mode;
     private bool _modeChosen;
     private string _html = string.Empty;
@@ -42,16 +44,20 @@ public partial class MailBodyEditor : IAsyncDisposable
     private bool _hooked;
     private bool _touched;
 
-    public MailBodyEditor() => _modules = [new MentionModule<MailPlaceholder>(SearchAsync, '{')];
-
-    protected override void OnInitialized() =>
+    protected override void OnInitialized()
+    {
+        // without placeholders the module still keeps the protected chips (a mention node), it only opens no list: no trigger character
+        _modules = [Placeholders ? new MentionModule<MailPlaceholder>(SearchAsync, '{') : new MentionModule<MailPlaceholder>(SearchAsync, Array.Empty<char>())];
         // what mail clients render: no images (data URLs), no alignment or indent (Quill writes them as classes), no code blocks
         _tools =
         [
             QuillTools.Header(), QuillTools.Bold(), QuillTools.Italic(), QuillTools.Underline(), QuillTools.Strike(), QuillTools.Color(), QuillTools.Background(),
             QuillTools.OrderedList(), QuillTools.BulletList(), QuillTools.Blockquote(), QuillTools.Link(), new QuillTool("ql-clean", group: 6),
-            new CustomTool((_, _) => OpenPlaceholdersAsync(), Icons.Material.Outlined.DataObject, L["Insert placeholder"], Color.Inherit, 7, "cw-insert-placeholder"),
+            .. Placeholders
+                ? new QuillTool[] { new CustomTool((_, _) => OpenPlaceholdersAsync(), Icons.Material.Outlined.DataObject, L["Insert placeholder"], Color.Inherit, 7, "cw-insert-placeholder") }
+                : [],
         ];
+    }
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -71,6 +77,15 @@ public partial class MailBodyEditor : IAsyncDisposable
 
     /// <summary>Height of the editor and the placeholder list, any CSS length.</summary>
     [Parameter] public string Height { get; set; } = "360px";
+
+    /// <summary>
+    /// False edits HTML without placeholders: no variables panel (the editor takes the full width), no <c>{</c> list, no Scriban suggestions and no
+    /// placeholder hints. Set once, at the first render.
+    /// </summary>
+    [Parameter] public bool Placeholders { get; set; } = true;
+
+    /// <summary>The label of the source editor; "Body" when not set.</summary>
+    [Parameter] public string? Label { get; set; }
 
     private bool VisualAllowed => MailVisualMode.Allowed(Value);
 
@@ -125,6 +140,28 @@ public partial class MailBodyEditor : IAsyncDisposable
         else
         {
             await _visual.InsertHtmlAsync(MailMentionHtml.ToMentions(snippet, _known, Localize));
+        }
+    }
+
+    /// <summary>
+    /// Inserts <paramref name="html"/> (an element such as a web component's tag) at the cursor of the source, or in the visual editor as a protected chip
+    /// that keeps it as written.
+    /// </summary>
+    public async Task InsertHtmlAsync(string html)
+    {
+        Touch();
+        if (_mode == EditorMode.Source && _source is not null)
+        {
+            await _source.InsertAsync(html);
+        }
+        else if (_mode == EditorMode.Visual && _visual is not null)
+        {
+            await _visual.InsertHtmlAsync(MailMentionHtml.ToMentions(html, _known, Localize));
+        }
+        else
+        {
+            // no editor rendered yet: at the end
+            await EmitAsync(Value + html);
         }
     }
 
@@ -184,7 +221,7 @@ public partial class MailBodyEditor : IAsyncDisposable
             return;
         }
 
-        if (_hooked)
+        if (_hooked || !Placeholders)
         {
             return;
         }

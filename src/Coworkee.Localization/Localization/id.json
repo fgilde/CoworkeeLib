@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Untuk pratinjau dengan kunci yang dapat dipublikasikan, buat satu terlebih dahulu.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Situs mana yang boleh menyematkan komponen web dan masuk melaluinya, serta di mana komponen anonim menjawab. Perubahan langsung berlaku.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Halaman Anda dapat mengubah tema dengan variabel --cw-primary, --cw-radius, dan --cw-font.",
-  "Detail: {0}": "Detail: {0}"
+  "Detail: {0}": "Detail: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Atribut {0} dari <{1}> tidak dapat dibaca dan dilewati.",
+  "The web component <{0}> failed and is not shown.": "Komponen web <{0}> gagal dan tidak ditampilkan.",
+  "This content uses markup the visual editor would change": "Konten ini memakai markup yang akan diubah oleh editor visual",
+  "Insert web component": "Sisipkan komponen web",
+  "Only from": "Hanya dari",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Kolom kosong tidak membatasi apa pun. Permintaan dari jaringan lain atau untuk domain lain tidak menemukan halaman, juga tidak di navigasi dan footer.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Satu per baris, mis. 203.0.113.0/24 atau 2001:db8::/32.",
+  "Allowed domains": "Domain yang diizinkan",
+  "One host name per line, e.g. tracking.example.com.": "Satu nama host per baris, mis. tracking.example.com.",
+  "Web component": "Komponen web",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Halaman menampilkan komponen web dengan login aplikasi; komponen web yang didaftarkan kemudian tampil setelah halaman disimpan lagi.",
+  "Insert": "Sisipkan",
+  "At most 50 IP ranges.": "Paling banyak 50 rentang IP.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Masukkan alamat atau rentang IP seperti 203.0.113.0/24, satu per baris.",
+  "At most 50 domains.": "Paling banyak 50 domain.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Masukkan nama host seperti tracking.example.com, tanpa https:// atau path, satu per baris."
 }

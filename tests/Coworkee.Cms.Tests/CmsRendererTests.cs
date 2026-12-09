@@ -1,3 +1,4 @@
+using Coworkee.Application.Html;
 using Coworkee.Cms.Rendering;
 using Coworkee.Contracts.Cms;
 
@@ -54,4 +55,57 @@ public sealed class CmsRendererTests
     [InlineData("Line one\\\nLine two")]
     public void Markdown_hard_breaks_become_line_breaks(string content) =>
         CmsRenderer.Render(CmsFormat.Markdown, content).ShouldBe("<p>Line one<br>\nLine two</p>\n");
+
+    private static readonly CustomElementOptions Widgets = new CustomElementOptions().Add("cw-data-table", ["set", "dense", "group", "class"]);
+
+    private static string WithWidgets(string content, CmsFormat format = CmsFormat.Html) => CmsRenderer.Render(format, content, Widgets);
+
+    [Fact]
+    public void Registered_widget_tags_and_their_attributes_survive_in_html_pages()
+    {
+        var html = WithWidgets("<cw-data-table set=\"Products\" dense onclick=\"x()\" style=\"color:red\"></cw-data-table>");
+
+        html.ShouldStartWith("<cw-data-table");
+        html.ShouldContain("set=\"Products\"");
+        html.ShouldContain("dense=\"\"");
+        html.ShouldNotContain("onclick");
+        // style follows the sanitizer's own rule, as on every element
+        var paragraph = Html("<p style=\"color:red\">a</p>");
+        html.ShouldContain(paragraph[paragraph.IndexOf(" style=", StringComparison.Ordinal)..paragraph.IndexOf('>')]);
+    }
+
+    [Fact]
+    public void Unknown_tags_stay_stripped()
+    {
+        var html = WithWidgets("<cw-unknown a=\"1\"></cw-unknown><script>alert(1)</script><cw-data-table set=\"P\" bogus=\"1\"></cw-data-table>");
+
+        html.ShouldNotContain("cw-unknown");
+        html.ShouldNotContain("script");
+        html.ShouldNotContain("bogus");
+        html.ShouldContain("<cw-data-table set=\"P\"></cw-data-table>");
+    }
+
+    [Theory]
+    [InlineData("<cw-data-table set=\"javascript:alert(1)\"></cw-data-table>")]
+    [InlineData("<cw-data-table set=\" java&#x09;script:alert(1)\"></cw-data-table>")]
+    [InlineData("<cw-data-table set=\"data:text/html,x\"></cw-data-table>")]
+    [InlineData("<cw-data-table set=\"vbscript:x\"></cw-data-table>")]
+    public void A_registered_attribute_with_a_script_address_is_dropped(string content) =>
+        WithWidgets(content).ShouldBe("<cw-data-table></cw-data-table>");
+
+    [Fact]
+    public void An_event_attribute_is_never_allowed_even_when_registered()
+    {
+        var options = new CustomElementOptions().Add("cw-x", ["onload", "set"]);
+
+        CmsRenderer.Render(CmsFormat.Html, "<cw-x onload=\"alert(1)\" set=\"a\"></cw-x>", options).ShouldBe("<cw-x set=\"a\"></cw-x>");
+    }
+
+    [Fact]
+    public void Markdown_pages_keep_stripping_widget_tags()
+    {
+        WithWidgets("Text\n\n<cw-data-table set=\"P\"></cw-data-table>", CmsFormat.Markdown).ShouldNotContain("cw-data-table");
+        // and without the registry nothing changes for HTML either
+        Html("<cw-data-table set=\"P\"></cw-data-table>").ShouldNotContain("cw-data-table");
+    }
 }

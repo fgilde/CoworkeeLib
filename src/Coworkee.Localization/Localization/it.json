@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Per l'anteprima con una chiave pubblicabile, creane prima una.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Quali siti possono incorporare i componenti web e accedere tramite essi, e dove rispondono quelli anonimi. Le modifiche valgono subito.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "La tua pagina può cambiare il tema con le variabili --cw-primary, --cw-radius e --cw-font.",
-  "Detail: {0}": "Dettaglio: {0}"
+  "Detail: {0}": "Dettaglio: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "L'attributo {0} di <{1}> non è leggibile e viene omesso.",
+  "The web component <{0}> failed and is not shown.": "Il componente web <{0}> non è riuscito e non viene mostrato.",
+  "This content uses markup the visual editor would change": "Questo contenuto usa markup che l'editor visuale modificherebbe",
+  "Insert web component": "Inserisci componente web",
+  "Only from": "Solo da",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "I campi vuoti non limitano nulla. Una richiesta da un'altra rete o per un altro dominio non trova la pagina, nemmeno nella navigazione e nel piè di pagina.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Uno per riga, ad es. 203.0.113.0/24 o 2001:db8::/32.",
+  "Allowed domains": "Domini consentiti",
+  "One host name per line, e.g. tracking.example.com.": "Un nome host per riga, ad es. tracking.example.com.",
+  "Web component": "Componente web",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "La pagina mostra il componente web con l'accesso dell'app; un componente web registrato in seguito appare dopo un nuovo salvataggio della pagina.",
+  "Insert": "Inserisci",
+  "At most 50 IP ranges.": "Al massimo 50 intervalli IP.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Inserisci indirizzi o intervalli IP come 203.0.113.0/24, uno per riga.",
+  "At most 50 domains.": "Al massimo 50 domini.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Inserisci nomi host come tracking.example.com, senza https:// né percorso, uno per riga."
 }

@@ -1,3 +1,4 @@
+using Coworkee.Application.Html;
 using Coworkee.Application.Messaging;
 using Coworkee.Cms.Domain;
 using Coworkee.Cms.Rendering;
@@ -6,11 +7,13 @@ using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.Cms.Features.Pages;
 
 /// <summary>The admin side of pages: every create, update and restore renders the source and adds a version.</summary>
-internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser currentUser, TimeProvider clock, IUserDirectory? users = null)
+internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser currentUser, TimeProvider clock, IOptions<CustomElementOptions> elements,
+    IUserDirectory? users = null)
     : IHandler<GetCmsPagesQuery, Result<IReadOnlyList<CmsPageSummaryDto>>>,
       IHandler<GetCmsPageQuery, Result<CmsPageDto>>,
       IHandler<CreateCmsPageCommand, Result<CmsPageDto>>,
@@ -106,7 +109,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
 
         var names = await NamesAsync([version], cancellationToken);
         return new CmsPageVersionDto(version.Number, version.Title, version.Format, version.CreatedAt, Name(names, version), version.Content,
-            CmsRenderer.Render(version.Format, version.Content));
+            CmsRenderer.Render(version.Format, version.Content, Elements));
     }
 
     public async Task<Result<CmsPageDto>> HandleAsync(RestoreCmsPageVersionCommand command, CancellationToken cancellationToken)
@@ -129,25 +132,28 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.Title = version.Title;
         page.Format = version.Format;
         page.Content = version.Content;
-        page.RenderedHtml = CmsRenderer.Render(version.Format, version.Content);
+        page.RenderedHtml = CmsRenderer.Render(version.Format, version.Content, Elements);
         AddVersion(page);
         return await SaveAsync(page, cancellationToken);
     }
 
     public Task<Result<string>> HandleAsync(PreviewCmsPageQuery query, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(CmsRenderer.Render(query.Format, query.Content));
+        Task.FromResult<Result<string>>(CmsRenderer.Render(query.Format, query.Content, Elements));
+
+    // the web components registered now: a page saved before one was registered keeps it only after another save
+    private CustomElementOptions Elements => elements.Value;
 
     private Task<CmsPage?> FindAsync(Guid id, CancellationToken cancellationToken) => db.Set<CmsPage>().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
     private IQueryable<CmsPageVersion> Versions(Guid pageId) => db.Set<CmsPageVersion>().AsNoTracking().Where(v => v.PageId == pageId);
 
-    private static void Apply(CmsPage page, SaveCmsPageRequest request)
+    private void Apply(CmsPage page, SaveCmsPageRequest request)
     {
         page.Slug = request.Slug;
         page.Title = request.Title.Trim();
         page.Format = request.Format;
         page.Content = request.Content;
-        page.RenderedHtml = CmsRenderer.Render(request.Format, request.Content);
+        page.RenderedHtml = CmsRenderer.Render(request.Format, request.Content, Elements);
         page.Icon = string.IsNullOrWhiteSpace(request.Icon) ? null : request.Icon.Trim();
         page.WithLayout = request.WithLayout;
         page.Access = request.Access!.Value; // required by the validator
@@ -155,6 +161,8 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.GroupIds = request.Access == CmsAccess.Groups ? [.. (request.GroupIds ?? []).Distinct()] : [];
         page.InFooter = request.InFooter;
         page.FooterOrder = request.FooterOrder;
+        page.AllowedIpRanges = [.. (request.AllowedIpRanges ?? []).Select(r => r.Trim()).Distinct()];
+        page.AllowedDomains = [.. (request.AllowedDomains ?? []).Select(SaveCmsPageRequest.NormalizeDomain).Distinct()];
     }
 
     // a save over another one answers 409 through ExpectedVersion; two saves in the same instant read the same Version: the later one finds it
@@ -206,5 +214,5 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
 
     private static CmsPageDto ToDto(CmsPage page) =>
         new(page.Id, page.Slug, page.Title, page.Format, page.Content, page.RenderedHtml, page.Icon, page.WithLayout, page.Access, page.RoleIds, page.GroupIds,
-            page.InFooter, page.FooterOrder, page.Version, page.ModifiedAt ?? page.CreatedAt);
+            page.InFooter, page.FooterOrder, page.Version, page.ModifiedAt ?? page.CreatedAt, page.AllowedIpRanges, page.AllowedDomains);
 }

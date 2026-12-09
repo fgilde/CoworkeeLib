@@ -1,0 +1,19 @@
+@* sanitized by the server: markup as it is, registered web components as their components *@
+@if (_segments is null)
+{
+    @((MarkupString)Html)
+}
+else
+{
+    @foreach (var segment in _segments)
+    {
+        @if (segment is CmsMarkup markup)
+        {
+            @((MarkupString)markup.Html)
+        }
+        else if (segment is CmsWidgetTag widget && _busReady)
+        {
+            <CmsWidgetHost Tag="widget" />
+        }
+    }
+}

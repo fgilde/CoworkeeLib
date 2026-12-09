@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "公開可能なキーでプレビューするには、先にキーを作成してください。",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Web コンポーネントを埋め込み、それを通じてログインできるサイトと、匿名のものが応答する場所。変更はすぐに適用されます。",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "ページでは変数 --cw-primary、--cw-radius、--cw-font でテーマを変更できます。",
-  "Detail: {0}": "詳細: {0}"
+  "Detail: {0}": "詳細: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "<{1}> の属性 {0} を読み取れなかったため、省略しました。",
+  "The web component <{0}> failed and is not shown.": "Web コンポーネント <{0}> でエラーが発生したため、表示されません。",
+  "This content uses markup the visual editor would change": "このコンテンツには、ビジュアル エディターが変更してしまうマークアップが含まれています",
+  "Insert web component": "Web コンポーネントを挿入",
+  "Only from": "許可する接続元",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "空の項目は何も制限しません。別のネットワークからの要求や別のドメインへの要求ではページが見つからず、ナビゲーションやフッターにも表示されません。",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "1 行に 1 つ。例: 203.0.113.0/24 や 2001:db8::/32。",
+  "Allowed domains": "許可するドメイン",
+  "One host name per line, e.g. tracking.example.com.": "1 行に 1 つのホスト名。例: tracking.example.com。",
+  "Web component": "Web コンポーネント",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "ページはアプリのサインインで Web コンポーネントを表示します。後から登録した Web コンポーネントは、ページを保存し直すと表示されます。",
+  "Insert": "挿入",
+  "At most 50 IP ranges.": "IP 範囲は 50 個までです。",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 のような IP アドレスまたは範囲を 1 行に 1 つずつ入力してください。",
+  "At most 50 domains.": "ドメインは 50 個までです。",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com のようなホスト名を、https:// やパスを付けずに 1 行に 1 つずつ入力してください。"
 }

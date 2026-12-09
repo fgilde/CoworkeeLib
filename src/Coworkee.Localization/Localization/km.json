@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "ដើម្បីមើលជាមុនជាមួយកូនសោដែលអាចផ្សព្វផ្សាយបាន សូមបង្កើតមួយជាមុនសិន។",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "គេហទំព័រណាខ្លះអាចបង្កប់សមាសធាតុវេប និងចូលគណនីតាមរយៈវា ហើយកន្លែងណាដែលសមាសធាតុអនាមិកឆ្លើយតប។ ការផ្លាស់ប្ដូរមានប្រសិទ្ធភាពភ្លាមៗ។",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "ទំព័ររបស់អ្នកអាចប្ដូររចនាប័ទ្មដោយអថេរ --cw-primary, --cw-radius និង --cw-font។",
-  "Detail: {0}": "ព័ត៌មានលម្អិត៖ {0}"
+  "Detail: {0}": "ព័ត៌មានលម្អិត៖ {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "មិនអាចអានលក្ខណៈ {0} របស់ <{1}> បានទេ ហើយត្រូវបានរំលង។",
+  "The web component <{0}> failed and is not shown.": "សមាសធាតុវេប <{0}> បានបរាជ័យ ហើយមិនត្រូវបានបង្ហាញទេ។",
+  "This content uses markup the visual editor would change": "មាតិកានេះប្រើសញ្ញាសម្គាល់ដែលកម្មវិធីកែសម្រួលមើលឃើញនឹងផ្លាស់ប្តូរ",
+  "Insert web component": "បញ្ចូលសមាសធាតុវេប",
+  "Only from": "តែពី",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "វាលទទេមិនកំណត់អ្វីទេ។ សំណើពីបណ្តាញផ្សេង ឬសម្រាប់ដែនផ្សេង រកមិនឃើញទំព័រទេ ហើយក៏មិនបង្ហាញក្នុងការរុករក និងបាតកថាដែរ។",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "មួយក្នុងមួយបន្ទាត់ ឧ. 203.0.113.0/24 ឬ 2001:db8::/32។",
+  "Allowed domains": "ដែនដែលបានអនុញ្ញាត",
+  "One host name per line, e.g. tracking.example.com.": "ឈ្មោះម៉ាស៊ីនមួយក្នុងមួយបន្ទាត់ ឧ. tracking.example.com។",
+  "Web component": "សមាសធាតុវេប",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "ទំព័របង្ហាញសមាសធាតុវេបជាមួយការចូលរបស់កម្មវិធី; សមាសធាតុវេបដែលចុះឈ្មោះពេលក្រោយ នឹងបង្ហាញបន្ទាប់ពីរក្សាទុកទំព័រម្តងទៀត។",
+  "Insert": "បញ្ចូល",
+  "At most 50 IP ranges.": "យ៉ាងច្រើន 50 ជួរ IP។",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "បញ្ចូលអាសយដ្ឋាន ឬជួរ IP ដូចជា 203.0.113.0/24 មួយក្នុងមួយបន្ទាត់។",
+  "At most 50 domains.": "យ៉ាងច្រើន 50 ដែន។",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "បញ្ចូលឈ្មោះម៉ាស៊ីនដូចជា tracking.example.com ដោយគ្មាន https:// ឬផ្លូវ មួយក្នុងមួយបន្ទាត់។"
 }

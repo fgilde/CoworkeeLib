@@ -21,6 +21,9 @@ internal sealed class CmsModelContributor : IModelContributor
             page.Property(p => p.RenderedHtml).IsNotAudited();
             page.Property(p => p.Icon).HasMaxLength(SaveCmsPageRequest.IconLength);
             page.Property(p => p.Access).HasConversion<string>().HasMaxLength(20);
+            // JSON arrays of at most MaxAllowedIpRanges and MaxAllowedDomains entries (the validator)
+            page.PrimitiveCollection(p => p.AllowedIpRanges).ElementType().HasMaxLength(SaveCmsPageRequest.AllowedEntryLength);
+            page.PrimitiveCollection(p => p.AllowedDomains).ElementType().HasMaxLength(SaveCmsPageRequest.AllowedEntryLength);
             // two saves in the same instant: the later one fails instead of numbering a second version alike (CmsPageHandlers answers 409)
             page.Property(p => p.Version).IsConcurrencyToken();
             page.HasIndex(p => new { p.TenantId, p.Slug }).IsUnique();

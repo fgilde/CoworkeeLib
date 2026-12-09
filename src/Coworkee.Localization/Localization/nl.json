@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Maak eerst een publiceerbare sleutel aan om er een voorbeeld mee te zien.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Welke sites de webcomponenten mogen insluiten en zich erbij mogen aanmelden, en waar anonieme antwoorden. Wijzigingen gelden direct.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Uw pagina kan het thema wijzigen met de variabelen --cw-primary, --cw-radius en --cw-font.",
-  "Detail: {0}": "Detail: {0}"
+  "Detail: {0}": "Detail: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Het kenmerk {0} van <{1}> kon niet worden gelezen en wordt weggelaten.",
+  "The web component <{0}> failed and is not shown.": "De webcomponent <{0}> is mislukt en wordt niet getoond.",
+  "This content uses markup the visual editor would change": "Deze inhoud gebruikt opmaak die de visuele editor zou wijzigen",
+  "Insert web component": "Webcomponent invoegen",
+  "Only from": "Alleen vanaf",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Lege velden beperken niets. Een verzoek vanuit een ander netwerk of voor een ander domein vindt de pagina niet, ook niet in de navigatie en de voettekst.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Eén per regel, bijv. 203.0.113.0/24 of 2001:db8::/32.",
+  "Allowed domains": "Toegestane domeinen",
+  "One host name per line, e.g. tracking.example.com.": "Eén hostnaam per regel, bijv. tracking.example.com.",
+  "Web component": "Webcomponent",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "De pagina toont de webcomponent met de aanmelding van de app; een later geregistreerde webcomponent verschijnt nadat de pagina opnieuw is opgeslagen.",
+  "Insert": "Invoegen",
+  "At most 50 IP ranges.": "Maximaal 50 IP-bereiken.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Voer IP-adressen of -bereiken in zoals 203.0.113.0/24, één per regel.",
+  "At most 50 domains.": "Maximaal 50 domeinen.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Voer hostnamen in zoals tracking.example.com, zonder https:// of pad, één per regel."
 }

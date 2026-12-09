@@ -1,12 +1,16 @@
+using System.Text.Json;
 using Bunit;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Cms.Pages.Admin;
 using Coworkee.Client.Blazor.Components.Editors;
+using Coworkee.Client.Blazor.Components.Mail;
+using Coworkee.Client.Blazor.Components.Widgets;
 using Coworkee.Client.Blazor.Data;
 using Coworkee.Contracts;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -32,6 +36,7 @@ public sealed class EditorTests : CmsTestBase
         Services.AddScoped<Data.ITableViewStore, Data.TableViews>();
         Services.AddScoped<Data.FileDownloader>();
         Services.AddSingleton<Navigation.CoworkeePages>();
+        Services.AddScoped<WidgetsInfoStore>();
         // as AddCoworkeeCms registers them: admin pages move under the page prefix (/cw)
         Services.AddSingleton(new Navigation.CoworkeePage("cms-pages", typeof(CmsPages), "admin/pages"));
         Services.AddSingleton(new Navigation.CoworkeePage("cms-page-new", typeof(CmsPageEditor), "admin/pages/new"));
@@ -465,6 +470,115 @@ public sealed class EditorTests : CmsTestBase
 
         await Api.DidNotReceive().RestoreVersionAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
         Input(editor, "cms-title").ShouldBe("Mine");
+    }
+
+    private static CmsPageDto HtmlPage(string content = "<p>Hello</p>") => Page() with { Format = CmsFormat.Html, Content = content, Html = content };
+
+    private static readonly WidgetDto TestWidget = new("cw-test", "Test", "Tests", "A widget of the tests.", "Anonymous", "None",
+    [
+        new("PageSize", "page-size", "number", false, "Rows per page", JsonSerializer.SerializeToElement(10), null),
+        new("Dense", "dense", "boolean", false, "Compact rows", JsonSerializer.SerializeToElement(false), null),
+    ], [], []);
+
+    private static readonly WidgetDto OtherWidget = new("cw-other", "Other", null, null, "Anonymous", "None", [], [], []);
+
+    private void ServeWidgets() => _identity.GetWidgetsAsync(default).ReturnsForAnyArgs(
+        new WidgetsInfoDto("http://localhost/widgets", new WidgetManifestDto([], [], "cw-overlay", [OtherWidget, TestWidget]), new Dictionary<string, string>()));
+
+    [Fact]
+    public async Task Html_pages_get_visual_and_source_modes_markdown_pages_only_source()
+    {
+        var html = Edit(HtmlPage());
+
+        html.WaitForElement("[data-testid=mail-mode-visual]");
+        html.FindComponent<MailBodyEditor>().Instance.Placeholders.ShouldBeFalse();
+        html.FindComponents<MailVariablesPanel>().ShouldBeEmpty();
+        html.FindComponents<RichTextEditor>().ShouldHaveSingleItem();
+        await html.Find("[data-testid=mail-mode-source]").ClickAsync(new());
+        html.WaitForAssertion(() => html.FindComponent<CodeEditor>().Instance.Language.ShouldBe("html"));
+        html.FindComponent<CodeEditor>().Instance.Value.ShouldBe("<p>Hello</p>");
+
+        var markdown = Edit(Page());
+        markdown.FindAll("[data-testid=mail-mode-visual]").ShouldBeEmpty();
+        markdown.FindComponents<RichTextEditor>().ShouldBeEmpty();
+        markdown.FindComponent<CodeEditor>().Instance.Language.ShouldBe("markdown");
+    }
+
+    [Fact]
+    public async Task Insert_web_component_writes_the_plain_tag()
+    {
+        ServeWidgets();
+        var dialogs = Render<MudDialogProvider>();
+        var editor = Edit(HtmlPage());
+        editor.WaitForElement("[data-testid=cms-insert-widget]");
+        // the source mode inserts at the cursor (here: without Monaco, at the end)
+        await editor.Find("[data-testid=mail-mode-source]").ClickAsync(new());
+
+        var inserting = editor.Find("[data-testid=cms-insert-widget]").ClickAsync(new());
+        dialogs.WaitForElement("[data-testid=widget-insert]");
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<MudSelect<WidgetDto>>().Instance.ValueChanged.InvokeAsync(TestWidget));
+        dialogs.WaitForElement("[data-testid=widget-insert-tag]");
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<WidgetPropertyEditor>().Instance.ValuesChanged.InvokeAsync(
+            new Dictionary<string, object?> { ["PageSize"] = 3d, ["Dense"] = true }));
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid=widget-insert-tag]").TextContent.ShouldBe("<cw-test page-size=\"3\" dense></cw-test>"));
+        await dialogs.Find("[data-testid=widget-insert-ok]").ClickAsync(new());
+        await inserting;
+
+        editor.WaitForAssertion(() => editor.FindComponent<MailBodyEditor>().Instance.Value.ShouldBe("<p>Hello</p><cw-test page-size=\"3\" dense></cw-test>"));
+        editor.Find("[data-testid=cms-unsaved]").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Insert_web_component_in_the_visual_mode_adds_a_protected_chip()
+    {
+        ServeWidgets();
+        var dialogs = Render<MudDialogProvider>();
+        var editor = Edit(HtmlPage());
+        editor.WaitForElement("[data-testid=cms-insert-widget]");
+
+        var inserting = editor.Find("[data-testid=cms-insert-widget]").ClickAsync(new());
+        dialogs.WaitForElement("[data-testid=widget-insert]");
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<MudSelect<WidgetDto>>().Instance.ValueChanged.InvokeAsync(TestWidget));
+        dialogs.WaitForElement("[data-testid=widget-insert-tag]");
+        await dialogs.Find("[data-testid=widget-insert-ok]").ClickAsync(new());
+        await inserting;
+
+        // the editor gets the tag as a chip labelled with it, so it keeps the element as written
+        editor.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(i => i.Arguments.OfType<string>().Any(a => a.Contains("data-value=\"&lt;cw-test&gt;\""))));
+    }
+
+    [Fact]
+    public void The_insert_button_is_hidden_for_markdown_and_without_web_components()
+    {
+        var withoutWidgets = Edit(HtmlPage());
+        withoutWidgets.WaitForElement("[data-testid=mail-mode-visual]");
+        withoutWidgets.FindAll("[data-testid=cms-insert-widget]").ShouldBeEmpty();
+
+        ServeWidgets();
+        var markdown = Edit(Page());
+        markdown.FindAll("[data-testid=cms-insert-widget]").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Allowed_ip_ranges_and_domains_are_saved_one_per_line_and_their_errors_show_at_the_fields()
+    {
+        Api.UpdatePageAsync(PageId, Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).Returns(Page(3));
+        var editor = Edit(Page() with { AllowedIpRanges = ["203.0.113.0/24"], AllowedDomains = [] });
+        editor.Find("textarea[data-testid=cms-allowed-ips]").GetAttribute("value").ShouldBe("203.0.113.0/24");
+
+        editor.Find("textarea[data-testid=cms-allowed-ips]").Change("203.0.113.0/24\n 2001:db8::/32 \n\n");
+        editor.Find("textarea[data-testid=cms-allowed-domains]").Change("tracking.example.com");
+        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+
+        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r =>
+            r.AllowedIpRanges!.SequenceEqual(new[] { "203.0.113.0/24", "2001:db8::/32" }) && r.AllowedDomains!.SequenceEqual(new[] { "tracking.example.com" })), Arg.Any<CancellationToken>());
+
+        Api.UpdatePageAsync(PageId, Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(400, "validation",
+            new Dictionary<string, string[]> { ["Page.AllowedDomains[0]"] = ["Enter host names such as tracking.example.com, without https:// or a path, one per line."] }));
+        editor.Find("textarea[data-testid=cms-allowed-domains]").Change("https://x.example/");
+        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+        editor.WaitForAssertion(() => editor.Find("textarea[data-testid=cms-allowed-domains]").Closest(".mud-input-control")!.TextContent
+            .ShouldContain("Enter host names such as tracking.example.com, without https:// or a path, one per line."));
     }
 
     private static Task Choose(IRenderedComponent<CmsPageEditor> editor, CmsAccess access) =>

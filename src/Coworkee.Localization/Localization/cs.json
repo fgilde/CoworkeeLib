@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Pro náhled s publikovatelným klíčem si ho nejprve vytvořte.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Které weby smějí vkládat webové komponenty a přihlašovat se přes ně a kde odpovídají anonymní. Změny platí okamžitě.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Vaše stránka může změnit motiv proměnnými --cw-primary, --cw-radius a --cw-font.",
-  "Detail: {0}": "Podrobnosti: {0}"
+  "Detail: {0}": "Podrobnosti: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Atribut {0} prvku <{1}> nelze přečíst a je vynechán.",
+  "The web component <{0}> failed and is not shown.": "Webová komponenta <{0}> selhala a nezobrazuje se.",
+  "This content uses markup the visual editor would change": "Tento obsah používá značky, které by vizuální editor změnil",
+  "Insert web component": "Vložit webovou komponentu",
+  "Only from": "Pouze z",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Prázdná pole nic neomezují. Požadavek z jiné sítě nebo pro jinou doménu stránku nenajde, ani v navigaci a zápatí.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Jeden na řádek, např. 203.0.113.0/24 nebo 2001:db8::/32.",
+  "Allowed domains": "Povolené domény",
+  "One host name per line, e.g. tracking.example.com.": "Jeden název hostitele na řádek, např. tracking.example.com.",
+  "Web component": "Webová komponenta",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Stránka zobrazuje webovou komponentu s přihlášením aplikace; webová komponenta zaregistrovaná později se zobrazí po opětovném uložení stránky.",
+  "Insert": "Vložit",
+  "At most 50 IP ranges.": "Nejvýše 50 rozsahů IP.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Zadejte IP adresy nebo rozsahy jako 203.0.113.0/24, jeden na řádek.",
+  "At most 50 domains.": "Nejvýše 50 domén.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Zadejte názvy hostitelů jako tracking.example.com, bez https:// a cesty, jeden na řádek."
 }

@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "게시 가능한 키로 미리 보려면 먼저 키를 만드세요.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "웹 구성 요소를 포함하고 이를 통해 로그인할 수 있는 사이트와 익명 구성 요소가 응답하는 위치입니다. 변경 사항은 즉시 적용됩니다.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "페이지에서 --cw-primary, --cw-radius, --cw-font 변수로 테마를 바꿀 수 있습니다.",
-  "Detail: {0}": "세부 정보: {0}"
+  "Detail: {0}": "세부 정보: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "<{1}>의 속성 {0}을(를) 읽을 수 없어 생략했습니다.",
+  "The web component <{0}> failed and is not shown.": "웹 구성 요소 <{0}>이(가) 실패하여 표시되지 않습니다.",
+  "This content uses markup the visual editor would change": "이 콘텐츠에는 비주얼 편집기가 변경할 마크업이 있습니다",
+  "Insert web component": "웹 구성 요소 삽입",
+  "Only from": "다음에서만",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "빈 필드는 아무것도 제한하지 않습니다. 다른 네트워크에서 오거나 다른 도메인에 대한 요청은 페이지를 찾지 못하며, 탐색과 바닥글에도 표시되지 않습니다.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "한 줄에 하나씩, 예: 203.0.113.0/24 또는 2001:db8::/32.",
+  "Allowed domains": "허용된 도메인",
+  "One host name per line, e.g. tracking.example.com.": "한 줄에 호스트 이름 하나, 예: tracking.example.com.",
+  "Web component": "웹 구성 요소",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "페이지는 앱의 로그인으로 웹 구성 요소를 표시합니다. 나중에 등록된 웹 구성 요소는 페이지를 다시 저장한 후 표시됩니다.",
+  "Insert": "삽입",
+  "At most 50 IP ranges.": "IP 범위는 최대 50개입니다.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 같은 IP 주소나 범위를 한 줄에 하나씩 입력하세요.",
+  "At most 50 domains.": "도메인은 최대 50개입니다.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com 같은 호스트 이름을 https://나 경로 없이 한 줄에 하나씩 입력하세요."
 }

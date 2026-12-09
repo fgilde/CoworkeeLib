@@ -234,6 +234,36 @@ public sealed class MailBodyEditorTests : ClientTestBase
         module.Invocations.ShouldNotContain(i => i.Identifier == "widenMentionChars");
     }
 
+    [Fact]
+    public async Task Without_placeholders_there_is_no_variables_panel_and_no_placeholder_trigger()
+    {
+        var cut = Render<MailBodyEditor>(p => p.Add(e => e.Value, "<p>Hi {{ x }}</p>").Add(e => e.Placeholders, false).Add(e => e.Label, "Content"));
+
+        cut.FindComponents<MailVariablesPanel>().ShouldBeEmpty();
+        var tools = cut.FindComponent<MudExTiptapEdit>().Instance.Tools.ShouldNotBeNull();
+        tools.OfType<MudExRichTextEditor.Types.CustomTool>().ShouldBeEmpty();
+        var module = (MentionModule<MailPlaceholder>)cut.FindComponent<RichTextEditor>().Instance.Modules.Single();
+        (await module.GetSuggestions('{', "x")).ShouldBeEmpty();
+        // braces are plain text here, not a placeholder
+        cut.FindComponent<RichTextEditor>().Instance.Value.ShouldNotBeNull().ShouldContain("{{ x }}");
+
+        await cut.Find("[data-testid='mail-mode-source']").ClickAsync(new());
+        var source = cut.FindComponent<CodeEditor>().Instance;
+        (source.Completions, source.CompletionTrigger, source.Highlight).ShouldBe((null, null, null));
+        source.Label.ShouldBe("Content");
+    }
+
+    [Fact]
+    public async Task InsertHtmlAsync_adds_markup_in_source_mode()
+    {
+        string? received = null;
+        var cut = Render(SourceOnly, v => received = v);
+
+        await cut.InvokeAsync(() => cut.Instance.InsertHtmlAsync("<cw-x></cw-x>"));
+
+        received.ShouldBe(SourceOnly + "<cw-x></cw-x>");
+    }
+
     private Task UseRichTextEditorAsync(string engine)
     {
         Api.GetClientSettingsAsync(default).ReturnsForAnyArgs(new Dictionary<string, string?> { [EditorSettings.RichTextEditor] = engine });

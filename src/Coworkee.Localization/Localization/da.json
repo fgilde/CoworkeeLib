@@ -3214,5 +3214,21 @@
   "To preview with a publishable key, create one first.": "Opret først en publicerbar nøgle for at se forhåndsvisningen med den.",
   "Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once.": "Hvilke websteder der må indlejre webkomponenterne og logge ind via dem, og hvor anonyme svarer. Ændringer gælder straks.",
   "Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font.": "Din side kan ændre temaet med variablerne --cw-primary, --cw-radius og --cw-font.",
-  "Detail: {0}": "Detalje: {0}"
+  "Detail: {0}": "Detalje: {0}",
+  "The attribute {0} of <{1}> could not be read and is left out.": "Attributten {0} på <{1}> kunne ikke læses og udelades.",
+  "The web component <{0}> failed and is not shown.": "Webkomponenten <{0}> fejlede og vises ikke.",
+  "This content uses markup the visual editor would change": "Dette indhold bruger markup, som den visuelle editor ville ændre",
+  "Insert web component": "Indsæt webkomponent",
+  "Only from": "Kun fra",
+  "Empty fields restrict nothing. A request from another network or for another domain finds no page, also in the navigation and the footer.": "Tomme felter begrænser intet. En forespørgsel fra et andet netværk eller til et andet domæne finder ingen side, heller ikke i navigationen og sidefoden.",
+  "One per line, e.g. 203.0.113.0/24 or 2001:db8::/32.": "Én pr. linje, f.eks. 203.0.113.0/24 eller 2001:db8::/32.",
+  "Allowed domains": "Tilladte domæner",
+  "One host name per line, e.g. tracking.example.com.": "Ét værtsnavn pr. linje, f.eks. tracking.example.com.",
+  "Web component": "Webkomponent",
+  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Siden viser webkomponenten med appens login; en webkomponent, der registreres senere, vises, når siden gemmes igen.",
+  "Insert": "Indsæt",
+  "At most 50 IP ranges.": "Højst 50 IP-intervaller.",
+  "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Angiv IP-adresser eller -intervaller som 203.0.113.0/24, én pr. linje.",
+  "At most 50 domains.": "Højst 50 domæner.",
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Angiv værtsnavne som tracking.example.com uden https:// eller sti, ét pr. linje."
 }
