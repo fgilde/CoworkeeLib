@@ -130,6 +130,31 @@ public sealed class PublishableKeyTests(AiApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_view_permission_implying_an_administrative_one_is_no_publishable_scope()
+    {
+        // the checker grants what a scope implies: Notes.Shared.View brings Identity.Users.View along
+        var user = app.As(await app.UserAsync(Admin, ApiKeyPermissions.CreatePublishable, NotePermissions.SharedView, NotePermissions.View), _setup.TenantId);
+
+        var refused = await TryCreateAsync(user, Publishable(NotePermissions.SharedView));
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = await ErrorsAsync(refused);
+        errors.Keys.ShouldContain(nameof(CreateApiKeyRequest.Scopes));
+        errors[nameof(CreateApiKeyRequest.Scopes)].ShouldContain(m => m.Contains(IdentityPermissions.Users.View));
+        (await TryCreateAsync(user, Publishable(NotePermissions.View, NotePermissions.SharedView))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await TryCreateAsync(user, Personal(NotePermissions.SharedView))).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var offered = (await Admin.GetFromJsonAsync<PermissionGroupDto[]>("/api/v1/identity/api-keys/scopes?kind=Publishable", Ct))!.SelectMany(g => g.Permissions).Select(p => p.Name).ToList();
+        offered.ShouldContain(NotePermissions.View);
+        offered.ShouldNotContain(NotePermissions.SharedView);
+        (await Admin.GetFromJsonAsync<PermissionGroupDto[]>("/api/v1/identity/api-keys/scopes", Ct))!.SelectMany(g => g.Permissions).Select(p => p.Name)
+            .ShouldContain(NotePermissions.SharedView);
+    }
+
+    [Fact]
+    public void Administration_and_mail_stay_out_of_publishable_keys_by_default() =>
+        new ApiKeyOptions().PublishableDeniedGroups.ShouldBe(["Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai", "Mail"]);
+
+    [Fact]
     public async Task A_publishable_key_needs_origins()
     {
         var user = app.As(await app.UserAsync(Admin, ApiKeyPermissions.CreatePublishable, NotePermissions.View), _setup.TenantId);

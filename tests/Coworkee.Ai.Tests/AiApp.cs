@@ -370,7 +370,11 @@ internal sealed class NotePermissions : IPermissionDefinitionContributor
 
     public const string View = "Notes.View";
 
-    public void Define(PermissionDefinitionContext context) => context.Group("Notes", "Notes").Add(Write, "Write notes").Add(View, "View notes");
+    /// <summary>A view permission outside the administration that implies one inside it (Identity): no publishable key may carry it.</summary>
+    public const string SharedView = "Notes.Shared.View";
+
+    public void Define(PermissionDefinitionContext context) => context.Group("Notes", "Notes").Add(Write, "Write notes").Add(View, "View notes")
+        .Add(SharedView, "View notes with their authors", IdentityPermissions.Users.View);
 }
 
 /// <summary>A note to add.</summary>

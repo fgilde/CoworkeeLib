@@ -39,7 +39,7 @@ internal sealed class ApiKeyHandlers(
         return definitions.Groups
             .Select(g => new PermissionGroupDto(g.Name, g.DisplayName, [.. definitions.All
                 .Where(d => d.Group == g.Name && delegable.Contains(d.Name))
-                .Where(d => query.Kind != ApiKeyKind.Publishable || PublishableKeyRules.Allows(d, options.Value))
+                .Where(d => query.Kind != ApiKeyKind.Publishable || PublishableKeyRules.Refused([d.Name], definitions, options.Value).Count == 0)
                 .Select(d => new PermissionDto(d.Name, d.DisplayName, d.Implies))]))
             .Where(g => g.Permissions.Count > 0)
             .ToList();
@@ -77,7 +77,7 @@ internal sealed class ApiKeyHandlers(
             return Error.Validation(nameof(request.Scopes), $"You cannot grant permissions you do not have: {string.Join(", ", missing)}.");
         }
 
-        if (publishable && scopes.Where(s => !definitions.All.Any(d => d.Name == s && PublishableKeyRules.Allows(d, options.Value))).ToList() is { Count: > 0 } admin)
+        if (publishable && PublishableKeyRules.Refused(scopes, definitions, options.Value) is { Count: > 0 } admin)
         {
             return Error.Validation(nameof(request.Scopes), $"Publishable keys may only carry view permissions outside the administration: {string.Join(", ", admin)}.");
         }

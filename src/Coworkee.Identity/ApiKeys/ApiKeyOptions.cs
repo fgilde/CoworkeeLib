@@ -14,6 +14,6 @@ public sealed class ApiKeyOptions
     /// <summary>Permissions a publishable key may carry besides the <c>.View</c> permissions outside <see cref="PublishableDeniedGroups"/>.</summary>
     public List<string> PublishableScopes { get; set; } = [];
 
-    /// <summary>Permission groups whose <c>.View</c> permissions publishable keys never carry: administration stays out of public pages.</summary>
-    public List<string> PublishableDeniedGroups { get; set; } = ["Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai"];
+    /// <summary>Permission groups whose <c>.View</c> permissions publishable keys never carry: administration and personal data (mail recipients and contents) stay out of public pages.</summary>
+    public List<string> PublishableDeniedGroups { get; set; } = ["Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai", "Mail"];
 }
