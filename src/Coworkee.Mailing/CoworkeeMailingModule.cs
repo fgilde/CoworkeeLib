@@ -31,7 +31,7 @@ public sealed class CoworkeeMailingModule : CoworkeeModule, IWebModule
         services.AddSingleton<IModelContributor, MailModelContributor>();
         services.AddSingleton<Coworkee.Infrastructure.Versioning.IVersionedTypeContributor, MailVersionedTypes>();
         services.AddSingleton<IPermissionDefinitionContributor, MailPermissionDefinitions>();
-        services.AddODataEntity<OutgoingMail>("Mails", Contracts.Mailing.MailPermissions.Log.View, m => m.HtmlBody);
+        services.AddODataEntity<OutgoingMail>("Mails", Contracts.Mailing.MailPermissions.Log.View, o => o.Hide(m => m.HtmlBody).DisplayName("Mail log"));
         services.AddScoped<IODataEntityFilter<OutgoingMail>, OData.OutgoingMailODataFilter>();
         services.AddSingleton<ISettingDefinitionContributor, MailSettingDefinitions>();
         services.AddSingleton<IMailTemplateContributor, CoreMailTemplates>();

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Coworkee.Contracts.Data;
 using Coworkee.Contracts.Pdf;
 using Coworkee.OData.Transfer;
@@ -27,9 +26,9 @@ internal sealed class PdfExportWriter(IPdfTemplateService templates, IOptions<Pd
             throw new Microsoft.OData.ODataException($"There is no PDF list template {key}.");
         }
 
-        var rows = table.Rows.Take(Math.Max(0, options.Value.MaxListRows)).Select(cells => new ListRow(cells)).ToList();
-        var model = new ListModel(table.Title, table.Headers, rows, Math.Max(table.Total, rows.Count),
-            clock.GetUtcNow().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC");
+        var rows = table.Rows.Take(Math.Max(0, options.Value.MaxListRows))
+            .Select((cells, i) => new ListRow(cells) { Values = i < table.Values.Count ? table.Values[i] : [] }).ToList();
+        var model = new ListModel(table.Title, table.Headers, rows, Math.Max(table.Total, rows.Count), RecordModel.Stamp(clock.GetUtcNow())) { Fields = table.Fields };
         return await templates.RenderContentAsync(list.Content, model, format, cancellationToken);
     }
 }

@@ -194,6 +194,9 @@ public sealed class UserImportTests(ODataApp app) : IAsyncLifetime
         users.Fields.ShouldNotContain("PasswordHash");
         sets.Single(s => s.EntitySet == "Roles").CanImport.ShouldBeFalse();
         sets.Single(s => s.EntitySet == "Groups").CanImport.ShouldBeTrue();
+        // each with its title: the display name of the registration, else the name in words
+        users.Title.ShouldBe("Users");
+        sets.Single(s => s.EntitySet == "ApiKeys").Title.ShouldBe("API keys");
     }
 
     private async Task<ImportTargetDto> TargetAsync() => (await Admin.GetFromJsonAsync<ImportTargetDto>("/api/v1/data/Users/import", Json, Ct))!;

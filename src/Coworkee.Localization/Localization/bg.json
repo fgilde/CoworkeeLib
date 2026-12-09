@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "Списъкът изобразява редовете на експорт, документът — един запис от набор от данни или собствен модел.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Оформления на документите, които приложението създава като PDF, Word или HTML.",
   "Manage document templates": "Управление на шаблони за документи",
-  "Record sheet": "Лист на запис"
+  "Record sheet": "Лист на запис",
+  "CMS pages": "CMS страници",
+  "Folders": "Папки"
 }

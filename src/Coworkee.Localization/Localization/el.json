@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "Μια λίστα αποδίδει τις γραμμές μιας εξαγωγής, ένα έγγραφο μία εγγραφή ενός συνόλου δεδομένων ή δικό του μοντέλο.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Διατάξεις των εγγράφων που δημιουργεί η εφαρμογή ως PDF, Word ή HTML.",
   "Manage document templates": "Διαχείριση προτύπων εγγράφων",
-  "Record sheet": "Φύλλο εγγραφής"
+  "Record sheet": "Φύλλο εγγραφής",
+  "CMS pages": "Σελίδες CMS",
+  "Folders": "Φάκελοι"
 }

@@ -20,11 +20,11 @@ namespace Coworkee.Pdf;
 /// </summary>
 internal sealed class DocumentHandlers(
     CoworkeeDbContext db, PdfTemplateDefinitions definitions, IPdfTemplateService templates, IPdfRenderer renderer, DataRecords records, ODataEntityRegistry registry,
-    IOptions<PdfOptions> options, TimeProvider clock)
+    IOptions<PdfOptions> options, TimeProvider clock, IServiceProvider services)
     : IHandler<GetDocumentOptionsQuery, Result<DocumentOptionsDto>>,
       IHandler<RenderDocumentQuery, Result<ExportFile>>,
       IHandler<RenderDocumentsQuery, Result<ExportFile>>,
-      IHandler<GetDocumentSetsQuery, Result<IReadOnlyList<string>>>,
+      IHandler<GetDocumentSetsQuery, Result<IReadOnlyList<DocumentSetDto>>>,
       IHandler<GetDocumentSampleQuery, Result<DocumentSampleDto>>,
       IHandler<SearchDocumentRecordsQuery, Result<IReadOnlyList<DocumentRecordDto>>>
 {
@@ -68,8 +68,9 @@ internal sealed class DocumentHandlers(
             return RecordNotFound;
         }
 
-        var file = await RenderAsync(entity.EntitySet, template, record, format, cancellationToken);
-        return file.IsSuccess ? new ExportFile(file.Value, DataExport.ContentType(format), FileName($"{entity.EntitySet}-{record.Key}", format)) : file.Error!;
+        var model = RecordModel.From(Title(entity), record, clock.GetUtcNow());
+        var file = await RenderAsync(template, model, format, cancellationToken);
+        return file.IsSuccess ? new ExportFile(file.Value, DataExport.ContentType(format), FileName($"{DocumentName(entity, template)} - {model.Title}", format)) : file.Error!;
     }
 
     // ponytail: one render per record in a row; Gotenberg takes ~100 ms a page, MaxBulkDocuments keeps a request bounded. Render in parallel if bulk gets slow.
@@ -107,22 +108,25 @@ internal sealed class DocumentHandlers(
         }
 
         var files = new List<(string Name, byte[] Content)>();
+        var (set, name) = (Title(entity), DocumentName(entity, template));
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var record in read.Value)
         {
-            var file = await RenderAsync(entity.EntitySet, template, record, format, cancellationToken);
+            var model = RecordModel.From(set, record, clock.GetUtcNow());
+            var file = await RenderAsync(template, model, format, cancellationToken);
             if (!file.IsSuccess)
             {
                 return file.Error!;
             }
 
-            files.Add((FileName($"{entity.EntitySet}-{record.Key}", format), file.Value));
+            files.Add((Unique(FileName($"{name} - {model.Title}", format), taken), file.Value));
         }
 
         if (request.Merge)
         {
             try
             {
-                return new ExportFile(await renderer.MergeAsync([.. files.Select(f => f.Content)], cancellationToken), DataExport.PdfContentType, FileName(entity.EntitySet, format));
+                return new ExportFile(await renderer.MergeAsync([.. files.Select(f => f.Content)], cancellationToken), DataExport.PdfContentType, FileName(name, format));
             }
             catch (PdfRenderException exception)
             {
@@ -130,14 +134,18 @@ internal sealed class DocumentHandlers(
             }
         }
 
-        return new ExportFile(Zip(files), "application/zip", FileName(entity.EntitySet, null));
+        return new ExportFile(Zip(files), "application/zip", FileName(name, null));
     }
 
-    public Task<Result<IReadOnlyList<string>>> HandleAsync(GetDocumentSetsQuery query, CancellationToken cancellationToken) => SetsAsync(cancellationToken);
+    public async Task<Result<IReadOnlyList<DocumentSetDto>>> HandleAsync(GetDocumentSetsQuery query, CancellationToken cancellationToken)
+    {
+        var sets = await SetsAsync(cancellationToken);
+        return sets.IsSuccess ? sets.Value.Select(set => new DocumentSetDto(set, registry.Find(set)!.Title)).ToList() : sets.Error!;
+    }
 
     public async Task<Result<DocumentSampleDto>> HandleAsync(GetDocumentSampleQuery query, CancellationToken cancellationToken)
     {
-        var sample = await SampleAsync(records, registry, clock.GetUtcNow(), query.EntitySet, cancellationToken);
+        var sample = await SampleAsync(services, records, registry, clock.GetUtcNow(), query.EntitySet, cancellationToken);
         if (!sample.IsSuccess)
         {
             return sample.Error!;
@@ -153,20 +161,25 @@ internal sealed class DocumentHandlers(
     }
 
     /// <summary>A record of the set with a sample value per field the user may read; the editor's test data and placeholders of templates bound to it.</summary>
-    internal static async Task<Result<RecordModel>> SampleAsync(DataRecords records, ODataEntityRegistry registry, DateTimeOffset now, string entitySet, CancellationToken cancellationToken)
+    internal static async Task<Result<RecordModel>> SampleAsync(
+        IServiceProvider services, DataRecords records, ODataEntityRegistry registry, DateTimeOffset now, string entitySet, CancellationToken cancellationToken)
     {
         var fields = await records.FieldsAsync(entitySet, cancellationToken);
-        return fields.IsSuccess ? RecordModel.Sample(registry.Find(entitySet)!.EntitySet, fields.Value, now) : fields.Error!;
+        return fields.IsSuccess ? RecordModel.Sample(Title(services, registry.Find(entitySet)!), fields.Value, now) : fields.Error!;
     }
 
     /// <summary>The model of a record for a template: the record as the set's export reads it for the current user.</summary>
-    internal static async Task<Result<RecordModel>> ModelAsync(DataRecords records, ODataEntityRegistry registry, DateTimeOffset now, string entitySet, string key, CancellationToken cancellationToken)
+    internal static async Task<Result<RecordModel>> ModelAsync(
+        IServiceProvider services, DataRecords records, ODataEntityRegistry registry, DateTimeOffset now, string entitySet, string key, CancellationToken cancellationToken)
     {
         var read = await records.ReadAsync(entitySet, [key], cancellationToken);
         return !read.IsSuccess ? read.Error!
-            : read.Value.FirstOrDefault() is { } record ? RecordModel.From(registry.Find(entitySet)!.EntitySet, record, now)
+            : read.Value.FirstOrDefault() is { } record ? RecordModel.From(Title(services, registry.Find(entitySet)!), record, now)
             : RecordNotFound;
     }
+
+    /// <summary>The set's title in the reader's language (<see cref="ODataEntityRegistration.Title"/>).</summary>
+    internal static string Title(IServiceProvider services, ODataEntityRegistration entity) => ReadableValues.Translator(services)(entity.Title);
 
     internal async Task<Result<IReadOnlyList<string>>> SetsAsync(CancellationToken cancellationToken)
     {
@@ -213,11 +226,17 @@ internal sealed class DocumentHandlers(
         return (entity, template, chosen);
     }
 
-    private async Task<Result<byte[]>> RenderAsync(string entitySet, PdfTemplateDefinition template, DataRecord record, ExportFileFormat format, CancellationToken cancellationToken)
+    private string Title(ODataEntityRegistration entity) => Title(services, entity);
+
+    /// <summary>What a document is called: the template's name, or for a template of every set (the record sheet) the set's title, in the reader's language.</summary>
+    private string DocumentName(ODataEntityRegistration entity, PdfTemplateDefinition template) =>
+        template.EntitySet == DocumentSets.Any ? Title(entity) : ReadableValues.Translator(services)(template.DisplayName);
+
+    private async Task<Result<byte[]>> RenderAsync(PdfTemplateDefinition template, RecordModel model, ExportFileFormat format, CancellationToken cancellationToken)
     {
         try
         {
-            return await templates.RenderContentAsync(template.Content, RecordModel.From(entitySet, record, clock.GetUtcNow()), format, cancellationToken);
+            return await templates.RenderContentAsync(template.Content, model, format, cancellationToken);
         }
         catch (Exception exception) when (exception is ScriptRuntimeException or InvalidOperationException)
         {
@@ -244,11 +263,30 @@ internal sealed class DocumentHandlers(
     private static bool Binds(string? templateSet, string entitySet) =>
         templateSet == DocumentSets.Any || string.Equals(templateSet, entitySet, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// A file name of <paramref name="name"/> without the characters file systems refuse (those of Windows too, where the file usually lands, whatever the server
+    /// runs on), at most 150 characters before the extension.
+    /// </summary>
     internal static string FileName(string name, ExportFileFormat? format)
     {
-        var clean = string.Concat(name.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).Trim();
-        clean = clean.Length == 0 ? "document" : clean[..Math.Min(clean.Length, 150)];
+        var clean = string.Concat(name.Where(c => !RefusedInFileNames.Contains(c) && !char.IsControl(c))).Trim().TrimEnd('.');
+        clean = clean.Length == 0 ? "document" : clean[..Math.Min(clean.Length, 150)].TrimEnd(' ', '.');
         return clean + "." + (format?.ToString().ToLowerInvariant() ?? "zip");
+    }
+
+    private const string RefusedInFileNames = "<>:\"/\\|?*";
+
+    /// <summary><paramref name="name"/>, or "name (2).ext", "name (3).ext"... when the ZIP has it already.</summary>
+    internal static string Unique(string name, HashSet<string> taken)
+    {
+        var (stem, extension) = (Path.GetFileNameWithoutExtension(name), Path.GetExtension(name));
+        var unique = name;
+        for (var i = 2; !taken.Add(unique); i++)
+        {
+            unique = $"{stem} ({i}){extension}";
+        }
+
+        return unique;
     }
 
     private static byte[] Zip(List<(string Name, byte[] Content)> files)

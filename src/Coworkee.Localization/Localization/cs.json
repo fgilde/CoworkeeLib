@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "Seznam vykresluje řádky exportu, dokument jeden záznam datové sady nebo vlastní model.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Rozvržení dokumentů, které aplikace vytváří jako PDF, Word nebo HTML.",
   "Manage document templates": "Spravovat šablony dokumentů",
-  "Record sheet": "Karta záznamu"
+  "Record sheet": "Karta záznamu",
+  "CMS pages": "Stránky CMS",
+  "Folders": "Složky"
 }

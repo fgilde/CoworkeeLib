@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "一覧はエクスポートの行を、ドキュメントはデータセットの 1 レコードまたは独自のモデルを出力します。",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "アプリが PDF、Word、HTML として作成するドキュメントのレイアウト。",
   "Manage document templates": "ドキュメントテンプレートの管理",
-  "Record sheet": "レコードシート"
+  "Record sheet": "レコードシート",
+  "CMS pages": "CMS ページ",
+  "Folders": "フォルダー"
 }

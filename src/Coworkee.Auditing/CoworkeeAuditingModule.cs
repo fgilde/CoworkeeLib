@@ -26,10 +26,10 @@ public sealed class CoworkeeAuditingModule : CoworkeeModule, IWebModule
         context.Services.AddMessagingFromAssembly(typeof(CoworkeeAuditingModule).Assembly);
         context.Services.AddSingleton<IPermissionDefinitionContributor, AuditPermissionDefinitions>();
         context.Services.AddScoped<Application.Privacy.IPersonalDataContributor, AuditPersonalData>();
-        context.Services.AddODataEntity<Coworkee.Infrastructure.Auditing.AuditEntry>("AuditEntries", Contracts.Auditing.AuditPermissions.View);
+        context.Services.AddODataEntity<Coworkee.Infrastructure.Auditing.AuditEntry>("AuditEntries", Contracts.Auditing.AuditPermissions.View, o => o.DisplayName("Audit log"));
         context.Services.AddScoped<IODataEntityFilter<Coworkee.Infrastructure.Auditing.AuditEntry>, OData.AuditEntryODataFilter>();
 
-        context.Services.AddODataEntity<SecurityEvent>("SecurityEvents", AuditPermissions.SecurityLog);
+        context.Services.AddODataEntity<SecurityEvent>("SecurityEvents", AuditPermissions.SecurityLog, o => o.DisplayName("Security log"));
         context.Services.AddScoped<IODataEntityFilter<SecurityEvent>, OData.SecurityEventODataFilter>();
 
         // the list reads no headers and bodies; one request with them comes from /api/v1/audit/requests/{id}

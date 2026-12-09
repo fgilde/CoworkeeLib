@@ -20,6 +20,15 @@ public sealed record ODataEntityRegistration(Type EntityType, string EntitySet, 
     /// <summary>Records of the set download as documents from templates (Coworkee.Pdf); <see cref="ODataEntityOptions{TEntity}.WithoutDocuments"/> turns it off.</summary>
     public bool Documents { get; init; } = true;
 
+    /// <summary>The set's name for people (<see cref="ODataEntityOptions{TEntity}.DisplayName"/>); null: <see cref="Title"/> puts the set's name in words.</summary>
+    public string? DisplayName { get; init; }
+
+    /// <summary>
+    /// The set's name for people, an English text the clients and documents translate: <see cref="DisplayName"/>, else the set's name in words ("DocumentTypes":
+    /// Document types). Import and export tiles, webhook events, document templates, record documents and list exports show it.
+    /// </summary>
+    public string Title => DisplayName ?? Contracts.Data.EnumLabels.Humanize(EntitySet);
+
     internal bool HasGuidId => Key == "Id" && EntityType.GetProperty("Id")?.PropertyType == typeof(Guid);
 
     internal Type KeyType => EntityType.GetProperty(Key)?.PropertyType ?? throw new InvalidOperationException($"{EntityType.Name} needs a {Key} property as the key of its OData set.");

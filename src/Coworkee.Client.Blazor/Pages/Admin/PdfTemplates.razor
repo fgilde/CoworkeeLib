@@ -27,7 +27,7 @@
                     </td>
                     <td><MudText Typo="Typo.caption" Style="font-family:monospace">@template.Key</MudText></td>
                     <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[template.Kind == PdfTemplateKind.List ? "List" : "Document"]</MudChip></td>
-                    <td data-testid="@($"pdf-template-set-{template.Key}")">@(template.EntitySet == DocumentSets.Any ? L["Every data set"] : template.EntitySet)</td>
+                    <td data-testid="@($"pdf-template-set-{template.Key}")">@(template.EntitySet is { } set ? SetName(set) : null)</td>
                     <td>
                         <MudChip T="string" Size="Size.Small" Color="@StateColor(template)" data-testid="@($"pdf-template-state-{template.Key}")">@L[State(template)]</MudChip>
                     </td>

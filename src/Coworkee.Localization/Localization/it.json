@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "Un elenco genera le righe di un'esportazione, un documento un record di un'origine dati o un modello proprio.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Layout dei documenti che l'app crea come PDF, Word o HTML.",
   "Manage document templates": "Gestisci modelli di documento",
-  "Record sheet": "Scheda record"
+  "Record sheet": "Scheda record",
+  "CMS pages": "Pagine CMS",
+  "Folders": "Cartelle"
 }

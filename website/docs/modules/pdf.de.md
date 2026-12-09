@@ -102,12 +102,13 @@ Eine Listenvorlage rendert die Zeilen eines Exports als PDF, Word oder HTML. Ihr
 
 | Name | |
 |---|---|
-| `title` | der Dateiname des Exports ohne Endung (der Name des Sets, außer `fileName` sagt etwas anderes) |
-| `columns` | die Spaltenüberschriften, in Reihenfolge |
-| `rows` | die Zeilen, jede mit `cells`: die Texte in der Reihenfolge der Spalten, in der Kultur des Benutzers formatiert; `true` ist `✓` |
+| `title` | der Titel des Datenbestands in der Sprache des Lesers (siehe [Werte und Namen](#werte-und-namen)); die Datei behält ihren eigenen Namen (`fileName`) |
+| `columns` | die Spaltenüberschriften, in Reihenfolge: die Titel, die die Tabelle zeigt, sonst die Bezeichnungen der Felder |
+| `fields` | die Felder der Spalten, wie die OData-Route sie nennt (`HouseBill`) |
+| `rows` | die Zeilen, jede mit `cells`, den Werten für Menschen in der Reihenfolge der Spalten, und `values`, denselben Werten, wie sie gespeichert sind |
 | `total` | die Zeilen, auf die die Abfrage passt |
 | `shown`, `truncated` | die aufgeführten Zeilen und ob es mehr gab (`Coworkee:Pdf:MaxListRows`, standardmäßig 5.000) |
-| `generated` | wann, als Text (`2026-12-08 09:30 UTC`) |
+| `generated` | wann, in UTC, als Text (`2026-12-08 09:30 UTC`) |
 
 Die Listenvorlage `Data.List` der Bibliothek (Querformat, eine Kopfzeile mit Titel, Zeit und Anzahl, eine Fußzeile mit Titel und Seitenzahlen, eine Tabelle, deren Kopf sich auf jeder Seite wiederholt) ist der Standard jedes Exports aus einer Vorlage. Sie ist sprachneutral und passt so zu jedem Mandanten; Administratoren ändern sie auf der Admin-Seite wie jede Vorlage. Jede Listenvorlage des Mandanten (`Kind = List`) steht im Export-Menü der Tabellen als *PDF: Name*, *Word: Name* und *HTML: Name* (nur *PDF*, *Word*, *HTML*, solange es eine gibt), im Dialog der geplanten Exporte als *Vorlage* und über den Query-Parameter `template` des Export-Endpunkts zur Wahl (`format=pdf`, `docx` oder `html`).
 
@@ -123,13 +124,39 @@ Eine Dokumentvorlage mit Datenbestand (`EntitySet`) rendert einen Datensatz dies
 
 | Name | |
 |---|---|
-| `title` | das erste Textfeld des Datensatzes, sonst sein Schlüssel |
-| `set`, `key` | der Name des Datenbestands in Worten und der Schlüssel des Datensatzes |
-| `generated` | wann, als Text |
-| `fields` | jedes mit `name`, `label` (der Name in Worten) und `value`, in der Reihenfolge der Exportspalten |
-| `record` | die Werte nach Feld: `{{ record.house_bill }}` für `HouseBill` |
+| `title` | die Anzeigeeigenschaft des Datensatzes (`Name`, `Title`, `DisplayName`, `Code`, `Key`, sonst sein erstes Textfeld), wenn der Benutzer sie lesen darf, sonst sein Schlüssel |
+| `set`, `key` | der Titel des Datenbestands in der Sprache des Lesers und der Schlüssel des Datensatzes |
+| `generated` | wann, in UTC, als Text |
+| `fields` | jedes mit `name`, `label` (die Bezeichnung des Felds in der Sprache des Lesers), `value` (für Menschen) und `raw` (wie gespeichert), in der Reihenfolge der Exportspalten |
+| `record` | die Werte für Menschen nach Feld: `{{ record.house_bill }}` für `HouseBill` |
+| `raw` | die Werte, wie sie gespeichert sind, nach Feld: `{{ raw.weight > 10 }}`, `{{ raw.created_at \| date.to_string '%d.%m.%Y' }}` |
 
-Werte sind Texte, wie Menschen sie lesen: Zahlen und Datumsangaben in der Sprache des Lesers, `✓` für wahr. Navigationseigenschaften werden nicht aufgelöst: Eine Vorlage zeigt die Felder des Datensatzes selbst.
+`record` und `fields[].value` sind Texte zum Drucken; `raw` und `fields[].raw` sind die Zahlen, Datumsangaben, Wahrheitswerte und Texte selbst, für Bedingungen, Summen und eigene Formate. Navigationseigenschaften werden nicht aufgelöst: Eine Vorlage zeigt die Felder des Datensatzes selbst.
+
+### Werte und Namen
+
+Dokumente und PDF-, Word- und HTML-Exporte zeigen Werte und Namen so, wie Menschen sie lesen, in der Sprache der Anfrage:
+
+| | |
+|---|---|
+| Zahlen | ohne Nullen am Ende (`89.9000` wird `89,9`, `1234.5` wird `1.234,5`); Geldbeträge behalten zwei Stellen (`89,90`): ein `decimal` mit `[DataType(DataType.Currency)]` oder eine Spalte mit Scale 2, worauf `money`-Felder der CLI abbilden |
+| Zeiten | `DateTimeOffset`- und UTC-`DateTime`-Werte in UTC mit dem Zusatz `UTC` (`08.12.2026 09:30 UTC`); die Bibliothek kennt keine Zeitzone eines Benutzers oder Mandanten. Ein `DateTime` ohne Zone und `DateOnly` erscheinen, wie sie gespeichert sind |
+| Wahrheitswerte | *Ja* und *Nein*, übersetzt |
+| Enum-Werte | ihre Bezeichnung (`[Display]`, `[Description]`, sonst der Name in Worten), übersetzt |
+| Feldbezeichnungen | `[Display]`, `[DisplayName]` oder `[Description]` der Eigenschaft, sonst ihr Name in Worten (`HouseBill`: *House bill*, `BrandId`: *Brand*), übersetzt; dieselben Bezeichnungen wie im Import-Assistenten |
+| Titel der Datenbestände | der Anzeigename des Datenbestands, sonst sein Name in Worten (`DocumentTypes`: *Document types*), übersetzt |
+
+CSV-, Excel- und JSON-Exporte behalten die gespeicherten Werte. `ReadableValues.Text(value, culture, translate, money)` formatiert einen Wert für ein eigenes Modell genauso.
+
+Der Titel eines Datenbestands kommt aus seiner Registrierung. Die Kacheln von Import und Export, die Ereignisauswahl der Webhooks, die Auswahlfelder der Dokumentvorlagen, Dokumente und Listenexporte zeigen ihn. Geben Sie einem Datenbestand, dessen Name in Worten nicht gut lesbar ist, einen Anzeigenamen; er ist ein englischer Text, übersetzt über die Texte der App:
+
+```csharp
+services.AddODataEntity<CmsPage>("CmsPages", CmsPermissions.Manage, o => o.DisplayName("CMS pages"));
+```
+
+### Dateinamen
+
+Ein Dokument wird als `<Name> - <Titel des Datensatzes>.<Format>` heruntergeladen: Der Name ist der der Vorlage, bei einer Vorlage für jeden Datenbestand wie dem Datenblatt der Titel des Datenbestands (`Parcel label - Blue box.pdf`, `Produkte - Espressomaschine.pdf`). Zeichen, die Dateisysteme ablehnen, fallen weg. Mehrere Datensätze kommen als `<Name>.zip` mit einer gleich benannten Datei je Datensatz (`Produkte - Twin.html`, `Produkte - Twin (2).html`) oder zusammengefügt als `<Name>.pdf`.
 
 ```csharp
 [RegisterAs(typeof(IPdfTemplateContributor), ServiceLifetime = ServiceLifetime.Singleton)]

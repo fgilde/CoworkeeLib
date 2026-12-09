@@ -23,8 +23,8 @@ public interface IPdfApi
     Task<byte[]> PreviewAsync(SavePdfTemplateRequest template, string? recordSet = null, string? recordKey = null, ExportFileFormat format = ExportFileFormat.Pdf,
         CancellationToken cancellationToken = default);
 
-    /// <summary>The sets document templates can be bound to.</summary>
-    Task<IReadOnlyList<string>> GetDocumentSetsAsync(CancellationToken cancellationToken = default);
+    /// <summary>The sets document templates can be bound to, each with its title (English; translate it where shown).</summary>
+    Task<IReadOnlyList<DocumentSetDto>> GetDocumentSetsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Test data and placeholders for a template of <paramref name="entitySet"/>.</summary>
     Task<DocumentSampleDto> GetDocumentSampleAsync(string entitySet, CancellationToken cancellationToken = default);
@@ -67,8 +67,8 @@ internal sealed class PdfApi(HttpClient http) : Api.ApiClientBase(http), IPdfApi
         CancellationToken cancellationToken = default) =>
         SendAsync<byte[]>(HttpMethod.Post, $"{Root}/templates/preview?format={Name(format)}{Query("set", recordSet)}{Query("record", recordKey)}", template, cancellationToken);
 
-    public async Task<IReadOnlyList<string>> GetDocumentSetsAsync(CancellationToken cancellationToken = default) =>
-        await GetAsync<string[]>($"{Root}/sets", cancellationToken);
+    public async Task<IReadOnlyList<DocumentSetDto>> GetDocumentSetsAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<DocumentSetDto[]>($"{Root}/sets", cancellationToken);
 
     public Task<DocumentSampleDto> GetDocumentSampleAsync(string entitySet, CancellationToken cancellationToken = default) =>
         GetAsync<DocumentSampleDto>($"{Root}/sets/{Uri.EscapeDataString(entitySet)}/sample", cancellationToken);

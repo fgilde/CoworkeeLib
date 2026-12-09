@@ -61,7 +61,7 @@
                             @foreach (var group in groups)
                             {
                                 var chosen = group.Events.Count(e => _selected.Contains(e.Name));
-                                var title = group.System ? L[group.EntitySet] : group.EntitySet;
+                                var title = L[group.Title];
                                 <MudPaper Outlined="true" Class="pa-2 px-3" data-entity="@group.EntitySet">
                                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="flex-wrap">
                                         <MudCheckBox T="bool?" Value="@(chosen == 0 ? false : chosen == group.Events.Count ? true : null)" TriState="true" Dense="true" Color="Color.Primary"
@@ -160,7 +160,7 @@
                                     <TitleContent>
                                         <div class="d-flex align-center gap-2">
                                             <MudIcon Icon="@Icons.Material.Outlined.FilterAlt" Size="Size.Small" Color="@(query.IsEmpty ? Color.Default : Color.Secondary)" />
-                                            <MudText Typo="Typo.subtitle2">@set</MudText>
+                                            <MudText Typo="Typo.subtitle2">@SetTitle(set)</MudText>
                                             <MudText Typo="Typo.caption" Class="mud-text-secondary">@(query.IsEmpty ? L["every row"] : L["filtered"])</MudText>
                                         </div>
                                     </TitleContent>

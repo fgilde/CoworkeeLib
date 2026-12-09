@@ -25,21 +25,30 @@ internal sealed class CorePdfTemplates : IPdfTemplateContributor
 }
 
 /// <summary>
-/// The model of a list template: <c>title</c>, <c>columns</c> (header texts), <c>rows</c> (each with <c>cells</c>, the texts in the order of the columns),
-/// <c>total</c> (rows the query matched), <c>shown</c>, <c>truncated</c> and <c>generated</c> (when, as text).
+/// The model of a list template: <c>title</c> (the set's title in the reader's language), <c>columns</c> (header texts: the list's column titles, else the
+/// fields' names for people), <c>fields</c> (the fields of the columns as the OData route names them), <c>rows</c> (each with <c>cells</c>, the values for
+/// people in the order of the columns, and <c>values</c>, the same values as they are stored), <c>total</c> (rows the query matched), <c>shown</c>,
+/// <c>truncated</c> and <c>generated</c> (when, in UTC, as text).
 /// </summary>
 public sealed record ListModel(string Title, IReadOnlyList<string> Columns, IReadOnlyList<ListRow> Rows, int Total, string Generated)
 {
+    public IReadOnlyList<string> Fields { get; init; } = [];
+
     public int Shown => Rows.Count;
 
     public bool Truncated => Total > Rows.Count;
 
     internal static ListModel Sample { get; } = new("Products", ["Name", "Brand", "Price", "In stock"],
     [
-        new(["Espresso machine", "Brewster", "349.00", "✓"]),
-        new(["Milk frother", "Brewster", "59.90", "✓"]),
-        new(["Grinder", "Mahlwerk", "129.00", string.Empty]),
-    ], 3, "2026-12-08 09:30 UTC");
+        new(["Espresso machine", "Brewster", "349.00", "Yes"]) { Values = ["Espresso machine", "Brewster", 349.00m, true] },
+        new(["Milk frother", "Brewster", "59.90", "Yes"]) { Values = ["Milk frother", "Brewster", 59.90m, true] },
+        new(["Grinder", "Mahlwerk", "129.00", "No"]) { Values = ["Grinder", "Mahlwerk", 129.00m, false] },
+    ], 3, "2026-12-08 09:30 UTC") { Fields = ["Name", "Brand", "Price", "InStock"] };
 }
 
-public sealed record ListRow(IReadOnlyList<string?> Cells);
+/// <param name="Cells">The values for people, in the order of the columns.</param>
+public sealed record ListRow(IReadOnlyList<string?> Cells)
+{
+    /// <summary>The values as they are stored, in the order of the columns.</summary>
+    public IReadOnlyList<object?> Values { get; init; } = [];
+}

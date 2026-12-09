@@ -36,8 +36,8 @@ public sealed class CoworkeeFilesModule : CoworkeeModule, IWebModule
         services.AddScoped<IODataEntityFilter<StoredFile>>(sp => sp.GetRequiredService<RegistrationFolders>());
         services.AddScoped<Application.Privacy.IPersonalDataContributor, FilePersonalData>();
         services.TryAddSingleton(TimeProvider.System);
-        services.AddODataEntity<StoredFile>("StoredFiles", FilePermissions.View, f => f.BlobKey);
-        services.AddODataEntity<FileFolder>("FileFolders", FilePermissions.View);
+        services.AddODataEntity<StoredFile>("StoredFiles", FilePermissions.View, o => o.Hide(f => f.BlobKey).DisplayName("Files"));
+        services.AddODataEntity<FileFolder>("FileFolders", FilePermissions.View, o => o.DisplayName("Folders"));
         services.AddGlobalSearch<StoredFile>(s => s.Fields(f => f.Name).Name("files").Group("Files").Subtitle(f => f.ContentType).Url(f => $"/files?file={f.Id}").Icon("InsertDriveFile"));
     }
 

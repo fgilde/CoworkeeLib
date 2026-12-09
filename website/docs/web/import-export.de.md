@@ -89,7 +89,7 @@ So werden Werte gelesen:
 
 ## Admin-Seite
 
-*Administration → System → Import und Export* (`/admin/data-transfer`, Berechtigung `DataTransfer.Use`) ist der Ort für Sets ohne eigene Listenseite und für ganze Sets. Oben steht, was man hier tun kann, darunter Kacheln für jedes Set, das der Nutzer lesen darf, gruppiert: *System* für die Sets der Bibliothek (Benutzer, Gruppen, ...), dann die Sets der App nach der Navigationsgruppe ihrer Listenseite (*Logistics*), der Rest unter *App-Daten*, jede Gruppe alphabetisch. Ein Suchfeld grenzt die Kacheln ein. Jede Kachel zeigt Namen und Symbol des Sets aus der Navigation, die Merkmale *Importieren* und *Exportieren* und diese Schaltflächen:
+*Administration → System → Import und Export* (`/admin/data-transfer`, Berechtigung `DataTransfer.Use`) ist der Ort für Sets ohne eigene Listenseite und für ganze Sets. Oben steht, was man hier tun kann, darunter Kacheln für jedes Set, das der Nutzer lesen darf, gruppiert: *System* für die Sets der Bibliothek (Benutzer, Gruppen, ...), dann die Sets der App nach der Navigationsgruppe ihrer Listenseite (*Logistics*), der Rest unter *App-Daten*, jede Gruppe alphabetisch. Ein Suchfeld grenzt die Kacheln ein. Jede Kachel zeigt den Titel des Sets ([seinen Anzeigenamen, sonst seinen Namen in Worten](../modules/pdf.md#werte-und-namen)) und sein Symbol aus der Navigation, die Merkmale *Importieren* und *Exportieren* und diese Schaltflächen:
 
 - **Importieren…** (Sets mit einem Import, den der Nutzer ausführen darf) öffnet den Import-Assistenten.
 - **Exportieren…** öffnet einen Dialog: Dateiformat (*PDF*, *Word* und *HTML* mit den Dokumentvorlagen und dann die Vorlage), die Spalten (standardmäßig alle), ein optionaler Dateiname, dann führt *Exportieren* den Export mit Fortschritt aus. *Planen…* (mit `DataTransfer.ExportSchedules`) öffnet den Zeitplan-Dialog mit Format, Spalten und Dateiname vorausgefüllt. Für Filter und Sortierung exportierst du aus der Liste selbst.
@@ -101,7 +101,7 @@ So werden Werte gelesen:
 
 ![Der Export-Dialog der Produkte: Word als Format, ein Dateiname, elf von siebzehn Spalten, *Planen…* neben *Exportieren* (Forest) (englische Oberfläche)](../assets/screenshots/data-transfer-export-dialog-light.webp){ .shot loading=lazy }
 
-Unter den Kacheln stehen die Importe und Exporte des Nutzers mit Fortschritt, Ergebnisdateien, fehlgeschlagenen Zeilen und dem Rückgängig. Ohne lesbares Set sagt die Seite, dass ein Administrator die Berechtigung geben kann. `GET /api/v1/data/sets` liefert die Kacheln (`DataTransferSetDto`: Set, `System`, `CanImport`, die Felder), im Client `IDataTransferApi.GetSetsAsync`.
+Unter den Kacheln stehen die Importe und Exporte des Nutzers mit Fortschritt, Ergebnisdateien, fehlgeschlagenen Zeilen und dem Rückgängig. Ohne lesbares Set sagt die Seite, dass ein Administrator die Berechtigung geben kann. `GET /api/v1/data/sets` liefert die Kacheln (`DataTransferSetDto`: Set, `Title`, `System`, `CanImport`, die Felder), im Client `IDataTransferApi.GetSetsAsync`.
 
 ## Export
 

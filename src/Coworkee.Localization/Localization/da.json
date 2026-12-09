@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "En liste gengiver rækkerne i en eksport, et dokument én post i et datasæt eller en egen model.",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "Layout af de dokumenter, appen laver som PDF, Word eller HTML.",
   "Manage document templates": "Administrer dokumentskabeloner",
-  "Record sheet": "Postark"
+  "Record sheet": "Postark",
+  "CMS pages": "CMS-sider",
+  "Folders": "Mapper"
 }

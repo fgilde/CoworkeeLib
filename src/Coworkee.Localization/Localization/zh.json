@@ -3145,5 +3145,7 @@
   "A list renders the rows of an export, a document one record of a data set or a model of its own.": "列表渲染导出的行，文档渲染数据集中的一条记录或自己的模型。",
   "Layouts of the documents the app creates as PDF, Word or HTML.": "应用以 PDF、Word 或 HTML 创建的文档布局。",
   "Manage document templates": "管理文档模板",
-  "Record sheet": "记录表"
+  "Record sheet": "记录表",
+  "CMS pages": "CMS 页面",
+  "Folders": "文件夹"
 }

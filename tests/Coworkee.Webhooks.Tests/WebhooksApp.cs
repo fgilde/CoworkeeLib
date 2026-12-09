@@ -288,7 +288,7 @@ public sealed class TestWebhooksModule : CoworkeeModule
         context.Services.AddSingleton<IPermissionDefinitionContributor, GadgetPermissionDefinitions>();
         context.Services.AddODataEntity<Gadget>("Gadgets", GadgetPermissions.View, o => o.Hide(g => g.Cost).HideUnless(g => g.Price, GadgetPermissions.Prices));
         context.Services.AddODataEntity<Widget>("Widgets", GadgetPermissions.View);
-        context.Services.AddODataEntity<Parcel>("Parcels", GadgetPermissions.View);
+        context.Services.AddODataEntity<Parcel>("Parcels", GadgetPermissions.View, o => o.DisplayName("Parcel boxes"));
         context.Services.AddRealtimeWatch<Parcel>(GadgetPermissions.View, watch => watch.ChangedAt(p => p.UpdatedUtc));
         context.Services.AddScoped<IODataEntityFilter<Gadget>, GadgetRowFilter>();
         context.Services.AddCoworkeeResponseFilters([typeof(TestWebhooksModule).Assembly]);

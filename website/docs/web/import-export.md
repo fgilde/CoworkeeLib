@@ -89,7 +89,7 @@ Values are read like this:
 
 ## Admin page
 
-*Administration → System → Import and export* (`/admin/data-transfer`, permission `DataTransfer.Use`) is the place for sets without a list page of their own and for whole sets. On top it says what can be done here, then come tiles for every set the user may read, grouped: *System* for the library's sets (users, groups, ...), then the app's sets by the navigation group of their list page (*Logistics*), the rest under *App data*, each group alphabetical. A search field narrows the tiles. Each tile shows the set's name and icon from the navigation, the badges *Import* and *Export* and these buttons:
+*Administration → System → Import and export* (`/admin/data-transfer`, permission `DataTransfer.Use`) is the place for sets without a list page of their own and for whole sets. On top it says what can be done here, then come tiles for every set the user may read, grouped: *System* for the library's sets (users, groups, ...), then the app's sets by the navigation group of their list page (*Logistics*), the rest under *App data*, each group alphabetical. A search field narrows the tiles. Each tile shows the set's title ([its display name, else its name in words](../modules/pdf.md#values-and-names)) and its icon from the navigation, the badges *Import* and *Export* and these buttons:
 
 - **Import…** (sets with an import the user may run) opens the import wizard.
 - **Export…** opens a dialog: file format (*PDF*, *Word* and *HTML* with the document templates and then the template), the columns (all by default), an optional file name, then *Export* runs the export with progress. *Schedule…* (with `DataTransfer.ExportSchedules`) opens the schedule dialog with format, columns and file name filled in. For filters and sorting, export from the list itself.
@@ -101,7 +101,7 @@ Values are read like this:
 
 ![The export dialog of the products: Word as format, a file name, eleven of seventeen columns, *Schedule…* next to *Export* (Forest)](../assets/screenshots/data-transfer-export-dialog-light.webp){ .shot loading=lazy }
 
-Below the tiles the user's imports and exports are listed with their progress, the result files, the failed rows and the undo. Without any readable set the page says that an administrator can give the permission. `GET /api/v1/data/sets` returns the tiles (`DataTransferSetDto`: set, `System`, `CanImport`, the fields), `IDataTransferApi.GetSetsAsync` in the client.
+Below the tiles the user's imports and exports are listed with their progress, the result files, the failed rows and the undo. Without any readable set the page says that an administrator can give the permission. `GET /api/v1/data/sets` returns the tiles (`DataTransferSetDto`: set, `Title`, `System`, `CanImport`, the fields), `IDataTransferApi.GetSetsAsync` in the client.
 
 ## Export
 

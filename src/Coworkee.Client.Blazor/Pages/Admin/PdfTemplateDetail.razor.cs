@@ -39,7 +39,7 @@ public partial class PdfTemplateDetail : IDisposable
     private bool _busy;
     private int _tab;
     private CancellationTokenSource? _debounce;
-    private IReadOnlyList<string> _sets = [];
+    private IReadOnlyList<DocumentSetDto> _sets = [];
     private string? _autoSample;
     private string? _previewSet;
     private DocumentRecordDto? _previewRecord;
@@ -142,7 +142,7 @@ public partial class PdfTemplateDetail : IDisposable
     {
         null => L["None: the app's code renders it"],
         DocumentSets.Any => L["Every data set"],
-        _ => set,
+        _ => L[_sets.FirstOrDefault(s => string.Equals(s.EntitySet, set, StringComparison.OrdinalIgnoreCase))?.Title ?? Contracts.Data.EnumLabels.Humanize(set)],
     };
 
     private void Change(Action change)

@@ -63,9 +63,9 @@ else
                                        data-testid="pdf-template-set">
                                 <MudSelectItem T="string" Value="@null">@SetName(null)</MudSelectItem>
                                 <MudSelectItem T="string" Value="@DocumentSets.Any">@SetName(DocumentSets.Any)</MudSelectItem>
-                                @foreach (var set in _sets.Union(_form.EntitySet is { } own && own != DocumentSets.Any ? [own] : []))
+                                @foreach (var set in _sets.Select(s => s.EntitySet).Union(_form.EntitySet is { } own && own != DocumentSets.Any ? [own] : []))
                                 {
-                                    <MudSelectItem T="string" Value="@set">@set</MudSelectItem>
+                                    <MudSelectItem T="string" Value="@set">@SetName(set)</MudSelectItem>
                                 }
                             </MudSelect>
                         </MudItem>
@@ -129,11 +129,11 @@ else
                     <MudStack Row="true" Spacing="2" Class="mb-2">
                         @if (bound == DocumentSets.Any)
                         {
-                            <MudSelect T="string" Value="_previewSet" ValueChanged="PreviewSetChangedAsync" Label="@L["Data set"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                       Clearable="true" Style="max-width:200px" data-testid="pdf-preview-set">
+                            <MudSelect T="string" Value="_previewSet" ValueChanged="PreviewSetChangedAsync" ToStringFunc="@(set => set is null ? null : SetName(set))" Label="@L["Data set"]" Variant="Variant.Outlined"
+                                       Margin="Margin.Dense" Clearable="true" Style="max-width:200px" data-testid="pdf-preview-set">
                                 @foreach (var set in _sets)
                                 {
-                                    <MudSelectItem T="string" Value="@set">@set</MudSelectItem>
+                                    <MudSelectItem T="string" Value="@set.EntitySet">@L[set.Title]</MudSelectItem>
                                 }
                             </MudSelect>
                         }

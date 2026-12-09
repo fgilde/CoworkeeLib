@@ -23,7 +23,7 @@ public sealed record RenderDocumentsQuery(string EntitySet, DocumentsRequest Req
 
 /// <summary>The sets document templates can be bound to: those offering documents that the administrator may read.</summary>
 [RequiresPermission(PdfPermissions.Templates.Manage)]
-public sealed record GetDocumentSetsQuery : IQuery<Result<IReadOnlyList<string>>>;
+public sealed record GetDocumentSetsQuery : IQuery<Result<IReadOnlyList<DocumentSetDto>>>;
 
 /// <summary>Test data for a template of the set: a record with sample values of the fields the administrator may read.</summary>
 [RequiresPermission(PdfPermissions.Templates.Manage)]

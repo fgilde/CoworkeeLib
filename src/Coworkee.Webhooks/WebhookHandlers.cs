@@ -90,7 +90,8 @@ internal sealed class WebhookHandlers(
             var name = WebhookNames.EventType(set, action);
             return new WebhookEventTypeDto(name, WebhookEntities.SystemTexts.GetValueOrDefault(name))
             {
-                Kind = WebhookEventKind.Entity, EntitySet = set, Action = action, Watched = watched, System = WebhookEntities.SystemTypes.Contains(type),
+                Kind = WebhookEventKind.Entity, EntitySet = set, SetTitle = registry.Find(type)?.Title, Action = action, Watched = watched,
+                System = WebhookEntities.SystemTypes.Contains(type),
             };
         }
 

@@ -66,5 +66,8 @@ public sealed record DocumentsRequest(IReadOnlyList<string> Keys, string? Templa
 /// <summary>The test data of a document template of a set: a record with sample values of its fields, and the placeholders.</summary>
 public sealed record DocumentSampleDto(string SampleData, IReadOnlyList<MailVariableDto> Variables);
 
+/// <summary>A set document templates can be bound to: its name and its title for people (an English text the client translates).</summary>
+public sealed record DocumentSetDto(string EntitySet, string Title);
+
 /// <summary>A record the preview of a document template can use.</summary>
 public sealed record DocumentRecordDto(string Key, string Text);

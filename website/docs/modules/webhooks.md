@@ -165,7 +165,7 @@ The page:
 
 - **Add endpoint** and the pencil open the endpoint dialog with its tabs:
     - *Endpoint*: address, description (at most 500 characters) and *Active*.
-    - *Events*: *Every event* (`*`), or the events grouped by entity with a search, a box for all events of an entity (saved as `products.*`, so later actions come along) and chips for created, updated and deleted; watched sets carry the mark *watched*. Below them, under *System*, users, groups, roles and tenants with readable names (*User created*, *Member added to group*, *Role given to user*). Domain events (`workflow.transitioned`) and the app's own events have groups of their own.
+    - *Events*: *Every event* (`*`), or the events grouped by entity under the set's title ([its display name, else its name in words](pdf.md#values-and-names), `WebhookEventTypeDto.SetTitle`) with a search, a box for all events of an entity (saved as `products.*`, so later actions come along) and chips for created, updated and deleted; watched sets carry the mark *watched*. Below them, under *System*, users, groups, roles and tenants with readable names (*User created*, *Member added to group*, *Role given to user*). Domain events (`workflow.transitioned`) and the app's own events have groups of their own.
     - *Filters* (while filters are on): the match mode and a filter per chosen entity, see [Filters](#filters).
     - *Secret* (saved endpoints): *Show secret* and *Rotate secret*.
     - *Test* (saved endpoints): sends `webhook.test` and shows the status, the duration, the request (signature masked) and the answer of the first attempt.
