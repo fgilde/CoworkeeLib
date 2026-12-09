@@ -23,7 +23,7 @@ public partial class CwDataTable
     private string? _query;
     private HttpStatusCode? _status;
     private bool _failed;
-    private bool _signedIn;
+    private string? _user;
     private bool _rendered;
     private SetFollower? _realtime;
 
@@ -55,7 +55,7 @@ public partial class CwDataTable
 
     protected override void OnInitialized()
     {
-        _signedIn = Session.IsSignedIn;
+        _user = LoaderWidgetRealtime.SignedInUser(Session);
         _realtime = new SetFollower(SubscribeAsync);
     }
 
@@ -80,10 +80,12 @@ public partial class CwDataTable
 
     protected override async Task OnSessionChangedAsync()
     {
-        if (Session.IsSignedIn == _signedIn) return; // a refused key: the access line follows the session itself
-        _signedIn = Session.IsSignedIn;
-        if (_signedIn) await FollowAsync();
-        else await _realtime!.StopAsync(); // signed out: no realtime, and the next sign-in subscribes as that user
+        var user = LoaderWidgetRealtime.SignedInUser(Session);
+        if (user == _user) return; // a refused key: the access line follows the session itself
+        _user = user;
+        // signed out, in, or another user: what the last one followed goes, and the next one reads as themselves
+        await _realtime!.StopAsync();
+        if (user is not null) await FollowAsync();
         if (_table is not null) await _table.ReloadServerData();
     }
 

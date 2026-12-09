@@ -119,6 +119,9 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
         if (connection is not null) await connection.DisposeAsync();
     }
 
+    /// <summary>The signed-in user of <paramref name="session"/> (see <see cref="UserOf(string?)"/>); null when signed out.</summary>
+    internal static string? SignedInUser(IWidgetSession session) => session.IsSignedIn ? UserOf(session.AccessToken) : null;
+
     /// <summary>Who a token belongs to: its <c>sub</c>; the token itself when it cannot be read (then every new token counts as another user).</summary>
     internal static string? UserOf(string? token)
     {
@@ -148,7 +151,10 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
             })
             .WithAutomaticReconnect(new WhileSignedIn(_session))
             .Build();
-        connection.On<JsonElement>(RealtimeHubMethods.OnEvent, envelope => Dispatch(Topic(envelope), reconnected: false));
+        connection.On<JsonElement>(RealtimeHubMethods.OnEvent, envelope =>
+        {
+            if (Current(connection)) Dispatch(Topic(envelope), reconnected: false);
+        });
         connection.Reconnected += _ => ResubscribeAsync(connection);
         return connection;
     }
@@ -172,8 +178,11 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
             }
         }
 
-        Dispatch(null, reconnected: true);
+        if (Current(connection)) Dispatch(null, reconnected: true);
     }
+
+    // a closed connection or one of the last user (another one signed in, the change is not handled yet) reaches no widget
+    private bool Current(HubConnection connection) => ReferenceEquals(connection, Connection) && _user is not null && _user == SignedInUser(_session);
 
     private void Dispatch(string? topic, bool reconnected)
     {

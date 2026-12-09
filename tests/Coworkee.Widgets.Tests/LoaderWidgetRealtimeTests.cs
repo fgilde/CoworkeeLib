@@ -73,6 +73,27 @@ public sealed class LoaderWidgetRealtimeTests
     }
 
     [Fact]
+    public async Task Messages_for_the_last_user_reach_no_widget_of_the_next()
+    {
+        await using var hub = await HubHost.StartAsync();
+        var session = new Session();
+        await using var realtime = hub.Realtime(session);
+        var changes = 0;
+        session.SignIn("A");
+        await realtime.SubscribeAsync(Topic, () =>
+        {
+            Interlocked.Increment(ref changes);
+            return Task.CompletedTask;
+        });
+
+        session.Switch("B"); // B's token is there, the connection is still A's until the change is handled
+        await hub.SendAsync(Topic);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+
+        changes.ShouldBe(0);
+    }
+
+    [Fact]
     public void The_user_of_a_token_is_its_subject()
     {
         LoaderWidgetRealtime.UserOf(Session.Token("A")).ShouldBe("A");
@@ -109,6 +130,9 @@ public sealed class LoaderWidgetRealtimeTests
         }
 
         public void Expire() => AccessToken = null;
+
+        /// <summary>Another user's token without telling anyone yet.</summary>
+        public void Switch(string user) => (AccessToken, UserName) = (Token(user), user);
 
         public void RefuseKey()
         {

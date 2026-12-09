@@ -234,6 +234,43 @@ public sealed class LibraryWidgetTests
     }
 
     [Fact]
+    public async Task Another_user_signing_in_reloads_the_table_and_the_record()
+    {
+        var handler = Json(r => r.RequestUri!.AbsolutePath switch
+        {
+            "/api/v1/widgets" => """{"sets":{"Products":"Product"}}""",
+            "/odata/Products(7)" => """{"Id":7,"Name":"Pen"}""",
+            _ => Rows,
+        });
+        await using var ctx = new WidgetTestContext(Widgets) { Api = Client(handler) };
+        ctx.CompleteLogin("Ann", "a");
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        var record = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Products").Add(w => w.Id, "7"));
+        table.WaitForAssertion(() => (Reads(handler, "Products"), Reads(handler, "Products(7)")).ShouldBe((1, 1)));
+        table.WaitForAssertion(() => ctx.RealtimeSubscriptions.Count.ShouldBe(2));
+
+        ctx.CompleteLogin("Bob", "b"); // no sign-out in between: Bob must not see Ann's rows
+
+        table.WaitForAssertion(() => (Reads(handler, "Products"), Reads(handler, "Products(7)")).ShouldBe((2, 2)));
+        table.WaitForAssertion(() => ctx.RealtimeSubscriptions.Count.ShouldBe(2)); // each widget follows again, once, as Bob
+    }
+
+    [Fact]
+    public async Task A_widget_holds_only_the_subscriptions_it_has_not_ended()
+    {
+        var handler = Json(r => r.RequestUri!.AbsolutePath == "/api/v1/widgets" ? """{"sets":{"Products":"Product"}}""" : Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Api = Client(handler) };
+        ctx.CompleteLogin("Ann", "a");
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        table.WaitForAssertion(() => ctx.RealtimeSubscriptions.Count.ShouldBe(1));
+
+        foreach (var user in (string[])["Bob", "Cid", "Dan"]) ctx.CompleteLogin(user, user);
+
+        table.WaitForAssertion(() => ctx.RealtimeSubscriptions.Count.ShouldBe(1));
+        table.Instance.RealtimeCount.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Overlapping_follows_make_one_subscription()
     {
         var sets = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

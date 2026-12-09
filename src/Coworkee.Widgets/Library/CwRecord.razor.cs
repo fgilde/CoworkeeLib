@@ -23,7 +23,7 @@ public partial class CwRecord
     private bool _failed;
     private bool _missing;
     private bool _loading;
-    private bool _signedIn;
+    private string? _user;
     private bool _rendered;
     private SetFollower? _realtime;
 
@@ -37,7 +37,7 @@ public partial class CwRecord
 
     protected override void OnInitialized()
     {
-        _signedIn = Session.IsSignedIn;
+        _user = LoaderWidgetRealtime.SignedInUser(Session);
         _realtime = new SetFollower(SubscribeAsync);
         On<RowSelected>(async selected =>
         {
@@ -67,10 +67,12 @@ public partial class CwRecord
 
     protected override async Task OnSessionChangedAsync()
     {
-        if (Session.IsSignedIn == _signedIn) return;
-        _signedIn = Session.IsSignedIn;
-        if (_signedIn) await FollowAsync();
-        else await _realtime!.StopAsync(); // signed out: no realtime, and the next sign-in subscribes as that user
+        var user = LoaderWidgetRealtime.SignedInUser(Session);
+        if (user == _user) return;
+        _user = user;
+        // signed out, in, or another user: what the last one followed goes, and the next one reads as themselves
+        await _realtime!.StopAsync();
+        if (user is not null) await FollowAsync();
         await LoadAsync();
     }
 

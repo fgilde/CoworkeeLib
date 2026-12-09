@@ -64,8 +64,9 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
 
     /// <summary>
     /// Calls <paramref name="changed"/> for every realtime message on <paramref name="topic"/> (e.g. <c>RealtimeTopics.Type("Order")</c>), then renders
-    /// again; ends with the widget. Null without a sign-in, when the host offers no <see cref="IWidgetRealtime"/> or the hub cannot be reached:
-    /// subscribe again when the sign-in changes (<see cref="OnSessionChangedAsync"/>).
+    /// again; ends with the widget or when disposed. Null without a sign-in, when the host offers no <see cref="IWidgetRealtime"/> or the hub cannot be
+    /// reached. A sign-out drops every topic, and another user gets only what the hub allows them: in <see cref="OnSessionChangedAsync"/> dispose the
+    /// old subscription and subscribe again when signed in.
     /// </summary>
     protected async Task<IAsyncDisposable?> SubscribeAsync(string topic, Func<Task> changed)
     {
@@ -82,9 +83,13 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
             return null;
         }
 
-        _realtime.Add(subscription);
-        return subscription;
+        var owned = new Owned(subscription, _realtime);
+        _realtime.Add(owned);
+        return owned;
     }
+
+    /// <summary>Tests: the realtime subscriptions the widget still holds.</summary>
+    internal int RealtimeCount => _realtime.Count;
 
     /// <summary>The user signed in or out, or the page's key was refused; runs before the widget renders again.</summary>
     protected virtual Task OnSessionChangedAsync() => Task.CompletedTask;
@@ -143,7 +148,7 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
     {
         _disposed = true;
         Session.Changed -= OnSessionChanged;
-        foreach (var subscription in _realtime) await subscription.DisposeAsync();
+        foreach (var subscription in _realtime.ToList()) await subscription.DisposeAsync();
         try
         {
             foreach (var id in _subscriptions) await JS.InvokeVoidAsync("cw._off", id);
@@ -154,5 +159,15 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
 
         _self?.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    // leaves the widget's list when disposed, so a widget that subscribes again after each sign-in does not collect ended ones
+    private sealed class Owned(IAsyncDisposable inner, List<IAsyncDisposable> list) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync()
+        {
+            list.Remove(this);
+            return inner.DisposeAsync();
+        }
     }
 }
