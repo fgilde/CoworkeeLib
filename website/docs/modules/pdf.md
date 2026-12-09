@@ -102,12 +102,13 @@ A list template renders the rows of an export as PDF, Word or HTML. Its model:
 
 | Name | |
 |---|---|
-| `title` | the file name of the export without extension (the set's name unless `fileName` says otherwise) |
-| `columns` | the column headers, in order |
-| `rows` | the rows, each with `cells`: the texts in the order of the columns, formatted in the user's culture; `true` is `✓` |
+| `title` | the set's title in the reader's language (see [Values and names](#values-and-names)); the file keeps its own name (`fileName`) |
+| `columns` | the column headers, in order: the titles the table shows, else the fields' labels |
+| `fields` | the fields of the columns as the OData route names them (`HouseBill`) |
+| `rows` | the rows, each with `cells`, the values for people in the order of the columns, and `values`, the same values as they are stored |
 | `total` | the rows the query matched |
 | `shown`, `truncated` | the rows listed and whether there were more (`Coworkee:Pdf:MaxListRows`, default 5,000) |
-| `generated` | when, as text (`2026-12-08 09:30 UTC`) |
+| `generated` | when, in UTC, as text (`2026-12-08 09:30 UTC`) |
 
 The library's list template `Data.List` (landscape, a header with title, time and count, a footer with title and page numbers, a table whose header repeats on every page) is the default of every export from a template. It is language neutral, so it fits every tenant; administrators change it on the admin page like any template. Every list template of the tenant (`Kind = List`) is offered in the export menu of tables as *PDF: name*, *Word: name* and *HTML: name* (just *PDF*, *Word*, *HTML* while there is one), in the dialog of scheduled exports as *Template*, and through the query parameter `template` of the export endpoint (`format=pdf`, `docx` or `html`).
 
@@ -123,13 +124,39 @@ A document template with a data set (`EntitySet`) renders one record of that [OD
 
 | Name | |
 |---|---|
-| `title` | the record's first text field, else its key |
-| `set`, `key` | the set's name in words and the record's key |
-| `generated` | when, as text |
-| `fields` | each with `name`, `label` (the name in words) and `value`, in the order of the export columns |
-| `record` | the values by field: `{{ record.house_bill }}` for `HouseBill` |
+| `title` | the record's display property (`Name`, `Title`, `DisplayName`, `Code`, `Key`, else its first text field) when the user may read it, else its key |
+| `set`, `key` | the set's title in the reader's language and the record's key |
+| `generated` | when, in UTC, as text |
+| `fields` | each with `name`, `label` (the field's label in the reader's language), `value` (for people) and `raw` (as stored), in the order of the export columns |
+| `record` | the values for people by field: `{{ record.house_bill }}` for `HouseBill` |
+| `raw` | the values as they are stored by field: `{{ raw.weight > 10 }}`, `{{ raw.created_at \| date.to_string '%d.%m.%Y' }}` |
 
-Values are texts as people read them: numbers and dates in the reader's language, `✓` for true. Navigation properties are not expanded: a template shows the fields of the record itself.
+`record` and `fields[].value` are texts to print; `raw` and `fields[].raw` are the numbers, dates, flags and texts themselves, for conditions, sums and own formats. Navigation properties are not expanded: a template shows the fields of the record itself.
+
+### Values and names
+
+Documents and PDF, Word and HTML exports show values and names the way people read them, in the language of the request:
+
+| | |
+|---|---|
+| Numbers | without trailing zeros (`89.9000` reads `89.9`, `1234.5` reads `1,234.5`); money keeps two places (`89.90`): a `decimal` with `[DataType(DataType.Currency)]` or a column of scale 2, what `money` fields of the CLI map to |
+| Times | `DateTimeOffset` and UTC `DateTime` values in UTC with the label `UTC` (`08.12.2026 09:30 UTC`); the library knows no time zone of a user or tenant. A `DateTime` without a zone and `DateOnly` show as they are stored |
+| Flags | *Yes* and *No*, translated |
+| Enum members | their label (`[Display]`, `[Description]`, else the name in words), translated |
+| Field labels | `[Display]`, `[DisplayName]` or `[Description]` of the property, else its name in words (`HouseBill`: *House bill*, `BrandId`: *Brand*), translated; the same labels the import wizard uses |
+| Set titles | the set's display name, else its name in words (`DocumentTypes`: *Document types*), translated |
+
+CSV, Excel and JSON exports keep the stored values. `ReadableValues.Text(value, culture, translate, money)` formats a value the same way for an own model.
+
+A set's title comes from its registration. The import and export tiles, the webhook event picker, the document template selects, documents and list exports all show it. Give a set whose name in words does not read well a display name; it is an English text translated through the app's texts:
+
+```csharp
+services.AddODataEntity<CmsPage>("CmsPages", CmsPermissions.Manage, o => o.DisplayName("CMS pages"));
+```
+
+### File names
+
+A document downloads as `<name> - <record title>.<format>`: the name is the template's, or for a template of every set such as the record sheet the set's title (`Parcel label - Blue box.pdf`, `Products - Espresso machine.pdf`). Characters file systems refuse are left out. Several records come as `<name>.zip` with one file per record named the same way (`Products - Twin.html`, `Products - Twin (2).html`), or merged as `<name>.pdf`.
 
 ```csharp
 [RegisterAs(typeof(IPdfTemplateContributor), ServiceLifetime = ServiceLifetime.Singleton)]
