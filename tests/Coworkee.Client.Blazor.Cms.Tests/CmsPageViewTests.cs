@@ -158,7 +158,7 @@ public sealed class CmsPageViewTests : CmsTestBase
         view.WaitForAssertion(() => view.FindComponent<TestWidget>().Instance.PageSize.ShouldBe(3));
         view.FindComponent<TestWidget>().Instance.Dense.ShouldBeTrue();
         var content = view.Find("[data-testid=cms-content]");
-        content.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["p", "div", "p"]);
+        content.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["p", "span", "p"]);
         content.Children[0].TextContent.ShouldBe("a");
         content.Children[1].GetAttribute("data-testid").ShouldBe("test-widget");
         content.Children[2].TextContent.ShouldBe("b");
@@ -272,5 +272,49 @@ public sealed class CmsPageViewTests : CmsTestBase
 
         view.WaitForAssertion(() => widgets[1].Picked.ShouldBe(7));
         widgets[2].Picked.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Widgets_render_in_place_inside_their_parent_elements()
+    {
+        WithWidgets();
+
+        var view = OpenHtml("<div class=\"cols\" data-x=\"a &amp; b\"><cw-test page-size=\"1\"></cw-test><cw-test page-size=\"2\"></cw-test></div><p>Before <cw-test page-size=\"3\"></cw-test> <b>after</b></p><p>plain</p>");
+
+        view.WaitForAssertion(() => view.FindComponents<TestWidget>().Count.ShouldBe(3));
+        var content = view.Find("[data-testid=cms-content]");
+        content.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["div", "p", "p"]);
+        var columns = content.Children[0];
+        (columns.ClassName, columns.GetAttribute("data-x")).ShouldBe(("cols", "a & b"));
+        columns.Children.Select(c => c.TextContent).ShouldBe(["1|False|", "2|False|"]);
+        columns.Children.ShouldAllBe(c => c.GetAttribute("data-testid") == "test-widget");
+        var paragraph = content.Children[1];
+        paragraph.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["span", "b"]);
+        paragraph.TextContent.ShouldBe("Before 3|False| after");
+        content.Children[2].TextContent.ShouldBe("plain");
+        // no element of the source is left over as a tag of its own
+        content.QuerySelectorAll("cw-test").ShouldBeEmpty();
+        view.Markup.ShouldNotContain("</cw-test>");
+    }
+
+    [Fact]
+    public void In_the_app_widgets_tell_users_apart_by_id_not_by_name()
+    {
+        WithWidgets();
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        Auth.SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("sub", first.ToString()));
+        var session = Services.GetRequiredService<IWidgetSession>();
+        session.UserId.ShouldBe(first.ToString());
+        var changes = 0;
+        session.Changed += () => changes++;
+
+        // another user with the same display name signs in
+        Auth.SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("sub", second.ToString()));
+
+        session.UserName.ShouldBe("Ada");
+        session.UserId.ShouldBe(second.ToString());
+        changes.ShouldBeGreaterThan(0);
+        Auth.SetNotAuthorized();
+        session.UserId.ShouldBeNull();
     }
 }

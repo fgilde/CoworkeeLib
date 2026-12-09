@@ -1,5 +1,6 @@
 using Coworkee.Widgets;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
@@ -16,7 +17,7 @@ public partial class CmsHtml
     internal const string Bus = "./_content/Coworkee.Widgets/cw-bus.js";
 
     private WidgetRegistry? _registry;
-    private IReadOnlyList<CmsSegment>? _segments;
+    private IReadOnlyList<CmsNode>? _nodes;
     private string? _split;
     private bool _busReady;
 
@@ -37,8 +38,14 @@ public partial class CmsHtml
         }
 
         _split = Html;
-        _segments = CmsWidgetSegments.Split(Html, _registry);
-        if (!_busReady && _segments.Any(s => s is CmsWidgetTag))
+        _nodes = CmsWidgetSegments.Parse(Html, _registry);
+        if (!HasWidget(_nodes))
+        {
+            _nodes = null;
+            return;
+        }
+
+        if (!_busReady)
         {
             try
             {
@@ -50,6 +57,41 @@ public partial class CmsHtml
             }
 
             _busReady = true;
+        }
+    }
+
+    private static bool HasWidget(IReadOnlyList<CmsNode> nodes) => nodes.Any(n => n is not CmsMarkup);
+
+    // the tree of the page: elements that hold a component as elements, the component in its place, all else as markup
+    private static RenderFragment Nodes(IReadOnlyList<CmsNode> nodes) => builder => Build(builder, nodes);
+
+    private static void Build(RenderTreeBuilder builder, IReadOnlyList<CmsNode> nodes)
+    {
+        foreach (var node in nodes)
+        {
+            switch (node)
+            {
+                case CmsMarkup markup:
+                    builder.AddMarkupContent(0, markup.Html);
+                    break;
+                case CmsElement element:
+                    builder.OpenElement(1, element.Name);
+                    foreach (var (name, value) in element.Attributes)
+                    {
+                        builder.AddAttribute(2, name, value);
+                    }
+
+                    builder.OpenRegion(3);
+                    Build(builder, element.Children);
+                    builder.CloseRegion();
+                    builder.CloseElement();
+                    break;
+                case CmsWidgetTag widget:
+                    builder.OpenComponent<CmsWidgetHost>(4);
+                    builder.AddComponentParameter(5, nameof(CmsWidgetHost.Tag), widget);
+                    builder.CloseComponent();
+                    break;
+            }
         }
     }
 }

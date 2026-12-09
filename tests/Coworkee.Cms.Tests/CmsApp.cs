@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Json;
+using Coworkee.Application.Html;
 using Coworkee.AspNetCore;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Realtime;
@@ -114,7 +115,13 @@ public sealed class CmsTestDbContext(DbContextOptions<CmsTestDbContext> options,
 [DependsOn(typeof(CoworkeeCmsModule))]
 public sealed class TestCmsModule : CoworkeeModule
 {
-    public override void ConfigureServices(ModuleServiceContext context) =>
+    /// <summary>The web component the tests' pages hold, registered as the widgets host registers its catalog.</summary>
+    public const string Widget = "cw-test";
+
+    public override void ConfigureServices(ModuleServiceContext context)
+    {
         context.Services.AddCoworkeeDbContext<CmsTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
+        context.Services.Configure<CustomElementOptions>(o => o.Add(Widget, ["page-size"]));
+    }
 }

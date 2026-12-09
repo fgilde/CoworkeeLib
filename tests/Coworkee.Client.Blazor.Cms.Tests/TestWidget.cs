@@ -39,7 +39,7 @@ public sealed class TestWidget : CoworkeeWidget
 
     protected override void BuildRenderTree(RenderTreeBuilder b)
     {
-        b.OpenElement(0, "div");
+        b.OpenElement(0, "span");
         b.AddAttribute(1, "class", "cw-root");
         b.AddAttribute(2, "data-testid", "test-widget");
         b.AddElementReferenceCapture(3, r => Root = r);

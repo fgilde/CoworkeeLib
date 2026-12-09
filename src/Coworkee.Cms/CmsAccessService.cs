@@ -6,17 +6,27 @@ using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Net;
 using Coworkee.Core.Security;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.Cms;
 
 /// <summary>
 /// Which pages the caller may open: signed out only <see cref="CmsAccess.Anonymous"/> ones; signed in also <see cref="CmsAccess.SignedIn"/> ones, those of
 /// his roles and those of his active groups (the groups he is a member of and those below them, narrowed by his group selection, as report sharing).
-/// A page with allowed IP ranges or domains is found only by requests from those networks and for those hosts (<see cref="Admits"/>).
+/// A page with allowed IP ranges or domains is found only by requests from those networks and for those hosts.
 /// </summary>
 public sealed class CmsAccessService(ICurrentUser currentUser, IPermissionChecker permissions, IGroupScope groups, IHttpContextAccessor http)
 {
-    public async Task<IQueryable<CmsPage>> VisibleAsync(IQueryable<CmsPage> pages, CancellationToken cancellationToken)
+    /// <summary>
+    /// The pages of <paramref name="pages"/> the caller may open, read: the access rule runs in the database, the IP ranges and domains after it on
+    /// the rows (the database cannot compare addresses). Every reader of pages for visitors (a page, the navigation, a search, a sitemap) goes
+    /// through here, so none can skip the restrictions.
+    /// </summary>
+    // ponytail: reads whole rows (also the source); project in the database first if a tenant ever has thousands of pages
+    public async Task<IReadOnlyList<CmsPage>> VisibleAsync(IQueryable<CmsPage> pages, CancellationToken cancellationToken) =>
+        [.. (await (await AccessibleAsync(pages, cancellationToken)).AsNoTracking().ToListAsync(cancellationToken)).Where(p => Admits(p.AllowedIpRanges, p.AllowedDomains))];
+
+    private async Task<IQueryable<CmsPage>> AccessibleAsync(IQueryable<CmsPage> pages, CancellationToken cancellationToken)
     {
         if (currentUser.UserId is null)
         {
@@ -31,13 +41,9 @@ public sealed class CmsAccessService(ICurrentUser currentUser, IPermissionChecke
             || (p.Access == CmsAccess.Groups && p.GroupIds.Any(id => active.Contains(id))));
     }
 
-    /// <summary>
-    /// Whether the request may find a page with these restrictions: its client address (behind trusted proxies) in one of <paramref name="ranges"/>
-    /// and the host it asked for among <paramref name="domains"/>, each only when given. Without a request (the assistant in the background, a job)
-    /// a restricted page is never found. Apply it to the pages <see cref="VisibleAsync"/> returns, after the query: the database cannot compare
-    /// addresses.
-    /// </summary>
-    public bool Admits(IReadOnlyCollection<string> ranges, IReadOnlyCollection<string> domains)
+    // the request's client address (behind trusted proxies) in one of the ranges and the host it asked for among the domains, each only when given;
+    // without a request (the assistant in the background, a job) a restricted page is never found
+    private bool Admits(IReadOnlyCollection<string> ranges, IReadOnlyCollection<string> domains)
     {
         if (ranges.Count == 0 && domains.Count == 0)
         {

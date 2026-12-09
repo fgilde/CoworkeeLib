@@ -108,4 +108,93 @@ public sealed class CmsRendererTests
         // and without the registry nothing changes for HTML either
         Html("<cw-data-table set=\"P\"></cw-data-table>").ShouldNotContain("cw-data-table");
     }
+
+    // two web components with dangerous attribute names registered on purpose: what a careless catalog could hold
+    private static readonly CustomElementOptions Two = new CustomElementOptions()
+        .Add("cw-a", ["set", "href", "src", "srcdoc", "formaction", "only-mine"])
+        .Add("cw-b", ["mode"]);
+
+    private static string WithTwo(string content) => CmsRenderer.Render(CmsFormat.Html, content, Two);
+
+    [Fact]
+    public void An_attribute_of_one_widget_is_removed_on_another()
+    {
+        WithTwo("<cw-b set=\"x\" mode=\"m\"></cw-b><cw-a set=\"x\" mode=\"m\"></cw-a>").ShouldBe("<cw-b mode=\"m\"></cw-b><cw-a set=\"x\"></cw-a>");
+    }
+
+    [Theory]
+    [InlineData("<cw-a set=\"JAVASCRIPT:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a set=\"&#106;avascript:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a set=\"&#x6A;&#x61;vascript&colon;alert(1)\"></cw-a>")]
+    [InlineData("<cw-a set=\"javascript:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a href=\"javascript:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a href=\"JaVaScRiPt:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a src=\"javascript:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a formaction=\"javascript:alert(1)\"></cw-a>")]
+    [InlineData("<cw-a srcdoc=\"&lt;script&gt;alert(1)&lt;/script&gt;\"></cw-a>")]
+    [InlineData("<cw-a srcdoc=\"plain text\"></cw-a>")]
+    public void Script_in_any_spelling_never_survives_on_a_widget(string content) =>
+        WithTwo(content).ShouldBe("<cw-a></cw-a>");
+
+    [Fact]
+    public void A_registered_address_attribute_keeps_a_safe_address()
+    {
+        WithTwo("<cw-a href=\"https://example.com/x\"></cw-a>").ShouldBe("<cw-a href=\"https://example.com/x\"></cw-a>");
+    }
+
+    [Theory]
+    [InlineData("<cw-a style=\"background:url(javascript:alert(1))\"></cw-a>")]
+    [InlineData("<cw-a style=\"background:url(data:text/html,x)\"></cw-a>")]
+    [InlineData("<cw-a style=\"background:url('JAVASCRIPT:alert(1)')\"></cw-a>")]
+    public void Style_on_a_widget_holds_no_script_address(string content)
+    {
+        var html = WithTwo(content);
+
+        html.ShouldStartWith("<cw-a");
+        html.ShouldNotContain("javascript", Case.Insensitive);
+        html.ShouldNotContain("data:");
+    }
+
+    [Theory]
+    [InlineData("<svg><cw-a set=\"x\"></cw-a></svg><p>after</p>")]
+    [InlineData("<math><cw-a set=\"x\"></cw-a></math><p>after</p>")]
+    [InlineData("<svg><foreignObject><cw-a set=\"x\"></cw-a></foreignObject></svg><p>after</p>")]
+    public void A_widget_inside_svg_or_math_goes_with_its_parent(string content) =>
+        WithTwo(content).ShouldBe("<p>after</p>");
+
+    [Fact]
+    public void Only_event_handler_names_are_blocked_not_every_name_starting_with_on()
+    {
+        WithTwo("<cw-a only-mine=\"\" set=\"x\"></cw-a>").ShouldBe("<cw-a only-mine=\"\" set=\"x\"></cw-a>");
+        CmsRenderer.Render(CmsFormat.Html, "<cw-x onclick=\"a()\" ONLOAD=\"b()\" onpointerdown=\"c()\"></cw-x>", new CustomElementOptions().Add("cw-x", ["onclick", "onload", "onpointerdown"]))
+            .ShouldBe("<cw-x></cw-x>");
+    }
+
+    [Theory]
+    [InlineData("script")]
+    [InlineData("iframe")]
+    [InlineData("object")]
+    [InlineData("-x")]
+    [InlineData("1-x")]
+    [InlineData("font-face")]
+    [InlineData("annotation-xml")]
+    [InlineData("")]
+    public void Only_custom_element_names_can_be_allowed(string tag)
+    {
+        Should.Throw<ArgumentException>(() => new CustomElementOptions().Add(tag, ["src"]));
+        CustomElementOptions.IsCustomElement(tag).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_built_in_element_put_into_the_options_by_hand_stays_stripped()
+    {
+        var options = new CustomElementOptions();
+        options.Elements["script"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "src" };
+        options.Elements["iframe"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "src", "srcdoc" };
+        options.Add("cw-ok", []);
+
+        var html = CmsRenderer.Render(CmsFormat.Html, "<script src=\"https://x.test/a.js\"></script><iframe src=\"https://x.test\"></iframe><cw-ok></cw-ok>", options);
+
+        html.ShouldBe("<cw-ok></cw-ok>");
+    }
 }

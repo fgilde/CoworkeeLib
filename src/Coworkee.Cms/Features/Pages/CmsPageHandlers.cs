@@ -140,7 +140,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
     public Task<Result<string>> HandleAsync(PreviewCmsPageQuery query, CancellationToken cancellationToken) =>
         Task.FromResult<Result<string>>(CmsRenderer.Render(query.Format, query.Content, Elements));
 
-    // the web components registered now: a page saved before one was registered keeps it only after another save
+    // the web components registered now
     private CustomElementOptions Elements => elements.Value;
 
     private Task<CmsPage?> FindAsync(Guid id, CancellationToken cancellationToken) => db.Set<CmsPage>().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
@@ -161,8 +161,16 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.GroupIds = request.Access == CmsAccess.Groups ? [.. (request.GroupIds ?? []).Distinct()] : [];
         page.InFooter = request.InFooter;
         page.FooterOrder = request.FooterOrder;
-        page.AllowedIpRanges = [.. (request.AllowedIpRanges ?? []).Select(r => r.Trim()).Distinct()];
-        page.AllowedDomains = [.. (request.AllowedDomains ?? []).Select(SaveCmsPageRequest.NormalizeDomain).Distinct()];
+        // left out (null: an older client, the assistant's edit) the restrictions stay as they are; an empty list removes them
+        if (request.AllowedIpRanges is { } ranges)
+        {
+            page.AllowedIpRanges = [.. ranges.Select(r => r.Trim()).Distinct()];
+        }
+
+        if (request.AllowedDomains is { } domains)
+        {
+            page.AllowedDomains = [.. domains.Select(SaveCmsPageRequest.NormalizeDomain).Distinct()];
+        }
     }
 
     // a save over another one answers 409 through ExpectedVersion; two saves in the same instant read the same Version: the later one finds it
@@ -212,7 +220,8 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
     private static string? Name(IReadOnlyDictionary<Guid, string> names, CmsPageVersion version) =>
         version.CreatedBy is { } id ? names.GetValueOrDefault(id) : null;
 
-    private static CmsPageDto ToDto(CmsPage page) =>
-        new(page.Id, page.Slug, page.Title, page.Format, page.Content, page.RenderedHtml, page.Icon, page.WithLayout, page.Access, page.RoleIds, page.GroupIds,
+    // the editor's preview starts from the source with the web components registered now, as visitors see it
+    private CmsPageDto ToDto(CmsPage page) =>
+        new(page.Id, page.Slug, page.Title, page.Format, page.Content, CmsRenderer.Current(page.Format, page.Content, page.RenderedHtml, Elements), page.Icon, page.WithLayout, page.Access, page.RoleIds, page.GroupIds,
             page.InFooter, page.FooterOrder, page.Version, page.ModifiedAt ?? page.CreatedAt, page.AllowedIpRanges, page.AllowedDomains);
 }

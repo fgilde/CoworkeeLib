@@ -6,10 +6,10 @@ namespace Coworkee.Contracts.Cms;
 /// <param name="RoleIds">The roles of <see cref="CmsAccess.Roles"/>.</param>
 /// <param name="GroupIds">The groups of <see cref="CmsAccess.Groups"/>.</param>
 /// <param name="WithLayout">False shows only the content: no app bar, navigation or footer.</param>
-/// <param name="AllowedIpRanges">Only requests from these networks find the page (<c>203.0.113.0/24</c>, <c>2001:db8::/32</c>, or an address); null or
-/// empty is any address. Others get 404, as for a page that does not exist.</param>
-/// <param name="AllowedDomains">Only requests for these host names find the page (<c>tracking.example.com</c>, without scheme, port or path); null or
-/// empty is any host. Others get 404.</param>
+/// <param name="AllowedIpRanges">Only requests from these networks find the page (<c>203.0.113.0/24</c>, <c>2001:db8::/32</c>, or an address); empty is any
+/// address. Others get 404, as for a page that does not exist. Null keeps the page's ranges on an update (none on a create).</param>
+/// <param name="AllowedDomains">Only requests for these host names find the page (<c>tracking.example.com</c>, without scheme, port or path); empty is any
+/// host. Others get 404. Null keeps the page's domains on an update (none on a create).</param>
 /// <param name="ExpectedVersion">On an update: the version the editor started from; another save in between answers 409 Conflict. Null skips the check.</param>
 public sealed record SaveCmsPageRequest(
     string Slug,

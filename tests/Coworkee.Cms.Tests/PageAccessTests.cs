@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
@@ -306,5 +307,54 @@ public sealed class PageAccessTests(CmsApp app) : IAsyncLifetime
         (await OpenAsync(theirs, "f")).ShouldBe(HttpStatusCode.NotFound);
         (await VisibleAsync(theirs)).ShouldNotContain("f");
         (await theirs.GetAsync($"{Pages}/{saved.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // the assistant's edit tool and older clients send no lists: the page must not open up to everybody
+    [Fact]
+    public async Task An_update_without_the_lists_keeps_the_restrictions_and_empty_lists_remove_them()
+    {
+        var page = await CreateAsync(Admin, Page("x", CmsAccess.Anonymous) with { AllowedIpRanges = ["203.0.113.0/24"], AllowedDomains = ["tracking.example.com"] });
+        const string path = $"{Pages}/by-slug/x";
+
+        var kept = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page("x", CmsAccess.Anonymous) with { Title = "Renamed" }, Ct);
+        kept.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var saved = (await kept.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+        saved.Title.ShouldBe("Renamed");
+        saved.AllowedIpRanges.ShouldBe(["203.0.113.0/24"]);
+        saved.AllowedDomains.ShouldBe(["tracking.example.com"]);
+        (await OpenFromAsync(path, "198.51.100.1", "tracking.example.com")).ShouldBe(HttpStatusCode.NotFound);
+        (await OpenFromAsync(path, "203.0.113.4", "other.example.com")).ShouldBe(HttpStatusCode.NotFound);
+
+        // one list given, the other left out: only the given one changes
+        var domainsOnly = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page("x", CmsAccess.Anonymous) with { AllowedDomains = [] }, Ct);
+        saved = (await domainsOnly.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+        saved.AllowedIpRanges.ShouldBe(["203.0.113.0/24"]);
+        saved.AllowedDomains.ShouldBeEmpty();
+        (await OpenFromAsync(path, "203.0.113.4", "other.example.com")).ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(path, "198.51.100.1")).ShouldBe(HttpStatusCode.NotFound);
+
+        var cleared = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page("x", CmsAccess.Anonymous) with { AllowedIpRanges = [], AllowedDomains = [] }, Ct);
+        saved = (await cleared.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+        saved.AllowedIpRanges.ShouldBeEmpty();
+        saved.AllowedDomains.ShouldBeEmpty();
+        (await OpenFromAsync(path, "198.51.100.1", "other.example.com")).ShouldBe(HttpStatusCode.OK);
+    }
+
+    // a page saved before its web component was registered (the stored render lost the tag) shows it without another save
+    [Fact]
+    public async Task Html_pages_show_the_web_components_registered_now_without_another_save()
+    {
+        var page = await CreateAsync(Admin, Page("x", CmsAccess.Anonymous) with { Content = $"<div><{TestCmsModule.Widget} page-size=\"3\"></{TestCmsModule.Widget}></div>" });
+        page.Html.ShouldBe($"<div><{TestCmsModule.Widget} page-size=\"3\"></{TestCmsModule.Widget}></div>");
+        await app.InDbAsync(new ImpersonatedUser(null, null), async services =>
+        {
+            var db = services.GetRequiredService<CmsTestDbContext>();
+            (await db.Set<CmsPage>().IgnoreQueryFilters().SingleAsync(p => p.Id == page.Id, Ct)).RenderedHtml = "<div></div>";
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        (await SignedOut.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/x", Ct))!.Html.ShouldContain($"<{TestCmsModule.Widget} page-size=\"3\">");
+        // the editor's preview starts from the same render
+        (await Admin.GetFromJsonAsync<CmsPageDto>($"{Pages}/{page.Id}", Ct))!.Html.ShouldContain($"<{TestCmsModule.Widget} page-size=\"3\">");
     }
 }

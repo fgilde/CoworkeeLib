@@ -103,6 +103,22 @@ public sealed class LoaderWidgetRealtimeTests
         WidgetUser.Of(null).ShouldBeNull();
     }
 
+    // the display name is no identity: two users may share it
+    [Fact]
+    public void Widgets_tell_users_apart_by_id_not_by_name()
+    {
+        var session = new Session();
+        session.Switch("A");
+        var first = WidgetUser.SignedIn(session);
+        ((IWidgetSession)session).UserId.ShouldBe("A");
+
+        session.SwitchKeepingName("B");
+
+        session.UserName.ShouldBe("A");
+        WidgetUser.SignedIn(session).ShouldNotBe(first);
+        ((IWidgetSession)session).UserId.ShouldBe("B");
+    }
+
     [Fact]
     public async Task The_signalr_assemblies_load_with_the_first_subscription_of_a_signed_in_user()
     {
@@ -204,6 +220,8 @@ public sealed class LoaderWidgetRealtimeTests
 
         /// <summary>Another user's token without telling anyone yet.</summary>
         public void Switch(string user) => (AccessToken, UserName) = (Token(user), user);
+
+        public void SwitchKeepingName(string user) => AccessToken = Token(user);
 
         public void RefuseKey()
         {

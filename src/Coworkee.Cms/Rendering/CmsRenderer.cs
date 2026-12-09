@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Coworkee.Application.Html;
 using Coworkee.Contracts.Cms;
 using Ganss.Xss;
@@ -12,12 +13,23 @@ namespace Coworkee.Cms.Rendering;
 /// sites get <c>rel="noopener noreferrer"</c>. HTML pages also keep the registered custom elements (<see cref="CustomElementOptions"/>, the web
 /// components) with exactly their own attributes; Markdown pages do not.
 /// </summary>
-public static class CmsRenderer
+public static partial class CmsRenderer
 {
     private static readonly MarkdownPipeline Markdown = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
     private static readonly HtmlSanitizer Sanitizer = CreateSanitizer(null);
+    // attributes no web component keeps, even registered: a whole document to run (an iframe's srcdoc)
+    private static readonly HashSet<string> Never = new(StringComparer.OrdinalIgnoreCase) { "srcdoc" };
+
     // one sanitizer per set of elements: the options are configured once per host
     private static readonly ConditionalWeakTable<CustomElementOptions, HtmlSanitizer> WithElements = [];
+
+    /// <summary>
+    /// The HTML a page shows now: an HTML page rendered from its source with the web components registered now, so a page saved before one was
+    /// registered (its stored render lost the tag) shows it without another save; a Markdown page as stored (it keeps no custom elements).
+    /// </summary>
+    // ponytail: sanitizes HTML pages on every read; store a render version with the page if reads ever get hot
+    public static string Current(CmsFormat format, string content, string rendered, CustomElementOptions? elements) =>
+        format == CmsFormat.Html ? Render(format, content, elements) : rendered;
 
     public static string Render(CmsFormat format, string content, CustomElementOptions? elements = null)
     {
@@ -87,7 +99,8 @@ public static class CmsRenderer
     // only the attributes the sanitizer does not know are kept back: a URL or a style it refuses stays refused, and so do event handlers and script addresses
     private static void AllowElements(HtmlSanitizer sanitizer, CustomElementOptions elements)
     {
-        foreach (var tag in elements.Elements.Keys)
+        // only custom element names: a built-in element (script, iframe) never gets in this way, even through a hand-filled dictionary
+        foreach (var tag in elements.Elements.Keys.Where(CustomElementOptions.IsCustomElement))
         {
             sanitizer.AllowedTags.Add(tag);
         }
@@ -97,7 +110,9 @@ public static class CmsRenderer
             if (e.Reason == RemoveReason.NotAllowedAttribute
                 && elements.Elements.TryGetValue(e.Tag.LocalName, out var attributes)
                 && attributes.Contains(e.Attribute.Name)
-                && !e.Attribute.Name.StartsWith("on", StringComparison.OrdinalIgnoreCase)
+                && CustomElementOptions.IsCustomElement(e.Tag.LocalName)
+                && !EventHandler().IsMatch(e.Attribute.Name)
+                && !Never.Contains(e.Attribute.Name)
                 && !IsScriptAddress(e.Attribute.Value))
             {
                 e.Cancel = true;
@@ -112,4 +127,8 @@ public static class CmsRenderer
         return plain.StartsWith("javascript:", StringComparison.Ordinal) || plain.StartsWith("vbscript:", StringComparison.Ordinal)
             || plain.StartsWith("data:", StringComparison.Ordinal);
     }
+
+    // event handler attributes (onclick, onload): letters only, so a parameter such as only-mine stays
+    [GeneratedRegex("^on[a-z]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex EventHandler();
 }

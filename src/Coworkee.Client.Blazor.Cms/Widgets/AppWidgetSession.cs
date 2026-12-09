@@ -27,6 +27,8 @@ internal sealed class AppWidgetSession(IServiceProvider services) : IWidgetSessi
 
     public string? UserName => IsSignedIn && ClientUser.From(User) is var user ? user.DisplayName ?? user.Email ?? User.Identity?.Name : null;
 
+    public string? UserId => IsSignedIn && ClientUser.From(User).UserId is { } id ? id.ToString() : null;
+
     public bool KeyRefused => false;
 
     public event Action? Changed;
