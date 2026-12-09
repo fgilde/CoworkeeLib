@@ -39,7 +39,7 @@ public sealed class WidgetTestContext : BunitContext
     /// <summary>The page's <c>data-theme</c> (default <c>light</c>).</summary>
     public string Theme { get; set; } = "light";
 
-    /// <summary>The realtime topics the widgets follow; only signed-in widgets get any, as with the real hub.</summary>
+    /// <summary>The realtime topics the widgets follow; only signed-in widgets get any and signing out ends them, as with the real hub.</summary>
     public IReadOnlyList<string> RealtimeSubscriptions => _realtime.All.Select(s => s.Topic).ToList();
 
     /// <summary>No key (the default); false gives the widgets a publishable key.</summary>
@@ -89,13 +89,25 @@ public sealed class WidgetTestContext : BunitContext
             await subscription.Changed();
     }
 
-    private sealed class FakeRealtime(FakeSession session) : IWidgetRealtime
+    // like the loader's realtime: nothing without a sign-in, and signing out ends every subscription
+    private sealed class FakeRealtime : IWidgetRealtime
     {
+        private readonly FakeSession _session;
+
+        public FakeRealtime(FakeSession session)
+        {
+            _session = session;
+            session.Changed += () =>
+            {
+                if (!session.IsSignedIn) All.Clear();
+            };
+        }
+
         public List<Subscription> All { get; } = [];
 
         public Task<IAsyncDisposable?> SubscribeAsync(string topic, Func<Task> changed)
         {
-            if (!session.IsSignedIn) return Task.FromResult<IAsyncDisposable?>(null);
+            if (!_session.IsSignedIn) return Task.FromResult<IAsyncDisposable?>(null);
             var subscription = new Subscription(topic, changed, All);
             All.Add(subscription);
             return Task.FromResult<IAsyncDisposable?>(subscription);

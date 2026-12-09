@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
@@ -25,8 +24,8 @@ public partial class CwDataTable
     private HttpStatusCode? _status;
     private bool _failed;
     private bool _signedIn;
-    private IReadOnlyDictionary<string, string>? _sets;
-    private IAsyncDisposable? _follow;
+    private bool _rendered;
+    private SetFollower? _realtime;
 
     [Inject] private IWidgetSession Session { get; set; } = default!;
 
@@ -54,48 +53,42 @@ public partial class CwDataTable
     // MudBlazor's own text when the app has no translation
     private string? MudText(string key) => L[key] is { ResourceNotFound: false } text ? text.Value : null;
 
-    protected override void OnInitialized() => _signedIn = Session.IsSignedIn;
+    protected override void OnInitialized()
+    {
+        _signedIn = Session.IsSignedIn;
+        _realtime = new SetFollower(SubscribeAsync);
+    }
 
     protected override async Task OnParametersSetAsync()
     {
         var query = $"{Set}|{Columns}|{Filter}|{OrderBy}";
         if (_query == query) return;
-        var setChanged = _query is not null && !_query.StartsWith(Set + "|", StringComparison.Ordinal);
         _query = query;
         _columns = LibraryWidgetData.Names(Columns);
-        if (_table is null) return; // the table loads on its first render
-        if (setChanged)
-        {
-            if (_follow is not null) await _follow.DisposeAsync();
-            _follow = null;
-            await FollowAsync();
-        }
-
-        await _table.ReloadServerData();
+        if (!_rendered) return; // the first render loads and follows
+        await FollowAsync();
+        if (_table is not null) await _table.ReloadServerData(); // else the table appears and loads on its first render
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (firstRender) await FollowAsync();
+        if (!firstRender) return;
+        _rendered = true;
+        await FollowAsync();
     }
 
     protected override async Task OnSessionChangedAsync()
     {
         if (Session.IsSignedIn == _signedIn) return; // a refused key: the access line follows the session itself
         _signedIn = Session.IsSignedIn;
-        await FollowAsync();
+        if (_signedIn) await FollowAsync();
+        else await _realtime!.StopAsync(); // signed out: no realtime, and the next sign-in subscribes as that user
         if (_table is not null) await _table.ReloadServerData();
     }
 
     // ponytail: every change of the type reloads the page; debounce if bulk changes flood the table
-    private async Task FollowAsync()
-    {
-        if (_follow is not null || !Session.IsSignedIn || string.IsNullOrEmpty(Set)) return;
-        _sets ??= await LibraryWidgetData.SetsAsync(Api);
-        if (_sets is null || !_sets.TryGetValue(Set, out var type)) return;
-        _follow = await SubscribeAsync(RealtimeTopics.Type(type), () => _table?.ReloadServerData() ?? Task.CompletedTask);
-    }
+    private Task FollowAsync() => _realtime!.FollowAsync(Api, Session, Set, () => _table?.ReloadServerData() ?? Task.CompletedTask);
 
     private async Task<TableData<JsonElement>> LoadAsync(TableState state, CancellationToken cancellationToken)
     {
@@ -114,6 +107,7 @@ public partial class CwDataTable
     {
         _failed = false;
         _status = null;
+        if (string.IsNullOrEmpty(Set)) return Empty;
         if (IsAnonymous)
         {
             _status = HttpStatusCode.Unauthorized; // nothing to ask the API: the access line asks to sign in

@@ -212,6 +212,77 @@ public sealed class LibraryWidgetTests
         ctx.RealtimeSubscriptions.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task Realtime_ends_on_sign_out_and_follows_the_next_sign_in()
+    {
+        var handler = Json(r => r.RequestUri!.AbsolutePath == "/api/v1/widgets" ? """{"sets":{"Products":"Product"}}""" : Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Api = Client(handler) };
+        ctx.CompleteLogin("Ann", "t");
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        var record = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Products").Add(w => w.Id, "7"));
+        table.WaitForAssertion(() => ctx.RealtimeSubscriptions.Count.ShouldBe(2));
+
+        await table.InvokeAsync(() => ctx.Services.GetRequiredService<IWidgetSession>().LogoutAsync());
+
+        ctx.RealtimeSubscriptions.ShouldBeEmpty();
+        ctx.CompleteLogin("Bob", "t2");
+        // each widget subscribes again, once: what it held before ended with the sign-out
+        table.WaitForAssertion(() => ctx.RealtimeSubscriptions.ShouldBe([RealtimeTopics.Type("Product"), RealtimeTopics.Type("Product")]));
+        var reads = Reads(handler, "Products");
+        await ctx.PushAsync(RealtimeTopics.Type("Product"));
+        table.WaitForAssertion(() => Reads(handler, "Products").ShouldBe(reads + 1));
+    }
+
+    [Fact]
+    public async Task Overlapping_follows_make_one_subscription()
+    {
+        var sets = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stub = Json(r => r.RequestUri!.AbsolutePath == "/api/v1/widgets" ? """{"sets":{"Products":"Product"}}""" : Rows);
+        var gate = new Gate(sets.Task) { InnerHandler = stub };
+        await using var ctx = new WidgetTestContext(Widgets) { Api = new HttpClient(gate) { BaseAddress = new Uri("http://localhost/") } };
+        ctx.CompleteLogin("Ann", "t");
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products"));
+        await Eventually.AssertAsync(() => gate.Waiting.ShouldBe(1));
+
+        table.Render(p => p.Add(w => w.Set, "Products").Add(w => w.Filter, "Price gt 5")); // follows again while the first one waits
+        sets.SetResult();
+
+        await Eventually.AssertAsync(() => ctx.RealtimeSubscriptions.ShouldBe([RealtimeTopics.Type("Product")]));
+        await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+        ctx.RealtimeSubscriptions.Count.ShouldBe(1);
+        gate.Waiting.ShouldBe(1); // the second follow waited for the first instead of asking again
+    }
+
+    [Fact]
+    public async Task A_table_without_a_set_shows_nothing_and_asks_nothing()
+    {
+        var handler = Json(_ => Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(handler) };
+
+        var cut = ctx.Render<CwDataTable>();
+        await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+
+        cut.FindAll(".mud-table").ShouldBeEmpty();
+        handler.Requests.ShouldBeEmpty();
+    }
+
+    // holds the set lookup until the test lets it through
+    private sealed class Gate(Task open) : DelegatingHandler
+    {
+        public int Waiting { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath == "/api/v1/widgets")
+            {
+                Waiting++;
+                await open;
+            }
+
+            return await base.SendAsync(request, cancellationToken);
+        }
+    }
+
     private static int Reads(StubHandler handler, string set) =>
         handler.Requests.Count(r => r.RequestUri!.AbsolutePath == "/odata/" + set);
 

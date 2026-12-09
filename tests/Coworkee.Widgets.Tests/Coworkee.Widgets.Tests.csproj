@@ -6,6 +6,9 @@
     <!-- PrivateAssets on the build project keeps it out of the test output -->
     <PackageReference Include="Microsoft.Build.Utilities.Core" />
     <PackageReference Include="bunit" />
+    <!-- a real SignalR hub on a test server for LoaderWidgetRealtimeTests -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="MudBlazor" GeneratePathProperty="true" />
   </ItemGroup>
   <ItemGroup>

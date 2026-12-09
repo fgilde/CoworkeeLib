@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
 
 namespace Coworkee.Widgets.Library;
@@ -25,8 +24,8 @@ public partial class CwRecord
     private bool _missing;
     private bool _loading;
     private bool _signedIn;
-    private IReadOnlyDictionary<string, string>? _sets;
-    private IAsyncDisposable? _follow;
+    private bool _rendered;
+    private SetFollower? _realtime;
 
     [Inject] private IWidgetSession Session { get; set; } = default!;
 
@@ -39,6 +38,7 @@ public partial class CwRecord
     protected override void OnInitialized()
     {
         _signedIn = Session.IsSignedIn;
+        _realtime = new SetFollower(SubscribeAsync);
         On<RowSelected>(async selected =>
         {
             if (!string.Equals(selected.Set, Set, StringComparison.OrdinalIgnoreCase)) return;
@@ -51,41 +51,31 @@ public partial class CwRecord
     {
         var query = $"{Set}|{Id}|{Fields}";
         if (_query == query) return;
-        var setChanged = _query is not null && !_query.StartsWith(Set + "|", StringComparison.Ordinal);
         _query = query;
         if (Id != _lastId) _id = _lastId = Id;
-        if (setChanged)
-        {
-            if (_follow is not null) await _follow.DisposeAsync();
-            _follow = null;
-            await FollowAsync();
-        }
-
+        if (_rendered) await FollowAsync();
         await LoadAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (firstRender) await FollowAsync();
+        if (!firstRender) return;
+        _rendered = true;
+        await FollowAsync();
     }
 
     protected override async Task OnSessionChangedAsync()
     {
         if (Session.IsSignedIn == _signedIn) return;
         _signedIn = Session.IsSignedIn;
-        await FollowAsync();
+        if (_signedIn) await FollowAsync();
+        else await _realtime!.StopAsync(); // signed out: no realtime, and the next sign-in subscribes as that user
         await LoadAsync();
     }
 
     // ponytail: follows the whole type (one topic for every record shown); the entity topic would need a new subscription per selection
-    private async Task FollowAsync()
-    {
-        if (_follow is not null || !Session.IsSignedIn || string.IsNullOrEmpty(Set)) return;
-        _sets ??= await LibraryWidgetData.SetsAsync(Api);
-        if (_sets is null || !_sets.TryGetValue(Set, out var type)) return;
-        _follow = await SubscribeAsync(RealtimeTopics.Type(type), LoadAsync);
-    }
+    private Task FollowAsync() => _realtime!.FollowAsync(Api, Session, Set, LoadAsync);
 
     private IEnumerable<string> FieldsOf(JsonElement row) => LibraryWidgetData.Names(Fields) is { Length: > 0 } fields ? fields : LibraryWidgetData.Properties(row);
 

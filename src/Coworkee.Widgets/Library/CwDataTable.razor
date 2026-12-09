@@ -10,26 +10,29 @@
     {
         <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2">@L["The data could not be loaded."]</MudAlert>
     }
-    <MudTable @ref="_table" T="JsonElement" ServerData="LoadAsync" RowsPerPage="PageSize" Dense="Dense" Hover="true" Elevation="0"
-              RowClass="cw-data-table__row" RowStyle="cursor: pointer" OnRowClick="SelectAsync">
-        <HeaderContent>
-            @foreach (var column in _columns)
-            {
-                <MudTh><MudTableSortLabel T="JsonElement" SortLabel="@column">@LibraryWidgetData.Label(column, L)</MudTableSortLabel></MudTh>
-            }
-        </HeaderContent>
-        <RowTemplate>
-            @foreach (var column in _columns)
-            {
-                <MudTd DataLabel="@LibraryWidgetData.Label(column, L)">@LibraryWidgetData.Format(context, column, Culture, L)</MudTd>
-            }
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText Typo="Typo.body2">@L["Nothing found."]</MudText>
-        </NoRecordsContent>
-        <PagerContent>
-            <MudTablePager Class="cw-data-table__pager" PageSizeOptions="PageSizes" RowsPerPageString="@MudText("MudDataGridPager_RowsPerPage")"
-                           InfoFormat="@InfoFormat" />
-        </PagerContent>
-    </MudTable>
+    @if (!string.IsNullOrEmpty(Set))
+    {
+        <MudTable @ref="_table" T="JsonElement" ServerData="LoadAsync" RowsPerPage="PageSize" Dense="Dense" Hover="true" Elevation="0"
+                  RowClass="cw-data-table__row" RowStyle="cursor: pointer" OnRowClick="SelectAsync">
+            <HeaderContent>
+                @foreach (var column in _columns)
+                {
+                    <MudTh><MudTableSortLabel T="JsonElement" SortLabel="@column">@LibraryWidgetData.Label(column, L)</MudTableSortLabel></MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                @foreach (var column in _columns)
+                {
+                    <MudTd DataLabel="@LibraryWidgetData.Label(column, L)">@LibraryWidgetData.Format(context, column, Culture, L)</MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2">@L["Nothing found."]</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudTablePager Class="cw-data-table__pager" PageSizeOptions="PageSizes" RowsPerPageString="@MudText("MudDataGridPager_RowsPerPage")"
+                               InfoFormat="@InfoFormat" />
+            </PagerContent>
+        </MudTable>
+    }
 </div>
