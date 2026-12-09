@@ -39,11 +39,12 @@ Library widgets (`w.AddLibraryWidgets()`, namespace `Coworkee.Widgets.Library`):
 
 ```html
 <cw-sign-in></cw-sign-in>
-<cw-data-table set="Products" columns="Id,Name,Price" filter="Price gt 5" group="shop"></cw-data-table>
+<cw-data-table set="Products" columns="Name,Price" filter="Price gt 5" group="shop"></cw-data-table>
 <cw-record set="Products" fields="Name,Price" group="shop"></cw-record>
 ```
 
-- `cw-data-table`: an OData set a page at a time, sortable; a click emits `row-selected` (`RowSelected`, keep `Id` among the columns);
+- `cw-data-table`: an OData set a page at a time, sortable; a click emits `row-selected` (`RowSelected` with the row's `Id`, read
+  even when it is not a column);
   signed in, it reloads when the set's rows change.
 - `cw-record`: one record (`id`), then the row a table of its group selects.
 - `cw-sign-in`: the popup sign-in (`signed-in`), then the user's name and a sign-out.

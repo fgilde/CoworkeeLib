@@ -27,7 +27,7 @@ public sealed class LibraryWidgetTests
         var cut = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products").Add(w => w.Columns, "Name, Price").Add(w => w.Filter, "Price gt 5").Add(w => w.Title, "Products"));
 
         cut.WaitForAssertion(() => cut.FindAll("tr.cw-data-table__row").Count.ShouldBe(2));
-        Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.PathAndQuery).ShouldBe("/odata/Products?$select=Name,Price&$filter=Price gt 5&$top=10&$skip=0&$count=true");
+        Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.PathAndQuery).ShouldBe("/odata/Products?$select=Name,Price,Id&$filter=Price gt 5&$top=10&$skip=0&$count=true");
         cut.Find(".cw-data-table__title").TextContent.ShouldBe("Products");
         cut.FindAll("th").Select(h => h.TextContent.Trim()).ShouldBe(["Name", "Price"]);
         cut.FindAll("tr.cw-data-table__row")[0].TextContent.ShouldContain("Pen");
@@ -49,6 +49,23 @@ public sealed class LibraryWidgetTests
         var detail = (JsonElement)emit.Arguments[3]!;
         (detail.GetProperty("set").GetString(), detail.GetProperty("id").GetString()).ShouldBe(("Products", "8"));
         detail.GetProperty("row").GetProperty("Name").GetString().ShouldBe("Ink");
+    }
+
+    [Fact]
+    public async Task A_row_click_emits_the_id_even_when_it_is_no_column()
+    {
+        var handler = Json(_ => Rows);
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(handler) };
+        var cut = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Products").Add(w => w.Columns, "Name"));
+        cut.WaitForAssertion(() => cut.FindAll("tr.cw-data-table__row").Count.ShouldBe(2));
+        cut.FindAll("th").Select(h => h.TextContent.Trim()).ShouldBe(["Name"]); // read, not shown
+
+        cut.FindAll("tr.cw-data-table__row")[0].Click();
+
+        ((JsonElement)ctx.JSInterop.VerifyInvoke("cw._emit").Arguments[3]!).GetProperty("id").GetString().ShouldBe("7");
+        Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.Query).ShouldContain("$select=Name,Id&");
+        CwDataTable.Select("id, Name").ShouldBe("id,Name"); // listed in any case: not twice
+        CwDataTable.Select(null).ShouldBe(""); // no columns: every property, the key with them
     }
 
     [Fact]

@@ -10,7 +10,7 @@ namespace Coworkee.Widgets.Library;
 
 /// <summary>
 /// <c>cw-data-table</c>: the rows of an OData set, a page at a time, sortable by a click on a header. A click on a row emits <see cref="RowSelected"/>
-/// (put the key, <c>Id</c>, among the <see cref="Columns"/>). Signed in, it reloads when the set's rows change.
+/// with the row's key: <c>Id</c> is always read, and shown only when <see cref="Columns"/> lists it. Signed in, it reloads when the set's rows change.
 /// </summary>
 [WidgetCssPart("cw-data-table__title")]
 [WidgetCssPart("cw-data-table__row")]
@@ -32,7 +32,7 @@ public partial class CwDataTable
 
     [Parameter, EditorRequired, Description("The OData set, e.g. Products")] public string Set { get; set; } = "";
 
-    [Parameter, Description("Comma separated columns, e.g. Id,Name,Price; empty: every column")] public string? Columns { get; set; }
+    [Parameter, Description("Comma separated columns, e.g. Name,Price; empty: every column")] public string? Columns { get; set; }
 
     [Parameter, Description("An OData $filter, e.g. Price gt 5")] public string? Filter { get; set; }
 
@@ -124,7 +124,7 @@ public partial class CwDataTable
             ? OrderBy
             : state.SortLabel + (state.SortDirection == SortDirection.Descending ? " desc" : " asc");
         var url = "odata/" + Uri.EscapeDataString(Set) + LibraryWidgetData.Query(
-            ("$select", string.Join(',', LibraryWidgetData.Names(Columns))), ("$filter", Filter), ("$orderby", sort),
+            ("$select", Select(Columns)), ("$filter", Filter), ("$orderby", sort),
             ("$top", state.PageSize.ToString(Culture)), ("$skip", (state.Page * state.PageSize).ToString(Culture)), ("$count", "true"));
         try
         {
@@ -155,6 +155,12 @@ public partial class CwDataTable
             return Empty;
         }
     }
+
+    // the key is read even when it is not a column, so a click can still select the row
+    internal static string Select(string? columns) =>
+        LibraryWidgetData.Names(columns) is { Length: > 0 } names
+            ? string.Join(',', names.Any(n => string.Equals(n, "Id", StringComparison.OrdinalIgnoreCase)) ? names : [.. names, "Id"])
+            : "";
 
     private Task SelectAsync(TableRowClickEventArgs<JsonElement> click) =>
         click.Item is { ValueKind: JsonValueKind.Object } row && LibraryWidgetData.Key(row) is { } id ? Emit(new RowSelected(Set, id, row)).AsTask() : Task.CompletedTask;
