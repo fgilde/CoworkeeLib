@@ -1563,6 +1563,22 @@
         { "id": "Nextended.Core", "version": "10.1.75" },
         { "id": "Nextended.Web", "version": "10.1.75" }
       ]
+    },
+    {
+      "version": "0.1.45",
+      "breaking": [
+        "API keys: publishable keys (pk_) for web components on other sites and allowed IP ranges on every key. New columns cw.ApiKeys.Kind, PublishableSecret, Origins and AllowedIpRanges: every app adds a migration. New permission ApiKeys.CreatePublishable (implies ApiKeys.Create). ApiKeyDto has Kind, Origins, AllowedIpRanges and PublishableKey, CreateApiKeyRequest has Kind, Origins and AllowedIpRanges, GET /api/v1/identity/api-keys/scopes takes ?kind=Publishable: regenerate OpenAPI snapshots and SDKs."
+      ],
+      "needsMigration": true,
+      "manual": [
+        {
+          "text": "Add a migration for publishable API keys (coworkee migrations add PublishableApiKeys); existing keys stay personal and work from any address.",
+          "find": "class \\w+DbContext\\b",
+          "files": [
+            "src/**/*.cs"
+          ]
+        }
+      ]
     }
   ]
 }

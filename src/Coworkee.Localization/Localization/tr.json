@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} geri çekildi",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Kiracının kullanıcılarının kişisel anahtarları; bir anahtar geri çekildiğinde onu kullanan istemciler hemen çalışmayı durdurur.",
   "Create own API keys": "Kendi API anahtarlarını oluştur",
+  "Create publishable keys": "Yayınlanabilir anahtarlar oluştur",
   "Manage the API keys of all users": "Tüm kullanıcıların API anahtarlarını yönet",
   "Use the assistant and the MCP server": "Asistanı ve MCP sunucusunu kullan",
   "MCP server enabled": "MCP sunucusu etkin",

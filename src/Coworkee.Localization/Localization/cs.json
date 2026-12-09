@@ -1075,6 +1075,7 @@
   "{0} revoked": "Platnost {0} zrušena",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Osobní klíče uživatelů tenanta; zrušením platnosti klíče jeho klienti okamžitě přestanou fungovat.",
   "Create own API keys": "Vytvářet vlastní klíče API",
+  "Create publishable keys": "Vytvářet veřejné klíče",
   "Manage the API keys of all users": "Spravovat klíče API všech uživatelů",
   "Use the assistant and the MCP server": "Používat asistenta a server MCP",
   "MCP server enabled": "Server MCP zapnut",

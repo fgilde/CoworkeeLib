@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0}을(를) 폐기했습니다",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "테넌트 사용자의 개인 키입니다. 키를 폐기하면 해당 클라이언트가 즉시 작동하지 않습니다.",
   "Create own API keys": "내 API 키 만들기",
+  "Create publishable keys": "게시 가능한 키 만들기",
   "Manage the API keys of all users": "모든 사용자의 API 키 관리",
   "Use the assistant and the MCP server": "어시스턴트 및 MCP 서버 사용",
   "MCP server enabled": "MCP 서버 사용",

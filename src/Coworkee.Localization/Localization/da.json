@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} tilbagekaldt",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Personlige nøgler tilhørende lejerens brugere; når en nøgle tilbagekaldes, holder dens klienter straks op med at virke.",
   "Create own API keys": "Opret egne API-nøgler",
+  "Create publishable keys": "Opret publicerbare nøgler",
   "Manage the API keys of all users": "Administrer alle brugeres API-nøgler",
   "Use the assistant and the MCP server": "Brug assistenten og MCP-serveren",
   "MCP server enabled": "MCP-server aktiveret",

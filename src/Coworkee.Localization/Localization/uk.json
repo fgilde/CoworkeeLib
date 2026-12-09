@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} відкликано",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Персональні ключі користувачів орендарі; відкликання ключа одразу зупиняє його клієнтів.",
   "Create own API keys": "Створювати власні ключі API",
+  "Create publishable keys": "Створювати публічні ключі",
   "Manage the API keys of all users": "Керувати ключами API всіх користувачів",
   "Use the assistant and the MCP server": "Використовувати асистента та сервер MCP",
   "MCP server enabled": "Сервер MCP увімкнено",

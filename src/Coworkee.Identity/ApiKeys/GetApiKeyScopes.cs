@@ -7,4 +7,4 @@ namespace Coworkee.Identity.ApiKeys;
 
 [AiTool(Exclude = true)]
 [RequiresPermission(ApiKeyPermissions.Create)]
-public sealed record GetApiKeyScopes : IQuery<Result<IReadOnlyList<PermissionGroupDto>>>;
+public sealed record GetApiKeyScopes(ApiKeyKind Kind = ApiKeyKind.Personal) : IQuery<Result<IReadOnlyList<PermissionGroupDto>>>;

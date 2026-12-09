@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} е анулиран",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Личните ключове на потребителите на наемателя; анулирането на ключ спира клиентите му веднага.",
   "Create own API keys": "Създаване на собствени API ключове",
+  "Create publishable keys": "Създаване на публикуеми ключове",
   "Manage the API keys of all users": "Управление на API ключовете на всички потребители",
   "Use the assistant and the MCP server": "Използване на асистента и MCP сървъра",
   "MCP server enabled": "MCP сървърът е включен",

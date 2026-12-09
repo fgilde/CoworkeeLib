@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0}を失効しました",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "テナントのユーザーの個人用キーです。キーを失効すると、そのクライアントはただちに動作しなくなります。",
   "Create own API keys": "自分のAPIキーの作成",
+  "Create publishable keys": "公開可能なキーの作成",
   "Manage the API keys of all users": "全ユーザーのAPIキーの管理",
   "Use the assistant and the MCP server": "アシスタントとMCPサーバーの利用",
   "MCP server enabled": "MCPサーバーを有効化",

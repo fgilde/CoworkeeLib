@@ -10,4 +10,10 @@ public sealed class ApiKeyOptions
 
     /// <summary>Keys the app host hands to tools of the system, by key name (<c>Coworkee:ApiKeys:Provisioned:n8n:Secret</c>); the migrations keep them.</summary>
     public Dictionary<string, ProvisionedApiKey> Provisioned { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Permissions a publishable key may carry besides the <c>.View</c> permissions outside <see cref="PublishableDeniedGroups"/>.</summary>
+    public List<string> PublishableScopes { get; set; } = [];
+
+    /// <summary>Permission groups whose <c>.View</c> permissions publishable keys never carry: administration stays out of public pages.</summary>
+    public List<string> PublishableDeniedGroups { get; set; } = ["Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai"];
 }

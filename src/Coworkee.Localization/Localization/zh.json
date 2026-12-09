@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} 已撤销",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "租户用户的个人密钥；撤销某个密钥后，使用它的客户端将立即无法工作。",
   "Create own API keys": "创建自己的 API 密钥",
+  "Create publishable keys": "创建可发布密钥",
   "Manage the API keys of all users": "管理所有用户的 API 密钥",
   "Use the assistant and the MCP server": "使用助手和 MCP 服务器",
   "MCP server enabled": "启用 MCP 服务器",

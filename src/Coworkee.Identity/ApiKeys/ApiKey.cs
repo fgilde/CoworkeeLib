@@ -3,7 +3,10 @@ using Coworkee.Domain;
 
 namespace Coworkee.Identity.ApiKeys;
 
-/// <summary>A personal key of a user for scripts and MCP clients; only the SHA-256 hash of its secret is stored.</summary>
+/// <summary>
+/// A key of a user: personal for scripts and MCP clients, only the SHA-256 hash of its secret stored; or publishable for web components on other sites,
+/// whose secret sits in their pages anyway and stays readable for its owner.
+/// </summary>
 [Realtime(ApiKeyPermissions.Manage)]
 public sealed class ApiKey : AuditedAggregateRoot, IMultiTenant, IHasRealtimeTopics
 {
@@ -22,6 +25,17 @@ public sealed class ApiKey : AuditedAggregateRoot, IMultiTenant, IHasRealtimeTop
 
     public List<string> Scopes { get; set; } = [];
 
+    public ApiKeyKind Kind { get; set; }
+
+    /// <summary>The secret of a publishable key; null for personal keys.</summary>
+    public string? PublishableSecret { get; set; }
+
+    /// <summary>The origins a publishable key works on (<c>https://shop.example.com</c>, normalized).</summary>
+    public List<string> Origins { get; set; } = [];
+
+    /// <summary>Canonical <see cref="Contracts.Net.IpRange"/> texts the key works from; empty: any address.</summary>
+    public List<string> AllowedIpRanges { get; set; } = [];
+
     public DateTimeOffset ExpiresAt { get; set; }
 
     public DateTimeOffset? LastUsedAt { get; set; }
@@ -34,5 +48,7 @@ public sealed class ApiKey : AuditedAggregateRoot, IMultiTenant, IHasRealtimeTop
 
     public IEnumerable<string> RealtimeTopics => [Contracts.Realtime.RealtimeTopics.User(UserId)];
 
-    public ApiKeyDto ToDto() => new(Id, UserId, Name, Description, Prefix, Scopes, CreatedAt, ExpiresAt, LastUsedAt, LastUsedIp, RevokedAt);
+    /// <param name="owner">For the key's owner: with the secret of a publishable key.</param>
+    public ApiKeyDto ToDto(bool owner = false) =>
+        new(Id, UserId, Name, Description, Prefix, Scopes, CreatedAt, ExpiresAt, LastUsedAt, LastUsedIp, RevokedAt, Kind, Origins, AllowedIpRanges, owner ? PublishableSecret : null);
 }

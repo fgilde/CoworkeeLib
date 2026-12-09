@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} dicabut",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Kunci pribadi para pengguna tenant; jika sebuah kunci dicabut, klien yang menggunakannya langsung berhenti berfungsi.",
   "Create own API keys": "Buat kunci API sendiri",
+  "Create publishable keys": "Buat kunci publik",
   "Manage the API keys of all users": "Kelola kunci API semua pengguna",
   "Use the assistant and the MCP server": "Gunakan asisten dan server MCP",
   "MCP server enabled": "Server MCP diaktifkan",

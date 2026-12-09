@@ -36,6 +36,10 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
         ? Principal!.FindAll(ApiKeyDefaults.ScopeClaim).Select(c => c.Value).ToArray()
         : CurrentUserScope.Current is { ApiKeyId: not null } ambient ? ambient.PermissionScopes ?? [] : null;
 
+    public bool IsPublishableKey => RequestKey is not null
+        ? Principal!.FindFirstValue(ApiKeyDefaults.KindClaim) == nameof(ApiKeyKind.Publishable)
+        : CurrentUserScope.Current is { ApiKeyId: not null, IsPublishableKey: true };
+
     public bool IsInteractive => CurrentUserScope.Current?.IsInteractive == true || (accessor.HttpContext is not null && ApiKeyId is null && ClientId is null);
 
     private Guid? RequestKey => ParseGuid(Principal?.FindFirstValue(ApiKeyDefaults.IdClaim));

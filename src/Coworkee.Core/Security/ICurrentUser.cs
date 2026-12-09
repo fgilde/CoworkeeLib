@@ -22,6 +22,9 @@ public interface ICurrentUser
     /// <summary>The permissions the credential is limited to (an API key's scopes); null when the user's permissions apply in full.</summary>
     IReadOnlyCollection<string>? PermissionScopes => null;
 
+    /// <summary>The API key is a publishable one (web components on other sites): it lives only while its user may create publishable keys.</summary>
+    bool IsPublishableKey => false;
+
     /// <summary>The user who signed in as this one ("Log in as"), otherwise null.</summary>
     Guid? ImpersonatorId => null;
 

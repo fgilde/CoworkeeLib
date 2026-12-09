@@ -1,6 +1,9 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Net;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
@@ -14,6 +17,7 @@ namespace Coworkee.Identity.ApiKeys;
 /// <summary>
 /// Signs the owner of a valid key in. The key is looked up on every request, so revoking, expiry and deactivating the user apply at once;
 /// the principal carries the key's scopes, which <see cref="Permissions.PermissionChecker"/> intersects with the user's current permissions.
+/// A key with allowed IP ranges works only from them (the client behind trusted proxies); a publishable key only from its origins or this host.
 /// </summary>
 internal sealed class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, TimeProvider clock)
@@ -26,7 +30,7 @@ internal sealed class ApiKeyAuthenticationHandler(
         var secret = Request.Headers[ApiKeyDefaults.Header].ToString() is { Length: > 0 } header
             ? header.Trim()
             : Request.Headers.Authorization.ToString() is var authorization && authorization.StartsWith("Bearer ", StringComparison.Ordinal) ? authorization[7..].Trim() : string.Empty;
-        if (!secret.StartsWith(ApiKeyDefaults.Prefix, StringComparison.Ordinal) || secret.Length > 200)
+        if (!(secret.StartsWith(ApiKeyDefaults.Prefix, StringComparison.Ordinal) || secret.StartsWith(ApiKeyDefaults.PublishablePrefix, StringComparison.Ordinal)) || secret.Length > 200)
         {
             return AuthenticateResult.Fail("Not an API key.");
         }
@@ -41,7 +45,8 @@ internal sealed class ApiKeyAuthenticationHandler(
                            where key.SecretHash == hash
                            select new
                            {
-                               key.Id, key.SecretHash, key.TenantId, key.UserId, key.Scopes, key.ExpiresAt, key.RevokedAt, key.LastUsedAt,
+                               key.Id, key.SecretHash, key.TenantId, key.UserId, key.Scopes, key.ExpiresAt, key.RevokedAt, key.LastUsedAt, key.Kind, key.Origins,
+                               key.AllowedIpRanges,
                                user.UserName, user.Email, user.IsActive, user.LockoutEnd, UserTenantId = user.TenantId, TenantActive = tenant.IsActive,
                            }).SingleOrDefaultAsync(Context.RequestAborted);
         if (found is null
@@ -57,9 +62,22 @@ internal sealed class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("The API key is invalid, expired or revoked.");
         }
 
+        var client = RequestOrigin.ClientAddress(Context);
+        if (found.AllowedIpRanges.Count > 0 && !IpRange.AnyContains([.. found.AllowedIpRanges.Select(IpRange.Parse)], client))
+        {
+            Logger.LogInformation("Refused API key {KeyId} from {Address}", found.Id, client);
+            return AuthenticateResult.Fail("This key is not allowed from this address.");
+        }
+
+        if (found.Kind == ApiKeyKind.Publishable && !FromAllowedOrigin(found.Origins))
+        {
+            Logger.LogInformation("Refused publishable key {KeyId} from another origin", found.Id);
+            return AuthenticateResult.Fail("This key is not allowed from this origin.");
+        }
+
         if (found.LastUsedAt is null || found.LastUsedAt < now - UsageResolution)
         {
-            var ip = Context.Connection.RemoteIpAddress?.ToString();
+            var ip = client?.ToString();
             await keys.Where(k => k.Id == found.Id)
                 .ExecuteUpdateAsync(s => s.SetProperty(k => k.LastUsedAt, now).SetProperty(k => k.LastUsedIp, ip), Context.RequestAborted);
         }
@@ -78,6 +96,7 @@ internal sealed class ApiKeyAuthenticationHandler(
             new("tenant", found.TenantId.ToString()),
             new("name", found.UserName ?? string.Empty),
             new(ApiKeyDefaults.IdClaim, found.Id.ToString()),
+            new(ApiKeyDefaults.KindClaim, found.Kind.ToString()),
             .. found.Scopes.Select(s => new Claim(ApiKeyDefaults.ScopeClaim, s)),
         ];
         if (found.Email is { } email)
@@ -87,5 +106,13 @@ internal sealed class ApiKeyAuthenticationHandler(
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, ApiKeyDefaults.Scheme, "name", "role"));
         return AuthenticateResult.Success(new AuthenticationTicket(principal, ApiKeyDefaults.Scheme));
+    }
+
+    // the page's origin: Origin, else the origin of Referer (same-origin GETs send no Origin); none fails. Pages of this host may use the key too.
+    // ponytail: headers a browser sets, not proof: a script outside a browser sends any; the key is public anyway, its scopes are the limit
+    private bool FromAllowedOrigin(List<string> origins)
+    {
+        var origin = WidgetOrigin.Normalize(Request.Headers.Origin.ToString() is { Length: > 0 } header ? header : Request.Headers.Referer.ToString());
+        return origin is not null && (origins.Contains(origin, StringComparer.Ordinal) || origin == WidgetOrigin.Normalize($"{Request.Scheme}://{Request.Host}"));
     }
 }

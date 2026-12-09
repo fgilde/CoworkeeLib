@@ -18,9 +18,11 @@ using Coworkee.Identity;
 using Coworkee.Identity.Setup;
 using Coworkee.Infrastructure.Outbox;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.OData;
 using Coworkee.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -74,6 +76,10 @@ public sealed class AiApp : DatabaseFixture
         }
 
         App.UseCoworkee();
+        App.MapGet("/test/claims", (System.Security.Claims.ClaimsPrincipal user) => user.Claims.Select(c => new[] { c.Type, c.Value })).RequireAuthorization();
+        // checks Notes.View on one note: the resource path of the permission checker (InScopeAsync)
+        App.MapGet("/test/tenant-notes/{id:guid}", async (Guid id, IPermissionChecker permissions, CancellationToken ct) =>
+            await permissions.IsGrantedAsync(NotePermissions.View, nameof(TenantNote), id, ct) ? Results.Ok() : Results.StatusCode(403)).RequireAuthorization();
         await App.StartAsync();
     }
 
@@ -324,6 +330,7 @@ public sealed class TestAiModule : CoworkeeModule
         context.Services.AddMessagingFromAssembly(typeof(TestAiModule).Assembly);
         context.Services.AddSingleton<IModelContributor, NoteModel>();
         context.Services.AddSingleton<IPermissionDefinitionContributor, NotePermissions>();
+        context.Services.AddODataEntity<TenantNote>("TenantNotes", NotePermissions.View);
         context.Services.AddAiTool<AddNote>("add_note", "Adds a note.");
         context.Services.AddAiTool<FailNote>("fail_note", "Tries to add a note and fails.");
         context.Services.AddAiTool<ListNotes>("list_notes", "Lists the notes.");
@@ -339,16 +346,31 @@ public sealed class Note : AggregateRoot
     public Guid? CreatedBy { get; set; }
 }
 
+/// <summary>A note of one organisation, read through the OData set TenantNotes (Notes.View).</summary>
+[NotAudited]
+public sealed class TenantNote : AggregateRoot, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+
+    public required string Title { get; set; }
+}
+
 internal sealed class NoteModel : IModelContributor
 {
-    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<Note>().ToTable("Notes");
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Note>().ToTable("Notes");
+        modelBuilder.Entity<TenantNote>().ToTable("TenantNotes");
+    }
 }
 
 internal sealed class NotePermissions : IPermissionDefinitionContributor
 {
     public const string Write = "Notes.Write";
 
-    public void Define(PermissionDefinitionContext context) => context.Group("Notes", "Notes").Add(Write, "Write notes");
+    public const string View = "Notes.View";
+
+    public void Define(PermissionDefinitionContext context) => context.Group("Notes", "Notes").Add(Write, "Write notes").Add(View, "View notes");
 }
 
 /// <summary>A note to add.</summary>

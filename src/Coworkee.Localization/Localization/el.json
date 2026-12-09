@@ -1075,6 +1075,7 @@
   "{0} revoked": "Το {0} ανακλήθηκε",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Τα προσωπικά κλειδιά των χρηστών του ενοικιαστή· η ανάκληση ενός κλειδιού σταματά αμέσως τους πελάτες του.",
   "Create own API keys": "Δημιουργία δικών μου κλειδιών API",
+  "Create publishable keys": "Δημιουργία δημοσιεύσιμων κλειδιών",
   "Manage the API keys of all users": "Διαχείριση των κλειδιών API όλων των χρηστών",
   "Use the assistant and the MCP server": "Χρήση του βοηθού και του διακομιστή MCP",
   "MCP server enabled": "Ο διακομιστής MCP είναι ενεργός",

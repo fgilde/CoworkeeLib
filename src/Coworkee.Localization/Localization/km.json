@@ -1075,6 +1075,7 @@
   "{0} revoked": "បានដកហូត {0}",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "កូនសោផ្ទាល់ខ្លួនរបស់អ្នកប្រើប្រាស់នៃអ្នកជួល; ការដកហូតមួយនឹងបញ្ឈប់ម៉ាស៊ីនភ្ញៀវរបស់វាភ្លាមៗ។",
   "Create own API keys": "បង្កើតកូនសោ API ផ្ទាល់ខ្លួន",
+  "Create publishable keys": "បង្កើតកូនសោដែលអាចផ្សព្វផ្សាយបាន",
   "Manage the API keys of all users": "គ្រប់គ្រងកូនសោ API របស់អ្នកប្រើប្រាស់ទាំងអស់",
   "Use the assistant and the MCP server": "ប្រើជំនួយការ និងម៉ាស៊ីនមេ MCP",
   "MCP server enabled": "ម៉ាស៊ីនមេ MCP សកម្ម",

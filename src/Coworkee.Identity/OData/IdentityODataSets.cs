@@ -23,7 +23,7 @@ internal static class IdentityODataSets
         services.AddODataEntity<UserGroup>("Groups", IdentityPermissions.Groups.View, g => g.Members);
         services.AddODataImport<GroupImportRow, Result<Guid>>("Groups", row => new ImportGroup(row));
         services.AddSingleton<Coworkee.OData.Computed.IODataComputedPropertySource, GroupODataProperties>();
-        services.AddODataEntity<ApiKeys.ApiKey>("ApiKeys", ApiKeyPermissions.Manage, o => o.Hide(k => k.SecretHash).DisplayName("API keys"));
+        services.AddODataEntity<ApiKeys.ApiKey>("ApiKeys", ApiKeyPermissions.Manage, o => o.Hide(k => k.SecretHash, k => k.PublishableSecret).DisplayName("API keys"));
         services.AddODataEntity<Sessions.UserSession>("UserSessions", IdentityPermissions.Sessions.View, o => o.DisplayName("Sessions"));
         services.AddScoped<IODataEntityFilter<User>, UserODataFilter>();
         services.AddScoped<IODataEntityFilter<Role>, RoleODataFilter>();

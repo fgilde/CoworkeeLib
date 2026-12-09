@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0}: отозван",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Персональные ключи пользователей тенанта; при отзыве ключа его клиенты немедленно перестают работать.",
   "Create own API keys": "Создание собственных ключей API",
+  "Create publishable keys": "Создание публикуемых ключей",
   "Manage the API keys of all users": "Управление ключами API всех пользователей",
   "Use the assistant and the MCP server": "Использование ассистента и MCP-сервера",
   "MCP server enabled": "MCP-сервер включён",

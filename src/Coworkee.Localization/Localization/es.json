@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} revocada",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Las claves personales de los usuarios del inquilino; al revocar una, sus clientes dejan de funcionar de inmediato.",
   "Create own API keys": "Crear claves de API propias",
+  "Create publishable keys": "Crear claves publicables",
   "Manage the API keys of all users": "Gestionar las claves de API de todos los usuarios",
   "Use the assistant and the MCP server": "Usar el asistente y el servidor MCP",
   "MCP server enabled": "Servidor MCP activado",

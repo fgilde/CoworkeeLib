@@ -36,9 +36,12 @@ internal sealed class PermissionChecker(
             return granted;
         }
 
-        // a key stops working when its user may no longer have keys
-        return granted.Contains(ApiKeyPermissions.Create) ? [.. granted.Where(definitions.Expand(scopes).Contains)] : [];
+        return KeyStillAllowed(granted) ? [.. granted.Where(definitions.Expand(scopes).Contains)] : [];
     }
+
+    // a key stops working when its user may no longer have keys of its kind; both gates (granted and resource path) ask here
+    private bool KeyStillAllowed(IReadOnlyCollection<string> granted) =>
+        granted.Contains(currentUser.IsPublishableKey ? ApiKeyPermissions.CreatePublishable : ApiKeyPermissions.Create);
 
     private async Task<IReadOnlyCollection<string>> GrantedAsync(Guid userId, bool narrow, CancellationToken cancellationToken)
     {
@@ -57,7 +60,7 @@ internal sealed class PermissionChecker(
 
     private async Task<bool> InScopeAsync(Guid userId, string permission, CancellationToken cancellationToken) =>
         currentUser.PermissionScopes is not { } scopes
-        || (definitions.Expand(scopes).Contains(permission) && (await GrantedAsync(userId, narrow: false, cancellationToken)).Contains(ApiKeyPermissions.Create));
+        || (definitions.Expand(scopes).Contains(permission) && KeyStillAllowed(await GrantedAsync(userId, narrow: false, cancellationToken)));
 
     // a service client has what its roles in its organisation grant and what its token names
     private async Task<IReadOnlyCollection<string>> GetClientGrantedAsync(CancellationToken cancellationToken)

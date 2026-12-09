@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} je opozvan",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "Osobni ključevi korisnika zakupca; opozivom ključa njegovi klijenti odmah prestaju raditi.",
   "Create own API keys": "Izrada vlastitih API ključeva",
+  "Create publishable keys": "Izrada javnih ključeva",
   "Manage the API keys of all users": "Upravljanje API ključevima svih korisnika",
   "Use the assistant and the MCP server": "Korištenje asistenta i MCP poslužitelja",
   "MCP server enabled": "MCP poslužitelj je uključen",

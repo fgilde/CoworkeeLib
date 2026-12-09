@@ -10,6 +10,7 @@ internal sealed class IdentityPermissionDefinitions : IPermissionDefinitionContr
         DefineIdentity(context);
         context.Group(ApiKeyPermissions.GroupName, "API keys")
             .Add(ApiKeyPermissions.Create, "Create own API keys")
+            .Add(ApiKeyPermissions.CreatePublishable, "Create publishable keys", ApiKeyPermissions.Create)
             .Add(ApiKeyPermissions.Manage, "Manage the API keys of all users", ApiKeyPermissions.Create);
     }
 

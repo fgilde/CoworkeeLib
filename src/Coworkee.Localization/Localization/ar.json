@@ -1075,6 +1075,7 @@
   "{0} revoked": "تم إبطال {0}",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "المفاتيح الشخصية لمستخدمي المستأجر؛ وإبطال أي مفتاح يوقف عملاءه فورًا.",
   "Create own API keys": "إنشاء مفاتيح API خاصة",
+  "Create publishable keys": "إنشاء مفاتيح قابلة للنشر",
   "Manage the API keys of all users": "إدارة مفاتيح API لكل المستخدمين",
   "Use the assistant and the MCP server": "استخدام المساعد وخادم MCP",
   "MCP server enabled": "خادم MCP مفعّل",

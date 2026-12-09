@@ -1075,6 +1075,7 @@
   "{0} revoked": "{0} ingetrokken",
   "The personal keys of the tenant's users; revoking one stops its clients at once.": "De persoonlijke sleutels van de gebruikers van de tenant; als een sleutel wordt ingetrokken, werken de bijbehorende clients direct niet meer.",
   "Create own API keys": "Eigen API-sleutels aanmaken",
+  "Create publishable keys": "Publiceerbare sleutels aanmaken",
   "Manage the API keys of all users": "De API-sleutels van alle gebruikers beheren",
   "Use the assistant and the MCP server": "De assistent en de MCP-server gebruiken",
   "MCP server enabled": "MCP-server ingeschakeld",
