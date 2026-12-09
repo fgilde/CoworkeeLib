@@ -81,10 +81,14 @@ internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLim
     private static string OriginKey(HttpContext context, IReadOnlyCollection<string>? ownOrigins)
     {
         var origin = WidgetOrigin.Normalize(context.Request.Headers.Origin.ToString());
-        return origin is not null && (ownOrigins?.Contains(origin) == true || origin == WidgetOrigin.Normalize($"{context.Request.Scheme}://{context.Request.Host}"))
+        return origin is not null && (ownOrigins?.Contains(origin) == true || IsRequestHost(context, origin))
             ? $"self:{ClientIp(context)}"
             : $"origin:{origin ?? "none"}";
     }
+
+    // the host the visitor asked for, behind proxies too; ponytail: the port is not compared, RequestOrigin.Host has none
+    private static bool IsRequestHost(HttpContext context, string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == RequestOrigin.Scheme(context) && uri.Host == RequestOrigin.Host(context);
 
     // an IPv6 caller usually holds a whole /64 (one subnet per line), so it counts as one: otherwise each of its addresses had the full budget.
     // An IPv4 address mapped into IPv6 counts as the IPv4 address

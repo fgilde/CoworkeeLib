@@ -43,12 +43,20 @@ public static class RequestOrigin
     /// <summary>The host the visitor asked for: the leftmost <c>X-Forwarded-Host</c> from a trusted peer, else the <c>Host</c> header; lower case, without port or trailing dot.</summary>
     public static string Host(HttpContext context)
     {
-        var trusted = context.RequestServices.GetRequiredService<TrustedProxies>();
         var forwarded = context.Request.Headers.GetCommaSeparatedValues("X-Forwarded-Host");
-        return Normalize(forwarded.Length > 0 && trusted.IsTrusted(context.Connection.RemoteIpAddress is { } peer ? Unmap(peer) : null)
-            ? forwarded[0]
-            : context.Request.Host.Host);
+        return Normalize(forwarded.Length > 0 && FromTrustedPeer(context) ? forwarded[0] : context.Request.Host.Host);
     }
+
+    /// <summary>The scheme the visitor used: the leftmost <c>X-Forwarded-Proto</c> (http or https) from a trusted peer, else the request's; lower case.</summary>
+    public static string Scheme(HttpContext context)
+    {
+        var forwarded = context.Request.Headers.GetCommaSeparatedValues("X-Forwarded-Proto");
+        var scheme = forwarded.Length > 0 && FromTrustedPeer(context) ? forwarded[0].Trim().ToLowerInvariant() : null;
+        return scheme is "http" or "https" ? scheme : context.Request.Scheme.ToLowerInvariant();
+    }
+
+    private static bool FromTrustedPeer(HttpContext context) =>
+        context.RequestServices.GetRequiredService<TrustedProxies>().IsTrusted(context.Connection.RemoteIpAddress is { } peer ? Unmap(peer) : null);
 
     /// <summary>Exact compare of normalized hosts.</summary>
     public static bool HostMatches(string host, IReadOnlyList<string> domains)

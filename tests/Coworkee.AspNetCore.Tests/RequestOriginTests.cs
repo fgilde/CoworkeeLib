@@ -70,6 +70,22 @@ public sealed class RequestOriginTests
     }
 
     [Fact]
+    public void Forwarded_scheme_counts_only_from_a_trusted_peer_and_only_http_or_https()
+    {
+        static DefaultHttpContext With(string peer, string proto)
+        {
+            var context = Context(peer);
+            context.Request.Scheme = "http";
+            context.Request.Headers["X-Forwarded-Proto"] = proto;
+            return context;
+        }
+
+        RequestOrigin.Scheme(With("10.0.0.5", "HTTPS, http")).ShouldBe("https");
+        RequestOrigin.Scheme(With("198.51.100.9", "https")).ShouldBe("http");
+        RequestOrigin.Scheme(With("10.0.0.5", "javascript")).ShouldBe("http");
+    }
+
+    [Fact]
     public void Hosts_match_exactly_after_normalizing()
     {
         RequestOrigin.HostMatches("tracking.example.com", ["Tracking.Example.com."]).ShouldBeTrue();

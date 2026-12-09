@@ -1,0 +1,17 @@
+/* hostile.css: what a careless host page does to everything on it; the preview's "hostile" switch shows the widgets unchanged */
+*, *::before, *::after { box-sizing: content-box; }
+html { font-size: 10px; }
+body { font: 20px/2 "Comic Sans MS", cursive; color: #600; background: #fffbe6; }
+* { font-size: 20px; }
+div { padding: 10px; }
+button { all: unset; }
+ul { list-style: square; margin: 2em; }
+li { border-bottom: 1px dashed red; }
+label { color: orange; font-weight: bold; }
+p, span { line-height: 2; letter-spacing: 1px; }
+a { color: deeppink !important; }
+svg { width: 50px; }
+input, select, textarea { border: 3px solid green; }
+table { border-collapse: separate; border-spacing: 8px; }
+td, th { padding: 12px; text-align: right; }
+h1, h2, h3, h4, h5, h6 { text-transform: uppercase; }

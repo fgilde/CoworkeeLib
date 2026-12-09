@@ -1,0 +1,43 @@
+using Coworkee.Account;
+using Coworkee.Application.Messaging;
+using Coworkee.AspNetCore;
+using Coworkee.AspNetCore.RateLimiting;
+using Coworkee.Contracts.Widgets;
+using Coworkee.Core.Modularity;
+using Coworkee.Identity;
+using Coworkee.Localization;
+using Coworkee.Settings;
+using Coworkee.Theming;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Coworkee.Widgets.Server;
+
+/// <summary>
+/// Serves the app's widgets to any site: the widgets app and its loader under <see cref="WidgetServerOptions.BasePath"/>, the manifest, a preview
+/// frame per widget, and the info and boot calls. The app registers its widgets with <see cref="WidgetHostingExtensions.AddCoworkeeWidgetsHost"/>.
+/// </summary>
+[DependsOn(typeof(CoworkeeIdentityModule), typeof(CoworkeeSettingsModule), typeof(CoworkeeAccountModule), typeof(CoworkeeLocalizationModule), typeof(CoworkeeThemingModule))]
+public sealed class CoworkeeWidgetsServerModule : CoworkeeModule, IWebModule
+{
+    public override void ConfigureServices(ModuleServiceContext context)
+    {
+        var services = context.Services;
+        services.AddMessagingFromAssembly(typeof(CoworkeeWidgetsServerModule).Assembly);
+        services.Configure<WidgetServerOptions>(context.Configuration.GetSection(WidgetServerOptions.Section));
+        services.AddCors(cors => cors.AddPolicy(WidgetCors.Assets, policy => policy.AllowAnyOrigin().WithMethods("GET")));
+        // the app's own pages count per visitor in the origin budget of the anonymous widget endpoints
+        services.AddOptions<CoworkeeRateLimitOptions>().PostConfigure<IOptions<WidgetServerOptions>>((limits, widgets) =>
+            limits.OwnOrigins = [.. limits.OwnOrigins.Append(widgets.Value.PublicUrl).Concat(widgets.Value.AppOrigins)
+                .Select(WidgetOrigin.Normalize).OfType<string>().Distinct(StringComparer.Ordinal)]);
+    }
+
+    public void ConfigureApplication(WebApplication app)
+    {
+        var options = app.Services.GetRequiredService<IOptions<WidgetServerOptions>>().Value;
+        WidgetAssetEndpoints.Map(app, options.BasePath);
+        WidgetInfoEndpoints.Map(app);
+        WidgetHostingExtensions.MapWidgetsApp(app);
+    }
+}

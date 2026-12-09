@@ -61,6 +61,7 @@
     <Project Path="src/Coworkee.Widgets/Coworkee.Widgets.csproj" />
     <Project Path="src/Coworkee.Widgets.Build/Coworkee.Widgets.Build.csproj" />
     <Project Path="src/Coworkee.Widgets.Testing/Coworkee.Widgets.Testing.csproj" />
+    <Project Path="src/Coworkee.Widgets.Server/Coworkee.Widgets.Server.csproj" />
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/Coworkee.Templates/Coworkee.Templates.csproj" />
@@ -118,5 +119,6 @@
     <Project Path="tests/Coworkee.Webhooks.Tests/Coworkee.Webhooks.Tests.csproj" />
     <Project Path="tests/Coworkee.Pdf.Tests/Coworkee.Pdf.Tests.csproj" />
     <Project Path="tests/Coworkee.Widgets.Tests/Coworkee.Widgets.Tests.csproj" />
+    <Project Path="tests/Coworkee.Widgets.Server.Tests/Coworkee.Widgets.Server.Tests.csproj" />
   </Folder>
 </Solution>

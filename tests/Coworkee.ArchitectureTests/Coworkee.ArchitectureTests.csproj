@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\src\Coworkee.Extraction\Coworkee.Extraction.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Webhooks\Coworkee.Webhooks.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Workflows\Coworkee.Workflows.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Widgets.Server\Coworkee.Widgets.Server.csproj" />
     <PackageReference Include="NetArchTest.eNhancedEdition" />
   </ItemGroup>
 </Project>

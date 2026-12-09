@@ -352,7 +352,8 @@ public sealed class RateLimitingTests
         (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
     }
 
-    private static Task<HttpStatusCode> CallAsync(WebApplication app, string path, string peer, string? origin = null, string? forwardedFor = null) =>
+    private static Task<HttpStatusCode> CallAsync(
+        WebApplication app, string path, string peer, string? origin = null, string? forwardedFor = null, IReadOnlyDictionary<string, string>? headers = null) =>
         app.GetTestServer().SendAsync(c =>
         {
             c.Request.Path = path;
@@ -365,6 +366,11 @@ public sealed class RateLimitingTests
             if (forwardedFor is not null)
             {
                 c.Request.Headers["X-Forwarded-For"] = forwardedFor;
+            }
+
+            foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+            {
+                c.Request.Headers[name] = value;
             }
         }, Ct).ContinueWith(t => (HttpStatusCode)t.Result.Response.StatusCode, TaskScheduler.Default);
 
@@ -442,6 +448,37 @@ public sealed class RateLimitingTests
         }
 
         (await CallAsync(app, "/origin-only", "1.1.1.9", "https://app.example")).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task The_request_host_counts_as_own_origin_behind_a_trusted_proxy()
+    {
+        var settings = new Dictionary<string, string?> { ["Coworkee:RateLimiting:Policies:widgetsOrigin:PermitLimit"] = "3" };
+        var forwarded = new Dictionary<string, string> { ["X-Forwarded-Host"] = "app.example", ["X-Forwarded-Proto"] = "https" };
+        await using var app = await StartAsync(settings);
+
+        // the proxy (a private address, trusted by default) forwards five visitors of the app's own host: each has its own budget
+        for (var i = 1; i <= 5; i++)
+        {
+            (await CallAsync(app, "/origin-only", "10.0.0.5", "https://app.example", $"203.0.113.{i}", forwarded)).ShouldBe(HttpStatusCode.OK);
+        }
+
+        // the scheme counts: http is another origin, which shares one budget
+        for (var i = 1; i <= 3; i++)
+        {
+            (await CallAsync(app, "/origin-only", "10.0.0.5", "http://app.example", $"203.0.113.{i}", forwarded)).ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await CallAsync(app, "/origin-only", "10.0.0.5", "http://app.example", "203.0.113.4", forwarded)).ShouldBe(HttpStatusCode.TooManyRequests);
+
+        // an untrusted peer cannot claim the host: the origin's budget applies
+        await using var direct = await StartAsync(settings);
+        for (var i = 1; i <= 3; i++)
+        {
+            (await CallAsync(direct, "/origin-only", $"198.51.100.{i}", "https://app.example", headers: forwarded)).ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await CallAsync(direct, "/origin-only", "198.51.100.4", "https://app.example", headers: forwarded)).ShouldBe(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]
