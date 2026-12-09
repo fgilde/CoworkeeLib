@@ -24,8 +24,9 @@ namespace Coworkee.Widgets.Server;
 public sealed record GetWidgetConsent(string? Origin) : IQuery<Result<bool>>;
 
 /// <summary>
-/// The signed-in user allows pages of <paramref name="Origin"/> to use the widgets as him: his click on the login page, so only a request of that page
-/// (same origin as the API) counts; a site that holds a token cannot grant a consent for another site from its pages.
+/// The signed-in user allows pages of <paramref name="Origin"/> to use the widgets as him: his click on the login page. Only a first-party request
+/// counts (the API's own origin, or a page of the app behind its BFF, which forwards <c>Sec-Fetch-Site</c>); a site that holds a token cannot grant a
+/// consent for another site from its pages.
 /// </summary>
 [NoPermissionRequired("each user decides for himself which sites act as him")]
 [AiTool(Exclude = true)]
@@ -55,7 +56,7 @@ internal sealed class WidgetConsentHandlers(
         }
 
         var key = Key(query.Origin!);
-        return await db.Set<ClientValue>().AnyAsync(v => v.UserId == currentUser.UserId && v.Key == key && v.Value == Granted, cancellationToken);
+        return (await MatchingAsync(currentUser.UserId, key, cancellationToken)).Any(v => string.Equals(v.Key, key, StringComparison.Ordinal) && v.Value == Granted);
     }
 
     public async Task<Result> HandleAsync(GrantWidgetConsent command, CancellationToken cancellationToken)
@@ -72,8 +73,12 @@ internal sealed class WidgetConsentHandlers(
 
         var userId = currentUser.UserId;
         var key = Key(command.Origin!);
-        if (await db.Set<ClientValue>().FirstOrDefaultAsync(v => v.UserId == userId && v.Key == key, cancellationToken) is { } row)
+        var rows = await MatchingAsync(userId, key, cancellationToken);
+        // the collation's match that is not the exact key (a look-alike written through the client values API) becomes the consent row: a second row
+        // would break the unique index (tenant, key, user)
+        if ((rows.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal)) ?? rows.FirstOrDefault()) is { } row)
         {
+            row.Key = key;
             row.Value = Granted;
             return Result.Success();
         }
@@ -89,6 +94,10 @@ internal sealed class WidgetConsentHandlers(
         return Result.Success();
     }
 
+    // the database narrows by its collation, which may ignore case, width or format characters (SQL Server's CI_AS); the caller compares ordinally
+    private Task<List<ClientValue>> MatchingAsync(Guid? userId, string key, CancellationToken cancellationToken) =>
+        db.Set<ClientValue>().Where(v => v.UserId == userId && v.Key == key).ToListAsync(cancellationToken);
+
     /// <summary><c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key.</summary>
     internal static string Key(string origin) =>
         WidgetOrigin.ConsentKeyPrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(WidgetOrigin.Normalize(origin)!)))[..32];
@@ -100,7 +109,8 @@ internal sealed class WidgetConsentHandlers(
         : currentUser is not { UserId: not null, TenantId: not null } ? Error.Unauthorized("widgets.sign_in", "Consents belong to a signed-in user of a tenant.")
         : null;
 
-    // the browser's own word: Sec-Fetch-Site (scripts cannot set it), else the Origin of an older browser; neither (no browser, no request) is refused
+    // the browser's own word: Sec-Fetch-Site (scripts cannot set it; same-origin also for a first-party page behind the BFF, which forwards it), else the
+    // Origin of an older browser, which must be the API's own; neither (no browser, no request) is refused
     private bool FromLoginPage()
     {
         if (http.HttpContext?.Request is not { } request)

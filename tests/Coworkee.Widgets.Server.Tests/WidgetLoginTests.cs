@@ -138,6 +138,24 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
         (await ConsentAsync(user2, a)).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("ｗidgets.consent.")] // fullwidth w: SQL Server's CI_AS collation is width-insensitive
+    [InlineData("widgets.con­sent.")] // soft hyphen: no weight in that collation
+    public async Task A_look_alike_key_written_as_a_client_value_is_no_consent(string prefix)
+    {
+        const string a = "https://a.example";
+        var user = fixture.As(await WidgetsApp.UserAsync(Admin), _setup.TenantId);
+        var key = "widgets.consent." + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(a)))[..32];
+        var lookAlike = prefix + key["widgets.consent.".Length..];
+        (await user.PutAsJsonAsync("/api/v1/client-values", new SetClientValueRequest(lookAlike, "true"), Ct)).EnsureSuccessStatusCode();
+
+        (await ConsentAsync(user, a)).ShouldBeFalse();
+
+        // the real grant still works: it takes over a row the collation matches instead of adding a second one
+        (await GrantAsync(user, a)).EnsureSuccessStatusCode();
+        (await ConsentAsync(user, a)).ShouldBeTrue();
+    }
+
     [Fact]
     public async Task Only_the_user_himself_gives_or_reads_his_consent()
     {
@@ -169,7 +187,7 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
         const string a = "https://a.example";
         var user = fixture.As(await WidgetsApp.UserAsync(Admin), _setup.TenantId);
         // a site that holds a token (here the listed b.example) calls the API from its own pages; a script outside a browser sends neither header
-        foreach (var (site, from) in new (string?, string?)[] { ("cross-site", "https://b.example"), ("same-site", "https://login.localhost"), ("cross-site", "http://localhost"), (null, "https://b.example"), (null, null) })
+        foreach (var (site, from) in new (string?, string?)[] { ("cross-site", "https://b.example"), ("same-site", "https://login.localhost"), ("cross-site", "http://localhost"), (null, "https://b.example"), (null, "null"), (null, "http://localhost:5001"), (null, null) })
         {
             (await GrantAsync(user, a, site, from)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"{site} {from}");
         }
