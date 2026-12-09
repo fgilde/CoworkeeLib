@@ -17,7 +17,7 @@
                       Class="mb-3" data-testid="api-key-name" />
         @if (_kind == ApiKeyKind.Publishable)
         {
-            <MudTextField T="string" @bind-Value="_origins" Label="@L["Origins"]" Lines="3" Sizing="InputSizing.Auto" MaxLines="8" Variant="Variant.Outlined" Margin="Margin.Dense"
+            <MudTextField T="string" @bind-Value="_origins" Label="@L["Origins"]" Lines="3" Sizing="InputSizing.Auto" MaxLines="8" Immediate="true" DebounceInterval="300" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Error="@(InvalidOrigin is not null)" ErrorText="@(InvalidOrigin is { } origin ? L["{0} is not a site address like https://shop.example.com.", origin] : null)"
                           HelperText="@L["The sites the key works on, one per line, like https://shop.example.com."]" Class="mb-3" data-testid="api-key-origins" />
         }
@@ -29,7 +29,7 @@
                 <MudSelectItem T="int" Value="days">@L["{0} days", days]</MudSelectItem>
             }
         </MudSelect>
-        <MudTextField T="string" @bind-Value="_ranges" Label="@L["Allowed IP ranges"]" Lines="2" Sizing="InputSizing.Auto" MaxLines="8" Variant="Variant.Outlined" Margin="Margin.Dense"
+        <MudTextField T="string" @bind-Value="_ranges" Label="@L["Allowed IP ranges"]" Lines="2" Sizing="InputSizing.Auto" MaxLines="8" Immediate="true" DebounceInterval="300" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Error="@(InvalidRange is not null)" ErrorText="@(InvalidRange is { } range ? L["{0} is not an IP address or range like 203.0.113.0/24.", range] : null)"
                       HelperText="@L["Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address."]"
                       Class="mb-4" data-testid="api-key-ranges" />

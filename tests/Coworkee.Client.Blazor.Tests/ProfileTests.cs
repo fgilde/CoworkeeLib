@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Bunit;
 using Coworkee.Client.Blazor.Pages;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Settings;
+using Coworkee.Contracts.Widgets;
 using NSubstitute;
 
 namespace Coworkee.Client.Blazor.Tests;
@@ -58,6 +60,40 @@ public sealed class ProfileTests : ClientTestBase
 
         await Api.Received(1).DeleteMyAccountAsync("ADA@acme.test", Arg.Any<CancellationToken>());
         await Api.Received(1).LogoutAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_sites_allowed_for_the_web_components_are_listed_live_and_revoked()
+    {
+        Api.GetMyProfileAsync(Arg.Any<CancellationToken>()).Returns(new ProfileDto("ada@acme.test", "Ada", null, null));
+        var shop = new ClientValueDto(WidgetOrigin.ConsentKeyPrefix + "a1", "https://shop.example.com", true);
+        var blog = new ClientValueDto(WidgetOrigin.ConsentKeyPrefix + "b2", "https://blog.example.com", true);
+        ClientValues.GetAllAsync(Arg.Any<CancellationToken>()).Returns([shop,
+            new ClientValueDto("layout.drawer", "open", true),
+            // a global value is nobody's consent; a consent of an older version names no site
+            new ClientValueDto(WidgetOrigin.ConsentKeyPrefix + "c3", "https://global.example.com", false),
+            new ClientValueDto(WidgetOrigin.ConsentKeyPrefix + "d4", "true", true)]);
+        Render<MudBlazor.MudPopoverProvider>();
+        var page = Render<ProfilePrivacy>();
+
+        page.WaitForAssertion(() => page.FindAll("[data-site]").Select(s => s.GetAttribute("data-site")).ShouldBe(["https://shop.example.com"]));
+        page.Find("[data-testid='site-consents']").TextContent.ShouldContain("Sites you allowed");
+
+        // allowed on the sign-in page of a widget in another tab: shows at once
+        ClientValues.GetAllAsync(Arg.Any<CancellationToken>()).Returns([shop, blog]);
+        ClientValues.Changed += Raise.Event<Action<ClientValueDto>>(blog);
+        page.WaitForAssertion(() => page.FindAll("[data-site]").Select(s => s.GetAttribute("data-site")).ShouldBe(["https://blog.example.com", "https://shop.example.com"]));
+
+        ClientValues.GetAllAsync(Arg.Any<CancellationToken>()).Returns([blog]);
+        await page.Find("[data-site='https://shop.example.com'] [data-testid='site-consent-revoke']").ClickAsync(new());
+
+        await ClientValues.Received(1).DeleteAsync(shop.Key, ClientValueScope.User, Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => page.FindAll("[data-site]").Select(s => s.GetAttribute("data-site")).ShouldBe(["https://blog.example.com"]));
+
+        // without any, the card is gone
+        ClientValues.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
+        ClientValues.Changed += Raise.Event<Action<ClientValueDto>>(blog with { Value = null });
+        page.WaitForAssertion(() => page.FindAll("[data-testid='site-consents']").ShouldBeEmpty());
     }
 
     // first name, last name, phone, street, zip code, city, country; the object edit's own filter box is left out

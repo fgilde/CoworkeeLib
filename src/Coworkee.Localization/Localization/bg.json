@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "Да се анулира ли {0}? Клиентите, които го използват, спират да работят веднага.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "Да се анулира ли {0} на {1}? Клиентите, които го използват, спират да работят веднага.",
   "{0} revoked": "{0} е анулиран",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "Личните ключове на потребителите на наемателя; анулирането на ключ спира клиентите му веднага.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "Личните и публикуемите ключове на потребителите на наемателя; отмяната на ключ спира клиентите му веднага.",
   "Create own API keys": "Създаване на собствени API ключове",
   "Create publishable keys": "Създаване на публикуеми ключове",
   "Manage the API keys of all users": "Управление на API ключовете на всички потребители",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Ключът може най-много това, което можете и вие; когато вашите права намаляват, намаляват и правата на ключа.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Поставете ключа в страниците на неговия произход. Той остава в списъка по-долу, готов за копиране.",
   "The MCP setup below already holds it.": "Настройката на MCP по-долу вече го съдържа.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI клиентите се свързват с MCP сървъра на това приложение с личен API ключ; ключът се нуждае от правото за асистента."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI клиентите се свързват с MCP сървъра на това приложение с личен API ключ; ключът се нуждае от правото за асистента.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "Публикуемите ключове позволяват на уеб компонентите на приложението да работят на други сайтове, ограничени до техния произход и до права за преглед.",
+  "Sites you allowed": "Сайтове, които сте разрешили",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "Тези сайтове могат да използват уеб компонентите на приложението от ваше име. Сайт, който отмените, пита отново при следващото ви влизане там."
 }

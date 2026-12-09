@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "Revogar {0}? Os clientes que a utilizam deixarão de funcionar imediatamente.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "Revogar {0} de {1}? Os clientes que a utilizam deixarão de funcionar imediatamente.",
   "{0} revoked": "{0} revogada",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "As chaves pessoais dos usuários do inquilino; ao revogar uma chave, seus clientes deixam de funcionar imediatamente.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "As chaves pessoais e publicáveis dos utilizadores do inquilino; revogar uma chave interrompe de imediato os seus clientes.",
   "Create own API keys": "Criar chaves de API próprias",
   "Create publishable keys": "Criar chaves publicáveis",
   "Manage the API keys of all users": "Gerenciar as chaves de API de todos os usuários",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "A chave pode fazer no máximo o que você pode fazer; se você perder permissões, a chave também as perde.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Coloque a chave nas páginas das suas origens. Ela permanece na lista abaixo, pronta para copiar.",
   "The MCP setup below already holds it.": "A configuração de MCP abaixo já a contém.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Os clientes de IA ligam-se ao servidor MCP desta aplicação com uma chave de API pessoal; a chave precisa da permissão do assistente."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Os clientes de IA ligam-se ao servidor MCP desta aplicação com uma chave de API pessoal; a chave precisa da permissão do assistente.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "As chaves publicáveis permitem que os componentes web da aplicação funcionem noutros sites, limitadas às suas origens e a permissões de visualização.",
+  "Sites you allowed": "Sites que permitiu",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "Estes sites podem usar os componentes web da aplicação em seu nome. Um site revogado volta a perguntar no seu próximo início de sessão nele."
 }

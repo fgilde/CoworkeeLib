@@ -1,8 +1,12 @@
 using System.Text.Json;
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Webhooks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
@@ -18,59 +22,56 @@ internal sealed class ApiDocsNavigation : INavigationContributor
 {
     private const string Group = NavigationGroups.Api;
 
-    // the docs as the API last answered: Overview's visibility asks, the entries after it read the answer (the menu asks them in order, one after the other)
-    private ApiDocsDto? _docs;
+    public IEnumerable<CoworkeeNavItem> Items =>
+    [
+        // a saved arrangement or a Hide of the former single entry /api-docs applies to Overview
+        new("Overview", "/developer", Icons.Material.Outlined.Dashboard, Group: Group, Visible: PortalAsync, FormerHrefs: ["/api-docs"],
+            Description: "The developer portal: the API's address, versions, authentication, reference and SDKs."),
+        // the API redirects /api-docs?reference to its default reference UI; arrangements saved under a reference UI's own address still apply
+        new("Reference", "/api-docs?reference", Icons.Material.Outlined.MenuBook, ForceLoad: true, Group: Group, Order: 1, Visible: ReferenceAsync,
+            FormerHrefs: ["/swagger", "/scalar", "/redoc"], Description: "The API reference: every endpoint, tried out in the page."),
+        new("SDKs", "/developer#sdks", Icons.Material.Outlined.Inventory2, Group: Group, Order: 2, Visible: PortalAsync,
+            Description: "Download generated API clients (SDKs) for your language."),
+        new("API keys", "/profile/api-keys", Icons.Material.Outlined.VpnKey, ApiKeyPermissions.Create, Group: Group, Order: 3,
+            Description: "Your personal and publishable API keys: create, copy, revoke."),
+        new("Webhooks", "/admin/webhooks", Icons.Material.Outlined.Webhook, WebhookPermissions.Manage, Group: Group, Order: 4,
+            Description: "Webhooks that notify other systems of changes."),
+        // an MCP client's key needs the assistant permission
+        new("MCP", "/profile/api-keys#mcp", Icons.Material.Outlined.SmartToy, ApiKeyPermissions.Create, Group: Group, Order: 5,
+            Visible: services => GrantedAsync(services, AiPermissions.Chat),
+            Description: "Connect AI clients such as Claude, VS Code or Cursor to the MCP server of the app."),
+        new("Web components", "/developer/web-components", Icons.Material.Outlined.Widgets, Group: Group, Order: 6, Visible: WidgetsAsync,
+            Description: "Widgets of the app for other sites: browse, configure, preview and copy their HTML."),
+    ];
 
-    public IEnumerable<CoworkeeNavItem> Items
-    {
-        get
-        {
-            // a saved arrangement or a Hide of the former single entry /api-docs applies to Overview
-            yield return new("Overview", "/developer", Icons.Material.Outlined.Dashboard, Group: Group, Visible: LoadDocsAsync, FormerHrefs: ["/api-docs"],
-                Description: "The developer portal: the API's address, versions, authentication, reference and SDKs.");
-            // the address of the reference UI comes from the API: this entry is made after Overview's visibility asked, and missing while it is unknown
-            if (_docs is { } docs)
-            {
-                yield return new("Reference", docs.Url, Icons.Material.Outlined.MenuBook, ForceLoad: true, Group: Group, Order: 1, FormerHrefs: ["/swagger"],
-                    Visible: services => Task.FromResult(_docs is not null && DeveloperPageOn(services)), Description: "The API reference: every endpoint, tried out in the page.");
-            }
+    // without the portal /developer answers "Not found."
+    private static async Task<bool> PortalAsync(IServiceProvider services) => await DocsAsync(services) is { Portal: true };
 
-            yield return new("SDKs", "/developer#sdks", Icons.Material.Outlined.Inventory2, Group: Group, Order: 2, Visible: _ => Task.FromResult(_docs is { Portal: true }),
-                Description: "Download generated API clients (SDKs) for your language.");
-            yield return new("API keys", "/profile/api-keys", Icons.Material.Outlined.VpnKey, ApiKeyPermissions.Create, Group: Group, Order: 3,
-                Description: "Your personal and publishable API keys: create, copy, revoke.");
-            yield return new("Webhooks", "/admin/webhooks", Icons.Material.Outlined.Webhook, WebhookPermissions.Manage, Group: Group, Order: 4,
-                Description: "Webhooks that notify other systems of changes.");
-            yield return new("MCP", "/profile/api-keys#mcp", Icons.Material.Outlined.SmartToy, ApiKeyPermissions.Create, Group: Group, Order: 5,
-                Description: "Connect AI clients such as Claude, VS Code or Cursor to the MCP server of the app.");
-            yield return new("Web components", "/developer/web-components", Icons.Material.Outlined.Widgets, Group: Group, Order: 6, Visible: WidgetsAsync,
-                Description: "Widgets of the app for other sites: browse, configure, preview and copy their HTML.");
-        }
-    }
+    // the reference UI is no page of the client: turning the developer page off does not drop it on its own
+    private static async Task<bool> ReferenceAsync(IServiceProvider services) =>
+        services.GetService<CoworkeePages>()?.IsEnabled("developer") != false && await DocsAsync(services) is not null;
 
-    private async Task<bool> LoadDocsAsync(IServiceProvider services)
+    private static async Task<ApiDocsDto?> DocsAsync(IServiceProvider services)
     {
         try
         {
-            _docs = services.GetService<ICoworkeeApi>() is { } api && await api.GetApiDocsAsync() is { Url.Length: > 0 } docs ? docs : null;
+            return services.GetService<ICoworkeeApi>() is { } api && await api.GetApiDocsAsync() is { Url.Length: > 0 } docs ? docs : null;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or JsonException)
         {
-            _docs = null;
+            return null;
         }
-
-        // without the portal /developer answers "Not found."
-        return _docs is { Portal: true };
     }
 
-    // the reference UI is no page of the client: turning the developer page off does not drop it on its own
-    private static bool DeveloperPageOn(IServiceProvider services) => services.GetService<CoworkeePages>()?.IsEnabled("developer") != false;
+    private static async Task<bool> GrantedAsync(IServiceProvider services, string permission) =>
+        services.GetService<AuthenticationStateProvider>() is { } authentication && services.GetService<IAuthorizationService>() is { } authorization
+        && (await authorization.AuthorizeAsync((await authentication.GetAuthenticationStateAsync()).User, PermissionPolicy.For(permission))).Succeeded;
 
     private static async Task<bool> WidgetsAsync(IServiceProvider services)
     {
         try
         {
-            return services.GetService<ICoworkeeApi>() is { } api && await api.GetWidgetsAsync() is not null;
+            return services.GetService<WidgetsInfoStore>() is { } widgets && await widgets.AvailableAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or JsonException)
         {

@@ -46,7 +46,16 @@ public partial class ApiKeyDialog
 
     protected override Task OnInitializedAsync() => LoadScopesAsync();
 
-    private Task LoadScopesAsync() => Snackbar.RunAsync(async () => _groups = await Api.GetScopesAsync(_kind));
+    private Task LoadScopesAsync() => Snackbar.RunAsync(async () =>
+    {
+        var kind = _kind;
+        var groups = await Api.GetScopesAsync(kind);
+        // switched again meanwhile: the answer for the other kind would offer its permissions
+        if (kind == _kind)
+        {
+            _groups = groups;
+        }
+    });
 
     // a publishable key offers fewer permissions: the choice starts over
     private async Task ChangeKindAsync(ApiKeyKind kind)

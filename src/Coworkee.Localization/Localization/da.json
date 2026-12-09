@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "Tilbagekald {0}? Klienter, der bruger den, holder straks op med at virke.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "Tilbagekald {0} for {1}? Klienter, der bruger den, holder straks op med at virke.",
   "{0} revoked": "{0} tilbagekaldt",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "Personlige nøgler tilhørende lejerens brugere; når en nøgle tilbagekaldes, holder dens klienter straks op med at virke.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "Lejerens brugeres personlige og publicerbare nøgler; tilbagekaldes en nøgle, stopper dens klienter med det samme.",
   "Create own API keys": "Opret egne API-nøgler",
   "Create publishable keys": "Opret publicerbare nøgler",
   "Manage the API keys of all users": "Administrer alle brugeres API-nøgler",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Nøglen kan højst det, du selv kan; hvis dine rettigheder indskrænkes, indskrænkes nøglens også.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Indsæt nøglen i siderne på dens oprindelser. Den bliver i listen nedenfor, klar til at kopiere.",
   "The MCP setup below already holds it.": "MCP-opsætningen nedenfor indeholder den allerede.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-klienter forbinder til denne apps MCP-server med en personlig API-nøgle; nøglen har brug for rettigheden til assistenten."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-klienter forbinder til denne apps MCP-server med en personlig API-nøgle; nøglen har brug for rettigheden til assistenten.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "Publicerbare nøgler lader appens webkomponenter virke på andre websteder, begrænset til deres oprindelser og til visningstilladelser.",
+  "Sites you allowed": "Websteder, du har tilladt",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "Disse websteder må bruge appens webkomponenter som dig. Et websted, du tilbagekalder, spørger igen ved din næste login der."
 }

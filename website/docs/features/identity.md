@@ -217,7 +217,7 @@ Whether people sign in with a password, a provider or both is the setting `Auth.
 
 Scripts and AI clients use personal API keys: `cwk_` plus 64 hex characters, shown once, stored as a SHA-256 hash, valid for up to a year (the dialog offers 7 to 365 days). A key never has more than its user has right now, and its scopes narrow it further; take a role away from the user and the key loses it on the next request.
 
-Modules that store data about a person implement `IPersonalDataContributor`. The *Privacy* tab of the account page then downloads everything as `personal-data.json`, or deletes the account.
+Modules that store data about a person implement `IPersonalDataContributor`. The *Privacy* tab of the account page then downloads everything as `personal-data.json`, or deletes the account. Above them, *Sites you allowed* lists the sites the user allowed on the sign-in page of the web components, each with *Revoke*; the list updates live, also when a site is allowed in another tab. Each consent is a client value of the user: the key `widgets.consent.` plus a hash of the site's origin, the value the origin itself (`https://shop.example.com`). Revoking deletes the value, and the site asks again at the next sign-in there.
 
 **Status:** version 0.0.1.x, so names in this area can still change between releases; the [changelog](../reference/changelog.md) lists what to adapt.
 

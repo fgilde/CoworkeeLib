@@ -46,8 +46,6 @@ internal sealed class WidgetConsentHandlers(
     CoworkeeDbContext db, ICurrentUser currentUser, IOptions<ClientValueOptions> options, IOptions<WidgetServerOptions> widgets, IHttpContextAccessor http)
     : IHandler<GetWidgetConsent, Result<bool>>, IHandler<GrantWidgetConsent, Result>
 {
-    private const string Granted = "true";
-
     public async Task<Result<bool>> HandleAsync(GetWidgetConsent query, CancellationToken cancellationToken)
     {
         if (Refused() is { } refused)
@@ -56,7 +54,8 @@ internal sealed class WidgetConsentHandlers(
         }
 
         var key = Key(query.Origin!);
-        return (await MatchingAsync(currentUser.UserId, key, cancellationToken)).Any(v => string.Equals(v.Key, key, StringComparison.Ordinal) && v.Value == Granted);
+        var origin = WidgetOrigin.Normalize(query.Origin)!;
+        return (await MatchingAsync(currentUser.UserId, key, cancellationToken)).Any(v => string.Equals(v.Key, key, StringComparison.Ordinal) && v.Value == origin);
     }
 
     public async Task<Result> HandleAsync(GrantWidgetConsent command, CancellationToken cancellationToken)
@@ -73,13 +72,15 @@ internal sealed class WidgetConsentHandlers(
 
         var userId = currentUser.UserId;
         var key = Key(command.Origin!);
+        // the value names the site, so the user's list of allowed sites (profile, privacy) can show it; the key stays a hash
+        var origin = WidgetOrigin.Normalize(command.Origin)!;
         var rows = await MatchingAsync(userId, key, cancellationToken);
         // the collation's match that is not the exact key (a look-alike written through the client values API) becomes the consent row: a second row
         // would break the unique index (tenant, key, user)
         if ((rows.FirstOrDefault(v => string.Equals(v.Key, key, StringComparison.Ordinal)) ?? rows.FirstOrDefault()) is { } row)
         {
             row.Key = key;
-            row.Value = Granted;
+            row.Value = origin;
             return Result.Success();
         }
 
@@ -90,7 +91,7 @@ internal sealed class WidgetConsentHandlers(
             return Error.Validation(nameof(command.Origin), $"A user keeps at most {max} client values; delete one first.");
         }
 
-        db.Add(new ClientValue { UserId = userId, Key = key, Value = Granted });
+        db.Add(new ClientValue { UserId = userId, Key = key, Value = origin });
         return Result.Success();
     }
 
@@ -98,7 +99,10 @@ internal sealed class WidgetConsentHandlers(
     private Task<List<ClientValue>> MatchingAsync(Guid? userId, string key, CancellationToken cancellationToken) =>
         db.Set<ClientValue>().Where(v => v.UserId == userId && v.Key == key).ToListAsync(cancellationToken);
 
-    /// <summary><c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key.</summary>
+    /// <summary>
+/// <c>widgets.consent.</c> and the first 32 hex digits of the SHA-256 of the normalized origin: no site address in the key. The value is the normalized
+/// origin, and only that value is the consent.
+/// </summary>
     internal static string Key(string origin) =>
         WidgetOrigin.ConsentKeyPrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(WidgetOrigin.Normalize(origin)!)))[..32];
 

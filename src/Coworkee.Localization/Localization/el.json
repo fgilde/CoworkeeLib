@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "Ανάκληση του {0}; Οι πελάτες που το χρησιμοποιούν θα πάψουν να λειτουργούν αμέσως.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "Ανάκληση του {0} του χρήστη {1}; Οι πελάτες που το χρησιμοποιούν θα πάψουν να λειτουργούν αμέσως.",
   "{0} revoked": "Το {0} ανακλήθηκε",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "Τα προσωπικά κλειδιά των χρηστών του ενοικιαστή· η ανάκληση ενός κλειδιού σταματά αμέσως τους πελάτες του.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "Τα προσωπικά και τα δημοσιεύσιμα κλειδιά των χρηστών του μισθωτή· η ανάκληση ενός κλειδιού σταματά αμέσως τους πελάτες του.",
   "Create own API keys": "Δημιουργία δικών μου κλειδιών API",
   "Create publishable keys": "Δημιουργία δημοσιεύσιμων κλειδιών",
   "Manage the API keys of all users": "Διαχείριση των κλειδιών API όλων των χρηστών",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Το κλειδί μπορεί να κάνει το πολύ όσα μπορείτε να κάνετε εσείς· αν περιοριστούν τα δικαιώματά σας, περιορίζονται και τα δικαιώματα του κλειδιού.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Βάλτε το κλειδί στις σελίδες των προελεύσεών του. Παραμένει στη λίστα παρακάτω, έτοιμο για αντιγραφή.",
   "The MCP setup below already holds it.": "Η ρύθμιση MCP παρακάτω το περιέχει ήδη.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Οι πελάτες AI συνδέονται στον διακομιστή MCP αυτής της εφαρμογής με ένα προσωπικό κλειδί API· το κλειδί χρειάζεται το δικαίωμα για τον βοηθό."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Οι πελάτες AI συνδέονται στον διακομιστή MCP αυτής της εφαρμογής με ένα προσωπικό κλειδί API· το κλειδί χρειάζεται το δικαίωμα για τον βοηθό.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "Τα δημοσιεύσιμα κλειδιά επιτρέπουν στα web components της εφαρμογής να λειτουργούν σε άλλους ιστότοπους, περιορισμένα στις προελεύσεις τους και σε δικαιώματα προβολής.",
+  "Sites you allowed": "Ιστότοποι που επιτρέψατε",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "Αυτοί οι ιστότοποι μπορούν να χρησιμοποιούν τα web components της εφαρμογής ως εσείς. Ένας ιστότοπος που ανακαλείτε ρωτά ξανά στην επόμενη σύνδεσή σας εκεί."
 }

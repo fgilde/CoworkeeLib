@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "{0}を失効しますか？ このキーを使用しているクライアントは、ただちに動作しなくなります。",
   "Revoke {0} of {1}? Clients using it stop working at once.": "{1}の{0}を失効しますか？ このキーを使用しているクライアントは、ただちに動作しなくなります。",
   "{0} revoked": "{0}を失効しました",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "テナントのユーザーの個人用キーです。キーを失効すると、そのクライアントはただちに動作しなくなります。",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "テナントのユーザーの個人用キーと公開可能キー。キーを取り消すと、そのクライアントはすぐに動作しなくなります。",
   "Create own API keys": "自分のAPIキーの作成",
   "Create publishable keys": "公開可能なキーの作成",
   "Manage the API keys of all users": "全ユーザーのAPIキーの管理",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "キーで実行できるのは、あなた自身が実行できる操作までです。あなたの権限が減ると、キーの権限も減ります。",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "キーをそのオリジンのページに入れてください。キーは下の一覧に残り、いつでもコピーできます。",
   "The MCP setup below already holds it.": "下の MCP の設定にはすでにキーが含まれています。",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI クライアントは個人用 API キーでこのアプリの MCP サーバーに接続します。キーにはアシスタントの権限が必要です。"
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI クライアントは個人用 API キーでこのアプリの MCP サーバーに接続します。キーにはアシスタントの権限が必要です。",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "公開可能キーを使うと、アプリの Web コンポーネントが他のサイトで動作します。そのオリジンと閲覧権限に限られます。",
+  "Sites you allowed": "許可したサイト",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "これらのサイトは、あなたとしてアプリの Web コンポーネントを使用できます。取り消したサイトは、次回そこでサインインするときに再び確認します。"
 }

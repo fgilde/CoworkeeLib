@@ -131,7 +131,10 @@ public sealed class WidgetLoginTests(WidgetsApp fixture) : IAsyncLifetime
         (await ConsentAsync(user2, a)).ShouldBeFalse();
 
         (await GrantAsync(user2, a)).EnsureSuccessStatusCode();
-        (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!.IsUserValue.ShouldBeTrue();
+        var granted = (await user2.GetFromJsonAsync<ClientValueDto>($"/api/v1/client-values/value?key={key}", Ct))!;
+        granted.IsUserValue.ShouldBeTrue();
+        // the value names the site for the user's list of allowed sites
+        granted.Value.ShouldBe(a);
         (await ConsentAsync(user2, a)).ShouldBeTrue();
         // revoking stays open
         (await user2.DeleteAsync($"/api/v1/client-values?key={key}", Ct)).EnsureSuccessStatusCode();

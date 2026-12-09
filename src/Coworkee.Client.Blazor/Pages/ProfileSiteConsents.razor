@@ -1,0 +1,18 @@
+@if (_sites is { Count: > 0 })
+{
+    <MudPaper Outlined="true" Class="pa-4 mb-4" data-testid="site-consents">
+        <MudText Typo="Typo.h6" Class="mb-2">@L["Sites you allowed"]</MudText>
+        <MudText Class="mud-text-secondary mb-3">@L["These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there."]</MudText>
+        <MudList T="string" Dense="true" ReadOnly="true" Class="pa-0">
+            @foreach (var site in _sites)
+            {
+                <MudListItem T="string" Icon="@Icons.Material.Outlined.Language" data-site="@site.Origin">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudText Typo="Typo.body2" Class="flex-grow-1" Style="overflow-wrap:anywhere">@site.Origin</MudText>
+                        <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text" OnClick="() => RevokeAsync(site)" Disabled="_busy" data-testid="site-consent-revoke">@L["Revoke"]</MudButton>
+                    </MudStack>
+                </MudListItem>
+            }
+        </MudList>
+    </MudPaper>
+}

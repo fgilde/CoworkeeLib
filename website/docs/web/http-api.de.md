@@ -130,7 +130,16 @@ Die Einstellung ist global (*Administration → Einstellungen → System*, Grupp
 
 ### Die Navigationsgruppe API
 
-Die Navigationsgruppe **API** sammelt die Einträge für Entwickler: *Übersicht* (`/developer`, das Entwicklerportal), *Referenz* (die Standardreferenz, die die API nennt, z. B. `/scalar`, vom Server geladen), *SDKs* (`/developer#sdks`), *API-Schlüssel* (`/profile/api-keys`, mit `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, mit `Webhooks.Manage`; früher unter *Administration → System*), *MCP* (`/profile/api-keys#mcp`, mit `ApiKeys.Create`) und *Web-Komponenten* (`/developer/web-components`, solange die API Widgets ausliefert). Übersicht, Referenz und SDKs erscheinen nur, solange die API den Besucher die Doku lesen lässt (`GET /api/v1/api-docs` antwortet; `404`, solange die Doku aus ist, `401`/`403`, solange er nicht darf); Übersicht und SDKs brauchen außerdem `Portal`. Ein Lesezeichen oder ein harter Aufruf von `/api-docs` geht über den Web-Host an die API, die zum Portal oder zur Standardreferenz weiterleitet; `/api-docs?reference` führt immer zur Standardreferenz. Gespeicherte Navigations-Layouts, `Hide` und Platzierungen des früheren einzelnen Eintrags funktionieren weiter: `/api-docs` gilt für *Übersicht*, `/swagger` für *Referenz* (`CoworkeeNavItem.FormerHrefs`). Der Seitenschlüssel `developer` gilt für Übersicht, Referenz und SDKs: `options.Pages.Disable("developer")` entfernt sie.
+Die Navigationsgruppe **API** sammelt die Einträge für Entwickler: *Übersicht* (`/developer`, das Entwicklerportal), *Referenz* (`/api-docs?reference`, vom Server geladen, der zu seiner Standardreferenz weiterleitet), *SDKs* (`/developer#sdks`), *API-Schlüssel* (`/profile/api-keys`, mit `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, mit `Webhooks.Manage`; früher unter *Administration → System*), *MCP* (`/profile/api-keys#mcp`, mit `ApiKeys.Create` und `Ai.Chat`) und *Web-Komponenten* (`/developer/web-components`, solange die API Widgets ausliefert). Übersicht, Referenz und SDKs erscheinen nur, solange die API den Besucher die Doku lesen lässt (`GET /api/v1/api-docs` antwortet; `404`, solange die Doku aus ist, `401`/`403`, solange er nicht darf); Übersicht und SDKs brauchen außerdem `Portal`. Ein Lesezeichen oder ein harter Aufruf von `/api-docs` geht über den Web-Host an die API, die zum Portal oder zur Standardreferenz weiterleitet; `/api-docs?reference` führt immer zur Standardreferenz. Gespeicherte Navigations-Layouts, `Hide` und Platzierungen des früheren einzelnen Eintrags funktionieren weiter: `/api-docs` gilt für *Übersicht*, `/swagger`, `/scalar` und `/redoc` für *Referenz* (`CoworkeeNavItem.FormerHrefs`). Ein Link auf einen Abschnitt (`/developer#sdks`, `/profile/api-keys#mcp`) scrollt dorthin, sobald die Seite geladen ist; andere Fragmente lassen die Seite, wo sie ist. Der Seitenschlüssel `developer` gilt für Übersicht, Referenz und SDKs: `options.Pages.Disable("developer")` entfernt sie. *Web-Komponenten* fragt den scoped `WidgetsInfoStore` (Namespace `Coworkee.Client.Blazor.Api`), der `GET /api/v1/widgets` einmal für Menü, Befehlspalette, Assistent und Widget-Seiten liest und erneut, nachdem die Client-Einstellungen neu geladen wurden oder ein Lesen fehlschlug:
+
+```csharp
+@inject WidgetsInfoStore Widgets
+
+@if (await Widgets.GetAsync() is { } info)
+{
+    // info.BaseUrl, info.Manifest.Widgets, info.Sets
+}
+```
 
 ## Versionen
 

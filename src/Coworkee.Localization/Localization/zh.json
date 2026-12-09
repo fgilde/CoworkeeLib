@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "要撤销 {0} 吗？使用它的客户端将立即无法工作。",
   "Revoke {0} of {1}? Clients using it stop working at once.": "要撤销 {1} 的 {0} 吗？使用它的客户端将立即无法工作。",
   "{0} revoked": "{0} 已撤销",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "租户用户的个人密钥；撤销某个密钥后，使用它的客户端将立即无法工作。",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "租户用户的个人密钥和可发布密钥；撤销密钥会立即停止其客户端。",
   "Create own API keys": "创建自己的 API 密钥",
   "Create publishable keys": "创建可发布密钥",
   "Manage the API keys of all users": "管理所有用户的 API 密钥",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "密钥的权限最多与您自己的权限相同；您的权限减少时，密钥的权限也随之减少。",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "请将密钥放入其来源的页面中。它会保留在下方列表中，可随时复制。",
   "The MCP setup below already holds it.": "下方的 MCP 设置已包含它。",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI 客户端使用个人 API 密钥连接到此应用的 MCP 服务器；该密钥需要助手权限。"
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI 客户端使用个人 API 密钥连接到此应用的 MCP 服务器；该密钥需要助手权限。",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "可发布密钥让应用的 Web 组件在其他网站上运行，仅限于其来源和查看权限。",
+  "Sites you allowed": "你允许的网站",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "这些网站可以以你的身份使用应用的 Web 组件。已撤销的网站会在你下次在该处登录时再次询问。"
 }

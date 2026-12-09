@@ -219,14 +219,16 @@ public sealed class DeveloperPortalTests : ClientTestBase
     }
 
     [Theory]
-    [InlineData(true, "developer", false)]
-    [InlineData(false, "scalar", true)]
-    public void The_api_entry_opens_the_portal_while_it_is_on_else_the_default_reference(bool portal, string target, bool forceLoad)
+    [InlineData("/api-docs", true, "developer", false)]
+    [InlineData("/api-docs", false, "scalar", true)]
+    // the navigation entry Reference: the default reference UI also while the portal is on
+    [InlineData("/api-docs?reference", true, "scalar", true)]
+    public void The_api_entry_opens_the_portal_while_it_is_on_else_the_default_reference(string address, bool portal, string target, bool forceLoad)
     {
         AddAuthorization().SetAuthorized("Ada");
-        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(Portal with { Portal = portal });
+        Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).Returns(Portal with { Portal = portal });
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/api-docs");
+        nav.NavigateTo(address);
 
         RenderPortal();
 
@@ -235,6 +237,38 @@ public sealed class DeveloperPortalTests : ClientTestBase
         navigation.History.First().Uri.ShouldBe(target);
         navigation.History.First().Options.ForceLoad.ShouldBe(forceLoad);
         navigation.History.First().Options.ReplaceHistoryEntry.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("sdks", "sdks")]
+    [InlineData("authentication", "authentication")]
+    // a fragment the page does not own, or no valid selector at all, leaves the page where it is
+    [InlineData("1", null)]
+    [InlineData("nothing-here", null)]
+    [InlineData("a%22%5D,body", null)]
+    public void A_link_to_a_section_scrolls_only_to_the_sections_of_the_page(string fragment, string? section)
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).Returns(Portal);
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/coworkee.js");
+        module.SetupVoid("scrollToSection", _ => true);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/developer#" + fragment);
+
+        var page = RenderPortal();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='dev-sdks'] [data-sdk]"));
+        var scrolls = module.Invocations.Where(i => i.Identifier == "scrollToSection").Select(i => i.Arguments[0]).ToList();
+        if (section is null)
+        {
+            scrolls.ShouldBeEmpty();
+        }
+        else
+        {
+            page.WaitForAssertion(() => module.Invocations.Where(i => i.Identifier == "scrollToSection").Select(i => i.Arguments[0]).ShouldBe([section]));
+        }
+
+        // MudBlazor's scroll took any fragment as a CSS selector: "#1" threw a SyntaxError
+        JSInterop.Invocations.ShouldNotContain(i => i.Identifier.EndsWith("scrollIntoView", StringComparison.Ordinal));
     }
 
     private IRenderedComponent<DeveloperPortal> RenderPortal()

@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "Cabut {0}? Klien yang menggunakannya langsung berhenti berfungsi.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "Cabut {0} milik {1}? Klien yang menggunakannya langsung berhenti berfungsi.",
   "{0} revoked": "{0} dicabut",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "Kunci pribadi para pengguna tenant; jika sebuah kunci dicabut, klien yang menggunakannya langsung berhenti berfungsi.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "Kunci pribadi dan kunci yang dapat dipublikasikan milik pengguna tenant; mencabut sebuah kunci langsung menghentikan kliennya.",
   "Create own API keys": "Buat kunci API sendiri",
   "Create publishable keys": "Buat kunci publik",
   "Manage the API keys of all users": "Kelola kunci API semua pengguna",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Kunci ini paling banyak dapat melakukan apa yang dapat Anda lakukan; jika izin Anda berkurang, izin kunci ini juga berkurang.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Masukkan kunci ke halaman asalnya. Kunci tetap ada di daftar di bawah, siap disalin.",
   "The MCP setup below already holds it.": "Pengaturan MCP di bawah sudah memuatnya.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Klien AI terhubung ke server MCP aplikasi ini dengan kunci API pribadi; kunci memerlukan izin asisten."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "Klien AI terhubung ke server MCP aplikasi ini dengan kunci API pribadi; kunci memerlukan izin asisten.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "Kunci yang dapat dipublikasikan memungkinkan komponen web aplikasi bekerja di situs lain, terbatas pada asalnya dan pada izin melihat.",
+  "Sites you allowed": "Situs yang Anda izinkan",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "Situs ini boleh menggunakan komponen web aplikasi atas nama Anda. Situs yang Anda cabut akan bertanya lagi saat Anda masuk berikutnya di sana."
 }

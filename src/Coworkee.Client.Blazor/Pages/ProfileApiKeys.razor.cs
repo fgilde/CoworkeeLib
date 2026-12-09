@@ -2,6 +2,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
@@ -19,6 +20,7 @@ public partial class ProfileApiKeys
 {
     private IReadOnlyList<ApiKeyDto>? _keys;
     private CreatedApiKeyDto? _created;
+    private string? _scrollTo;
 
     [Inject] private IApiKeysApi Api { get; set; } = null!;
 
@@ -33,8 +35,6 @@ public partial class ProfileApiKeys
     [Inject] private CoworkeeClientOptions Options { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
-
-    [Inject] private IScrollManager Scroll { get; set; } = null!;
 
     // the web host forwards /mcp to the API, so clients use the address of the app
     private string McpUrl => Nav.BaseUri + "mcp";
@@ -59,16 +59,26 @@ public partial class ProfileApiKeys
     // the personal key just created, else where the user's key goes
     private string McpKey => _created is { Key.Kind: ApiKeyKind.Personal } created ? created.Secret : ApiKeyDefaults.Prefix + "…";
 
+    // the columns of publishable keys and of address limits show only when a key has them
+    private bool HasPublishable => _keys?.Any(k => k.Kind == ApiKeyKind.Publishable) == true;
+
+    private bool HasRanges => _keys?.Any(k => k.AllowedIpRanges is { Count: > 0 }) == true;
+
     private static string Listed(IReadOnlyList<string>? values, string none) => values is { Count: > 0 } ? string.Join('\n', values) : none;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        // /profile/api-keys#mcp (the navigation entry MCP): the tab renders after the account page, the block moves once the keys are listed
+        _scrollTo = PageSections.Requested(Nav, "mcp");
+    }
 
-    // /profile/api-keys#mcp (the navigation entry MCP): the tab renders after the account page, so the browser did not find the block
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && new Uri(Nav.Uri).Fragment == "#mcp")
+        if (_scrollTo is { } id)
         {
-            await Scroll.ScrollIntoViewAsync("#mcp", ScrollBehavior.Smooth);
+            _scrollTo = null;
+            await PageSections.ScrollAsync(JS, id);
         }
     }
 

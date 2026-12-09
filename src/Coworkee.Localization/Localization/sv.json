@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "Återkalla {0}? Klienter som använder den slutar fungera direkt.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "Återkalla {0} för {1}? Klienter som använder den slutar fungera direkt.",
   "{0} revoked": "{0} återkallad",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "Hyresgästens användares personliga nycklar; när en nyckel återkallas slutar dess klienter fungera direkt.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "Hyresgästens användares personliga och publicerbara nycklar; återkallas en nyckel slutar dess klienter fungera direkt.",
   "Create own API keys": "Skapa egna API-nycklar",
   "Create publishable keys": "Skapa publicerbara nycklar",
   "Manage the API keys of all users": "Hantera alla användares API-nycklar",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "Nyckeln kan som mest göra det du själv kan göra; när dina behörigheter minskar minskar även nyckelns.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "Lägg in nyckeln i sidorna på dess ursprung. Den finns kvar i listan nedan, redo att kopieras.",
   "The MCP setup below already holds it.": "MCP-inställningen nedan innehåller den redan.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-klienter ansluter till appens MCP-server med en personlig API-nyckel; nyckeln behöver behörighet till assistenten."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "AI-klienter ansluter till appens MCP-server med en personlig API-nyckel; nyckeln behöver behörighet till assistenten.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "Publicerbara nycklar låter appens webbkomponenter fungera på andra webbplatser, begränsade till sina ursprung och till visningsbehörigheter.",
+  "Sites you allowed": "Webbplatser du har tillåtit",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "Dessa webbplatser får använda appens webbkomponenter som du. En webbplats du återkallar frågar igen vid din nästa inloggning där."
 }

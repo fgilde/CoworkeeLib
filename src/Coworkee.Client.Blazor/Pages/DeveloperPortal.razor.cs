@@ -1,11 +1,13 @@
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Data;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Theming;
 using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Pages;
@@ -29,6 +31,7 @@ public partial class DeveloperPortal : IDisposable
     private string? _downloading;
     // a link to a section (/developer#sdks, the navigation entry SDKs) scrolls there once it shows
     private string? _scrollTo;
+    private static readonly string[] Sections = ["authentication", "reference", "sdks", "openapi"];
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -44,7 +47,7 @@ public partial class DeveloperPortal : IDisposable
 
     [Inject] private ThemeService Themes { get; set; } = null!;
 
-    [Inject] private IScrollManager Scroll { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
@@ -71,7 +74,7 @@ public partial class DeveloperPortal : IDisposable
     protected override void OnInitialized()
     {
         Themes.Changed += Changed;
-        _scrollTo = new Uri(Nav.Uri).Fragment.TrimStart('#') is { Length: > 0 } id ? id : null;
+        _scrollTo = PageSections.Requested(Nav, Sections);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -80,7 +83,7 @@ public partial class DeveloperPortal : IDisposable
         if (_scrollTo is { } id && _docs is not null && (id != "sdks" || _sdks is not null || _sdksFailed))
         {
             _scrollTo = null;
-            await Scroll.ScrollIntoViewAsync("#" + id, ScrollBehavior.Smooth);
+            await PageSections.ScrollAsync(JS, id);
         }
     }
 
@@ -111,8 +114,9 @@ public partial class DeveloperPortal : IDisposable
         if (_docs is not null && AtEntry)
         {
             // the API's address of the default UI is relative to the app (base address); a reference UI is a page of the server
-            Nav.NavigateTo(_docs.Portal ? "developer" : _docs.Url.TrimStart('/'), forceLoad: !_docs.Portal, replace: true);
-            if (!_docs.Portal)
+            var portal = _docs.Portal && !WantsReference;
+            Nav.NavigateTo(portal ? "developer" : _docs.Url.TrimStart('/'), forceLoad: !portal, replace: true);
+            if (!portal)
             {
                 // the progress shows until the reference UI has loaded
                 _docs = null;
@@ -126,6 +130,9 @@ public partial class DeveloperPortal : IDisposable
             await LoadSdksAsync();
         }
     }
+
+    // /api-docs?reference (the navigation entry Reference) wants the reference UI also while the portal is on, like the API's own redirect
+    private bool WantsReference => new Uri(Nav.Uri).Query.TrimStart('?').Split('&').Any(part => part.Split('=')[0] == "reference");
 
     private bool AtEntry => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/') == "api-docs";
 

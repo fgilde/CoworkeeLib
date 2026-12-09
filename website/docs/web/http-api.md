@@ -130,7 +130,16 @@ The setting is global (*Administration → Settings → System*, group *API docu
 
 ### The navigation group API
 
-The navigation group **API** gathers the entries for developers: *Overview* (`/developer`, the developer portal), *Reference* (the default reference UI the API names, e.g. `/scalar`, loaded from the server), *SDKs* (`/developer#sdks`), *API keys* (`/profile/api-keys`, with `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, with `Webhooks.Manage`; formerly under *Administration → System*), *MCP* (`/profile/api-keys#mcp`, with `ApiKeys.Create`) and *Web components* (`/developer/web-components`, while the API serves widgets). Overview, Reference and SDKs show only while the API lets the visitor read the docs (`GET /api/v1/api-docs` answers; `404` while the docs are off, `401`/`403` while he may not); Overview and SDKs also need `Portal`. A bookmark or a hard load of `/api-docs` goes through the web host to the API, which redirects to the portal or the default reference UI; `/api-docs?reference` always leads to the default reference UI. Saved navigation layouts, `Hide` and placements of the former single entry keep working: `/api-docs` applies to *Overview*, `/swagger` to *Reference* (`CoworkeeNavItem.FormerHrefs`). The page key `developer` covers Overview, Reference and SDKs: `options.Pages.Disable("developer")` removes them.
+The navigation group **API** gathers the entries for developers: *Overview* (`/developer`, the developer portal), *Reference* (`/api-docs?reference`, loaded from the server, which redirects to its default reference UI), *SDKs* (`/developer#sdks`), *API keys* (`/profile/api-keys`, with `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, with `Webhooks.Manage`; formerly under *Administration → System*), *MCP* (`/profile/api-keys#mcp`, with `ApiKeys.Create` and `Ai.Chat`) and *Web components* (`/developer/web-components`, while the API serves widgets). Overview, Reference and SDKs show only while the API lets the visitor read the docs (`GET /api/v1/api-docs` answers; `404` while the docs are off, `401`/`403` while he may not); Overview and SDKs also need `Portal`. A bookmark or a hard load of `/api-docs` goes through the web host to the API, which redirects to the portal or the default reference UI; `/api-docs?reference` always leads to the default reference UI. Saved navigation layouts, `Hide` and placements of the former single entry keep working: `/api-docs` applies to *Overview*, `/swagger`, `/scalar` and `/redoc` to *Reference* (`CoworkeeNavItem.FormerHrefs`). A link to a section (`/developer#sdks`, `/profile/api-keys#mcp`) scrolls there once the page has loaded; other fragments leave the page where it is. The page key `developer` covers Overview, Reference and SDKs: `options.Pages.Disable("developer")` removes them. *Web components* asks the scoped `WidgetsInfoStore` (namespace `Coworkee.Client.Blazor.Api`), which reads `GET /api/v1/widgets` once for the menu, the command palette, the assistant and the widget pages, and again after the client settings reloaded or a read failed:
+
+```csharp
+@inject WidgetsInfoStore Widgets
+
+@if (await Widgets.GetAsync() is { } info)
+{
+    // info.BaseUrl, info.Manifest.Widgets, info.Sets
+}
+```
 
 ## Versions
 

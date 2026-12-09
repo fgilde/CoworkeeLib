@@ -217,7 +217,7 @@ Ob man sich per Passwort, über einen Anbieter oder auf beiden Wegen anmeldet, r
 
 Skripte und KI-Clients nutzen persönliche API-Schlüssel: `cwk_` plus 64 Hex-Zeichen, einmal angezeigt, als SHA-256-Hash gespeichert, bis zu einem Jahr gültig (der Dialog bietet 7 bis 365 Tage). Ein Schlüssel hat nie mehr Rechte als sein Benutzer im Moment, und seine Scopes schränken ihn weiter ein; nimmst du dem Benutzer eine Rolle weg, ist sie beim nächsten Request auch beim Schlüssel weg.
 
-Module, die Daten über eine Person speichern, implementieren `IPersonalDataContributor`. Über den Reiter *Datenschutz* der Kontoseite lädt man dann alles als `personal-data.json` herunter oder löscht das Konto.
+Module, die Daten über eine Person speichern, implementieren `IPersonalDataContributor`. Über den Reiter *Datenschutz* der Kontoseite lädt man dann alles als `personal-data.json` herunter oder löscht das Konto. Darüber listet *Erlaubte Websites* die Websites, die der Benutzer auf der Anmeldeseite der Web-Komponenten erlaubt hat, jede mit *Widerrufen*; die Liste aktualisiert sich live, auch wenn eine Website in einem anderen Tab erlaubt wird. Jede Zustimmung ist ein Client-Wert des Benutzers: der Schlüssel `widgets.consent.` plus ein Hash der Herkunft der Website, der Wert die Herkunft selbst (`https://shop.example.com`). Widerrufen löscht den Wert, und die Website fragt bei der nächsten Anmeldung dort erneut.
 
 **Stand:** Version 0.0.1.x, Namen können sich hier zwischen Releases noch ändern; was anzupassen ist, steht im [Änderungsprotokoll](../reference/changelog.md).
 

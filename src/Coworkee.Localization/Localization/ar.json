@@ -1073,7 +1073,7 @@
   "Revoke {0}? Clients using it stop working at once.": "هل تريد إبطال {0}؟ سيتوقف العملاء الذين يستخدمونه عن العمل فورًا.",
   "Revoke {0} of {1}? Clients using it stop working at once.": "هل تريد إبطال {0} الخاص بـ {1}؟ سيتوقف العملاء الذين يستخدمونه عن العمل فورًا.",
   "{0} revoked": "تم إبطال {0}",
-  "The personal keys of the tenant's users; revoking one stops its clients at once.": "المفاتيح الشخصية لمستخدمي المستأجر؛ وإبطال أي مفتاح يوقف عملاءه فورًا.",
+  "The personal and publishable keys of the tenant's users; revoking one stops its clients at once.": "المفاتيح الشخصية والقابلة للنشر لمستخدمي المستأجر؛ عند إبطال مفتاح تتوقف عملاؤه فورًا.",
   "Create own API keys": "إنشاء مفاتيح API خاصة",
   "Create publishable keys": "إنشاء مفاتيح قابلة للنشر",
   "Manage the API keys of all users": "إدارة مفاتيح API لكل المستخدمين",
@@ -3188,5 +3188,8 @@
   "The key can do at most what you can do; when your permissions shrink, so do the key's.": "لا يستطيع المفتاح فعل أكثر مما تستطيع أنت فعله؛ وإذا تقلصت صلاحياتك تقلصت صلاحياته.",
   "Put the key into the pages of its origins. It stays in the list below, ready to copy.": "ضع المفتاح في صفحات مصادره. يبقى في القائمة أدناه جاهزًا للنسخ.",
   "The MCP setup below already holds it.": "إعداد MCP أدناه يتضمنه بالفعل.",
-  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "يتصل عملاء الذكاء الاصطناعي بخادم MCP لهذا التطبيق باستخدام مفتاح API شخصي؛ ويحتاج المفتاح إلى صلاحية المساعد."
+  "AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission.": "يتصل عملاء الذكاء الاصطناعي بخادم MCP لهذا التطبيق باستخدام مفتاح API شخصي؛ ويحتاج المفتاح إلى صلاحية المساعد.",
+  "Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions.": "تتيح المفاتيح القابلة للنشر لمكوّنات الويب الخاصة بالتطبيق العمل على مواقع أخرى، مقيّدةً بمصادرها وبصلاحيات العرض.",
+  "Sites you allowed": "المواقع التي سمحت بها",
+  "These sites may use the web components of the app as you. A site you revoke asks again at your next sign-in there.": "يمكن لهذه المواقع استخدام مكوّنات الويب الخاصة بالتطبيق باسمك. الموقع الذي تبطله يطلب الإذن مجددًا عند تسجيل دخولك التالي فيه."
 }

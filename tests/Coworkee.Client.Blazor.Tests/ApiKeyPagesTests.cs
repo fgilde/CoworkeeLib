@@ -22,17 +22,17 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         Services.AddSingleton(_keys);
         Services.AddSingleton<IODataClient>(_odata);
         _authorization = AddAuthorization().SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("sub", AdaId.ToString()))
-            .SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create), PermissionPolicy.For(ApiKeyPermissions.Manage));
+            .SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create), PermissionPolicy.For(ApiKeyPermissions.Manage), PermissionPolicy.For(AiPermissions.Chat));
         Render<MudPopoverProvider>();
     }
 
     [Fact]
     public async Task A_new_key_offers_only_the_users_permissions_and_shows_its_secret_once_with_the_mcp_setup()
     {
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([]);
-        _keys.GetScopesAsync(default).ReturnsForAnyArgs([new PermissionGroupDto("Ai", "AI", [new PermissionDto(AiPermissions.Chat, "Use the assistant and the MCP server", [])]),
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetScopesAsync(Arg.Any<ApiKeyKind>(), Arg.Any<CancellationToken>()).Returns([new PermissionGroupDto("Ai", "AI", [new PermissionDto(AiPermissions.Chat, "Use the assistant and the MCP server", [])]),
             new PermissionGroupDto("Notes", "Notes", [new PermissionDto("Notes.Read", "Read notes", []), new PermissionDto("Notes.Write", "Write notes", [])])]);
-        _keys.CreateAsync(default!, default).ReturnsForAnyArgs(call => new CreatedApiKeyDto(Key("Claude Desktop") with { Scopes = call.Arg<CreateApiKeyRequest>().Scopes }, "cwk_" + new string('a', 64)));
+        _keys.CreateAsync(Arg.Any<CreateApiKeyRequest>(), Arg.Any<CancellationToken>()).Returns(call => new CreatedApiKeyDto(Key("Claude Desktop") with { Scopes = call.Arg<CreateApiKeyRequest>().Scopes }, "cwk_" + new string('a', 64)));
         var dialogs = Render<MudDialogProvider>();
         var page = Render<ProfileApiKeys>();
         page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
@@ -42,7 +42,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         dialogs.Find("input[data-testid='api-key-name'], [data-testid='api-key-name'] input").Change("Claude Desktop");
         await dialogs.Find($"[data-permission='{AiPermissions.Chat}'] input").ChangeAsync(new() { Value = true });
         await dialogs.Find("[data-permission='Notes.Write'] input").ChangeAsync(new() { Value = true });
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([Key("Claude Desktop")]);
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Claude Desktop")]);
         await dialogs.Find("[data-testid='api-key-create']").ClickAsync(new());
         await creating;
 
@@ -64,10 +64,10 @@ public sealed class ApiKeyPagesTests : ClientTestBase
     public async Task A_publishable_key_needs_origins_and_offers_only_publishable_scopes()
     {
         _authorization.SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create), PermissionPolicy.For(ApiKeyPermissions.CreatePublishable));
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([]);
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
         _keys.GetScopesAsync(ApiKeyKind.Personal, Arg.Any<CancellationToken>()).Returns([Notes(new PermissionDto("Notes.View", "See notes", []), new PermissionDto("Notes.Write", "Write notes", []))]);
         _keys.GetScopesAsync(ApiKeyKind.Publishable, Arg.Any<CancellationToken>()).Returns([Notes(new PermissionDto("Notes.View", "See notes", []))]);
-        _keys.CreateAsync(default!, default).ReturnsForAnyArgs(call => new CreatedApiKeyDto(Key("Shop") with { Kind = ApiKeyKind.Publishable }, "pk_" + new string('b', 64)));
+        _keys.CreateAsync(Arg.Any<CreateApiKeyRequest>(), Arg.Any<CancellationToken>()).Returns(call => new CreatedApiKeyDto(Key("Shop") with { Kind = ApiKeyKind.Publishable }, "pk_" + new string('b', 64)));
         var dialogs = Render<MudDialogProvider>();
         var page = Render<ProfileApiKeys>();
         page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
@@ -83,11 +83,11 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         // a publishable key works only on its sites: none yet, Save waits
         dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeTrue();
 
-        Origins(dialogs).Change("null");
+        Type(dialogs, Origins, "null");
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("null is not a site address like https://shop.example.com."));
         dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeTrue();
 
-        Origins(dialogs).Change("https://Shop.Example.com/products\n");
+        Type(dialogs, Origins, "https://Shop.Example.com/products\n");
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeFalse());
         dialogs.Markup.ShouldNotContain("is not a site address");
         await dialogs.Find("[data-testid='api-key-create']").ClickAsync(new());
@@ -101,8 +101,8 @@ public sealed class ApiKeyPagesTests : ClientTestBase
     [Fact]
     public async Task The_publishable_switch_needs_its_permission()
     {
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([]);
-        _keys.GetScopesAsync(default, default).ReturnsForAnyArgs([Notes(new PermissionDto("Notes.View", "See notes", []))]);
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetScopesAsync(Arg.Any<ApiKeyKind>(), Arg.Any<CancellationToken>()).Returns([Notes(new PermissionDto("Notes.View", "See notes", []))]);
         var dialogs = Render<MudDialogProvider>();
         var page = Render<ProfileApiKeys>();
         page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
@@ -120,9 +120,9 @@ public sealed class ApiKeyPagesTests : ClientTestBase
     [Fact]
     public async Task Ip_ranges_are_validated_and_sent()
     {
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([]);
-        _keys.GetScopesAsync(default, default).ReturnsForAnyArgs([Notes(new PermissionDto("Notes.View", "See notes", []))]);
-        _keys.CreateAsync(default!, default).ReturnsForAnyArgs(call => new CreatedApiKeyDto(Key("Nightly import"), "cwk_" + new string('c', 64)));
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _keys.GetScopesAsync(Arg.Any<ApiKeyKind>(), Arg.Any<CancellationToken>()).Returns([Notes(new PermissionDto("Notes.View", "See notes", []))]);
+        _keys.CreateAsync(Arg.Any<CreateApiKeyRequest>(), Arg.Any<CancellationToken>()).Returns(call => new CreatedApiKeyDto(Key("Nightly import"), "cwk_" + new string('c', 64)));
         var dialogs = Render<MudDialogProvider>();
         var page = Render<ProfileApiKeys>();
         page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
@@ -132,13 +132,16 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         dialogs.Find("input[data-testid='api-key-name'], [data-testid='api-key-name'] input").Change("Nightly import");
         await dialogs.Find("[data-permission='Notes.View'] input").ChangeAsync(new() { Value = true });
 
-        Ranges(dialogs).Change("10.0.0.0/33");
+        // checked while typing, after a short pause
+        dialogs.FindComponents<MudTextField<string>>().Single(f => Equals(f.Instance.UserAttributes.GetValueOrDefault("data-testid"), "api-key-ranges"))
+            .Instance.ShouldSatisfyAllConditions(f => f.Immediate.ShouldBeTrue(), f => f.DebounceInterval.ShouldBeGreaterThan(0));
+        Type(dialogs, Ranges, "10.0.0.0/33");
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("10.0.0.0/33 is not an IP address or range like 203.0.113.0/24."));
         dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeTrue();
 
-        Ranges(dialogs).Change("2001:DB8::/32");
+        Type(dialogs, Ranges, "2001:DB8::/32");
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeFalse());
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([Key("Nightly import") with { AllowedIpRanges = ["2001:db8::/32"] }]);
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Nightly import") with { AllowedIpRanges = ["2001:db8::/32"] }]);
         await dialogs.Find("[data-testid='api-key-create']").ClickAsync(new());
         await creating;
 
@@ -148,28 +151,114 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         page.WaitForAssertion(() => page.Find("[data-key='Nightly import'] [data-testid='api-key-ranges']").TextContent.ShouldContain("2001:db8::/32"));
     }
 
-    [Fact]
-    public void The_navigation_entry_mcp_scrolls_to_the_mcp_block()
+    [Theory]
+    [InlineData("mcp", true)]
+    // a fragment the page does not own, or no valid selector at all, leaves the page where it is
+    [InlineData("1", false)]
+    [InlineData("keys", false)]
+    public void The_navigation_entry_mcp_scrolls_to_the_mcp_block_once_the_keys_are_listed(string fragment, bool scrolls)
     {
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([]);
-        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/profile/api-keys#mcp");
+        var listed = new TaskCompletionSource<IReadOnlyList<ApiKeyDto>>();
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns(listed.Task);
+        var module = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/coworkee.js");
+        module.SetupVoid("scrollToSection", _ => true);
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/profile/api-keys#" + fragment);
+
+        var page = Render<ProfileApiKeys>();
+        // the list above the block is still loading: scrolling now would land too high
+        module.Invocations.ShouldNotContain(i => i.Identifier == "scrollToSection");
+
+        listed.SetResult([Key("Script")]);
+
+        page.WaitForAssertion(() => page.Find("[data-key='Script']"));
+        page.Find("#mcp [data-testid='mcp-config']").TextContent.ShouldContain("Bearer cwk_…");
+        if (scrolls)
+        {
+            page.WaitForAssertion(() => module.Invocations.Where(i => i.Identifier == "scrollToSection").Select(i => i.Arguments[0]).ShouldBe(["mcp"]));
+        }
+        else
+        {
+            module.Invocations.ShouldNotContain(i => i.Identifier == "scrollToSection");
+        }
+
+        JSInterop.Invocations.ShouldNotContain(i => i.Identifier.EndsWith("scrollIntoView", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_columns_of_publishable_keys_and_address_limits_show_only_when_a_key_has_them()
+    {
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Script")]);
 
         var page = Render<ProfileApiKeys>();
 
-        page.Find("#mcp [data-testid='mcp-config']").TextContent.ShouldContain("Bearer cwk_…");
-        JSInterop.Invocations.ShouldContain(i => i.Identifier.EndsWith("scrollIntoView", StringComparison.Ordinal) && Equals(i.Arguments[0], "#mcp"));
+        page.WaitForAssertion(() => page.Find("[data-key='Script']"));
+        page.FindAll("th").Select(h => h.TextContent.Trim()).ShouldBe(["Name", "Key", "Permissions", "Created", "Expires", "Last used", "Status", ""]);
+        page.FindAll("[data-kind], [data-testid='api-key-origins'], [data-testid='api-key-ranges']").ShouldBeEmpty();
+
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Script") with { AllowedIpRanges = ["203.0.113.0/24"] },
+            Key("Shop") with { Kind = ApiKeyKind.Publishable, Origins = ["https://shop.example.com"], PublishableKey = "pk_" + new string('d', 64) }]);
+        page = Render<ProfileApiKeys>();
+
+        page.WaitForAssertion(() => page.FindAll("th").Select(h => h.TextContent.Trim()).ShouldBe(
+            ["Name", "Kind", "Key", "Permissions", "Origins", "Allowed IP ranges", "Created", "Expires", "Last used", "Status", ""]));
+        page.Find("[data-key='Shop'] [data-testid='api-key-origins']").TextContent.ShouldBe("https://shop.example.com");
+        page.Find("[data-key='Script'] [data-testid='api-key-origins']").TextContent.ShouldBe("–");
+        page.Find("[data-key='Shop'] [data-testid='api-key-ranges']").TextContent.ShouldBe("Any address");
+    }
+
+    [Fact]
+    public async Task Switching_the_kind_quickly_keeps_the_permissions_of_the_kind_shown()
+    {
+        _authorization.SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create), PermissionPolicy.For(ApiKeyPermissions.CreatePublishable));
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+        var personal = new TaskCompletionSource<IReadOnlyList<PermissionGroupDto>>();
+        _keys.GetScopesAsync(ApiKeyKind.Personal, Arg.Any<CancellationToken>()).Returns(
+            Task.FromResult<IReadOnlyList<PermissionGroupDto>>([Notes(new PermissionDto("Notes.View", "See notes", []))]), personal.Task);
+        _keys.GetScopesAsync(ApiKeyKind.Publishable, Arg.Any<CancellationToken>()).Returns([Notes(new PermissionDto("Notes.View", "See notes", []))]);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<ProfileApiKeys>();
+        page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
+        var creating = page.Find("[data-testid='api-key-new']").ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
+
+        // personal again: its answer is still on the way when publishable answers
+        await dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
+        var back = dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[0].ClickAsync(new());
+        await dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new());
+        dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
+        personal.SetResult([Notes(new PermissionDto("Notes.View", "See notes", []), new PermissionDto("Notes.Write", "Write notes", []))]);
+        await back;
+
+        // the late personal answer does not replace the publishable permissions
+        dialogs.FindAll("[data-permission='Notes.Write']").ShouldBeEmpty();
+        dialogs.FindAll("[data-permission='Notes.View']").Count.ShouldBe(1);
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await creating;
+    }
+
+    [Fact]
+    public void Without_the_assistant_permission_the_mcp_block_is_left_out()
+    {
+        _authorization.SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create));
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        var page = Render<ProfileApiKeys>();
+
+        page.WaitForAssertion(() => page.Markup.ShouldContain("no API keys yet"));
+        page.FindAll("#mcp").ShouldBeEmpty();
     }
 
     [Fact]
     public async Task Revoking_asks_first_and_stops_the_key()
     {
         var key = Key("Script");
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([key]);
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
         var dialogs = Render<MudDialogProvider>();
         var page = Render<ProfileApiKeys>();
         page.WaitForAssertion(() => page.Find("[data-testid='api-key-revoke']"));
 
-        _keys.GetMineAsync(default).ReturnsForAnyArgs([key with { RevokedAt = DateTimeOffset.UtcNow }]);
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key with { RevokedAt = DateTimeOffset.UtcNow }]);
         var revoking = page.Find("[data-testid='api-key-revoke']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Revoke").ShouldBeTrue());
         await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Revoke").ClickAsync(new());
@@ -197,10 +286,26 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Bob Builder"));
         await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Revoke").ClickAsync(new());
         await revoking;
-        await _keys.ReceivedWithAnyArgs(1).RevokeAsync(default);
+        await _keys.Received(1).RevokeAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     private static PermissionGroupDto Notes(params PermissionDto[] permissions) => new("Notes", "Notes", permissions);
+
+    // the textareas check while typing: a pause re-renders them, and an input found just before refers to the former render
+    private static void Type(IRenderedComponent<MudDialogProvider> dialogs, Func<IRenderedComponent<MudDialogProvider>, AngleSharp.Dom.IElement> field, string text)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                field(dialogs).Input(text);
+                return;
+            }
+            catch (Bunit.Rendering.UnknownEventHandlerIdException) when (attempt < 3)
+            {
+            }
+        }
+    }
 
     private static AngleSharp.Dom.IElement Origins(IRenderedComponent<MudDialogProvider> dialogs) =>
         dialogs.Find("textarea[data-testid='api-key-origins'], [data-testid='api-key-origins'] textarea");

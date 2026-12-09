@@ -3,6 +3,7 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Webhooks;
@@ -49,7 +50,7 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
         else
         {
             // docs off (404), or signed in without the permission (403)
-            Api.GetApiDocsAsync(default).ThrowsAsyncForAnyArgs(new ApiException(signedIn ? 403 : 404, null, null));
+            Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(signedIn ? 403 : 404, null, null));
         }
 
         var layout = Render<CoworkeeLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "body"))));
@@ -58,7 +59,7 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
         // the menu is built once the other entry shows
         layout.WaitForAssertion(() => layout.FindAll("[data-nav='/notes']").ShouldNotBeEmpty());
         layout.FindAll("[data-nav='/developer']").Count.ShouldBe(readable ? 1 : 0);
-        layout.FindAll("[data-nav='/scalar']").Count.ShouldBe(readable ? 1 : 0);
+        layout.FindAll("[data-nav='/api-docs?reference']").Count.ShouldBe(readable ? 1 : 0);
         layout.FindAll("[data-nav='/developer#sdks']").Count.ShouldBe(readable ? 1 : 0);
     }
 
@@ -66,8 +67,8 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
     public async Task The_api_group_holds_docs_sdks_keys_webhooks_mcp_and_web_components()
     {
         Readable();
-        Api.GetWidgetsAsync(default).ReturnsForAnyArgs(Widgets());
-        AddAuthorization().SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create), PermissionPolicy.For(WebhookPermissions.Manage));
+        Api.GetWidgetsAsync(Arg.Any<CancellationToken>()).Returns(Widgets());
+        AddAuthorization().SetAuthorized("Ada").SetPolicies(Policies(ApiKeyPermissions.Create, WebhookPermissions.Manage, AiPermissions.Chat));
 
         (await ApiItemsAsync()).Select(i => i.Title).ShouldBe(["Overview", "Reference", "SDKs", "API keys", "Webhooks", "MCP", "Web components"]);
     }
@@ -77,10 +78,19 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
     {
         Readable();
         // without the widgets server module the API answers 404
-        Api.GetWidgetsAsync(default).ReturnsForAnyArgs((WidgetsInfoDto?)null);
-        AddAuthorization().SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create));
+        Api.GetWidgetsAsync(Arg.Any<CancellationToken>()).Returns((WidgetsInfoDto?)null);
+        AddAuthorization().SetAuthorized("Ada").SetPolicies(Policies(ApiKeyPermissions.Create, AiPermissions.Chat));
 
         (await ApiItemsAsync()).Select(i => i.Title).ShouldBe(["Overview", "Reference", "SDKs", "API keys", "MCP"]);
+    }
+
+    [Fact]
+    public async Task Mcp_needs_the_assistant_permission_too()
+    {
+        Readable();
+        AddAuthorization().SetAuthorized("Ada").SetPolicies(Policies(ApiKeyPermissions.Create));
+
+        (await ApiItemsAsync()).Select(i => i.Title).ShouldBe(["Overview", "Reference", "SDKs", "API keys"]);
     }
 
     [Fact]
@@ -90,8 +100,8 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
         options.Pages.Disable("developer");
         Services.AddSingleton(new CoworkeePages(LibraryPages.All, options));
         Readable();
-        Api.GetWidgetsAsync(default).ReturnsForAnyArgs(Widgets());
-        AddAuthorization().SetAuthorized("Ada").SetPolicies(PermissionPolicy.For(ApiKeyPermissions.Create), PermissionPolicy.For(WebhookPermissions.Manage));
+        Api.GetWidgetsAsync(Arg.Any<CancellationToken>()).Returns(Widgets());
+        AddAuthorization().SetAuthorized("Ada").SetPolicies(Policies(ApiKeyPermissions.Create, WebhookPermissions.Manage, AiPermissions.Chat));
 
         // API keys, Webhooks and MCP follow their own pages and permissions, Web components the widgets
         (await ApiItemsAsync()).Select(i => i.Title).ShouldBe(["API keys", "Webhooks", "MCP", "Web components"]);
@@ -101,7 +111,7 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
     public async Task Without_the_portal_the_reference_is_the_only_docs_entry()
     {
         // /developer answers "Not found." while the portal is off
-        Api.GetApiDocsAsync(default).ReturnsForAnyArgs(new ApiDocsDto("/swagger"));
+        Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).Returns(new ApiDocsDto("/swagger"));
         AddAuthorization().SetAuthorized("Ada");
 
         (await ApiItemsAsync()).Select(i => i.Title).ShouldBe(["Reference"]);
@@ -115,13 +125,25 @@ public sealed class ApiDocsNavigationTests : ClientTestBase
 
         var reference = (await ApiItemsAsync()).Single(i => i.Title == "Reference");
 
-        reference.Href.ShouldBe("/scalar");
-        // a page of the server, not of the client
+        // the API redirects to its default reference UI, a page of the server: one fixed address, whatever UI is the default
+        reference.Href.ShouldBe("/api-docs?reference");
         reference.ForceLoad.ShouldBeTrue();
-        reference.FormerHrefs.ShouldNotBeNull().ShouldContain("/swagger");
+        // arrangements saved under the old entry or a reference UI's own address still apply
+        reference.FormerHrefs.ShouldBe(["/swagger", "/scalar", "/redoc"]);
     }
 
-    private void Readable() => Api.GetApiDocsAsync(default).ReturnsForAnyArgs(new ApiDocsDto("/scalar", ["scalar", "swagger"], [1], Portal: true));
+    [Fact]
+    public async Task Every_entry_is_there_without_asking_the_api()
+    {
+        // the navigation editor, the import page and the assistant read the entries without their visibility
+        new ApiDocsNavigation().Items.Select(i => i.Title).ShouldBe(["Overview", "Reference", "SDKs", "API keys", "Webhooks", "MCP", "Web components"]);
+        await Api.DidNotReceive().GetApiDocsAsync(Arg.Any<CancellationToken>());
+        await Api.DidNotReceive().GetWidgetsAsync(Arg.Any<CancellationToken>());
+    }
+
+    private void Readable() => Api.GetApiDocsAsync(Arg.Any<CancellationToken>()).Returns(new ApiDocsDto("/scalar", ["scalar", "swagger"], [1], Portal: true));
+
+    private static string[] Policies(params string[] permissions) => [.. permissions.Select(PermissionPolicy.For)];
 
     private static WidgetsInfoDto Widgets() => new("https://api.example.com/widgets", new WidgetManifestDto([], [], "cw-overlay", []), new Dictionary<string, string>());
 
