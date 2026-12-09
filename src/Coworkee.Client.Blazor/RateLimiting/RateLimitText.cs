@@ -36,7 +36,12 @@ public static class RateLimitText
 
     public static string Limit(int permits, TimeSpan window) => string.Create(CultureInfo.CurrentCulture, $"{permits:N0}/{Window(window)}");
 
-    public static string Partition(RateLimitPartition partition, CoworkeeLocalizer l) => partition == RateLimitPartition.IpAddress ? l["per IP address"] : l["per caller"];
+    public static string Partition(RateLimitPartition partition, CoworkeeLocalizer l) => partition switch
+    {
+        RateLimitPartition.IpAddress => l["per IP address"],
+        RateLimitPartition.Origin => l["per origin"],
+        _ => l["per caller"],
+    };
 
     /// <summary>"60/min · per caller".</summary>
     public static string Chip(RateLimitRuleDto rule, CoworkeeLocalizer l) => $"{Limit(rule)} · {Partition(rule.Partition, l)}";

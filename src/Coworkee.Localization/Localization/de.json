@@ -2687,6 +2687,8 @@
   "Counted": "Gezählt",
   "per caller": "je Aufrufer",
   "per IP address": "je IP-Adresse",
+  "per origin": "je Herkunft",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Alle auf Seiten einer Website teilen das Kontingent; Besucher der eigenen Seiten dieser Anwendung zählen je IP-Adresse.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Jeder API-Schlüssel, Benutzer und jede Anwendung hat ein eigenes Kontingent; anonyme Aufrufer eines je IP-Adresse.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Alle hinter einer IP-Adresse teilen sich das Kontingent, angemeldet oder nicht.",
   "Audience": "Zielgruppe",

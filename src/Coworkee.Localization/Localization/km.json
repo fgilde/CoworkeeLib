@@ -2687,6 +2687,8 @@
   "Counted": "រាប់",
   "per caller": "ក្នុងមួយអ្នកហៅ",
   "per IP address": "ក្នុងមួយអាសយដ្ឋាន IP",
+  "per origin": "ក្នុងមួយប្រភព",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "អ្នកទាំងអស់នៅលើទំព័ររបស់គេហទំព័រតែមួយចែករំលែកកូតា ហើយអ្នកទស្សនាទំព័ររបស់កម្មវិធីនេះផ្ទាល់ត្រូវបានរាប់តាមអាសយដ្ឋាន IP។",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "សោ API អ្នកប្រើប្រាស់ និងកម្មវិធីនីមួយៗមានកូតាផ្ទាល់ខ្លួន។ អ្នកហៅអនាមិកមានមួយក្នុងមួយអាសយដ្ឋាន IP។",
   "Everyone behind one IP address shares the budget, signed in or not.": "អ្នកទាំងអស់គ្នានៅពីក្រោយអាសយដ្ឋាន IP តែមួយចែករំលែកកូតា ទោះចូលគណនីឬអត់។",
   "Audience": "ទស្សនិកជន",

@@ -95,13 +95,17 @@
                     <MudToggleGroup T="RateLimitPartition" @bind-Value="_partition" Size="Size.Small" Outlined="true" Delimiters="true" data-testid="rate-limit-partition">
                         <MudToggleItem Value="RateLimitPartition.Caller" Text="@L["per caller"]" />
                         <MudToggleItem Value="RateLimitPartition.IpAddress" Text="@L["per IP address"]" />
+                        <MudToggleItem Value="RateLimitPartition.Origin" Text="@L["per origin"]" />
                     </MudToggleGroup>
                 </div>
             </div>
             <MudText Typo="Typo.caption" Class="mud-text-secondary mt-n2">
-                @(_partition == RateLimitPartition.Caller
-                    ? L["Each API key, user and application has its own budget; anonymous callers one per IP address."]
-                    : L["Everyone behind one IP address shares the budget, signed in or not."])
+                @(_partition switch
+                {
+                    RateLimitPartition.Caller => L["Each API key, user and application has its own budget; anonymous callers one per IP address."],
+                    RateLimitPartition.IpAddress => L["Everyone behind one IP address shares the budget, signed in or not."],
+                    _ => L["Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address."],
+                })
             </MudText>
 
             @if (!IsBuiltIn)

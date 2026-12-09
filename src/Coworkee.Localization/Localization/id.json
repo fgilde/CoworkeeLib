@@ -2687,6 +2687,8 @@
   "Counted": "Dihitung",
   "per caller": "per pemanggil",
   "per IP address": "per alamat IP",
+  "per origin": "per asal",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Semua orang di halaman satu situs web berbagi kuota; pengunjung halaman milik aplikasi ini dihitung per alamat IP.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Setiap kunci API, pengguna, dan aplikasi memiliki kuotanya sendiri; pemanggil anonim satu per alamat IP.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Semua orang di balik satu alamat IP berbagi kuota, masuk atau tidak.",
   "Audience": "Audiens",

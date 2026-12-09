@@ -2687,6 +2687,8 @@
   "Counted": "Broji se",
   "per caller": "po pozivatelju",
   "per IP address": "po IP adresi",
+  "per origin": "po podrijetlu",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Svi na stranicama jedne web-stranice dijele kvotu; posjetitelji vlastitih stranica ove aplikacije broje se po IP adresi.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Svaki API ključ, korisnik i aplikacija ima vlastitu kvotu; anonimni pozivatelji jednu po IP adresi.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Svi iza jedne IP adrese dijele kvotu, prijavljeni ili ne.",
   "Audience": "Publika",

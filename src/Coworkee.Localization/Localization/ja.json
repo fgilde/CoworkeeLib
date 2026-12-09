@@ -2687,6 +2687,8 @@
   "Counted": "カウント単位",
   "per caller": "呼び出し元ごと",
   "per IP address": "IP アドレスごと",
+  "per origin": "オリジンごと",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "1 つのウェブサイトのページにいる全員が上限を共有します。このアプリ自身のページの訪問者は IP アドレスごとに数えられます。",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "API キー、ユーザー、アプリケーションごとに個別の枠があります。匿名の呼び出し元は IP アドレスごとに 1 つです。",
   "Everyone behind one IP address shares the budget, signed in or not.": "同じ IP アドレスの背後にいる全員が、サインインの有無にかかわらず枠を共有します。",
   "Audience": "対象者",

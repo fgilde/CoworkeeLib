@@ -2687,6 +2687,8 @@
   "Counted": "计数方式",
   "per caller": "按调用方",
   "per IP address": "按 IP 地址",
+  "per origin": "按来源",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "同一网站页面上的所有访客共用额度；本应用自身页面的访客按 IP 地址计数。",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "每个 API 密钥、用户和应用程序都有自己的配额；匿名调用方按 IP 地址各一个。",
   "Everyone behind one IP address shares the budget, signed in or not.": "同一 IP 地址后的所有人共享配额，无论是否登录。",
   "Audience": "受众",

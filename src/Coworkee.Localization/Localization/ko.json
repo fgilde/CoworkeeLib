@@ -2687,6 +2687,8 @@
   "Counted": "집계 기준",
   "per caller": "호출자별",
   "per IP address": "IP 주소별",
+  "per origin": "출처별",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "한 웹사이트의 페이지에 있는 모든 사용자가 한도를 공유합니다. 이 앱 자체 페이지의 방문자는 IP 주소별로 집계됩니다.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "각 API 키, 사용자, 애플리케이션마다 자체 할당량이 있으며, 익명 호출자는 IP 주소마다 하나입니다.",
   "Everyone behind one IP address shares the budget, signed in or not.": "하나의 IP 주소 뒤에 있는 모든 사람이 로그인 여부와 관계없이 할당량을 공유합니다.",
   "Audience": "대상자",

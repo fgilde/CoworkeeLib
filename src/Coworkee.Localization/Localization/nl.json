@@ -2687,6 +2687,8 @@
   "Counted": "Geteld",
   "per caller": "per aanroeper",
   "per IP address": "per IP-adres",
+  "per origin": "per herkomst",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Iedereen op de pagina's van één website deelt het budget; bezoekers van de eigen pagina's van deze toepassing tellen per IP-adres.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Elke API-sleutel, gebruiker en toepassing heeft een eigen budget; anonieme aanroepers één per IP-adres.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Iedereen achter één IP-adres deelt het budget, aangemeld of niet.",
   "Audience": "Doelgroep",

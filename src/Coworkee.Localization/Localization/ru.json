@@ -2687,6 +2687,8 @@
   "Counted": "Учёт",
   "per caller": "на вызывающего",
   "per IP address": "на IP-адрес",
+  "per origin": "на источник",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Все на страницах одного сайта делят квоту; посетители собственных страниц этого приложения считаются по IP-адресу.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "У каждого ключа API, пользователя и приложения своя квота; у анонимных вызывающих — одна на IP-адрес.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Все за одним IP-адресом делят квоту, вошли они или нет.",
   "Audience": "Аудитория",

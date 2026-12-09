@@ -2687,6 +2687,8 @@
   "Counted": "العدّ",
   "per caller": "لكل مستدعٍ",
   "per IP address": "لكل عنوان IP",
+  "per origin": "لكل أصل",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "يتشارك الجميع على صفحات موقع واحد الحصة؛ أما زوار صفحات هذا التطبيق نفسها فيُحسبون لكل عنوان IP.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "لكل مفتاح API ومستخدم وتطبيق حصته الخاصة؛ وللمستدعين المجهولين حصة لكل عنوان IP.",
   "Everyone behind one IP address shares the budget, signed in or not.": "يتشارك الجميع خلف عنوان IP واحد الحصة، سواء سجلوا الدخول أم لا.",
   "Audience": "الجمهور",

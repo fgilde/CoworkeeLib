@@ -2687,6 +2687,8 @@
   "Counted": "Počítáno",
   "per caller": "na volajícího",
   "per IP address": "na IP adresu",
+  "per origin": "na původ",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Všichni na stránkách jednoho webu sdílejí kontingent; návštěvníci vlastních stránek této aplikace se počítají na IP adresu.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Každý klíč API, uživatel a aplikace má vlastní kvótu; anonymní volající jednu na IP adresu.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Všichni za jednou IP adresou sdílejí kvótu, přihlášení i nepřihlášení.",
   "Audience": "Cílová skupina",

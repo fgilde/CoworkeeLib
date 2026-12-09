@@ -75,11 +75,12 @@ public sealed class RateLimitRuleSet
         NeverLimited(endpoint)
             ? []
             : Match((endpoint as RouteEndpoint)?.RoutePattern.RawText, endpoint?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName, method,
-                allRoutes: endpoint?.Metadata.GetMetadata<HubMetadata>() is null);
+                allRoutes: endpoint?.Metadata.GetMetadata<HubMetadata>() is null, endpoint?.Metadata.GetMetadata<AdditionalRateLimitPolicies>()?.Names);
 
     /// <inheritdoc cref="Match(Endpoint?, string?)"/>
     /// <param name="allRoutes">False leaves out the rules for all routes.</param>
-    public IReadOnlyList<RateLimitRuleDto[]> Match(string? route, string? policy, string? method, bool allRoutes = true)
+    /// <param name="extraPolicies">Policies beyond <paramref name="policy"/>; each counts as a limit of its own.</param>
+    public IReadOnlyList<RateLimitRuleDto[]> Match(string? route, string? policy, string? method, bool allRoutes = true, IReadOnlyList<string>? extraPolicies = null)
     {
         var limits = new List<RateLimitRuleDto[]>(2);
         if (allRoutes && _allRoutes.Length > 0)
@@ -95,6 +96,15 @@ public sealed class RateLimitRuleSet
         if (specific.Length > 0)
         {
             limits.Add(specific);
+        }
+
+        // each further policy of the endpoint is a limit of its own
+        foreach (var extra in extraPolicies ?? [])
+        {
+            if (_byPolicy.TryGetValue(extra, out var extraRules))
+            {
+                limits.Add(extraRules);
+            }
         }
 
         return limits;

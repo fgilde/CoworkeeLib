@@ -2687,6 +2687,8 @@
   "Counted": "Räknas",
   "per caller": "per anropare",
   "per IP address": "per IP-adress",
+  "per origin": "per ursprung",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Alla på sidorna hos en webbplats delar kvoten; besökare på den här appens egna sidor räknas per IP-adress.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Varje API-nyckel, användare och app har en egen kvot; anonyma anropare en per IP-adress.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Alla bakom en IP-adress delar kvoten, inloggade eller inte.",
   "Audience": "Målgrupp",

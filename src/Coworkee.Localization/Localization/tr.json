@@ -2687,6 +2687,8 @@
   "Counted": "Sayım",
   "per caller": "çağıran başına",
   "per IP address": "IP adresi başına",
+  "per origin": "kaynak başına",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Bir web sitesinin sayfalarındaki herkes kotayı paylaşır; bu uygulamanın kendi sayfalarının ziyaretçileri IP adresi başına sayılır.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Her API anahtarının, kullanıcının ve uygulamanın kendi kotası vardır; anonim çağıranların IP adresi başına bir kotası.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Bir IP adresinin arkasındaki herkes, oturum açmış olsun ya da olmasın, kotayı paylaşır.",
   "Audience": "Hedef kitle",

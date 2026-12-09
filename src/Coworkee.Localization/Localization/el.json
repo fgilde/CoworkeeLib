@@ -2687,6 +2687,8 @@
   "Counted": "Μέτρηση",
   "per caller": "ανά καλούντα",
   "per IP address": "ανά διεύθυνση IP",
+  "per origin": "ανά προέλευση",
+  "Everyone on pages of one website shares the budget; visitors of this app's own pages count per IP address.": "Όλοι στις σελίδες ενός ιστότοπου μοιράζονται το όριο· οι επισκέπτες των δικών σελίδων αυτής της εφαρμογής μετρούν ανά διεύθυνση IP.",
   "Each API key, user and application has its own budget; anonymous callers one per IP address.": "Κάθε κλειδί API, χρήστης και εφαρμογή έχει δικό του όριο· οι ανώνυμοι καλούντες ένα ανά διεύθυνση IP.",
   "Everyone behind one IP address shares the budget, signed in or not.": "Όλοι πίσω από μία διεύθυνση IP μοιράζονται το όριο, συνδεδεμένοι ή όχι.",
   "Audience": "Κοινό",
