@@ -8,7 +8,8 @@ using Microsoft.Extensions.Options;
 
 namespace Coworkee.Pdf;
 
-internal sealed class PdfTemplateService(CoworkeeDbContext db, PdfTemplateDefinitions definitions, IPdfRenderer renderer, IOptions<PdfOptions> options) : IPdfTemplateService
+internal sealed class PdfTemplateService(
+    CoworkeeDbContext db, PdfTemplateDefinitions definitions, IPdfRenderer renderer, IOptions<PdfOptions> options, IServiceProvider services) : IPdfTemplateService
 {
     private const int LoopLimit = 100_000;
 
@@ -54,6 +55,9 @@ internal sealed class PdfTemplateService(CoworkeeDbContext db, PdfTemplateDefini
     public async Task<PdfDocument> RenderHtmlAsync(PdfTemplateContent content, object model, CancellationToken cancellationToken)
     {
         var script = TemplateScript.Model(model, escape: true);
+        // {{ t "Shipper" }}: a text of the template in the reader's language (the app's translations), escaped like the model's texts
+        var translate = OData.Transfer.ReadableValues.Translator(services);
+        Scriban.Runtime.ScriptObjectExtensions.Import(script, "t", new Func<string, string>(text => System.Net.WebUtility.HtmlEncode(translate(text))));
         // a list loops over every row of an export, an invoice over its lines; the limit only stops a template that loops forever
         var loops = Math.Max(LoopLimit, options.Value.MaxListRows * 2);
         return new PdfDocument(await TemplateScript.RenderAsync(content.Body, script, "PDF template", loops))

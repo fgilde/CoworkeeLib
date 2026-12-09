@@ -2,6 +2,18 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+### Added
+
+- Document templates translate their texts with `{{ t "Shipper" }}` into the reader's language (the app's translations, HTML-escaped). See [Values and names](../modules/pdf.md#values-and-names).
+
+### Fixed
+
+- Documents and PDF, Word and HTML exports formatted numbers and dates in English (`3/15/2025 12:00 AM UTC`) even in a German app: they follow the language chosen in the app now (`ReadableValues.Culture`, the UI culture of the request). A time of exactly midnight UTC reads as a date (`15.03.2025`).
+- The yes/no facet switch (`FacetToggleView`) showed *Yes*/*No* instead of the group's display renderer (`ValueRenderers`), like the other facet views do.
+- The tooltip of an icon-only *Download as…* no longer stays over the open menu.
+
 ## 0.1.42 (2026-12-09)
 
 ### Fixed

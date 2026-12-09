@@ -53,6 +53,14 @@ public sealed class DocumentTests(PdfApp app) : IAsyncLifetime
         html.ShouldNotContain("s3cret");
         html.ShouldNotContain("internal-note");
 
+        // in the language chosen in the app (Accept-Language): German numbers and dates, the request culture stays English
+        using var german = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/documents/Parcels/{id}?template={CorePdfTemplates.Record}&format=html");
+        german.Headers.AcceptLanguage.ParseAdd("de-DE");
+        var germanHtml = await Text(await viewer.SendAsync(german, Ct));
+        germanHtml.ShouldContain("<td>12,5</td>");
+        germanHtml.ShouldContain("<td>Ja</td>");
+        germanHtml.ShouldMatch(@"<td>\d{2}\.\d{2}\.\d{4} \d{2}:\d{2} UTC</td>");
+
         // a holder of the protected field's permission sees it
         var secrets = app.As(await app.CreateUserAsync(_setup.TenantId, Parcel.View, Parcel.Secrets), _setup.TenantId);
         (await Text(await secrets.GetAsync($"/api/v1/documents/Parcels/{id}?template={CorePdfTemplates.Record}&format=html", Ct))).ShouldContain("s3cret");

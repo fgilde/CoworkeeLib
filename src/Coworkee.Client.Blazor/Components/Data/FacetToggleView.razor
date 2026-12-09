@@ -10,7 +10,7 @@
         <button type="button" class="@($"cw-facet-segment {(Chosen == option ? "selected" : string.Empty)}")" role="radio" aria-checked="@(Chosen == option)"
                 data-option="@option.OData" @onclick="() => Selection.Only(Group, Chosen == option ? null : option)">
             <MudIcon Icon="@(IsYes(option) ? Icons.Material.Filled.Check : Icons.Material.Filled.Close)" Size="Size.Small" />
-            @Label(option)<span class="cw-facet-chip-count">@Count(option.Count)</span>
+            @Value(option)<span class="cw-facet-chip-count">@Count(option.Count)</span>
         </button>
     }
 </div>

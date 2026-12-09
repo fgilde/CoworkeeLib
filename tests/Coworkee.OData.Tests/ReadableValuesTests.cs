@@ -43,6 +43,9 @@ public sealed class ReadableValuesTests
         ReadableValues.Text(new DateTime(2026, 12, 8, 9, 30, 0, DateTimeKind.Utc), German).ShouldBe("08.12.2026 09:30 UTC");
         ReadableValues.Text(new DateTime(2026, 12, 8, 9, 30, 0, DateTimeKind.Unspecified), German).ShouldBe("08.12.2026 09:30");
         ReadableValues.Text(new DateOnly(2026, 12, 8), German).ShouldBe("08.12.2026");
+        // midnight UTC is a date without time (an ETA stored as DateTimeOffset)
+        ReadableValues.Text(new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero), German).ShouldBe("24.12.2026");
+        ReadableValues.Text(new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.FromHours(1)), German).ShouldBe("23.12.2026 23:00 UTC");
     }
 
     [Fact]

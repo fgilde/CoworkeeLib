@@ -61,6 +61,7 @@ public sealed class PdfApp : DatabaseFixture
         builder.Configuration["Coworkee:Pdf:MaxBulkDocuments"] = "3";
         builder.AddCoworkee<TestPdfModule>();
         builder.Services.AddTestAuthentication();
+        builder.Services.AddSingleton<Coworkee.Application.Localization.ITextTranslator, GermanYes>();
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -236,4 +237,11 @@ public sealed class TestPdfModule : CoworkeeModule
         context.Services.AddCoworkeeDbContext<PdfTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
     }
+}
+
+/// <summary>A translation for the tests of documents in the reader's language: "Yes" is "Ja" in German.</summary>
+internal sealed class GermanYes : Coworkee.Application.Localization.ITextTranslator
+{
+    public string? Translate(string text, System.Globalization.CultureInfo culture) =>
+        text == "Yes" && culture.TwoLetterISOLanguageName == "de" ? "Ja" : null;
 }

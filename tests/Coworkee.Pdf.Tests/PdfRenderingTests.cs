@@ -58,6 +58,24 @@ public sealed class PdfRenderingTests(PdfApp app)
     }
 
     [Fact]
+    public async Task Templates_translate_their_texts_into_the_readers_language_with_t()
+    {
+        var content = new PdfTemplateContent("<p>{{ t \"Yes\" }} · {{ t \"Not a known <text>\" }}</p>");
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        try
+        {
+            var document = await app.InScopeAsync(new ImpersonatedUser(null, Guid.CreateVersion7()),
+                async services => await services.GetRequiredService<IPdfTemplateService>().RenderHtmlAsync(content, new { }, Ct));
+            document.Html.ShouldBe("<p>Ja · Not a known &lt;text&gt;</p>");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
     public async Task The_default_list_template_escapes_the_cells_and_lists_more_rows_than_scribans_default_loop_limit()
     {
         var rows = Enumerable.Range(1, 1200).Select(i => new ListRow([$"Row {i}", i == 7 ? "<script>alert(1)</script>" : "ok"])).ToList();
