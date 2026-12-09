@@ -1567,7 +1567,8 @@
     {
       "version": "0.1.45",
       "breaking": [
-        "API keys: publishable keys (pk_) for web components on other sites and allowed IP ranges on every key. New columns cw.ApiKeys.Kind, PublishableSecret, Origins and AllowedIpRanges: every app adds a migration. New permission ApiKeys.CreatePublishable (implies ApiKeys.Create). ApiKeyDto has Kind, Origins, AllowedIpRanges and PublishableKey, CreateApiKeyRequest has Kind, Origins and AllowedIpRanges, GET /api/v1/identity/api-keys/scopes takes ?kind=Publishable: regenerate OpenAPI snapshots and SDKs."
+        "API keys: publishable keys (pk_) for web components on other sites and allowed IP ranges on every key. New columns cw.ApiKeys.Kind, PublishableSecret, Origins and AllowedIpRanges: every app adds a migration. New permission ApiKeys.CreatePublishable (implies ApiKeys.Create). ApiKeyDto has Kind, Origins, AllowedIpRanges and PublishableKey, CreateApiKeyRequest has Kind, Origins and AllowedIpRanges, GET /api/v1/identity/api-keys/scopes takes ?kind=Publishable: regenerate OpenAPI snapshots and SDKs.",
+        "New optional template option widgets (web components for other sites, packages Coworkee.Widgets and Coworkee.Widgets.Server): nothing changes until an app adds it with coworkee add widgets, which adds the projects <App>.Widgets and <App>.Widgets.Components, the server module and AddCoworkeeWidgetsHost in the api and app.WithWidgets(api) in the app host. Apps that reference Coworkee as projects (CoworkeeReferenceMode=Project) import src\\Coworkee.Widgets\\build\\Coworkee.Widgets.targets in Directory.Build.targets like the template, or the widgets app gets no css/widgets.css"
       ],
       "needsMigration": true,
       "manual": [

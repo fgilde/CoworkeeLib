@@ -30,6 +30,8 @@ public sealed class CoworkeeWidgetsServerModule : CoworkeeModule, IWebModule
         var services = context.Services;
         services.AddMessagingFromAssembly(typeof(CoworkeeWidgetsServerModule).Assembly);
         services.Configure<WidgetServerOptions>(context.Configuration.GetSection(WidgetServerOptions.Section));
+        // a host without AddCoworkeeWidgetsHost starts with no widgets (the endpoints take the manifest); the app's own registration wins
+        services.TryAddSingleton(_ => WidgetManifestBuilder.Build(new WidgetRegistry()));
         services.AddCors(cors => cors.AddPolicy(WidgetCors.Assets, policy => policy.AllowAnyOrigin().WithMethods("GET")));
         // the widget origins (setting and publishable keys) count for CORS at once, without a restart
         services.AddSingleton<ISettingDefinitionContributor, WidgetSettingDefinitions>();

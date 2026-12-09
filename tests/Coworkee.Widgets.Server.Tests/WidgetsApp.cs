@@ -129,7 +129,11 @@ public sealed class TestWidgetsModule : CoworkeeModule, IWebModule
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
         context.Services.AddSingleton<IModelContributor, TestNoteModel>();
         context.Services.AddODataEntity<TestNote>("TestNotes");
-        context.Services.AddCoworkeeWidgetsHost(TestWidgets.Register);
+        // a host that depends on the module without widgets of its own (Test:NoWidgetsHost) must start too
+        if (context.Configuration["Test:NoWidgetsHost"] != "true")
+        {
+            context.Services.AddCoworkeeWidgetsHost(TestWidgets.Register);
+        }
     }
 }
 

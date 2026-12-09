@@ -586,6 +586,15 @@ public static class German
         ["Readable without a sign-in when administrators allow it"] = "Ohne Anmeldung lesbar, wenn Administratoren es erlauben",
         ["The first download of a language waits a few seconds while the SDK is generated"] = "Der erste Download einer Sprache wartet ein paar Sekunden, während das SDK generiert wird",
         ["Only where the API docs are on"] = "Nur dort, wo die API-Doku an ist",
+        ["Web components"] = "Web Components",
+        ["Widgets of the app as web components for any site: a small Blazor app (<App>.Widgets) with the library widgets (data table, record, sign-in) and the app's own (<App>.Widgets.Components), served by the api with the loader /widgets/cw.js and a manifest. Sites embed them with a publishable key or let visitors sign in through a popup; administrators list the sites that may use them."] =
+            "Widgets der App als Web Components für jede Website: eine kleine Blazor-App (<App>.Widgets) mit den Widgets der Bibliothek (Datentabelle, Datensatz, Anmeldung) und den eigenen der App (<App>.Widgets.Components), ausgeliefert von der API mit dem Loader /widgets/cw.js und einem Manifest. Websites binden sie mit einem veröffentlichbaren Schlüssel ein oder lassen Besucher sich über ein Popup anmelden; Administratoren legen fest, welche Websites sie nutzen dürfen.",
+        ["When customers or partners should show the app's data or forms on their own website, e.g. a tracking box or a quote form."] = "Wenn Kunden oder Partner Daten oder Formulare der App auf ihrer eigenen Website zeigen sollen, etwa eine Sendungsverfolgung oder ein Angebotsformular.",
+        ["One script tag and an element on any page, no iframe"] = "Ein Script-Tag und ein Element auf jeder Seite, kein iframe",
+        ["Styles of the page and of the widgets stay apart"] = "Die Styles der Seite und der Widgets bleiben getrennt",
+        ["Publishable keys, a sign-in popup and a list of allowed sites built in"] = "Veröffentlichbare Schlüssel, Anmelde-Popup und eine Liste erlaubter Websites eingebaut",
+        ["The first widget on a page downloads the .NET runtime, about 3 MB, which the browser caches afterwards"] = "Das erste Widget einer Seite lädt die .NET-Runtime, etwa 3 MB, die der Browser danach zwischenspeichert",
+        ["Two more projects to build"] = "Zwei Projekte mehr zu bauen",
         ["Workflows and approvals"] = "Workflows und Genehmigungen",
         ["States and transitions per entity type, approvals by roles or users with deadlines, reminders and escalation, a history, the approvals inbox; declared in code. With the samples, products go through an approval."] =
             "Zustände und Übergänge pro Entity-Typ, Genehmigungen durch Rollen oder Benutzer mit Fristen, Erinnerungen und Eskalation, eine Historie, der Eingang für Genehmigungen; im Code deklariert. Mit den Beispielen durchlaufen Produkte eine Freigabe.",

@@ -210,8 +210,17 @@ app.Modules.Add("Coworkee.Ai", (_, service) =>
 
 app.AddMigrations<Projects.MyApp_Migrations>();
 app.AddAuthServer<Projects.MyApp_Auth>();
+#if (widgets)
+var api = app.AddApi<Projects.MyApp_Api>();
+#else
 app.AddApi<Projects.MyApp_Api>();
+#endif
 app.AddWeb<Projects.MyApp_Web>();
+#if (widgets)
+
+// the web components of the api for other sites: the popup sign-in at the auth server and the web app as the api's own origin
+app.WithWidgets(api);
+#endif
 #if (airworks)
 
 // the AirWorks web desktop: a second client of the same auth server and api (LOGIN.md)

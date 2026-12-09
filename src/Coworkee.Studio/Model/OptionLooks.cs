@@ -35,6 +35,7 @@ public static class OptionLooks
         ["cms"] = "Icon.File",
         ["pdf"] = "Icon.FilePdf",
         ["developerPortal"] = "Icon.FileCode",
+        ["widgets"] = "Icon.Puzzle",
         ["retention"] = "Icon.Delete",
         ["extendedAttributes"] = "Icon.TagPlus",
         ["elasticsearch"] = "Icon.DatabaseSearch",

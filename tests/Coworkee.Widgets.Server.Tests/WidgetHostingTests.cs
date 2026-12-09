@@ -41,6 +41,16 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
     }
 
     [Fact]
+    public async Task A_host_without_widgets_of_its_own_starts_with_an_empty_manifest()
+    {
+        await using var app = await fixture.StartAsync(new Dictionary<string, string?> { ["Test:NoWidgetsHost"] = "true" });
+
+        var manifest = await GetAsync(app.GetTestClient(), "/widgets/manifest.json");
+        manifest.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await manifest.Content.ReadFromJsonAsync<WidgetManifestDto>(Ct))!.Widgets.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task The_loader_and_manifest_are_served_to_any_origin()
     {
         var loader = await GetAsync(fixture.Anonymous(), "/widgets/cw.js", "https://x.example");
