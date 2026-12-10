@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## 0.1.44 (2026-12-09)
+## Unreleased
 
 ### Added
 
