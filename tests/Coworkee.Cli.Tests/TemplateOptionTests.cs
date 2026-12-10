@@ -612,7 +612,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         api.ShouldContain("..\\Shop.Widgets.Components\\Shop.Widgets.Components.csproj");
         var module = Read(on, "src/Shop.Api/ShopApiModule.cs");
         module.Split("[DependsOn").Length.ShouldBe(2);
-        module.ShouldContain("typeof(Coworkee.Widgets.Server.CoworkeeWidgetsServerModule)");
+        module.ShouldContain("typeof(CoworkeeWidgetsServerModule)");
         module.ShouldContain("typeof(Coworkee.Developer.CoworkeeDeveloperModule)");
         module.ShouldContain("AddCoworkeeWidgetsHost(WidgetCatalog.Register)");
         Read(on, "src/Shop.Widgets.Components/WidgetCatalog.cs").ShouldContain("\"shop-product\"");
