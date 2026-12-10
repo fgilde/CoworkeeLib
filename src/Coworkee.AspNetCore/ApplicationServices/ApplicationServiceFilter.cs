@@ -31,6 +31,12 @@ internal sealed class ApplicationServiceFilter : IEndpointFilter
         var required = http.GetEndpoint()?.Metadata.GetOrderedMetadata<RequiresPermissionAttribute>() ?? [];
         if (required.Count == 0)
         {
+            // as in the dispatcher: a publishable key calls only methods that check a permission
+            if (http.RequestServices.GetRequiredService<ICurrentUser>().IsPublishableKey)
+            {
+                throw new ForbiddenException("A publishable key cannot send this request.");
+            }
+
             return;
         }
 

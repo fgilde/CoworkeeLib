@@ -587,6 +587,124 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Widgets_is_off_by_default_and_adds_the_widgets_project_its_api_wiring_and_app_host_line()
+    {
+        var off = await template.CreateAsync("widgets-off");
+        Directory.Exists(Path.Combine(off, "src", "Shop.Widgets")).ShouldBeFalse();
+        Directory.Exists(Path.Combine(off, "src", "Shop.Widgets.Components")).ShouldBeFalse();
+        File.Exists(Path.Combine(off, "tests", "Shop.Api.Tests", "WidgetTests.cs")).ShouldBeFalse();
+        Read(off, "Shop.slnx").ShouldNotContain("Widgets");
+        Read(off, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("WithWidgets");
+        Read(off, "src/Shop.Api/Shop.Api.csproj").ShouldNotContain("Widgets");
+        Read(off, "src/Shop.Api/ShopApiModule.cs").ShouldNotContain("Widget");
+        Read(off, "README.md").ShouldNotContain("Shop.Widgets");
+        Read(off, ".gitignore").ShouldNotContain("Widgets");
+        TemplateTests.ShouldHaveNoLeftovers(off);
+
+        var on = await template.CreateAsync("widgets-on", "--widgets", "true", "--workflows", "true", "--elsa", "true", "--developerPortal", "true");
+        var solution = Read(on, "Shop.slnx");
+        solution.ShouldContain("src/Shop.Widgets/Shop.Widgets.csproj");
+        solution.ShouldContain("src/Shop.Widgets.Components/Shop.Widgets.Components.csproj");
+        Read(on, "src/Shop.AppHost/AppHost.cs").ShouldContain("app.WithWidgets(api);");
+        var api = Read(on, "src/Shop.Api/Shop.Api.csproj");
+        api.ShouldContain("<CoworkeePackage Include=\"Coworkee.Widgets.Server\" />");
+        api.ShouldContain("..\\Shop.Widgets\\Shop.Widgets.csproj");
+        api.ShouldContain("..\\Shop.Widgets.Components\\Shop.Widgets.Components.csproj");
+        var module = Read(on, "src/Shop.Api/ShopApiModule.cs");
+        module.Split("[DependsOn").Length.ShouldBe(2);
+        module.ShouldContain("typeof(CoworkeeWidgetsServerModule)");
+        module.ShouldContain("typeof(Coworkee.Developer.CoworkeeDeveloperModule)");
+        module.ShouldContain("AddCoworkeeWidgetsHost(WidgetCatalog.Register)");
+        Read(on, "src/Shop.Widgets.Components/WidgetCatalog.cs").ShouldContain("\"shop-product\"");
+        Read(on, "src/Shop.Widgets/Shop.Widgets.csproj").ShouldContain("<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>");
+        Read(on, ".gitignore").ShouldContain("src/Shop.Widgets/wwwroot/css/widgets.css");
+        Read(on, "README.md").ShouldContain("Shop.Widgets");
+        File.Exists(Path.Combine(on, "tests", "Shop.Api.Tests", "WidgetTests.cs")).ShouldBeTrue();
+        TemplateTests.ShouldHaveNoLeftovers(on);
+
+        var plain = await template.CreateAsync("widgets-plain", "--widgets", "true", "--samples", "false");
+        Read(plain, "src/Shop.Widgets.Components/WidgetCatalog.cs").ShouldNotContain("shop-product");
+        Read(plain, "src/Shop.Api/ShopApiModule.cs").Split("[DependsOn").Length.ShouldBe(2);
+        TemplateTests.ShouldHaveNoLeftovers(plain);
+    }
+
+    [Fact]
+    public async Task Cms_and_widgets_together_wire_the_web_components_into_cms_pages()
+    {
+        var both = await template.CreateAsync("cms-widgets", "--cms", "true", "--widgets", "true");
+        Read(both, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldContain(@"..\Shop.Widgets.Components\Shop.Widgets.Components.csproj");
+        var program = Read(both, "src/Shop.Web.Client/Program.cs");
+        program.ShouldContain("AddCoworkeeCmsWidgets(baseAddress, WidgetCatalog.Register);");
+        program.IndexOf("AddCoworkeeCmsWidgets(", StringComparison.Ordinal).ShouldBeGreaterThan(program.IndexOf("AddCoworkeeCms(", StringComparison.Ordinal));
+        TemplateTests.ShouldHaveNoLeftovers(both);
+
+        var widgetsOnly = await template.CreateAsync("widgets-only", "--widgets", "true");
+        Read(widgetsOnly, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldNotContain("Shop.Widgets.Components");
+        Read(widgetsOnly, "src/Shop.Web.Client/Program.cs").ShouldNotContain("AddCoworkeeCmsWidgets");
+        TemplateTests.ShouldHaveNoLeftovers(widgetsOnly);
+
+        var cmsOnly = await template.CreateAsync("cms-only", "--cms", "true");
+        Read(cmsOnly, "src/Shop.Web.Client/Program.cs").ShouldNotContain("AddCoworkeeCmsWidgets");
+        Read(cmsOnly, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldNotContain("Shop.Widgets.Components");
+    }
+
+    // the CMS renders the app's web components in its pages (AddCoworkeeCmsWidgets): both options together must compile. Build only: the CMS migration
+    // has its own test (An_app_with_cms_gets_an_initial_migration_...), the widgets endpoints theirs (Generated_app_with_widgets_builds_and_scopes_the_css)
+    [Fact]
+    public async Task Generated_app_with_cms_and_widgets_builds()
+    {
+        var app = await template.CreateAsync("build-cms-widgets", "--cms", "true", "--widgets", "true", "--grafana", "false", "--webDataStudio", "false");
+
+        await Dotnet.RunAsync(app, ["build", "Shop.slnx", "-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"]);
+
+        Read(app, "src/Shop.Widgets/wwwroot/css/widgets.css").ShouldStartWith(".cw-root{all:initial");
+    }
+
+    [Fact]
+    public async Task Generated_app_with_widgets_builds_and_scopes_the_css()
+    {
+        var app = await template.CreateAsync("build-widgets", "--widgets", "true", "--samples", "true", "--grafana", "false", "--webDataStudio", "false");
+        Read(app, "src/Shop.Api/ShopApiModule.cs").Split("[DependsOn").Length.ShouldBe(2);
+
+        // project mode: the library of this repository, so the build needs no packed feed
+        string[] projectMode = ["-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"];
+        await Dotnet.RunAsync(app, ["build", "Shop.slnx", .. projectMode]);
+
+        Read(app, "src/Shop.Widgets/wwwroot/css/widgets.css").ShouldStartWith(".cw-root{all:initial");
+        // the api serves the loader, the manifest, the boot call and the widgets app with MudBlazor's script (needs Docker for the database)
+        Assert.SkipUnless(DockerRuns(), "The app built; its API tests need Docker for the database.");
+        await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Api.Tests", "--no-build", "--filter-class", "Shop.Api.Tests.WidgetTests", .. projectMode]);
+    }
+
+    private static bool DockerRuns()
+    {
+        try
+        {
+            // the streams are drained so a full pipe cannot block it, and a docker that hangs is killed instead of left behind
+            using var docker = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("docker", "version --format {{.Server.Version}}") { RedirectStandardOutput = true, RedirectStandardError = true });
+            if (docker is null)
+            {
+                return false;
+            }
+
+            docker.BeginOutputReadLine();
+            docker.BeginErrorReadLine();
+
+            if (!docker.WaitForExit(20_000))
+            {
+                docker.Kill(entireProcessTree: true);
+                return false;
+            }
+
+            return docker.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false; // no docker command
+        }
+    }
+
+    [Fact]
     public async Task Generated_app_with_airworks_builds_its_client()
     {
         var feed = Environment.GetEnvironmentVariable("COWORKEE_TEST_FEED");

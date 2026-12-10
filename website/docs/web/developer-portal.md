@@ -37,7 +37,7 @@ public sealed class MyAppApiModule : CoworkeeModule, IWebModule
 
 Without the suppressions NuGet audit reports the Kiota builder, and a build that treats warnings as errors fails. In Coworkee Studio the portal is the card *Developer portal* among the modules.
 
-With the portal on, the navigation entry **API** and `/api-docs` open the portal instead of the default reference UI. The portal is a library page with the key `developer`: `options.Pages.Disable("developer")` takes it and the navigation entry away, `options.Pages.Replace("developer", "/my/portal")` sends both to your own page.
+With the portal on, the entry *Overview* of the [navigation group **API**](http-api.md#the-navigation-group-api) and `/api-docs` open the portal instead of the default reference UI. The portal is a library page with the key `developer`: `options.Pages.Disable("developer")` takes it and the entries *Overview*, *Reference* and *SDKs* away, `options.Pages.Replace("developer", "/my/portal")` sends Overview and `/api-docs` to your own page.
 
 ## What it shows
 
@@ -46,6 +46,7 @@ With the portal on, the navigation entry **API** and `/api-docs` open the portal
 - **API reference**: a card per enabled UI (Swagger UI, Scalar, Redoc) and the default one framed in the page, in the app's colour mode.
 - **SDKs**: a card per language with the download, the install commands and the first call, all filled in with the app's address. With more than one API version a picker chooses the version.
 - **OpenAPI**: the document of each version for code generators, Postman or Insomnia.
+- **Web components**: with `Coworkee.Widgets.Server` in the API, the page `/developer/web-components` lists the app's [web components](web-components.md) and configures each one: attributes, a live preview with a publishable key and *Hostile CSS*, the embed snippet, events and CSS hooks. It does not need the portal option.
 
 ![The SDK cards in the Midnight theme: TypeScript, C#, Python and Go, each with its download button, install commands and first call](../assets/screenshots/dev-portal-sdks-dark.webp){ .shot loading=lazy }
 
@@ -91,5 +92,6 @@ In public mode a visitor who is not signed in tries requests out with an API key
 ## Related
 
 - [HTTP APIs: API docs](http-api.md#api-docs) — the reference UIs, configuration and the navigation entry
+- [Web components](web-components.md) — Blazor components on other sites, the list and detail pages
 - [SDKs](sdk.md) — clients written by hand, the snapshot of the document, `@coworkee/client`
 - [API keys](../security/api-keys.md)

@@ -1,0 +1,51 @@
+using Coworkee.Contracts.Widgets;
+
+namespace Coworkee.Widgets.Tests;
+
+public sealed class WidgetManifestTests
+{
+    [Fact]
+    public void Parameters_become_attributes_with_types_defaults_and_descriptions()
+    {
+        var registry = new WidgetRegistry().Add<ListWidget>("cw-list", o => o.Title("Orders").Group("Sales").Emits<ShipmentSelected>().Emits<ItemPicked>());
+
+        var manifest = WidgetManifestBuilder.Build(registry);
+
+        manifest.Css.ShouldBe(["css/widgets.css"]);
+        manifest.Js.ShouldBe(["/_content/MudBlazor/MudBlazor.min.js"]);
+        manifest.Overlay.ShouldBe("cw-overlay");
+        var widget = manifest.Widgets.ShouldHaveSingleItem();
+        (widget.Tag, widget.Title, widget.Group, widget.Auth, widget.SubmitRequires).ShouldBe(("cw-list", "Orders", "Sales", "ApiKey, Login", "None"));
+        widget.CssParts.ShouldBe(["cw-list__title", "cw-list__row"]);
+
+        widget.Parameters.Select(p => p.Name).Order().ShouldBe(["Columns", "Dense", "Group", "Mode", "PageSize", "Striped", "Title"]);
+        var pageSize = Parameter(widget, "PageSize");
+        (pageSize.Attribute, pageSize.Type, pageSize.Nullable, pageSize.Description).ShouldBe(("page-size", "number", false, "Rows per page"));
+        pageSize.Default!.Value.GetInt32().ShouldBe(10);
+        Parameter(widget, "Dense").Type.ShouldBe("boolean");
+        Parameter(widget, "Striped").ShouldBe(new WidgetParameterDto("Striped", "striped", "boolean", true, null, null, null));
+        var mode = Parameter(widget, "Mode");
+        (mode.Type, mode.Default!.Value.GetString()).ShouldBe(("enum", "Normal"));
+        mode.Choices.ShouldBe(["Normal", "Compact"]);
+        mode.ChoiceValues.ShouldBe([0L, 5L]); // the loader sends the number: Blazor reads no enum names from JavaScript
+        Parameter(widget, "Columns").ShouldBe(new WidgetParameterDto("Columns", "columns", "json", true, null, null, null));
+        Parameter(widget, "Title").Default!.Value.GetString().ShouldBe("Orders");
+        Parameter(widget, "Group").ShouldBe(new WidgetParameterDto("Group", "group", "string", true, Parameter(widget, "Group").Description, null, null));
+
+        widget.Events.Select(e => e.Name).ShouldBe(["shipment-selected", "picked"]);
+        widget.Events[0].Fields.Select(f => (f.Name, f.Attribute, f.Type, f.Nullable, f.Description))
+            .ShouldBe([("Number", "number", "string", false, null), ("At", "at", "json", true, "When the user picked it")]);
+    }
+
+    [Fact]
+    public void Unsigned_and_small_integers_are_numbers()
+    {
+        var registry = new WidgetRegistry().Add<ListWidget>("cw-list", o => o.Emits<Counted>());
+
+        WidgetManifestBuilder.Build(registry).Widgets.Single().Events.Single().Fields.Select(f => f.Type).ShouldBe(["number", "number", "number", "number"]);
+    }
+
+    private sealed record Counted(uint A, ulong B, ushort C, sbyte D);
+
+    private static WidgetParameterDto Parameter(WidgetDto widget, string name) => widget.Parameters.Single(p => p.Name == name);
+}

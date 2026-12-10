@@ -89,8 +89,7 @@ internal static class RateLimitBaseline
             .Where(e => Same(RateLimitRuleSet.NormalizeRoute(e.RoutePattern.RawText ?? string.Empty), RateLimitRuleSet.NormalizeRoute(route)))
             .Where(e => string.IsNullOrWhiteSpace(method) || e.Metadata.GetMetadata<IHttpMethodMetadata>() is not { HttpMethods.Count: > 0 } methods
                 || methods.HttpMethods.Contains(method.Trim(), StringComparer.OrdinalIgnoreCase))
-            .Select(e => e.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName)
-            .OfType<string>();
+            .SelectMany(e => e.RateLimitPolicies());
 
     private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

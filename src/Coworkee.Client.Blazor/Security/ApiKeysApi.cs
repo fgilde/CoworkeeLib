@@ -9,8 +9,8 @@ internal sealed class ApiKeysApi(HttpClient http) : ApiClientBase(http), IApiKey
 
     public Task<IReadOnlyList<ApiKeyDto>> GetMineAsync(CancellationToken cancellationToken = default) => GetAsync<IReadOnlyList<ApiKeyDto>>(Keys, cancellationToken);
 
-    public Task<IReadOnlyList<PermissionGroupDto>> GetScopesAsync(CancellationToken cancellationToken = default) =>
-        GetAsync<IReadOnlyList<PermissionGroupDto>>($"{Keys}/scopes", cancellationToken);
+    public Task<IReadOnlyList<PermissionGroupDto>> GetScopesAsync(ApiKeyKind kind = ApiKeyKind.Personal, CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<PermissionGroupDto>>($"{Keys}/scopes?kind={kind}", cancellationToken);
 
     public Task<CreatedApiKeyDto> CreateAsync(CreateApiKeyRequest key, CancellationToken cancellationToken = default) =>
         SendAsync<CreatedApiKeyDto>(HttpMethod.Post, Keys, key, cancellationToken);

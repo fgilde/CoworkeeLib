@@ -1,4 +1,5 @@
 using Coworkee.Contracts.Configuration;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,6 @@ public static class CoworkeeCors
         [.. configured.Where(o => !string.IsNullOrWhiteSpace(o)).Select(Origin).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static string Origin(string value) =>
-        Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" && uri.UserInfo.Length == 0
-            ? uri.GetLeftPart(UriPartial.Authority)
-            : throw new InvalidOperationException($"{CoworkeeCorsOptions.Section}:Origins: '{value}' is no http(s) origin. Name every origin exactly, '*' is not allowed.");
+        WidgetOrigin.Normalize(value)
+            ?? throw new InvalidOperationException($"{CoworkeeCorsOptions.Section}:Origins: '{value}' is no http(s) origin. Name every origin exactly, '*' is not allowed.");
 }

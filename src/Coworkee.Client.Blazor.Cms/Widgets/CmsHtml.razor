@@ -1,0 +1,14 @@
+@* sanitized by the server: markup as it is, registered web components as their components in their places *@
+@if (_nodes is null)
+{
+    @((MarkupString)Html)
+}
+else if (_busReady)
+{
+    @Nodes(_nodes)
+}
+else
+{
+    @* the bus loads: the page shows its markup meanwhile, the components follow *@
+    @((MarkupString)Html)
+}

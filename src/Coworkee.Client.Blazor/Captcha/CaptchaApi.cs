@@ -11,7 +11,7 @@ public interface ICaptchaApi
     /// <summary>Creates a configuration (<paramref name="id"/> null) or changes one; answers its id.</summary>
     Task<Guid> SaveAsync(Guid? id, CaptchaProviderRequest provider, CancellationToken cancellationToken = default);
 
-    /// <summary>Answers 409 (<see cref="ApiException"/>) while the sign-in or the registration uses it.</summary>
+    /// <summary>Answers 409 (<see cref="ApiException"/>) while the sign-in, the registration or the web components use it.</summary>
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<CaptchaTestResultDto> TestAsync(Guid id, string token, CancellationToken cancellationToken = default);

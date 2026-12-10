@@ -278,6 +278,7 @@ public sealed class RateLimitTests(SettingsApp app) : IAsyncLifetime
         // the built-in policy and a route of the policy have their baseline
         (await CreateRawAsync(Request(RateLimitTarget.Policy, limit: 500) with { Policy = "upload", GroupIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 500) with { Route = "/limits/upload", RoleIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 500) with { Route = "/limits/pair", RoleIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var baseline = await CreateAsync(Request(RateLimitTarget.Route, limit: 1));
         (await CreateRawAsync(Request(RateLimitTarget.Route, limit: 10) with { RoleIds = partners })).StatusCode.ShouldBe(HttpStatusCode.OK);

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widget preview</title>
+  <style>html, body { margin: 0; } body { padding: 16px; }</style>
+  <!--hostile-->
+</head>
+<body>
+  <!--element-->
+  <script nonce="__nonce__">
+    // the preview frame of the developer portal: the loader with the chosen key, culture and theme; the page's height and the widget's
+    // events go to the parent, only when it is one of the app's own pages (the browser drops a message whose target is not the parent's origin)
+    (() => {
+      const config = /*config*/null;
+      const loader = document.createElement('script');
+      loader.src = 'cw.js';
+      loader.dataset.api = config.api;
+      if (config.key) loader.dataset.key = config.key;
+      if (config.culture) loader.dataset.culture = config.culture;
+      if (config.theme) loader.dataset.theme = config.theme;
+      document.head.appendChild(loader);
+
+      const post = message => config.parents.forEach(origin => parent.postMessage(message, origin));
+      new ResizeObserver(() => post({ type: 'cw-frame-height', height: document.documentElement.scrollHeight })).observe(document.body);
+      const widget = document.querySelector(config.tag);
+      for (const name of config.events) widget.addEventListener(name, e => post({ type: 'cw-frame-event', name, detail: e.detail }));
+    })();
+  </script>
+</body>
+</html>

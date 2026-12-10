@@ -35,6 +35,9 @@ public enum RateLimitPartition
 
     /// <summary>The IP address, also for signed-in callers.</summary>
     IpAddress,
+
+    /// <summary>The page origin of the request (<c>Origin</c> header), for anonymous widgets embedded in other sites; the app's own origins count per IP address.</summary>
+    Origin,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<RateLimitRuleSource>))] // by name also in the audit log and stored versions

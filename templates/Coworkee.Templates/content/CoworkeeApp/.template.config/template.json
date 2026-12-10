@@ -199,6 +199,16 @@
       "defaultValue": "false",
       "description": "Developer portal at /developer with SDK downloads generated with Kiota (Coworkee.Developer, Coworkee:OpenApi:Portal of the api)."
     },
+    "widgets": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Web components for any site: MyApp.Widgets (the widgets app) and MyApp.Widgets.Components (the app's widgets), served by the api under /widgets with the loader cw.js (Coworkee.Widgets.Server)."
+    },
+    "withCmsWidgets": {
+      "type": "computed",
+      "value": "(cms && widgets)"
+    },
     "retention": {
       "type": "parameter",
       "datatype": "bool",
@@ -1412,13 +1422,23 @@
             "src/MyApp.Web.Client/Pages/Dashboard.*",
             "tests/MyApp.Web.Client.Tests/**",
             "tests/MyApp.Api.Tests/CatalogTests.cs",
-            "tests/MyApp.Api.Tests/AiToolTests.cs"
+            "tests/MyApp.Api.Tests/AiToolTests.cs",
+            "src/MyApp.Widgets.Components/ProductCard.razor",
+            "src/MyApp.Widgets.Components/WidgetJson.cs"
           ]
         },
         {
           "condition": "(!airworks)",
           "exclude": [
             "src/MyApp.AirWorks/**"
+          ]
+        },
+        {
+          "condition": "(!widgets)",
+          "exclude": [
+            "src/MyApp.Widgets/**",
+            "src/MyApp.Widgets.Components/**",
+            "tests/MyApp.Api.Tests/WidgetTests.cs"
           ]
         },
         {

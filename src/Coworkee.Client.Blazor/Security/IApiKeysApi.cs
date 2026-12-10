@@ -7,8 +7,8 @@ public interface IApiKeysApi
 {
     Task<IReadOnlyList<ApiKeyDto>> GetMineAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The permissions the user may give a key: the user's own, through all roles.</summary>
-    Task<IReadOnlyList<PermissionGroupDto>> GetScopesAsync(CancellationToken cancellationToken = default);
+    /// <summary>The permissions the user may give a key of <paramref name="kind"/>: the user's own, through all roles; for a publishable key only those it may carry.</summary>
+    Task<IReadOnlyList<PermissionGroupDto>> GetScopesAsync(ApiKeyKind kind = ApiKeyKind.Personal, CancellationToken cancellationToken = default);
 
     Task<CreatedApiKeyDto> CreateAsync(CreateApiKeyRequest key, CancellationToken cancellationToken = default);
 

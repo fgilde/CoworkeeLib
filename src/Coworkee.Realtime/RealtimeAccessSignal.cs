@@ -60,18 +60,26 @@ public sealed partial class RealtimeAccessSignal(RealtimeConnections connections
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private void Recheck(Guid? tenantId) => _ = Task.Run(async () =>
+    // without the caller's ExecutionContext: the request that sent the signal (its HttpContext, an API key, an ambient user) must not stand in for the
+    // connections being rechecked, each of which acts as its own principal
+    private void Recheck(Guid? tenantId)
     {
-        try
+        using (ExecutionContext.SuppressFlow())
         {
-            await Task.Delay(Settle);
-            await connections.RecheckAsync(tenantId, CancellationToken.None);
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(Settle);
+                    await connections.RecheckAsync(tenantId, CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    LogRecheckFailed(exception);
+                }
+            });
         }
-        catch (Exception exception)
-        {
-            LogRecheckFailed(exception);
-        }
-    });
+    }
 
     private sealed record Message(string Instance, Guid? TenantId);
 

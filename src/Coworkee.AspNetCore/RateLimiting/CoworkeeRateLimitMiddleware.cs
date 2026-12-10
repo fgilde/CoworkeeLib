@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.RateLimiting;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.AspNetCore.RateLimiting;
 
@@ -13,7 +16,7 @@ namespace Coworkee.AspNetCore.RateLimiting;
 /// each for the caller, counted per caller; answers 429 with <c>Retry-After</c> and sends <c>RateLimit-Policy</c> / <c>RateLimit</c> (IETF draft
 /// httpapi-ratelimit-headers) on limited routes. Async, unlike a partitioned limiter, so the caller's roles and groups and shared counters can be awaited.
 /// </summary>
-internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLimitRuleSource source, IRateLimitCounters counters)
+internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLimitRuleSource source, IRateLimitCounters counters, IOptions<CoworkeeRateLimitOptions> options)
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -46,7 +49,7 @@ internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLim
                 continue;
             }
 
-            var lease = await counters.AcquireAsync(CounterKey(rule, caller, context), rule, context.RequestAborted);
+            var lease = await counters.AcquireAsync(CounterKey(rule, caller, context, options.Value.OwnOrigins), rule, context.RequestAborted);
             applied.Add((rule, lease));
             if (!lease.Allowed)
             {
@@ -60,15 +63,28 @@ internal sealed class CoworkeeRateLimitMiddleware(RequestDelegate next, IRateLim
         await next(context);
     }
 
-    internal static string CounterKey(RateLimitRuleDto rule, ICurrentUser caller, HttpContext? context) =>
-        $"{rule.Name}:{rule.Algorithm}:{(long)rule.Window.TotalSeconds}:{Partition(rule, caller, context)}";
+    internal static string CounterKey(RateLimitRuleDto rule, ICurrentUser caller, HttpContext? context, IReadOnlyCollection<string>? ownOrigins = null) =>
+        $"{rule.Name}:{rule.Algorithm}:{(long)rule.Window.TotalSeconds}:{Partition(rule, caller, context, ownOrigins)}";
 
-    private static string Partition(RateLimitRuleDto rule, ICurrentUser caller, HttpContext? context) =>
-        rule.Partition == RateLimitPartition.IpAddress && context is not null ? Ip(context.Connection.RemoteIpAddress)
+    private static string Partition(RateLimitRuleDto rule, ICurrentUser caller, HttpContext? context, IReadOnlyCollection<string>? ownOrigins) =>
+        rule.Partition == RateLimitPartition.IpAddress && context is not null ? ClientIp(context)
+        : rule.Partition == RateLimitPartition.Origin && context is not null ? OriginKey(context, ownOrigins)
         : caller.ApiKeyId is { } key ? $"key:{key}"
         : caller.UserId is { } user ? $"user:{user}"
         : caller.ClientId is { } client ? $"client:{caller.TenantId}:{client}"
-        : Ip(context?.Connection.RemoteIpAddress);
+        : context is null ? Ip(null) : ClientIp(context);
+
+    // behind the BFF or an ingress the peer is the proxy: the forwarded client counts
+    private static string ClientIp(HttpContext context) => Ip(RequestOrigin.ClientAddress(context));
+
+    // the app's own origins (CMS pages, preview frames) count per client: all their visitors must not share one origin budget
+    private static string OriginKey(HttpContext context, IReadOnlyCollection<string>? ownOrigins)
+    {
+        var origin = WidgetOrigin.Normalize(context.Request.Headers.Origin.ToString());
+        return origin is not null && (ownOrigins?.Contains(origin) == true || RequestOrigin.IsRequestOrigin(context, origin))
+            ? $"self:{ClientIp(context)}"
+            : $"origin:{origin ?? "none"}";
+    }
 
     // an IPv6 caller usually holds a whole /64 (one subnet per line), so it counts as one: otherwise each of its addresses had the full budget.
     // An IPv4 address mapped into IPv6 counts as the IPv4 address

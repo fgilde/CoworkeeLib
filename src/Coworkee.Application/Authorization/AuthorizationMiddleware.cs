@@ -9,6 +9,9 @@ namespace Coworkee.Application.Authorization;
 
 internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IServiceProvider services) : IRequestMiddleware
 {
+    // set while the request a publishable key sent runs: the requests its handler sends in turn were vouched for by that request's own check
+    private static readonly AsyncLocal<bool> InsideKeyRequest = new();
+
     public int Order => MiddlewareOrder.Authorization;
 
     public async Task<TResult> InvokeAsync<TRequest, TResult>(TRequest request, RequestHandlerDelegate<TResult> next, CancellationToken cancellationToken)
@@ -22,8 +25,23 @@ internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IService
                 Error.Forbidden("auth.impersonating", "Not allowed while signed in as another user."), () => new ForbiddenException("Not allowed while signed in as another user."));
         }
 
+        // a publishable key sits in public pages: it sends only requests that check a permission or say why they need none, never one that acts on
+        // its owner's own data unchecked (chats, notifications, profile). The rule is for what the key sends, not for the system acting inside its
+        // request (ISystemDispatcher) nor for the requests an allowed request's handler sends
+        var keyRequest = currentUser.IsPublishableKey && !InsideKeyRequest.Value && CurrentUserScope.Current is not SystemActor;
+        if (keyRequest)
+        {
+            InsideKeyRequest.Value = true; // flows into the handler; the caller's value comes back when this method returns
+        }
+
         if (required.Length == 0 && resource is null)
         {
+            if (keyRequest && !Requirements<TRequest>.NoPermissionRequired)
+            {
+                return Fail<TResult>(
+                    Error.Forbidden("auth.publishable_key", "A publishable key cannot send this request."), () => new ForbiddenException("A publishable key cannot send this request."));
+            }
+
             return await next();
         }
 
@@ -62,5 +80,7 @@ internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IService
             typeof(TRequest).GetCustomAttributes<RequiresPermissionAttribute>().Select(a => a.Permission).ToArray();
 
         public static readonly bool NotWhileImpersonating = typeof(TRequest).IsDefined(typeof(NotWhileImpersonatingAttribute));
+
+        public static readonly bool NoPermissionRequired = typeof(TRequest).IsDefined(typeof(NoPermissionRequiredAttribute));
     }
 }

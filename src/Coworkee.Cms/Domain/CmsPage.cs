@@ -30,6 +30,12 @@ public sealed class CmsPage : AuditedEntity, IMultiTenant, IHasRealtimeSignals
 
     public List<Guid> GroupIds { get; set; } = [];
 
+    /// <summary>Only requests from these networks find the page (<c>203.0.113.0/24</c>); empty is any address.</summary>
+    public List<string> AllowedIpRanges { get; set; } = [];
+
+    /// <summary>Only requests for these host names find the page (<c>tracking.example.com</c>, lower case); empty is any host.</summary>
+    public List<string> AllowedDomains { get; set; } = [];
+
     public bool InFooter { get; set; }
 
     public int FooterOrder { get; set; }

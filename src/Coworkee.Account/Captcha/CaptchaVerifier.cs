@@ -14,6 +14,9 @@ public enum CaptchaUse
 {
     SignIn,
     Registration,
+
+    /// <summary>Anonymous widgets on other sites (<see cref="CaptchaSettings.Widgets"/>, global only).</summary>
+    Widget,
 }
 
 /// <summary>What a page renders: the provider type, its public site key, the reCAPTCHA v3 action, the script and the form field (in <see cref="Info"/>).</summary>
@@ -165,9 +168,16 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
     // empty: no captcha. Anything else names a configuration; one that cannot be found or read (deleted, lost key ring, damaged JSON) fails closed
     private async Task<(CaptchaProviderConfig? Provider, bool Unreadable)> FindAsync(CaptchaUse use, CancellationToken cancellationToken)
     {
-        var name = use == CaptchaUse.SignIn ? CaptchaSettings.SignIn : CaptchaSettings.Registration;
-        // a tenant's empty value inherits the global choice, it never opts out of it
-        var chosen = await settings.GetForScopeAsync(name, SettingScope.Tenant, storedOnly: true, cancellationToken) is { } own && !string.IsNullOrWhiteSpace(own)
+        var name = use switch
+        {
+            CaptchaUse.SignIn => CaptchaSettings.SignIn,
+            CaptchaUse.Registration => CaptchaSettings.Registration,
+            CaptchaUse.Widget => CaptchaSettings.Widgets,
+            _ => throw new ArgumentOutOfRangeException(nameof(use), use, null),
+        };
+        // a tenant's empty value inherits the global choice, it never opts out of it; the widgets' choice is global only
+        var chosen = use != CaptchaUse.Widget
+                     && await settings.GetForScopeAsync(name, SettingScope.Tenant, storedOnly: true, cancellationToken) is { } own && !string.IsNullOrWhiteSpace(own)
             ? own
             : await settings.GetForScopeAsync(name, SettingScope.Global, cancellationToken: cancellationToken);
         if (string.IsNullOrWhiteSpace(chosen))
@@ -177,7 +187,7 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
 
         if (!Guid.TryParse(chosen, out var id) || await providers.FindAsync(id, cancellationToken) is not { } provider)
         {
-            logger.LogError("{Setting} names the captcha provider {Id}, which cannot be found or read; the form refuses sign-ins unless {FailOpen} is on",
+            logger.LogError("{Setting} names the captcha provider {Id}, which cannot be found or read; its form (sign-in, registration or anonymous web component) refuses every submission unless {FailOpen} is on",
                 name, chosen, CaptchaSettings.FailOpen);
             return (null, true);
         }
@@ -185,7 +195,13 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
         return provider.Enabled ? (provider, false) : (null, false);
     }
 
-    private static string Action(CaptchaUse use) => use == CaptchaUse.SignIn ? CaptchaSettings.SignInAction : CaptchaSettings.RegistrationAction;
+    private static string Action(CaptchaUse use) => use switch
+    {
+        CaptchaUse.SignIn => CaptchaSettings.SignInAction,
+        CaptchaUse.Registration => CaptchaSettings.RegistrationAction,
+        CaptchaUse.Widget => CaptchaSettings.WidgetAction,
+        _ => throw new ArgumentOutOfRangeException(nameof(use), use, null),
+    };
 
     // availability over locking everyone out: FailOpen decides for outages and for configurations the provider refuses
     private async Task<CaptchaResult> ProviderFailureAsync(string failure, CancellationToken cancellationToken) =>

@@ -1,0 +1,17 @@
+@inherits CoworkeeWidget
+<div @ref="Root" class="cw-root cw-sign-in">
+    @if (Session.IsSignedIn)
+    {
+        <div class="d-flex align-center flex-wrap gap-2">
+            <MudIcon Icon="@Icons.Material.Outlined.AccountCircle" Color="Color.Primary" />
+            <MudText Typo="Typo.body2">@L["Signed in as {0}", Session.UserName ?? ""]</MudText>
+            <MudButton Class="cw-sign-in__button" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Logout" OnClick="SignOutAsync">@L["Sign out"]</MudButton>
+        </div>
+    }
+    else
+    {
+        <CwAccessError />
+        <MudButton Class="cw-sign-in__button" Variant="@(Outlined ? Variant.Outlined : Variant.Filled)" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Login" Disabled="_busy" OnClick="SignInAsync">@(string.IsNullOrEmpty(Text) ? L["Sign in"].Value : Text)</MudButton>
+    }
+</div>

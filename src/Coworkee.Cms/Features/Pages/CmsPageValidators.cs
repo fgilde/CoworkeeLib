@@ -1,6 +1,7 @@
 using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Navigation;
+using Coworkee.Contracts.Net;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
 using FluentValidation;
@@ -27,6 +28,15 @@ internal sealed class SaveCmsPageValidator : AbstractValidator<SaveCmsPageReques
         RuleFor(p => p.GroupIds).NotEmpty().When(p => p.Access == CmsAccess.Groups).WithMessage("Choose the groups that may open the page.");
         RuleFor(p => p.RoleIds).Must(r => r is null || r.Count <= SaveCmsPageRequest.MaxRoles).WithMessage($"At most {SaveCmsPageRequest.MaxRoles} roles.");
         RuleFor(p => p.GroupIds).Must(g => g is null || g.Count <= SaveCmsPageRequest.MaxGroups).WithMessage($"At most {SaveCmsPageRequest.MaxGroups} groups.");
+
+        RuleFor(p => p.AllowedIpRanges).Must(r => r is null || r.Count <= SaveCmsPageRequest.MaxAllowedIpRanges)
+            .WithMessage($"At most {SaveCmsPageRequest.MaxAllowedIpRanges} IP ranges.");
+        RuleForEach(p => p.AllowedIpRanges).Must(r => r?.Length <= SaveCmsPageRequest.AllowedEntryLength && IpRange.TryParse(r, out _))
+            .WithMessage("Enter IP addresses or ranges such as 203.0.113.0/24, one per line.");
+        RuleFor(p => p.AllowedDomains).Must(d => d is null || d.Count <= SaveCmsPageRequest.MaxAllowedDomains)
+            .WithMessage($"At most {SaveCmsPageRequest.MaxAllowedDomains} domains.");
+        RuleForEach(p => p.AllowedDomains).Must(SaveCmsPageRequest.IsDomain)
+            .WithMessage("Enter host names such as tracking.example.com, without https:// or a path, one per line.");
     }
 
     internal const string SlugTaken = "Another page already uses this address.";

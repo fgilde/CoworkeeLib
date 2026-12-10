@@ -6,7 +6,7 @@ namespace Coworkee.Studio.Model;
 public sealed record Preset(string Name, string Description, string Icon, IReadOnlyDictionary<string, string> Values)
 {
     private static readonly string[] ModuleSwitches =
-        ["samples", "auditing", "notifications", "chat", "calls", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "alerts", "extraction", "cms", "pdf", "developerPortal", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
+        ["samples", "auditing", "notifications", "chat", "calls", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "alerts", "extraction", "cms", "pdf", "developerPortal", "widgets", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
          "registration", "githubActions", "devcontainer", "redis", "redisCommander", "redisInsight", "antivirus", "ocr", "grafana", "signoz", "webDataStudio", "aspireUI", "openWebUI", "n8n", "midway", "uptimeKuma", "airworks"];
 
     // actions of the CLI rather than parts of the app: git init in the new folder and the workflow that deletes a deployment

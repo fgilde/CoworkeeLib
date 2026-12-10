@@ -1,0 +1,50 @@
+@* The one line every library widget shows when the API refuses it: a refused key, a 401 or a 403, with a sign-in. It follows the session itself,
+   so it appears and goes away without its widget passing anything new. App widgets may show it too: <CwAccessError Status="_status" />. *@
+@using System.Net
+@implements IDisposable
+@inject IWidgetSession Session
+@inject WidgetConfig Config
+@inject WidgetLocalizer L
+@if (Line is { } line)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="cw-access-error mb-2">
+        <div class="d-flex align-center flex-wrap gap-2">
+            <span>@line.Text</span>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Disabled="_busy" OnClick="SignInAsync">@line.Button</MudButton>
+        </div>
+    </MudAlert>
+}
+
+@code {
+    private bool _busy;
+
+    /// <summary>The status of the widget's last call; 401 and 403 show the line, a refused key shows it anyway.</summary>
+    [Parameter] public HttpStatusCode? Status { get; set; }
+
+    private (string Text, string Button)? Line =>
+        Session.KeyRefused && !Session.IsSignedIn ? (L["This key no longer works"].Value, L["Sign in"].Value)
+        : Status == HttpStatusCode.Forbidden ? (L["You are not allowed to see this"].Value, L["Sign in again"].Value)
+        : Status != HttpStatusCode.Unauthorized ? null
+        : !Session.IsSignedIn && string.IsNullOrEmpty(Config.Key) ? (L["Sign in to see this"].Value, L["Sign in"].Value)
+        : (L["Your sign-in has expired"].Value, L["Sign in again"].Value);
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    // a click: the loader may open its popup; the widget reloads when the session changes
+    private async Task SignInAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Session.LoginAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+}

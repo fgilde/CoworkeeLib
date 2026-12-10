@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows und Backups in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), Web-Komponenten auf einer eigenen Website, die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -427,6 +427,76 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![Eine Seite auf dem Smartphone, Vampire](assets/screenshots/cms-phone-dark.webp){ loading=lazy }
 <figcaption>Eine Seite auf dem Smartphone, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Web-Komponenten im Entwicklerportal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
+<figcaption>Web-Komponenten im Entwicklerportal, Ocean</figcaption>
+</figure>
+
+<figure markdown>
+![Web-Komponenten, Midnight](assets/screenshots/web-components-list-dark.webp){ loading=lazy }
+<figcaption>Web-Komponenten, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![cw-data-table einrichten, mit Live-Vorschau, Forest](assets/screenshots/web-components-detail-light.webp){ loading=lazy }
+<figcaption>cw-data-table einrichten, mit Live-Vorschau, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Die Vorschau unter feindlichem CSS, Aubergine](assets/screenshots/web-components-detail-dark.webp){ loading=lazy }
+<figcaption>Die Vorschau unter feindlichem CSS, Aubergine</figcaption>
+</figure>
+
+<figure markdown>
+![Web-Komponenten auf einer fremden Website mit eigenem CSS](assets/screenshots/web-components-hostile-light.webp){ loading=lazy }
+<figcaption>Web-Komponenten auf einer fremden Website mit eigenem CSS</figcaption>
+</figure>
+
+<figure markdown>
+![Dieselbe Website dunkel und auf Deutsch](assets/screenshots/web-components-hostile-dark.webp){ loading=lazy }
+<figcaption>Dieselbe Website dunkel und auf Deutsch</figcaption>
+</figure>
+
+<figure markdown>
+![Web-Komponenten auf einer CMS-Seite, Ocean](assets/screenshots/web-components-cms-page-light.webp){ loading=lazy }
+<figcaption>Web-Komponenten auf einer CMS-Seite, Ocean</figcaption>
+</figure>
+
+<figure markdown>
+![Web-Komponenten auf einer CMS-Seite, Vampire](assets/screenshots/web-components-cms-page-dark.webp){ loading=lazy }
+<figcaption>Web-Komponenten auf einer CMS-Seite, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Web-Komponente einfügen, Forest](assets/screenshots/web-components-cms-editor-light.webp){ loading=lazy }
+<figcaption>Web-Komponente einfügen, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![Der Seiteneditor mit Live-Vorschau, Midnight](assets/screenshots/web-components-cms-editor-dark.webp){ loading=lazy }
+<figcaption>Der Seiteneditor mit Live-Vorschau, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![Ein neuer veröffentlichbarer Schlüssel mit Herkunft und IP-Bereichen, Solar](assets/screenshots/web-components-keys-light.webp){ loading=lazy }
+<figcaption>Ein neuer veröffentlichbarer Schlüssel mit Herkunft und IP-Bereichen, Solar</figcaption>
+</figure>
+
+<figure markdown>
+![Ein veröffentlichbarer Schlüssel im Profil, Ember](assets/screenshots/web-components-keys-dark.webp){ loading=lazy }
+<figcaption>Ein veröffentlichbarer Schlüssel im Profil, Ember</figcaption>
+</figure>
+
+<figure markdown>
+![Erlaubte IP-Bereiche und Domains einer Seite, Solar](assets/screenshots/cms-page-restrictions-light.webp){ loading=lazy }
+<figcaption>Erlaubte IP-Bereiche und Domains einer Seite, Solar</figcaption>
+</figure>
+
+<figure markdown>
+![Erlaubte IP-Bereiche und Domains einer Seite, Ember](assets/screenshots/cms-page-restrictions-dark.webp){ loading=lazy }
+<figcaption>Erlaubte IP-Bereiche und Domains einer Seite, Ember</figcaption>
 </figure>
 
 <figure markdown>

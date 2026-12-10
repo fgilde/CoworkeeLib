@@ -158,6 +158,20 @@ Der Editor markiert ungespeicherte Änderungen und fragt nach, bevor du damit di
 
 Der visuelle Editor schreibt das Markup um, deshalb wird alles, was er verändern würde, zu einem geschützten Chip (gestrichelter Rahmen), dessen Quelltext beim Speichern Byte für Byte erhalten bleibt: jede Scriban-Anweisung einzeln (`if x`, `else`, `end`, `for item in list`, auch `while`, `case`, `capture`, `with`, `func`, `tablerow` und Kommentare), eine gestaltete Schaltfläche oder jedes Element mit Tags, Attributen oder Styles, die der Editor nicht behält (*Schaltfläche: E-Mail bestätigen*, `<div>`, `<img>`, Kommentare), eine Tabelle (*Tabelle*) und eine Liste mit Anweisungen zwischen ihren Einträgen (*Liste*). Textformatierung, Absätze, Überschriften, Listen, Zitate, Links und die Styles `color`, `background-color` und `text-align` bleiben bearbeitbar, der Text um die Chips lässt sich also ändern; ein Chip lässt sich löschen, aber nicht bearbeiten, dafür in den Quelltext wechseln. Nur ein ganzes Dokument (`<html>`, `<head>`, `<body>`, das Layout) oder ein nie geschlossenes Element öffnet sich im Quelltext, die Schaltfläche Visuell bleibt dann deaktiviert; von Visuell nach Quelltext lässt sich immer wechseln. Platzhalter, die die Vorlage nicht kennt, bleiben im visuellen Editor einfacher Text.
 
+Derselbe Editor schreibt die HTML-Seiten des [CMS](cms.md#seiten-schreiben): `MailBodyEditor` ist eine Komponente von `Coworkee.Client.Blazor`, die auch eigene Seiten nutzen können. `Placeholders="false"` bearbeitet schlichtes HTML: keine Platzhalterliste, keine `{`-Vorschläge, der Editor nimmt die volle Breite. `Label` benennt den Quelltext-Editor (Standard *Body*), `Height` setzt seine Höhe, und `InsertHtmlAsync(html)` setzt Markup an die Cursorposition, im visuellen Modus als geschützten Chip:
+
+```razor
+<MailBodyEditor @ref="_editor" @bind-Value="_html" Placeholders="false" Label="@L["Content"]" Height="480px" />
+<MudButton OnClick="InsertAsync">@L["Insert"]</MudButton>
+
+@code {
+    private MailBodyEditor _editor = null!;
+    private string _html = "";
+
+    private Task InsertAsync() => _editor.InsertHtmlAsync("<cw-sign-in></cw-sign-in>");
+}
+```
+
 Neben dem Editor listet **Platzhalter** alle Variablen der Vorlage mit Typ und Beispielwert. Ein Klick fügt sie an der Cursorposition ein: als Chip im Visuell-Modus, als `{{ name }}` im Quelltext. Eine Liste (etwa die Benachrichtigungen eines Digests) fügt im Quelltext ein Schleifengerüst `{{ for item in liste }} ... {{ end }}` ein; ihre Mitglieder (aufgelistet als liste[].title) werden als {{ item.title }} eingefügt. Im Visuell-Modus kommen beide ans Ende des Quelltexts, weil sich Schleifen nicht visuell bauen lassen. Die Schaltfläche neben dem Betreff hängt einen Platzhalter an den Betreff an. Eigene Vorlagen verwenden das Empfängermodell (`user.first_name`, `user.display_name`, `app.name` und die weiteren Werte der Liste); *Auf Standard zurücksetzen* gibt es nur für Vorlagen der Module, eigene Vorlagen haben keinen Standard.
 
 ### Eine Vorlage wirklich senden

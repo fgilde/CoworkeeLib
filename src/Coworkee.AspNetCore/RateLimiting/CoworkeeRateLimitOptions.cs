@@ -25,6 +25,12 @@ public sealed class CoworkeeRateLimitOptions
     /// <summary>Not applied by the built-in modules; for application endpoints that take files.</summary>
     public const string Upload = "upload";
 
+    /// <summary>Anonymous widget endpoints, per client IP address.</summary>
+    public const string Widgets = "widgets";
+
+    /// <summary>Anonymous widget endpoints, per page origin (<see cref="RateLimitPartition.Origin"/>).</summary>
+    public const string WidgetsOrigin = "widgetsOrigin";
+
     /// <summary>The name of the built-in rule <see cref="Global"/>.</summary>
     public const string GlobalRule = "global";
 
@@ -39,6 +45,12 @@ public sealed class CoworkeeRateLimitOptions
     /// </summary>
     public int MaxMemoryCounters { get; set; } = DefaultMaxMemoryCounters;
 
+    /// <summary>
+    /// Normalized origins of the app itself (public URL, app origins): requests from them count per client address under <see cref="RateLimitPartition.Origin"/>,
+    /// as does the request's own origin. Filled by the widget host.
+    /// </summary>
+    public List<string> OwnOrigins { get; set; } = [];
+
     /// <summary>A limit for every request; off unless configured.</summary>
     public RateLimitRule? Global { get; set; }
 
@@ -50,6 +62,8 @@ public sealed class CoworkeeRateLimitOptions
         [ApiKeys] = new() { PermitLimit = 10 },
         [Upload] = new() { PermitLimit = 120 },
         [Tokens] = new() { PermitLimit = 120 },
+        [Widgets] = new() { PermitLimit = 60, Partition = RateLimitPartition.IpAddress },
+        [WidgetsOrigin] = new() { PermitLimit = 600, Partition = RateLimitPartition.Origin },
     };
 
     /// <summary>The policies and <see cref="Global"/> as rules; <see cref="RateLimitRuleSource.Configured"/> where the configuration changed the library's values.</summary>
@@ -58,7 +72,7 @@ public sealed class CoworkeeRateLimitOptions
         var defaults = new CoworkeeRateLimitOptions().Policies;
         foreach (var (name, rule) in Policies)
         {
-            var source = defaults.TryGetValue(name, out var original) && original.PermitLimit == rule.PermitLimit && original.Window == rule.Window
+            var source = defaults.TryGetValue(name, out var original) && original.PermitLimit == rule.PermitLimit && original.Window == rule.Window && original.Partition == rule.Partition
                 ? RateLimitRuleSource.BuiltIn
                 : RateLimitRuleSource.Configured;
             yield return BuiltIn(name, source, RateLimitTarget.Policy, name, rule);
@@ -71,5 +85,5 @@ public sealed class CoworkeeRateLimitOptions
     }
 
     private static RateLimitRuleDto BuiltIn(string name, RateLimitRuleSource source, RateLimitTarget target, string? policy, RateLimitRule rule) =>
-        new(null, name, source, target, policy, null, null, rule.PermitLimit, rule.Window, RateLimitAlgorithm.FixedWindow, RateLimitPartition.Caller, [], [], true, null);
+        new(null, name, source, target, policy, null, null, rule.PermitLimit, rule.Window, RateLimitAlgorithm.FixedWindow, rule.Partition, [], [], true, null);
 }

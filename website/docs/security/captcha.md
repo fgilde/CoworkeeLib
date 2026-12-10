@@ -22,8 +22,8 @@ For development the providers publish keys that always pass, so the widget works
 
 *Administration > System > Sign-in*, tab *Captcha* (system administrators with `Settings.Manage`; other tenants do not see it):
 
-- **Where a captcha is asked**: *Captcha on the sign-in* and *Captcha on the registration*, each *None* or one of the providers. A disabled provider shows *(Off)*; a stored choice whose provider is gone shows *Deleted provider*, so you see why sign-ins are refused. The choices and the switch *Let sign-ins pass while the captcha cannot be checked* go with the save bar like every other setting of the page.
-- **Providers**: name, provider, site key and status (*Enabled* or *Off*, and *Sign-in* or *Registration* where it is chosen). *Add provider* or a click on a row opens the dialog; the test button opens it with the test running; *Delete* asks first and is refused while the sign-in or the registration (globally or in a tenant) uses the provider: choose another one there, save, then delete it.
+- **Where a captcha is asked**: *Captcha on the sign-in* and *Captcha on the registration*, each *None* or one of the providers; *Captcha on web components* for the forms of [anonymous web components](#on-web-components). A disabled provider shows *(Off)*; a stored choice whose provider is gone shows *Deleted provider*, so you see why sign-ins are refused. The choices and the switch *Let forms pass while the captcha cannot be checked* go with the save bar like every other setting of the page.
+- **Providers**: name, provider, site key and status (*Enabled* or *Off*, and *Sign-in*, *Registration* or *Web components* where it is chosen). *Add provider* or a click on a row opens the dialog; the test button opens it with the test running; *Delete* asks first and is refused while the sign-in or the registration (globally or in a tenant) uses the provider: choose another one there, save, then delete it.
 
 The dialog asks for a name of your own, the provider type, the site key and the secret key, for reCAPTCHA v3 also the minimum score, and whether the provider is enabled (off: the forms that use it show no captcha). The secret key works like the other secrets of the admin pages: once stored it shows masked, *Replace* takes a new one, the remove button asks for a new one before the next save; it never comes back from the server. Another provider type needs its own secret key.
 
@@ -36,7 +36,7 @@ The dialog asks for a name of your own, the provider type, the site key and the 
 | *Misconfigured* | the provider refuses the configuration: wrong secret key, or a site key that does not belong to it |
 | *Unavailable* | the provider did not answer within 5 seconds or not as expected |
 
-The test checks the stored configuration, so save changes first. It shows the real answer: *Let sign-ins pass* does not turn an outage into a pass here.
+The test checks the stored configuration, so save changes first. It shows the real answer: *Let forms pass* does not turn an outage into a pass here.
 
 ![The provider dialog with the Turnstile widget solved and the result Passed, dark](../assets/screenshots/captcha-test-dark.webp){ .shot loading=lazy }
 
@@ -75,9 +75,13 @@ While a widget is unsolved, the form is not sent: *Solve the security check firs
 
 **What skips the captcha.** Passkeys and external providers (Keycloak, Google, Microsoft, ...) sign in without it, and so does the completion of a sign-up with an external provider: the provider has already verified the person, and that path cannot be forged.
 
+## On web components
+
+[Anonymous web components](../web/web-components.md#anonymous-use) on other sites can ask for a captcha before they send a form. The choice *Captcha on web components* (setting `Captcha.Widgets`, global only, off by default) picks the provider; an endpoint opened with `AllowWidgetAnonymous(captcha: true)` then wants its token in the header `X-Captcha-Token` and answers `400` with the code `captcha_failed` and the `failure` otherwise. The component gets the token with `CaptchaTokenAsync()`: the provider's widget opens in a dialog over the page, in the component's language and color mode (reCAPTCHA v3 shows none), and a token is good for one request. The site check runs first, so a refused site never costs a provider call. Callers with a key or a sign-in skip the site check but not the captcha. Register the domains of the sites with the provider as well, and remember that the providers are external services: the captcha stays optional.
+
 ## When the provider cannot check
 
-A provider that does not answer within 5 seconds, answers with rate limiting (429), a server error or something unexpected, or refuses the configuration (*Misconfigured*, logged as error: its error codes blame the secret, the API key or the site key), and a chosen configuration that cannot be found or read: all refuse sign-ins and registrations by default (fail closed). The switch **Let sign-ins pass while the captcha cannot be checked** (`Captcha.FailOpen`) lets them pass instead; the security log then records the pass with `Succeeded` true, the reason `CaptchaFailed` and `failOpen: true`. While it is on, bots pass with everyone else whenever the provider is down or the keys are wrong, so turn it on only to bridge an outage. Refused tokens stay refused either way, and so does every other client error of the provider (a 400 for a malformed or overlong token): a bot cannot pick a token that makes the check count as an outage.
+A provider that does not answer within 5 seconds, answers with rate limiting (429), a server error or something unexpected, or refuses the configuration (*Misconfigured*, logged as error: its error codes blame the secret, the API key or the site key), and a chosen configuration that cannot be found or read: all refuse sign-ins, registrations and the forms of anonymous web components by default (fail closed). The switch **Let forms pass while the captcha cannot be checked** (`Captcha.FailOpen`) lets them pass instead; the security log then records the pass with `Succeeded` true, the reason `CaptchaFailed` and `failOpen: true`. While it is on, bots pass with everyone else whenever the provider is down or the keys are wrong, so turn it on only to bridge an outage. Refused tokens stay refused either way, and so does every other client error of the provider (a 400 for a malformed or overlong token): a bot cannot pick a token that makes the check count as an outage.
 
 With Redis the auth server takes a saved change (the switch, another provider, *None*) at once, without Redis within a minute (see [Settings](../modules/settings.md#settings)).
 
@@ -89,6 +93,7 @@ With Redis the auth server takes a saved change (the switch, another provider, *
 |---|---|---|
 | `Captcha.SignIn` | Global, Tenant | the provider configuration (its id) of the password sign-in; empty: none |
 | `Captcha.Registration` | Global, Tenant | the provider configuration of the registration; empty: none |
+| `Captcha.Widgets` | Global | the provider configuration of the forms of anonymous web components; empty: none |
 | `Captcha.FailOpen` | Global | `false` (default) refuses while the provider cannot check; `true` lets them pass |
 | `Captcha.Providers` | Global | the provider configurations, encrypted with the settings' data protector as one secret setting; the generic settings API answers it only with *is set*, only the captcha API changes it |
 
@@ -109,5 +114,5 @@ System administrators of the system tenant with `Settings.Manage` (other tenants
 | `GET /api/v1/captcha/providers` | the configurations: id, name, type, site key, `hasSecret`, score threshold, enabled; never the secret key |
 | `POST /api/v1/captcha/providers` | creates one (`CaptchaProviderRequest`: name, type, site key, secret key, score threshold, enabled); answers its id |
 | `PUT /api/v1/captcha/providers/{id}` | changes one; an empty secret key keeps the stored one (not when the type changes) |
-| `DELETE /api/v1/captcha/providers/{id}` | `409` while a choice (global or a tenant's) names it |
+| `DELETE /api/v1/captcha/providers/{id}` | `409` while a choice (global or a tenant's, also *Captcha on web components*) names it |
 | `POST /api/v1/captcha/providers/{id}/test` | verifies a solved token (`{ "token": "..." }`) and answers `succeeded`, `failure` and `score` |

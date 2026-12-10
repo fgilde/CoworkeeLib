@@ -75,12 +75,12 @@ internal sealed class CaptchaProviderHandlers(CaptchaProviders providers, Captch
 
         // a chosen configuration that is gone refuses sign-ins (fail closed): the global choice and every tenant's own must name another one first
         var chosen = await db.Set<SettingValue>().AsNoTracking()
-            .Where(s => s.Name == CaptchaSettings.SignIn || s.Name == CaptchaSettings.Registration)
+            .Where(s => s.Name == CaptchaSettings.SignIn || s.Name == CaptchaSettings.Registration || s.Name == CaptchaSettings.Widgets)
             .Select(s => s.Value)
             .ToListAsync(cancellationToken);
         if (chosen.Any(value => Guid.TryParse(value, out var id) && id == command.Id))
         {
-            return Error.Conflict("captcha.provider_in_use", "The sign-in or the registration uses this captcha provider; choose another one first.");
+            return Error.Conflict("captcha.provider_in_use", "The sign-in, the registration or the web components use this captcha provider; choose another one first.");
         }
 
         return await providers.SaveAsync(all, cancellationToken) is { } invalid ? invalid : Result.Success();

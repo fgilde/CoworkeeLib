@@ -11,6 +11,9 @@ using Microsoft.AspNetCore.Routing.Patterns;
 
 namespace Coworkee.AspNetCore.Http;
 
+/// <summary>Endpoint metadata of a request mapped from its <see cref="EndpointAttribute"/>: the request type, whose assembly owns the endpoint (the delegate is the library's).</summary>
+public sealed record RequestEndpointMetadata(Type RequestType);
+
 public static partial class RequestEndpointExtensions
 {
     private static readonly string[] BodyMethods = ["POST", "PUT", "PATCH"];
@@ -49,7 +52,7 @@ public static partial class RequestEndpointExtensions
         var builder = (RouteHandlerBuilder)typeof(RequestEndpointExtensions).GetMethod(map, BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(arguments).Invoke(null, [group, pattern, method, fromBody])!;
 
-        builder.WithName(request.FullName!.Replace('+', '.'));
+        builder.WithName(request.FullName!.Replace('+', '.')).WithMetadata(new RequestEndpointMetadata(request));
         if (attribute.AllowAnonymous)
         {
             builder.AllowAnonymous();

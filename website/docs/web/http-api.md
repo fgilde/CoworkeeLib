@@ -128,9 +128,25 @@ An app without this section keeps Swagger UI exactly as before. The CLI writes i
 
 The setting is global (*Administration → Settings → System*, group *API documentation*) and exists only on hosts whose docs are on. Open the UIs on the web app's address: the web host forwards `/api-docs`, `/swagger`, `/scalar`, `/redoc` and `/openapi` to the API. Signed in, every request you try out runs as you: the UIs send the session's cookie and the `X-CSRF: 1` header, the web host adds the token. In public mode a visitor who is not signed in tries requests out with an [API key](../security/api-keys.md#in-the-api-docs) he enters; requests without a session go out without cookies, and a request that carries its own key acts as that key, never as anyone's session. Public mode shows nothing more than the anonymous OpenAPI document already does.
 
-### The navigation entry
+### The navigation group API
 
-The entry **API** leads to `/api-docs` and shows only while the API lets the visitor read the docs (`GET /api/v1/api-docs` answers; `404` while the docs are off, `401`/`403` while he may not). It opens the developer portal when `Portal` is on, else the default reference UI. A bookmark or a hard load of `/api-docs` goes through the web host to the API, which redirects the same way; `/api-docs?reference` always leads to the default reference UI (the AirWorks client uses it). The entry used to point at `/swagger`: saved navigation layouts, `Hide("/swagger")` and placements of `/swagger` keep working, since the entry still answers to its former address (`CoworkeeNavItem.FormerHrefs`). The page key `developer` covers the entry as well: `options.Pages.Disable("developer")` removes it.
+The navigation group **API** gathers the entries for developers: *Overview* (`/developer`, the developer portal), *Reference* (`/api-docs?reference`, loaded from the server, which redirects to its default reference UI), *SDKs* (`/developer#sdks`), *API keys* (`/profile/api-keys`, with `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, with `Webhooks.Manage`; formerly under *Administration → System*), *MCP* (`/profile/api-keys#mcp`, with `ApiKeys.Create` and `Ai.Chat`) and *Web components* (`/developer/web-components`, while the API serves widgets). Overview, Reference and SDKs show only while the API lets the visitor read the docs (`GET /api/v1/api-docs` answers; `404` while the docs are off, `401`/`403` while he may not); Overview and SDKs also need `Portal`. A bookmark or a hard load of `/api-docs` goes through the web host to the API, which redirects to the portal or the default reference UI; `/api-docs?reference` always leads to the default reference UI. Saved navigation layouts, `Hide` and placements of the former single entry keep working: `/api-docs` applies to *Overview*, `/swagger`, `/scalar` and `/redoc` to *Reference* (`CoworkeeNavItem.FormerHrefs`). A link to a section (`/developer#sdks`, `/profile/api-keys#mcp`) scrolls there once the page has loaded; other fragments leave the page where it is. The page key `developer` covers Overview, Reference and SDKs: `options.Pages.Disable("developer")` removes them. Overview, Reference and SDKs share one read of `GET /api/v1/api-docs` through the scoped `ApiDocsStore`, read again after the client settings reloaded and after the user's permissions changed (a role granted live shows the entries at once). *Web components* asks the scoped `WidgetsInfoStore` (namespace `Coworkee.Client.Blazor.Api`), which reads `GET /api/v1/widgets` once for the menu, the command palette, the assistant and the widget pages, and again after the client settings reloaded or a read failed:
+
+```razor
+@inject WidgetsInfoStore Widgets
+
+@if (_info is not null)
+{
+    <MudText>@_info.Manifest.Widgets.Count widgets from @_info.BaseUrl</MudText>
+}
+
+@code {
+    private WidgetsInfoDto? _info;
+
+    // null while the API serves no widgets
+    protected override async Task OnInitializedAsync() => _info = await Widgets.GetAsync();
+}
+```
 
 ## Versions
 

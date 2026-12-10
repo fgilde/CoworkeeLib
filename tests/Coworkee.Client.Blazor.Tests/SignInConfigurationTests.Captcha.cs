@@ -36,13 +36,43 @@ public sealed partial class SignInConfigurationTests
         page.FindAll("[data-testid='captcha-fail-open-warning']").ShouldBeEmpty();
 
         await page.InvokeAsync(() => Picker(page, "Captcha on the registration").ValueChanged.InvokeAsync(Spare.Id.ToString()));
-        Input(page, "Let sign-ins pass while the captcha cannot be checked").Change(true);
+        Input(page, "Let forms pass while the captcha cannot be checked").Change(true);
         page.Find("[data-testid='captcha-fail-open-warning']");
         page.Find("[data-testid='captcha-providers'] tbody tr").QuerySelector("[data-testid='captcha-provider-status']")!.TextContent.ShouldContain("Sign-in");
         await page.Find("[data-testid='sign-in-save']").ClickAsync(new());
 
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(c =>
             c.Count == 2 && c[CaptchaSettings.Registration] == Spare.Id.ToString() && c[CaptchaSettings.FailOpen] == "true"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_widget_captcha_choice_is_shown_and_saved()
+    {
+        CaptchaSetup(widgets: true);
+        var page = RenderPage();
+        page.WaitForAssertion(() => Tabs(page).ShouldContain("Captcha"));
+        Open(page, "Captcha");
+
+        Picker(page, "Captcha on web components").Value.ShouldBe(string.Empty);
+        page.Find("[data-setting='Captcha.Widgets']").TextContent.ShouldContain("Anonymous web components on other sites ask for it before they send a form.");
+
+        await page.InvokeAsync(() => Picker(page, "Captcha on web components").ValueChanged.InvokeAsync(Main.Id.ToString()));
+        page.Find("[data-testid='captcha-providers'] tbody tr").QuerySelector("[data-testid='captcha-provider-status']")!.TextContent.ShouldContain("Web components");
+        await page.Find("[data-testid='sign-in-save']").ClickAsync(new());
+
+        await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(c =>
+            c.Count == 1 && c[CaptchaSettings.Widgets] == Main.Id.ToString()), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Without_the_widget_setting_there_is_no_widget_choice()
+    {
+        CaptchaSetup();
+        var page = RenderPage();
+        page.WaitForAssertion(() => Tabs(page).ShouldContain("Captcha"));
+        Open(page, "Captcha");
+
+        page.FindComponents<MudSelect<string>>().Select(s => s.Instance.Label).ShouldNotContain("Captcha on web components");
     }
 
     [Fact]
@@ -112,7 +142,7 @@ public sealed partial class SignInConfigurationTests
 
         await Captchas.Received(1).DeleteAsync(Main.Id, Arg.Any<CancellationToken>());
         Services.GetRequiredService<ISnackbar>().ShownSnackbars.ShouldContain(s =>
-            s.Message == "The sign-in or the registration uses Main. Choose another provider there, save, then delete it.");
+            s.Message == "The sign-in, the registration or the web components use Main. Choose another provider there, save, then delete it.");
     }
 
     [Fact]
@@ -216,7 +246,7 @@ public sealed partial class SignInConfigurationTests
         await Captchas.DidNotReceiveWithAnyArgs().TestAsync(default, default!, default);
     }
 
-    private void CaptchaSetup(string? signIn = null)
+    private void CaptchaSetup(string? signIn = null, bool widgets = false)
     {
         SettingScope[] both = [SettingScope.Global, SettingScope.Tenant];
         Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
@@ -226,7 +256,8 @@ public sealed partial class SignInConfigurationTests
             [
                 new(CaptchaSettings.SignIn, "Captcha on the sign-in", null, SettingType.String, string.Empty, both, null),
                 new(CaptchaSettings.Registration, "Captcha on the registration", null, SettingType.String, string.Empty, both, null),
-                new(CaptchaSettings.FailOpen, "Let sign-ins pass while the captcha cannot be checked", null, SettingType.Bool, "false", Global, null),
+                .. widgets ? [new SettingDefinitionDto(CaptchaSettings.Widgets, "Captcha on web components", null, SettingType.String, string.Empty, Global, null)] : Array.Empty<SettingDefinitionDto>(),
+                new(CaptchaSettings.FailOpen, "Let forms pass while the captcha cannot be checked", null, SettingType.Bool, "false", Global, null),
                 new(CaptchaSettings.Providers, "Captcha providers", null, SettingType.Secret, null, Global, null),
             ], "/admin/sign-in"),
         ]);

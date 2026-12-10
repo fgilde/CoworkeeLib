@@ -74,6 +74,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `--cms` | `cms` | bool | `false` | [CMS-Seiten](../modules/cms.md) in Markdown oder HTML mit Versionen und Zugriffsregeln, in Navigation, Kopfzeile und Fußzeile |
 | `--pdf` | `pdf` | bool | `false` | [Dokumentvorlagen](../modules/pdf.md) in HTML und Scriban, gerendert von Gotenberg; Tabellenexport, geplante Exporte und Export-Mail bekommen PDF |
 | `--developer-portal` | `developerPortal` | bool | `false` | [Entwicklerportal](../web/developer-portal.md) unter `/developer` mit SDK-Downloads, die Kiota erzeugt (`Coworkee.Developer`, `Coworkee:OpenApi:Portal`) |
+| `--widgets` | `widgets` | bool | `false` | [Web-Komponenten](../web/web-components.md) für andere Websites: die Widgets-App `MyApp.Widgets` und die Widgets der App `MyApp.Widgets.Components`, ausgeliefert von der API unter `/widgets` mit dem Loader `cw.js` (`Coworkee.Widgets.Server`) |
 | `--extended-attributes` | `extendedAttributes` | bool | `false` | Schlüssel/Wert-Attribute für beliebige Entities (das Documents-Beispiel bringt sie ohnehin mit) |
 | `--elasticsearch` | `elasticsearch` | bool | `false` | Suchindex; der App-Host ergänzt den Container der Suchmaschine |
 | `--search-engine` | `searchEngine` | `elasticsearch`, `openSearch`, `meilisearch` | `elasticsearch` | Die Suchmaschine des Suchindex (mit `--elasticsearch`): ihr Paket, Modul und Container, siehe [Suche](../modules/search.md#die-suchmaschinen-im-vergleich) |

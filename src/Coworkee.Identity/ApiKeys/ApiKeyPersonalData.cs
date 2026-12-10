@@ -1,10 +1,12 @@
 using Coworkee.Application.Privacy;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Coworkee.Identity.ApiKeys;
 
-internal sealed class ApiKeyPersonalData(CoworkeeDbContext db) : IPersonalDataContributor
+internal sealed class ApiKeyPersonalData(CoworkeeDbContext db, HybridCache cache) : IPersonalDataContributor
 {
     public string Section => "apiKeys";
 
@@ -16,7 +18,12 @@ internal sealed class ApiKeyPersonalData(CoworkeeDbContext db) : IPersonalDataCo
     /// <summary>His keys go; keys of others he revoked keep the revocation, without his id.</summary>
     public async Task EraseAsync(PersonalDataSubject subject, CancellationToken cancellationToken)
     {
-        await Mine(subject).ExecuteDeleteAsync(cancellationToken);
+        // ExecuteDelete skips the save interceptors: the origins of his publishable keys leave the widget CORS here
+        if (await Mine(subject).ExecuteDeleteAsync(cancellationToken) > 0)
+        {
+            await cache.RemoveByTagAsync(WidgetOrigin.CacheTag, cancellationToken);
+        }
+
         var erased = (Guid?)PersonalDataSubject.ErasedUserId;
         await db.Set<ApiKey>().IgnoreQueryFilters().Where(k => k.RevokedBy == subject.UserId).ExecuteUpdateAsync(s => s.SetProperty(k => k.RevokedBy, erased), cancellationToken);
     }

@@ -13,18 +13,24 @@ using MyApp.Catalog;
 using Coworkee.Workflows.Elsa;
 #endif
 using MyApp.Infrastructure;
+#if (widgets)
+using Coworkee.Widgets.Server;
+using MyApp.Widgets.Components;
+#endif
 
 namespace MyApp.Api;
 
-#if (withElsa && developerPortal)
-[DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Workflows.Elsa.CoworkeeWorkflowsElsaModule), typeof(Coworkee.Developer.CoworkeeDeveloperModule))]
-#elseif (withElsa)
-[DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Workflows.Elsa.CoworkeeWorkflowsElsaModule))]
-#elseif (developerPortal)
-[DependsOn(typeof(MyAppDatabaseModule), typeof(Coworkee.Developer.CoworkeeDeveloperModule))]
-#else
-[DependsOn(typeof(MyAppDatabaseModule))]
+[DependsOn(typeof(MyAppDatabaseModule)
+#if (withElsa)
+    , typeof(Coworkee.Workflows.Elsa.CoworkeeWorkflowsElsaModule)
 #endif
+#if (developerPortal)
+    , typeof(Coworkee.Developer.CoworkeeDeveloperModule)
+#endif
+#if (widgets)
+    , typeof(CoworkeeWidgetsServerModule)
+#endif
+    )]
 public sealed class MyAppApiModule : CoworkeeModule, IWebModule
 {
     public const string Audience = "myapp_api";
@@ -38,6 +44,10 @@ public sealed class MyAppApiModule : CoworkeeModule, IWebModule
         context.Services.AddCoworkeeResponseFilters([typeof(MyAppApiModule).Assembly]);
 #endif
         context.Services.AddCoworkeeApiAuthentication(context.Configuration, Audience);
+#if (widgets)
+        // the app's widgets for the manifest, the preview frame and the info call: the same catalog the widgets app registers
+        context.Services.AddCoworkeeWidgetsHost(WidgetCatalog.Register);
+#endif
 #if (withElsa && samples)
         context.Services.AddWorkflow<Workflows.ProductApprovedWorkflow>();
         // changes of these types start the trigger Entity changed, also in workflows drawn in Elsa Studio; watch more types the same way

@@ -92,6 +92,22 @@ public sealed class ClientValueTests(SettingsApp app) : IAsyncLifetime
         (await Admin.DeleteAsync($"{Url}?key={Uri.EscapeDataString(key)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [InlineData(Coworkee.Contracts.Widgets.WidgetOrigin.ConsentKeyPrefix + "0123456789abcdef0123456789abcdef")]
+    [InlineData("WIDGETS.Consent.0123456789ABCDEF0123456789ABCDEF")]
+    public async Task Widget_consents_are_not_written_here_but_may_be_deleted(string key)
+    {
+        foreach (var scope in new[] { ClientValueScope.User, ClientValueScope.Global })
+        {
+            var response = await SetAsync(Admin, key, "true", scope);
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("Widget consents are given on the sign-in page only.");
+        }
+
+        (await GetOneAsync(Admin, key)).Value.ShouldBeNull();
+        (await Admin.DeleteAsync($"{Url}?key={Uri.EscapeDataString(key)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
     [Fact]
     public async Task Long_keys_large_values_and_too_many_keys_are_refused()
     {

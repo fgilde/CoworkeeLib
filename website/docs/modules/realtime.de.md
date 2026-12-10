@@ -149,7 +149,7 @@ Ist eine Seite nicht erlaubt, listet `NotAllowed` die anderen Rollen des Benutze
 
 ## Anwesenheit
 
-Ein Benutzer mit mindestens einer Hub-Verbindung ist online, egal wie viele Tabs er offen hat; nach dem Schließen der letzten geht er nach ein paar Sekunden offline, sodass ein Neuladen nicht flackert. Änderungen gehen als `presence.changed` auf `tenant:presence`, `GET /api/v1/realtime/presence` listet, wer aus dem Mandanten online ist, und `UserAvatar` zeigt einen Punkt (`ShowPresence="false"` blendet ihn aus). Mit mehreren API-Instanzen zählt ein Benutzer je Instanz. Über online und offline hinaus wählen Personen einen Status (*Beschäftigt*, *Abwesend*, eigene) mit Text und Ende, werden nach Leerlauf abwesend und können als offline erscheinen: siehe [Benutzerstatus](user-status.md).
+Ein Benutzer mit mindestens einer Hub-Verbindung ist online (Verbindungen seiner [veröffentlichbaren Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel) zählen nicht: Es sind Seiten von Besuchern), egal wie viele Tabs er offen hat; nach dem Schließen der letzten geht er nach ein paar Sekunden offline, sodass ein Neuladen nicht flackert. Änderungen gehen als `presence.changed` auf `tenant:presence`, `GET /api/v1/realtime/presence` listet, wer aus dem Mandanten online ist, und `UserAvatar` zeigt einen Punkt (`ShowPresence="false"` blendet ihn aus). Mit mehreren API-Instanzen zählt ein Benutzer je Instanz. Über online und offline hinaus wählen Personen einen Status (*Beschäftigt*, *Abwesend*, eigene) mit Text und Ende, werden nach Leerlauf abwesend und können als offline erscheinen: siehe [Benutzerstatus](user-status.md).
 
 ## Chat
 

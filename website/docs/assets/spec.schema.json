@@ -190,6 +190,11 @@
           "type": "boolean",
           "default": false
         },
+        "widgets": {
+          "description": "Widgets of the app as web components for any site: a small Blazor app (<App>.Widgets) with the library widgets (data table, record, sign-in) and the app's own (<App>.Widgets.Components), served by the api with the loader /widgets/cw.js and a manifest. Sites embed them with a publishable key or let visitors sign in through a popup; administrators list the sites that may use them.",
+          "type": "boolean",
+          "default": false
+        },
         "extendedAttributes": {
           "description": "Free key/value attributes for any entity without schema changes (the Documents sample brings it anyway).",
           "type": "boolean",

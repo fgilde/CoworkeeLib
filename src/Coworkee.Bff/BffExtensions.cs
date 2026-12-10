@@ -160,7 +160,8 @@ public static class BffExtensions
 
     private static bool HasApiKey(HttpRequest request) =>
         request.Headers[ApiKeyDefaults.Header].ToString().Trim().Length > 0
-        || request.Headers.Authorization.ToString().StartsWith("Bearer " + ApiKeyDefaults.Prefix, StringComparison.Ordinal);
+        || request.Headers.Authorization.ToString() is var authorization
+            && (authorization.StartsWith("Bearer " + ApiKeyDefaults.Prefix, StringComparison.Ordinal) || authorization.StartsWith("Bearer " + ApiKeyDefaults.PublishablePrefix, StringComparison.Ordinal));
 
     // Url.IsLocalUrl's rules for a path, stricter on backslashes: browsers read "/\host" and "/<tab>/host" as another site
     private static bool IsLocalPath([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? url) =>
@@ -307,6 +308,12 @@ public static class BffExtensions
             var docs = ApiDocsPaths.Contains(prefix, StringComparer.OrdinalIgnoreCase);
             var forwarder = app.MapForwarder(prefix + "/{**catch-all}", options.ApiAddress, longRequests, transforms =>
             {
+                // the API sees the chain (client, then the BFF's peer) instead of only the BFF: it decides whom to trust (RequestOrigin)
+                transforms.UseDefaultForwarders = false;
+                transforms.AddXForwardedFor(action: ForwardedTransformActions.Append);
+                transforms.AddXForwardedHost();
+                transforms.AddXForwardedProto();
+                transforms.AddXForwardedPrefix();
                 transforms.AddRequestTransform(async transform =>
                 {
                     // a request with its own API key (e.g. tried out on the API docs) acts as that key, never as the session

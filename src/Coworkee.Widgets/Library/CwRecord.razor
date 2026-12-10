@@ -1,0 +1,30 @@
+@inherits CoworkeeWidget
+<div @ref="Root" class="cw-root cw-record">
+    <CwAccessError Status="_status" />
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+    }
+    @if (_failed)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">@L["The data could not be loaded."]</MudAlert>
+    }
+    else if (_missing)
+    {
+        <MudText Typo="Typo.body2">@L["Nothing found."]</MudText>
+    }
+    else if (_row is { } row)
+    {
+        <MudPaper Elevation="1" Class="pa-4">
+            <MudStack Spacing="2">
+                @foreach (var field in FieldsOf(row))
+                {
+                    <div class="cw-record__field">
+                        <MudText Typo="Typo.caption" Class="cw-record__label mud-text-secondary">@LibraryWidgetData.Label(field, L)</MudText>
+                        <MudText Typo="Typo.body1" Class="cw-record__value">@LibraryWidgetData.Format(row, field, Culture, L)</MudText>
+                    </div>
+                }
+            </MudStack>
+        </MudPaper>
+    }
+</div>

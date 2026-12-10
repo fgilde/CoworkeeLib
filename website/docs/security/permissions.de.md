@@ -82,6 +82,9 @@ Im Blazor-Client: `ICoworkeeApi.GetCustomPermissionsAsync`, `CreateCustomPermiss
 | Eine einzelne Ressource | `await permissions.IsGrantedAsync(permission, "Folder", folderId, ct)` |
 | Eine Endpunktgruppe | `.RequireAuthorization()` plus das Attribut am Request |
 | Ein OData-Set | die Berechtigung, die `AddODataEntity` mitbekommt |
+| Ein Request für alle | `[NoPermissionRequired("Grund")]` am Request-Typ |
+
+`[NoPermissionRequired("Grund")]` (Coworkee.Application.Authorization) sagt, dass ein Request absichtlich keine Berechtigung prüft, und warum: Theme und Texte der Web-Komponenten sind öffentlich, über seine eigene Zustimmung entscheidet ein Benutzer selbst. Der Autorisierungsschritt lässt ihn durch wie einen Request ohne Markierung; der Endpunkt entscheidet zwischen anonym und angemeldet (`.RequireAuthorization()`, `AllowWidgetAnonymous()`). Die Markierung zählt an zwei Stellen: Ein Architekturtest der Bibliothek meldet jeden Request einer überwachten Assembly ohne Berechtigung und ohne Grund, und ein [veröffentlichbarer Schlüssel](api-keys.md#veroffentlichbare-schlussel) sendet nur Requests mit `[RequiresPermission]`, einer Ressourcenprüfung oder dieser Markierung. Gib sie nur Requests, die nichts von den eigenen Daten des Aufrufers preisgeben.
 
 Berechtigungen auf Ressourcen vererben sich entlang einer Hierarchie, die du mit `IResourceHierarchy` beschreibst (etwa Ordner in Ordnern). `IResourceRestriction` entzieht bestimmten Rollen den Zugriff wieder, auch Inhabern einer globalen Berechtigung.
 

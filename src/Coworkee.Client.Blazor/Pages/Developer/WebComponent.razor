@@ -1,0 +1,171 @@
+@attribute [AllowAnonymous]
+@using Coworkee.Client.Blazor.Components.Widgets
+
+<PageTitle>@(_widget?.Title ?? L["Web components"]) · @Options.AppTitle</PageTitle>
+<RealtimeSubscription Topic="@_userTopic" OnEvent="UserChangedAsync" />
+
+@if (_notFound)
+{
+    <MudText Class="pa-4" data-testid="not-found">@L["Not found."]</MudText>
+    return;
+}
+@if (_failed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="ma-4" data-testid="wc-failed" ContentAlignment="HorizontalAlignment.Start">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
+            <span>@L["The web components cannot be loaded right now."]</span>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadAsync" data-testid="wc-retry">@L["Try again"]</MudButton>
+        </MudStack>
+    </MudAlert>
+    return;
+}
+@if (_widget is null || _info is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    return;
+}
+
+<style>
+    .cw-wcd { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding-bottom: 32px; }
+    .cw-wcd-layout { display: grid; gap: 20px; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(300px, 380px); align-items: start; }
+    .cw-wcd-panel { padding: 16px; border-radius: 14px !important; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .cw-wcd-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .cw-wcd-tools > .mud-input-control { flex: 1 1 140px; min-width: 140px; }
+    .cw-wc-frame { display: block; width: 100%; height: 360px; border: 1px dashed var(--mud-palette-lines-default); border-radius: 12px; background: #fff; }
+    .cw-wcd-log { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+    .cw-wcd-log pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+    .cw-wcd code { font-size: .8125rem; overflow-wrap: anywhere; }
+    @@media (max-width: 1280px) { .cw-wcd-layout { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); } .cw-wcd-side { grid-column: 1 / -1; } }
+    @@media (max-width: 800px) { .cw-wcd-layout { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="cw-wcd" data-tag="@_widget.Tag">
+    <div>
+        @if (Links.Href("/developer/web-components") is { } back)
+        {
+            <MudButton Href="@back" Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ArrowBack" Class="mb-2" data-testid="wc-back">@L["Web components"]</MudButton>
+        }
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+            <MudText Typo="Typo.h4" HtmlTag="h1">@_widget.Title</MudText>
+            <code>&lt;@_widget.Tag&gt;</code>
+            @foreach (var mode in WebComponents.Modes(_widget.Auth))
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@mode.Icon" Color="@(mode.Key == "Anonymous" ? Color.Success : Color.Default)" Class="ma-0" data-auth="@mode.Key">@WebComponents.Label(L, mode)</MudChip>
+            }
+        </MudStack>
+        @if (_widget.Description is { Length: > 0 } description)
+        {
+            <MudText Typo="Typo.body1" Class="mud-text-secondary mt-1">@description</MudText>
+        }
+        @if (WebComponents.Modes(_widget.SubmitRequires).ToList() is { Count: > 0 } submit)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1" data-testid="wc-submit">@L["Sending needs: {0}", string.Join(", ", submit.Select(m => WebComponents.Label(L, m)))]</MudText>
+        }
+    </div>
+
+    <div class="cw-wcd-layout">
+        <MudPaper Outlined="true" Class="cw-wcd-panel" data-testid="wc-editor">
+            <MudText Typo="Typo.h6" HtmlTag="h2">@L["Attributes"]</MudText>
+            <WidgetPropertyEditor Widget="_widget" @bind-Values="_values" />
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="cw-wcd-panel" data-testid="wc-preview">
+            <MudText Typo="Typo.h6" HtmlTag="h2">@L["Preview"]</MudText>
+            <div class="cw-wcd-tools">
+                <MudSelect T="string" @bind-Value="_theme" Label="@L["Theme"]" Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="wc-theme">
+                    <MudSelectItem T="string" Value="@("light")">@L["Light"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("dark")">@L["Dark"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("auto")">@L["Like the device"]</MudSelectItem>
+                </MudSelect>
+                <MudSelect T="string" @bind-Value="_culture" Label="@L["Language"]" Variant="Variant.Outlined" Margin="Margin.Dense" ToStringFunc="CultureName" data-testid="wc-culture">
+                    <MudSelectItem T="string" Value="@((string?)null)">@L["Like the browser"]</MudSelectItem>
+                    @foreach (var language in L.Languages)
+                    {
+                        <MudSelectItem T="string" Value="@language.Culture">@language.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="Guid?" @bind-Value="_keyId" Label="@L["Publishable key"]" Variant="Variant.Outlined" Margin="Margin.Dense" ToStringFunc="KeyName" data-testid="wc-key">
+                    <MudSelectItem T="Guid?" Value="@((Guid?)null)">@L["None (anonymous)"]</MudSelectItem>
+                    @foreach (var key in _keys)
+                    {
+                        <MudSelectItem T="Guid?" Value="@key.Id">@key.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSwitch T="bool" @bind-Value="_hostile" Label="@L["Hostile CSS"]" Color="Color.Warning" Class="ma-0" data-testid="wc-hostile" />
+            </div>
+            @if (_keys.Count == 0 && _signedIn && Links.Href("/profile/api-keys") is { } keysPage)
+            {
+                <PermissionView Permission="@ApiKeyPermissions.CreatePublishable">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @L["To preview with a publishable key, create one first."]
+                        <MudLink Href="@keysPage" Typo="Typo.caption" data-testid="wc-create-key">@L["API keys"]</MudLink>
+                    </MudText>
+                </PermissionView>
+            }
+            @if (_hostile)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["The page around the web component now carries aggressive CSS, as some sites do: the web component should look the same."]</MudText>
+            }
+            <WidgetPreviewFrame BaseUrl="@_info.BaseUrl" Widget="_widget" Values="_values" Key="@Key?.PublishableKey" Culture="@_culture" Theme="@_theme" Hostile="_hostile"
+                                Event="Logged" />
+        </MudPaper>
+
+        <div class="cw-wcd-side d-flex flex-column gap-5">
+            <MudPaper Outlined="true" Class="cw-wcd-panel" data-testid="wc-snippet">
+                <MudText Typo="Typo.h6" HtmlTag="h2">HTML</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Put this into any page. The script tag once per page, the element where the web component shows."]</MudText>
+                <CodeSnippet Text="@Snippet" TestId="wc-snippet-code" />
+            </MudPaper>
+
+            <MudPaper Outlined="true" Class="cw-wcd-panel" data-testid="wc-events">
+                <MudStack Row="true" AlignItems="AlignItems.Center">
+                    <MudText Typo="Typo.h6" HtmlTag="h2" Class="flex-grow-1">@L["Events"]</MudText>
+                    @if (_log.Count > 0)
+                    {
+                        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ClearAll" OnClick="_log.Clear" data-testid="wc-log-clear">@L["Clear"]</MudButton>
+                    }
+                </MudStack>
+                @if (_widget.Events.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["This web component emits no events."]</MudText>
+                }
+                else
+                {
+                    @foreach (var e in _widget.Events)
+                    {
+                        <div data-event="@e.Name">
+                            <code>@e.Name</code>
+                            @if (e.Fields.Count > 0)
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@L["Detail: {0}", string.Join(", ", e.Fields.Select(f => $"{f.Attribute} ({f.Type})"))]</MudText>
+                            }
+                        </div>
+                    }
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Listen with addEventListener on the element; the log shows what the preview emits."]</MudText>
+                    <div class="cw-wcd-log" aria-live="polite" data-testid="wc-log">
+                        @foreach (var entry in _log)
+                        {
+                            <MudPaper Outlined="true" Class="pa-2" data-log="@entry.Name">
+                                <MudText Typo="Typo.caption"><b>@entry.Name</b> · @entry.At.ToLocalTime().ToString("T", System.Globalization.CultureInfo.CurrentCulture)</MudText>
+                                <pre>@entry.Detail</pre>
+                            </MudPaper>
+                        }
+                    </div>
+                }
+            </MudPaper>
+
+            <MudPaper Outlined="true" Class="cw-wcd-panel" data-testid="wc-css">
+                <MudText Typo="Typo.h6" HtmlTag="h2">CSS</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Your page may change the theme with the variables --cw-primary, --cw-radius and --cw-font."]</MudText>
+                @if (_widget.CssParts.Count > 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["It may also style these classes of the web component:"]</MudText>
+                    @foreach (var part in _widget.CssParts)
+                    {
+                        <code data-part="@part">.@part</code>
+                    }
+                }
+            </MudPaper>
+        </div>
+    </div>
+</div>

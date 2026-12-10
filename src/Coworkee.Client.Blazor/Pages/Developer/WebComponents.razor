@@ -1,0 +1,115 @@
+@attribute [AllowAnonymous]
+@using Coworkee.Contracts.Widgets
+
+<PageTitle>@L["Web components"] · @Options.AppTitle</PageTitle>
+
+@if (_notFound)
+{
+    <MudText Class="pa-4" data-testid="not-found">@L["Not found."]</MudText>
+    return;
+}
+@if (_failed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="ma-4" data-testid="wc-failed" ContentAlignment="HorizontalAlignment.Start">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
+            <span>@L["The web components cannot be loaded right now."]</span>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="LoadAsync" data-testid="wc-retry">@L["Try again"]</MudButton>
+        </MudStack>
+    </MudAlert>
+    return;
+}
+@if (_info is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    return;
+}
+
+<style>
+    .cw-wc { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; padding-bottom: 32px; }
+    .cw-wc section { scroll-margin-top: 72px; }
+    .cw-wc-hero { border-radius: 20px; padding: 36px; border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 22%, transparent);
+        background: linear-gradient(135deg, color-mix(in srgb, var(--mud-palette-primary) 16%, var(--mud-palette-surface)) 0%,
+            color-mix(in srgb, var(--mud-palette-secondary) 10%, var(--mud-palette-surface)) 100%); }
+    .cw-wc-hero h1 { font-weight: 700; letter-spacing: -.02em; }
+    .cw-wc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+    .cw-wc-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+    .cw-wc-card { height: 100%; padding: 20px; border-radius: 14px !important; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+        transition: border-color .15s, box-shadow .15s; }
+    .cw-wc-card:hover { border-color: var(--mud-palette-primary); box-shadow: 0 4px 18px color-mix(in srgb, var(--mud-palette-primary) 14%, transparent); }
+    .cw-wc-card code { font-size: .8125rem; overflow-wrap: anywhere; }
+    @@media (max-width: 600px) { .cw-wc-hero { padding: 24px 18px; } }
+</style>
+
+<div class="cw-wc">
+    <section class="cw-wc-hero" data-testid="wc-hero">
+        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Widgets" Class="ma-0 mb-3">@L["Developer portal"]</MudChip>
+        <MudText Typo="Typo.h3" HtmlTag="h1">@L["Web components"]</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mud-text-secondary mt-2 mb-4" Style="max-width:760px">
+            @L["Parts of {0} for other sites: one script tag and the element of a web component show it on any page, live and in your theme.", Options.AppTitle]
+        </MudText>
+        <div style="max-width:760px"><CodeSnippet Label="@L["Script tag"]" Text="@Loader" TestId="wc-loader" /></div>
+    </section>
+
+    @if (_info.Manifest.Widgets.Count == 0)
+    {
+        <MudText Typo="Typo.body1" Class="mud-text-secondary" data-testid="wc-empty">@L["The app registers no web components yet."]</MudText>
+    }
+    @foreach (var group in Groups)
+    {
+        <section data-group="@(group.Key ?? string.Empty)">
+            <div class="cw-wc-head">
+                <MudText Typo="Typo.h5" HtmlTag="h2">@(group.Key ?? L["Other"])</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@group.Count()</MudText>
+            </div>
+            <div class="cw-wc-grid">
+                @foreach (var widget in group)
+                {
+                    var href = Detail(widget);
+                    <MudPaper Outlined="true" Class="cw-wc-card" data-tag="@widget.Tag">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            <MudIcon Icon="@Icons.Material.Outlined.Widgets" Color="Color.Primary" />
+                            @if (href is null)
+                            {
+                                <MudText Typo="Typo.h6" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudText>
+                            }
+                            else
+                            {
+                                <MudLink Href="@href" Typo="Typo.h6" Underline="Underline.Hover" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudLink>
+                            }
+                        </MudStack>
+                        <code>&lt;@widget.Tag&gt;</code>
+                        @if (widget.Description is { Length: > 0 } description)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@description</MudText>
+                        }
+                        <MudSpacer />
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1">
+                            @foreach (var mode in Modes(widget.Auth))
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@mode.Icon" Color="@(mode.Key == "Anonymous" ? Color.Success : Color.Default)" Class="ma-0"
+                                         data-auth="@mode.Key">@Label(L, mode)</MudChip>
+                            }
+                            <MudSpacer />
+                            @if (href is not null)
+                            {
+                                <MudButton Href="@href" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" EndIcon="@Icons.Material.Outlined.ArrowForward">@L["Configure"]</MudButton>
+                            }
+                        </MudStack>
+                    </MudPaper>
+                }
+            </div>
+        </section>
+    }
+
+    <PermissionView Permission="@SettingsPermissions.Manage">
+        <section id="origins" data-testid="wc-origins">
+            <div class="cw-wc-head">
+                <MudText Typo="Typo.h5" HtmlTag="h2">@L["Web component origins"]</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary" HtmlTag="p" Style="flex-basis:100%">
+                    @L["Which sites may embed the web components and sign in to them, and where anonymous ones answer. Changes apply at once."]
+                </MudText>
+            </div>
+            <MudPaper Outlined="true" Class="pa-4"><WidgetSettingsPanel /></MudPaper>
+        </section>
+    </PermissionView>
+</div>

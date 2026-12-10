@@ -1,6 +1,6 @@
 # CMS pages
 
-`Coworkee.Cms` (server) and `Coworkee.Client.Blazor.Cms` (client) add pages that administrators write in Markdown or HTML: an imprint, a privacy page, help, a landing page. Every save is a version, access is open to everyone, to signed-in users, to roles or to groups, a page shows with or without the app's layout, and pages become entries of the navigation, the header and a footer. The server renders and sanitizes; the browser only shows the result.
+`Coworkee.Cms` (server) and `Coworkee.Client.Blazor.Cms` (client) add pages that administrators write in Markdown or HTML: an imprint, a privacy page, help, a landing page. Every save is a version, access is open to everyone, to signed-in users, to roles or to groups, a page can be limited to networks and domains, it shows with or without the app's layout, HTML pages can hold the app's [web components](../web/web-components.md), and pages become entries of the navigation, the header and a footer. The server renders and sanitizes; the browser only shows the result.
 
 ## Setup
 
@@ -38,8 +38,9 @@ The page view is a library page with a catch-all route (`{*Slug}`), registered u
 The editor has:
 
 - **Title** and **Address** (the slug): lower-case letters, digits and hyphens, a slash between parts, e.g. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, at most 200 characters). A new page suggests the address from the title. The address is unique per tenant.
-- **Format** (`Markdown` or `Html`) and the **source** (at most 200,000 characters) in the code editor, with a live preview rendered by the server.
+- **Format** (`Markdown` or `Html`) and the **content** (at most 200,000 characters), with a live preview rendered by the server. HTML pages use the page editor with the modes **Visual** and **Source**, the same editor and rules as [mail templates](mailing.md#editing-a-template) (`MailBodyEditor` without placeholders): the visual mode edits the text, keeps every element it would change as a protected chip, and follows the engine setting *Rich text editor* (`Editors.RichTextEditor`). Markdown pages are edited as source in the code editor. With web components in the app, *Insert web component* adds one at the cursor, see [below](#web-components-on-pages).
 - **Access**, with the role list and the group picker for *Selected roles* and *Selected groups* (at most 100 each; a chosen role the administrator cannot read, without `Roles.View` or deleted, shows as *Unknown role* and can still be taken away). Every save sends it (`SaveCmsPageRequest.Access`); a request without it answers `400` (*Choose who may open the page.*), so an update that leaves it out never widens a restricted page.
+- **Only from**: *Allowed IP ranges* and *Allowed domains*, one per line; empty fields restrict nothing, see [below](#allowed-ip-ranges-and-domains).
 - **Placement**: an icon for the page list from the icon picker (stored as its SVG, up to 4,000 characters), or typed: the name of a Material icon (`HelpOutline` for the outlined one, `Filled.Help` for another style), font icon classes (`fas fa-circle-question`) or plain SVG shapes, as in the navigation. Other markup is refused with `400`; a single word that names no Material icon shows the default icon instead of a blank, *Show with app bar, navigation and footer*, *Link in the footer* and its *Position in the footer* (lower numbers first).
 - **Versions**: newest first with author and time; a click previews one, *Restore* saves its title, format and source as a new version (access and placement stay). All versions stay.
 
@@ -66,6 +67,46 @@ In the client, a signed-out visitor who opens a page he may not see (or one that
 
 With *Show with app bar, navigation and footer* off (`WithLayout = false`) the page view calls `LayoutState.SetBare(true)`: `CoworkeeLayout` shows only the page, no app bar, navigation, footer or assistant, as with `?embed=1`. Going to another page restores the layout. See [Client and layout](../ui/client.md#embedded-pages).
 
+Such a standalone page can replace a page of another site: a tracking page with a `cw-data-table`, opened from the customer's own site under a domain of its own (*Allowed domains*), shows nothing of the app but its content and its components.
+
+## Allowed IP ranges and domains
+
+*Only from* in the editor limits a page to networks and host names (`SaveCmsPageRequest.AllowedIpRanges`, `AllowedDomains`, at most 50 each):
+
+- **Allowed IP ranges**: addresses or CIDR ranges (`203.0.113.0/24`, `2001:db8::/32`), the client address found behind trusted proxies;
+- **Allowed domains**: plain host names (`tracking.example.com`), lower case, no scheme, path or port.
+
+A visitor outside them gets `404` for the page, and the page is left out of the navigation, the header and the footer, exactly as if it did not exist. Both lists must match when both are set; empty lists restrict nothing. The admin pages and endpoints ignore the restrictions, so editors still find the page. An update that leaves a list out (`null`, e.g. an older client or a tool) keeps it, an empty list removes it. Domains place a page, IP ranges protect it: see [IP and domain restrictions](../security/ip-and-domain-restrictions.md).
+
+![The access section of the page editor with Only from: allowed IP ranges and allowed domains, light](../assets/screenshots/cms-page-restrictions-light.webp){ .shot loading=lazy }
+
+## Web components on pages
+
+HTML pages keep the tags of the app's registered [web components](../web/web-components.md), with the attributes each one declares (plus `group` and `class`), and the page view renders them as the real components in their place, also inside other elements:
+
+```html
+<h2>Our products</h2>
+<div class="cols">
+  <cw-data-table set="Products" columns="Name,Price" group="shop"></cw-data-table>
+  <cw-record set="Products" fields="Name,Price,Description" group="shop"></cw-record>
+</div>
+```
+
+*Insert web component* (shown when the API serves components) opens a dialog with the component picker, its description, the attribute form of the [developer portal](../web/web-components.md#the-developer-portal-page) and the resulting HTML, and inserts the plain tag at the cursor: in Source as text, in Visual as a protected chip. The preview of the editor renders the components live.
+
+![The page editor with a web component chip in the visual mode and the live preview of the components, dark](../assets/screenshots/web-components-cms-editor-dark.webp){ .shot loading=lazy }
+
+Inside the app the components use the app's sign-in (no popup, no publishable key) and its realtime connection, and read with the visitor's permissions; a signed-out visitor sees what anonymous components show and *Sign in* leads to the app's sign-in. The web client turns it on with a reference to `MyApp.Widgets.Components`:
+
+```csharp
+builder.Services.AddCoworkeeCms(baseAddress);
+builder.Services.AddCoworkeeCmsWidgets(baseAddress, WidgetCatalog.Register);
+```
+
+The template does this when both options `cms` and `widgets` are on. Without it pages render as before. A component whose attribute cannot be read renders without that attribute, and one that fails is left out; editors (`Cms.Manage`) see a line saying which. HTML pages render from their source with the components registered now, so a component registered later shows on pages saved before without another save.
+
+![A CMS page with web components rendered inside the app, light](../assets/screenshots/web-components-cms-page-light.webp){ .shot loading=lazy }
+
 ## Navigation, header and footer
 
 `CmsNavigationTargets` is an `INavigationTargetProvider` of kind `page`: the [navigation editor](../ui/client.md#navigation-editor) and the header page offer every page as an entry (`page:<id>`), labelled with its access text. An entry shows only to users who may open the page, and its address follows the slug. Its title and icon do not: the entry shows the fixed page icon and the title the page had when the entry was added; the administrator changes both on the entry itself, renaming the page does not.
@@ -80,13 +121,14 @@ A saved, deleted or re-shared page sends the payload-free signal `CmsTopics.Chan
 
 ## Rendering and sanitizing
 
-The source is stored as it is; on every save (and for the preview) `CmsRenderer.Render(format, content)` turns it into the HTML visitors get:
+The source is stored as it is; on every save (and for the preview) `CmsRenderer.Render(format, content, elements)` turns it into the HTML visitors get. HTML pages are rendered again from their source on every read with the web components registered now (`CmsRenderer.Current`); Markdown pages are served as stored:
 
 1. Markdown goes through Markdig with the advanced extensions (tables, task lists, footnotes and more); HTML inside Markdown is kept, because both formats pass the same sanitizer next. A line break inside a paragraph is standard Markdown: two spaces or a backslash at the end of the line; the page editor keeps both. Text editors that strip trailing spaces on save (a script that sends pages through the API) lose the two spaces; the backslash survives them.
 2. `HtmlSanitizer` removes everything that runs or submits: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>` and form fields, `on*` event handler attributes, `style` values with `expression(` or `url(javascript:...)`, `javascript:` and `data:` addresses (except `data:image/` in `<img src>`). `id` and `name` attributes go as well, so a page cannot overwrite document properties (DOM clobbering). `mailto:` and `tel:` links stay.
-3. Links to other sites (an absolute address, `//host`, anything that is not a plain path of this site) get `rel="noopener noreferrer"`.
+3. Registered custom elements (`CustomElementOptions`, filled by `Coworkee.Widgets.Server` from the manifest) stay in HTML pages, never in Markdown, each with its own attributes only. `on*` attributes, `srcdoc` and values starting with `javascript:`, `vbscript:` or `data:` are never kept, also behind control characters; the sanitizer's URL and style rules still apply. Only valid custom element names can be allowed (lower case ASCII with a hyphen, not an SVG or MathML name such as `font-face`), so `script` or `iframe` never pass this way.
+4. Links to other sites (an absolute address, `//host`, anything that is not a plain path of this site) get `rel="noopener noreferrer"`.
 
-The client renders only the stored `RenderedHtml` as markup; it never renders Markdown or the source. The source and the rendered HTML are not copied into the audit trail (the versions are the history); the author of a version (`CreatedBy`) is replaced when the user is erased, like every `CreatedBy` column.
+The client renders only the HTML the server sends; it never renders Markdown or the source. With web components it reads that HTML into markup and component tags; when it cannot read it (a tag it does not know, a raw `<`, nesting deeper than 256 levels) the whole page shows as plain markup without components (fail closed). The source and the rendered HTML are not copied into the audit trail (the versions are the history); the author of a version (`CreatedBy`) is replaced when the user is erased, like every `CreatedBy` column.
 
 ## Permissions
 
@@ -100,8 +142,8 @@ Reading pages needs no permission: the access rule of each page decides. The req
 
 | Endpoint | |
 |---|---|
-| `GET /api/v1/cms/pages/by-slug/{slug}` | a page as a visitor sees it (`CmsPageViewDto`: id, slug, title, sanitized HTML, `WithLayout`, version); also signed out; `404` when missing or not visible |
-| `GET /api/v1/cms/pages/visible` | the pages the caller may open (`CmsVisiblePageDto`), ordered by footer position and title; also signed out |
+| `GET /api/v1/cms/pages/by-slug/{slug}` | a page as a visitor sees it (`CmsPageViewDto`: id, slug, title, sanitized HTML, `WithLayout`, version); also signed out; `404` when missing, not visible or outside its IP ranges and domains |
+| `GET /api/v1/cms/pages/visible` | the pages the caller may open from his address and host (`CmsVisiblePageDto`), ordered by footer position and title; also signed out |
 | `GET /api/v1/cms/pages` | all pages of the tenant (`CmsPageSummaryDto`), by address |
 | `POST /api/v1/cms/pages`, `GET`, `PUT`, `DELETE /api/v1/cms/pages/{id}` | create (version 1), read with source, save as a new version (`409` with a stale `ExpectedVersion`), delete with the versions |
 | `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | the versions without source, one version with source and HTML |
@@ -113,4 +155,4 @@ All but the two visitor reads need `Cms.Manage`. The client wraps them in `ICmsA
 
 ## Limits
 
-No drafts or publishing schedule, no media library (images by address, for example a public link of [Files](files.md)), no menus inside pages, no page builder or WYSIWYG editor, no comments. Signed-out visitors get no live updates.
+No drafts or publishing schedule, no media library (images by address, for example a public link of [Files](files.md)), no menus inside pages, no page builder (the visual mode edits text, layouts stay in Source), no comments. HTML is sanitized on every read, a cost that grows with page size and traffic. Signed-out visitors get no live updates.

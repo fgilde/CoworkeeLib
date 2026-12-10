@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A customer page</title>
+  <!--hostile-->
+  <script>
+    // one script tag, as a customer adds it. ?widgets=0: no loader (the baseline of the outward check), ?key=0: no key (anonymous), ?culture=de
+    const q = new URLSearchParams(location.search);
+    if (q.get('widgets') !== '0') {
+      const s = document.createElement('script');
+      s.src = '__API__widgets/cw.js';
+      s.dataset.api = '__API__';
+      if (q.get('key') !== '0') s.dataset.key = '__KEY__';
+      s.dataset.culture = q.get('culture') || 'en';
+      document.head.appendChild(s);
+    }
+    window.heard = [];
+    window.messages = [];
+    addEventListener('message', e => messages.push(e.data));
+  </script>
+  <style>
+    /* the customer's hook: a CSS variable on the element */
+    .themed { --cw-primary: rgb(1, 2, 3); }
+  </style>
+</head>
+<body>
+  <section id="host">
+    <h1>Host page heading</h1>
+    <p>A paragraph of host text with a <a href="#">link</a> and <strong>bold</strong> words.</p>
+    <button class="primary">Host button</button>
+    <button>Plain host button</button>
+    <form><div><label>Host input</label><input placeholder="name"></div>
+      <div><label>Host select</label><select><option>One</option></select></div></form>
+    <ul><li>Host list item 1</li><li>Host list item 2</li></ul>
+    <table><tr><th>Col</th><th>Val</th></tr><tr><td>a</td><td>1</td></tr></table>
+  </section>
+  <section id="widgets" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; padding: 16px">
+    <div style="width: 300px"><cw-sample-picker id="picker" group="g"></cw-sample-picker></div>
+    <div style="width: 300px"><cw-sample-list id="list-g" group="g"></cw-sample-list></div>
+    <div style="width: 300px"><cw-sample-list id="list-h" group="h"></cw-sample-list></div>
+    <div style="width: 300px"><cw-sample-list id="dense" group="d" dense columns='["name","price"]' sort="price"></cw-sample-list></div>
+    <div style="width: 300px"><cw-sample-list id="early" group="e"></cw-sample-list></div>
+    <div style="width: 300px"><cw-sample-list id="themed" class="themed" group="t"></cw-sample-list></div>
+    <div style="width: 500px"><cw-data-table id="table" set="Notes" columns="Title" order-by="Title" page-size="10"></cw-data-table></div>
+    <div style="width: 300px"><cw-sign-in id="sign-in"></cw-sign-in></div>
+  </section>
+  <script>
+    document.getElementById('early').pageSize = 2; // a property before the loader defines the element (React and others do that)
+    document.addEventListener('category-selected', e => heard.push(['dom', e.target.closest('[data-cw]').id, e.detail.category]));
+  </script>
+</body>
+</html>

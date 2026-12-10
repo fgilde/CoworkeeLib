@@ -7,6 +7,7 @@ using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore;
 using Coworkee.AspNetCore.Authentication;
+using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts;
@@ -18,9 +19,11 @@ using Coworkee.Identity;
 using Coworkee.Identity.Setup;
 using Coworkee.Infrastructure.Outbox;
 using Coworkee.Infrastructure.Persistence;
+using Coworkee.OData;
 using Coworkee.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -74,6 +77,13 @@ public sealed class AiApp : DatabaseFixture
         }
 
         App.UseCoworkee();
+        App.MapGet("/test/claims", (System.Security.Claims.ClaimsPrincipal user) => user.Claims.Select(c => new[] { c.Type, c.Value })).RequireAuthorization();
+        // checks Notes.View on one note: the resource path of the permission checker (InScopeAsync)
+        App.MapGet("/test/tenant-notes/{id:guid}", async (Guid id, IPermissionChecker permissions, CancellationToken ct) =>
+            await permissions.IsGrantedAsync(NotePermissions.View, nameof(TenantNote), id, ct) ? Results.Ok() : Results.StatusCode(403)).RequireAuthorization();
+        // an app endpoint dispatching a request that checks no permission (ListNotes)
+        App.MapGet("/test/notes", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.SendAsync(new ListNotes(null), ct).ToHttpResult()).RequireAuthorization();
+        App.MapGet("/test/notes-as-system", (ISystemDispatcher system, CancellationToken ct) => system.SendAsync(new ListNotes(null), [], ct).ToHttpResult()).RequireAuthorization();
         await App.StartAsync();
     }
 
@@ -324,6 +334,7 @@ public sealed class TestAiModule : CoworkeeModule
         context.Services.AddMessagingFromAssembly(typeof(TestAiModule).Assembly);
         context.Services.AddSingleton<IModelContributor, NoteModel>();
         context.Services.AddSingleton<IPermissionDefinitionContributor, NotePermissions>();
+        context.Services.AddODataEntity<TenantNote>("TenantNotes", NotePermissions.View);
         context.Services.AddAiTool<AddNote>("add_note", "Adds a note.");
         context.Services.AddAiTool<FailNote>("fail_note", "Tries to add a note and fails.");
         context.Services.AddAiTool<ListNotes>("list_notes", "Lists the notes.");
@@ -339,16 +350,35 @@ public sealed class Note : AggregateRoot
     public Guid? CreatedBy { get; set; }
 }
 
+/// <summary>A note of one organisation, read through the OData set TenantNotes (Notes.View).</summary>
+[NotAudited]
+public sealed class TenantNote : AggregateRoot, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+
+    public required string Title { get; set; }
+}
+
 internal sealed class NoteModel : IModelContributor
 {
-    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<Note>().ToTable("Notes");
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Note>().ToTable("Notes");
+        modelBuilder.Entity<TenantNote>().ToTable("TenantNotes");
+    }
 }
 
 internal sealed class NotePermissions : IPermissionDefinitionContributor
 {
     public const string Write = "Notes.Write";
 
-    public void Define(PermissionDefinitionContext context) => context.Group("Notes", "Notes").Add(Write, "Write notes");
+    public const string View = "Notes.View";
+
+    /// <summary>A view permission outside the administration that implies one inside it (Identity): no publishable key may carry it.</summary>
+    public const string SharedView = "Notes.Shared.View";
+
+    public void Define(PermissionDefinitionContext context) => context.Group("Notes", "Notes").Add(Write, "Write notes").Add(View, "View notes")
+        .Add(SharedView, "View notes with their authors", IdentityPermissions.Users.View);
 }
 
 /// <summary>A note to add.</summary>
@@ -359,6 +389,18 @@ public sealed record AddNote(string Title) : ICommand<Result<Guid>>;
 public sealed record FailNote(string Title) : ICommand<Result<Guid>>;
 
 public sealed record ListNotes(string? Contains) : IQuery<Result<IReadOnlyList<string>>>;
+
+/// <summary>Counts the notes, mapped from its route attribute as apps map their requests; the handler sends <see cref="ListNotes"/> in turn.</summary>
+[Get("/api/v1/test/note-count")]
+[RequiresPermission(NotePermissions.View)]
+[AiTool(Exclude = true)]
+public sealed record TallyNotes : IQuery<Result<int>>;
+
+internal sealed class TallyNotesHandler(IDispatcher dispatcher) : IHandler<TallyNotes, Result<int>>
+{
+    public async Task<Result<int>> HandleAsync(TallyNotes query, CancellationToken cancellationToken) =>
+        await dispatcher.SendAsync(new ListNotes(null), cancellationToken) is { IsSuccess: true } notes ? notes.Value.Count : Error.Forbidden("notes", "The inner request failed.");
+}
 
 [RequiresPermission(NotePermissions.Write)]
 public sealed record DeleteNote(string Title) : ICommand<Result>;

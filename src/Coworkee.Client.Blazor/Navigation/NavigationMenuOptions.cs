@@ -22,6 +22,7 @@ public sealed class NavigationMenuOptions
         [NavigationGroups.Localization] = MudBlazor.Icons.Material.Outlined.Translate,
         [NavigationGroups.Monitoring] = MudBlazor.Icons.Material.Outlined.MonitorHeart,
         [NavigationGroups.UserInterface] = MudBlazor.Icons.Material.Outlined.DesignServices,
+        [NavigationGroups.Api] = MudBlazor.Icons.Material.Outlined.Api,
     };
 
     public bool ShowHome { get; set; } = true;

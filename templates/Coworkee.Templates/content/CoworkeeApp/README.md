@@ -37,6 +37,10 @@ How to sign in, with the users and their generated passwords: [LOGIN.md](LOGIN.m
 <!--#if (withElsaStudio) -->
 | `MyApp.ElsaStudio` | Elsa Studio, the workflow designer, signed in through the auth server (permission `Workflows.Elsa.Manage`) |
 <!--#endif -->
+<!--#if (widgets) -->
+| `MyApp.Widgets` | The widgets app: web components for other sites, served by the api under `/widgets` (loader `/widgets/cw.js`) |
+| `MyApp.Widgets.Components` | The app's widgets (`WidgetCatalog`), also known to the api for the manifest |
+<!--#endif -->
 | `MyApp.Infrastructure` | DbContext, migrations, module composition |
 | `MyApp.Migrations` | Applies migrations and the seed before the hosts start |
 | `MyApp.Contracts` | DTOs, permission names, texts |

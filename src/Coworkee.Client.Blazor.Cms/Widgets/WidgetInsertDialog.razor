@@ -1,0 +1,44 @@
+@using Coworkee.Client.Blazor.Components.Widgets
+@using Coworkee.Contracts.Widgets
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial">
+    <DialogContent>
+        <MudStack Spacing="3" data-testid="widget-insert">
+            <MudSelect T="WidgetDto" Value="_widget" ValueChanged="Pick" Label="@L["Web component"]" Variant="Variant.Outlined" ToStringFunc="@(w => w is null ? string.Empty : $"{w.Title} <{w.Tag}>")"
+                       AnchorOrigin="Origin.BottomLeft" data-testid="widget-insert-pick">
+                @foreach (var widget in Widgets.OrderBy(w => w.Group).ThenBy(w => w.Title))
+                {
+                    <MudSelectItem T="WidgetDto" Value="widget" data-tag="@widget.Tag">
+                        <div class="d-flex flex-column">
+                            <span>@widget.Title <code class="mud-text-secondary">&lt;@widget.Tag&gt;</code></span>
+                            @if (widget.Group is { Length: > 0 } group)
+                            {
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@group</MudText>
+                            }
+                        </div>
+                    </MudSelectItem>
+                }
+            </MudSelect>
+            @if (_widget is { } chosen)
+            {
+                @if (chosen.Description is { Length: > 0 } description)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@description</MudText>
+                }
+                <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
+                <WidgetPropertyEditor @key="chosen.Tag" Widget="chosen" @bind-Values="_values" />
+                <MudText Typo="Typo.subtitle2">HTML</MudText>
+                <pre class="cw-widget-insert-tag" data-testid="widget-insert-tag">@Tag</pre>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["The page shows the web component with the app's sign-in."]</MudText>
+            }
+        </MudStack>
+        <style>
+            .cw-widget-insert-tag { margin: 0; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; border-radius: var(--mud-default-borderradius);
+                background: var(--mud-palette-background-gray); }
+        </style>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_widget is null" OnClick="Insert" data-testid="widget-insert-ok">@L["Insert"]</MudButton>
+    </DialogActions>
+</MudDialog>

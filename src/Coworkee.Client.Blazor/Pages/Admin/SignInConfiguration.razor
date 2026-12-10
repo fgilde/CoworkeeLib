@@ -295,7 +295,7 @@ else
                                     </div>
                                 </div>
                                 <div class="cw-signin-grid">
-                                    @foreach (var (setting, label, help, testId) in CaptchaUses)
+                                    @foreach (var (setting, label, help, testId) in CaptchaUses.Where(u => _settings.Definition(u.Setting) is not null))
                                     {
                                         <div class="cw-setting-field" data-setting="@setting">
                                             <MudSelect T="string" Value="CaptchaChoice(setting)" ValueChanged="v => SetCaptchaChoice(setting, v)" ToStringFunc="ProviderName" Label="@L[label]"
@@ -316,7 +316,7 @@ else
                                     @if (FailOpen)
                                     {
                                         <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="captcha-fail-open-warning">
-                                            @L["While this is on, sign-ins and registrations pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage."]
+                                            @L["While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage."]
                                         </MudAlert>
                                     }
                                 }

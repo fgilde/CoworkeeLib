@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- the loader in a real browser: the sample widgets app (its files under /widgets/), the server module on a database, Playwright -->
+  <ItemGroup>
+    <ProjectReference Include="..\Coworkee.Widgets.Sample\Coworkee.Widgets.Sample.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Widgets.Server\Coworkee.Widgets.Server.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Testing\Coworkee.Testing.csproj" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <None Include="Pages\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the developer portal's listener of the preview frame, tested on a portal page of port B -->
+    <None Include="..\..\src\Coworkee.Client.Blazor\wwwroot\widget-preview.js" Link="Pages\widget-preview.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

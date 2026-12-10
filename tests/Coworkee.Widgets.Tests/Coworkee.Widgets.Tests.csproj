@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Coworkee.Widgets.Build\Coworkee.Widgets.Build.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Widgets\Coworkee.Widgets.csproj" />
+    <ProjectReference Include="..\..\src\Coworkee.Widgets.Testing\Coworkee.Widgets.Testing.csproj" />
+    <!-- PrivateAssets on the build project keeps it out of the test output -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
+    <PackageReference Include="bunit" />
+    <!-- a real SignalR hub on a test server for LoaderWidgetRealtimeTests -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="MudBlazor" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="MudBlazorCss" Value="$(PkgMudBlazor)\staticwebassets\MudBlazor.min.css" />
+  </ItemGroup>
+</Project>

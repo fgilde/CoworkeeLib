@@ -1,24 +1,31 @@
+<RealtimeSubscription Topic="@_userTopic" OnEvent="UserChangedAsync" />
 <MudStack Spacing="3" data-testid="api-keys">
     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
         <MudText Typo="Typo.body2" Class="flex-grow-1" Style="max-width:720px">
             @L["Personal API keys let scripts and AI clients such as Claude, VS Code or Cursor work with the app as you, limited to the permissions you choose."]
+            <PermissionView Permission="@ApiKeyPermissions.CreatePublishable">
+                @L["Publishable keys let the web components of the app work on other sites, limited to their origins and to view permissions."]
+            </PermissionView>
         </MudText>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="CreateAsync" data-testid="api-key-new">@L["New API key"]</MudButton>
     </MudStack>
 
-    @if (_created is not null)
+    @if (_created is { } created)
     {
         <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" ShowCloseIcon="true" CloseIconClicked="() => _created = null" data-testid="api-key-created">
-            <MudText Typo="Typo.subtitle2">@L["Copy the key now: it is shown only this once."]</MudText>
+            <MudText Typo="Typo.subtitle2">
+                @(created.Key.Kind == ApiKeyKind.Publishable
+                    ? L["Put the key into the pages of its origins. It stays in the list below, ready to copy."]
+                    : L["Copy the key now: it is shown only this once."])
+            </MudText>
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="my-2">
-                <code style="overflow-wrap:anywhere" data-testid="api-key-secret">@_created.Secret</code>
-                <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" aria-label="@L["Copy"]" OnClick="() => CopyAsync(_created.Secret)" data-testid="api-key-copy" />
+                <code style="overflow-wrap:anywhere" data-testid="api-key-secret">@created.Secret</code>
+                <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" aria-label="@L["Copy"]" OnClick="() => CopyAsync(created.Secret)" data-testid="api-key-copy" />
             </MudStack>
-            <MudText Typo="Typo.body2">@L["MCP server of this app:"] <code data-testid="mcp-url">@McpUrl</code></MudText>
-            <MudText Typo="Typo.caption">@L["Claude Desktop, VS Code, Cursor and other MCP clients:"]</MudText>
-            <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0" data-testid="mcp-config">@McpConfig</pre>
-            <MudText Typo="Typo.caption">Claude Code:</MudText>
-            <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0">@ClaudeCode</pre>
+            @if (created.Key.Kind == ApiKeyKind.Personal)
+            {
+                <PermissionView Permission="@Coworkee.Contracts.Ai.AiPermissions.Chat"><MudText Typo="Typo.caption">@L["The MCP setup below already holds it."]</MudText></PermissionView>
+            }
         </MudAlert>
     }
 
@@ -36,8 +43,20 @@
             <thead>
                 <tr>
                     <th>@L["Name"]</th>
+                    @if (HasPublishable)
+                    {
+                        <th>@L["Kind"]</th>
+                    }
                     <th>@L["Key"]</th>
                     <th>@L["Permissions"]</th>
+                    @if (HasPublishable)
+                    {
+                        <th>@L["Origins"]</th>
+                    }
+                    @if (HasRanges)
+                    {
+                        <th>@L["Allowed IP ranges"]</th>
+                    }
                     <th>@L["Created"]</th>
                     <th>@L["Expires"]</th>
                     <th>@L["Last used"]</th>
@@ -49,11 +68,29 @@
                 @foreach (var key in _keys)
                 {
                     <tr data-key="@key.Name">
-                        <td>@key.Name<br /><MudText Typo="Typo.caption" Color="Color.Secondary">@key.Description</MudText></td>
-                        <td><code>@key.Prefix…</code></td>
+                        <td style="min-width: 12rem">@key.Name<br /><MudText Typo="Typo.caption" Class="mud-text-secondary">@key.Description</MudText></td>
+                        @if (HasPublishable)
+                        {
+                            <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(key.Kind == ApiKeyKind.Publishable ? Color.Info : Color.Default)" data-kind="@key.Kind">@L[key.Kind.ToString()]</MudChip></td>
+                        }
+                        <td style="white-space:nowrap">
+                            <code>@key.Prefix…</code>
+                            @if (key.PublishableKey is { } publishable)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" aria-label="@L["Copy"]" OnClick="() => CopyAsync(publishable)" data-testid="api-key-copy-publishable" />
+                            }
+                        </td>
                         <td>
                             <MudTooltip Text="@string.Join(", ", key.Scopes)"><MudChip T="string" Size="Size.Small">@key.Scopes.Count</MudChip></MudTooltip>
                         </td>
+                        @if (HasPublishable)
+                        {
+                            <td style="white-space:pre-line" data-testid="api-key-origins">@Listed(key.Origins, "–")</td>
+                        }
+                        @if (HasRanges)
+                        {
+                            <td style="white-space:pre-line" data-testid="api-key-ranges">@Listed(key.AllowedIpRanges, L["Any address"])</td>
+                        }
                         <td>@key.CreatedAt.ToLocalTime().ToString("d")</td>
                         <td>@key.ExpiresAt.ToLocalTime().ToString("d")</td>
                         <td>@(key.LastUsedAt?.ToLocalTime().ToString("g") ?? "–") <MudText Typo="Typo.caption" Color="Color.Secondary">@key.LastUsedIp</MudText></td>
@@ -69,4 +106,22 @@
             </tbody>
         </MudSimpleTable>
     }
+
+    @* an MCP client's key needs the assistant permission, like the navigation entry MCP *@
+    <PermissionView Permission="@Coworkee.Contracts.Ai.AiPermissions.Chat">
+        <MudPaper Outlined="true" Class="pa-4" id="mcp" data-testid="mcp" Style="scroll-margin-top:72px">
+            <MudStack Spacing="2">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudIcon Icon="@Icons.Material.Outlined.SmartToy" Color="Color.Primary" />
+                    <MudText Typo="Typo.h6" HtmlTag="h3">MCP</MudText>
+                </MudStack>
+                <MudText Typo="Typo.body2">@L["AI clients connect to the MCP server of this app with a personal API key; the key needs the assistant permission."]</MudText>
+                <MudText Typo="Typo.body2">@L["MCP server of this app:"] <code data-testid="mcp-url">@McpUrl</code></MudText>
+                <MudText Typo="Typo.caption">@L["Claude Desktop, VS Code, Cursor and other MCP clients:"]</MudText>
+                <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0" data-testid="mcp-config">@McpConfig</pre>
+                <MudText Typo="Typo.caption">Claude Code:</MudText>
+                <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">@ClaudeCode</pre>
+            </MudStack>
+        </MudPaper>
+    </PermissionView>
 </MudStack>

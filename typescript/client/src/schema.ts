@@ -2722,7 +2722,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    kind?: components["schemas"]["ApiKeyKind"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -14939,7 +14941,16 @@ export interface components {
             lastUsedIp: null | string;
             /** Format: date-time */
             revokedAt: null | string;
+            kind: components["schemas"]["ApiKeyKind"];
+            origins?: null | string[];
+            allowedIpRanges?: null | string[];
+            publishableKey?: null | string;
         };
+        /**
+         * @default Personal
+         * @enum {unknown}
+         */
+        ApiKeyKind: "Personal" | "Publishable";
         AppConfigurationDto: {
             section: string;
             title: string;
@@ -15226,6 +15237,9 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             scopes: string[];
+            kind: components["schemas"]["ApiKeyKind"];
+            origins?: null | string[];
+            allowedIpRanges?: null | string[];
         };
         CreateChatGroupRequest: {
             name: string;

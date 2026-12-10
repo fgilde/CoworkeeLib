@@ -34,5 +34,17 @@ public sealed class CoworkeeSection
 
     public KeycloakThemeOptions Keycloak { get; } = new();
 
+    public WidgetsSection Widgets { get; } = new();
+
     public string? SetupToken { get; set; }
+}
+
+/// <summary>The settings <see cref="CoworkeeApp.WithWidgets"/> writes for the api (Coworkee.Widgets.Server's <c>WidgetServerOptions</c>).</summary>
+public sealed class WidgetsSection
+{
+    public string? PublicUrl { get; set; }
+
+    public string? AppName { get; set; }
+
+    public List<string> AppOrigins { get; } = [];
 }

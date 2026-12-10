@@ -1,8 +1,14 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Bunit;
 using Coworkee.Client.Blazor.Cms.Pages;
+using Coworkee.Client.Blazor.Cms.Widgets;
 using Coworkee.Client.Blazor.Components;
+using Coworkee.Client.Blazor.Security;
+using Coworkee.Widgets;
 using Coworkee.Contracts.Cms;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -128,5 +134,187 @@ public sealed class CmsPageViewTests : CmsTestBase
     {
         await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
         await Renderer.Dispatcher.InvokeAsync(() => { });
+    }
+
+    // the page's web components as the app registers them (AddCoworkeeCmsWidgets after AddCoworkeeCms)
+    private void WithWidgets() =>
+        Services.AddCoworkeeCmsWidgets(new Uri("http://localhost/"), w => w.Add<TestWidget>("cw-test").UseJson(new DefaultJsonTypeInfoResolver()));
+
+    private IRenderedComponent<CmsPageView> OpenHtml(string html)
+    {
+        Api.GetPageAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Page(html: html));
+        var view = Open();
+        view.WaitForElement("[data-testid=cms-content]");
+        return view;
+    }
+
+    [Fact]
+    public void A_registered_widget_renders_as_its_component_with_its_parameters()
+    {
+        WithWidgets();
+
+        var view = OpenHtml("<p>a</p><cw-test page-size=\"3\" dense=\"\"></cw-test><p>b</p>");
+
+        view.WaitForAssertion(() => view.FindComponent<TestWidget>().Instance.PageSize.ShouldBe(3));
+        view.FindComponent<TestWidget>().Instance.Dense.ShouldBeTrue();
+        var content = view.Find("[data-testid=cms-content]");
+        content.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["p", "span", "p"]);
+        content.Children[0].TextContent.ShouldBe("a");
+        content.Children[1].GetAttribute("data-testid").ShouldBe("test-widget");
+        content.Children[2].TextContent.ShouldBe("b");
+        view.FindAll("iframe").ShouldBeEmpty();
+        // the bus is loaded once, before the first widget
+        JSInterop.Invocations["import"].ShouldHaveSingleItem().Arguments[0].ShouldBe("./_content/Coworkee.Widgets/cw-bus.js");
+    }
+
+    [Fact]
+    public async Task Signed_out_visitors_see_widgets_and_login_goes_to_the_app_sign_in()
+    {
+        WithWidgets();
+        Auth.SetNotAuthorized();
+
+        var view = OpenHtml("<cw-test></cw-test>");
+
+        view.WaitForAssertion(() => view.FindComponent<TestWidget>().Instance.IsAnonymous.ShouldBeTrue());
+        (await view.InvokeAsync(() => view.FindComponent<TestWidget>().Instance.LoginAsync())).ShouldBeFalse();
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/bff/login?returnUrl=%2Fpages%2Fimprint");
+    }
+
+    [Fact]
+    public void Signed_in_users_see_widgets_as_themselves()
+    {
+        WithWidgets();
+
+        var view = OpenHtml("<cw-test></cw-test>");
+
+        view.WaitForAssertion(() => view.FindComponent<TestWidget>().Instance.IsAnonymous.ShouldBeFalse());
+    }
+
+    [Fact]
+    public void Without_widgets_registered_the_page_renders_as_before()
+    {
+        var view = OpenHtml("<p>a</p><cw-test page-size=\"3\"></cw-test>");
+
+        view.Find("[data-testid=cms-content] p").TextContent.ShouldBe("a");
+        view.FindComponents<TestWidget>().ShouldBeEmpty();
+        // the element stays plain markup, nothing is imported
+        view.Find("[data-testid=cms-content] cw-test").ShouldNotBeNull();
+        JSInterop.Invocations["import"].ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_bad_json_attribute_breaks_only_its_widget()
+    {
+        WithWidgets();
+        Auth.SetPolicies(PermissionPolicy.For(CmsPermissions.Manage));
+
+        var view = OpenHtml("<cw-test columns=\"{bad\" page-size=\"4\"></cw-test><p>b</p>");
+
+        view.WaitForAssertion(() => view.FindComponent<TestWidget>().Instance.PageSize.ShouldBe(4));
+        view.FindComponent<TestWidget>().Instance.Columns.ShouldBeNull();
+        view.Find("[data-testid=cms-widget-error]").TextContent.ShouldBe("The attribute columns of <cw-test> could not be read and is left out.");
+        view.Find("[data-testid=cms-content] p").TextContent.ShouldBe("b");
+    }
+
+    [Fact]
+    public void Visitors_see_no_error_line_for_a_bad_attribute()
+    {
+        WithWidgets();
+
+        var view = OpenHtml("<cw-test columns=\"{bad\"></cw-test><p>b</p>");
+
+        view.WaitForAssertion(() => view.FindComponents<TestWidget>().ShouldHaveSingleItem());
+        view.FindAll("[data-testid=cms-widget-error]").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Signed_in_widgets_reload_through_the_app_realtime()
+    {
+        WithWidgets();
+        var view = OpenHtml("<cw-test></cw-test>");
+        var widget = view.WaitForComponent<TestWidget>().Instance;
+
+        (await view.InvokeAsync(widget.FollowProductsAsync)).ShouldNotBeNull();
+        await SubscribedAsync("type:Product");
+        await view.InvokeAsync(() => Signal("type:Product"));
+
+        view.WaitForAssertion(() => widget.Reloads.ShouldBe(1));
+    }
+
+    [Fact]
+    public async Task Signed_out_widgets_get_no_realtime()
+    {
+        WithWidgets();
+        Auth.SetNotAuthorized();
+        var view = OpenHtml("<cw-test></cw-test>");
+        var widget = view.WaitForComponent<TestWidget>().Instance;
+
+        (await view.InvokeAsync(widget.FollowProductsAsync)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Widgets_of_a_page_talk_through_the_bus()
+    {
+        WithWidgets();
+        var view = OpenHtml("<cw-test group=\"g\"></cw-test><cw-test group=\"g\"></cw-test><cw-test group=\"other\"></cw-test>");
+        view.WaitForAssertion(() => view.FindComponents<TestWidget>().Count.ShouldBe(3));
+        var widgets = view.FindComponents<TestWidget>().Select(c => c.Instance).ToList();
+        view.WaitForAssertion(() => JSInterop.Invocations["cw._on"].Count.ShouldBe(3));
+
+        await view.InvokeAsync(() => widgets[0].PickAsync(7));
+        // cw-bus.js: what one widget emits reaches the widgets of its group that listen
+        var emitted = JSInterop.Invocations["cw._emit"].ShouldHaveSingleItem();
+        var (name, group, detail) = ((string)emitted.Arguments[1]!, (string?)emitted.Arguments[2], (JsonElement)emitted.Arguments[3]!);
+        foreach (var on in JSInterop.Invocations["cw._on"].Where(i => (string?)i.Arguments[1] == name && (string?)i.Arguments[2] == group))
+        {
+            await ((DotNetObjectReference<CoworkeeWidget>)on.Arguments[0]!).Value.OnBusEvent(name, detail);
+        }
+
+        view.WaitForAssertion(() => widgets[1].Picked.ShouldBe(7));
+        widgets[2].Picked.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Widgets_render_in_place_inside_their_parent_elements()
+    {
+        WithWidgets();
+
+        var view = OpenHtml("<div class=\"cols\" data-x=\"a &amp; b\"><cw-test page-size=\"1\"></cw-test><cw-test page-size=\"2\"></cw-test></div><p>Before <cw-test page-size=\"3\"></cw-test> <b>after</b></p><p>plain</p>");
+
+        view.WaitForAssertion(() => view.FindComponents<TestWidget>().Count.ShouldBe(3));
+        var content = view.Find("[data-testid=cms-content]");
+        content.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["div", "p", "p"]);
+        var columns = content.Children[0];
+        (columns.ClassName, columns.GetAttribute("data-x")).ShouldBe(("cols", "a & b"));
+        columns.Children.Select(c => c.TextContent).ShouldBe(["1|False|", "2|False|"]);
+        columns.Children.ShouldAllBe(c => c.GetAttribute("data-testid") == "test-widget");
+        var paragraph = content.Children[1];
+        paragraph.Children.Select(c => c.TagName.ToLowerInvariant()).ShouldBe(["span", "b"]);
+        paragraph.TextContent.ShouldBe("Before 3|False| after");
+        content.Children[2].TextContent.ShouldBe("plain");
+        // no element of the source is left over as a tag of its own
+        content.QuerySelectorAll("cw-test").ShouldBeEmpty();
+        view.Markup.ShouldNotContain("</cw-test>");
+    }
+
+    [Fact]
+    public void In_the_app_widgets_tell_users_apart_by_id_not_by_name()
+    {
+        WithWidgets();
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        Auth.SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("sub", first.ToString()));
+        var session = Services.GetRequiredService<IWidgetSession>();
+        session.UserId.ShouldBe(first.ToString());
+        var changes = 0;
+        session.Changed += () => changes++;
+
+        // another user with the same display name signs in
+        Auth.SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("sub", second.ToString()));
+
+        session.UserName.ShouldBe("Ada");
+        session.UserId.ShouldBe(second.ToString());
+        changes.ShouldBeGreaterThan(0);
+        Auth.SetNotAuthorized();
+        session.UserId.ShouldBeNull();
     }
 }

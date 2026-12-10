@@ -57,6 +57,31 @@ public sealed class SecurityHeadersTests
     }
 
     [Fact]
+    public async Task The_api_the_app_host_names_for_the_widget_preview_may_be_framed()
+    {
+        // as WithWidgets sets it: an index of its own, next to the app's own entries
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Coworkee:Bff:Authority"] = "https://auth.test",
+            ["Coworkee:Bff:ClientId"] = "web",
+            ["Coworkee:Bff:ApiAddress"] = "http://api.test",
+            ["Coworkee:Bff:SecurityHeaders:Sources:frame-src:0"] = "https://maps.test",
+            ["Coworkee:Bff:SecurityHeaders:Sources:frame-src:100"] = "https://api.test",
+        });
+        builder.AddCoworkeeBff();
+        await using var app = builder.Build();
+        app.UseCoworkeeSecurityHeaders();
+        app.MapGet("/", () => "app");
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        var response = await app.GetTestClient().GetAsync("/", TestContext.Current.CancellationToken);
+
+        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("frame-src 'self' data: blob: https://auth.test https://maps.test https://api.test;");
+    }
+
+    [Fact]
     public void A_websocket_source_also_allows_its_server_over_https()
     {
         var options = new BffOptions();

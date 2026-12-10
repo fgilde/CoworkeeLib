@@ -372,6 +372,18 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     public Task<Contracts.ApiDocs.ApiDocsDto> GetApiDocsAsync(CancellationToken cancellationToken = default) =>
         GetAsync<Contracts.ApiDocs.ApiDocsDto>("api/v1/api-docs", cancellationToken);
 
+    public async Task<Contracts.Widgets.WidgetsInfoDto?> GetWidgetsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await GetAsync<Contracts.Widgets.WidgetsInfoDto>("api/v1/widgets", cancellationToken);
+        }
+        catch (ApiException e) when (e.Status == 404)
+        {
+            return null;
+        }
+    }
+
     public Task<Contracts.ApiDocs.DeveloperSdksDto> GetDeveloperSdksAsync(int version, CancellationToken cancellationToken = default) =>
         GetAsync<Contracts.ApiDocs.DeveloperSdksDto>($"api/v1/developer/sdks?version={version}", cancellationToken);
 

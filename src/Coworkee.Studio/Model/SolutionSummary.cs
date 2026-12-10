@@ -21,6 +21,7 @@ public sealed record SolutionSummary(IReadOnlyList<string> Projects, IReadOnlyLi
             .Concat(On("samples") ? ["Catalog", "Documents"] : [])
             .Concat(On("airworks") ? ["AirWorks"] : [])
             .Concat(On("elsaStudio") ? ["ElsaStudio"] : [])
+            .Concat(On("widgets") ? ["Widgets", "Widgets.Components"] : [])
             .Concat(spec.Modules.Select(m => m.Name).Where(n => n.Length > 0))
             .Concat(On("tests") ? TestProjects : [])
             .Select(p => $"{name}.{p}")

@@ -14,6 +14,7 @@ internal sealed class ApiKeyModel : IModelContributor
             key.Property(k => k.Description).HasMaxLength(ApiKeyLimits.Description);
             key.Property(k => k.Prefix).HasMaxLength(20);
             key.Property(k => k.SecretHash).HasMaxLength(64).IsNotAudited();
+            key.Property(k => k.PublishableSecret).HasMaxLength(80).IsNotAudited();
             key.Property(k => k.LastUsedIp).HasMaxLength(64);
             key.HasIndex(k => k.SecretHash).IsUnique();
             key.HasIndex(k => new { k.TenantId, k.UserId });

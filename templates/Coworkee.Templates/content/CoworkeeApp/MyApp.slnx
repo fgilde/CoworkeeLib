@@ -22,6 +22,10 @@
     <Project Path="src/MyApp.ServiceDefaults/MyApp.ServiceDefaults.csproj" />
     <Project Path="src/MyApp.Web.Client/MyApp.Web.Client.csproj" />
     <Project Path="src/MyApp.Web/MyApp.Web.csproj" />
+<!--#if (widgets) -->
+    <Project Path="src/MyApp.Widgets/MyApp.Widgets.csproj" />
+    <Project Path="src/MyApp.Widgets.Components/MyApp.Widgets.Components.csproj" />
+<!--#endif -->
   </Folder>
 <!--#if (tests) -->
   <Folder Name="/tests/">

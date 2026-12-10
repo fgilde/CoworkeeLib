@@ -128,9 +128,25 @@ Eine App ohne diesen Abschnitt behält Swagger UI genau wie bisher. Die CLI schr
 
 Die Einstellung ist global (*Administration → Einstellungen → System*, Gruppe *API-Dokumentation*) und gibt es nur auf Hosts mit eingeschalteter Doku. Öffne die Oberflächen unter der Adresse der Web-App: Der Web-Host leitet `/api-docs`, `/swagger`, `/scalar`, `/redoc` und `/openapi` an die API weiter. Angemeldet läuft jede ausprobierte Anfrage in deinem Namen: Die Oberflächen senden das Cookie der Sitzung und den Header `X-CSRF: 1`, der Web-Host ergänzt das Token. Im öffentlichen Modus probiert ein nicht angemeldeter Besucher Anfragen mit einem [API-Schlüssel](../security/api-keys.md#in-der-api-doku) aus, den er eingibt; Anfragen ohne Sitzung gehen ohne Cookies hinaus, und eine Anfrage mit eigenem Schlüssel handelt als dieser Schlüssel, nie mit der Sitzung von jemandem. Der öffentliche Modus zeigt nicht mehr, als das anonyme OpenAPI-Dokument ohnehin zeigt.
 
-### Der Navigationseintrag
+### Die Navigationsgruppe API
 
-Der Eintrag **API** führt zu `/api-docs` und erscheint nur, solange die API den Besucher die Doku lesen lässt (`GET /api/v1/api-docs` antwortet; `404`, solange die Doku aus ist, `401`/`403`, solange er nicht darf). Er öffnet das Entwicklerportal, wenn `Portal` an ist, sonst die Standardreferenz. Ein Lesezeichen oder ein harter Aufruf von `/api-docs` geht über den Web-Host an die API, die genauso weiterleitet; `/api-docs?reference` führt immer zur Standardreferenz (der AirWorks-Client nutzt das). Früher zeigte der Eintrag auf `/swagger`: Gespeicherte Navigations-Layouts, `Hide("/swagger")` und Platzierungen von `/swagger` funktionieren weiter, weil der Eintrag auch auf seine frühere Adresse hört (`CoworkeeNavItem.FormerHrefs`). Der Seitenschlüssel `developer` gilt auch für den Eintrag: `options.Pages.Disable("developer")` entfernt ihn.
+Die Navigationsgruppe **API** sammelt die Einträge für Entwickler: *Übersicht* (`/developer`, das Entwicklerportal), *Referenz* (`/api-docs?reference`, vom Server geladen, der zu seiner Standardreferenz weiterleitet), *SDKs* (`/developer#sdks`), *API-Schlüssel* (`/profile/api-keys`, mit `ApiKeys.Create`), *Webhooks* (`/admin/webhooks`, mit `Webhooks.Manage`; früher unter *Administration → System*), *MCP* (`/profile/api-keys#mcp`, mit `ApiKeys.Create` und `Ai.Chat`) und *Web-Komponenten* (`/developer/web-components`, solange die API Widgets ausliefert). Übersicht, Referenz und SDKs erscheinen nur, solange die API den Besucher die Doku lesen lässt (`GET /api/v1/api-docs` antwortet; `404`, solange die Doku aus ist, `401`/`403`, solange er nicht darf); Übersicht und SDKs brauchen außerdem `Portal`. Ein Lesezeichen oder ein harter Aufruf von `/api-docs` geht über den Web-Host an die API, die zum Portal oder zur Standardreferenz weiterleitet; `/api-docs?reference` führt immer zur Standardreferenz. Gespeicherte Navigations-Layouts, `Hide` und Platzierungen des früheren einzelnen Eintrags funktionieren weiter: `/api-docs` gilt für *Übersicht*, `/swagger`, `/scalar` und `/redoc` für *Referenz* (`CoworkeeNavItem.FormerHrefs`). Ein Link auf einen Abschnitt (`/developer#sdks`, `/profile/api-keys#mcp`) scrollt dorthin, sobald die Seite geladen ist; andere Fragmente lassen die Seite, wo sie ist. Der Seitenschlüssel `developer` gilt für Übersicht, Referenz und SDKs: `options.Pages.Disable("developer")` entfernt sie. Übersicht, Referenz und SDKs teilen sich ein Lesen von `GET /api/v1/api-docs` über den scoped `ApiDocsStore`, erneut gelesen, nachdem die Client-Einstellungen neu geladen wurden und nachdem sich die Berechtigungen des Benutzers geändert haben (eine live vergebene Rolle zeigt die Einträge sofort). *Web-Komponenten* fragt den scoped `WidgetsInfoStore` (Namespace `Coworkee.Client.Blazor.Api`), der `GET /api/v1/widgets` einmal für Menü, Befehlspalette, Assistent und Widget-Seiten liest und erneut, nachdem die Client-Einstellungen neu geladen wurden oder ein Lesen fehlschlug:
+
+```razor
+@inject WidgetsInfoStore Widgets
+
+@if (_info is not null)
+{
+    <MudText>@_info.Manifest.Widgets.Count widgets from @_info.BaseUrl</MudText>
+}
+
+@code {
+    private WidgetsInfoDto? _info;
+
+    // null while the API serves no widgets
+    protected override async Task OnInitializedAsync() => _info = await Widgets.GetAsync();
+}
+```
 
 ## Versionen
 

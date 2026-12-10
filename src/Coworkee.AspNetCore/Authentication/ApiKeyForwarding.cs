@@ -33,5 +33,6 @@ public static class ApiKeyForwarding
 
     public static bool HasApiKey(HttpRequest request) =>
         request.Headers[ApiKeyDefaults.Header].ToString().Trim().Length > 0
-        || request.Headers.Authorization.ToString().StartsWith("Bearer " + ApiKeyDefaults.Prefix, StringComparison.Ordinal);
+        || request.Headers.Authorization.ToString() is var authorization
+            && (authorization.StartsWith("Bearer " + ApiKeyDefaults.Prefix, StringComparison.Ordinal) || authorization.StartsWith("Bearer " + ApiKeyDefaults.PublishablePrefix, StringComparison.Ordinal));
 }

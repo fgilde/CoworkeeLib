@@ -1,6 +1,6 @@
 # CMS-Seiten
 
-`Coworkee.Cms` (Server) und `Coworkee.Client.Blazor.Cms` (Client) ergänzen Seiten, die Administratoren in Markdown oder HTML schreiben: ein Impressum, eine Datenschutzseite, Hilfe, eine Startseite. Jedes Speichern ist eine Version, der Zugriff steht allen, den Angemeldeten, Rollen oder Gruppen offen, eine Seite zeigt sich mit oder ohne Layout der App, und Seiten werden zu Einträgen der Navigation, der Kopfzeile und einer Fußzeile. Der Server rendert und bereinigt; der Browser zeigt nur das Ergebnis.
+`Coworkee.Cms` (Server) und `Coworkee.Client.Blazor.Cms` (Client) ergänzen Seiten, die Administratoren in Markdown oder HTML schreiben: ein Impressum, eine Datenschutzseite, Hilfe, eine Startseite. Jedes Speichern ist eine Version, der Zugriff steht allen, den Angemeldeten, Rollen oder Gruppen offen, eine Seite lässt sich auf Netze und Domains beschränken, sie zeigt sich mit oder ohne Layout der App, HTML-Seiten können die [Web-Komponenten](../web/web-components.md) der App enthalten, und Seiten werden zu Einträgen der Navigation, der Kopfzeile und einer Fußzeile. Der Server rendert und bereinigt; der Browser zeigt nur das Ergebnis.
 
 ## Einrichtung
 
@@ -38,8 +38,9 @@ Die Seitenansicht ist eine Bibliotheksseite mit einer Catch-all-Route (`{*Slug}`
 Der Editor hat:
 
 - **Titel** und **Adresse** (den Slug): Kleinbuchstaben, Ziffern und Bindestriche, ein Schrägstrich zwischen Teilen, z. B. `help/getting-started` (`^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$`, höchstens 200 Zeichen). Eine neue Seite schlägt die Adresse aus dem Titel vor. Die Adresse ist pro Mandant eindeutig.
-- **Format** (`Markdown` oder `Html`) und den **Quelltext** (höchstens 200.000 Zeichen) im Code-Editor, mit einer Live-Vorschau, die der Server rendert.
+- **Format** (`Markdown` oder `Html`) und den **Inhalt** (höchstens 200.000 Zeichen), mit einer Live-Vorschau, die der Server rendert. HTML-Seiten nutzen den Seiteneditor mit den Modi **Visuell** und **Quelltext**, denselben Editor mit denselben Regeln wie [Mail-Vorlagen](mailing.md#vorlage-bearbeiten) (`MailBodyEditor` ohne Platzhalter): Der visuelle Modus bearbeitet den Text, behält jedes Element, das er verändern würde, als geschützten Chip und folgt der Editor-Einstellung *Rich-Text-Editor* (`Editors.RichTextEditor`). Markdown-Seiten werden als Quelltext im Code-Editor bearbeitet. Mit Web-Komponenten in der App fügt *Web-Komponente einfügen* eine an der Cursorposition ein, siehe [unten](#web-komponenten-auf-seiten).
 - **Zugriff**, mit der Rollenliste und der Gruppenauswahl für *Ausgewählte Rollen* und *Ausgewählte Gruppen* (je höchstens 100; eine gewählte Rolle, die der Administrator nicht lesen kann, ohne `Roles.View` oder gelöscht, zeigt sich als *Unbekannte Rolle* und lässt sich trotzdem entfernen). Jedes Speichern sendet ihn mit (`SaveCmsPageRequest.Access`); eine Anfrage ohne ihn antwortet mit `400` (*Wählen Sie, wer die Seite öffnen darf.*), so macht eine Änderung, die ihn weglässt, eine eingeschränkte Seite nie offener.
+- **Nur von**: *Erlaubte IP-Bereiche* und *Erlaubte Domains*, einer pro Zeile; leere Felder beschränken nichts, siehe [unten](#erlaubte-ip-bereiche-und-domains).
 - **Platzierung**: ein Symbol für die Seitenliste aus der Symbolauswahl (gespeichert als sein SVG, bis 4.000 Zeichen) oder getippt: der Name eines Material-Symbols (`HelpOutline` für das umrandete, `Filled.Help` für einen anderen Stil), Klassen eines Schriftsymbols (`fas fa-circle-question`) oder einfache SVG-Formen, wie in der Navigation. Anderes Markup wird mit `400` abgelehnt; ein einzelnes Wort, das kein Material-Symbol benennt, zeigt statt einer Lücke das Standardsymbol, *Mit App-Leiste, Navigation und Fußzeile anzeigen*, *Link in der Fußzeile* und dessen *Position in der Fußzeile* (kleinere Zahlen zuerst).
 - **Versionen**: neueste zuerst mit Autor und Zeit; ein Klick zeigt eine in der Vorschau, *Wiederherstellen* speichert ihren Titel, ihr Format und ihren Quelltext als neue Version (Zugriff und Platzierung bleiben). Alle Versionen bleiben erhalten.
 
@@ -66,6 +67,46 @@ Im Client kommt ein abgemeldeter Besucher, der eine Seite öffnet, die er nicht 
 
 Ist *Mit App-Leiste, Navigation und Fußzeile anzeigen* aus (`WithLayout = false`), ruft die Seitenansicht `LayoutState.SetBare(true)` auf: `CoworkeeLayout` zeigt nur die Seite, keine App-Leiste, Navigation, Fußzeile oder Assistent, wie mit `?embed=1`. Der Wechsel zu einer anderen Seite stellt das Layout wieder her. Siehe [Client und Layout](../ui/client.md#eingebettete-seiten).
 
+So eine eigenständige Seite kann eine Seite einer anderen Website ersetzen: Eine Tracking-Seite mit einer `cw-data-table`, von der Website des Kunden unter einer eigenen Domain geöffnet (*Erlaubte Domains*), zeigt nichts von der App außer ihrem Inhalt und ihren Komponenten.
+
+## Erlaubte IP-Bereiche und Domains
+
+*Nur von* im Editor beschränkt eine Seite auf Netze und Hostnamen (`SaveCmsPageRequest.AllowedIpRanges`, `AllowedDomains`, je höchstens 50):
+
+- **Erlaubte IP-Bereiche**: Adressen oder CIDR-Bereiche (`203.0.113.0/24`, `2001:db8::/32`), die Client-Adresse wird hinter vertrauenswürdigen Proxys ermittelt;
+- **Erlaubte Domains**: schlichte Hostnamen (`tracking.example.com`), kleingeschrieben, ohne Schema, Pfad oder Port.
+
+Ein Besucher außerhalb bekommt `404` für die Seite, und die Seite fehlt in Navigation, Kopf- und Fußzeile, genau so, als gäbe es sie nicht. Sind beide Listen gesetzt, müssen beide passen; leere Listen beschränken nichts. Die Admin-Seiten und -Endpunkte ignorieren die Beschränkungen, Redakteure finden die Seite also weiter. Ein Speichern, das eine Liste weglässt (`null`, etwa ein älterer Client oder ein Werkzeug), behält sie, eine leere Liste entfernt sie. Domains platzieren eine Seite, IP-Bereiche schützen sie: siehe [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md).
+
+![Der Zugriffsbereich des Seiteneditors mit Nur von: erlaubte IP-Bereiche und erlaubte Domains, hell](../assets/screenshots/cms-page-restrictions-light.webp){ .shot loading=lazy }
+
+## Web-Komponenten auf Seiten
+
+HTML-Seiten behalten die Tags der registrierten [Web-Komponenten](../web/web-components.md) der App mit den Attributen, die jede deklariert (dazu `group` und `class`), und die Seitenansicht rendert sie an ihrer Stelle als die echten Komponenten, auch innerhalb anderer Elemente:
+
+```html
+<h2>Unsere Produkte</h2>
+<div class="cols">
+  <cw-data-table set="Products" columns="Name,Price" group="shop"></cw-data-table>
+  <cw-record set="Products" fields="Name,Price,Description" group="shop"></cw-record>
+</div>
+```
+
+*Web-Komponente einfügen* (sichtbar, wenn die API Komponenten liefert) öffnet einen Dialog mit der Komponentenauswahl, ihrer Beschreibung, dem Attributformular des [Entwicklerportals](../web/web-components.md#die-seite-im-entwicklerportal) und dem entstehenden HTML und fügt das schlichte Tag an der Cursorposition ein: im Quelltext als Text, im visuellen Modus als geschützten Chip. Die Vorschau des Editors rendert die Komponenten live.
+
+![Der Seiteneditor mit einem Chip einer Web-Komponente im visuellen Modus und der Live-Vorschau der Komponenten, dunkel](../assets/screenshots/web-components-cms-editor-dark.webp){ .shot loading=lazy }
+
+In der App nutzen die Komponenten die Anmeldung der App (kein Popup, kein veröffentlichbarer Schlüssel) und ihre Echtzeitverbindung und lesen mit den Rechten des Besuchers; ein abgemeldeter Besucher sieht, was anonyme Komponenten zeigen, und *Anmelden* führt zur Anmeldung der App. Der Web-Client schaltet es mit einer Referenz auf `MyApp.Widgets.Components` ein:
+
+```csharp
+builder.Services.AddCoworkeeCms(baseAddress);
+builder.Services.AddCoworkeeCmsWidgets(baseAddress, WidgetCatalog.Register);
+```
+
+Die Vorlage tut das, wenn beide Optionen `cms` und `widgets` an sind. Ohne rendern Seiten wie bisher. Eine Komponente, deren Attribut sich nicht lesen lässt, rendert ohne dieses Attribut, und eine, die scheitert, entfällt; Redakteure (`Cms.Manage`) sehen eine Zeile, die sagt, welche. HTML-Seiten rendern aus ihrem Quelltext mit den jetzt registrierten Komponenten, eine später registrierte Komponente erscheint also auch auf früher gespeicherten Seiten ohne erneutes Speichern.
+
+![Eine CMS-Seite mit Web-Komponenten, in der App gerendert, hell](../assets/screenshots/web-components-cms-page-light.webp){ .shot loading=lazy }
+
 ## Navigation, Kopfzeile und Fußzeile
 
 `CmsNavigationTargets` ist ein `INavigationTargetProvider` der Art `page`: Der [Navigationseditor](../ui/client.md#navigationseditor) und die Kopfzeilen-Seite bieten jede Seite als Eintrag an (`page:<id>`), beschriftet mit ihrem Zugriffstext. Ein Eintrag zeigt sich nur Benutzern, die die Seite öffnen dürfen, und seine Adresse folgt dem Slug. Titel und Symbol folgen nicht: Der Eintrag zeigt das feste Seiten-Symbol und den Titel, den die Seite beim Hinzufügen des Eintrags hatte; der Administrator ändert beides am Eintrag selbst, das Umbenennen der Seite nicht.
@@ -80,13 +121,14 @@ Eine gespeicherte, gelöschte oder anders freigegebene Seite sendet das Signal o
 
 ## Rendern und Bereinigen
 
-Der Quelltext wird gespeichert, wie er ist; bei jedem Speichern (und für die Vorschau) macht `CmsRenderer.Render(format, content)` daraus das HTML, das Besucher bekommen:
+Der Quelltext wird gespeichert, wie er ist; bei jedem Speichern (und für die Vorschau) macht `CmsRenderer.Render(format, content, elements)` daraus das HTML, das Besucher bekommen. HTML-Seiten werden bei jedem Lesen erneut aus ihrem Quelltext gerendert, mit den jetzt registrierten Web-Komponenten (`CmsRenderer.Current`); Markdown-Seiten werden so ausgeliefert, wie sie gespeichert sind:
 
 1. Markdown geht durch Markdig mit den erweiterten Extensions (Tabellen, Aufgabenlisten, Fußnoten und mehr); HTML in Markdown bleibt erhalten, weil beide Formate danach denselben Sanitizer durchlaufen. Ein Zeilenumbruch innerhalb eines Absatzes ist Standard-Markdown: zwei Leerzeichen oder ein Backslash am Zeilenende; der Seiteneditor behält beides. Texteditoren, die Leerzeichen am Zeilenende beim Speichern entfernen (ein Skript, das Seiten über die API sendet), verlieren die zwei Leerzeichen; der Backslash übersteht das.
 2. `HtmlSanitizer` entfernt alles, was ausgeführt oder abgeschickt wird: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>` und Formularfelder, `on*`-Attribute für Event-Handler, `style`-Werte mit `expression(` oder `url(javascript:...)`, `javascript:`- und `data:`-Adressen (außer `data:image/` in `<img src>`). Auch `id`- und `name`-Attribute fallen weg, damit eine Seite keine Eigenschaften des Dokuments überschreiben kann (DOM Clobbering). `mailto:`- und `tel:`-Links bleiben.
-3. Links auf andere Websites (eine absolute Adresse, `//host`, alles, was kein schlichter Pfad dieser Website ist) bekommen `rel="noopener noreferrer"`.
+3. Registrierte Custom Elements (`CustomElementOptions`, von `Coworkee.Widgets.Server` aus dem Manifest gefüllt) bleiben in HTML-Seiten erhalten, nie in Markdown, jedes nur mit seinen eigenen Attributen. `on*`-Attribute, `srcdoc` und Werte, die mit `javascript:`, `vbscript:` oder `data:` beginnen, bleiben nie, auch nicht hinter Steuerzeichen; die URL- und Stilregeln des Sanitizers gelten weiter. Nur gültige Custom-Element-Namen lassen sich erlauben (ASCII-Kleinbuchstaben mit Bindestrich, kein SVG- oder MathML-Name wie `font-face`), `script` oder `iframe` kommen auf diesem Weg also nie durch.
+4. Links auf andere Websites (eine absolute Adresse, `//host`, alles, was kein schlichter Pfad dieser Website ist) bekommen `rel="noopener noreferrer"`.
 
-Der Client zeigt nur das gespeicherte `RenderedHtml` als Markup; er rendert nie Markdown oder den Quelltext. Quelltext und gerendertes HTML werden nicht ins Audit-Protokoll kopiert (die Versionen sind die Historie); der Autor einer Version (`CreatedBy`) wird ersetzt, wenn der Benutzer gelöscht wird, wie jede `CreatedBy`-Spalte.
+Der Client zeigt nur das HTML, das der Server schickt; er rendert nie Markdown oder den Quelltext. Mit Web-Komponenten liest er dieses HTML in Markup und Komponenten-Tags; kann er es nicht lesen (ein Tag, das er nicht kennt, ein rohes `<`, eine Verschachtelung tiefer als 256 Ebenen), zeigt sich die ganze Seite als schlichtes Markup ohne Komponenten (fail closed). Quelltext und gerendertes HTML werden nicht ins Audit-Protokoll kopiert (die Versionen sind die Historie); der Autor einer Version (`CreatedBy`) wird ersetzt, wenn der Benutzer gelöscht wird, wie jede `CreatedBy`-Spalte.
 
 ## Berechtigungen
 
@@ -100,8 +142,8 @@ Das Lesen von Seiten braucht keine Berechtigung: Die Zugriffsregel jeder Seite e
 
 | Endpunkt | |
 |---|---|
-| `GET /api/v1/cms/pages/by-slug/{slug}` | eine Seite, wie ein Besucher sie sieht (`CmsPageViewDto`: Id, Slug, Titel, bereinigtes HTML, `WithLayout`, Version); auch abgemeldet; `404`, wenn sie fehlt oder nicht sichtbar ist |
-| `GET /api/v1/cms/pages/visible` | die Seiten, die der Aufrufer öffnen darf (`CmsVisiblePageDto`), nach Position in der Fußzeile und Titel sortiert; auch abgemeldet |
+| `GET /api/v1/cms/pages/by-slug/{slug}` | eine Seite, wie ein Besucher sie sieht (`CmsPageViewDto`: Id, Slug, Titel, bereinigtes HTML, `WithLayout`, Version); auch abgemeldet; `404`, wenn sie fehlt, nicht sichtbar ist oder außerhalb ihrer IP-Bereiche und Domains aufgerufen wird |
+| `GET /api/v1/cms/pages/visible` | die Seiten, die der Aufrufer von seiner Adresse und seinem Host aus öffnen darf (`CmsVisiblePageDto`), nach Position in der Fußzeile und Titel sortiert; auch abgemeldet |
 | `GET /api/v1/cms/pages` | alle Seiten des Mandanten (`CmsPageSummaryDto`), nach Adresse |
 | `POST /api/v1/cms/pages`, `GET`, `PUT`, `DELETE /api/v1/cms/pages/{id}` | anlegen (Version 1), mit Quelltext lesen, als neue Version speichern (`409` bei veralteter `ExpectedVersion`), mit den Versionen löschen |
 | `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | die Versionen ohne Quelltext, eine Version mit Quelltext und HTML |
@@ -113,4 +155,4 @@ Alle außer den beiden Lesezugriffen für Besucher brauchen `Cms.Manage`. Der Cl
 
 ## Grenzen
 
-Keine Entwürfe oder Veröffentlichungstermine, keine Mediathek (Bilder per Adresse, zum Beispiel ein öffentlicher Link aus [Dateien](files.md)), keine Menüs in Seiten, kein Seitenbaukasten oder WYSIWYG-Editor, keine Kommentare. Abgemeldete Besucher bekommen keine Live-Updates.
+Keine Entwürfe oder Veröffentlichungstermine, keine Mediathek (Bilder per Adresse, zum Beispiel ein öffentlicher Link aus [Dateien](files.md)), keine Menüs in Seiten, kein Seitenbaukasten (der visuelle Modus bearbeitet Text, Layouts bleiben im Quelltext), keine Kommentare. HTML wird bei jedem Lesen bereinigt, ein Aufwand, der mit Seitengröße und Verkehr wächst. Abgemeldete Besucher bekommen keine Live-Updates.

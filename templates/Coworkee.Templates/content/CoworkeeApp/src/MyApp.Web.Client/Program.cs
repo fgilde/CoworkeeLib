@@ -10,6 +10,10 @@ using Coworkee.Client.Blazor.Reporting;
 #if (cms)
 using Coworkee.Client.Blazor.Cms;
 #endif
+#if (withCmsWidgets)
+using Coworkee.Client.Blazor.Cms.Widgets;
+using MyApp.Widgets.Components;
+#endif
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 #if (samples)
 using Coworkee.Client.Blazor.CommandPalette;
@@ -62,6 +66,10 @@ builder.Services.AddCoworkeeReporting(baseAddress);
 #endif
 #if (cms)
 builder.Services.AddCoworkeeCms(baseAddress);
+#endif
+#if (withCmsWidgets)
+// the web components of WidgetCatalog on the HTML pages of the CMS, rendered in the app with its sign-in
+builder.Services.AddCoworkeeCmsWidgets(baseAddress, WidgetCatalog.Register);
 #endif
 var host = builder.Build();
 await host.Services.InitializeCoworkeeClientAsync();

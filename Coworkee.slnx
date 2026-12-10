@@ -58,6 +58,10 @@
     <Project Path="src/Coworkee.Alerts/Coworkee.Alerts.csproj" />
     <Project Path="src/Coworkee.Webhooks/Coworkee.Webhooks.csproj" />
     <Project Path="src/Coworkee.Pdf/Coworkee.Pdf.csproj" />
+    <Project Path="src/Coworkee.Widgets/Coworkee.Widgets.csproj" />
+    <Project Path="src/Coworkee.Widgets.Build/Coworkee.Widgets.Build.csproj" />
+    <Project Path="src/Coworkee.Widgets.Testing/Coworkee.Widgets.Testing.csproj" />
+    <Project Path="src/Coworkee.Widgets.Server/Coworkee.Widgets.Server.csproj" />
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/Coworkee.Templates/Coworkee.Templates.csproj" />
@@ -114,5 +118,9 @@
     <Project Path="tests/Coworkee.Alerts.Tests/Coworkee.Alerts.Tests.csproj" />
     <Project Path="tests/Coworkee.Webhooks.Tests/Coworkee.Webhooks.Tests.csproj" />
     <Project Path="tests/Coworkee.Pdf.Tests/Coworkee.Pdf.Tests.csproj" />
+    <Project Path="tests/Coworkee.Widgets.Tests/Coworkee.Widgets.Tests.csproj" />
+    <Project Path="tests/Coworkee.Widgets.Server.Tests/Coworkee.Widgets.Server.Tests.csproj" />
+    <Project Path="tests/Coworkee.Widgets.Sample/Coworkee.Widgets.Sample.csproj" />
+    <Project Path="tests/Coworkee.Widgets.E2E.Tests/Coworkee.Widgets.E2E.Tests.csproj" />
   </Folder>
 </Solution>

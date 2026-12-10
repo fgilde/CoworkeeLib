@@ -1,9 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -218,5 +221,140 @@ public sealed class PageAccessTests(CmsApp app) : IAsyncLifetime
 
         (await SignedOut.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/legal/imprint", Ct))!.Slug.ShouldBe("legal/imprint");
         (await OpenAsync(SignedOut, "legal")).ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // a signed-out request as the test server's peer, with the headers a proxy would write
+    private async Task<HttpStatusCode> OpenFromAsync(string path, string? peer, string host = "localhost", params (string Name, string Value)[] headers) =>
+        (HttpStatusCode)(await app.App.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Path = path;
+            c.Request.Host = new HostString(host);
+            foreach (var (name, value) in headers)
+            {
+                c.Request.Headers[name] = value;
+            }
+
+            c.Connection.RemoteIpAddress = peer is null ? null : IPAddress.Parse(peer);
+        }, Ct)).Response.StatusCode;
+
+    private async Task<List<string>> VisibleFromAsync(string host)
+    {
+        var context = await app.App.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Path = $"{Pages}/visible";
+            c.Request.Host = new HostString(host);
+            c.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.4");
+        }, Ct);
+        return (await JsonSerializer.DeserializeAsync<List<CmsVisiblePageDto>>(context.Response.Body, JsonSerializerOptions.Web, Ct))!.Select(p => p.Slug).Order().ToList();
+    }
+
+    [Fact]
+    public async Task A_page_restricted_to_ip_ranges_is_404_from_other_addresses()
+    {
+        await CreateAsync(Admin, Page("x", CmsAccess.Anonymous) with { AllowedIpRanges = ["203.0.113.0/24"] });
+        const string path = $"{Pages}/by-slug/x";
+
+        (await OpenFromAsync(path, "203.0.113.4")).ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(path, "198.51.100.1")).ShouldBe(HttpStatusCode.NotFound);
+        // a trusted proxy (private network) names the client
+        (await OpenFromAsync(path, "10.0.0.5", headers: ("X-Forwarded-For", "203.0.113.4"))).ShouldBe(HttpStatusCode.OK);
+        // a client's own header from outside decides nothing
+        (await OpenFromAsync(path, "198.51.100.1", headers: ("X-Forwarded-For", "203.0.113.4"))).ShouldBe(HttpStatusCode.NotFound);
+        (await OpenFromAsync(path, null)).ShouldBe(HttpStatusCode.NotFound);
+        // the admin API ignores the restriction
+        (await Admin.GetFromJsonAsync<List<CmsPageSummaryDto>>(Pages, Ct))!.ShouldContain(p => p.Slug == "x");
+    }
+
+    [Fact]
+    public async Task A_page_restricted_to_a_domain_is_404_elsewhere()
+    {
+        await CreateAsync(Admin, Page("x", CmsAccess.Anonymous) with { AllowedDomains = ["tracking.example.com"] });
+        await CreateAsync(Admin, Page("open", CmsAccess.Anonymous));
+        const string path = $"{Pages}/by-slug/x";
+
+        (await OpenFromAsync(path, "203.0.113.4", "Tracking.Example.com:8443")).ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(path, "203.0.113.4", "other.example.com")).ShouldBe(HttpStatusCode.NotFound);
+        (await OpenFromAsync(path, "10.0.0.5", "internal", ("X-Forwarded-Host", "tracking.example.com"))).ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(path, "198.51.100.1", "internal", ("X-Forwarded-Host", "tracking.example.com"))).ShouldBe(HttpStatusCode.NotFound);
+        (await VisibleFromAsync("other.example.com")).ShouldBe(["open"]);
+        (await VisibleFromAsync("tracking.example.com")).ShouldBe(["open", "x"]);
+    }
+
+    [Fact]
+    public async Task Restrictions_are_validated_and_need_the_manage_permission()
+    {
+        var badRange = await Admin.PostAsJsonAsync(Pages, Page("a") with { AllowedIpRanges = ["10.0.0.0/33"] }, Ct);
+        badRange.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await badRange.Content.ReadAsStringAsync(Ct)).ShouldContain("Enter IP addresses or ranges such as 203.0.113.0/24, one per line.");
+        var badDomain = await Admin.PostAsJsonAsync(Pages, Page("b") with { AllowedDomains = ["https://x.example/"] }, Ct);
+        badDomain.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await badDomain.Content.ReadAsStringAsync(Ct)).ShouldContain("Enter host names such as tracking.example.com, without https:// or a path, one per line.");
+        (await Admin.PostAsJsonAsync(Pages, Page("c") with { AllowedDomains = ["x.example:8443"] }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Admin.PostAsJsonAsync(Pages, Page("d") with { AllowedIpRanges = [.. Enumerable.Range(0, 51).Select(i => $"10.0.{i}.0/24")] }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var bob = app.As(await CreateUserAsync("bob@acme.test"), _setup.TenantId);
+        (await bob.PostAsJsonAsync(Pages, Page("e") with { AllowedIpRanges = ["203.0.113.0/24"] }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // stored trimmed, domains in lower case without the trailing dot
+        var saved = await CreateAsync(Admin, Page("f") with { AllowedIpRanges = [" 203.0.113.0/24 "], AllowedDomains = ["Tracking.Example.com."] });
+        saved.AllowedIpRanges.ShouldBe(["203.0.113.0/24"]);
+        saved.AllowedDomains.ShouldBe(["tracking.example.com"]);
+
+        // a page of tenant A with restrictions stays A's: tenant B neither opens, lists nor reads it
+        var other = await app.CreateTenantAdminAsync();
+        var theirs = app.As(other.UserId, other.TenantId);
+        (await OpenAsync(theirs, "f")).ShouldBe(HttpStatusCode.NotFound);
+        (await VisibleAsync(theirs)).ShouldNotContain("f");
+        (await theirs.GetAsync($"{Pages}/{saved.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    // the assistant's edit tool and older clients send no lists: the page must not open up to everybody
+    [Fact]
+    public async Task An_update_without_the_lists_keeps_the_restrictions_and_empty_lists_remove_them()
+    {
+        var page = await CreateAsync(Admin, Page("x", CmsAccess.Anonymous) with { AllowedIpRanges = ["203.0.113.0/24"], AllowedDomains = ["tracking.example.com"] });
+        const string path = $"{Pages}/by-slug/x";
+
+        var kept = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page("x", CmsAccess.Anonymous) with { Title = "Renamed" }, Ct);
+        kept.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var saved = (await kept.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+        saved.Title.ShouldBe("Renamed");
+        saved.AllowedIpRanges.ShouldBe(["203.0.113.0/24"]);
+        saved.AllowedDomains.ShouldBe(["tracking.example.com"]);
+        (await OpenFromAsync(path, "198.51.100.1", "tracking.example.com")).ShouldBe(HttpStatusCode.NotFound);
+        (await OpenFromAsync(path, "203.0.113.4", "other.example.com")).ShouldBe(HttpStatusCode.NotFound);
+
+        // one list given, the other left out: only the given one changes
+        var domainsOnly = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page("x", CmsAccess.Anonymous) with { AllowedDomains = [] }, Ct);
+        saved = (await domainsOnly.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+        saved.AllowedIpRanges.ShouldBe(["203.0.113.0/24"]);
+        saved.AllowedDomains.ShouldBeEmpty();
+        (await OpenFromAsync(path, "203.0.113.4", "other.example.com")).ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(path, "198.51.100.1")).ShouldBe(HttpStatusCode.NotFound);
+
+        var cleared = await Admin.PutAsJsonAsync($"{Pages}/{page.Id}", Page("x", CmsAccess.Anonymous) with { AllowedIpRanges = [], AllowedDomains = [] }, Ct);
+        saved = (await cleared.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!;
+        saved.AllowedIpRanges.ShouldBeEmpty();
+        saved.AllowedDomains.ShouldBeEmpty();
+        (await OpenFromAsync(path, "198.51.100.1", "other.example.com")).ShouldBe(HttpStatusCode.OK);
+    }
+
+    // a page saved before its web component was registered (the stored render lost the tag) shows it without another save
+    [Fact]
+    public async Task Html_pages_show_the_web_components_registered_now_without_another_save()
+    {
+        var page = await CreateAsync(Admin, Page("x", CmsAccess.Anonymous) with { Content = $"<div><{TestCmsModule.Widget} page-size=\"3\"></{TestCmsModule.Widget}></div>" });
+        page.Html.ShouldBe($"<div><{TestCmsModule.Widget} page-size=\"3\"></{TestCmsModule.Widget}></div>");
+        await app.InDbAsync(new ImpersonatedUser(null, null), async services =>
+        {
+            var db = services.GetRequiredService<CmsTestDbContext>();
+            (await db.Set<CmsPage>().IgnoreQueryFilters().SingleAsync(p => p.Id == page.Id, Ct)).RenderedHtml = "<div></div>";
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        (await SignedOut.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/x", Ct))!.Html.ShouldContain($"<{TestCmsModule.Widget} page-size=\"3\">");
+        // the editor's preview starts from the same render
+        (await Admin.GetFromJsonAsync<CmsPageDto>($"{Pages}/{page.Id}", Ct))!.Html.ShouldContain($"<{TestCmsModule.Widget} page-size=\"3\">");
     }
 }

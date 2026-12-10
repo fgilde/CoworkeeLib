@@ -88,6 +88,8 @@ public sealed class RateLimitingTests
             ("apiKeys", RateLimitRuleSource.BuiltIn, 10, TimeSpan.FromMinutes(1)),
             ("upload", RateLimitRuleSource.BuiltIn, 120, TimeSpan.FromMinutes(1)),
             ("tokens", RateLimitRuleSource.BuiltIn, 120, TimeSpan.FromMinutes(1)),
+            ("widgets", RateLimitRuleSource.BuiltIn, 60, TimeSpan.FromMinutes(1)),
+            ("widgetsOrigin", RateLimitRuleSource.BuiltIn, 600, TimeSpan.FromMinutes(1)),
             ("mine", RateLimitRuleSource.Configured, 5, TimeSpan.FromMinutes(1)),
         ], ignoreOrder: true);
         rules.ShouldAllBe(r => r.Target == RateLimitTarget.Policy && r.Policy == r.BuiltIn && r.Algorithm == RateLimitAlgorithm.FixedWindow && !r.HasAudience);
@@ -350,6 +352,146 @@ public sealed class RateLimitingTests
         (await counters.AcquireAsync("k", rule, Ct)).Allowed.ShouldBeTrue();
     }
 
+    private static Task<HttpStatusCode> CallAsync(
+        WebApplication app, string path, string peer, string? origin = null, string? forwardedFor = null, IReadOnlyDictionary<string, string>? headers = null) =>
+        app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Path = path;
+            c.Connection.RemoteIpAddress = IPAddress.Parse(peer);
+            if (origin is not null)
+            {
+                c.Request.Headers.Origin = origin;
+            }
+
+            if (forwardedFor is not null)
+            {
+                c.Request.Headers["X-Forwarded-For"] = forwardedFor;
+            }
+
+            foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+            {
+                c.Request.Headers[name] = value;
+            }
+        }, Ct).ContinueWith(t => (HttpStatusCode)t.Result.Response.StatusCode, TaskScheduler.Default);
+
+    private static Dictionary<string, string?> TwoPolicies(int origin = 3) => new()
+    {
+        ["Coworkee:RateLimiting:Policies:widgets:PermitLimit"] = "2",
+        ["Coworkee:RateLimiting:Policies:widgetsOrigin:PermitLimit"] = origin.ToString(CultureInfo.InvariantCulture),
+    };
+
+    [Fact]
+    public async Task An_endpoint_with_two_policies_counts_both_budgets()
+    {
+        await using var app = await StartAsync(TwoPolicies());
+
+        (await CallAsync(app, "/widget", "1.1.1.1", "https://a.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.1", "https://b.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.1", "https://c.example")).ShouldBe(HttpStatusCode.TooManyRequests); // IP budget 2
+
+        await using var origins = await StartAsync(TwoPolicies());
+        (await CallAsync(origins, "/widget", "1.1.1.1", "https://a.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(origins, "/widget", "1.1.1.2", "https://a.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(origins, "/widget", "1.1.1.3", "https://a.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(origins, "/widget", "1.1.1.4", "https://a.example")).ShouldBe(HttpStatusCode.TooManyRequests); // origin budget 3
+    }
+
+    [Fact]
+    public async Task Origin_partition_normalizes_and_groups_requests_without_origin()
+    {
+        await using var app = await StartAsync(TwoPolicies(origin: 2));
+
+        (await CallAsync(app, "/widget", "1.1.1.1", "https://A.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.2", "https://a.example:443")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.3", "https://a.example")).ShouldBe(HttpStatusCode.TooManyRequests);
+
+        (await CallAsync(app, "/widget", "1.1.1.4")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.5")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.6")).ShouldBe(HttpStatusCode.TooManyRequests); // "none" is one origin
+    }
+
+    [Fact]
+    public async Task Own_origins_count_per_client_not_together()
+    {
+        var settings = TwoPolicies();
+        settings["Coworkee:RateLimiting:OwnOrigins:0"] = "https://app.example";
+        await using var app = await StartAsync(settings);
+
+        for (var i = 1; i <= 5; i++)
+        {
+            (await CallAsync(app, "/widget", $"1.1.1.{i}", "https://app.example")).ShouldBe(HttpStatusCode.OK);
+        }
+
+        // one client keeps its own budget: the IP policy (2) answers the third
+        (await CallAsync(app, "/widget", "1.1.1.1", "https://app.example")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "1.1.1.1", "https://app.example")).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task The_origin_partition_alone_counts_an_own_origin_per_client()
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Coworkee:RateLimiting:Policies:widgetsOrigin:PermitLimit"] = "3",
+            ["Coworkee:RateLimiting:OwnOrigins:0"] = "https://app.example",
+        };
+        await using var app = await StartAsync(settings);
+
+        for (var i = 1; i <= 5; i++)
+        {
+            (await CallAsync(app, "/origin-only", $"1.1.1.{i}", "https://app.example")).ShouldBe(HttpStatusCode.OK);
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            (await CallAsync(app, "/origin-only", "1.1.1.9", "https://app.example")).ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await CallAsync(app, "/origin-only", "1.1.1.9", "https://app.example")).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task The_request_host_counts_as_own_origin_behind_a_trusted_proxy()
+    {
+        var settings = new Dictionary<string, string?> { ["Coworkee:RateLimiting:Policies:widgetsOrigin:PermitLimit"] = "3" };
+        var forwarded = new Dictionary<string, string> { ["X-Forwarded-Host"] = "app.example", ["X-Forwarded-Proto"] = "https" };
+        await using var app = await StartAsync(settings);
+
+        // the proxy (a private address, trusted by default) forwards five visitors of the app's own host: each has its own budget
+        for (var i = 1; i <= 5; i++)
+        {
+            (await CallAsync(app, "/origin-only", "10.0.0.5", "https://app.example", $"203.0.113.{i}", forwarded)).ShouldBe(HttpStatusCode.OK);
+        }
+
+        // the scheme counts: http is another origin, which shares one budget
+        for (var i = 1; i <= 3; i++)
+        {
+            (await CallAsync(app, "/origin-only", "10.0.0.5", "http://app.example", $"203.0.113.{i}", forwarded)).ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await CallAsync(app, "/origin-only", "10.0.0.5", "http://app.example", "203.0.113.4", forwarded)).ShouldBe(HttpStatusCode.TooManyRequests);
+
+        // an untrusted peer cannot claim the host: the origin's budget applies
+        await using var direct = await StartAsync(settings);
+        for (var i = 1; i <= 3; i++)
+        {
+            (await CallAsync(direct, "/origin-only", $"198.51.100.{i}", "https://app.example", headers: forwarded)).ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await CallAsync(direct, "/origin-only", "198.51.100.4", "https://app.example", headers: forwarded)).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task The_ip_partition_counts_the_forwarded_client()
+    {
+        await using var app = await StartAsync(TwoPolicies(origin: 100));
+
+        (await CallAsync(app, "/widget", "10.0.0.5", forwardedFor: "203.0.113.7")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "10.0.0.5", forwardedFor: "203.0.113.7")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "10.0.0.5", forwardedFor: "203.0.113.8")).ShouldBe(HttpStatusCode.OK);
+        (await CallAsync(app, "/widget", "10.0.0.5", forwardedFor: "203.0.113.7")).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
     private static RateLimitRuleDto Rule(
         RateLimitTarget target, string? policy = null, string? route = null, string? method = null, int limit = 10, TimeSpan? window = null,
         IReadOnlyList<Guid>? roles = null, IReadOnlyList<Guid>? groups = null) =>
@@ -416,6 +558,8 @@ public sealed class RateLimitingTests
         {
             app.MapGet("/limited", () => Results.Ok()).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Ai);
             app.MapGet("/free", () => Results.Ok());
+            app.MapGet("/widget", () => Results.Ok()).RequireCoworkeeRateLimits(CoworkeeRateLimitOptions.Widgets, CoworkeeRateLimitOptions.WidgetsOrigin);
+            app.MapGet("/origin-only", () => Results.Ok()).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.WidgetsOrigin);
             app.MapGet("/alive", () => Results.Ok());
             // as MapHealthChecks and MapHub mark their endpoints
             app.MapGet("/health", () => Results.Ok()).WithDisplayName("Health checks");

@@ -124,4 +124,17 @@ public sealed class MailMentionHtmlTests
     [Fact]
     public void Mention_markup_opens_in_visual_mode() =>
         MailVisualMode.Allowed($"<p>Hi {MailMentionHtml.Mention("user.first_name")}</p>").ShouldBeTrue();
+
+    // a custom element (a web component on a CMS page) is kept as written behind a chip named by its tag
+    [Fact]
+    public void A_custom_element_becomes_a_chip_and_comes_back_unchanged()
+    {
+        const string body = "<p>Track</p><cw-tracking number=\"S1\" dense></cw-tracking>";
+
+        var mentions = MailMentionHtml.ToMentions(body, Known);
+
+        mentions.ShouldContain("data-value=\"&lt;cw-tracking&gt;\"");
+        mentions.ShouldNotContain("<cw-tracking");
+        MailMentionHtml.ToScriban(mentions, Known).ShouldBe(body);
+    }
 }

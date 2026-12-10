@@ -262,7 +262,7 @@ public static partial class MailMentionHtml
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
 
-    [GeneratedRegex(@"(?<other><!--.*?-->|<![^>]*>)|(?<tag></?(?<name>[a-zA-Z][a-zA-Z0-9]*)(?<attributes>[^>]*)>)|(?<scriban>\{\{(?:(?!\{\{).)*?\}\})", RegexOptions.Singleline)]
+    [GeneratedRegex(@"(?<other><!--.*?-->|<![^>]*>)|(?<tag></?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?<attributes>[^>]*)>)|(?<scriban>\{\{(?:(?!\{\{).)*?\}\})", RegexOptions.Singleline)]
     private static partial Regex Token();
 
     [GeneratedRegex(@"^\{\{\s*([^\s{}]+)\s*\}\}$")]

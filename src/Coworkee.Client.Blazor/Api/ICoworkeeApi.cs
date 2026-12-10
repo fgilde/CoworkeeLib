@@ -285,6 +285,9 @@ public interface ICoworkeeApi
     /// <summary>The API docs this visitor may read; fails (404) while they are off, 401/403 while he may not.</summary>
     Task<Contracts.ApiDocs.ApiDocsDto> GetApiDocsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Where the widgets are served, their manifest and the OData sets; null (404) without the widgets server module.</summary>
+    Task<Contracts.Widgets.WidgetsInfoDto?> GetWidgetsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The SDK languages of the developer portal with how to install and call them for API <paramref name="version"/>; fails (404) without the portal.</summary>
     Task<Contracts.ApiDocs.DeveloperSdksDto> GetDeveloperSdksAsync(int version, CancellationToken cancellationToken = default);
 

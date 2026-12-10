@@ -1,7 +1,26 @@
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="api-key-dialog">
     <DialogContent>
+        <PermissionView Permission="@ApiKeyPermissions.CreatePublishable">
+            <MudToggleGroup T="ApiKeyKind" Value="_kind" ValueChanged="ChangeKindAsync" Color="Color.Primary" Outlined="true" Delimiters="true" Size="Size.Small"
+                            Class="mb-1" data-testid="api-key-kind">
+                <MudToggleItem Value="ApiKeyKind.Personal" Text="@L["Personal"]" />
+                <MudToggleItem Value="ApiKeyKind.Publishable" Text="@L["Publishable"]" />
+            </MudToggleGroup>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-3">
+                @(_kind == ApiKeyKind.Publishable
+                    ? L["For web components on other sites. The key sits in their pages, where anyone can read it: it works only on its origins and offers only view permissions."]
+                    : L["For scripts, servers and MCP clients. Keep it secret: it acts as you."])
+            </MudText>
+        </PermissionView>
         <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Required="true" MaxLength="100" Variant="Variant.Outlined" Margin="Margin.Dense"
-                      HelperText="@L["For example: Claude Desktop on my laptop"]" Class="mb-3" data-testid="api-key-name" />
+                      HelperText="@(_kind == ApiKeyKind.Publishable ? L["For example: our website"] : L["For example: Claude Desktop on my laptop"])"
+                      Class="mb-3" data-testid="api-key-name" />
+        @if (_kind == ApiKeyKind.Publishable)
+        {
+            <MudTextField T="string" @bind-Value="_origins" Label="@L["Origins"]" Lines="3" Sizing="InputSizing.Auto" MaxLines="8" Immediate="true" DebounceInterval="300" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Error="@(InvalidOrigin is not null)" ErrorText="@(InvalidOrigin is { } origin ? L["{0} is not a site address like https://shop.example.com.", origin] : null)"
+                          HelperText="@L["The sites the key works on, one per line, like https://shop.example.com."]" Class="mb-3" data-testid="api-key-origins" />
+        }
         <MudTextField T="string" @bind-Value="_description" Label="@L["Description"]" MaxLength="500" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Class="mb-3" data-testid="api-key-description" />
         <MudSelect T="int" @bind-Value="_days" Label="@L["Expires in"]" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-4" data-testid="api-key-expiry">
@@ -10,13 +29,19 @@
                 <MudSelectItem T="int" Value="days">@L["{0} days", days]</MudSelectItem>
             }
         </MudSelect>
+        <MudTextField T="string" @bind-Value="_ranges" Label="@L["Allowed IP ranges"]" Lines="2" Sizing="InputSizing.Auto" MaxLines="8" Immediate="true" DebounceInterval="300" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Error="@(InvalidRange is not null)" ErrorText="@(InvalidRange is { } range ? L["{0} is not an IP address or range like 203.0.113.0/24.", range] : null)"
+                      HelperText="@L["Optional: the key works only from these networks, one address or range per line, like 203.0.113.0/24. Empty allows any address."]"
+                      Class="mb-4" data-testid="api-key-ranges" />
         <MudStack Row="true" AlignItems="AlignItems.Center">
             <MudText Typo="Typo.subtitle2">@L["Permissions"]</MudText>
             <MudSpacer />
             <MudText Typo="Typo.caption" data-testid="api-key-selected">@L["{0} selected", _selected.Count]</MudText>
         </MudStack>
         <MudText Typo="Typo.caption" Color="Color.Secondary">
-            @L["The key can do at most what you can do; when your permissions shrink, so do the key's. MCP clients need the assistant permission."]
+            @(_kind == ApiKeyKind.Publishable
+                ? L["The key can do at most what you can do; when your permissions shrink, so do the key's."]
+                : L["The key can do at most what you can do; when your permissions shrink, so do the key's. MCP clients need the assistant permission."])
         </MudText>
         @if (_groups is null)
         {
@@ -47,7 +72,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateAsync" Disabled="@(_busy || string.IsNullOrWhiteSpace(_name) || _selected.Count == 0)"
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateAsync" Disabled="@(!CanCreate)"
                    data-testid="api-key-create">@L["Create key"]</MudButton>
     </DialogActions>
 </MudDialog>

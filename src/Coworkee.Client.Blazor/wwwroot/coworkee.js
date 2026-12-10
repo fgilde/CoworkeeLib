@@ -508,3 +508,8 @@ export function unwatchIdle() {
     idle?.stop();
     idle = undefined;
 }
+
+// a section of a page by its id, at the top of the view (its scroll-margin-top keeps it clear of the app bar); an id that is not there does nothing
+export function scrollToSection(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}

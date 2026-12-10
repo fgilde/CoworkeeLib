@@ -1,0 +1,29 @@
+@using Coworkee.Contracts.Settings
+@using Coworkee.Contracts.Widgets
+
+<RealtimeSubscription Topic="@SettingTopics.Global" OnEvent="_ => ChangedAsync()" />
+
+@if (_model is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudStack Spacing="3" data-testid="widget-settings">
+        @foreach (var name in Names.Where(n => _model.Definition(n) is not null))
+        {
+            <div data-widget-setting="@name">
+                <SettingField Model="_model" Name="@name" Changed="StateHasChanged" />
+                @if (Problem(name) is { } problem)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" data-testid="widget-setting-problem">@problem</MudText>
+                }
+            </div>
+        }
+        <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
+            <MudButton Variant="Variant.Text" Disabled="@(_saving || !Changed)" OnClick="LoadAsync" data-testid="widget-settings-discard">@L["Discard changes"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" Disabled="@(_saving || !Changed || Names.Any(n => Problem(n) is not null))"
+                       OnClick="SaveAsync" data-testid="widget-settings-save">@L["Save"]</MudButton>
+        </MudStack>
+    </MudStack>
+}

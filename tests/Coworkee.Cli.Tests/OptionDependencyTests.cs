@@ -133,7 +133,7 @@ public sealed class OptionDependencyTests
         var defaults = SpecSummary.Lines(Spec());
 
         defaults.ShouldContain("Library modules on:  auditing, notifications, chat, calls, reports, ai, backup, retention");
-        defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, alerts, extraction, cms, pdf, developerPortal, extendedAttributes, elasticsearch, eventBus, clientEntities");
+        defaults.ShouldContain("Library modules off: files, features, social, workflows, elsa, elsaStudio, webhooks, alerts, extraction, cms, pdf, developerPortal, widgets, extendedAttributes, elasticsearch, eventBus, clientEntities");
         defaults.ShouldContain("Own modules: -");
 
         var search = SpecSummary.Lines(Spec(("elasticsearch", true), ("searchEngine", "meilisearch")));

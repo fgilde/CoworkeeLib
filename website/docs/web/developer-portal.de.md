@@ -37,7 +37,7 @@ public sealed class MyAppApiModule : CoworkeeModule, IWebModule
 
 Ohne die Unterdrückungen meldet NuGet-Audit den Kiota-Builder, und ein Build, der Warnungen als Fehler behandelt, schlägt fehl. In Coworkee Studio ist das Portal die Karte *Entwicklerportal* unter den Modulen.
 
-Ist das Portal an, öffnen der Navigationseintrag **API** und `/api-docs` das Portal statt der Standardreferenz. Das Portal ist eine Bibliotheksseite mit dem Schlüssel `developer`: `options.Pages.Disable("developer")` nimmt es und den Navigationseintrag weg, `options.Pages.Replace("developer", "/my/portal")` schickt beide auf deine eigene Seite.
+Ist das Portal an, öffnen der Eintrag *Übersicht* der [Navigationsgruppe **API**](http-api.md#die-navigationsgruppe-api) und `/api-docs` das Portal statt der Standardreferenz. Das Portal ist eine Bibliotheksseite mit dem Schlüssel `developer`: `options.Pages.Disable("developer")` nimmt es und die Einträge *Übersicht*, *Referenz* und *SDKs* weg, `options.Pages.Replace("developer", "/my/portal")` schickt Übersicht und `/api-docs` auf deine eigene Seite.
 
 ## Was es zeigt
 
@@ -46,6 +46,7 @@ Ist das Portal an, öffnen der Navigationseintrag **API** und `/api-docs` das Po
 - **API-Referenz**: eine Karte pro eingeschalteter Oberfläche (Swagger UI, Scalar, Redoc) und die Standardreferenz eingebettet in die Seite, im Farbmodus der App.
 - **SDKs**: eine Karte pro Sprache mit Download, Installationsbefehlen und erstem Aufruf, alles mit der Adresse der App ausgefüllt. Bei mehreren API-Versionen wählt eine Auswahl die Version.
 - **OpenAPI**: das Dokument jeder Version für Codegeneratoren, Postman oder Insomnia.
+- **Web-Komponenten**: mit `Coworkee.Widgets.Server` in der API listet die Seite `/developer/web-components` die [Web-Komponenten](web-components.md) der App und richtet jede ein: Attribute, eine Live-Vorschau mit veröffentlichbarem Schlüssel und *Feindliches CSS*, das Snippet zum Einbetten, Ereignisse und CSS-Hooks. Sie braucht die Portal-Option nicht.
 
 ![Die SDK-Karten im Theme Midnight: TypeScript, C#, Python und Go, jede mit Download-Knopf, Installationsbefehlen und erstem Aufruf](../assets/screenshots/dev-portal-sdks-dark.webp){ .shot loading=lazy }
 
@@ -91,5 +92,6 @@ Im öffentlichen Modus probiert ein nicht angemeldeter Besucher Anfragen mit ein
 ## Siehe auch
 
 - [HTTP-APIs: API-Dokumentation](http-api.md#api-dokumentation) — die Referenzen, die Konfiguration und der Navigationseintrag
+- [Web-Komponenten](web-components.md) — Blazor-Komponenten auf fremden Websites, Liste und Detailseite
 - [SDKs](sdk.md) — Clients von Hand, die Kopie des Dokuments, `@coworkee/client`
 - [API-Schlüssel](../security/api-keys.md)

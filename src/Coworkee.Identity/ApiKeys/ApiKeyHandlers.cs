@@ -1,6 +1,8 @@
 using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Net;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Infrastructure.Persistence;
@@ -24,12 +26,12 @@ internal sealed class ApiKeyHandlers(
     public async Task<Result<IReadOnlyList<ApiKeyDto>>> HandleAsync(GetMyApiKeys query, CancellationToken cancellationToken)
     {
         var keys = await db.Set<ApiKey>().AsNoTracking().Where(k => k.UserId == Me).OrderByDescending(k => k.CreatedAt).ToListAsync(cancellationToken);
-        return keys.Select(k => k.ToDto()).ToList();
+        return keys.Select(k => k.ToDto(owner: true)).ToList();
     }
 
     /// <summary>
     /// The permissions the user may give a key: what the session has right now, within the chosen active role. Grouped like the
-    /// definitions; the others stay unknown to the user.
+    /// definitions; the others stay unknown to the user. A publishable key takes only what <see cref="PublishableKeyRules"/> allows.
     /// </summary>
     public async Task<Result<IReadOnlyList<PermissionGroupDto>>> HandleAsync(GetApiKeyScopes query, CancellationToken cancellationToken)
     {
@@ -37,6 +39,7 @@ internal sealed class ApiKeyHandlers(
         return definitions.Groups
             .Select(g => new PermissionGroupDto(g.Name, g.DisplayName, [.. definitions.All
                 .Where(d => d.Group == g.Name && delegable.Contains(d.Name))
+                .Where(d => query.Kind != ApiKeyKind.Publishable || PublishableKeyRules.Refused([d.Name], definitions, options.Value).Count == 0)
                 .Select(d => new PermissionDto(d.Name, d.DisplayName, d.Implies))]))
             .Where(g => g.Permissions.Count > 0)
             .ToList();
@@ -49,8 +52,14 @@ internal sealed class ApiKeyHandlers(
             return FromKey;
         }
 
-        var now = clock.GetUtcNow();
         var request = command.Key;
+        var publishable = request.Kind == ApiKeyKind.Publishable;
+        if (publishable && !await permissions.IsGrantedAsync(ApiKeyPermissions.CreatePublishable, cancellationToken))
+        {
+            return Error.Forbidden("api_keys.publishable", "You may not create publishable keys.");
+        }
+
+        var now = clock.GetUtcNow();
         if (request.ExpiresAt <= now || request.ExpiresAt > now.AddDays(ApiKeyDefaults.MaxLifetimeDays))
         {
             return Error.Validation(nameof(request.ExpiresAt), $"Pick an expiry within the next {ApiKeyDefaults.MaxLifetimeDays} days.");
@@ -68,7 +77,12 @@ internal sealed class ApiKeyHandlers(
             return Error.Validation(nameof(request.Scopes), $"You cannot grant permissions you do not have: {string.Join(", ", missing)}.");
         }
 
-        var (secret, prefix, hash) = ApiKeySecret.Create();
+        if (publishable && PublishableKeyRules.Refused(scopes, definitions, options.Value) is { Count: > 0 } admin)
+        {
+            return Error.Validation(nameof(request.Scopes), $"Publishable keys may only carry view permissions outside the administration: {string.Join(", ", admin)}.");
+        }
+
+        var (secret, prefix, hash) = ApiKeySecret.Create(request.Kind);
         var key = new ApiKey
         {
             TenantId = currentUser.TenantId ?? Guid.Empty,
@@ -78,12 +92,17 @@ internal sealed class ApiKeyHandlers(
             Prefix = prefix,
             SecretHash = hash,
             Scopes = scopes,
+            Kind = request.Kind,
+            PublishableSecret = publishable ? secret : null,
+            // the validator checked them
+            Origins = [.. (request.Origins ?? []).Select(o => WidgetOrigin.Normalize(o)!).Distinct(StringComparer.Ordinal)],
+            AllowedIpRanges = [.. (request.AllowedIpRanges ?? []).Select(r => IpRange.Parse(r).ToString()).Distinct(StringComparer.Ordinal)],
             ExpiresAt = request.ExpiresAt,
             CreatedAt = now,
             CreatedBy = Me,
         };
         db.Add(key);
-        return new CreatedApiKeyDto(key.ToDto(), secret);
+        return new CreatedApiKeyDto(key.ToDto(owner: true), secret);
     }
 
     public async Task<Result> HandleAsync(RevokeApiKey command, CancellationToken cancellationToken)

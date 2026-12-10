@@ -2,6 +2,7 @@ using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Identity;
+using Coworkee.Identity.ApiKeys;
 using Coworkee.Identity.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +21,7 @@ internal static partial class IdentityEndpoints
 
         var api = app.MapCoworkeeApi("/api/v1/identity").WithTags("Identity").RequireAuthorization();
         api.MapGet("/permissions/me", async (IPermissionChecker checker, CancellationToken ct) =>
-            TypedResults.Ok(await checker.GetGrantedAsync(ct)));
+            TypedResults.Ok(await checker.GetGrantedAsync(ct))).AllowPublishableKeys();
         MapIdentityApi(api);
     }
 

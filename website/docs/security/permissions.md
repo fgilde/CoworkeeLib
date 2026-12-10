@@ -82,6 +82,9 @@ In the Blazor client: `ICoworkeeApi.GetCustomPermissionsAsync`, `CreateCustomPer
 | A single resource | `await permissions.IsGrantedAsync(permission, "Folder", folderId, ct)` |
 | An endpoint group | `.RequireAuthorization()` plus the request attribute |
 | An OData set | the permission passed to `AddODataEntity` |
+| A request for everyone | `[NoPermissionRequired("reason")]` on the request type |
+
+`[NoPermissionRequired("reason")]` (Coworkee.Application.Authorization) says that a request checks no permission on purpose, and why: the theme and texts of the web components are public, a user decides about his own consent. The authorization step lets it pass, as an unmarked request; the endpoint decides between anonymous and signed in (`.RequireAuthorization()`, `AllowWidgetAnonymous()`). The marker matters in two places: an architecture test of the library reports every request of a guarded assembly that has neither a permission nor a reason, and a [publishable key](api-keys.md#publishable-keys) sends only requests with `[RequiresPermission]`, a resource check or this marker. Give it only to requests that reveal nothing of the caller's own data.
 
 Resource grants inherit along a hierarchy you describe with `IResourceHierarchy` (folders in folders, for example). `IResourceRestriction` takes access away again for certain roles, even from holders of a global grant.
 

@@ -1,0 +1,7 @@
+<Project>
+  <!-- a widgets app, no test project: the repository's settings without the test packages of tests/Directory.Build.props -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

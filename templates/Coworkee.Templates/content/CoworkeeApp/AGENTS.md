@@ -17,6 +17,10 @@ Rules for coding agents in this app. It is built on Coworkee (.NET 10, Aspire, B
 <!--#if (airworks) -->
 | `src/MyApp.AirWorks` | AirWorks web desktop (TypeScript in `ClientApp`) |
 <!--#endif -->
+<!--#if (widgets) -->
+| `src/MyApp.Widgets.Components` | web components for other sites: widgets derive from `CoworkeeWidget`, registered in `WidgetCatalog.Register` (the widgets app and the api both use it); no MudBlazor.Extensions |
+| `src/MyApp.Widgets` | the widgets app the api serves under `/widgets`; rarely touched |
+<!--#endif -->
 <!--#if (tests) -->
 | `tests/` | API tests against a real database (`MyApp.Api.Tests`), migration tests, app host tests |
 <!--#if (samples) -->

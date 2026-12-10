@@ -26,6 +26,17 @@ public sealed class SolutionSummaryTests
         return data;
     }
 
+    [Fact]
+    public void Widgets_add_the_widgets_app_its_components_and_the_server_package()
+    {
+        var summary = SolutionSummary.For(new AppSpec { Name = "Shop", Options = new Dictionary<string, JsonNode?> { ["widgets"] = true } });
+
+        summary.Projects.ShouldContain("Shop.Widgets");
+        summary.Projects.ShouldContain("Shop.Widgets.Components");
+        summary.Packages.ShouldContain("Coworkee.Widgets.Server");
+        SolutionSummary.For(new AppSpec { Name = "Shop" }).Projects.ShouldNotContain("Shop.Widgets");
+    }
+
     [Theory]
     [MemberData(nameof(Combinations))]
     public void Containers_and_packages_follow_database_ai_provider_and_redis(string database, string provider, bool ai, bool redis, bool backup)

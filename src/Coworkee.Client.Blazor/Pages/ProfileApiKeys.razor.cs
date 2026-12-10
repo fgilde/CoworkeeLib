@@ -2,20 +2,29 @@ using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Extensions;
 
 namespace Coworkee.Client.Blazor.Pages;
 
-/// <summary>The API keys tab of the account page: the user's keys, a new one with its secret shown once, and how to connect MCP clients.</summary>
+/// <summary>
+/// The API keys tab of the account page: the user's personal and publishable keys, a new one with its secret (a personal one shown once), and how
+/// to connect MCP clients (anchor <c>#mcp</c>, the navigation entry MCP). The list follows keys created or revoked in another tab or by an
+/// administrator (the user's realtime topic).
+/// </summary>
 public partial class ProfileApiKeys
 {
     private IReadOnlyList<ApiKeyDto>? _keys;
     private CreatedApiKeyDto? _created;
+    private string? _scrollTo;
+    private string _userTopic = string.Empty;
 
     [Inject] private IApiKeysApi Api { get; set; } = null!;
 
@@ -31,6 +40,8 @@ public partial class ProfileApiKeys
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
     // the web host forwards /mcp to the API, so clients use the address of the app
     private string McpUrl => Nav.BaseUri + "mcp";
 
@@ -43,17 +54,52 @@ public partial class ProfileApiKeys
             "{{ServerName}}": {
               "type": "http",
               "url": "{{McpUrl}}",
-              "headers": { "Authorization": "Bearer {{_created?.Secret}}" }
+              "headers": { "Authorization": "Bearer {{McpKey}}" }
             }
           }
         }
         """;
 
-    private string ClaudeCode => $"claude mcp add --transport http {ServerName} {McpUrl} --header \"Authorization: Bearer {_created?.Secret}\"";
+    private string ClaudeCode => $"claude mcp add --transport http {ServerName} {McpUrl} --header \"Authorization: Bearer {McpKey}\"";
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    // the personal key just created, else where the user's key goes
+    private string McpKey => _created is { Key.Kind: ApiKeyKind.Personal } created ? created.Secret : ApiKeyDefaults.Prefix + "…";
+
+    // the columns of publishable keys and of address limits show only when a key has them
+    private bool HasPublishable => _keys?.Any(k => k.Kind == ApiKeyKind.Publishable) == true;
+
+    private bool HasRanges => _keys?.Any(k => k.AllowedIpRanges is { Count: > 0 }) == true;
+
+    private static string Listed(IReadOnlyList<string>? values, string none) => values is { Count: > 0 } ? string.Join('\n', values) : none;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        _userTopic = user is not null && ClientUser.From(user).TryGetUserId(out var userId) ? RealtimeTopics.User(userId) : string.Empty;
+        await LoadAsync();
+        // /profile/api-keys#mcp (the navigation entry MCP): the tab renders after the account page, the block moves once the keys are listed
+        _scrollTo = PageSections.Requested(Nav, "mcp");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollTo is { } id)
+        {
+            _scrollTo = null;
+            await PageSections.ScrollAsync(JS, id);
+        }
+    }
 
     private Task LoadAsync() => Snackbar.RunAsync(async () => _keys = await Api.GetMineAsync());
+
+    // ApiKey publishes on its owner's topic, which carries other events too
+    private async Task UserChangedAsync(RealtimeEnvelope envelope)
+    {
+        if (EntityChangedPayload.From(envelope) is { EntityType: "ApiKey" })
+        {
+            await LoadAsync();
+        }
+    }
 
     private async Task CreateAsync()
     {

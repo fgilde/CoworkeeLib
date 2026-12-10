@@ -62,6 +62,10 @@ public abstract class ClientTestBase : BunitContext
         Services.AddSingleton<Navigation.CoworkeePages>();
         Services.AddScoped<Navigation.LinkNavigation>();
         Services.AddScoped<Theming.ThemeService>();
+        Services.AddScoped<WidgetsInfoStore>();
+        Services.AddScoped<ApiDocsStore>();
+        ClientValues.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
+        Services.AddSingleton(ClientValues);
         Services.AddSingleton<Dialogs.DialogOptionsContributor>();
         Services.AddScoped<Dialogs.CoworkeeDialogOptions>();
         Services.AddScoped<Layout.LayoutPreferences>();
@@ -89,6 +93,8 @@ public abstract class ClientTestBase : BunitContext
         scope.QuerySelector($"input[id='{scope.QuerySelectorAll("label").First(l => l.TextContent.Replace("*", string.Empty).Trim() == label).GetAttribute("for")}']")!;
 
     protected ICoworkeeApi Api { get; } = Substitute.For<ICoworkeeApi>();
+
+    protected Data.IClientValues ClientValues { get; } = Substitute.For<Data.IClientValues>();
 
     protected Chat.IChatApi ChatApi { get; } = Substitute.For<Chat.IChatApi>();
 

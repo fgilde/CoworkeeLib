@@ -35,8 +35,9 @@ A raise on a route does not lift the limit for all routes. Partners who may send
 |---|---|
 | *Per caller* | the API key of the request, else the signed-in user, else the service client (client credentials, per tenant), else the IP address |
 | *Per IP address* | the IP address, also for signed-in callers |
+| *Per origin* | the site the request comes from (its `Origin` header), for anonymous [web components](../web/web-components.md#anonymous-use) on other sites: all visitors of one site share a budget. The app's own origins (its public address, `Coworkee:Widgets:AppOrigins`, the request's own scheme and host) count per IP address instead, so the visitors of the app's own pages do not share one. A request without `Origin` counts as the site `none` |
 
-Behind a proxy the IP address is the proxy's unless the host applies forwarded headers (`UseForwardedHeaders`); otherwise all anonymous callers share one budget. An IPv6 caller counts per /64 subnet (the block a line usually gets), so its many addresses share one budget; an IPv4 address mapped into IPv6 counts as the IPv4 address.
+Behind a proxy the IP address is the client's as far as the proxies are trusted: the rightmost entry of `X-Forwarded-For` that a trusted proxy did not write (`Coworkee:ForwardedHeaders:TrustedProxies`, by default loopback and the private networks), see [IP and domain restrictions](ip-and-domain-restrictions.md#the-client-address-behind-proxies). The backend for frontend appends the address it received the request from (behind an ingress that one has appended the browser's), so calls through the web app count per browser. Where clients reach the API from private addresses directly, the default trusted proxies let them choose that address: set the exact proxies, see [When the defaults are unsafe](ip-and-domain-restrictions.md#the-client-address-behind-proxies). An IPv6 caller counts per /64 subnet (the block a line usually gets), so its many addresses share one budget; an IPv4 address mapped into IPv6 counts as the IPv4 address.
 
 | Algorithm | |
 |---|---|
@@ -73,6 +74,8 @@ The named policies of earlier versions are **built-in rules**. Without changes a
 | `apiKeys` | 10 per minute | creating API keys (`POST /api/v1/identity/api-keys`) |
 | `upload` | 120 per minute | nothing built in; for your upload endpoints |
 | `tokens` | 120 per minute | anonymous token links: temporary file and attachment links, export downloads |
+| `widgets` | 60 per minute, per IP address | endpoints opened with `AllowWidgetAnonymous()`: the boot call, the captcha and origin checks of the web components, and your anonymous endpoints |
+| `widgetsOrigin` | 600 per minute, per origin | the same endpoints, per site |
 | `global` | off | every request, once `Global` is configured |
 
 Endpoints take a policy as before:
@@ -80,6 +83,14 @@ Endpoints take a policy as before:
 ```csharp
 uploads.MapPost("/", ...).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload);
 ```
+
+An endpoint can have several policies; every request counts against each of them, for example per visitor and per site:
+
+```csharp
+quotes.MapPost("/", ...).RequireCoworkeeRateLimits(CoworkeeRateLimitOptions.Widgets, CoworkeeRateLimitOptions.WidgetsOrigin);
+```
+
+The routes page names the first policy of such an endpoint; an audience rule on the route finds its baseline in any of them. The origin budget trusts the `Origin` header, which only browsers send honestly: a script outside a browser can send another site's origin and use that site's budget, or the app's own origin and count per address. The budget per IP address applies to it either way, which is why `AllowWidgetAnonymous` uses both.
 
 The configuration keys are still honoured; they change the built-in rules or add policies:
 
@@ -95,6 +106,8 @@ The configuration keys are still honoured; they change the built-in rules or add
   }
 }
 ```
+
+Values for the anonymous web components come from three places, the first that exists wins: a rule stored on the page *Rate limits*, then `Coworkee:RateLimiting:Policies:widgets` (or `widgetsOrigin`), then `Coworkee:Widgets:Anonymous:PermitLimit` (60) and `OriginPermitLimit` (600), then the defaults.
 
 `Enabled: false` leaves the middleware out; the page keeps the rules and says that nothing is limited. On the page a built-in rule shows *Built-in* (the library's values), *Configured* (values from the configuration), *Built-in, changed* (an administrator changed it; *Reset to default* brings back the library or configuration values, *Reset built-in rules* all of them, both ask first) or *Orphaned* (a change of a policy the configuration no longer has, or of `global` once it is unset: not applied, delete it). Administrators change a built-in rule's limit, window, algorithm, partition, switch and note; its target stays, and it has no audience: more for chosen roles is an own rule on the same policy. A built-in rule cannot be deleted.
 
@@ -170,6 +183,6 @@ The highlight comes from `RowClassFunc` of [`CoworkeeDataTable`](../ui/data-tabl
 }
 ```
 
-Enums travel by name (`AllRoutes`, `Policy`, `Route`; `FixedWindow`, `SlidingWindow`; `Caller`, `IpAddress`). The requests are application requests (`GetRateLimitRules`, `CreateRateLimitRule`, ...), so the assistant and MCP can use them with the same permission.
+Enums travel by name (`AllRoutes`, `Policy`, `Route`; `FixedWindow`, `SlidingWindow`; `Caller`, `IpAddress`, `Origin`). The requests are application requests (`GetRateLimitRules`, `CreateRateLimitRule`, ...), so the assistant and MCP can use them with the same permission.
 
 Code that wants other rules altogether registers its own `IRateLimitRuleSource` (`GetAsync` returns a `RateLimitRuleSet`); Coworkee.Settings registers the stored rules, a host without it applies the configuration only.
