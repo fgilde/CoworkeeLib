@@ -163,13 +163,19 @@ public sealed class E2EHost : DatabaseFixture
         return client;
     }
 
-    /// <summary>A new user of the tenant without roles: no consent for any site yet.</summary>
+    /// <summary>
+    /// A new user of the tenant without roles: no consent for any site yet. He may read the notes: the table of host.html reads them as him once
+    /// he signed in, and without the permission that read answers 403, a console error that lands before or after a test's last check.
+    /// </summary>
     public async Task<(Guid Id, string Name)> UserAsync()
     {
         using var admin = Admin();
         var response = await admin.PostAsJsonAsync("api/v1/identity/users", new CreateUserRequest($"{Guid.NewGuid():N}@acme.test", "Passw0rd!x", "Some", "One"));
         response.EnsureSuccessStatusCode();
-        return ((await response.Content.ReadFromJsonAsync<UserDto>())!.Id, "Some One");
+        var id = (await response.Content.ReadFromJsonAsync<UserDto>())!.Id;
+        (await admin.PutAsJsonAsync($"api/v1/identity/permissions/grants/{PermissionProviderType.User}/{id}", new NameListRequest([E2EPermissions.NotesView])))
+            .EnsureSuccessStatusCode();
+        return (id, "Some One");
     }
 
     /// <summary>Adds a note of the tenant, as a change in the app would (realtime included).</summary>
@@ -328,7 +334,10 @@ public sealed class HostPage : IAsyncDisposable
             if (message.Type == "error") Errors.Add($"{message.Text} ({message.Location})");
         };
         page.PageError += (_, error) => Errors.Add(error);
+        page.RequestFailed += (_, request) => FailedRequests.Add($"{request.Method} {request.Url}: {request.Failure}");
     }
+
+    public List<string> FailedRequests { get; } = [];
 
     public IBrowserContext Context { get; }
 
@@ -336,11 +345,42 @@ public sealed class HostPage : IAsyncDisposable
 
     public List<string> Errors { get; } = [];
 
-    /// <summary>Waits until Blazor runs and the widgets of the page rendered (the sample lists show items).</summary>
+    /// <summary>
+    /// Waits until Blazor runs and the widgets of the page rendered (the sample lists show items). A boot that fails ends the wait at once with its
+    /// error (<c>cw.ready</c> rejects); that, a timeout or a missing render name the page's errors, its failed requests and the files it loaded.
+    /// </summary>
     public async Task ReadyAsync()
     {
-        await Page.WaitForFunctionAsync("() => window.cw?.timings?.started", null, new() { Timeout = 60_000 });
-        await Page.Locator("#list-g .cw-sample-list__item").First.WaitForAsync(new() { Timeout = 30_000 });
+        try
+        {
+            // cw.js sets cw.ready when it runs; it settles after the boot: started (cw.timings.started is set), or the boot's own error. Waiting for
+            // timings.started alone sat out the whole timeout after a failed boot and kept the reason to itself
+            await Page.WaitForFunctionAsync("() => !!window.cw?.ready", null, new() { Timeout = 60_000 });
+            await Page.EvaluateAsync("() => cw.ready").WaitAsync(TimeSpan.FromSeconds(60));
+            await Page.Locator("#list-g .cw-sample-list__item").First.WaitForAsync(new() { Timeout = 30_000 });
+        }
+        catch (Exception exception) when (exception is TimeoutException or PlaywrightException)
+        {
+            throw new InvalidOperationException($"The widgets did not start: {exception.Message} {await DiagnosticsAsync()}", exception);
+        }
+    }
+
+    private async Task<string> DiagnosticsAsync()
+    {
+        string page;
+        try
+        {
+            page = await Page.EvaluateAsync<string>("""
+                () => JSON.stringify({ cw: !!window.cw, timings: window.cw?.timings, blazor: typeof Blazor, now: Math.round(performance.now()),
+                  files: performance.getEntriesByType('resource').map(r => `${Math.round(r.startTime)}+${Math.round(r.duration)} ${r.name.split('?')[0].split('/').pop()}`) })
+                """).WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception exception) when (exception is TimeoutException or PlaywrightException)
+        {
+            page = "unreadable: " + exception.Message;
+        }
+
+        return $"Errors: [{string.Join(" | ", Errors)}] Failed requests: [{string.Join(" | ", FailedRequests)}] Page: {page}";
     }
 
     public ValueTask DisposeAsync() => new(Context.CloseAsync());

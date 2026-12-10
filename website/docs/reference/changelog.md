@@ -10,6 +10,8 @@ Changes that need action in apps built on Coworkee. Newest first.
 - `coworkee new --everything`: every option on, the same values as the preset *Everything* of Studio (`OptionCatalog.Everything`, derived from the option list).
 - The developer portal and the CMS show the title, group and description of web components in the user's language; the library's components have their texts in all 22 language files, apps translate their own in their language files. Action: add the `Title`, `Group` and `Description` texts of the app's own web components to every `MyApp.Contracts/Localization/<culture>.json`, else they show in English.
 - The services page lists a service once when the app host gives its address and a module adds a health check of the same name (Gotenberg with the PDF module): one tile with the address and the worse state.
+- Background jobs: a host with `Coworkee:Jobs:RunServer` off no longer holds up its start while the `hangfire` schema does not exist yet (Postgres creates it only in a host that processes jobs). Each attempt to write the recurring jobs blocked a thread for 15 s and failed with a misleading `PostgreSqlDistributedLockException` (Hangfire.PostgreSql retries the failing lock insert until its timeout), every 20 s, until a job server created the schema. The scheduler now checks the storage first and retries every 5 s: one warning, then an information once the jobs are written.
+- Web components: `cw.ready` rejects with the file that did not load when the boot fails (the manifest answers an error, `blazor.webassembly.js` or a script of the app does not load), instead of an error event without a name; the page sees why the widgets do not start.
 
 ## 0.1.46 (2026-12-10)
 
