@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.48 (2026-12-10)
 
 - Template: reading products reads their brands and reading documents their types (`Products.View` implies `Brands.View`, `Documents.View` implies `DocumentTypes.View`). The product and document lists expand the lookup, and since 0.0.1.42 an `$expand` into a set the user may not read answers 403: users with only the document permissions every role gets (the seed) got 403 on the document list, and the generated `CatalogTests.Documents_are_uploaded_previewed_and_kept_private` failed. Side effect: whoever may read products or documents now also reads brands or document types, so the Brands and Document types entries of the navigation, their lists and the lookups show for them (read only; changing them still needs the edit permissions). Apps made from the template make the same change in their `CatalogPermissionDefinitions` and `DocumentPermissionDefinitions`.
 - Template: the page tests register the client APIs the dashboard (`IReportsApi` and `ReportingOptions` with the reports) and the shared file preview (`IFilesApi`) need; `The_dashboard_shows_the_counts` and `A_pdf_is_previewed_in_the_shared_preview_and_the_list_follows_realtime` failed in every generated app. Apps add these registrations to their `PageTests`.
