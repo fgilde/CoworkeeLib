@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unveröffentlicht
+## 0.1.46 (2026-12-10)
 
 - Sicherheit: Die Pakete referenzieren `Microsoft.Bcl.Cryptography` 10.0.16 direkt. `Microsoft.IdentityModel.Tokens` 8.x zog 10.0.2 mit der Sicherheitswarnung GHSA-jhxf-6qff-p2jg; Apps, die Warnungen als Fehler behandeln (die Vorlage tut das), brachen den Restore mit NU1903 ab. Apps können ihren eigenen Pin des Pakets entfernen.
 
