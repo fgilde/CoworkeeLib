@@ -9,9 +9,28 @@ internal sealed partial class ServiceDirectory(IEnumerable<IServiceSource> sourc
     {
         var results = await Task.WhenAll(sources.Select(async source => (source.Name, Services: await AskAsync(source, (s, token) => s.GetAsync(token), cancellationToken))));
         return new ServiceDirectoryResult(
-            results.SelectMany(r => (r.Services ?? []).Select(s => s with { Source = r.Name })).ToList(),
+            [.. results.SelectMany(r => (r.Services ?? []).Select(s => s with { Source = r.Name })).GroupBy(s => (s.Source, Name: s.Name.ToUpperInvariant())).Select(g => g.Aggregate(Merge))],
             results.Where(r => r.Services is null).Select(r => r.Name).ToList());
     }
+
+    // two sources of one name can list the same service: the app host's address of the Gotenberg container and the Pdf module's health check
+    // "gotenberg" are one tile, with the address and the worse state
+    private static ServiceDto Merge(ServiceDto first, ServiceDto second) => first with
+    {
+        Url = first.Url is { Length: > 0 } ? first.Url : second.Url,
+        Urls = first.Urls ?? second.Urls,
+        Title = string.Equals(first.Title, first.Name, StringComparison.OrdinalIgnoreCase) ? second.Title : first.Title,
+        Health = Rank(second.Health) > Rank(first.Health) ? second.Health : first.Health,
+        Description = first.Description ?? second.Description,
+    };
+
+    private static int Rank(ServiceHealth health) => health switch
+    {
+        ServiceHealth.Healthy => 0,
+        ServiceHealth.Unknown => 1,
+        ServiceHealth.Degraded => 2,
+        _ => 3,
+    };
 
     public async Task<ServiceDto?> ResolveAsync(string name, CancellationToken cancellationToken)
     {

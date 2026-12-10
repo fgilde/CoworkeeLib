@@ -58,6 +58,25 @@ public sealed class ServiceDirectoryTests
         (await directory.ResolveAsync("antivirus", Ct)).ShouldBeNull(); // nothing to open
     }
 
+    // with the Pdf module the app host gives the address of the Gotenberg container and the module adds its health check "gotenberg": one tile
+    [Fact]
+    public async Task A_service_with_an_address_and_a_health_check_of_the_same_name_is_one_tile_with_the_address_and_the_worse_state()
+    {
+        using var provider = Build(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)), configure: services =>
+        {
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, HealthCheckServiceSource>());
+            services.Configure<CoworkeeServicesOptions>(o => o["gotenberg"] = new() { Url = "http://gotenberg.test", Title = "Gotenberg" });
+            services.AddHealthChecks().AddCheck("Gotenberg", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("no answer"), [CoworkeeServicesOptions.HealthCheckTag]);
+        });
+
+        var services = (await Dir(provider).GetAllAsync(Ct)).Services;
+
+        services.Select(s => (s.Name, s.Title, s.Url, s.Health, s.Source, s.Description)).ShouldBe(
+        [
+            ("gotenberg", "Gotenberg", "http://gotenberg.test", ServiceHealth.Unhealthy, "app", "no answer"),
+        ]);
+    }
+
     [Fact]
     public async Task The_api_key_goes_into_the_header_only_when_set()
     {
