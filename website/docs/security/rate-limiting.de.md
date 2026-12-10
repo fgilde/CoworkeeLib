@@ -35,7 +35,7 @@ Eine Anhebung auf einer Route hebt nicht das Limit für alle Routen an. Partner,
 |---|---|
 | *Je Aufrufer* | der API-Schlüssel der Anfrage, sonst der angemeldete Benutzer, sonst der Service-Client (Client Credentials, pro Mandant), sonst die IP-Adresse |
 | *Je IP-Adresse* | die IP-Adresse, auch für angemeldete Aufrufer |
-| *Je Herkunft* | die Website, von der die Anfrage kommt (ihr `Origin`-Header), für anonyme [Web-Komponenten](../web/web-components.md#anonyme-nutzung) auf fremden Websites: Alle Besucher einer Website teilen sich ein Budget. Die eigenen Ursprünge der App (ihre öffentliche Adresse, `Coworkee:Widgets:AppOrigins`, Schema und Host der Anfrage selbst) zählen stattdessen je IP-Adresse, damit sich die Besucher der eigenen Seiten keines teilen. Eine Anfrage ohne `Origin` zählt als die Website `none` |
+| *Je Herkunft* | die Herkunft der Anfrage (ihr `Origin`-Header), für anonyme [Web-Komponenten](../web/web-components.md#anonyme-nutzung) auf fremden Websites: Alle Besucher einer Website teilen sich ein Budget. Die eigenen Herkünfte der App (ihre öffentliche Adresse, `Coworkee:Widgets:AppOrigins`, Schema und Host der Anfrage selbst) zählen stattdessen je IP-Adresse, damit sich die Besucher der eigenen Seiten keines teilen. Eine Anfrage ohne `Origin` zählt als die Website `none` |
 
 Hinter einem Proxy ist die IP-Adresse die des Clients, so weit den Proxys vertraut wird: der rechte Eintrag von `X-Forwarded-For`, den kein vertrauenswürdiger Proxy geschrieben hat (`Coworkee:ForwardedHeaders:TrustedProxies`, standardmäßig Loopback und die privaten Netze), siehe [IP- und Domain-Beschränkungen](ip-and-domain-restrictions.md#die-client-adresse-hinter-proxys). Das Backend for Frontend hängt die Adresse des Browsers an, Aufrufe über die Web-App zählen also je Browser. Ein IPv6-Aufrufer zählt je /64-Subnetz (der Block, den ein Anschluss meist bekommt), seine vielen Adressen teilen sich also ein Budget; eine in IPv6 abgebildete IPv4-Adresse zählt als die IPv4-Adresse.
 
@@ -75,7 +75,7 @@ Die benannten Policies früherer Versionen sind **eingebaute Regeln**. Ohne Änd
 | `upload` | 120 pro Minute | nichts Eingebautes; für eigene Upload-Endpunkte |
 | `tokens` | 120 pro Minute | anonyme Token-Links: temporäre Datei- und Anhang-Links, Export-Downloads |
 | `widgets` | 60 pro Minute, je IP-Adresse | mit `AllowWidgetAnonymous()` geöffnete Endpunkte: der Boot-Aufruf, Captcha- und Herkunftsprüfung der Web-Komponenten und Ihre anonymen Endpunkte |
-| `widgetsOrigin` | 600 pro Minute, je Herkunft | dieselben Endpunkte, je Website |
+| `widgetsOrigin` | 600 pro Minute, je Herkunft | dieselben Endpunkte, je Herkunft |
 | `global` | aus | jede Anfrage, sobald `Global` konfiguriert ist |
 
 Endpunkte bekommen eine Policy wie bisher:
@@ -84,13 +84,13 @@ Endpunkte bekommen eine Policy wie bisher:
 uploads.MapPost("/", ...).RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Upload);
 ```
 
-Ein Endpunkt kann mehrere Policies haben; jede Anfrage zählt gegen jede davon, zum Beispiel je Besucher und je Website:
+Ein Endpunkt kann mehrere Policies haben; jede Anfrage zählt gegen jede davon, zum Beispiel je Besucher und je Herkunft:
 
 ```csharp
 quotes.MapPost("/", ...).RequireCoworkeeRateLimits(CoworkeeRateLimitOptions.Widgets, CoworkeeRateLimitOptions.WidgetsOrigin);
 ```
 
-Die Routenseite nennt die erste Policy eines solchen Endpunkts; eine Zielgruppenregel auf der Route findet ihre Grundlage in jeder davon. Das Herkunftsbudget vertraut dem `Origin`-Header, den nur Browser ehrlich senden: Ein Skript außerhalb eines Browsers kann den Ursprung einer anderen Website senden und deren Budget nutzen, oder den eigenen der App und je Adresse zählen. Das Budget je IP-Adresse gilt für es trotzdem, deshalb nutzt `AllowWidgetAnonymous` beide.
+Die Routenseite nennt die erste Policy eines solchen Endpunkts; eine Zielgruppenregel auf der Route findet ihre Grundlage in jeder davon. Das Herkunftsbudget vertraut dem `Origin`-Header, den nur Browser ehrlich senden: Ein Skript außerhalb eines Browsers kann die Herkunft einer anderen Website senden und deren Budget nutzen, oder den eigenen der App und je Adresse zählen. Das Budget je IP-Adresse gilt für es trotzdem, deshalb nutzt `AllowWidgetAnonymous` beide.
 
 Die Konfigurationsschlüssel gelten weiter; sie ändern die eingebauten Regeln oder fügen Policies hinzu:
 

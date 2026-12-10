@@ -105,7 +105,7 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 | `Root` | das äußerste Element; Ereignisse werden von ihm aus ausgelöst |
 | `Api` | ein `HttpClient` für die API der App, mit dem Token des angemeldeten Nutzers oder dem veröffentlichbaren Schlüssel der Seite |
 | `Emit(e)` | sendet `e` als DOM-Ereignis am Element und an die Komponenten und Seiten-Listener der Gruppe |
-| `On<TEvent>(handler)` | ruft den Handler für `TEvent` der Gruppe und rendert danach neu; in `OnInitialized` registrieren (später wirft, der Bus hat dann schon abonniert) |
+| `On<TEvent>(handler)` | ruft den Handler für `TEvent` der Gruppe und rendert danach neu; in `OnInitialized` registrieren oder in `OnInitializedAsync` vor dem ersten `await` (dort geschieht das erste Rendern; später wirft, der Bus hat dann schon abonniert) |
 | `IsAnonymous` | weder Schlüssel noch Anmeldung: die anonyme Ansicht zeigen |
 | `RequireLoginAsync()` | true, wenn angemeldet, sonst meldet es an (aus einem Klick: der Loader öffnet ein Popup) |
 | `OnSessionChangedAsync()` | läuft, wenn sich ein Nutzer an- oder abmeldet oder ein anderer sich anmeldet; dort neu lesen |
@@ -130,7 +130,7 @@ Der Bus startet nach dem ersten Rendern, vor Ihrem `OnAfterRenderAsync`; eine Ü
 | `data-key` | ein [veröffentlichbarer Schlüssel](#veroffentlichbare-schlussel); ohne sind die Komponenten anonym, bis sich der Besucher anmeldet |
 | `data-culture` | die Sprache von Texten, Zahlen und Datumsangaben (`de`, `de-CH`); Standard die des Browsers |
 | `data-theme` | `light` (Standard), `dark`, `auto` (folgt dem Gerät) oder der Name eines eingebauten Themes (`Midnight`, `Ocean`), hell gezeigt; die Modi nehmen das aktuelle Theme der App |
-| `data-api` | die Adresse der API (http oder https), Standard der Ursprung des Scripts |
+| `data-api` | die Adresse der API (http oder https), Standard die Herkunft des Scripts |
 
 Der Loader hat etwa 17 KB (6 KB komprimiert). Er liest das Manifest, setzt in jedes leere Komponenten-Element ein Skelett, startet die Widgets-App einmal für alle Komponenten der Seite und rendert auch später hinzugefügte Tags und vor dem Start gesetzte Properties. Ein zweites `cw.js` derselben API wird ignoriert; eines einer anderen API meldet einen Fehler und lädt nichts.
 
@@ -188,7 +188,7 @@ Das Widget des Anbieters erscheint in einem Dialog über der Seite. Die Captcha-
 
 ### Veröffentlichbare Schlüssel
 
-Ein veröffentlichbarer Schlüssel (`pk_` und 64 Hex-Zeichen) steht für jeden Besucher lesbar in der Seite und ist deshalb absichtlich begrenzt: Er funktioniert nur von den bei ihm eingetragenen Websites und trägt nur Leserechte. Nutzer mit `ApiKeys.CreatePublishable` legen ihn unter *Mein Profil › API-Schlüssel* mit der Art *Veröffentlichbar* an, siehe [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel). Das `data-key` der Seite schickt ihn bei jedem Aufruf der Komponenten mit.
+Ein veröffentlichbarer Schlüssel (`pk_` und 64 Hex-Zeichen) steht für jeden Besucher lesbar in der Seite und ist deshalb absichtlich begrenzt: Er funktioniert nur von den bei ihm eingetragenen Herkünften, trägt nur Leserechte der App (keine Berechtigung der Bibliothek, außer die App holt sie zurück) und erreicht nur die Endpunkte der App, die OData-Sets und die Endpunkte der Web-Komponenten; Requests ohne Berechtigungsprüfung lehnen ihn ab. Nutzer mit `ApiKeys.CreatePublishable` legen ihn unter *Mein Profil › API-Schlüssel* mit der Art *Veröffentlichbar* an, siehe [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel). Das `data-key` der Seite schickt ihn bei jedem Aufruf der Komponenten mit.
 
 ![Die API-Schlüssel des Profils mit einem veröffentlichbaren Schlüssel: Art, Herkunft, erlaubte IP-Bereiche und der Kopieren-Button, dunkel](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
 
@@ -223,7 +223,7 @@ protected override async Task OnSessionChangedAsync()
 }
 ```
 
-`SubscribeAsync` ist null ohne Anmeldung, wenn der Host keine Echtzeit bietet oder der Hub nicht erreichbar ist; ein Abmelden verwirft alle Themen, also in `OnSessionChangedAsync` neu abonnieren. Über den Loader öffnen die Komponenten einen WebSocket zum Hub mit dem Token in der Query (`access_token`, nur auf dem Pfad des Hubs gelesen); die SignalR-Assemblies kommen mit dem ersten Abonnement. Eine App, die `JwtBearerOptions.EventsType` setzt, ersetzt die Events, die Coworkee verkettet, und liest `access_token` für `/hubs/realtime` dann selbst.
+`SubscribeAsync` ist null ohne Anmeldung, wenn der Host keine Echtzeit bietet oder der Hub nicht erreichbar ist; ein Abmelden verwirft alle Themen, also in `OnSessionChangedAsync` neu abonnieren. Eine Verbindung mit veröffentlichbarem Schlüssel folgt nur Themen `type:` und `entity:`. Über den Loader öffnen die Komponenten einen WebSocket zum Hub mit dem Token in der Query (`access_token`, nur auf dem Pfad des Hubs gelesen; das Token steht dann in Anfrage-URLs, also `access_token` aus Proxy- und Zugriffsprotokollen heraushalten); die SignalR-Assemblies kommen mit dem ersten Abonnement. Eine App, die `JwtBearerOptions.EventsType` setzt, ersetzt die Events, die Coworkee verkettet, und liest `access_token` für `/hubs/realtime` dann selbst.
 
 ## Herkunft der Web-Komponenten
 
@@ -231,11 +231,11 @@ protected override async Task OnSessionChangedAsync()
 
 | Einstellung | |
 |---|---|
-| **Herkunft der Web-Komponenten** (`Widgets.Origins`) | die Websites, die die Komponenten einbetten und sich anmelden dürfen, eine pro Zeile (`https://shop.example.com`) |
-| **Nur aufgeführte Herkünfte** (`Widgets.OnlyListedOrigins`) | aus (Standard): anonyme Komponenten funktionieren auf jeder Website. An: nur auf den aufgeführten Websites, den Websites aktiver veröffentlichbarer Schlüssel und der eigenen der App |
+| **Herkunft der Web-Komponenten** (`Widgets.Origins`) | die Herkünfte, die die Komponenten einbetten und sich anmelden dürfen, eine pro Zeile (`https://shop.example.com`) |
+| **Nur aufgeführte Herkünfte** (`Widgets.OnlyListedOrigins`) | aus (Standard): anonyme Komponenten funktionieren auf jeder Website. An: nur auf den aufgeführten Herkünften, denen der aktiven veröffentlichbaren Schlüssel und der eigenen der App |
 | **Erlaubte IP-Bereiche** (`Widgets.AllowedIpRanges`) | die Netze, denen anonyme Komponenten antworten; leer: jede Adresse. Siehe [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md) |
 
-CORS folgt den Einstellungen und den Websites aktiver veröffentlichbarer Schlüssel sofort, ohne Neustart. Für *Nur aufgeführte Herkünfte* zählen die Websites der veröffentlichbaren Schlüssel aller Mandanten, weil der Preflight eines Browsers keinen Schlüssel trägt; CORS gibt keine Daten frei, der Schlüssel selbst wird bei jeder Anfrage geprüft. *Erlaubte IP-Bereiche* schützt keine Aufrufe mit einem veröffentlichbaren Schlüssel: Dort gelten die Bereiche des Schlüssels. Der eigene Ursprung der App wird an Schema und Host erkannt; der Port wird nicht verglichen. Die Policy `WidgetCors.Anonymous` baut das Modul; eine gleichnamige Policy der App wird nicht verwendet.
+CORS folgt den Einstellungen und den Herkünften aktiver veröffentlichbarer Schlüssel sofort, ohne Neustart. Für *Nur aufgeführte Herkünfte* zählen die Herkünfte der veröffentlichbaren Schlüssel aller Mandanten, weil der Preflight eines Browsers keinen Schlüssel trägt; CORS gibt keine Daten frei, der Schlüssel selbst wird bei jeder Anfrage geprüft. *Erlaubte IP-Bereiche* schützt keine Aufrufe mit einem veröffentlichbaren Schlüssel: Dort gelten die Bereiche des Schlüssels. Die eigene Herkunft der App wird an Schema und Host erkannt; der Port wird nicht verglichen. Die Policy `WidgetCors.Anonymous` baut das Modul; eine gleichnamige Policy der App wird nicht verwendet.
 
 ## Theme und das CSS der Seite
 
@@ -337,13 +337,13 @@ await ctx.PushAsync(RealtimeTopics.Type("Order"));
 | `LoginRequests`, `CompleteLogin`, `RefuseLogin`, `LogoutRequests` | die Anmeldung ohne Popup |
 | `PushAsync(topic)`, `RealtimeSubscriptions` | Echtzeitnachrichten an angemeldete Komponenten |
 
-Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen den Loader in Chromium auf einem fremden Ursprung mit feindlichem Stylesheet aus.
+Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen den Loader in Chromium auf einer fremden Herkunft mit feindlichem Stylesheet aus.
 
 ## Endpunkte
 
 | Endpunkt | |
 |---|---|
-| `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jeder Ursprung) |
+| `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jede Herkunft) |
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
 | `GET /api/v1/widgets` | Basisadresse, Manifest und die OData-Sets mit ihren Entitätstypen (`WidgetsInfoDto`) |
@@ -352,7 +352,7 @@ Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen
 | `GET /api/v1/widgets/origins/check?origin=` | darf sich die Website anmelden |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | die eigene Zustimmung des angemeldeten Nutzers für eine Website |
 
-Abschnitt `Coworkee:Widgets`: `PublicUrl` (die öffentliche Adresse der API), `BasePath` (`/widgets`), `AppOrigins` (die Ursprünge der Web-App, sie zählen als eigene der App), `ClientId` (`widgets`), `AppName` (im Anmelde-Popup), `Anonymous:PermitLimit` (60) und `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` schreibt sie; es registriert die Weiterleitung `/widgets/login` unabhängig von `BasePath` und setzt `AppOrigins:0`, eigene Ursprünge also ab Index 1 eintragen.
+Abschnitt `Coworkee:Widgets`: `PublicUrl` (die öffentliche Adresse der API; ohne sie kommen die Adressen in `GET /api/v1/widgets` und in den Snippets aus der Anfrage, und wo es keine gibt, wie beim MCP-Server und in Jobs, sind sie relativ: `/widgets/cw.js`, das nur auf den eigenen Seiten der App funktioniert), `BasePath` (`/widgets`), `AppOrigins` (die Herkünfte der Web-App, sie zählen als eigene der App), `ClientId` (`widgets`), `AppName` (im Anmelde-Popup), `Anonymous:PermitLimit` (60) und `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` schreibt sie; es registriert die Weiterleitung `/widgets/login` unabhängig von `BasePath` und setzt `AppOrigins:0`, eigene Herkünfte also ab Index 1 eintragen.
 
 ## Siehe auch
 

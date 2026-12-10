@@ -105,7 +105,7 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 | `Root` | the outermost element; events are dispatched from it |
 | `Api` | an `HttpClient` for the app's API, with the signed-in user's token or the page's publishable key |
 | `Emit(e)` | sends `e` as a DOM event on the element and to the components and page listeners of the group |
-| `On<TEvent>(handler)` | calls the handler for `TEvent` of the group, then renders again; register in `OnInitialized` (later throws, the bus has subscribed by then) |
+| `On<TEvent>(handler)` | calls the handler for `TEvent` of the group, then renders again; register in `OnInitialized`, or in `OnInitializedAsync` before its first `await` (the first render happens there; later throws, the bus has subscribed by then) |
 | `IsAnonymous` | neither a key nor a sign-in: show the anonymous view |
 | `RequireLoginAsync()` | true when signed in, else signs in (from a click: the loader opens a popup) |
 | `OnSessionChangedAsync()` | runs when a user signs in, out, or another user signs in; read again there |
@@ -188,7 +188,7 @@ The provider's widget shows in a dialog over the page. The captcha providers are
 
 ### Publishable keys
 
-A publishable key (`pk_` and 64 hex characters) sits in the page for every visitor, so it is limited by design: it works only from the sites listed on it and carries view permissions only. Users with `ApiKeys.CreatePublishable` create one in *My profile › API keys* with the kind *Publishable*, see [API keys](../security/api-keys.md#publishable-keys). The page's `data-key` sends it with every call of the components.
+A publishable key (`pk_` and 64 hex characters) sits in the page for every visitor, so it is limited by design: it works only from the origins listed on it, carries only the app's view permissions (no permission of the library unless the app opts it in) and reaches only the app's endpoints, the OData sets and the web component endpoints; requests without a permission check refuse it. Users with `ApiKeys.CreatePublishable` create one in *My profile › API keys* with the kind *Publishable*, see [API keys](../security/api-keys.md#publishable-keys). The page's `data-key` sends it with every call of the components.
 
 ![The API keys of the profile with a publishable key: kind, sites, allowed IP ranges and the copy button, dark](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
 
@@ -223,7 +223,7 @@ protected override async Task OnSessionChangedAsync()
 }
 ```
 
-`SubscribeAsync` is null without a sign-in, when the host offers no realtime or the hub cannot be reached; a sign-out drops every topic, so subscribe again in `OnSessionChangedAsync`. Through the loader the components open a WebSocket to the hub with the token in the query (`access_token`, read only on the hub's path); the SignalR assemblies download with the first subscription. An app that sets `JwtBearerOptions.EventsType` replaces the events Coworkee chains, so it reads `access_token` for `/hubs/realtime` itself.
+`SubscribeAsync` is null without a sign-in, when the host offers no realtime or the hub cannot be reached; a sign-out drops every topic, so subscribe again in `OnSessionChangedAsync`. A connection with a publishable key follows only `type:` and `entity:` topics. Through the loader the components open a WebSocket to the hub with the token in the query (`access_token`, read only on the hub's path; the token then stands in request URLs, so keep `access_token` out of proxy and access logs); the SignalR assemblies download with the first subscription. An app that sets `JwtBearerOptions.EventsType` replaces the events Coworkee chains, so it reads `access_token` for `/hubs/realtime` itself.
 
 ## Web component origins
 
@@ -352,7 +352,7 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | `GET /api/v1/widgets/origins/check?origin=` | may the site sign in |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | the signed-in user's own consent for a site |
 
-Section `Coworkee:Widgets`: `PublicUrl` (the API's public address), `BasePath` (`/widgets`), `AppOrigins` (the web app's origins, they count as the app's own), `ClientId` (`widgets`), `AppName` (on the sign-in popup), `Anonymous:PermitLimit` (60) and `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` writes them; it registers the redirect `/widgets/login` whatever `BasePath` says, and sets `AppOrigins:0`, so add own origins from index 1.
+Section `Coworkee:Widgets`: `PublicUrl` (the API's public address; without it the addresses in `GET /api/v1/widgets` and the snippets come from the request, and where there is none, as for the MCP server and jobs, they are relative: `/widgets/cw.js`, which works only on the app's own pages), `BasePath` (`/widgets`), `AppOrigins` (the web app's origins, they count as the app's own), `ClientId` (`widgets`), `AppName` (on the sign-in popup), `Anonymous:PermitLimit` (60) and `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` writes them; it registers the redirect `/widgets/login` whatever `BasePath` says, and sets `AppOrigins:0`, so add own origins from index 1.
 
 ## Related
 

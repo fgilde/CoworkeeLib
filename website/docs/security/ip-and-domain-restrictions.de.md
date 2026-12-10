@@ -48,7 +48,7 @@ Die vertrauenswürdigen Proxys stehen in `Coworkee:ForwardedHeaders:TrustedProxi
 
 Ohne Konfiguration gelten die Standards: Loopback (`127.0.0.0/8`, `::1`), die privaten Netze (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) und `100.64.0.0/10`, der Bereich, den Container-Ingresses nutzen. Konfigurierte Einträge **ersetzen** die Standards, eine Liste nur mit Ihrem Load Balancer vertraut also niemandem sonst. Ein Eintrag, der sich nicht lesen lässt, verhindert den Start des Hosts.
 
-Der Host, den eine Domain-Regel vergleicht, und das Schema des eigenen Ursprungs der App kommen auf demselben Weg: das linke `X-Forwarded-Host` und `X-Forwarded-Proto` (http oder https) einer vertrauenswürdigen Gegenstelle, sonst die der Anfrage selbst. Der `Forwarded`-Header nach RFC 7239 wird nicht gelesen.
+Der Host, den eine Domain-Regel vergleicht, und das Schema der eigenen Herkunft der App kommen auf demselben Weg: das linke `X-Forwarded-Host` und `X-Forwarded-Proto` (http oder https) einer vertrauenswürdigen Gegenstelle, sonst die der Anfrage selbst. Der `Forwarded`-Header nach RFC 7239 wird nicht gelesen.
 
 Die [Ratenlimits](rate-limiting.md#partitionen-und-algorithmen) zählen dieselbe Client-Adresse.
 
