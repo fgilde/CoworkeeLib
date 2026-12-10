@@ -4,6 +4,11 @@
 
 ## Unveröffentlicht
 
+- Vorlage: Wer Produkte lesen darf, liest ihre Marken, wer Dokumente lesen darf, ihre Typen (`Products.View` schließt `Brands.View` ein, `Documents.View` schließt `DocumentTypes.View` ein). Die Listen der Produkte und Dokumente expandieren den Nachschlagewert, und seit 0.0.1.42 antwortet ein `$expand` in eine Menge, die der Benutzer nicht lesen darf, mit 403: Benutzer mit nur den Dokumentrechten, die jede Rolle bekommt (der Seed), bekamen 403 auf der Dokumentliste, und der generierte `CatalogTests.Documents_are_uploaded_previewed_and_kept_private` schlug fehl. Apps aus der Vorlage übernehmen die Änderung in ihre `CatalogPermissionDefinitions` und `DocumentPermissionDefinitions`.
+- Vorlage: Die Seitentests registrieren die Client-APIs, die das Dashboard (`IReportsApi` und `ReportingOptions` mit den Berichten) und die gemeinsame Dateivorschau (`IFilesApi`) brauchen; `The_dashboard_shows_the_counts` und `A_pdf_is_previewed_in_the_shared_preview_and_the_list_follows_realtime` schlugen in jeder generierten App fehl. Apps ergänzen diese Registrierungen in ihren `PageTests`.
+- `coworkee new --everything`: alle Optionen an, mit denselben Werten wie die Vorlage *Everything* von Studio (`OptionCatalog.Everything`, aus der Optionsliste abgeleitet).
+- Entwicklerportal und CMS zeigen Titel, Gruppe und Beschreibung von Web-Komponenten in der Sprache des Benutzers; die Komponenten der Bibliothek haben ihre Texte in allen 22 Sprachdateien, Apps übersetzen ihre eigenen in ihren Sprachdateien.
+- Die Seite Dienste listet einen Dienst einmal, wenn der AppHost seine Adresse liefert und ein Modul einen Health Check gleichen Namens hinzufügt (Gotenberg mit dem PDF-Modul): eine Kachel mit der Adresse und dem schlechteren Zustand.
 - Sicherheit: Die Pakete referenzieren `Microsoft.Bcl.Cryptography` 10.0.16 direkt. `Microsoft.IdentityModel.Tokens` 8.x zog 10.0.2 mit der Sicherheitswarnung GHSA-jhxf-6qff-p2jg; Apps, die Warnungen als Fehler behandeln (die Vorlage tut das), brachen den Restore mit NU1903 ab. Apps können ihren eigenen Pin des Pakets entfernen.
 
 ## 0.1.45 (2026-12-10)

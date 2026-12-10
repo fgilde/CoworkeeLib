@@ -90,7 +90,7 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 | `WidgetRegistry` / `WidgetOptionsBuilder` | |
 |---|---|
 | `Add<T>(tag, options)` | registers `T` as custom element `tag`: ASCII lower case letters, digits and hyphens, a letter first and a hyphen inside, not an SVG or MathML name such as `font-face` (`WidgetRegistry.IsTag`); a second registration of the tag throws |
-| `Title`, `Group`, `Description` | how the [developer portal](#the-developer-portal-page) lists the component |
+| `Title`, `Group`, `Description` | how the [developer portal](#the-developer-portal-page) and the CMS list the component; English texts, shown through the app's localization, so add their translations to the app's language files (`MyApp.Contracts/Localization/<culture>.json`). The library's components bring theirs in all shipped languages |
 | `Anonymous(submitRequires)` | visitors without key or sign-in may use it too; `submitRequires` (`WidgetAuth.Login`, `WidgetAuth.ApiKey`) says what sending its form needs. Without it a component needs a publishable key or a sign-in |
 | `Emits<TEvent>()` | the component sends `TEvent`; the manifest lists its fields |
 | `UseJson(context)` | the app's source-generated `JsonSerializerContext` for events and JSON attributes, combined with the library's, so they survive trimming |

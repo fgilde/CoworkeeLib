@@ -90,7 +90,7 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 | `WidgetRegistry` / `WidgetOptionsBuilder` | |
 |---|---|
 | `Add<T>(tag, options)` | registriert `T` als Custom Element `tag`: ASCII-Kleinbuchstaben, Ziffern und Bindestriche, vorn ein Buchstabe und innen ein Bindestrich, kein SVG- oder MathML-Name wie `font-face` (`WidgetRegistry.IsTag`); eine zweite Registrierung des Tags wirft |
-| `Title`, `Group`, `Description` | wie das [Entwicklerportal](#die-seite-im-entwicklerportal) die Komponente listet |
+| `Title`, `Group`, `Description` | wie das [Entwicklerportal](#die-seite-im-entwicklerportal) und das CMS die Komponente listen; englische Texte, angezeigt über die Lokalisierung der App, also ihre Übersetzungen in die Sprachdateien der App eintragen (`MyApp.Contracts/Localization/<culture>.json`). Die Komponenten der Bibliothek bringen ihre in allen mitgelieferten Sprachen mit |
 | `Anonymous(submitRequires)` | auch Besucher ohne Schlüssel oder Anmeldung dürfen sie nutzen; `submitRequires` (`WidgetAuth.Login`, `WidgetAuth.ApiKey`) sagt, was das Absenden ihres Formulars braucht. Ohne braucht eine Komponente einen veröffentlichbaren Schlüssel oder eine Anmeldung |
 | `Emits<TEvent>()` | die Komponente sendet `TEvent`; das Manifest listet seine Felder |
 | `UseJson(context)` | der quellgenerierte `JsonSerializerContext` der App für Ereignisse und JSON-Attribute, kombiniert mit dem der Bibliothek, damit sie das Trimmen überstehen |

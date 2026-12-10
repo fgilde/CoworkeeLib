@@ -4,6 +4,11 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+- Template: reading products reads their brands and reading documents their types (`Products.View` implies `Brands.View`, `Documents.View` implies `DocumentTypes.View`). The product and document lists expand the lookup, and since 0.0.1.42 an `$expand` into a set the user may not read answers 403: users with only the document permissions every role gets (the seed) got 403 on the document list, and the generated `CatalogTests.Documents_are_uploaded_previewed_and_kept_private` failed. Apps made from the template make the same change in their `CatalogPermissionDefinitions` and `DocumentPermissionDefinitions`.
+- Template: the page tests register the client APIs the dashboard (`IReportsApi` and `ReportingOptions` with the reports) and the shared file preview (`IFilesApi`) need; `The_dashboard_shows_the_counts` and `A_pdf_is_previewed_in_the_shared_preview_and_the_list_follows_realtime` failed in every generated app. Apps add these registrations to their `PageTests`.
+- `coworkee new --everything`: every option on, the same values as the preset *Everything* of Studio (`OptionCatalog.Everything`, derived from the option list).
+- The developer portal and the CMS show the title, group and description of web components in the user's language; the library's components have their texts in all 22 language files, apps translate their own in their language files.
+- The services page lists a service once when the app host gives its address and a module adds a health check of the same name (Gotenberg with the PDF module): one tile with the address and the worse state.
 - Security: the packages reference `Microsoft.Bcl.Cryptography` 10.0.16 directly. `Microsoft.IdentityModel.Tokens` 8.x pulled 10.0.2, which has the advisory GHSA-jhxf-6qff-p2jg; apps that treat warnings as errors (the template does) failed restore with NU1903. Apps can drop their own pin of the package.
 
 ## 0.1.45 (2026-12-10)

@@ -43,6 +43,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 |---|---|---|---|---|
 | `-o`, `--output` | | folder | `./<name>` | Target folder |
 | `--spec` | | file | | Create the app from a spec, see below; switches win over the spec |
+| `--everything` | | | | Every option on, like the preset *Everything* of Studio: every switch of `coworkee options` (not `--git` and `--deploy-teardown`), every API reference UI, RabbitMQ, Azure Blob storage and Ollama; switches given next to it win |
 | `--template-source` | | file or folder | nuget.org | Install the template from a `.nupkg` or a folder, for offline use or a local build |
 | `--title` | `title` | text | the name | Display title in the browser, the app bar, the sign-in pages and the Aspire dashboard |
 | `--samples`, `--no-samples` | `samples` | bool | `true` | Catalog (products, brands, dashboard) and Documents modules with pages, tests and demo data |
