@@ -7,11 +7,11 @@ public sealed class WidgetAuthHandlerTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static async Task<HttpRequestMessage> SendAsync(IWidgetSession session, string? key, HttpStatusCode status = HttpStatusCode.OK)
+    private static async Task<HttpRequestMessage> SendAsync(IWidgetSession session, string? key, HttpStatusCode status = HttpStatusCode.OK, string url = "http://api/x")
     {
         var inner = new StubHandler(_ => new HttpResponseMessage(status));
         using var invoker = new HttpMessageInvoker(new WidgetAuthHandler(session, new WidgetConfig("http://api/", key, "en", "light")) { InnerHandler = inner });
-        await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, "http://api/x"), Ct);
+        await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, url), Ct);
         return inner.Requests.ShouldHaveSingleItem();
     }
 
@@ -60,5 +60,24 @@ public sealed class WidgetAuthHandlerTests
 
         session.KeyRefused.ShouldBeTrue();
         changed.ShouldBe(1);
+    }
+
+    // the token and the key belong to the API: a component that fetches an absolute address elsewhere sends neither
+    [Fact]
+    public async Task Other_hosts_get_neither_token_nor_key()
+    {
+        var session = Substitute.For<IWidgetSession>();
+        session.AccessToken.Returns("t");
+        foreach (var url in new[] { "https://cdn.example/x.json", "https://api/x", "http://api:8080/x" })
+        {
+            var request = await SendAsync(session, "pk_1", url: url);
+            request.Headers.Authorization.ShouldBeNull(url);
+            request.Headers.Contains("X-Api-Key").ShouldBeFalse(url);
+        }
+
+        (await SendAsync(session, "pk_1", url: "HTTP://API/y")).Headers.Authorization!.ToString().ShouldBe("Bearer t");
+        var loader = new LoaderWidgetSession(Substitute.For<Microsoft.JSInterop.IJSInProcessRuntime>());
+        (await SendAsync(loader, "pk_1", HttpStatusCode.Unauthorized, "https://cdn.example/x")).Headers.Contains("X-Api-Key").ShouldBeFalse();
+        loader.KeyRefused.ShouldBeFalse(); // another host's 401 says nothing about the key
     }
 }

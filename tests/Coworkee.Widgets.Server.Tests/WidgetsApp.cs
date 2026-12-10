@@ -131,6 +131,7 @@ public sealed class TestWidgetsModule : CoworkeeModule, IWebModule
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));
         context.Services.AddSingleton<IModelContributor, TestNoteModel>();
         context.Services.AddODataEntity<TestNote>("TestNotes");
+        context.Services.AddODataEntity<TestSecret>("TestSecrets", "Identity.Roles.View");
         // a host that depends on the module without widgets of its own (Test:NoWidgetsHost) must start too
         if (context.Configuration["Test:NoWidgetsHost"] != "true")
         {
@@ -191,7 +192,19 @@ public sealed class TestNote : AggregateRoot, IMultiTenant
     public required string Title { get; set; }
 }
 
+/// <summary>A set behind a permission: <c>GET /api/v1/widgets</c> names it only to callers who may read it.</summary>
+public sealed class TestSecret : AggregateRoot, IMultiTenant
+{
+    public Guid TenantId { get; set; }
+
+    public required string Title { get; set; }
+}
+
 internal sealed class TestNoteModel : IModelContributor
 {
-    public void Apply(ModelBuilder modelBuilder) => modelBuilder.Entity<TestNote>().ToTable("TestNotes");
+    public void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TestNote>().ToTable("TestNotes");
+        modelBuilder.Entity<TestSecret>().ToTable("TestSecrets");
+    }
 }

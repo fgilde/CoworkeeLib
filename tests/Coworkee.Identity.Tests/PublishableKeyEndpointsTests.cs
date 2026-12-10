@@ -45,6 +45,18 @@ public sealed class PublishableKeyEndpointsTests
         Reaches().ShouldBeFalse(); // MCP, a bare RequestDelegate
     }
 
+    // app middleware answering without an endpoint would run as the key's owner unchecked; the hub is mapped, its paths pass by name
+    [Fact]
+    public void No_endpoint_refuses_the_key_except_on_the_hub()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/custom/report";
+        PublishableKeyEndpoints.Reaches(context).ShouldBeFalse();
+
+        context.Request.Path = "/hubs/realtime/negotiate";
+        PublishableKeyEndpoints.Reaches(context).ShouldBeTrue();
+    }
+
     // the exception is for the library's OData sets, not for every MVC controller
     [Fact]
     public void Only_the_librarys_odata_sets_and_the_apps_controllers_pass()

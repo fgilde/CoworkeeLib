@@ -1,5 +1,6 @@
 using System.Net;
 using Coworkee.Contracts.Widgets;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Widgets.Server.Tests;
 
@@ -29,6 +30,28 @@ public sealed class WidgetOriginsTests
         GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions(), request).ShouldBe("https://api.test:8443");
         // no request (an MCP tool, a job): the address stays relative to the API instead of "://"
         GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions(), null).ShouldBe("");
+    }
+
+    // behind a TLS-terminating proxy without PublicUrl: the address the visitor asked for, not the proxy's plain hop (the sign-in redirect needs it)
+    [Fact]
+    public void Without_a_public_url_the_public_root_follows_a_trusted_proxy()
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
+        {
+            RequestServices = new Microsoft.Extensions.DependencyInjection.ServiceCollection()
+                .AddSingleton(new Coworkee.AspNetCore.Http.TrustedProxies(Microsoft.Extensions.Options.Options.Create(new Coworkee.Contracts.Configuration.ForwardedHeadersTrustOptions())))
+                .BuildServiceProvider(),
+        };
+        context.Connection.RemoteIpAddress = IPAddress.Parse("10.0.0.5");
+        context.Request.Scheme = "http";
+        context.Request.Host = new Microsoft.AspNetCore.Http.HostString("10.0.0.9:8080");
+        context.Request.Headers["X-Forwarded-Proto"] = "https";
+        context.Request.Headers["X-Forwarded-Host"] = "API.example.com";
+
+        GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions(), context.Request).ShouldBe("https://api.example.com");
+
+        context.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7"); // not a proxy: its headers do not count
+        GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions(), context.Request).ShouldBe("http://10.0.0.9:8080");
     }
 
     [Fact]

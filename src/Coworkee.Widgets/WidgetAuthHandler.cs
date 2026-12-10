@@ -4,11 +4,19 @@ using Coworkee.Contracts.Identity;
 
 namespace Coworkee.Widgets;
 
-/// <summary>Sends the signed-in user's token, else the page's key; a 401 with the key marks it refused (<see cref="IWidgetSession.RefuseKey"/>).</summary>
+/// <summary>
+/// Sends the signed-in user's token, else the page's key, to the API only (the origin of <see cref="WidgetConfig.ApiBase"/>): an absolute address on
+/// another host gets neither. A 401 with the key marks it refused (<see cref="IWidgetSession.RefuseKey"/>).
+/// </summary>
 public sealed class WidgetAuthHandler(IWidgetSession session, WidgetConfig config) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        if (!ToApi(request.RequestUri))
+        {
+            return await base.SendAsync(request, cancellationToken);
+        }
+
         var token = session.AccessToken;
         var key = token is null && !string.IsNullOrEmpty(config.Key) ? config.Key : null;
         if (token is not null)
@@ -21,4 +29,8 @@ public sealed class WidgetAuthHandler(IWidgetSession session, WidgetConfig confi
             session.RefuseKey();
         return response;
     }
+
+    private bool ToApi(Uri? target) =>
+        target is not null && (!target.IsAbsoluteUri
+            || (Uri.TryCreate(config.ApiBase, UriKind.Absolute, out var api) && Uri.Compare(target, api, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0));
 }

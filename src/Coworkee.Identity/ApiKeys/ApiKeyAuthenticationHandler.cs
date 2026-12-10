@@ -115,11 +115,12 @@ internal sealed class ApiKeyAuthenticationHandler(
         return AuthenticateResult.Success(new AuthenticationTicket(principal, ApiKeyDefaults.Scheme));
     }
 
-    // the page's origin: Origin, else the origin of Referer (same-origin GETs send no Origin); none fails. Pages of this host may use the key too.
+    // the page's origin: Origin, else the origin of Referer (same-origin GETs send no Origin); none fails. Pages of this host (as the visitor asked for it,
+    // behind trusted proxies too) may use the key too.
     // ponytail: headers a browser sets, not proof: a script outside a browser sends any; the key is public anyway, its scopes are the limit
     private bool FromAllowedOrigin(List<string> origins)
     {
         var origin = WidgetOrigin.Normalize(Request.Headers.Origin.ToString() is { Length: > 0 } header ? header : Request.Headers.Referer.ToString());
-        return origin is not null && (origins.Contains(origin, StringComparer.Ordinal) || origin == WidgetOrigin.Normalize($"{Request.Scheme}://{Request.Host}"));
+        return origin is not null && (origins.Contains(origin, StringComparer.Ordinal) || RequestOrigin.IsRequestOrigin(Context, origin));
     }
 }

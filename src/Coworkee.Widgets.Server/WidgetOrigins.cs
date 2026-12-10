@@ -5,6 +5,7 @@ using Coworkee.Contracts.Net;
 using Coworkee.Contracts.Widgets;
 using Coworkee.Core.Security;
 using Coworkee.Identity.ApiKeys;
+using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -59,9 +60,14 @@ internal sealed class WidgetOrigins(HybridCache cache, IServiceScopeFactory scop
         var services = scope.ServiceProvider;
         var settings = services.GetRequiredService<ISettingProvider>();
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var keyOrigins = await services.GetRequiredService<CoworkeeDbContext>().Set<ApiKey>().IgnoreQueryFilters().AsNoTracking()
-            .Where(k => k.Kind == ApiKeyKind.Publishable && k.RevokedAt == null && k.ExpiresAt > now)
-            .Select(k => k.Origins)
+        // only keys that work: the key handler refuses those of an inactive or locked user and of an inactive organisation, so their sites go too
+        var db = services.GetRequiredService<CoworkeeDbContext>();
+        var keyOrigins = await (from key in db.Set<ApiKey>().IgnoreQueryFilters().AsNoTracking()
+                                join user in db.Set<User>().IgnoreQueryFilters() on key.UserId equals user.Id
+                                join tenant in db.Set<Tenant>().IgnoreQueryFilters() on key.TenantId equals tenant.Id
+                                where key.Kind == ApiKeyKind.Publishable && key.RevokedAt == null && key.ExpiresAt > now
+                                    && user.IsActive && (user.LockoutEnd == null || user.LockoutEnd <= now) && user.TenantId == key.TenantId && tenant.IsActive
+                                select key.Origins)
             .ToListAsync(ct);
         return Build(await settings.GetAsync(WidgetSettingNames.Origins, ct), await settings.GetAsync<bool>(WidgetSettingNames.OnlyListedOrigins, ct),
             await settings.GetAsync(WidgetSettingNames.AllowedIpRanges, ct), keyOrigins.SelectMany(o => o), services.GetRequiredService<IOptions<WidgetServerOptions>>().Value,

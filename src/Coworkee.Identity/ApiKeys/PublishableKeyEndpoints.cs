@@ -29,10 +29,10 @@ internal static class PublishableKeyEndpoints
             return true;
         }
 
-        // no endpoint: nothing answers but a 404
+        // no endpoint: app middleware (app.Map, app.Use) may answer itself, as the key's owner with no check at all; such a key gets nothing there
         if (context.GetEndpoint() is not { } endpoint)
         {
-            return true;
+            return false;
         }
 
         if (endpoint.Metadata.GetMetadata<Marker>() is not null)

@@ -150,10 +150,13 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
     [Fact]
     public async Task Info_names_the_public_base_url()
     {
-        await fixture.SetupAsync();
+        var setup = await fixture.SetupAsync();
         var local = (await fixture.Anonymous().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets", Ct))!;
         local.BaseUrl.ShouldBe("http://localhost/widgets");
         local.Sets["TestNotes"].ShouldBe(nameof(TestNote));
+        // a set behind a permission is named only to callers who may read it
+        local.Sets.ShouldNotContainKey("TestSecrets");
+        (await fixture.As(setup.AdminUserId, setup.TenantId).GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets", Ct))!.Sets["TestSecrets"].ShouldBe(nameof(TestSecret));
         local.Manifest.Widgets.Select(w => w.Tag).ShouldBe(["cw-test", "cw-private"]);
 
         await using var app = await fixture.StartAsync(new Dictionary<string, string?> { ["Coworkee:Widgets:PublicUrl"] = "https://api.example/" });
