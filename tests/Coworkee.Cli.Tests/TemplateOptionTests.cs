@@ -676,6 +676,40 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Api.Tests", "--no-build", "--filter-class", "Shop.Api.Tests.WidgetTests", .. projectMode]);
     }
 
+    // the page tests render the dashboard (ReportDashboard with the reports) and the shared file preview, which make the client APIs of their options;
+    // the lists of products and documents expand their brand and type, so reading the list reads the lookup
+    [Fact]
+    public async Task The_page_tests_register_the_client_apis_of_the_options_and_reading_a_list_reads_its_lookup()
+    {
+        var full = await template.CreateAsync("pages-full", "--files", "true");
+        var plain = await template.CreateAsync("pages-plain", "--reports", "false");
+
+        Read(full, "tests/Shop.Web.Client.Tests/PageTests.cs").ShouldContain("Substitute.For<Coworkee.Client.Blazor.Reporting.Api.IReportsApi>()");
+        Read(full, "tests/Shop.Web.Client.Tests/PageTests.cs").ShouldContain("new Coworkee.Client.Blazor.Reporting.ReportingOptions()");
+        Read(plain, "tests/Shop.Web.Client.Tests/PageTests.cs").ShouldNotContain("Reporting");
+        foreach (var app in new[] { full, plain })
+        {
+            Read(app, "tests/Shop.Web.Client.Tests/PageTests.cs").ShouldContain("Substitute.For<Coworkee.Client.Blazor.Files.IFilesApi>()");
+            Read(app, "src/Shop.Documents/Permissions/DocumentPermissionDefinitions.cs").ShouldContain("\"View public and own documents\", DocumentPermissions.Types.View)");
+            Read(app, "src/Shop.Catalog/Permissions/CatalogPermissionDefinitions.cs").ShouldContain("\"View products\", CatalogPermissions.Brands.View)");
+        }
+
+        TemplateTests.ShouldHaveNoLeftovers(full);
+        TemplateTests.ShouldHaveNoLeftovers(plain);
+    }
+
+    [Fact]
+    public async Task A_generated_app_with_the_samples_passes_its_page_and_catalog_tests()
+    {
+        var app = await template.CreateAsync("build-samples", "--grafana", "false", "--webDataStudio", "false");
+        string[] projectMode = ["-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"];
+        await Dotnet.RunAsync(app, ["build", "Shop.slnx", .. projectMode]);
+
+        await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Web.Client.Tests", "--no-build", .. projectMode]);
+        Assert.SkipUnless(DockerRuns(), "The page tests passed; the catalog tests need Docker for the database.");
+        await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Api.Tests", "--no-build", "--filter-class", "Shop.Api.Tests.CatalogTests", .. projectMode]);
+    }
+
     private static bool DockerRuns()
     {
         try

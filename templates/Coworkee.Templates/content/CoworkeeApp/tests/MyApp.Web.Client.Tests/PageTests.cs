@@ -32,6 +32,13 @@ public sealed class PageTests : BunitContext
         Services.AddSingleton(_documents);
         Services.AddSingleton<IODataClient>(_odata);
         Services.AddSingleton(Substitute.For<ICoworkeeApi>());
+        // the shared file preview can make a public file private
+        Services.AddSingleton(Substitute.For<Coworkee.Client.Blazor.Files.IFilesApi>());
+#if (reports)
+        // the dashboard page shows the report chosen as dashboard, else its own content
+        Services.AddSingleton(Substitute.For<Coworkee.Client.Blazor.Reporting.Api.IReportsApi>());
+        Services.AddSingleton(new Coworkee.Client.Blazor.Reporting.ReportingOptions());
+#endif
         Services.AddSingleton(new CoworkeeClientOptions());
         Services.AddSingleton(Substitute.For<IRealtimeConnection>());
         Services.AddScoped<RealtimeClient>();
