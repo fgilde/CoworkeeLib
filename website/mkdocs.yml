@@ -112,6 +112,8 @@ plugins:
             Import and export: Import und Export
             AirWorks client: AirWorks-Client
             Developer portal: Entwicklerportal
+            Web components: Web-Komponenten
+            IP and domain restrictions: IP- und Domain-Beschränkungen
             Security: Sicherheit
             Permissions: Berechtigungen
             Authentication and Keycloak: Anmeldung und Keycloak
@@ -244,6 +246,7 @@ nav:
       - Calendar feeds: web/calendar-feeds.md
       - SDKs: web/sdk.md
       - Developer portal: web/developer-portal.md
+      - Web components: web/web-components.md
       - AirWorks client: web/airworks.md
   - Security:
       - Permissions: security/permissions.md
@@ -255,6 +258,7 @@ nav:
       - Captcha: security/captcha.md
       - API keys: security/api-keys.md
       - Rate limiting: security/rate-limiting.md
+      - IP and domain restrictions: security/ip-and-domain-restrictions.md
       - Privacy and personal data: security/privacy.md
   - Blazor UI:
       - Client and layout: ui/client.md

@@ -46,6 +46,7 @@ Ist das Portal an, öffnen der Eintrag *Übersicht* der [Navigationsgruppe **API
 - **API-Referenz**: eine Karte pro eingeschalteter Oberfläche (Swagger UI, Scalar, Redoc) und die Standardreferenz eingebettet in die Seite, im Farbmodus der App.
 - **SDKs**: eine Karte pro Sprache mit Download, Installationsbefehlen und erstem Aufruf, alles mit der Adresse der App ausgefüllt. Bei mehreren API-Versionen wählt eine Auswahl die Version.
 - **OpenAPI**: das Dokument jeder Version für Codegeneratoren, Postman oder Insomnia.
+- **Web-Komponenten**: mit `Coworkee.Widgets.Server` in der API listet die Seite `/developer/web-components` die [Web-Komponenten](web-components.md) der App und richtet jede ein: Attribute, eine Live-Vorschau mit veröffentlichbarem Schlüssel und *Feindliches CSS*, das Snippet zum Einbetten, Ereignisse und CSS-Hooks. Sie braucht die Portal-Option nicht.
 
 ![Die SDK-Karten im Theme Midnight: TypeScript, C#, Python und Go, jede mit Download-Knopf, Installationsbefehlen und erstem Aufruf](../assets/screenshots/dev-portal-sdks-dark.webp){ .shot loading=lazy }
 
@@ -91,5 +92,6 @@ Im öffentlichen Modus probiert ein nicht angemeldeter Besucher Anfragen mit ein
 ## Siehe auch
 
 - [HTTP-APIs: API-Dokumentation](http-api.md#api-dokumentation) — die Referenzen, die Konfiguration und der Navigationseintrag
+- [Web-Komponenten](web-components.md) — Blazor-Komponenten auf fremden Websites, Liste und Detailseite
 - [SDKs](sdk.md) — Clients von Hand, die Kopie des Dokuments, `@coworkee/client`
 - [API-Schlüssel](../security/api-keys.md)

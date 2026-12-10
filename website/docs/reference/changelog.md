@@ -4,6 +4,27 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+### Added
+
+- **Web components** (`Coworkee.Widgets`, `Coworkee.Widgets.Server`, `Coworkee.Widgets.Testing`): Blazor components of the app run as custom elements on any site with one script tag (`<script src="…/widgets/cw.js" data-key="pk_…">`). A component derives from `CoworkeeWidget` (`Api`, `Emit`, `On<T>`, `RequireLoginAsync`, `SubscribeAsync`, `CaptchaTokenAsync`, `L`) and is registered in a `WidgetRegistry` (`Add<T>(tag, …)`, `UseJson`); the page talks to it through attributes, DOM events and `cw.on`/`cw.emit`/`cw.login`/`cw.logout`. The components take the app's theme and texts, keep their look against hostile page CSS (`wwwroot/css/widgets.css`, scoped under `.cw-root` at build time, `--cw-primary`, `--cw-radius`, `--cw-font`) and load lazily (a cold load of 2,887 KB brotli; `CoworkeeWidgetsLazySignalR` and `CoworkeeWidgetsTrimContracts`, both on). Library components `cw-data-table`, `cw-record` and `cw-sign-in`; `WidgetTestContext` for bUnit tests. See [Web components](../web/web-components.md).
+- Template option `widgets` (`--widgets`, `coworkee add widgets`): the widgets app `MyApp.Widgets`, the app's components `MyApp.Widgets.Components` with the sample `myapp-product`, served by the api under `/widgets`; `app.WithWidgets(api)` in the app host.
+- Anonymous web components: `AllowWidgetAnonymous(captcha:)` opens an endpoint to visitors of other sites with the rate limits `widgets` (60/min per IP address) and `widgetsOrigin` (600/min per site, the new partition *Per origin*), the settings *Web component origins*, *Only listed origins* and *Allowed IP ranges* (group *Web components*), and an optional captcha (*Captcha on web components*, `Captcha.Widgets`).
+- Sign-in from other sites: a popup signs the visitor in with code and PKCE (public client `widgets`) after his own consent per site; users see and revoke the sites in their profile (*Sites you allowed*).
+- **Publishable API keys** (`pk_…`): limited to 1-20 origins and to view permissions outside the administrative groups, readable for their owner, created with the new permission `ApiKeys.CreatePublishable`. See [Publishable keys](../security/api-keys.md#publishable-keys).
+- **Allowed IP ranges** on every API key and on CMS pages, **allowed domains** on CMS pages (404 outside), and the client address behind trusted proxies (`Coworkee:ForwardedHeaders:TrustedProxies`). See [IP and domain restrictions](../security/ip-and-domain-restrictions.md).
+- CMS: HTML pages are written in the mail template editor (Visual and Source) and hold the app's web components, rendered as the real components inside the app (`AddCoworkeeCmsWidgets`, *Insert web component*). HTML pages render from their source on every read. See [Web components on pages](../modules/cms.md#web-components-on-pages).
+- Developer portal: the pages *Web components* (`/developer/web-components`, list and detail with live preview, hostile CSS switch, snippet, events and CSS hooks). The navigation group API also holds *Webhooks* (formerly under *Administration → System*) and *Reference*, which opens the default reference UI.
+- `MailBodyEditor` edits plain HTML with `Placeholders="false"`, `Label` and `InsertHtmlAsync`. `RequireCoworkeeRateLimits(a, b)` puts several rate limit policies on one endpoint. `AddSpaClient(…, publicUrl:)` takes an own public address.
+
+### Changed
+
+- `ApiKeyDto` and `CreateApiKeyRequest` have the new members `Kind`, `Origins`, `AllowedIpRanges` (and `PublishableKey` in the DTO); `GET /api/v1/identity/api-keys/scopes` takes `kind`, `IApiKeysApi.GetScopesAsync(kind, ct)`. `CmsPageDto` and `SaveCmsPageRequest` have `AllowedIpRanges` and `AllowedDomains`. Apps that keep an OpenAPI snapshot or generated clients refresh them.
+- `ICurrentUser.IsPublishableKey` is a new default member; own `ICurrentUser` implementations behind publishable keys override it.
+- The rate limits and every IP rule count the client address behind trusted proxies, no longer the proxy's; the backend for frontend appends the browser's address to `X-Forwarded-For`.
+- A migration adds the key kind, the readable secret of publishable keys, origins, IP ranges and the CMS page restrictions: `coworkee migrations add WebComponents`.
+
+## 0.1.44 (2026-12-09)
+
 ### Changed
 
 - Packages: ASP.NET Core, EF Core and Microsoft.Extensions 10.0.16, Nextended 10.1.75, MudBlazor.Extensions 9.14.1. Apps raise their 10.0.15 references to 10.0.16 (`coworkee update` lists them), otherwise restore fails with NU1605.

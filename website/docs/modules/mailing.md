@@ -158,6 +158,20 @@ The editor marks unsaved changes and asks before you leave the page or switch th
 
 The visual editor rewrites markup, so everything it would change becomes a protected chip (dashed border) that keeps its source byte for byte when you save: every Scriban statement on its own (`if x`, `else`, `end`, `for item in list`, also `while`, `case`, `capture`, `with`, `func`, `tablerow` and comments), a styled button or any element with tags, attributes or styles the editor does not keep (*Button: Confirm email*, `<div>`, `<img>`, comments), a table (*Table*) and a list with statements between its items (*List*). Text formatting, paragraphs, headings, lists, quotes, links and the styles `color`, `background-color` and `text-align` stay editable, so the text around the chips can be changed; a chip can be deleted, but not edited, for that switch to Source. Only a whole document (`<html>`, `<head>`, `<body>`, the layout) or an element that is never closed opens in Source with the Visual button disabled; switching from Visual to Source is always possible. Placeholders the template does not know stay plain text in the visual editor.
 
+The same editor writes the HTML pages of the [CMS](cms.md#writing-pages): `MailBodyEditor` is a component of `Coworkee.Client.Blazor` your own pages can use too. `Placeholders="false"` edits plain HTML: no placeholder list, no `{` suggestions, the editor takes the full width. `Label` names the source editor (default *Body*), `Height` sets its height, and `InsertHtmlAsync(html)` puts markup at the cursor, in Visual as a protected chip:
+
+```razor
+<MailBodyEditor @ref="_editor" @bind-Value="_html" Placeholders="false" Label="@L["Content"]" Height="480px" />
+<MudButton OnClick="InsertAsync">@L["Insert"]</MudButton>
+
+@code {
+    private MailBodyEditor _editor = null!;
+    private string _html = "";
+
+    private Task InsertAsync() => _editor.InsertHtmlAsync("<cw-sign-in></cw-sign-in>");
+}
+```
+
 Next to the editor the **Placeholders** list shows every variable of the template with its type and a sample value. A click inserts it at the cursor: as a chip in Visual, as `{{ name }}` in Source. A list (for example the notifications of a digest) inserts a loop skeleton `{{ for item in list }} ... {{ end }}` in Source; its members (listed as list[].title) insert as {{ item.title }}. In Visual both are added at the end of the source, because loops cannot be built visually. The button next to the subject appends a placeholder to the subject. Own templates use the recipient model (`user.first_name`, `user.display_name`, `app.name` and the other values of the list); a *Reset to default* button exists for the templates of modules only, own templates have no default.
 
 ### Sending a template for real

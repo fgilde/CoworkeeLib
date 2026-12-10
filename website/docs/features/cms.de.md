@@ -1,6 +1,6 @@
 ---
 title: "CMS-Seiten für Blazor-Apps"
-description: "Impressum, Hilfe und Startseiten für Blazor- und ASP.NET-Core-Apps: Markdown oder HTML, Versionen, Zugriffsregeln, mit oder ohne Layout, in Navigation, Kopfzeile und Fußzeile."
+description: "Impressum, Hilfe und Startseiten für Blazor- und ASP.NET-Core-Apps: Markdown oder HTML mit visuellem Editor, Versionen, Zugriffsregeln, IP-Bereiche und Domains, Web-Komponenten in Seiten, mit oder ohne Layout, in Navigation, Kopfzeile und Fußzeile."
 ---
 
 # CMS-Seiten
@@ -18,7 +18,7 @@ Das ist die Einrichtung (dazu eine Migration für die Tabellen `cw.CmsPages` und
 
 ## Schreiben, versionieren, wiederherstellen
 
-Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und ihren Quelltext in **Markdown** oder **HTML**. Der Editor zeigt neben dem Quelltext eine Live-Vorschau, vom Server genau so gerendert, wie Besucher sie bekommen. Jedes Speichern ist eine neue Version; die Versionsliste zeigt, wer wann gespeichert hat, zeigt jede Version in der Vorschau und stellt sie wieder her, indem ihr Inhalt als neueste Version gespeichert wird, so bleibt die Historie vollständig. Zwei Administratoren an derselben Seite überschreiben sich nicht: Das zweite Speichern bekommt *Diese Seite wurde von jemand anderem geändert.* und lädt zuerst die neueste Version.
+Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und ihren Inhalt in **Markdown** oder **HTML**. HTML-Seiten entstehen im selben Editor wie Mail-Vorlagen, **Visuell** oder **Quelltext**; Markdown-Seiten als Quelltext. Der Editor zeigt daneben eine Live-Vorschau, vom Server genau so gerendert, wie Besucher sie bekommen. Jedes Speichern ist eine neue Version; die Versionsliste zeigt, wer wann gespeichert hat, zeigt jede Version in der Vorschau und stellt sie wieder her, indem ihr Inhalt als neueste Version gespeichert wird, so bleibt die Historie vollständig. Zwei Administratoren an derselben Seite überschreiben sich nicht: Das zweite Speichern bekommt *Diese Seite wurde von jemand anderem geändert.* und lädt zuerst die neueste Version.
 
 ![Der Editor des Impressums: links der Markdown-Quelltext, rechts die vom Server gerenderte Vorschau](../assets/screenshots/cms-editor-dark.webp){ .shot loading=lazy }
 
@@ -42,6 +42,18 @@ Die API prüft die Regel bei jedem Lesen. Eine Seite, die der Besucher nicht öf
 ![Zugriff auf Ausgewählte Gruppen mit Europe und North America, daneben die Schalter der Platzierung](../assets/screenshots/cms-editor-access-light.webp){ .shot loading=lazy }
 
 Eine Seite für zwei Gruppen: die Gruppenauswahl unter *Zugriff*, die Schalter für Layout und Fußzeile unter *Platzierung*.
+
+## Nur aus bestimmten Netzen oder Domains
+
+*Nur von* beschränkt eine Seite auf IP-Bereiche (`203.0.113.0/24`) und Hostnamen (`tracking.example.com`). Außerhalb gibt es die Seite nicht: `404`, und sie fehlt in Navigation, Kopf- und Fußzeile. Domains entscheiden, wo eine Seite erscheint, IP-Bereiche schützen sie, siehe [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md).
+
+![Der Zugriffsbereich des Editors mit erlaubten IP-Bereichen und erlaubten Domains, hell](../assets/screenshots/cms-page-restrictions-light.webp){ .shot loading=lazy }
+
+## Web-Komponenten in Seiten
+
+Mit [Web-Komponenten](../web/web-components.md) in der App enthält eine HTML-Seite sie als schlichte Tags (`<cw-data-table set="Products">`), und *Web-Komponente einfügen* wählt eine aus und setzt ihre Attribute; die Vorschau des Editors zeigt sie live. Besucher bekommen die echten Komponenten mit der Anmeldung der App und Live-Updates: eine Produktliste, eine Tracking-Tabelle oder ein Angebotsformular in einer Hilfe- oder Startseite, geschrieben ohne Deployment.
+
+![Eine Seite mit einer Datentabelle und einem Datensatz, in der App gerendert, hell](../assets/screenshots/web-components-cms-page-light.webp){ .shot loading=lazy }
 
 ## Mit oder ohne Layout
 
@@ -69,6 +81,6 @@ Eine Hilfeseite auf dem Smartphone.
 
 ## Sicher von Grund auf
 
-Der Quelltext wird gespeichert, wie er geschrieben ist; der Server rendert ihn (Markdig für Markdown) und bereinigt das HTML bei jedem Speichern. Skripte, Frames, Objekte, Formulare, Event-Handler wie `onerror` und `javascript:`-Adressen erreichen nie einen Besucher, egal was ein Administrator einfügt. Der Browser zeigt nur das bereinigte HTML, er rendert nie Markdown oder den Quelltext selbst.
+Der Quelltext wird gespeichert, wie er geschrieben ist; der Server rendert ihn (Markdig für Markdown) und bereinigt das HTML bei jedem Speichern, HTML-Seiten erneut bei jedem Lesen. Nur die registrierten Web-Komponenten kommen durch, jede mit ihren eigenen Attributen. Skripte, Frames, Objekte, Formulare, Event-Handler wie `onerror` und `javascript:`-Adressen erreichen nie einen Besucher, egal was ein Administrator einfügt. Der Browser zeigt nur das bereinigte HTML, er rendert nie Markdown oder den Quelltext selbst.
 
-**Stand:** keine Entwürfe oder Veröffentlichungstermine, keine Mediathek (Bilder per Adresse oder öffentlichem Link aus [Dateien](../modules/files.md)), kein Seitenbaukasten, keine Kommentare. Details, Endpunkte und Optionen: [Modul CMS-Seiten](../modules/cms.md).
+**Stand:** keine Entwürfe oder Veröffentlichungstermine, keine Mediathek (Bilder per Adresse oder öffentlichem Link aus [Dateien](../modules/files.md)), kein Seitenbaukasten (der visuelle Modus bearbeitet Text), keine Kommentare. Details, Endpunkte und Optionen: [Modul CMS-Seiten](../modules/cms.md).

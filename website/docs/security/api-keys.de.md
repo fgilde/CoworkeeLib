@@ -1,6 +1,6 @@
 # API-Schlüssel
 
-Persönliche API-Schlüssel lassen Skripte und KI-Clients als ihr Benutzer mit der App arbeiten: mit den REST-Endpunkten, OData, dem Realtime-Hub und dem [MCP-Server](../modules/mcp.md). Ein Schlüssel handelt höchstens mit den Berechtigungen seines Benutzers und nur mit denen, die er bekommen hat.
+Persönliche API-Schlüssel lassen Skripte und KI-Clients als ihr Benutzer mit der App arbeiten; [veröffentlichbare Schlüssel](#veroffentlichbare-schlussel) lassen Seiten fremder Websites ihre Web-Komponenten zeigen. Persönliche Schlüssel erreichen die REST-Endpunkte, OData, dem Realtime-Hub und dem [MCP-Server](../modules/mcp.md). Ein Schlüssel handelt höchstens mit den Berechtigungen seines Benutzers und nur mit denen, die er bekommen hat.
 
 ## Einen Schlüssel anlegen
 
@@ -18,8 +18,8 @@ Die Seite nutzt diese Endpunkte; alle brauchen `ApiKeys.Create`:
 
 ```http
 GET  /api/v1/identity/api-keys                → [ApiKeyDto]  eigene Schlüssel
-GET  /api/v1/identity/api-keys/scopes         → [PermissionGroupDto]  was ein neuer Schlüssel bekommen darf
-POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes } → { key, secret }
+GET  /api/v1/identity/api-keys/scopes?kind=Personal|Publishable  → [PermissionGroupDto]  was ein neuer Schlüssel bekommen darf
+POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes, kind, origins, allowedIpRanges } → { key, secret }
 POST /api/v1/identity/api-keys/{id}/revoke
 ```
 
@@ -63,6 +63,26 @@ Administratoren mit `ApiKeys.Manage` (enthält `ApiKeys.Create`) sehen die Schl�
 Der Export der personenbezogenen Daten enthält die Schlüssel des Benutzers im Abschnitt `apiKeys` (Name, Präfix, Berechtigungen, Daten, letzte Adresse), ohne Geheimnisse; das Löschen des Kontos löscht sie.
 
 ![Alle Schlüssel des Mandanten für Administratoren](../assets/screenshots/mcp-admin-api-keys-dark.png){ .shot }
+
+## Veröffentlichbare Schlüssel
+
+Ein **veröffentlichbarer Schlüssel** ist für eine Seite gedacht, die die [Web-Komponenten](../web/web-components.md) der App einbettet: Er steht im `data-key` der Seite, für jeden Besucher lesbar, und ist deshalb absichtlich begrenzt.
+
+- Er beginnt mit `pk_` und 64 Hex-Zeichen und funktioniert nur von den Websites, die unter **Herkunft** stehen (1 bis 20, `https://shop.example.com`, normalisiert: kleingeschrieben, ohne Standard-Port, ohne Pfad). Der `Origin`-Header der Anfrage muss eine davon sein, sonst der Ursprung ihres `Referer`; die eigene Adresse der API zählt auch. Eine Anfrage ohne beides wird abgelehnt.
+- Er trägt **nur Leserechte**: die `.View`-Berechtigungen außerhalb der Verwaltungsgruppen `Identity`, `ApiKeys`, `Settings`, `Audit`, `Backups`, `Features`, `RateLimits`, `Retention`, `Jobs`, `Ai` und `Mail` (Mail-Empfänger und -Inhalte sind personenbezogen), dazu, was `Coworkee:ApiKeys:PublishableScopes` nennt. Der Dialog bietet nur diese an (`GET …/scopes?kind=Publishable`), und die API lehnt andere ab. Die Regel wird beim Anlegen geprüft; danach treffen seine Berechtigungen, wie bei jedem Schlüssel, bei jeder Anfrage auf die aktuellen seines Besitzers. In `Coworkee:ApiKeys:PublishableDeniedGroups` konfigurierte Gruppen kommen zur Standardliste dazu, Konfiguration kann also nur mehr verbieten; eine App, die eine Gruppe zurückwill, entfernt sie im Code (`services.PostConfigure<ApiKeyOptions>(o => o.PublishableDeniedGroups.Remove("Mail"))`).
+- Anlegen braucht `ApiKeys.CreatePublishable` (enthält `ApiKeys.Create`); nur damit zeigt der Dialog den Schalter *Persönlich / Veröffentlichbar*. Ein Schlüssel verliert seine Wirkung, wenn sein Besitzer diese Berechtigung verliert.
+- Sein Geheimnis bleibt für den Besitzer lesbar: Die Liste hat einen Kopieren-Button, weil der Schlüssel ohnehin öffentlich ist. Persönliche Schlüssel bleiben nur als Hash gespeichert.
+- Wie jeder Schlüssel legt er keine Schlüssel an und widerruft keine. Anfragen tragen den Claim `coworkee:api_key_kind` (`Publishable`), und `ICurrentUser.IsPublishableKey` sagt dem Code, dass der Aufrufer eine Seite ist, keine Person (die Berechtigungsprüfung hält so einen Schlüssel mit `ApiKeys.CreatePublishable` seines Besitzers am Leben, nicht mit `ApiKeys.Create`). Eigene `ICurrentUser`-Implementierungen hinter veröffentlichbaren Schlüsseln überschreiben es.
+
+Die Website-Prüfung vergleicht Schema, Host und Port des Browser-Ursprungs mit der Liste; hinter einem Proxy muss die API das weitergeleitete Schema und den Host sehen (siehe [IP- und Domain-Beschränkungen](ip-and-domain-restrictions.md#die-client-adresse-hinter-proxys)). Eine internationalisierte Domain wird in ihrer ASCII-Form eingetragen (`xn--…`).
+
+![Die API-Schlüssel des Profils mit einem veröffentlichbaren Schlüssel, seiner Herkunft und erlaubten IP-Bereichen, dunkel](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
+
+## Erlaubte IP-Bereiche
+
+Jeder Schlüssel, persönlich oder veröffentlichbar, kann **Erlaubte IP-Bereiche** nennen: eine Adresse oder einen CIDR-Bereich pro Zeile (`203.0.113.0/24`, `2001:db8::/32`), höchstens 50. Von jeder anderen Adresse antwortet der Schlüssel `401` (*This key is not allowed from this address.*); eine leere Liste erlaubt jede Adresse. Die Client-Adresse wird hinter vertrauenswürdigen Proxys ermittelt, und ein Eintrag, der sich nicht lesen lässt, lässt niemanden durch. Siehe [IP- und Domain-Beschränkungen](ip-and-domain-restrictions.md).
+
+![Der Schlüsseldialog mit der Art Veröffentlichbar, der Herkunft und den erlaubten IP-Bereichen, hell](../assets/screenshots/web-components-keys-light.webp){ .shot loading=lazy }
 
 ## Schlüssel für die Tools des Systems
 

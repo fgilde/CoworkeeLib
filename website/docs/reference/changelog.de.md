@@ -4,6 +4,27 @@
 
 ## Unreleased
 
+### Hinzugefügt
+
+- **Web-Komponenten** (`Coworkee.Widgets`, `Coworkee.Widgets.Server`, `Coworkee.Widgets.Testing`): Blazor-Komponenten der App laufen mit einem Script-Tag als Custom Elements auf jeder Website (`<script src="…/widgets/cw.js" data-key="pk_…">`). Eine Komponente erbt von `CoworkeeWidget` (`Api`, `Emit`, `On<T>`, `RequireLoginAsync`, `SubscribeAsync`, `CaptchaTokenAsync`, `L`) und wird in einer `WidgetRegistry` registriert (`Add<T>(tag, …)`, `UseJson`); die Seite spricht über Attribute, DOM-Ereignisse und `cw.on`/`cw.emit`/`cw.login`/`cw.logout` mit ihr. Die Komponenten übernehmen Theme und Texte der App, behalten ihr Aussehen gegen feindliches CSS der Seite (`wwwroot/css/widgets.css`, beim Build unter `.cw-root` eingeschlossen, `--cw-primary`, `--cw-radius`, `--cw-font`) und laden sparsam (ein Kaltstart lädt 2.887 KB Brotli; `CoworkeeWidgetsLazySignalR` und `CoworkeeWidgetsTrimContracts`, beide an). Bibliothekskomponenten `cw-data-table`, `cw-record` und `cw-sign-in`; `WidgetTestContext` für bUnit-Tests. Siehe [Web-Komponenten](../web/web-components.md).
+- Vorlagenoption `widgets` (`--widgets`, `coworkee add widgets`): die Widgets-App `MyApp.Widgets`, die Komponenten der App `MyApp.Widgets.Components` mit dem Beispiel `myapp-product`, von der API unter `/widgets` geliefert; `app.WithWidgets(api)` im App-Host.
+- Anonyme Web-Komponenten: `AllowWidgetAnonymous(captcha:)` öffnet einen Endpunkt für Besucher fremder Websites, mit den Ratenlimits `widgets` (60/min je IP-Adresse) und `widgetsOrigin` (600/min je Website, die neue Partition *Je Herkunft*), den Einstellungen *Herkunft der Web-Komponenten*, *Nur aufgeführte Herkünfte* und *Erlaubte IP-Bereiche* (Gruppe *Web-Komponenten*) und einem optionalen Captcha (*Captcha bei Web-Komponenten*, `Captcha.Widgets`).
+- Anmeldung von fremden Websites: Ein Popup meldet den Besucher mit Code und PKCE an (öffentlicher Client `widgets`), nach seiner eigenen Zustimmung je Website; Nutzer sehen und widerrufen die Websites in ihrem Profil (*Erlaubte Websites*).
+- **Veröffentlichbare API-Schlüssel** (`pk_…`): auf 1-20 Ursprünge und auf Leserechte außerhalb der Verwaltungsgruppen beschränkt, für ihren Besitzer lesbar, angelegt mit der neuen Berechtigung `ApiKeys.CreatePublishable`. Siehe [Veröffentlichbare Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel).
+- **Erlaubte IP-Bereiche** an jedem API-Schlüssel und an CMS-Seiten, **erlaubte Domains** an CMS-Seiten (404 außerhalb), und die Client-Adresse hinter vertrauenswürdigen Proxys (`Coworkee:ForwardedHeaders:TrustedProxies`). Siehe [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md).
+- CMS: HTML-Seiten entstehen im Editor der Mail-Vorlagen (Visuell und Quelltext) und enthalten die Web-Komponenten der App, in der App als die echten Komponenten gerendert (`AddCoworkeeCmsWidgets`, *Web-Komponente einfügen*). HTML-Seiten rendern bei jedem Lesen aus ihrem Quelltext. Siehe [Web-Komponenten auf Seiten](../modules/cms.md#web-komponenten-auf-seiten).
+- Entwicklerportal: die Seiten *Web-Komponenten* (`/developer/web-components`, Liste und Detail mit Live-Vorschau, Schalter für feindliches CSS, Snippet, Ereignissen und CSS-Hooks). Die Navigationsgruppe API enthält auch *Webhooks* (bisher unter *Administration → System*) und *Referenz*, die die Standard-Referenz öffnet.
+- `MailBodyEditor` bearbeitet schlichtes HTML mit `Placeholders="false"`, `Label` und `InsertHtmlAsync`. `RequireCoworkeeRateLimits(a, b)` setzt mehrere Ratenlimit-Policies auf einen Endpunkt. `AddSpaClient(…, publicUrl:)` nimmt eine eigene öffentliche Adresse.
+
+### Geändert
+
+- `ApiKeyDto` und `CreateApiKeyRequest` haben die neuen Member `Kind`, `Origins`, `AllowedIpRanges` (und `PublishableKey` im DTO); `GET /api/v1/identity/api-keys/scopes` nimmt `kind`, `IApiKeysApi.GetScopesAsync(kind, ct)`. `CmsPageDto` und `SaveCmsPageRequest` haben `AllowedIpRanges` und `AllowedDomains`. Apps mit OpenAPI-Kopie oder erzeugten Clients erneuern sie.
+- `ICurrentUser.IsPublishableKey` ist ein neuer Default-Member; eigene `ICurrentUser`-Implementierungen hinter veröffentlichbaren Schlüsseln überschreiben ihn.
+- Die Ratenlimits und jede IP-Regel zählen die Client-Adresse hinter vertrauenswürdigen Proxys, nicht mehr die des Proxys; das Backend for Frontend hängt die Adresse des Browsers an `X-Forwarded-For` an.
+- Eine Migration ergänzt Schlüsselart, das lesbare Geheimnis veröffentlichbarer Schlüssel, Ursprünge, IP-Bereiche und die Beschränkungen der CMS-Seiten: `coworkee migrations add WebComponents`.
+
+## 0.1.44 (2026-12-09)
+
 ### Geändert
 
 - Pakete: ASP.NET Core, EF Core und Microsoft.Extensions 10.0.16, Nextended 10.1.75, MudBlazor.Extensions 9.14.1. Apps heben ihre 10.0.15-Verweise auf 10.0.16 an (`coworkee update` listet sie), sonst scheitert das Restore mit NU1605.

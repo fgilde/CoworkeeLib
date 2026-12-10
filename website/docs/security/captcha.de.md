@@ -22,8 +22,8 @@ Für die Entwicklung veröffentlichen die Anbieter Schlüssel, die immer bestehe
 
 *Administration > System > Anmeldung*, Tab *Captcha* (Systemadministratoren mit `Settings.Manage`; andere Mandanten sehen ihn nicht):
 
-- **Wo ein Captcha abgefragt wird**: *Captcha bei der Anmeldung* und *Captcha bei der Registrierung*, jeweils *Keine* oder einer der Anbieter. Ein ausgeschalteter Anbieter zeigt *(Aus)*; eine gespeicherte Wahl, deren Anbieter fehlt, zeigt *Gelöschter Anbieter*, damit Sie sehen, warum Anmeldungen abgelehnt werden. Die Auswahl und der Schalter *Formulare durchlassen, solange das Captcha nicht prüfbar ist* gehen wie jede andere Einstellung der Seite über die Speicherleiste.
-- **Anbieter**: Name, Anbieter, Websiteschlüssel und Status (*Aktiv* oder *Aus* und *Anmeldung* oder *Registrierung*, wo er gewählt ist). *Anbieter hinzufügen* oder ein Klick auf eine Zeile öffnet den Dialog; der Test-Knopf öffnet ihn mit laufendem Test; *Löschen* fragt nach und wird abgelehnt, solange die Anmeldung oder die Registrierung (global oder in einem Mandanten) den Anbieter nutzt: wählen Sie dort einen anderen, speichern Sie und löschen Sie ihn dann.
+- **Wo ein Captcha abgefragt wird**: *Captcha bei der Anmeldung* und *Captcha bei der Registrierung*, jeweils *Keine* oder einer der Anbieter; *Captcha bei Web-Komponenten* für die Formulare [anonymer Web-Komponenten](#bei-web-komponenten). Ein ausgeschalteter Anbieter zeigt *(Aus)*; eine gespeicherte Wahl, deren Anbieter fehlt, zeigt *Gelöschter Anbieter*, damit Sie sehen, warum Anmeldungen abgelehnt werden. Die Auswahl und der Schalter *Formulare durchlassen, solange das Captcha nicht prüfbar ist* gehen wie jede andere Einstellung der Seite über die Speicherleiste.
+- **Anbieter**: Name, Anbieter, Websiteschlüssel und Status (*Aktiv* oder *Aus* und *Anmeldung*, *Registrierung* oder *Web-Komponenten*, wo er gewählt ist). *Anbieter hinzufügen* oder ein Klick auf eine Zeile öffnet den Dialog; der Test-Knopf öffnet ihn mit laufendem Test; *Löschen* fragt nach und wird abgelehnt, solange die Anmeldung oder die Registrierung (global oder in einem Mandanten) den Anbieter nutzt: wählen Sie dort einen anderen, speichern Sie und löschen Sie ihn dann.
 
 Der Dialog fragt nach einem eigenen Namen, dem Anbietertyp, dem Websiteschlüssel und dem geheimen Schlüssel, bei reCAPTCHA v3 auch nach dem Mindestwert, und ob der Anbieter aktiv ist (aus: die Formulare, die ihn nutzen, zeigen kein Captcha). Der geheime Schlüssel funktioniert wie die anderen Geheimnisse der Verwaltung: einmal gespeichert erscheint er maskiert, *Ersetzen* nimmt einen neuen an, der Entfernen-Knopf verlangt vor dem nächsten Speichern einen neuen; er kommt nie vom Server zurück. Ein anderer Anbietertyp braucht seinen eigenen geheimen Schlüssel.
 
@@ -75,6 +75,10 @@ Solange ein Widget ungelöst ist, wird das Formular nicht abgeschickt: *Lösen S
 
 **Was das Captcha überspringt.** Passkeys und externe Anbieter (Keycloak, Google, Microsoft, ...) melden ohne Captcha an, ebenso der Abschluss einer Registrierung über einen externen Anbieter: Der Anbieter hat die Person schon geprüft, und dieser Weg lässt sich nicht fälschen.
 
+## Bei Web-Komponenten
+
+[Anonyme Web-Komponenten](../web/web-components.md#anonyme-nutzung) auf fremden Websites können vor dem Absenden eines Formulars ein Captcha verlangen. Die Wahl *Captcha bei Web-Komponenten* (Einstellung `Captcha.Widgets`, nur global, Standard aus) bestimmt den Anbieter; ein mit `AllowWidgetAnonymous(captcha: true)` geöffneter Endpunkt will dann sein Token im Header `X-Captcha-Token` und antwortet sonst `400` mit dem Code `captcha_failed` und dem `failure`. Die Komponente holt das Token mit `CaptchaTokenAsync()`: Das Widget des Anbieters öffnet sich in einem Dialog über der Seite, in Sprache und Farbmodus der Komponente (reCAPTCHA v3 zeigt keines), und ein Token gilt für eine Anfrage. Die Website-Prüfung läuft zuerst, eine abgelehnte Website kostet also nie einen Aufruf beim Anbieter. Aufrufer mit Schlüssel oder Anmeldung überspringen die Website-Prüfung, nicht aber das Captcha. Tragen Sie die Domains der Websites auch beim Anbieter ein, und denken Sie daran, dass die Anbieter externe Dienste sind: Das Captcha bleibt optional.
+
 ## Wenn der Anbieter nicht prüfen kann
 
 Ein Anbieter, der nicht innerhalb von 5 Sekunden antwortet, mit Ratenbegrenzung (429), einem Serverfehler oder etwas Unerwartetem antwortet oder die Konfiguration ablehnt (*Falsch konfiguriert*, als Fehler protokolliert: seine Fehlercodes nennen den geheimen Schlüssel, den API-Schlüssel oder den Websiteschlüssel), und eine gewählte Konfiguration, die nicht gefunden oder gelesen werden kann: Alle lehnen Anmeldungen, Registrierungen und die Formulare anonymer Web-Komponenten standardmäßig ab (fail closed). Der Schalter **Formulare durchlassen, solange das Captcha nicht prüfbar ist** (`Captcha.FailOpen`) lässt sie stattdessen durch; das Sicherheitsprotokoll vermerkt den Durchlass mit `Succeeded` true, dem Grund `CaptchaFailed` und `failOpen: true`. Solange er an ist, kommen Bots mit allen anderen durch, wann immer der Anbieter ausfällt oder die Schlüssel falsch sind; schalten Sie ihn also nur ein, um einen Ausfall zu überbrücken. Abgelehnte Tokens bleiben in jedem Fall abgelehnt, ebenso jeder andere Client-Fehler des Anbieters (ein 400 für ein kaputtes oder überlanges Token): Ein Bot kann kein Token wählen, das die Prüfung als Ausfall zählen lässt.
@@ -89,6 +93,7 @@ Mit Redis übernimmt der Auth-Server eine gespeicherte Änderung (den Schalter, 
 |---|---|---|
 | `Captcha.SignIn` | Global, Mandant | die Anbieter-Konfiguration (ihre Id) der Passwort-Anmeldung; leer: keine |
 | `Captcha.Registration` | Global, Mandant | die Anbieter-Konfiguration der Registrierung; leer: keine |
+| `Captcha.Widgets` | Global | die Anbieter-Konfiguration der Formulare anonymer Web-Komponenten; leer: keine |
 | `Captcha.FailOpen` | Global | `false` (Standard) lehnt ab, solange der Anbieter nicht prüfen kann; `true` lässt durch |
 | `Captcha.Providers` | Global | die Anbieter-Konfigurationen, mit dem Data Protector der Einstellungen als eine geheime Einstellung verschlüsselt; die allgemeine Einstellungs-API antwortet nur mit *gesetzt*, nur die Captcha-API ändert sie |
 
@@ -109,5 +114,5 @@ Systemadministratoren des System-Mandanten mit `Settings.Manage` (andere Mandant
 | `GET /api/v1/captcha/providers` | die Konfigurationen: Id, Name, Typ, Websiteschlüssel, `hasSecret`, Mindestwert, aktiv; nie der geheime Schlüssel |
 | `POST /api/v1/captcha/providers` | legt eine an (`CaptchaProviderRequest`: Name, Typ, Websiteschlüssel, geheimer Schlüssel, Mindestwert, aktiv); antwortet mit ihrer Id |
 | `PUT /api/v1/captcha/providers/{id}` | ändert eine; ein leerer geheimer Schlüssel behält den gespeicherten (nicht bei einem Typwechsel) |
-| `DELETE /api/v1/captcha/providers/{id}` | `409`, solange eine Wahl (global oder eines Mandanten) sie nennt |
+| `DELETE /api/v1/captcha/providers/{id}` | `409`, solange eine Wahl (global oder eines Mandanten, auch *Captcha bei Web-Komponenten*) sie nennt |
 | `POST /api/v1/captcha/providers/{id}/test` | prüft ein gelöstes Token (`{ "token": "..." }`) und antwortet mit `succeeded`, `failure` und `score` |

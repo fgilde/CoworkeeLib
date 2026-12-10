@@ -1,0 +1,363 @@
+---
+title: "Web-Komponenten: Blazor-Widgets auf jeder Website"
+description: "Web-Komponenten einer Coworkee-App: Blazor-Komponenten als Custom Elements auf fremden Websites mit einem Script-Tag, Ereignisse, Theme und Texte der App, veröffentlichbare Schlüssel oder die Anmeldung des Nutzers, anonyme Nutzung mit Ratenlimits und Captcha, CSS-Isolation und die Seite im Entwicklerportal."
+---
+
+# Web-Komponenten
+
+Eine Web-Komponente ist eine Blazor-Komponente der App, die als Custom Element auf jeder Seite läuft, auch auf einer Website, die nicht die App ist: ein Shop, ein Kundenportal, eine CMS-Seite, eine schlichte HTML-Datei. Ein Script-Tag lädt sie, jedes Tag (`<cw-data-table>`, `<myapp-product>`) wird zur Komponente, und die Seite spricht über Attribute und Ereignisse mit ihr. Die Komponenten lesen die API der App mit einem veröffentlichbaren Schlüssel der Website oder mit der eigenen Anmeldung des Besuchers, übernehmen Theme und Texte der App und behalten ihr Aussehen auch auf einer Seite, deren CSS gegen sie arbeitet.
+
+![Eine Seite, die nicht Coworkee ist, mit eigenem aggressivem CSS, darin eine Datentabelle und ein Datensatz der App, dunkel und auf Deutsch](../assets/screenshots/web-components-hostile-dark.webp){ .shot loading=lazy }
+
+Drei Pakete tragen das:
+
+| Paket | Wo | Was |
+|---|---|---|
+| `Coworkee.Widgets` | die Komponenten und die Widgets-App | `CoworkeeWidget`, die Registry, das Overlay (Theme, Texte, Popover), die Bibliothekskomponenten, der CSS-Build-Schritt |
+| `Coworkee.Widgets.Server` | die API | liefert die Widgets-App und den Loader `cw.js`, das Manifest, den Vorschau-Frame, die Popup-Anmeldung, den Boot-Aufruf, `AllowWidgetAnonymous` und die Einstellungen *Web-Komponenten* |
+| `Coworkee.Widgets.Testing` | Tests | `WidgetTestContext` für bUnit |
+
+Im Code heißen sie weiter `Widget*`; die Oberfläche sagt *Web-Komponenten*.
+
+## Einschalten
+
+```bash
+coworkee new MyApp --widgets true      # neue App
+coworkee add widgets                   # bestehende App
+```
+
+Die Option `widgets` (Standard aus; in Coworkee Studio die Karte *Web Components* unter den Modulen) legt zwei Projekte an und verdrahtet sie in API und App-Host:
+
+| Projekt | |
+|---|---|
+| `MyApp.Widgets` | die Widgets-App: eine Blazor-WebAssembly-App mit `<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>` und `StaticWebAssetBasePath` `widgets`; die API liefert ihre Dateien unter `/widgets` |
+| `MyApp.Widgets.Components` | die Komponenten der App und der `WidgetCatalog`, den beide Seiten registrieren (ohne MudBlazor.Extensions, damit das Bundle klein bleibt) |
+
+Das API-Projekt referenziert beide, sein Modul hängt von `CoworkeeWidgetsServerModule` ab und ruft `AddCoworkeeWidgetsHost(WidgetCatalog.Register)` auf; der App-Host ruft `app.WithWidgets(api)` nach `AddWeb` auf (siehe [Aspire](../hosting/aspire.md)). Mit den Beispielen enthält der Katalog die Bibliothekskomponenten und `myapp-product`, eine Produktkarte, die der Zeile folgt, die eine `cw-data-table set="Products"` ihrer Gruppe auswählt. Ist auch das CMS an, ruft der Web-Client `AddCoworkeeCmsWidgets` auf (siehe [Web-Komponenten auf CMS-Seiten](#web-komponenten-auf-cms-seiten)).
+
+## Eine Komponente registrieren
+
+Eine Komponente erbt von `CoworkeeWidget` und rendert ihr äußerstes Element mit `@ref="Root"` und der Klasse `cw-root`:
+
+```razor title="MyApp.Widgets.Components/OrderList.razor"
+@inherits CoworkeeWidget
+<div @ref="Root" class="cw-root cw-order-list">
+    <CwAccessError Status="_status" />
+    @foreach (var order in _orders)
+    {
+        <MudButton OnClick="() => Emit(new OrderSelected(order.Id))">@order.Number</MudButton>
+    }
+</div>
+
+@code {
+    private List<OrderDto> _orders = [];
+    private HttpStatusCode? _status;
+
+    [Parameter, Description("Rows per page")] public int PageSize { get; set; } = 10;
+    [Parameter] public bool Dense { get; set; }
+
+    protected override void OnInitialized() => On<CustomerSelected>(e => LoadAsync(e.Id));
+
+    private async Task LoadAsync(Guid customer)
+    {
+        using var response = await Api.GetAsync($"api/v1/orders?customer={customer}&take={PageSize}");
+        _status = response.IsSuccessStatusCode ? null : response.StatusCode;
+        _orders = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync(MyJson.Default.ListOrderDto) ?? [] : [];
+    }
+}
+```
+
+Der Katalog registriert jede Komponente unter ihrem Tag, einmal für die Widgets-App und einmal für das Manifest der API:
+
+```csharp title="MyApp.Widgets.Components/WidgetCatalog.cs"
+public static class WidgetCatalog
+{
+    public static void Register(WidgetRegistry w) => w
+        .AddLibraryWidgets()
+        .Add<OrderList>("myapp-order-list", o => o.Title("Orders").Group("Sales")
+            .Description("The orders of a customer; a click selects one.").Emits<OrderSelected>())
+        .Add<QuoteForm>("myapp-quote", o => o.Anonymous(submitRequires: WidgetAuth.Login).Title("Quote"))
+        .UseJson(MyJson.Default);
+}
+```
+
+```csharp title="MyApp.Widgets/Program.cs"
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.AddCoworkeeWidgets(WidgetCatalog.Register);
+await builder.Build().RunCoworkeeWidgetsAsync();
+```
+
+| `WidgetRegistry` / `WidgetOptionsBuilder` | |
+|---|---|
+| `Add<T>(tag, options)` | registriert `T` als Custom Element `tag`: ASCII-Kleinbuchstaben, Ziffern und Bindestriche, vorn ein Buchstabe und innen ein Bindestrich, kein SVG- oder MathML-Name wie `font-face` (`WidgetRegistry.IsTag`); eine zweite Registrierung des Tags wirft |
+| `Title`, `Group`, `Description` | wie das [Entwicklerportal](#die-seite-im-entwicklerportal) die Komponente listet |
+| `Anonymous(submitRequires)` | auch Besucher ohne Schlüssel oder Anmeldung dürfen sie nutzen; `submitRequires` (`WidgetAuth.Login`, `WidgetAuth.ApiKey`) sagt, was das Absenden ihres Formulars braucht. Ohne braucht eine Komponente einen veröffentlichbaren Schlüssel oder eine Anmeldung |
+| `Emits<TEvent>()` | die Komponente sendet `TEvent`; das Manifest listet seine Felder |
+| `UseJson(context)` | der quellgenerierte `JsonSerializerContext` der App für Ereignisse und JSON-Attribute, kombiniert mit dem der Bibliothek, damit sie das Trimmen überstehen |
+
+`[WidgetEvent("picked")]` an einem Ereignis-Record benennt das Ereignis; ohne ist der Typname in Kebab-Case der Name (`OrderSelected` → `order-selected`). `[WidgetCssPart("cw-order-list__row")]` an der Komponente listet die Klassen, die eine Seite gestalten darf.
+
+### Was `CoworkeeWidget` bietet
+
+| Member | |
+|---|---|
+| `Group` | das Attribut `group`: Komponenten einer Gruppe sprechen miteinander, keine Gruppe ist `default` |
+| `Root` | das äußerste Element; Ereignisse werden von ihm aus ausgelöst |
+| `Api` | ein `HttpClient` für die API der App, mit dem Token des angemeldeten Nutzers oder dem veröffentlichbaren Schlüssel der Seite |
+| `Emit(e)` | sendet `e` als DOM-Ereignis am Element und an die Komponenten und Seiten-Listener der Gruppe |
+| `On<TEvent>(handler)` | ruft den Handler für `TEvent` der Gruppe und rendert danach neu; in `OnInitialized` registrieren (später wirft, der Bus hat dann schon abonniert) |
+| `IsAnonymous` | weder Schlüssel noch Anmeldung: die anonyme Ansicht zeigen |
+| `RequireLoginAsync()` | true, wenn angemeldet, sonst meldet es an (aus einem Klick: der Loader öffnet ein Popup) |
+| `OnSessionChangedAsync()` | läuft, wenn sich ein Nutzer an- oder abmeldet oder ein anderer sich anmeldet; dort neu lesen |
+| `SubscribeAsync(topic, changed)` | Echtzeit für angemeldete Nutzer, siehe [unten](#echtzeit) |
+| `CaptchaTokenAsync()` | das Token des Captchas der Web-Komponenten für einen anonymen Schreibzugriff, siehe [anonyme Nutzung](#anonyme-nutzung) |
+| `L["Text"]` | die Texte der App in der Sprache der Seite |
+| `Culture`, `Theme` | `data-culture` (eine bekannte Kultur, sonst Englisch) und `data-theme` der Seite |
+
+Der Bus startet nach dem ersten Rendern, vor Ihrem `OnAfterRenderAsync`; eine Überschreibung muss die Basis nicht aufrufen. `<CwAccessError Status="..." />` zeigt die Zeile, die die Bibliothekskomponenten bei einem abgelehnten Schlüssel, einem 401 oder einem 403 zeigen, mit einem Anmelde-Button.
+
+## Auf einer Seite einbetten
+
+```html
+<script src="https://api.myapp.example/widgets/cw.js" data-key="pk_…" data-culture="de" data-theme="auto"></script>
+
+<cw-data-table set="Products" columns="Name,Price" filter="Price gt 5" page-size="5" group="shop"></cw-data-table>
+<cw-record set="Products" fields="Name,Price,Description" group="shop"></cw-record>
+```
+
+| Script-Attribut | |
+|---|---|
+| `data-key` | ein [veröffentlichbarer Schlüssel](#veroffentlichbare-schlussel); ohne sind die Komponenten anonym, bis sich der Besucher anmeldet |
+| `data-culture` | die Sprache von Texten, Zahlen und Datumsangaben (`de`, `de-CH`); Standard die des Browsers |
+| `data-theme` | `light` (Standard), `dark`, `auto` (folgt dem Gerät) oder der Name eines eingebauten Themes (`Midnight`, `Ocean`), hell gezeigt; die Modi nehmen das aktuelle Theme der App |
+| `data-api` | die Adresse der API (http oder https), Standard der Ursprung des Scripts |
+
+Der Loader hat etwa 17 KB (6 KB komprimiert). Er liest das Manifest, setzt in jedes leere Komponenten-Element ein Skelett, startet die Widgets-App einmal für alle Komponenten der Seite und rendert auch später hinzugefügte Tags und vor dem Start gesetzte Properties. Ein zweites `cw.js` derselben API wird ignoriert; eines einer anderen API meldet einen Fehler und lädt nichts.
+
+**Attribute** sind die Parameter der Komponente in Kebab-Case (`PageSize` → `page-size`):
+
+- Texte, Zahlen und Schlüssel (`Guid`, `product-id="1b4e28ba-…"`) als Text; eine Zahl oder ein Schlüssel, die sich nicht lesen lassen, entfällt (null bei einem nullbaren Parameter);
+- Booleans über ihr Vorhandensein: `dense` ist true, `dense="false"` false; ein fehlendes Attribut behält den Standard der Komponente;
+- Enums über ihren Namen (`sort="price"`, Groß- und Kleinschreibung egal);
+- alles andere als JSON (`columns='["Name","Price"]'`); fehlerhaftes JSON setzt den Parameter auf null, und das Element bekommt `cw-error="<Attribut>"`, bis ein gültiger Wert ihn ersetzt.
+
+Ein zur Laufzeit geändertes Attribut schiebt nur diesen Parameter nach; ein entferntes bringt den Standard aus dem Manifest zurück.
+
+**Ereignisse** erreichen die Seite auf zwei Wegen:
+
+```js
+// ein DOM-Ereignis am Element (bubbelt, überquert Shadow Roots)
+document.querySelector('cw-data-table').addEventListener('row-selected', e => console.log(e.detail.id));
+
+// der Bus einer Gruppe: zuhören und die Komponenten steuern, wie sie sich gegenseitig steuern
+const off = cw.on('row-selected', detail => showOrder(detail.id), 'shop');
+cw.emit('row-selected', { set: 'Products', id: '42', row: {} }, 'shop');
+off();
+```
+
+`cw-rendered` feuert an jedem Element, wenn seine Komponente zum ersten Mal gerendert hat.
+
+**Anmeldung von der Seite aus**: `cw.login()` (aus einem Klick: ein Popup braucht die Geste des Nutzers) löst mit `{ name }` auf und lehnt ab, wenn der Nutzer das Fenster schließt, ablehnt oder die Website sich nicht anmelden darf; `cw.login({ silent: true })` erneuert ohne Rückfrage; `cw.logout()` meldet ab. Die Komponenten folgen beidem.
+
+## Anmeldung und Zugriff
+
+Eine Komponente kommt auf drei Wegen an Daten.
+
+### Anonyme Nutzung
+
+Eine mit `Anonymous()` registrierte Komponente funktioniert ohne Schlüssel und Anmeldung. Sie startet mit einem öffentlichen Aufruf, `GET /api/v1/widgets/boot` (Theme und Texte), und liest nur Endpunkte, die die App für sie öffnet:
+
+```csharp
+app.MapCoworkeeApi("/api/v1/quotes")
+   .MapPost("/", (QuoteRequest r, IDispatcher d, CancellationToken ct) => d.SendAsync(new RequestQuote(r), ct).ToHttpResult())
+   .AllowWidgetAnonymous(captcha: true);
+```
+
+`AllowWidgetAnonymous` erlaubt anonyme Aufrufer, wendet die CORS-Policy der Web-Komponenten und die Ratenlimits `widgets` (60 pro Minute je IP-Adresse) und `widgetsOrigin` (600 pro Minute je Website) an und antwortet `403` mit `widgets.origin_refused` für eine Website, die keine anonymen Komponenten nutzen darf, und `widgets.address_refused` für eine Adresse außerhalb der Einstellung *Erlaubte IP-Bereiche*. Aufrufer mit Schlüssel oder Token überspringen die Prüfung von Website und Adresse; es gelten die Regeln ihres Schlüssels. Eine Anfrage ohne `Origin`-Header (kein Browser) besteht die Website-Prüfung; IP-Bereiche und Ratenlimits gelten trotzdem.
+
+Mit `captcha: true` will der Endpunkt außerdem das Token des Captchas, das auf der Seite Anmeldung als *Captcha bei Web-Komponenten* gewählt ist (Einstellung `Captcha.Widgets`, Standard aus), im Header `X-Captcha-Token`; ein abgelehntes Token antwortet `400 captcha_failed`. Die Komponente holt es direkt vor dem Schreiben:
+
+```csharp
+var token = await CaptchaTokenAsync();   // null: kein Captcha gewählt, geschlossen oder abgelehnt
+var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/quotes") { Content = JsonContent.Create(quote, MyJson.Default.QuoteRequest) };
+if (token is not null) request.Headers.Add(WidgetCaptchaDto.Header, token);
+using var response = await Api.SendAsync(request);
+```
+
+Das Widget des Anbieters erscheint in einem Dialog über der Seite. Die Captcha-Anbieter sind externe Dienste, siehe [Captcha](../security/captcha.md).
+
+### Veröffentlichbare Schlüssel
+
+Ein veröffentlichbarer Schlüssel (`pk_` und 64 Hex-Zeichen) steht für jeden Besucher lesbar in der Seite und ist deshalb absichtlich begrenzt: Er funktioniert nur von den bei ihm eingetragenen Websites und trägt nur Leserechte. Nutzer mit `ApiKeys.CreatePublishable` legen ihn unter *Mein Profil › API-Schlüssel* mit der Art *Veröffentlichbar* an, siehe [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel). Das `data-key` der Seite schickt ihn bei jedem Aufruf der Komponenten mit.
+
+![Die API-Schlüssel des Profils mit einem veröffentlichbaren Schlüssel: Art, Herkunft, erlaubte IP-Bereiche und der Kopieren-Button, dunkel](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
+
+### Die Anmeldung des Nutzers
+
+Eine Komponente, die den Besucher selbst braucht (seine Aufträge, seine Einstellungen), meldet über ein Popup an: `RequireLoginAsync()` aus einem Klick, `cw-sign-in` oder `cw.login()` von der Seite.
+
+1. Das Popup (`/widgets/login`, neben `cw.js`) fragt die API, ob sich die Website anmelden darf: Sie muss unter *Herkunft der Web-Komponenten* stehen, Website eines aktiven veröffentlichbaren Schlüssels oder die eigene der App sein. Sonst sagt es *Diese Website darf sich nicht bei {App} anmelden* und hört auf.
+2. Es meldet mit Code und PKCE am Auth-Server an (öffentlicher Client `widgets`), zuerst ohne Rückfrage, dann mit der Anmeldeseite im selben Fenster.
+3. Beim ersten Mal je Website fragt es *{Website} möchte {App} als {Nutzer} verwenden* mit *Erlauben* und *Ablehnen*. Die Zustimmung gilt nur für diesen Nutzer; niemand stimmt für andere zu, auch kein Administrator. Nutzer sehen die erlaubten Websites in ihrem Profil unter *Erlaubte Websites* und widerrufen sie dort; eine widerrufene Website fragt bei der nächsten Anmeldung erneut.
+4. Es schickt das Token nur an das Fenster dieser Website und schließt sich.
+
+Die Website hält dann das normale API-Token des Nutzers, nur im Speicher, und die Komponenten handeln mit seinen Rechten; genau das sagt der Zustimmungstext. Ein Abmelden (`cw.logout()`) verwirft es. Das Popup sendet `frame-ancestors 'none'`, keine Seite kann es also einbetten und anklicken lassen.
+
+### Echtzeit
+
+Angemeldete Komponenten laden neu, wenn sich Daten ändern, wie die Seiten der App:
+
+```csharp
+private IAsyncDisposable? _live;
+
+protected override async Task OnAfterRenderAsync(bool firstRender)
+{
+    if (firstRender) _live = await SubscribeAsync(RealtimeTopics.Type("Order"), LoadAsync);
+}
+
+protected override async Task OnSessionChangedAsync()
+{
+    if (_live is not null) await _live.DisposeAsync();
+    _live = await SubscribeAsync(RealtimeTopics.Type("Order"), LoadAsync);
+    await LoadAsync();
+}
+```
+
+`SubscribeAsync` ist null ohne Anmeldung, wenn der Host keine Echtzeit bietet oder der Hub nicht erreichbar ist; ein Abmelden verwirft alle Themen, also in `OnSessionChangedAsync` neu abonnieren. Über den Loader öffnen die Komponenten einen WebSocket zum Hub mit dem Token in der Query (`access_token`, nur auf dem Pfad des Hubs gelesen); die SignalR-Assemblies kommen mit dem ersten Abonnement. Eine App, die `JwtBearerOptions.EventsType` setzt, ersetzt die Events, die Coworkee verkettet, und liest `access_token` für `/hubs/realtime` dann selbst.
+
+## Herkunft der Web-Komponenten
+
+*Administration → Einstellungen*, Gruppe *Web-Komponenten*, oder unten auf der Seite *Web-Komponenten* des Entwicklerportals (globale Einstellungen, `Settings.Manage`):
+
+| Einstellung | |
+|---|---|
+| **Herkunft der Web-Komponenten** (`Widgets.Origins`) | die Websites, die die Komponenten einbetten und sich anmelden dürfen, eine pro Zeile (`https://shop.example.com`) |
+| **Nur aufgeführte Herkünfte** (`Widgets.OnlyListedOrigins`) | aus (Standard): anonyme Komponenten funktionieren auf jeder Website. An: nur auf den aufgeführten Websites, den Websites aktiver veröffentlichbarer Schlüssel und der eigenen der App |
+| **Erlaubte IP-Bereiche** (`Widgets.AllowedIpRanges`) | die Netze, denen anonyme Komponenten antworten; leer: jede Adresse. Siehe [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md) |
+
+CORS folgt den Einstellungen und den Websites aktiver veröffentlichbarer Schlüssel sofort, ohne Neustart. Für *Nur aufgeführte Herkünfte* zählen die Websites der veröffentlichbaren Schlüssel aller Mandanten, weil der Preflight eines Browsers keinen Schlüssel trägt; CORS gibt keine Daten frei, der Schlüssel selbst wird bei jeder Anfrage geprüft. *Erlaubte IP-Bereiche* schützt keine Aufrufe mit einem veröffentlichbaren Schlüssel: Dort gelten die Bereiche des Schlüssels. Der eigene Ursprung der App wird an Schema und Host erkannt; der Port wird nicht verglichen. Die Policy `WidgetCors.Anonymous` baut das Modul; eine gleichnamige Policy der App wird nicht verwendet.
+
+## Theme und das CSS der Seite
+
+Das Overlay (`<cw-overlay>`, vom Loader eingefügt) lädt Theme und Texte einmal und beherbergt Popover, Dialoge und Snackbars aller Komponenten. Die Wurzel jeder Komponente trägt das Theme als MudBlazor-Variablen, eine Seite gestaltet sie also mit ein paar Variablen auf `.cw-root` oder einer einzelnen Komponente um:
+
+```css
+cw-data-table .cw-root { --cw-primary: #0f766e; --cw-radius: 12px; --cw-font: "Inter", sans-serif; }
+.cw-data-table__title { letter-spacing: .02em; }
+```
+
+| Variable | Setzt |
+|---|---|
+| `--cw-primary` | die Primärfarbe (`--mud-palette-primary`) |
+| `--cw-radius` | den Eckenradius (`--mud-default-borderradius`) |
+| `--cw-font` | jede Schriftfamilie des Themes |
+| `--mud-palette-*` | jede andere Farbe der MudBlazor-Palette |
+
+Die CSS-Teile, die jede Komponente listet (`cw-data-table__row`, `cw-record__label`), sind stabile Klassennamen. Die Isolation hat Grenzen: Eine Regel der Seite mit ID-Selektor oder `!important` kann noch hineinwirken, und das Popover-Script von MudBlazor gilt für die ganze Seite.
+
+![Die Detailseite von cw-data-table im Entwicklerportal: Eigenschaften, Vorschau mit dem Schalter für feindliches CSS, Snippet, Ereignisse und CSS-Hooks, dunkel](../assets/screenshots/web-components-detail-dark.webp){ .shot loading=lazy }
+
+### Der CSS-Build-Schritt
+
+Die Widgets-App schreibt beim Build `wwwroot/css/widgets.css`, ohne Node: einen Schutz (`.cw-root{all:initial…}`), das Stylesheet von MudBlazor und das eigene Komponenten-CSS der App, jeder Selektor unter `.cw-root` eingeschlossen und `rem` in `px` umgerechnet (die Wurzel-Schriftgröße der Seite kann die Komponenten nicht schrumpfen). Die Stylesheets der App kommen als Items der Widgets-App dazu:
+
+```xml title="MyApp.Widgets/MyApp.Widgets.csproj"
+<ItemGroup>
+  <CoworkeeWidgetCss Include="wwwroot/app-widgets.css" />
+</ItemGroup>
+```
+
+CSS-Isolationsdateien (`.razor.css`) werden nicht geladen; Komponentenstile gehören stattdessen in diese Stylesheets. Das Manifest nennt das Script von MudBlazor wurzelrelativ (`/_content/MudBlazor/MudBlazor.min.js`), die API liefert die Dateien der Pakete also an ihrer Wurzel; `MapStaticAssets` der API erledigt das im gehosteten Aufbau.
+
+## Größe und Sprache
+
+Ein Kaltstart des Beispiels (Bibliothekskomponenten, eine Auswahl, eine Liste mit Popover) lädt **2.887 KB Brotli**, innerhalb des Budgets von 3.000 KB, das die End-to-End-Tests halten; ein zweiter Besuch kommt aus dem Browser-Cache. Zwei Paket-Properties der Widgets-App halten es dort, beide standardmäßig an:
+
+| Property | |
+|---|---|
+| `CoworkeeWidgetsLazySignalR` | die SignalR-Assemblies kommen mit dem ersten Echtzeit-Abonnement, eine Seite, deren Besucher sich nie anmelden, lädt sie also nicht. Einige sind allgemeine Assemblies (`System.Threading.Channels`, `System.Net.WebSockets`, `System.Net.WebSockets.Client`, `System.Net.ServerSentEvents`, `Microsoft.Extensions.Features`): Eine Komponente, die eine davon vor einer Anmeldung nutzt, scheitert an einer fehlenden Assembly; mit `false` laden alle beim Start (etwa 145 KB mehr) |
+| `CoworkeeWidgetsTrimContracts` | trimmt `Coworkee.Contracts` auf das, was die Komponenten nutzen. Eine Komponente, die ihre Typen per Reflection statt über quellgeneriertes JSON erreicht, setzt `false` (etwa 270 KB mehr) |
+
+Die Widgets-App liefert ICU mit (`InvariantGlobalization` false), weil Komponenten Datum, Zahlen und Einheiten in der Sprache der Seite formatieren; die Runtime lädt den ICU-Teil der Browsersprache (EFIGS für Englisch, Französisch, Italienisch, Deutsch und Spanisch). Eine App, deren Komponenten keine kulturabhängigen Werte zeigen, kann `<InvariantGlobalization>true</InvariantGlobalization>` setzen: etwa 600 KB weniger, jeder Wert dann im invarianten Format.
+
+## Bibliothekskomponenten
+
+`w.AddLibraryWidgets()` (Namespace `Coworkee.Widgets.Library`) registriert drei:
+
+| Tag | Attribute | Ereignisse | CSS-Teile |
+|---|---|---|---|
+| `cw-data-table` | `set` (Pflicht, ein OData-Set), `columns` (kommagetrennt; leer: jede Spalte), `filter` (`$filter`), `order-by` (`$orderby`), `page-size` (10), `dense`, `title` | `row-selected` (`set`, `id`, `row`) | `cw-data-table__title`, `__row`, `__pager` |
+| `cw-record` | `set` (Pflicht), `id`, `fields` (kommagetrennt) | | `cw-record__field`, `__label`, `__value` |
+| `cw-sign-in` (anonym) | `text` (Standard *Anmelden*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
+
+Die Tabelle liest seitenweise, sortiert per Klick auf einen Spaltenkopf und sendet `row-selected` mit der `Id` der Zeile, die auch gelesen wird, wenn sie keine Spalte ist. Der Datensatz zeigt einen Datensatz und danach die Zeile, die eine Tabelle seiner Gruppe und seines Sets auswählt. Beide brauchen einen veröffentlichbaren Schlüssel oder eine Anmeldung und laden für angemeldete Nutzer live nach. Ein Text-Schlüssel nur aus Ziffern geht als Zahl an OData.
+
+## Web-Komponenten auf CMS-Seiten
+
+HTML-Seiten des [CMS](../modules/cms.md#web-komponenten-auf-seiten) rendern die registrierten Tags als die echten Komponenten in der App, mit der eigenen Anmeldung und Echtzeit der App: Ein Redakteur schreibt `<cw-data-table set="Products"></cw-data-table>` oder nutzt *Web-Komponente einfügen*. Der Web-Client braucht:
+
+```csharp
+builder.Services.AddCoworkeeCms(baseAddress);
+builder.Services.AddCoworkeeCmsWidgets(baseAddress, WidgetCatalog.Register);   // mit einer Referenz auf MyApp.Widgets.Components
+```
+
+![Eine CMS-Seite mit einer Datentabelle und einem Datensatz der Beispiele, in der App gerendert, hell](../assets/screenshots/web-components-cms-page-light.webp){ .shot loading=lazy }
+
+## Die Seite im Entwicklerportal
+
+Das [Entwicklerportal](developer-portal.md) listet die Komponenten unter `/developer/web-components` (Eintrag *Web-Komponenten* der Navigationsgruppe API, sichtbar, solange die API Komponenten liefert): Karten gruppiert nach `Group`, mit Tag, Beschreibung, wer sie nutzen darf und *Einrichten*.
+
+![Die Liste der Web-Komponenten im Entwicklerportal, gruppiert, mit ihren Zugriffs-Chips, hell](../assets/screenshots/web-components-list-light.webp){ .shot loading=lazy }
+
+Die Detailseite (`/developer/web-components/{tag}`) bearbeitet die Attribute in einem Formular, zeigt die Komponente live in einem abgeschotteten Frame mit Schaltern für Theme, Sprache, einen veröffentlichbaren Schlüssel des Nutzers und *Feindliches CSS* (ein aggressives Stylesheet, das die Isolation beweist), schreibt das HTML-Snippet nur mit den geänderten Attributen, protokolliert die Ereignisse, die die Komponente sendet, und listet die CSS-Hooks. Seitenschlüssel `web-components` und `web-component`.
+
+## Testen
+
+```csharp
+await using var ctx = new WidgetTestContext(WidgetCatalog.Register)
+{
+    Api = new HttpClient(new StubHandler()) { BaseAddress = new("http://app/") },
+    Anonymous = false,           // die Komponenten bekommen einen veröffentlichbaren Schlüssel
+    Culture = "de",
+};
+var cut = ctx.Render<OrderList>(p => p.Add(w => w.Group, "sales"));
+cut.Find("button").Click();
+ctx.Emitted[0].Name.ShouldBe("order-selected");
+
+await ctx.PublishAsync(new CustomerSelected(id), "sales");
+ctx.CompleteLogin("Ann", "token");
+await ctx.PushAsync(RealtimeTopics.Type("Order"));
+```
+
+| `WidgetTestContext` | |
+|---|---|
+| `Api`, `Anonymous`, `Culture`, `Theme` | der HTTP-Client der Komponente, kein Schlüssel (Standard) oder ein veröffentlichbarer, Sprache und Theme der Seite; vor dem ersten `Render` setzen. Ohne `Api` antwortet jeder Aufruf 404 |
+| `Emitted` | die gesendeten Ereignisse mit Name, Gruppe und Detail |
+| `PublishAsync(e, group)` | ein Ereignis der Gruppe an die Komponenten, die zuhören |
+| `LoginRequests`, `CompleteLogin`, `RefuseLogin`, `LogoutRequests` | die Anmeldung ohne Popup |
+| `PushAsync(topic)`, `RealtimeSubscriptions` | Echtzeitnachrichten an angemeldete Komponenten |
+
+Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen den Loader in Chromium auf einem fremden Ursprung mit feindlichem Stylesheet aus.
+
+## Endpunkte
+
+| Endpunkt | |
+|---|---|
+| `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jeder Ursprung) |
+| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten |
+| `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
+| `GET /api/v1/widgets` | Basisadresse, Manifest und die OData-Sets mit ihren Entitätstypen (`WidgetsInfoDto`) |
+| `GET /api/v1/widgets/boot?culture=&theme=` | Theme und Texte (`WidgetBootDto`), anonym |
+| `GET /api/v1/widgets/captcha` | Anbieter und öffentlicher Site-Key des Captchas, oder nichts |
+| `GET /api/v1/widgets/origins/check?origin=` | darf sich die Website anmelden |
+| `GET`, `PUT /api/v1/widgets/consents?origin=` | die eigene Zustimmung des angemeldeten Nutzers für eine Website |
+
+Abschnitt `Coworkee:Widgets`: `PublicUrl` (die öffentliche Adresse der API), `BasePath` (`/widgets`), `AppOrigins` (die Ursprünge der Web-App, sie zählen als eigene der App), `ClientId` (`widgets`), `AppName` (im Anmelde-Popup), `Anonymous:PermitLimit` (60) und `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` schreibt sie; es registriert die Weiterleitung `/widgets/login` unabhängig von `BasePath` und setzt `AppOrigins:0`, eigene Ursprünge also ab Index 1 eintragen.
+
+## Siehe auch
+
+- [IP- und Domain-Beschränkungen](../security/ip-and-domain-restrictions.md)
+- [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel)
+- [Ratenlimits](../security/rate-limiting.md)
+- [CMS-Seiten](../modules/cms.md#web-komponenten-auf-seiten)
+- [Entwicklerportal](developer-portal.md)

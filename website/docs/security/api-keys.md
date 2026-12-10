@@ -1,6 +1,6 @@
 # API keys
 
-Personal API keys let scripts and AI clients work with the app as their user: the REST endpoints, OData, the realtime hub and the [MCP server](../modules/mcp.md). A key acts with at most the permissions of its user, and only with those it was given.
+Personal API keys let scripts and AI clients work with the app as their user; [publishable keys](#publishable-keys) let pages of other sites show its web components. Personal keys reach the REST endpoints, OData, the realtime hub and the [MCP server](../modules/mcp.md). A key acts with at most the permissions of its user, and only with those it was given.
 
 ## Creating a key
 
@@ -18,8 +18,8 @@ The page uses these endpoints; all need `ApiKeys.Create`:
 
 ```http
 GET  /api/v1/identity/api-keys                → [ApiKeyDto]  own keys
-GET  /api/v1/identity/api-keys/scopes         → [PermissionGroupDto]  what a new key may get
-POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes } → { key, secret }
+GET  /api/v1/identity/api-keys/scopes?kind=Personal|Publishable  → [PermissionGroupDto]  what a new key may get
+POST /api/v1/identity/api-keys                { name, description, expiresAt, scopes, kind, origins, allowedIpRanges } → { key, secret }
 POST /api/v1/identity/api-keys/{id}/revoke
 ```
 
@@ -63,6 +63,26 @@ Administrators with `ApiKeys.Manage` (which includes `ApiKeys.Create`) see the k
 The personal data export of a user contains the user's keys in the section `apiKeys` (name, prefix, permissions, dates, last address), without secrets; deleting the account deletes them.
 
 ![All keys of the tenant for administrators](../assets/screenshots/mcp-admin-api-keys-dark.png){ .shot }
+
+## Publishable keys
+
+A **publishable key** is meant for a page that embeds the app's [web components](../web/web-components.md): it sits in the page's `data-key` for every visitor to read, so it is limited by design.
+
+- It starts with `pk_` and 64 hex characters, and works only from the sites listed under **Origins** (1 to 20, `https://shop.example.com`, normalized: lower case, no default port, no path). The request's `Origin` header must be one of them, else the origin of its `Referer`; the API's own address passes too. A request without either is refused.
+- It carries **view permissions only**: the `.View` permissions outside the administrative groups `Identity`, `ApiKeys`, `Settings`, `Audit`, `Backups`, `Features`, `RateLimits`, `Retention`, `Jobs`, `Ai` and `Mail` (mail recipients and contents are personal data), plus what `Coworkee:ApiKeys:PublishableScopes` names. The dialog offers only those (`GET …/scopes?kind=Publishable`), and the API refuses others. The rule is checked when the key is created; afterwards, as for every key, its permissions meet the current permissions of its owner on each request. Groups configured in `Coworkee:ApiKeys:PublishableDeniedGroups` are added to the default list, so configuration can only deny more; an app that wants a group back removes it in code (`services.PostConfigure<ApiKeyOptions>(o => o.PublishableDeniedGroups.Remove("Mail"))`).
+- Creating one needs `ApiKeys.CreatePublishable` (it includes `ApiKeys.Create`); the dialog shows the switch *Personal / Publishable* only with it. A key loses its effect when its owner loses that permission.
+- Its secret stays readable for its owner: the list has a copy button, because the key is public anyway. Personal keys stay hash-only.
+- Like every key it cannot create or revoke keys. Requests carry the claim `coworkee:api_key_kind` (`Publishable`), and `ICurrentUser.IsPublishableKey` tells code that the caller is a page, not a person (the permission check keeps such a key alive with `ApiKeys.CreatePublishable` of its owner, not `ApiKeys.Create`). Own `ICurrentUser` implementations behind publishable keys override it.
+
+The site check compares scheme, host and port of the browser's origin with the list; behind a proxy the API must see the forwarded scheme and host (see [IP and domain restrictions](ip-and-domain-restrictions.md#the-client-address-behind-proxies)). An internationalised domain is listed in its ASCII form (`xn--…`).
+
+![The API keys of the profile with a publishable key, its sites and allowed IP ranges, dark](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
+
+## Allowed IP ranges
+
+Every key, personal or publishable, can name **Allowed IP ranges**: one address or CIDR range per line (`203.0.113.0/24`, `2001:db8::/32`), at most 50. From any other address the key answers `401` (*This key is not allowed from this address.*); an empty list allows every address. The client address is found behind trusted proxies, and an entry that does not read admits nobody. See [IP and domain restrictions](ip-and-domain-restrictions.md).
+
+![The key dialog with the kind Publishable, the sites and the allowed IP ranges, light](../assets/screenshots/web-components-keys-light.webp){ .shot loading=lazy }
 
 ## Keys for the tools of the system
 

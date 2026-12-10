@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows and backups in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint), the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), web components on a site of its own, the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -427,6 +427,76 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figure markdown>
 ![A page on a phone, Vampire](assets/screenshots/cms-phone-dark.webp){ loading=lazy }
 <figcaption>A page on a phone, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Web components in the developer portal, Ocean](assets/screenshots/web-components-list-light.webp){ loading=lazy }
+<figcaption>Web components in the developer portal, Ocean</figcaption>
+</figure>
+
+<figure markdown>
+![Web components, Midnight](assets/screenshots/web-components-list-dark.webp){ loading=lazy }
+<figcaption>Web components, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![Configuring cw-data-table with a live preview, Forest](assets/screenshots/web-components-detail-light.webp){ loading=lazy }
+<figcaption>Configuring cw-data-table with a live preview, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![The preview under hostile CSS, Aubergine](assets/screenshots/web-components-detail-dark.webp){ loading=lazy }
+<figcaption>The preview under hostile CSS, Aubergine</figcaption>
+</figure>
+
+<figure markdown>
+![Web components on another site with its own CSS](assets/screenshots/web-components-hostile-light.webp){ loading=lazy }
+<figcaption>Web components on another site with its own CSS</figcaption>
+</figure>
+
+<figure markdown>
+![The same site dark and in German](assets/screenshots/web-components-hostile-dark.webp){ loading=lazy }
+<figcaption>The same site dark and in German</figcaption>
+</figure>
+
+<figure markdown>
+![Web components on a CMS page, Ocean](assets/screenshots/web-components-cms-page-light.webp){ loading=lazy }
+<figcaption>Web components on a CMS page, Ocean</figcaption>
+</figure>
+
+<figure markdown>
+![Web components on a CMS page, Vampire](assets/screenshots/web-components-cms-page-dark.webp){ loading=lazy }
+<figcaption>Web components on a CMS page, Vampire</figcaption>
+</figure>
+
+<figure markdown>
+![Insert web component, Forest](assets/screenshots/web-components-cms-editor-light.webp){ loading=lazy }
+<figcaption>Insert web component, Forest</figcaption>
+</figure>
+
+<figure markdown>
+![The page editor with the live preview, Midnight](assets/screenshots/web-components-cms-editor-dark.webp){ loading=lazy }
+<figcaption>The page editor with the live preview, Midnight</figcaption>
+</figure>
+
+<figure markdown>
+![A new publishable key with origins and IP ranges, Solar](assets/screenshots/web-components-keys-light.webp){ loading=lazy }
+<figcaption>A new publishable key with origins and IP ranges, Solar</figcaption>
+</figure>
+
+<figure markdown>
+![A publishable key in the profile, Ember](assets/screenshots/web-components-keys-dark.webp){ loading=lazy }
+<figcaption>A publishable key in the profile, Ember</figcaption>
+</figure>
+
+<figure markdown>
+![Allowed IP ranges and domains of a page, Solar](assets/screenshots/cms-page-restrictions-light.webp){ loading=lazy }
+<figcaption>Allowed IP ranges and domains of a page, Solar</figcaption>
+</figure>
+
+<figure markdown>
+![Allowed IP ranges and domains of a page, Ember](assets/screenshots/cms-page-restrictions-dark.webp){ loading=lazy }
+<figcaption>Allowed IP ranges and domains of a page, Ember</figcaption>
 </figure>
 
 <figure markdown>

@@ -1,6 +1,6 @@
 ---
 title: "CMS pages for Blazor apps"
-description: "Imprint, help and landing pages for Blazor and ASP.NET Core apps: Markdown or HTML, versions, access rules, with or without layout, in navigation, header and footer."
+description: "Imprint, help and landing pages for Blazor and ASP.NET Core apps: Markdown or HTML with a visual editor, versions, access rules, IP ranges and domains, web components inside pages, with or without layout, in navigation, header and footer."
 ---
 
 # CMS pages
@@ -18,7 +18,7 @@ That is the setup (plus one migration for the tables `cw.CmsPages` and `cw.CmsPa
 
 ## Write, version, restore
 
-A page has a title, an address (`imprint`, `help/getting-started`) and its source in **Markdown** or **HTML**. The editor shows a live preview next to the source, rendered by the server exactly as visitors will get it. Every save is a new version; the version list shows who saved when, previews any version and restores it, which saves its content as the newest version, so the history stays complete. Two administrators on the same page do not overwrite each other: the second save gets *This page was changed by someone else* and loads the newest version first.
+A page has a title, an address (`imprint`, `help/getting-started`) and its content in **Markdown** or **HTML**. HTML pages are written in the same editor as mail templates, **Visual** or **Source**; Markdown pages as source. The editor shows a live preview next to it, rendered by the server exactly as visitors will get it. Every save is a new version; the version list shows who saved when, previews any version and restores it, which saves its content as the newest version, so the history stays complete. Two administrators on the same page do not overwrite each other: the second save gets *This page was changed by someone else* and loads the newest version first.
 
 ![The editor of the imprint: Markdown source on the left, the preview rendered by the server on the right](../assets/screenshots/cms-editor-dark.webp){ .shot loading=lazy }
 
@@ -42,6 +42,18 @@ The API checks the rule on every read. A page the visitor may not open is *not f
 ![Access set to Selected groups with Europe and North America chosen, next to the placement switches](../assets/screenshots/cms-editor-access-light.webp){ .shot loading=lazy }
 
 A page for two groups: the group picker under *Access*, the layout and footer switches under *Placement*.
+
+## Only from certain networks or domains
+
+*Only from* limits a page to IP ranges (`203.0.113.0/24`) and to host names (`tracking.example.com`). Outside them the page does not exist: `404`, and it is gone from navigation, header and footer. Domains decide where a page appears, IP ranges protect it, see [IP and domain restrictions](../security/ip-and-domain-restrictions.md).
+
+![The access section of the editor with allowed IP ranges and allowed domains, light](../assets/screenshots/cms-page-restrictions-light.webp){ .shot loading=lazy }
+
+## Web components inside pages
+
+With [web components](../web/web-components.md) in the app, an HTML page holds them as plain tags (`<cw-data-table set="Products">`), and *Insert web component* picks one and sets its attributes; the editor's preview shows it live. Visitors get the real components with the app's sign-in and live updates: a product list, a tracking table or a quote form inside a help or landing page, written without a deployment.
+
+![A page with a data table and a record rendered inside the app, light](../assets/screenshots/web-components-cms-page-light.webp){ .shot loading=lazy }
 
 ## With or without layout
 
@@ -69,6 +81,6 @@ A help page on a phone.
 
 ## Safe by construction
 
-The source is stored as written; the server renders it (Markdig for Markdown) and sanitizes the HTML on every save. Scripts, frames, objects, forms, event handlers like `onerror` and `javascript:` addresses never reach a visitor, whatever an administrator pastes. The browser only shows the sanitized HTML, it never renders Markdown or the source itself.
+The source is stored as written; the server renders it (Markdig for Markdown) and sanitizes the HTML on every save, HTML pages again on every read. Only the registered web components pass, each with its own attributes. Scripts, frames, objects, forms, event handlers like `onerror` and `javascript:` addresses never reach a visitor, whatever an administrator pastes. The browser only shows the sanitized HTML, it never renders Markdown or the source itself.
 
-**Status:** no drafts or publishing schedule, no media library (images by address or a public link of [Files](../modules/files.md)), no page builder, no comments. Details, endpoints and options: [CMS pages module](../modules/cms.md).
+**Status:** no drafts or publishing schedule, no media library (images by address or a public link of [Files](../modules/files.md)), no page builder (the visual mode edits text), no comments. Details, endpoints and options: [CMS pages module](../modules/cms.md).
