@@ -60,6 +60,20 @@ public sealed class OptionTests
         main.Architecture.Presets.Count(p => p.IsActive).ShouldBe(1);
     }
 
+    // Studio's Everything and coworkee new --everything are one list: every value of OptionCatalog.Everything, the rest only defaults
+    [Fact]
+    public void The_preset_Everything_has_the_values_of_coworkee_new_everything()
+    {
+        var everything = Preset.All.Single(p => p.Name == "Everything").Values;
+
+        foreach (var (id, value) in OptionCatalog.Everything)
+        {
+            everything[id].ShouldBe(value, id);
+        }
+
+        everything.Keys.Except(OptionCatalog.Everything.Keys).Order().ShouldBe(["database", "translationProvider"]);
+    }
+
     [Fact]
     public void The_airworks_card_links_to_airworks_and_adds_its_project()
     {

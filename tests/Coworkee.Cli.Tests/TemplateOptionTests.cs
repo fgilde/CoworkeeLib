@@ -710,6 +710,16 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Api.Tests", "--no-build", "--filter-class", "Shop.Api.Tests.CatalogTests", .. projectMode]);
     }
 
+    // the page tests register the reporting client only #if (reports): without reports they compile and pass too
+    [Fact]
+    public async Task The_page_tests_of_an_app_without_reports_compile_and_pass()
+    {
+        var app = await template.CreateAsync("build-no-reports", "--reports", "false");
+        string[] projectMode = ["-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"];
+
+        await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Web.Client.Tests", .. projectMode]);
+    }
+
     private static bool DockerRuns()
     {
         try
