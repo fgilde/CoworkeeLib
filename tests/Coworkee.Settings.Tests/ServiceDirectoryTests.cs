@@ -59,11 +59,22 @@ public sealed class ServiceDirectoryTests
     }
 
     // with the Pdf module the app host gives the address of the Gotenberg container and the module adds its health check "gotenberg": one tile
-    [Fact]
-    public async Task A_service_with_an_address_and_a_health_check_of_the_same_name_is_one_tile_with_the_address_and_the_worse_state()
+    // the order of the sources (registration order) does not change the tile: configured name, health check's state and description
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_service_with_an_address_and_a_health_check_of_the_same_name_is_one_tile_with_the_address_and_the_worse_state(bool healthChecksFirst)
     {
         using var provider = Build(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)), configure: services =>
         {
+            if (healthChecksFirst)
+            {
+                services.RemoveAll<IServiceSource>();
+                services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, HealthCheckServiceSource>());
+                services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, AspireUIServiceSource>());
+                services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, ConfiguredServiceSource>());
+            }
+
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IServiceSource, HealthCheckServiceSource>());
             services.Configure<CoworkeeServicesOptions>(o => o["gotenberg"] = new() { Url = "http://gotenberg.test", Title = "Gotenberg" });
             services.AddHealthChecks().AddCheck("Gotenberg", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("no answer"), [CoworkeeServicesOptions.HealthCheckTag]);

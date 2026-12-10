@@ -14,15 +14,20 @@ internal sealed partial class ServiceDirectory(IEnumerable<IServiceSource> sourc
     }
 
     // two sources of one name can list the same service: the app host's address of the Gotenberg container and the Pdf module's health check
-    // "gotenberg" are one tile, with the address and the worse state
-    private static ServiceDto Merge(ServiceDto first, ServiceDto second) => first with
+    // "gotenberg" are one tile: the name (its casing) of the entry with the address, the state and description of the worse one,
+    // whatever order the sources answer in
+    private static ServiceDto Merge(ServiceDto first, ServiceDto second)
     {
-        Url = first.Url is { Length: > 0 } ? first.Url : second.Url,
-        Urls = first.Urls ?? second.Urls,
-        Title = string.Equals(first.Title, first.Name, StringComparison.OrdinalIgnoreCase) ? second.Title : first.Title,
-        Health = Rank(second.Health) > Rank(first.Health) ? second.Health : first.Health,
-        Description = first.Description ?? second.Description,
-    };
+        var addressed = first.Url is { Length: > 0 } || second.Url is not { Length: > 0 } ? first : second;
+        var (worse, better) = Rank(second.Health) > Rank(first.Health) ? (second, first) : (first, second);
+        return addressed with
+        {
+            Urls = addressed.Urls ?? (addressed == first ? second : first).Urls,
+            Title = string.Equals(first.Title, first.Name, StringComparison.OrdinalIgnoreCase) ? second.Title : first.Title,
+            Health = worse.Health,
+            Description = worse.Description ?? better.Description,
+        };
+    }
 
     private static int Rank(ServiceHealth health) => health switch
     {
