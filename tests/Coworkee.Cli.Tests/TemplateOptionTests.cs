@@ -648,8 +648,8 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(cmsOnly, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldNotContain("Shop.Widgets.Components");
     }
 
-    // the CMS renders the app's web components in its pages (AddCoworkeeCmsWidgets): both options together must compile. Build only: the template ships
-    // no migration for the CMS tables, so its API tests would need one first
+    // the CMS renders the app's web components in its pages (AddCoworkeeCmsWidgets): both options together must compile. Build only: the CMS migration
+    // has its own test (An_app_with_cms_gets_an_initial_migration_...), the widgets endpoints theirs (Generated_app_with_widgets_builds_and_scopes_the_css)
     [Fact]
     public async Task Generated_app_with_cms_and_widgets_builds()
     {
