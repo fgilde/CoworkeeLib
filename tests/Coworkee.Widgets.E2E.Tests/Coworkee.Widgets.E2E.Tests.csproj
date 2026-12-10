@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- the loader in a real browser: the sample widgets app (its files under /widgets/), the server module on a database, Playwright -->
+  <!-- -p:SkipBrowserTests=true leaves the project out of a solution run. The workflows run it in a step of its own: Chrome on Linux fails the
+       requests it has queued with ERR_NETWORK_CHANGED whenever docker0 or a container network goes up or down, which the other test projects do all
+       the time with their test containers; a widgets boot (about 200 files) dies of it -->
+  <PropertyGroup Condition="'$(SkipBrowserTests)' == 'true'">
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Coworkee.Widgets.Sample\Coworkee.Widgets.Sample.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Widgets.Server\Coworkee.Widgets.Server.csproj" />

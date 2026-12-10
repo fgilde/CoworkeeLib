@@ -2,6 +2,11 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Web components: a widgets boot survives a failed request. The .NET runtime downloads a file again when its request fails (Blazor turns that off); a network change (VPN, Wi-Fi, on Linux also a container starting or stopping) fails the requests Chrome has queued, and a boot fetches about 200 files. When a file of the runtime does not load at all, `cw.ready` now rejects ("the .NET runtime stopped while it started"; the console names the file) instead of never settling.
+- CI and release workflows run the browser tests (`Coworkee.Widgets.E2E.Tests`) in a step of their own: run in parallel with the other test projects, Chrome failed their requests with `ERR_NETWORK_CHANGED` whenever a test container brought `docker0` up or down. `-p:SkipBrowserTests=true` leaves them out of a solution run.
+
 ## 0.1.48 (2026-12-10)
 
 - Template: reading products reads their brands and reading documents their types (`Products.View` implies `Brands.View`, `Documents.View` implies `DocumentTypes.View`). The product and document lists expand the lookup, and since 0.0.1.42 an `$expand` into a set the user may not read answers 403: users with only the document permissions every role gets (the seed) got 403 on the document list, and the generated `CatalogTests.Documents_are_uploaded_previewed_and_kept_private` failed. Side effect: whoever may read products or documents now also reads brands or document types, so the Brands and Document types entries of the navigation, their lists and the lookups show for them (read only; changing them still needs the edit permissions). Apps made from the template make the same change in their `CatalogPermissionDefinitions` and `DocumentPermissionDefinitions`.
