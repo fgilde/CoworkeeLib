@@ -83,6 +83,7 @@ public sealed class AiApp : DatabaseFixture
             await permissions.IsGrantedAsync(NotePermissions.View, nameof(TenantNote), id, ct) ? Results.Ok() : Results.StatusCode(403)).RequireAuthorization();
         // an app endpoint dispatching a request that checks no permission (ListNotes)
         App.MapGet("/test/notes", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.SendAsync(new ListNotes(null), ct).ToHttpResult()).RequireAuthorization();
+        App.MapGet("/test/notes-as-system", (ISystemDispatcher system, CancellationToken ct) => system.SendAsync(new ListNotes(null), [], ct).ToHttpResult()).RequireAuthorization();
         await App.StartAsync();
     }
 
@@ -388,6 +389,18 @@ public sealed record AddNote(string Title) : ICommand<Result<Guid>>;
 public sealed record FailNote(string Title) : ICommand<Result<Guid>>;
 
 public sealed record ListNotes(string? Contains) : IQuery<Result<IReadOnlyList<string>>>;
+
+/// <summary>Counts the notes, mapped from its route attribute as apps map their requests; the handler sends <see cref="ListNotes"/> in turn.</summary>
+[Get("/api/v1/test/note-count")]
+[RequiresPermission(NotePermissions.View)]
+[AiTool(Exclude = true)]
+public sealed record TallyNotes : IQuery<Result<int>>;
+
+internal sealed class TallyNotesHandler(IDispatcher dispatcher) : IHandler<TallyNotes, Result<int>>
+{
+    public async Task<Result<int>> HandleAsync(TallyNotes query, CancellationToken cancellationToken) =>
+        await dispatcher.SendAsync(new ListNotes(null), cancellationToken) is { IsSuccess: true } notes ? notes.Value.Count : Error.Forbidden("notes", "The inner request failed.");
+}
 
 [RequiresPermission(NotePermissions.Write)]
 public sealed record DeleteNote(string Title) : ICommand<Result>;

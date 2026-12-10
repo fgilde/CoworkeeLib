@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Text.Json;
+using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Security;
 using Microsoft.AspNetCore.SignalR;
@@ -25,21 +26,48 @@ public sealed class RealtimeConnections(IHubContext<RealtimeHub> hub, IServiceSc
     public int Count => _connections.Count;
 
     /// <summary>Signed-in users with an open connection to this instance.</summary>
-    public int Users => _connections.Values.Select(c => Identity(c.User).UserId).OfType<Guid>().Distinct().Count();
+    public int Users => _connections.Values.Where(c => !IsPublishableKey(c.User)).Select(c => Identity(c.User).UserId).OfType<Guid>().Distinct().Count();
 
+    // a publishable key's connection is a visitor's page on another site, not its owner at work: it never shows him online
     internal void Add(HubCallerContext context)
     {
         _connections[context.ConnectionId] = context;
-        presence.Connected(Identity(context.User));
+        if (!IsPublishableKey(context.User))
+        {
+            presence.Connected(Identity(context.User));
+        }
     }
 
     internal void Remove(string connectionId)
     {
         _topics.TryRemove(connectionId, out _);
-        if (_connections.TryRemove(connectionId, out var context))
+        if (_connections.TryRemove(connectionId, out var context) && !IsPublishableKey(context.User))
         {
             presence.Disconnected(Identity(context.User));
         }
+    }
+
+    internal static bool IsPublishableKey(ClaimsPrincipal? user) => user?.FindFirstValue(ApiKeyDefaults.KindClaim) == nameof(ApiKeyKind.Publishable);
+
+    /// <summary>
+    /// The connection's user for topic checks, read from its principal: an API key keeps its id, scopes and kind, so the authorizers apply the key's
+    /// scopes and not its owner's full permissions. The request that carried the key is gone over long polling and server-sent events (and in
+    /// <see cref="RecheckAsync"/>), so nothing else would tell.
+    /// </summary>
+    internal static ICurrentUser Actor(ClaimsPrincipal? user)
+    {
+        var (userId, tenantId) = Identity(user);
+        // a key without scopes grants nothing, never everything
+        return Guid.TryParse(user?.FindFirstValue(ApiKeyDefaults.IdClaim), out var key)
+            ? new ConnectionUser(userId, tenantId, key, [.. user!.FindAll(ApiKeyDefaults.ScopeClaim).Select(c => c.Value)], IsPublishableKey(user))
+            : new ImpersonatedUser(userId, tenantId);
+    }
+
+    private sealed record ConnectionUser(Guid? UserId, Guid? TenantId, Guid? ApiKeyId, IReadOnlyCollection<string>? PermissionScopes, bool IsPublishableKey) : ICurrentUser
+    {
+        public bool IsAuthenticated => UserId is not null;
+
+        public IReadOnlyCollection<string> Roles => [];
     }
 
     internal void Follow(string connectionId, string topic) =>
@@ -114,13 +142,13 @@ public sealed class RealtimeConnections(IHubContext<RealtimeHub> hub, IServiceSc
     {
         foreach (var (connectionId, context) in _connections)
         {
-            var (userId, tenant) = Identity(context.User);
+            var tenant = Identity(context.User).TenantId;
             if ((tenantId is not null && tenant != tenantId) || !_topics.TryGetValue(connectionId, out var followed))
             {
                 continue;
             }
 
-            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(userId, tenant));
+            using var actor = CurrentUserScope.Begin(Actor(context.User));
             await using var scope = scopes.CreateAsyncScope();
             var authorizers = scope.ServiceProvider.GetServices<IRealtimeTopicAuthorizer>().ToList();
             foreach (var topic in followed.Keys)

@@ -185,6 +185,28 @@ public sealed class PublishableKeyTests(AiApp app) : IAsyncLifetime
         (await publishable.GetAsync("/test/claims", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    // an app request mapped from its [Get] runs through the library's mapping code, yet it is the app's: the key reaches it. What its handler
+    // sends in turn and what the system sends inside the request are not the key's own requests
+    [Fact]
+    public async Task A_publishable_key_reaches_the_apps_attributed_requests_and_their_inner_requests()
+    {
+        var owner = app.As(await app.UserAsync(Admin, ApiKeyPermissions.CreatePublishable, NotePermissions.View), _setup.TenantId);
+        var publishable = KeyClient((await CreateAsync(owner, Publishable(NotePermissions.View))).Secret);
+
+        var count = await publishable.GetAsync("/api/v1/test/note-count", Ct);
+        count.StatusCode.ShouldBe(HttpStatusCode.OK, await count.Content.ReadAsStringAsync(Ct));
+        (await publishable.GetAsync("/test/notes-as-system", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Mcp_refuses_a_publishable_key()
+    {
+        var owner = app.As(await app.UserAsync(Admin, ApiKeyPermissions.CreatePublishable, NotePermissions.View), _setup.TenantId);
+        var publishable = KeyClient((await CreateAsync(owner, Publishable(NotePermissions.View))).Secret);
+
+        (await publishable.PostAsJsonAsync("/mcp", new { jsonrpc = "2.0", id = 1, method = "tools/list" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     [Fact]
     public async Task A_publishable_key_needs_origins()
     {

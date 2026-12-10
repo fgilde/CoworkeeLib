@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Core.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -58,8 +57,8 @@ public sealed class RealtimeHub(IEnumerable<IRealtimeTopicAuthorizer> authorizer
 
     public async Task Subscribe(string topic)
     {
-        var (userId, tenantId) = RealtimeConnections.Identity(Context.User);
-        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(userId, tenantId));
+        var tenantId = RealtimeConnections.Identity(Context.User).TenantId;
+        using var actor = CurrentUserScope.Begin(RealtimeConnections.Actor(Context.User));
         if (!await IsAllowedAsync(authorizers, Context.User, topic, Context.ConnectionAborted))
         {
             throw new HubException($"Not allowed to subscribe to '{topic}'.");
@@ -78,7 +77,7 @@ public sealed class RealtimeHub(IEnumerable<IRealtimeTopicAuthorizer> authorizer
     // a session topic belongs to the connections whose token names that session; the authorizers see the user, not the token. A publishable key sits in
     // public pages: it follows rows (type and entity topics, checked against its scopes), never its owner's own messages or the tenant's events
     internal static async Task<bool> IsAllowedAsync(IEnumerable<IRealtimeTopicAuthorizer> authorizers, ClaimsPrincipal? user, string topic, CancellationToken cancellationToken) =>
-        user?.FindFirstValue(ApiKeyDefaults.KindClaim) == nameof(ApiKeyKind.Publishable)
+        RealtimeConnections.IsPublishableKey(user)
             && !topic.StartsWith("type:", StringComparison.Ordinal) && !topic.StartsWith("entity:", StringComparison.Ordinal)
             ? false
         : topic.StartsWith(RealtimeTopics.SessionPrefix, StringComparison.Ordinal)

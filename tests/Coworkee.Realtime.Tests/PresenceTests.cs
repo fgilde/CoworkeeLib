@@ -44,6 +44,24 @@ public sealed class PresenceTests(RealtimeApp app) : IAsyncLifetime
         (await OnlineAsync()).ShouldNotContain(bob.Id);
     }
 
+    // a publishable key's connection is a visitor's page on another site, not its owner at work
+    [Fact]
+    public async Task A_publishable_keys_connection_does_not_show_its_owner_online()
+    {
+        var carol = (await (await app.App.GetTestClient().AsUser(_setup.AdminUserId, _setup.TenantId)
+            .PostAsJsonAsync("/api/v1/identity/users", new CreateUserRequest("carol@acme.test", "Passw0rd!x", null, null), Ct)).Content.ReadFromJsonAsync<UserDto>(Ct))!;
+        await using var admin = await app.ConnectAsync(_setup.AdminUserId, _setup.TenantId);
+        await admin.SubscribeAsync(PresenceEvents.Topic);
+
+        var page = await app.ConnectAsync(carol.Id, _setup.TenantId,
+            claims: [$"{ApiKeyDefaults.IdClaim}={Guid.NewGuid()}", $"{ApiKeyDefaults.KindClaim}={ApiKeyKind.Publishable}", $"{ApiKeyDefaults.ScopeClaim}={Ticket.ViewPermission}"]);
+        await Task.Delay(800, Ct);
+        (await OnlineAsync()).ShouldNotContain(carol.Id);
+        await page.DisposeAsync();
+        await Task.Delay(800, Ct);
+        admin.Events.ShouldNotContain(e => e.Type == PresenceEvents.Changed && e.Payload.GetProperty("userId").GetGuid() == carol.Id);
+    }
+
     private static bool Is(RealtimeEnvelope envelope, Guid userId, bool online) =>
         envelope.Type == PresenceEvents.Changed && envelope.Payload.GetProperty("userId").GetGuid() == userId && envelope.Payload.GetProperty("online").GetBoolean() == online;
 

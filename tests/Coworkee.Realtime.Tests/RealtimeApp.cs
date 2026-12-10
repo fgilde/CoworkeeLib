@@ -83,14 +83,15 @@ public sealed class RealtimeApp : DatabaseFixture
     }
 
     /// <param name="claims">further claims of the token, e.g. <c>sid=abc</c></param>
-    public async Task<Listener> ConnectAsync(Guid userId, Guid tenantId, DateTimeOffset? expires = null, WebApplication? on = null, params string[] claims)
+    public async Task<Listener> ConnectAsync(
+        Guid userId, Guid tenantId, DateTimeOffset? expires = null, WebApplication? on = null, HttpTransportType transport = HttpTransportType.LongPolling, params string[] claims)
     {
         var server = (on ?? App).GetTestServer();
         var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(server.BaseAddress, "hubs/realtime"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => server.CreateHandler();
-                options.Transports = HttpTransportType.LongPolling;
+                options.Transports = transport;
                 options.Headers["Authorization"] = string.Join(';', [$"{TestAuthHandler.SchemeName} {userId}", tenantId.ToString(), $"{expires?.ToUnixTimeSeconds()}", .. claims]);
             })
             .Build();
