@@ -149,7 +149,7 @@ When a page is not allowed, `NotAllowed` lists the user's other roles that grant
 
 ## Presence
 
-A user with at least one hub connection is online, however many tabs he has open; after the last one closes he turns offline after a few seconds, so a reload does not flicker. Changes go as `presence.changed` on `tenant:presence`, `GET /api/v1/realtime/presence` lists who of the tenant is online, and `UserAvatar` shows a dot (`ShowPresence="false"` hides it). With several API instances a user counts per instance. On top of online and offline people choose a status (*Busy*, *Away*, own ones) with a text and an end, turn away after idle time and may appear offline: see [User status](user-status.md).
+A user with at least one hub connection is online (connections of his [publishable keys](../security/api-keys.md#publishable-keys) do not count: they are visitors' pages), however many tabs he has open; after the last one closes he turns offline after a few seconds, so a reload does not flicker. Changes go as `presence.changed` on `tenant:presence`, `GET /api/v1/realtime/presence` lists who of the tenant is online, and `UserAvatar` shows a dot (`ShowPresence="false"` hides it). With several API instances a user counts per instance. On top of online and offline people choose a status (*Busy*, *Away*, own ones) with a text and an end, turn away after idle time and may appear offline: see [User status](user-status.md).
 
 ## Chat
 
