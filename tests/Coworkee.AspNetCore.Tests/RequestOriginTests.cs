@@ -49,6 +49,36 @@ public sealed class RequestOriginTests
     public void Forwarded_for_is_trusted_only_from_known_proxies(string peer, string? forwardedFor, string expected) =>
         RequestOrigin.ClientAddress(Context(peer, forwardedFor)).ShouldBe(IPAddress.Parse(expected));
 
+    // the key handler's own-origin check: scheme, host and port as the visitor asked for them; a page on another port of the host is another site
+    [Theory]
+    [InlineData("203.0.113.1", "http", "api.example.com", null, null, "http://api.example.com", true)]
+    [InlineData("203.0.113.1", "http", "api.example.com", null, null, "http://api.example.com:8080", false)]
+    [InlineData("203.0.113.1", "https", "api.example.com:8443", null, null, "https://api.example.com:8443", true)]
+    [InlineData("203.0.113.1", "https", "api.example.com:8443", null, null, "https://api.example.com", false)]
+    // forwarded by a trusted proxy: the port of X-Forwarded-Host, else X-Forwarded-Port, else the forwarded scheme's default
+    [InlineData("10.0.0.5", "http", "api:8080", "api.example.com", null, "http://api.example.com", true)]
+    [InlineData("10.0.0.5", "http", "api:8080", "api.example.com", null, "http://api.example.com:8080", false)]
+    [InlineData("10.0.0.5", "http", "api:8080", "api.example.com:8443", null, "http://api.example.com:8443", true)]
+    [InlineData("10.0.0.5", "http", "api:8080", "api.example.com", "9443", "http://api.example.com:9443", true)]
+    [InlineData("10.0.0.5", "http", "api.example.com:8080", null, "9443", "http://api.example.com:9443", true)]
+    [InlineData("10.0.0.5", "http", "api.example.com:8080", null, "9443", "http://api.example.com:8080", false)]
+    // an untrusted peer forwards nothing
+    [InlineData("203.0.113.1", "http", "api.example.com:8080", null, "80", "http://api.example.com", false)]
+    [InlineData("203.0.113.1", "http", "api.example.com:8080", null, "80", "http://api.example.com:8080", true)]
+    public void The_own_origin_compares_the_port_too(string peer, string scheme, string host, string? forwardedHost, string? forwardedPort, string origin, bool own)
+    {
+        var context = Context(peer, host: host, forwardedHost: forwardedHost);
+        context.Request.Scheme = scheme;
+        if (forwardedPort is not null)
+        {
+            context.Request.Headers["X-Forwarded-Port"] = forwardedPort;
+        }
+
+        RequestOrigin.IsRequestOrigin(context, origin, comparePort: true).ShouldBe(own);
+        // the rate limit partitions keep counting every port of the host as the host
+        RequestOrigin.IsRequestOrigin(context, origin).ShouldBe(new Uri(origin).Host == RequestOrigin.Host(context));
+    }
+
     [Fact]
     public void A_missing_client_address_matches_no_range()
     {

@@ -33,6 +33,21 @@ public sealed class WidgetsInfoStoreTests : ClientTestBase
         await Api.Received(2).GetWidgetsAsync(Arg.Any<CancellationToken>());
     }
 
+    // the info names the OData sets the caller may read: a role granted or taken away live (the permission signal) reads it again
+    [Fact]
+    public async Task The_sets_are_read_again_once_the_permissions_changed()
+    {
+        Api.GetWidgetsAsync(Arg.Any<CancellationToken>()).Returns(Info(), Info(("Orders", "Order")));
+        var store = Services.GetRequiredService<WidgetsInfoStore>();
+        (await store.GetAsync()).ShouldNotBeNull().Sets.ShouldBeEmpty();
+        (await store.GetAsync()).ShouldNotBeNull().Sets.ShouldBeEmpty();
+
+        Services.GetRequiredService<PermissionStore>().Reset();
+
+        (await store.GetAsync()).ShouldNotBeNull().Sets["Orders"].ShouldBe("Order");
+        await Api.Received(2).GetWidgetsAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task A_failed_read_is_tried_again()
     {
@@ -118,7 +133,8 @@ public sealed class WidgetsInfoStoreTests : ClientTestBase
         (await Should.ThrowAsync<ApiException>(() => api.GetWidgetsAsync(Ct))).Status.ShouldBe(500);
     }
 
-    private static WidgetsInfoDto Info() => new("https://api.example.com/widgets", new WidgetManifestDto([], [], "cw-overlay", []), new Dictionary<string, string>());
+    private static WidgetsInfoDto Info(params (string Set, string Type)[] sets) =>
+        new("https://api.example.com/widgets", new WidgetManifestDto([], [], "cw-overlay", []), sets.ToDictionary(s => s.Set, s => s.Type));
 
     private sealed class Status(HttpStatusCode status) : HttpMessageHandler
     {

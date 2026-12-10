@@ -246,6 +246,8 @@ public sealed class PublishableKeyTests(AiApp app) : IAsyncLifetime
         sameHost.DefaultRequestHeaders.Referrer = new Uri("http://localhost/page");
         (await sameHost.GetAsync("/odata/TenantNotes", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await KeyClient(secret, "http://localhost").GetAsync("/odata/TenantNotes", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // another port of the API's host is another site
+        (await KeyClient(secret, "http://localhost:5173").GetAsync("/odata/TenantNotes", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         // Origin wins over Referer
         var mixed = KeyClient(secret, "https://evil.example");
         mixed.DefaultRequestHeaders.Referrer = new Uri("https://shop.example.com/");

@@ -57,11 +57,44 @@ public static class RequestOrigin
     }
 
     /// <summary>
-    /// <paramref name="origin"/> (normalized) is the page origin the visitor asked for, behind proxies too. ponytail: the port is not compared,
-    /// <see cref="Host"/> has none.
+    /// <paramref name="origin"/> (normalized) is the page origin the visitor asked for, behind proxies too. With <paramref name="comparePort"/> the
+    /// port must match <see cref="Port"/> as well; without it (rate limit partitions) any port of the host counts.
     /// </summary>
-    public static bool IsRequestOrigin(HttpContext context, string origin) =>
-        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == Scheme(context) && uri.Host == Host(context);
+    public static bool IsRequestOrigin(HttpContext context, string origin, bool comparePort = false) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == Scheme(context) && uri.Host == Host(context)
+        && (!comparePort || uri.Port == Port(context));
+
+    /// <summary>
+    /// The port the visitor asked for: from a trusted peer the port of the leftmost <c>X-Forwarded-Host</c>, else its <c>X-Forwarded-Port</c>, else
+    /// the default port of <see cref="Scheme"/> when it forwarded the host; otherwise the request's own port, else the scheme's default.
+    /// </summary>
+    public static int Port(HttpContext context)
+    {
+        var scheme = Scheme(context);
+        var standard = scheme == "https" ? 443 : 80;
+        var forwardedHost = context.Request.Headers.GetCommaSeparatedValues("X-Forwarded-Host");
+        var forwardedPort = context.Request.Headers.GetCommaSeparatedValues("X-Forwarded-Port");
+        if ((forwardedHost.Length > 0 || forwardedPort.Length > 0) && FromTrustedPeer(context))
+        {
+            if (forwardedHost.Length > 0 && HostString.FromUriComponent(forwardedHost[0].Trim()).Port is { } hostPort)
+            {
+                return hostPort;
+            }
+
+            if (forwardedPort.Length > 0 && int.TryParse(forwardedPort[0].Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port)
+                && port is > 0 and <= 65535)
+            {
+                return port;
+            }
+
+            if (forwardedHost.Length > 0)
+            {
+                return standard;
+            }
+        }
+
+        return context.Request.Host.Port ?? standard;
+    }
 
     private static bool FromTrustedPeer(HttpContext context) =>
         context.RequestServices.GetRequiredService<TrustedProxies>().IsTrusted(Peer(context));
