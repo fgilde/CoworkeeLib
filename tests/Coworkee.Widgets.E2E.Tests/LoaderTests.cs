@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -42,14 +43,16 @@ public sealed class LoaderTests(E2EHost fixture)
 
     // status 0: the request fails on the network
     [Theory]
-    [InlineData("**/widgets/_framework/blazor.webassembly.js", 0, "_framework/blazor.webassembly.js did not load")]
-    [InlineData("**/_content/MudBlazor/MudBlazor.min.js", 0, "_content/MudBlazor/MudBlazor.min.js did not load")]
-    [InlineData("**/widgets/manifest.json", 500, "widgets/manifest.json (500) did not load")]
-    public async Task A_boot_that_cannot_load_a_file_rejects_cw_ready_naming_it(string file, int status, string reason)
+    [InlineData(@"/widgets/_framework/blazor\.webassembly\.js$", 0, "_framework/blazor.webassembly.js did not load", "blazor.webassembly.js")]
+    [InlineData(@"/_content/MudBlazor/MudBlazor\.min\.js$", 0, "_content/MudBlazor/MudBlazor.min.js did not load", "MudBlazor.min.js")]
+    [InlineData(@"/widgets/manifest\.json$", 500, "widgets/manifest.json (500) did not load", "manifest.json")]
+    // a file of the runtime: downloaded again, then the runtime quits, and Blazor.start alone never settled
+    [InlineData(@"/widgets/_framework/System\.Collections\.[a-z0-9]+\.wasm$", 0, "the .NET runtime stopped while it started", "System.Collections.")]
+    public async Task A_boot_that_cannot_load_a_file_rejects_cw_ready_naming_it(string url, int status, string reason, string file)
     {
         fixture.RequireApp();
         await using var host = await fixture.OpenAsync();
-        await host.Context.RouteAsync(file, route => status == 0 ? route.AbortAsync() : route.FulfillAsync(new() { Status = status }));
+        await host.Context.RouteAsync(new Regex(url), route => status == 0 ? route.AbortAsync() : route.FulfillAsync(new() { Status = status }));
         await host.Page.GotoAsync(fixture.Site("host.html"));
 
         (await host.Page.EvaluateAsync<string>("() => cw.ready.then(() => 'started', e => e.message)")).ShouldContain(reason);
@@ -60,6 +63,27 @@ public sealed class LoaderTests(E2EHost fixture)
         var failure = await Should.ThrowAsync<InvalidOperationException>(host.ReadyAsync());
         waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10));
         failure.Message.ShouldContain(reason);
+        failure.Message.ShouldContain(file);
+    }
+
+    // Chrome fails the requests it has queued with ERR_NETWORK_CHANGED when a network interface goes up or down (a VPN, Wi-Fi, a container)
+    [Fact]
+    public async Task A_runtime_file_whose_request_fails_once_is_downloaded_again()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        var requests = 0;
+        await host.Context.RouteAsync(new Regex(@"/widgets/_framework/System\.Collections\.[a-z0-9]+\.wasm$"),
+            route => Interlocked.Increment(ref requests) == 1 ? route.AbortAsync("connectionreset") : route.ContinueAsync());
+        await host.Page.GotoAsync(fixture.Site("host.html"));
+
+        await host.ReadyAsync();
+
+        requests.ShouldBe(2);
+        await Expect(host.Page.Locator("#list-g .cw-sample-list__item")).ToHaveCountAsync(9);
+        // the one failed request, and nothing else
+        host.FailedRequests.ShouldHaveSingleItem().ShouldContain("System.Collections.");
+        host.Errors.ShouldAllBe(e => e.StartsWith("TypeError: Failed to fetch") || e.Contains("System.Collections."));
     }
 
     [Fact]

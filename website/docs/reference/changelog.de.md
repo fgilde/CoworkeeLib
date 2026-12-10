@@ -2,6 +2,11 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unreleased
+
+- Web-Komponenten: Ein Start der Widgets übersteht eine fehlgeschlagene Anfrage. Die .NET-Laufzeit lädt eine Datei erneut, wenn ihre Anfrage scheitert (Blazor schaltet das ab); ein Netzwechsel (VPN, WLAN, unter Linux auch ein startender oder stoppender Container) lässt die Anfragen scheitern, die Chrome eingereiht hat, und ein Start lädt etwa 200 Dateien. Lädt eine Datei der Laufzeit gar nicht, lehnt `cw.ready` jetzt ab („the .NET runtime stopped while it started“; die Konsole nennt die Datei), statt nie fertig zu werden.
+- CI- und Release-Workflow führen die Browsertests (`Coworkee.Widgets.E2E.Tests`) in einem eigenen Schritt aus: Parallel zu den anderen Testprojekten ließ Chrome ihre Anfragen mit `ERR_NETWORK_CHANGED` scheitern, sobald ein Testcontainer `docker0` hoch- oder herunterfuhr. `-p:SkipBrowserTests=true` lässt sie in einem Lauf der Solution weg.
+
 ## 0.1.48 (2026-12-10)
 
 - Vorlage: Wer Produkte lesen darf, liest ihre Marken, wer Dokumente lesen darf, ihre Typen (`Products.View` schließt `Brands.View` ein, `Documents.View` schließt `DocumentTypes.View` ein). Die Listen der Produkte und Dokumente expandieren den Nachschlagewert, und seit 0.0.1.42 antwortet ein `$expand` in eine Menge, die der Benutzer nicht lesen darf, mit 403: Benutzer mit nur den Dokumentrechten, die jede Rolle bekommt (der Seed), bekamen 403 auf der Dokumentliste, und der generierte `CatalogTests.Documents_are_uploaded_previewed_and_kept_private` schlug fehl. Nebenwirkung: Wer Produkte oder Dokumente lesen darf, liest jetzt auch Marken oder Dokumenttypen; die Einträge Marken und Dokumenttypen der Navigation, ihre Listen und die Nachschlagewerte erscheinen für ihn (nur lesend; Ändern braucht weiter die Bearbeitungsrechte). Apps aus der Vorlage übernehmen die Änderung in ihre `CatalogPermissionDefinitions` und `DocumentPermissionDefinitions`.

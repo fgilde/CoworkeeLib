@@ -271,6 +271,14 @@
     // Blazor resolves _framework/ and JS initializers (lib.module.js) against document.baseURI, which is the host page here. Point it at
     // the widgets' origin while Blazor boots, then restore it.
     Object.defineProperty(document, 'baseURI', { configurable: true, get: () => base });
-    return Blazor.start({ applicationCulture: cw.config.culture }).finally(() => delete document.baseURI);
+    // When a file of the runtime does not load, the runtime quits (with code 0 and without the reason, which it logged) and Blazor.start never
+    // settles: the quit rejects instead. Before that the runtime downloads the file again (Blazor turns that off): a network change, a VPN or
+    // Wi-Fi switch, fails the requests the browser has queued, and a boot fetches about 200 files
+    let quit;
+    const exited = new Promise((_, rej) => { quit = () => rej(new Error('cw.js: the .NET runtime stopped while it started; the console names the file that did not load.')); });
+    return Promise.race([exited, Blazor.start({
+      applicationCulture: cw.config.culture,
+      configureRuntime: runtime => runtime.withConfig({ enableDownloadRetry: true }).withModuleConfig({ quit }),
+    })]).finally(() => delete document.baseURI);
   }).then(() => { cw.timings.started = performance.now(); });
 })();

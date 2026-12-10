@@ -38,7 +38,12 @@ jobs:
           sudo systemctl restart docker
 
       - name: Test
-        run: dotnet test --solution Coworkee.slnx -c Release --no-build
+        # without the browser tests: Chrome fails its queued requests with ERR_NETWORK_CHANGED whenever the test containers of the other
+        # projects bring docker0 or a container network up or down (see Coworkee.Widgets.E2E.Tests.csproj)
+        run: dotnet test --solution Coworkee.slnx -c Release --no-build -p:SkipBrowserTests=true
+
+      - name: Browser tests
+        run: dotnet test --project tests/Coworkee.Widgets.E2E.Tests -c Release --no-build
 
       - name: Pack
         run: dotnet pack Coworkee.slnx -c Release --no-build -p:Version=$VERSION -o artifacts/release
