@@ -154,6 +154,7 @@ internal static class NewCommand
             Progress($"Generating module {module.Name}");
             var entities = module.Entities.Select(e => new EntityModel(solution.Name, module.Name, e, SpecOptions.Mapping(values, e), index)).ToList();
             await FeatureWriter.AddModuleAsync(solution, module.Name, entities, enums, cancellationToken);
+            EntityModel.WriteHints(entities);
             enums = [];
         }
 

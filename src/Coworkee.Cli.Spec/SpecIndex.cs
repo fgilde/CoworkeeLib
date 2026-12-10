@@ -8,7 +8,7 @@ public sealed class SpecIndex
     public SpecIndex(AppSpec spec, IEnumerable<KnownEntity>? existing = null, IEnumerable<string>? existingEnums = null)
     {
         Spec = spec;
-        Entities = [.. spec.Modules.SelectMany(m => m.Entities.Select(e => new KnownEntity(m.Name, e.Name, e.PluralName, DisplayOf(e)?.Name, e))), .. existing ?? []];
+        Entities = [.. spec.Modules.SelectMany(m => m.Entities.Select(e => new KnownEntity(m.Name, e.Name, e.PluralName, DisplayOf(e)?.Name, e, View: $"{m.Name}Permissions.{e.PluralName}.View"))), .. existing ?? []];
         _enums = new HashSet<string>([.. spec.Enums.Select(e => e.Name), .. existingEnums ?? []], StringComparer.Ordinal);
     }
 

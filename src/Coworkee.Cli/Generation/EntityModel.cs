@@ -38,6 +38,26 @@ internal sealed partial record EntityModel(string App, string Module, EntitySpec
 
     public IEnumerable<PropertySpec> References => Properties.Where(p => p.Type == PropertyType.Reference);
 
+    // the list expands every reference, and an $expand into a set the user may not read answers 403: reading this entity reads the
+    // referenced sets of its module; those of other modules are only named (a hint), the module does not grant another module's reads
+    private IEnumerable<KnownEntity> ReferencedSets =>
+        References.Select(p => Known.Target(Module, p)).OfType<KnownEntity>().Where(t => t.View is not null && !(t.Module == Module && t.Name == Name)).DistinctBy(t => t.View);
+
+    /// <summary>The View permissions of referenced entities of the same module, implied by this entity's View.</summary>
+    public IEnumerable<string> ImpliedReads => ReferencedSets.Where(t => t.Module == Module).Select(t => t.View!);
+
+    /// <summary>What to grant by hand: the View permissions of referenced entities of other modules, which the list expands too.</summary>
+    public IEnumerable<string> PermissionHints => ReferencedSets.Where(t => t.Module != Module).Select(t =>
+        $"{Name} lists its {t.Name} with $expand: roles that read {PluralWords} also need {t.View} (module {t.Module}), else the list answers 403.");
+
+    public static void WriteHints(IEnumerable<EntityModel> entities)
+    {
+        foreach (var hint in entities.SelectMany(e => e.PermissionHints))
+        {
+            Console.WriteLine($"note  {hint}");
+        }
+    }
+
     public IEnumerable<PropertySpec> Searchable => Properties.Where(p => p.Searchable ?? p.Type is PropertyType.String or PropertyType.Text or PropertyType.Email or PropertyType.Url);
 
     public IEnumerable<PropertySpec> Columns => Properties.Where(p => p.Type != PropertyType.Text);
