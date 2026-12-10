@@ -87,7 +87,7 @@ public sealed class WebComponentsPageTests : ClientTestBase
         var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
         page.WaitForAssertion(() => page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldEndWith("<cw-test></cw-test>"));
 
-        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "25" });
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "Page size").ChangeAsync(new() { Value = "25" });
         await page.Find("[data-testid='wc-editor'] input[type='checkbox']").ChangeAsync(new() { Value = true });
 
         page.WaitForAssertion(() =>
@@ -148,7 +148,7 @@ public sealed class WebComponentsPageTests : ClientTestBase
         await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
         await page.InvokeAsync(() => page.FindComponents<MudSelect<string>>().First(s => s.Instance.Label == "Theme").Instance.ValueChanged.InvokeAsync("dark"));
         await page.InvokeAsync(() => page.FindComponents<MudSelect<string>>().First(s => s.Instance.Label == "Language").Instance.ValueChanged.InvokeAsync("de-DE"));
-        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "25" });
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "Page size").ChangeAsync(new() { Value = "25" });
         await page.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Hostile CSS").Find("input").ChangeAsync(new() { Value = true });
 
         page.WaitForAssertion(() =>
@@ -327,8 +327,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']"));
         var first = page.Find("iframe[data-testid='widget-preview']").GetAttribute("src");
 
-        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "2" });
-        await InputByLabel(page.Find("[data-testid='wc-editor']"), "PageSize").ChangeAsync(new() { Value = "25" });
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "Page size").ChangeAsync(new() { Value = "2" });
+        await InputByLabel(page.Find("[data-testid='wc-editor']"), "Page size").ChangeAsync(new() { Value = "25" });
 
         // the snippet follows at once, the frame after the pause, with the last value only
         page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("page-size=\"25\"");

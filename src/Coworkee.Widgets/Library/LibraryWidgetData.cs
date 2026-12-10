@@ -43,7 +43,7 @@ internal static class LibraryWidgetData
     /// <summary><c>UnitPrice</c> as <c>Unit price</c>, translated when the app's texts have it.</summary>
     public static string Label(string name, IStringLocalizer l) => l[Words(name)].Value;
 
-    /// <summary>A value as text in <paramref name="culture"/>: times in the browser's zone, numbers with its separators, yes/no.</summary>
+    /// <summary>A value as text in <paramref name="culture"/>: times in the browser's zone, numbers with its decimal separator, yes/no.</summary>
     public static string Format(JsonElement row, string name, CultureInfo culture, IStringLocalizer l)
     {
         if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty(name, out var value)) return "";
@@ -52,7 +52,8 @@ internal static class LibraryWidgetData
             JsonValueKind.String when value.GetString() is { Length: > 10 } text && text[10] == 'T'
                 && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) => at.ToLocalTime().ToString("g", culture),
             JsonValueKind.String => value.GetString() ?? "",
-            JsonValueKind.Number => value.TryGetDecimal(out var number) ? number.ToString(culture) : value.GetRawText(),
+            // without the trailing zeros of a column's scale (129.0000) and without group separators, which would split codes and years
+            JsonValueKind.Number => value.TryGetDecimal(out var number) ? number.ToString("0.############################", culture) : value.GetRawText(),
             JsonValueKind.True => l["Yes"].Value,
             JsonValueKind.False => l["No"].Value,
             JsonValueKind.Null or JsonValueKind.Undefined => "",

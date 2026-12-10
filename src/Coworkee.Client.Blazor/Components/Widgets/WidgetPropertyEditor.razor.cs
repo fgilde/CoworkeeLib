@@ -138,13 +138,14 @@ public partial class WidgetPropertyEditor
         meta.WrapEachInMudItem(i => i.xs = 12);
         foreach (var parameter in Widget.Parameters)
         {
-            var property = meta.Property(parameter.Name)!.WithLabel(parameter.Name).WithResetOptions(NoReset);
+            // PageSize as "Page size", translated when the app's texts have it
+            var label = L[Localization.PropertyLabels.Humanize(parameter.Name)];
+            var property = meta.Property(parameter.Name)!.WithLabel(label).WithResetOptions(NoReset);
             if (parameter.Description is { Length: > 0 } description)
             {
                 property.WithDescription(description);
             }
 
-            var label = parameter.Name;
             switch (parameter.Type)
             {
                 case "boolean":

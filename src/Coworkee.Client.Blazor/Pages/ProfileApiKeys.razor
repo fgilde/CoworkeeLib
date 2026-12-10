@@ -68,7 +68,7 @@
                 @foreach (var key in _keys)
                 {
                     <tr data-key="@key.Name">
-                        <td>@key.Name<br /><MudText Typo="Typo.caption" Color="Color.Secondary">@key.Description</MudText></td>
+                        <td style="min-width: 12rem">@key.Name<br /><MudText Typo="Typo.caption" Class="mud-text-secondary">@key.Description</MudText></td>
                         @if (HasPublishable)
                         {
                             <td><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(key.Kind == ApiKeyKind.Publishable ? Color.Info : Color.Default)" data-kind="@key.Kind">@L[key.Kind.ToString()]</MudChip></td>

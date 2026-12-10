@@ -137,7 +137,7 @@
                             <code>@e.Name</code>
                             @if (e.Fields.Count > 0)
                             {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Detail: {0}", string.Join(", ", e.Fields.Select(f => $"{f.Attribute} ({f.Type})"))]</MudText>
+                                <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@L["Detail: {0}", string.Join(", ", e.Fields.Select(f => $"{f.Attribute} ({f.Type})"))]</MudText>
                             }
                         </div>
                     }

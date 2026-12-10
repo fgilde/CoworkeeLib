@@ -344,4 +344,16 @@ public sealed class LibraryWidgetTests
     [InlineData("{1B4E28BA-2FA1-11D2-883F-0016D3CCA427}", "1b4e28ba-2fa1-11d2-883f-0016d3cca427")]
     [InlineData("O'Neil", "'O%27%27Neil'")]
     public void Keys_go_into_the_address_as_odata_literals(string id, string expected) => LibraryWidgetData.KeyLiteral(id).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("129.0000", "en", "129")]
+    [InlineData("39.9900", "de", "39,99")]
+    [InlineData("4006381334013", "de", "4006381334013")]
+    [InlineData("0.125", "en", "0.125")]
+    public void Numbers_show_without_the_trailing_zeros_of_their_column_scale(string raw, string culture, string expected)
+    {
+        using var row = System.Text.Json.JsonDocument.Parse($$"""{"Rate":{{raw}}}""");
+        LibraryWidgetData.Format(row.RootElement, "Rate", System.Globalization.CultureInfo.GetCultureInfo(culture), Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer>())
+            .ShouldBe(expected);
+    }
 }

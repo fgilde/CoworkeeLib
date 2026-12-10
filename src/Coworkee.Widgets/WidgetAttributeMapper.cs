@@ -62,6 +62,21 @@ public static class WidgetAttributeMapper
                     }
 
                     break;
+                case "string" when target == typeof(Guid):
+                    if (string.IsNullOrWhiteSpace(value))
+                    {
+                        parsed = null;
+                        break;
+                    }
+
+                    if (!Guid.TryParse(value, out var key))
+                    {
+                        error ??= attribute;
+                        continue;
+                    }
+
+                    parsed = key;
+                    break;
                 default:
                     parsed = value;
                     break;

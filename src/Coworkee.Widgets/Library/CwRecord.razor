@@ -15,14 +15,16 @@
     }
     else if (_row is { } row)
     {
-        <MudStack Spacing="2">
-            @foreach (var field in FieldsOf(row))
-            {
-                <div class="cw-record__field">
-                    <MudText Typo="Typo.caption" Class="cw-record__label mud-text-secondary">@LibraryWidgetData.Label(field, L)</MudText>
-                    <MudText Typo="Typo.body1" Class="cw-record__value">@LibraryWidgetData.Format(row, field, Culture, L)</MudText>
-                </div>
-            }
-        </MudStack>
+        <MudPaper Elevation="1" Class="pa-4">
+            <MudStack Spacing="2">
+                @foreach (var field in FieldsOf(row))
+                {
+                    <div class="cw-record__field">
+                        <MudText Typo="Typo.caption" Class="cw-record__label mud-text-secondary">@LibraryWidgetData.Label(field, L)</MudText>
+                        <MudText Typo="Typo.body1" Class="cw-record__value">@LibraryWidgetData.Format(row, field, Culture, L)</MudText>
+                    </div>
+                }
+            </MudStack>
+        </MudPaper>
     }
 </div>

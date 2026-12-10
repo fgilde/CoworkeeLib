@@ -193,3 +193,9 @@ public sealed class ForgetfulWidget : CoworkeeWidget
         b.CloseElement();
     }
 }
+
+/// <summary>A key as parameter: a Guid is written as plain text in the attribute.</summary>
+public sealed class KeyWidget : CoworkeeWidget
+{
+    [Parameter] public Guid? ProductId { get; set; }
+}

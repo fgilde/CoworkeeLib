@@ -59,7 +59,8 @@ public static class WidgetManifestBuilder
         var t = Nullable.GetUnderlyingType(type) ?? type;
         return t switch
         {
-            _ when t == typeof(string) => "string",
+            // a key is plain text in the attribute (product-id="1b4e…"), not a JSON string in quotes
+            _ when t == typeof(string) || t == typeof(Guid) => "string",
             _ when t == typeof(bool) => "boolean",
             _ when t.IsEnum => "enum",
             _ when t == typeof(int) || t == typeof(long) || t == typeof(short) || t == typeof(byte) || t == typeof(double) || t == typeof(float)
