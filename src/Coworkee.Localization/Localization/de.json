@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Höchstens 50 IP-Bereiche.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Geben Sie IP-Adressen oder -Bereiche wie 203.0.113.0/24 ein, einen pro Zeile.",
   "At most 50 domains.": "Höchstens 50 Domains.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Geben Sie Hostnamen wie tracking.example.com ein, ohne https:// oder Pfad, einen pro Zeile."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Geben Sie Hostnamen wie tracking.example.com ein, ohne https:// oder Pfad, einen pro Zeile.",
+  "Record": "Datensatz",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Die Zeilen eines OData-Sets mit Blättern und Sortieren; ein Klick auf eine Zeile wählt sie aus.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Ein Datensatz eines OData-Sets; folgt der Zeile, die in einer Datentabelle seiner Gruppe gewählt ist.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Meldet den Besucher über ein Popup an und zeigt dann, wer angemeldet ist, und eine Abmeldung."
 }

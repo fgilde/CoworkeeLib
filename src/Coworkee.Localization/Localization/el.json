@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Το πολύ 50 εύρη IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Εισαγάγετε διευθύνσεις ή εύρη IP όπως 203.0.113.0/24, ένα ανά γραμμή.",
   "At most 50 domains.": "Το πολύ 50 τομείς.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Εισαγάγετε ονόματα κεντρικών υπολογιστών όπως tracking.example.com, χωρίς https:// ή διαδρομή, ένα ανά γραμμή."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Εισαγάγετε ονόματα κεντρικών υπολογιστών όπως tracking.example.com, χωρίς https:// ή διαδρομή, ένα ανά γραμμή.",
+  "Record": "Εγγραφή",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Οι γραμμές ενός συνόλου OData με σελιδοποίηση και ταξινόμηση· ένα κλικ σε μια γραμμή την επιλέγει.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Μία εγγραφή ενός συνόλου OData· ακολουθεί τη γραμμή που επιλέχθηκε σε πίνακα δεδομένων της ομάδας του.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Συνδέει τον επισκέπτη μέσω αναδυόμενου παραθύρου και μετά δείχνει ποιος είναι συνδεδεμένος και μια αποσύνδεση."
 }

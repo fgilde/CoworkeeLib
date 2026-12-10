@@ -72,5 +72,8 @@
   "In review": "قيد المراجعة",
   "Submit": "إرسال",
   "Withdraw": "سحب",
-  "Reopen": "إعادة فتح"
+  "Reopen": "إعادة فتح",
+  "Product": "منتج",
+  "Catalog": "الكتالوج",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "منتج واحد مع علامته التجارية وسعره؛ يتبع الصف الذي يحدده جدول بيانات لمجموعة المنتجات في مجموعته."
 }

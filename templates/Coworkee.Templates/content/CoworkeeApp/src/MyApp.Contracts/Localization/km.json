@@ -72,5 +72,8 @@
   "In review": "កំពុងពិនិត្យ",
   "Submit": "ដាក់ស្នើ",
   "Withdraw": "ដកវិញ",
-  "Reopen": "បើកឡើងវិញ"
+  "Reopen": "បើកឡើងវិញ",
+  "Product": "ផលិតផល",
+  "Catalog": "កាតាឡុក",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "ផលិតផលមួយជាមួយម៉ាក និងតម្លៃរបស់វា៖ តាមដានជួរដេកដែលតារាងទិន្នន័យនៃសំណុំផលិតផលជ្រើសនៅក្នុងក្រុមរបស់វា។"
 }

@@ -72,5 +72,8 @@
   "In review": "审核中",
   "Submit": "提交",
   "Withdraw": "撤回",
-  "Reopen": "重新打开"
+  "Reopen": "重新打开",
+  "Product": "产品",
+  "Catalog": "目录",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "一个产品及其品牌和价格；跟随其分组中产品集合的数据表所选的行。"
 }

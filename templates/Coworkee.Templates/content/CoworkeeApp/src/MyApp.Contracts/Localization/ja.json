@@ -72,5 +72,8 @@
   "In review": "レビュー中",
   "Submit": "提出",
   "Withdraw": "取り下げ",
-  "Reopen": "再開"
+  "Reopen": "再開",
+  "Product": "製品",
+  "Catalog": "カタログ",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "ブランドと価格を含む 1 件の製品。同じグループで製品セットのデータテーブルが選択した行に追従します。"
 }

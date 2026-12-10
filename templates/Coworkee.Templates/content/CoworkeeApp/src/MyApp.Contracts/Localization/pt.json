@@ -72,5 +72,8 @@
   "In review": "Em revisão",
   "Submit": "Enviar",
   "Withdraw": "Retirar",
-  "Reopen": "Reabrir"
+  "Reopen": "Reabrir",
+  "Product": "Produto",
+  "Catalog": "Catálogo",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Um produto com a sua marca e o seu preço; segue a linha que uma tabela de dados do conjunto Produtos seleciona no seu grupo."
 }

@@ -72,5 +72,8 @@
   "In review": "İncelemede",
   "Submit": "Gönder",
   "Withdraw": "Geri çek",
-  "Reopen": "Yeniden aç"
+  "Reopen": "Yeniden aç",
+  "Product": "Ürün",
+  "Catalog": "Katalog",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Markası ve fiyatıyla tek bir ürün; kendi grubunda Ürünler kümesinin bir veri tablosunun seçtiği satırı izler."
 }

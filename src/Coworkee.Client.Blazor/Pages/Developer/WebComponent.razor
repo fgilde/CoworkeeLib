@@ -1,7 +1,7 @@
 @attribute [AllowAnonymous]
 @using Coworkee.Client.Blazor.Components.Widgets
 
-<PageTitle>@(_widget?.Title ?? L["Web components"]) · @Options.AppTitle</PageTitle>
+<PageTitle>@(_widget is { } shown ? L[shown.Title] : L["Web components"]) · @Options.AppTitle</PageTitle>
 <RealtimeSubscription Topic="@_userTopic" OnEvent="UserChangedAsync" />
 
 @if (_notFound)
@@ -46,7 +46,7 @@
             <MudButton Href="@back" Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Outlined.ArrowBack" Class="mb-2" data-testid="wc-back">@L["Web components"]</MudButton>
         }
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
-            <MudText Typo="Typo.h4" HtmlTag="h1">@_widget.Title</MudText>
+            <MudText Typo="Typo.h4" HtmlTag="h1">@L[_widget.Title]</MudText>
             <code>&lt;@_widget.Tag&gt;</code>
             @foreach (var mode in WebComponents.Modes(_widget.Auth))
             {
@@ -55,7 +55,7 @@
         </MudStack>
         @if (_widget.Description is { Length: > 0 } description)
         {
-            <MudText Typo="Typo.body1" Class="mud-text-secondary mt-1">@description</MudText>
+            <MudText Typo="Typo.body1" Class="mud-text-secondary mt-1">@L[description]</MudText>
         }
         @if (WebComponents.Modes(_widget.SubmitRequires).ToList() is { Count: > 0 } submit)
         {

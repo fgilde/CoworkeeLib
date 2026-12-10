@@ -58,7 +58,7 @@
     {
         <section data-group="@(group.Key ?? string.Empty)">
             <div class="cw-wc-head">
-                <MudText Typo="Typo.h5" HtmlTag="h2">@(group.Key ?? L["Other"])</MudText>
+                <MudText Typo="Typo.h5" HtmlTag="h2">@(group.Key is { } name ? L[name] : L["Other"])</MudText>
                 <MudText Typo="Typo.body2" Class="mud-text-secondary">@group.Count()</MudText>
             </div>
             <div class="cw-wc-grid">
@@ -70,17 +70,17 @@
                             <MudIcon Icon="@Icons.Material.Outlined.Widgets" Color="Color.Primary" />
                             @if (href is null)
                             {
-                                <MudText Typo="Typo.h6" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudText>
+                                <MudText Typo="Typo.h6" Class="flex-grow-1" Style="min-width:0">@L[widget.Title]</MudText>
                             }
                             else
                             {
-                                <MudLink Href="@href" Typo="Typo.h6" Underline="Underline.Hover" Class="flex-grow-1" Style="min-width:0">@widget.Title</MudLink>
+                                <MudLink Href="@href" Typo="Typo.h6" Underline="Underline.Hover" Class="flex-grow-1" Style="min-width:0">@L[widget.Title]</MudLink>
                             }
                         </MudStack>
                         <code>&lt;@widget.Tag&gt;</code>
                         @if (widget.Description is { Length: > 0 } description)
                         {
-                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@description</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L[description]</MudText>
                         }
                         <MudSpacer />
                         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1">

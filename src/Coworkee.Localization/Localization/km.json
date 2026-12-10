@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "យ៉ាងច្រើន 50 ជួរ IP។",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "បញ្ចូលអាសយដ្ឋាន ឬជួរ IP ដូចជា 203.0.113.0/24 មួយក្នុងមួយបន្ទាត់។",
   "At most 50 domains.": "យ៉ាងច្រើន 50 ដែន។",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "បញ្ចូលឈ្មោះម៉ាស៊ីនដូចជា tracking.example.com ដោយគ្មាន https:// ឬផ្លូវ មួយក្នុងមួយបន្ទាត់។"
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "បញ្ចូលឈ្មោះម៉ាស៊ីនដូចជា tracking.example.com ដោយគ្មាន https:// ឬផ្លូវ មួយក្នុងមួយបន្ទាត់។",
+  "Record": "កំណត់ត្រា",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "ជួរដេករបស់សំណុំ OData ជាមួយការបែងចែកទំព័រ និងការតម្រៀប៖ ការចុចលើជួរដេកមួយនឹងជ្រើសរើសវា។",
+  "One record of an OData set; follows the row selected in a data table of its group.": "កំណត់ត្រាមួយនៃសំណុំ OData៖ តាមដានជួរដេកដែលបានជ្រើសនៅក្នុងតារាងទិន្នន័យនៃក្រុមរបស់វា។",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "ចូលគណនីឱ្យអ្នកទស្សនាតាមរយៈផ្ទាំងលេចឡើង បន្ទាប់មកបង្ហាញអ្នកដែលបានចូល និងការចាកចេញ។"
 }

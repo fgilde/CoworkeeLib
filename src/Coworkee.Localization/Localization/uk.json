@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Не більше 50 діапазонів IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Введіть IP-адреси або діапазони, наприклад 203.0.113.0/24, по одному на рядок.",
   "At most 50 domains.": "Не більше 50 доменів.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Введіть імена хостів, наприклад tracking.example.com, без https:// і шляху, по одному на рядок."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Введіть імена хостів, наприклад tracking.example.com, без https:// і шляху, по одному на рядок.",
+  "Record": "Запис",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Рядки набору OData з посторінковим переглядом і сортуванням; клік по рядку вибирає його.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Один запис набору OData; стежить за рядком, вибраним у таблиці даних своєї групи.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Виконує вхід відвідувача через спливне вікно, потім показує, хто увійшов, і вихід."
 }

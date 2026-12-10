@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Най-много 50 IP диапазона.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Въведете IP адреси или диапазони като 203.0.113.0/24, по един на ред.",
   "At most 50 domains.": "Най-много 50 домейна.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Въведете имена на хостове като tracking.example.com, без https:// или път, по едно на ред."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Въведете имена на хостове като tracking.example.com, без https:// или път, по едно на ред.",
+  "Record": "Запис",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Редовете на OData набор със странициране и сортиране; щракване върху ред го избира.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Един запис от OData набор; следва избрания ред в таблица с данни от своята група.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Вписва посетителя чрез изскачащ прозорец, след това показва кой е влязъл и изход."
 }

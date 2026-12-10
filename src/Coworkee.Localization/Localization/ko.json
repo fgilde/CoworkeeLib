@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "IP 범위는 최대 50개입니다.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 같은 IP 주소나 범위를 한 줄에 하나씩 입력하세요.",
   "At most 50 domains.": "도메인은 최대 50개입니다.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com 같은 호스트 이름을 https://나 경로 없이 한 줄에 하나씩 입력하세요."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com 같은 호스트 이름을 https://나 경로 없이 한 줄에 하나씩 입력하세요.",
+  "Record": "레코드",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "페이지 넘김과 정렬이 있는 OData 세트의 행입니다. 행을 클릭하면 선택됩니다.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "OData 세트의 레코드 하나입니다. 같은 그룹의 데이터 테이블에서 선택한 행을 따라갑니다.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "팝업으로 방문자를 로그인시킨 뒤 로그인한 사용자와 로그아웃을 표시합니다."
 }

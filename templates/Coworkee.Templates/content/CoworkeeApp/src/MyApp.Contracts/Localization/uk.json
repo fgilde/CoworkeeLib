@@ -72,5 +72,8 @@
   "In review": "На перевірці",
   "Submit": "Надіслати",
   "Withdraw": "Відкликати",
-  "Reopen": "Відкрити знову"
+  "Reopen": "Відкрити знову",
+  "Product": "Продукт",
+  "Catalog": "Каталог",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Один продукт із його брендом і ціною; стежить за рядком, який вибирає таблиця даних набору Продукти в його групі."
 }

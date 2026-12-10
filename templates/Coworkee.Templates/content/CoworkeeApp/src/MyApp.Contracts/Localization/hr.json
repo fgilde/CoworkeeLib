@@ -72,5 +72,8 @@
   "In review": "U pregledu",
   "Submit": "Pošalji",
   "Withdraw": "Povuci",
-  "Reopen": "Ponovno otvori"
+  "Reopen": "Ponovno otvori",
+  "Product": "Proizvod",
+  "Catalog": "Katalog",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Jedan proizvod s markom i cijenom; prati redak koji podatkovna tablica skupa Proizvodi odabere u njegovoj grupi."
 }
