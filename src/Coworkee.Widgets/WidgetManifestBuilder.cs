@@ -51,7 +51,8 @@ public static class WidgetManifestBuilder
             property.GetCustomAttribute<DescriptionAttribute>()?.Description,
             value is null ? null : JsonSerializer.SerializeToElement(value, property.PropertyType, Defaults),
             type == "enum" ? Enum.GetNames(enumType) : null,
-            type == "enum" ? [.. Enum.GetNames(enumType).Select(n => Convert.ToInt64(Enum.Parse(enumType, n), System.Globalization.CultureInfo.InvariantCulture))] : null);
+            type == "enum" ? [.. Enum.GetNames(enumType).Select(n => Convert.ToInt64(Enum.Parse(enumType, n), System.Globalization.CultureInfo.InvariantCulture))] : null,
+            enumType == typeof(Guid) ? "guid" : null);
     }
 
     private static string TypeOf(Type type)

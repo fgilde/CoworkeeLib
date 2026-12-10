@@ -166,9 +166,11 @@
       case 'number': { const n = v.trim() === '' ? NaN : Number(v); return Number.isFinite(n) ? n : (p.nullable ? null : undefined); }
       case 'enum': return enumValue(p, v) ?? (p.nullable ? null : undefined);
       case 'json': return v.trim() === '' ? null : JSON.parse(v);                                   // throws on malformed JSON
-      default: return v;
+      default: return p.format === 'guid' ? guid(v) ?? (p.nullable ? null : undefined) : v;
     }
   };
+  // a key as .NET reads it ({…}, (…), with or without hyphens), handed on in the form Blazor's JSON reads; null when it does not read
+  const guid = v => { const h = /^\s*[{(]?([0-9a-f]{8})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{12})[)}]?\s*$/i.exec(v); return h ? h.slice(1).join('-') : null; };
   // Blazor's parameter types where the manifest has no entry (the overlay)
   const typeOf = t => t.startsWith('boolean') ? 'boolean' : t.startsWith('number') ? 'number' : t.startsWith('object') ? 'json' : 'string';
 
@@ -177,7 +179,7 @@
     const described = manifest.widgets.find(w => w.tag === tag)?.parameters || [];
     const params = blazorParams.map(b => {
       const m = described.find(d => d.name === b.name);
-      const p = { name: b.name, attr: m?.attribute || kebab(b.name), type: m?.type || typeOf(b.type), nullable: m ? m.nullable : b.type.endsWith('?'), choices: m?.choices, values: m?.choiceValues };
+      const p = { name: b.name, attr: m?.attribute || kebab(b.name), type: m?.type || typeOf(b.type), nullable: m ? m.nullable : b.type.endsWith('?'), choices: m?.choices, values: m?.choiceValues, format: m?.format };
       p.default = (p.type === 'enum' ? enumValue(p, m?.default) : m?.default) ?? null;
       return p;
     });

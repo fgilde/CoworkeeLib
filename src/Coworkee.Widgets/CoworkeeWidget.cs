@@ -57,12 +57,12 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
     protected ValueTask Emit<TEvent>(TEvent e) =>
         JS.InvokeVoidAsync("cw._emit", Root, WidgetEventName.Of(typeof(TEvent)), Group, JsonSerializer.SerializeToElement(e, Registry.JsonOptions.GetTypeInfo(typeof(TEvent))));
 
-    /// <summary>Calls <paramref name="handler"/> for <typeparamref name="TEvent"/> of the group, then renders again; register in <c>OnInitialized</c>.</summary>
+    /// <summary>Calls <paramref name="handler"/> for <typeparamref name="TEvent"/> of the group, then renders again; register in <c>OnInitialized</c>, or in <c>OnInitializedAsync</c> before its first <c>await</c> (the first render happens there).</summary>
     /// <exception cref="InvalidOperationException">Called after the first render, when the bus has already subscribed the widget's events.</exception>
     protected void On<TEvent>(Func<TEvent, Task> handler)
     {
         if (_rendered)
-            throw new InvalidOperationException($"{GetType().Name}: register On<{typeof(TEvent).Name}> in OnInitialized; after the first render the bus does not hear it.");
+            throw new InvalidOperationException($"{GetType().Name}: register On<{typeof(TEvent).Name}> in OnInitialized, or in OnInitializedAsync before its first await; after the first render the bus does not hear it.");
         _handlers[WidgetEventName.Of(typeof(TEvent))] = detail => handler((TEvent)detail.Deserialize(Registry.JsonOptions.GetTypeInfo(typeof(TEvent)))!);
     }
 

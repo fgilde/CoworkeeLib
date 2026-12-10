@@ -648,6 +648,18 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         Read(cmsOnly, "src/Shop.Web.Client/Shop.Web.Client.csproj").ShouldNotContain("Shop.Widgets.Components");
     }
 
+    // the CMS renders the app's web components in its pages (AddCoworkeeCmsWidgets): both options together must compile. Build only: the template ships
+    // no migration for the CMS tables, so its API tests would need one first
+    [Fact]
+    public async Task Generated_app_with_cms_and_widgets_builds()
+    {
+        var app = await template.CreateAsync("build-cms-widgets", "--cms", "true", "--widgets", "true", "--grafana", "false", "--webDataStudio", "false");
+
+        await Dotnet.RunAsync(app, ["build", "Shop.slnx", "-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"]);
+
+        Read(app, "src/Shop.Widgets/wwwroot/css/widgets.css").ShouldStartWith(".cw-root{all:initial");
+    }
+
     [Fact]
     public async Task Generated_app_with_widgets_builds_and_scopes_the_css()
     {
@@ -668,8 +680,23 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     {
         try
         {
+            // the streams are drained so a full pipe cannot block it, and a docker that hangs is killed instead of left behind
             using var docker = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("docker", "version --format {{.Server.Version}}") { RedirectStandardOutput = true, RedirectStandardError = true });
-            return docker is not null && docker.WaitForExit(20_000) && docker.ExitCode == 0;
+            if (docker is null)
+            {
+                return false;
+            }
+
+            docker.BeginOutputReadLine();
+            docker.BeginErrorReadLine();
+
+            if (!docker.WaitForExit(20_000))
+            {
+                docker.Kill(entireProcessTree: true);
+                return false;
+            }
+
+            return docker.ExitCode == 0;
         }
         catch (System.ComponentModel.Win32Exception)
         {

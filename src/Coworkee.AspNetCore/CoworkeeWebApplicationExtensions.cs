@@ -40,7 +40,9 @@ public static class CoworkeeWebApplicationExtensions
         // a bad entry stops the start instead of failing the first request
         builder.Services.AddOptions<Contracts.Configuration.ForwardedHeadersTrustOptions>()
             .Bind(builder.Configuration.GetSection(Contracts.Configuration.ForwardedHeadersTrustOptions.Section))
-            .Validate(o => o.TrustedProxies.All(p => Contracts.Net.IpRange.TryParse(p.Trim(), out _)),
+            // read as TrustedProxies parses them (IpRange.ParseList): an entry may list ranges, an empty one is skipped
+            .Validate(o => o.TrustedProxies.SelectMany(p => (p ?? "").Split(['\n', '\r', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    .All(p => Contracts.Net.IpRange.TryParse(p, out _)),
                 $"{Contracts.Configuration.ForwardedHeadersTrustOptions.Section}:TrustedProxies holds an entry that is no IP address or range.")
             .ValidateOnStart();
         builder.Services.TryAddSingleton<Http.TrustedProxies>();

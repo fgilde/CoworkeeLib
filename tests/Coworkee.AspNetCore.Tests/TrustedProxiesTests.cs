@@ -50,5 +50,25 @@ public sealed class TrustedProxiesTests
             .Message.ShouldContain("TrustedProxies");
     }
 
+    // the check reads entries as the parser does: commas and line breaks part ranges, empty parts are skipped
+    [Fact]
+    public void An_entry_may_list_ranges_like_the_parser_reads_them()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Coworkee:ForwardedHeaders:TrustedProxies:0"] = "10.1.0.0/16, 192.168.7.0/24",
+            ["Coworkee:ForwardedHeaders:TrustedProxies:1"] = "",
+        });
+        builder.AddCoworkee<TestModule>();
+        using var app = builder.Build();
+
+        Should.NotThrow(() => app.Services.GetRequiredService<IStartupValidator>().Validate());
+        var proxies = app.Services.GetRequiredService<TrustedProxies>();
+        proxies.IsTrusted(IPAddress.Parse("10.1.2.3")).ShouldBeTrue();
+        proxies.IsTrusted(IPAddress.Parse("192.168.7.9")).ShouldBeTrue();
+        proxies.IsTrusted(IPAddress.Parse("10.0.0.5")).ShouldBeFalse();
+    }
+
     private sealed class TestModule : CoworkeeModule;
 }

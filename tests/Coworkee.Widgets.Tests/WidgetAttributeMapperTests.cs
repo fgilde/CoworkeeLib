@@ -35,13 +35,17 @@ public sealed class WidgetAttributeMapperTests
     public void A_guid_is_plain_text_in_the_manifest_and_the_attribute()
     {
         var registry = new WidgetRegistry().Add<KeyWidget>("cw-key");
-        WidgetManifestBuilder.Build(registry).Widgets.Single().Parameters.Single(p => p.Name == "ProductId").Type.ShouldBe("string");
+        var parameter = WidgetManifestBuilder.Build(registry).Widgets.Single().Parameters.Single(p => p.Name == "ProductId");
+        parameter.Type.ShouldBe("string");
+        parameter.Format.ShouldBe("guid");
 
         var id = Guid.NewGuid();
         WidgetAttributeMapper.ToParameters(registry.All[0], new Dictionary<string, string?> { ["product-id"] = id.ToString() }, Json).Parameters["ProductId"].ShouldBe(id);
+        WidgetAttributeMapper.ToParameters(registry.All[0], new Dictionary<string, string?> { ["product-id"] = id.ToString("B") }, Json).Parameters["ProductId"].ShouldBe(id);
+        // like a number that does not read: left out, null for the nullable parameter, no error
         WidgetAttributeMapper.ToParameters(registry.All[0], new Dictionary<string, string?> { ["product-id"] = "not a key" }, Json).ShouldSatisfyAllConditions(
-            r => r.Error.ShouldBe("product-id"),
-            r => r.Parameters.ContainsKey("ProductId").ShouldBeFalse());
+            r => r.Error.ShouldBeNull(),
+            r => r.Parameters["ProductId"].ShouldBeNull());
     }
 
     [Fact]

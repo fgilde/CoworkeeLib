@@ -22,7 +22,10 @@ internal sealed class GetWidgetsInfoHandler(WidgetManifestDto manifest, IOptions
 
     private static string BaseUrl(WidgetServerOptions options, HttpRequest? request) => PublicRoot(options, request) + options.BasePath.TrimEnd('/');
 
-    /// <summary>The API's address without trailing slash: <see cref="WidgetServerOptions.PublicUrl"/>, else the request's scheme and host.</summary>
+    /// <summary>
+    /// The API's address without trailing slash: <see cref="WidgetServerOptions.PublicUrl"/>, else the request's scheme and host, else (MCP, jobs) empty:
+    /// the addresses are then relative to the API and work only on the app's own pages (documented with <c>PublicUrl</c>).
+    /// </summary>
     internal static string PublicRoot(WidgetServerOptions options, HttpRequest? request) =>
         options.PublicUrl is { Length: > 0 } url ? url.TrimEnd('/') : request is null ? "" : $"{request.Scheme}://{request.Host}"; // no request (MCP, jobs): relative to the API
 }
