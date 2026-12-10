@@ -74,6 +74,8 @@ public sealed class SettingsApp : DatabaseFixture
         App.MapGet("/sick", () => Results.StatusCode(503));
         App.MapGet("/limits/probe", () => "ok");
         App.MapGet("/limits/upload", () => "ok").RequireCoworkeeRateLimit(Coworkee.AspNetCore.RateLimiting.CoworkeeRateLimitOptions.Upload);
+        // a policy without a rule of its own first, a built-in one second: the second one's baseline counts for audience rules on the route
+        App.MapGet("/limits/pair", () => "ok").RequireCoworkeeRateLimits("unruled", Coworkee.AspNetCore.RateLimiting.CoworkeeRateLimitOptions.Upload);
         App.MapGet("/api/retrieve/apps", () => new[] { new { name = "billing", kind = "hosted", healthy = true, urls = new[] { "http://localhost:5001" } } });
         await using (var scope = App.Services.CreateAsyncScope())
         {

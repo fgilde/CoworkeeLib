@@ -63,7 +63,8 @@ internal sealed class ApiKeyAuthenticationHandler(
         }
 
         var client = RequestOrigin.ClientAddress(Context);
-        if (found.AllowedIpRanges.Count > 0 && !IpRange.AnyContains([.. found.AllowedIpRanges.Select(IpRange.Parse)], client))
+        // a stored entry that does not read (edited by hand) admits nobody instead of failing the request
+        if (found.AllowedIpRanges.Count > 0 && !found.AllowedIpRanges.Any(text => IpRange.TryParse(text, out var range) && range.Contains(client)))
         {
             Logger.LogInformation("Refused API key {KeyId} from {Address}", found.Id, client);
             return AuthenticateResult.Fail("This key is not allowed from this address.");

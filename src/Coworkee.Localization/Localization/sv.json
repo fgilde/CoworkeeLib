@@ -3225,7 +3225,7 @@
   "Allowed domains": "Tillåtna domäner",
   "One host name per line, e.g. tracking.example.com.": "Ett värdnamn per rad, t.ex. tracking.example.com.",
   "Web component": "Webbkomponent",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Sidan visar webbkomponenten med appens inloggning; en webbkomponent som registreras senare visas när sidan har sparats igen.",
+  "The page shows the web component with the app's sign-in.": "Sidan visar webbkomponenten med appens inloggning.",
   "Insert": "Infoga",
   "At most 50 IP ranges.": "Högst 50 IP-intervall.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Ange IP-adresser eller intervall som 203.0.113.0/24, en per rad.",

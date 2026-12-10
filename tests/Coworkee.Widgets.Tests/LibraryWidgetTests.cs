@@ -337,4 +337,11 @@ public sealed class LibraryWidgetTests
         string[] names = ["UnitPrice", "OrderID", "Line2Total", "HTMLParser", "Title", "shipDate", "A"];
         names.Select(n => LibraryWidgetData.Label(n, l)).ShouldBe(["Unit price", "OrderID", "Line2 total", "HTMLParser", "Title", "ship date", "A"]);
     }
+
+    [Theory]
+    [InlineData("42", "42")]
+    [InlineData("1b4e28ba-2fa1-11d2-883f-0016d3cca427", "1b4e28ba-2fa1-11d2-883f-0016d3cca427")]
+    [InlineData("{1B4E28BA-2FA1-11D2-883F-0016D3CCA427}", "1b4e28ba-2fa1-11d2-883f-0016d3cca427")]
+    [InlineData("O'Neil", "'O%27%27Neil'")]
+    public void Keys_go_into_the_address_as_odata_literals(string id, string expected) => LibraryWidgetData.KeyLiteral(id).ShouldBe(expected);
 }

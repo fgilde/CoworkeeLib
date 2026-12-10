@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Coworkee.AspNetCore.RateLimiting;
 
@@ -21,6 +23,11 @@ public static class RateLimitingEndpointExtensions
 
         return builder;
     }
+
+    /// <summary>Every policy an endpoint is limited by: the one of <c>RequireRateLimiting</c> and those <see cref="RequireCoworkeeRateLimits{TBuilder}"/> added.</summary>
+    public static IReadOnlyList<string> RateLimitPolicies(this Endpoint endpoint) =>
+        [.. new[] { endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName }.OfType<string>(),
+            .. endpoint.Metadata.GetMetadata<AdditionalRateLimitPolicies>()?.Names ?? []];
 }
 
 /// <summary>The policies of an endpoint beyond the first (<see cref="RateLimitingEndpointExtensions.RequireCoworkeeRateLimits{TBuilder}"/>).</summary>

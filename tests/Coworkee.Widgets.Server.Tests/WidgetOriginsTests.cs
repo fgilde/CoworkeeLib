@@ -20,6 +20,18 @@ public sealed class WidgetOriginsTests
     }
 
     [Fact]
+    public void The_public_root_is_the_public_url_else_the_request_else_relative()
+    {
+        GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions { PublicUrl = "https://api.example/" }, null).ShouldBe("https://api.example");
+        var request = new Microsoft.AspNetCore.Http.DefaultHttpContext().Request;
+        request.Scheme = "https";
+        request.Host = new Microsoft.AspNetCore.Http.HostString("api.test:8443");
+        GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions(), request).ShouldBe("https://api.test:8443");
+        // no request (an MCP tool, a job): the address stays relative to the API instead of "://"
+        GetWidgetsInfoHandler.PublicRoot(new WidgetServerOptions(), null).ShouldBe("");
+    }
+
+    [Fact]
     public void Own_origins_pass_even_when_only_listed()
     {
         var set = Set(onlyListed: true, options: new WidgetServerOptions { PublicUrl = "https://api.example", AppOrigins = ["https://app.example"] });

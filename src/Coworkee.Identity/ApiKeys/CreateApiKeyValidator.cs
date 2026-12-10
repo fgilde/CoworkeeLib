@@ -20,12 +20,15 @@ internal sealed class CreateApiKeyValidator : AbstractValidator<CreateApiKey>
             .WithMessage($"Name between 1 and {ApiKeyLimits.Origins} sites the key works on.");
         RuleFor(c => c.Key.Origins).Must(o => o is not { Count: > 0 }).When(c => c.Key.Kind != ApiKeyKind.Publishable)
             .WithMessage("Only publishable keys have origins.");
+        // oversized lists are refused by their count rule, without reading each entry
         RuleForEach(c => c.Key.Origins).Must(o => WidgetOrigin.Normalize(o) is { Length: <= ApiKeyLimits.Origin })
+            .When(c => c.Key.Origins is not { Count: > ApiKeyLimits.Origins })
             .WithMessage("'{PropertyValue}' is no site address like https://shop.example.com.");
 
         RuleFor(c => c.Key.AllowedIpRanges).Must(r => r is not { Count: > ApiKeyLimits.IpRanges })
             .WithMessage($"Name at most {ApiKeyLimits.IpRanges} addresses or ranges.");
         RuleForEach(c => c.Key.AllowedIpRanges).Must(r => IpRange.TryParse(r, out _))
+            .When(c => c.Key.AllowedIpRanges is not { Count: > ApiKeyLimits.IpRanges })
             .WithMessage("'{PropertyValue}' is no IP address or range like 203.0.113.0/24.");
     }
 }

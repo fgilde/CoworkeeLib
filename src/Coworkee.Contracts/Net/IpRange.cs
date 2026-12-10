@@ -56,7 +56,8 @@ public readonly record struct IpRange(IPAddress Network, int PrefixLength)
     /// <summary>Whether the address lies in the range; null is never inside.</summary>
     public bool Contains(IPAddress? address)
     {
-        if (address is null)
+        // default(IpRange) has no network and holds nothing
+        if (address is null || Network is null)
         {
             return false;
         }
@@ -91,7 +92,7 @@ public readonly record struct IpRange(IPAddress Network, int PrefixLength)
         return true;
     }
 
-    public override string ToString() => $"{Network.ToString().ToLowerInvariant()}/{PrefixLength}";
+    public override string ToString() => Network is null ? "" : $"{Network.ToString().ToLowerInvariant()}/{PrefixLength}";
 
     /// <summary>Ranges one per line or comma separated; an invalid entry throws a <see cref="FormatException"/> naming it. An empty list means "no restriction", callers check <c>Count == 0</c> themselves.</summary>
     public static IReadOnlyList<IpRange> ParseList(string? lines) =>

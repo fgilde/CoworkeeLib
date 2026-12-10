@@ -17,6 +17,7 @@ public class CssScoperTests
     [InlineData(".a[title=\"x,y{\"]{c:d}", ".cw-root .a[title=\"x,y{\"]{c:d}")]
     [InlineData(".a:is(.b,.c){c:d}", ".cw-root .a:is(.b,.c){c:d}")]
     [InlineData("@-moz-document url-prefix(){.a{c:d}}", "@-moz-document url-prefix(){.cw-root .a{c:d}}")]
+    [InlineData("@position-try --below{top:1rem}", "@position-try --below{top:16px}")]
     public void Scopes(string css, string expected) => CssScoper.Scope(css).ShouldBe(expected);
 
     [Fact]
@@ -73,6 +74,27 @@ public class CssScoperTests
             File.SetLastWriteTimeUtc(output, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
             NewTask().Execute().ShouldBeTrue();
             File.GetLastWriteTimeUtc(output).ShouldBe(new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void The_task_fails_for_a_missing_stylesheet_and_rewrites_changed_output()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var input = Path.Combine(dir, "a.css");
+            var output = Path.Combine(dir, "widgets.css");
+            var engine = new BuildEngineStub();
+            new ScopeWidgetsCss { BuildEngine = engine, Inputs = [new TaskItem(input)], Output = output }.Execute().ShouldBeFalse();
+            File.Exists(output).ShouldBeFalse();
+
+            File.WriteAllText(input, ".a{margin:1rem}");
+            new ScopeWidgetsCss { BuildEngine = new BuildEngineStub(), Inputs = [new TaskItem(input)], Output = output }.Execute().ShouldBeTrue();
+            File.WriteAllText(input, ".a{margin:2rem}");
+            new ScopeWidgetsCss { BuildEngine = new BuildEngineStub(), Inputs = [new TaskItem(input)], Output = output }.Execute().ShouldBeTrue();
+            File.ReadAllText(output).ShouldEndWith(".cw-root .a{margin:32px}");
         }
         finally { Directory.Delete(dir, true); }
     }

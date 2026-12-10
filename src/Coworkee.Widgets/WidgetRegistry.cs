@@ -1,12 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using System.Text.RegularExpressions;
+using Coworkee.Contracts.Widgets;
 
 namespace Coworkee.Widgets;
 
 /// <summary>The widgets of an app: each one becomes a custom element; the server builds the manifest from the same registry.</summary>
-public sealed partial class WidgetRegistry
+public sealed class WidgetRegistry
 {
     private readonly List<WidgetRegistration> _all = [];
     private IJsonTypeInfoResolver _resolver = CoworkeeWidgetsJson.Default;
@@ -19,9 +19,10 @@ public sealed partial class WidgetRegistry
 
     /// <summary>
     /// Whether <paramref name="tag"/> can name a widget: ASCII lower case letters, digits and hyphens, a letter first and a hyphen inside
-    /// (<c>cw-shipment-list</c>). Pages are read with the same grammar, so no other name can hide a tag in an attribute value.
+    /// (<c>cw-shipment-list</c>), not an SVG or MathML name such as <c>font-face</c> (<see cref="WidgetAttributes.IsCustomElementName"/>). Pages are read
+    /// with the same grammar, so no other name can hide a tag in an attribute value.
     /// </summary>
-    public static bool IsTag(string? tag) => tag is not null && TagName().IsMatch(tag);
+    public static bool IsTag(string? tag) => WidgetAttributes.IsCustomElementName(tag);
 
     /// <summary>Registers <typeparamref name="TComponent"/> as custom element <paramref name="tag"/> (<see cref="IsTag"/>, e.g. <c>cw-shipment-list</c>).</summary>
     public WidgetRegistry Add<[DynamicallyAccessedMembers(WidgetRegistration.ComponentMembers)] TComponent>(string tag, Action<WidgetOptionsBuilder>? configure = null)
@@ -48,8 +49,4 @@ public sealed partial class WidgetRegistry
         _json = null;
         return this;
     }
-
-    // no IgnoreCase: it lets the Kelvin sign pass for k
-    [GeneratedRegex("^[a-z][a-z0-9]*-[a-z0-9-]*$")]
-    private static partial Regex TagName();
 }

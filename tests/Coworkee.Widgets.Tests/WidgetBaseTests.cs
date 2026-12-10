@@ -86,6 +86,18 @@ public sealed class WidgetBaseTests
     }
 
     [Fact]
+    public async Task The_bus_starts_without_a_call_to_the_base_and_late_handlers_are_refused()
+    {
+        await using var ctx = new WidgetTestContext(Widgets);
+        var cut = ctx.Render<ForgetfulWidget>();
+
+        ctx.JSInterop.VerifyInvoke("cw._on").Arguments[1].ShouldBe("port-selected");
+        ctx.JSInterop.VerifyInvoke("cw._rendered");
+        cut.Instance.AfterRenders.ShouldBe([true]);
+        Should.Throw<InvalidOperationException>(cut.Instance.ListenLate).Message.ShouldContain("OnInitialized");
+    }
+
+    [Fact]
     public async Task Is_anonymous_only_without_key_and_sign_in()
     {
         await using (var anonymous = new WidgetTestContext(Widgets))

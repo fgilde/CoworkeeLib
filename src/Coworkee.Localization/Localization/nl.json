@@ -3225,7 +3225,7 @@
   "Allowed domains": "Toegestane domeinen",
   "One host name per line, e.g. tracking.example.com.": "Eén hostnaam per regel, bijv. tracking.example.com.",
   "Web component": "Webcomponent",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "De pagina toont de webcomponent met de aanmelding van de app; een later geregistreerde webcomponent verschijnt nadat de pagina opnieuw is opgeslagen.",
+  "The page shows the web component with the app's sign-in.": "De pagina toont de webcomponent met de aanmelding van de app.",
   "Insert": "Invoegen",
   "At most 50 IP ranges.": "Maximaal 50 IP-bereiken.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Voer IP-adressen of -bereiken in zoals 203.0.113.0/24, één per regel.",

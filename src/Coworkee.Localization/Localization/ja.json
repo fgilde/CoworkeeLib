@@ -3225,7 +3225,7 @@
   "Allowed domains": "許可するドメイン",
   "One host name per line, e.g. tracking.example.com.": "1 行に 1 つのホスト名。例: tracking.example.com。",
   "Web component": "Web コンポーネント",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "ページはアプリのサインインで Web コンポーネントを表示します。後から登録した Web コンポーネントは、ページを保存し直すと表示されます。",
+  "The page shows the web component with the app's sign-in.": "ページはアプリのサインインで Web コンポーネントを表示します。",
   "Insert": "挿入",
   "At most 50 IP ranges.": "IP 範囲は 50 個までです。",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 のような IP アドレスまたは範囲を 1 行に 1 つずつ入力してください。",

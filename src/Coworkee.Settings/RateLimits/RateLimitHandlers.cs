@@ -155,6 +155,7 @@ internal sealed class RateLimitHandlers(
                     x.Endpoint.RoutePattern.RawText ?? string.Empty,
                     x.Method,
                     x.Endpoint.Metadata.GetMetadata<ITagsMetadata>()?.Tags.FirstOrDefault(),
+                    // ponytail: the DTO names the first policy only (the page matches and offers it as one name); a list when an endpoint's extra policies need showing
                     x.Endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName,
                     RateLimitRuleSet.NeverLimited(x.Endpoint),
                     [.. limits.SelectMany(l => l)],

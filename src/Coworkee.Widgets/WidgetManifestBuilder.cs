@@ -63,7 +63,7 @@ public static class WidgetManifestBuilder
             _ when t == typeof(bool) => "boolean",
             _ when t.IsEnum => "enum",
             _ when t == typeof(int) || t == typeof(long) || t == typeof(short) || t == typeof(byte) || t == typeof(double) || t == typeof(float)
-                || t == typeof(decimal) => "number",
+                || t == typeof(decimal) || t == typeof(uint) || t == typeof(ulong) || t == typeof(ushort) || t == typeof(sbyte) => "number",
             _ => "json",
         };
     }

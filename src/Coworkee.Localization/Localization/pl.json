@@ -3225,7 +3225,7 @@
   "Allowed domains": "Dozwolone domeny",
   "One host name per line, e.g. tracking.example.com.": "Jedna nazwa hosta na wiersz, np. tracking.example.com.",
   "Web component": "Komponent webowy",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Strona pokazuje komponent webowy z logowaniem aplikacji; komponent webowy zarejestrowany później pojawi się po ponownym zapisaniu strony.",
+  "The page shows the web component with the app's sign-in.": "Strona pokazuje komponent webowy z logowaniem aplikacji.",
   "Insert": "Wstaw",
   "At most 50 IP ranges.": "Najwyżej 50 zakresów IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Wpisz adresy lub zakresy IP, np. 203.0.113.0/24, jeden na wiersz.",

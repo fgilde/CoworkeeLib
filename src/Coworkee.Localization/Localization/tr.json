@@ -3225,7 +3225,7 @@
   "Allowed domains": "İzin verilen alan adları",
   "One host name per line, e.g. tracking.example.com.": "Satır başına bir ana bilgisayar adı, ör. tracking.example.com.",
   "Web component": "Web bileşeni",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Sayfa, web bileşenini uygulamanın oturum açmasıyla gösterir; daha sonra kaydedilen bir web bileşeni, sayfa yeniden kaydedildikten sonra görünür.",
+  "The page shows the web component with the app's sign-in.": "Sayfa, web bileşenini uygulamanın oturum açmasıyla gösterir.",
   "Insert": "Ekle",
   "At most 50 IP ranges.": "En fazla 50 IP aralığı.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 gibi IP adresleri veya aralıkları girin, satır başına bir tane.",

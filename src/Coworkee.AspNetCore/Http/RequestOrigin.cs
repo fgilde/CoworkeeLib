@@ -25,16 +25,17 @@ public static class RequestOrigin
     public static IPAddress? ClientAddress(HttpContext context)
     {
         var trusted = context.RequestServices.GetRequiredService<TrustedProxies>();
-        var current = context.Connection.RemoteIpAddress is { } remote ? Unmap(remote) : null;
+        var current = Peer(context);
         var chain = context.Request.Headers.GetCommaSeparatedValues("X-Forwarded-For");
         for (var i = chain.Length - 1; i >= 0 && current is not null && trusted.IsTrusted(current); i--)
         {
-            if (!IPAddress.TryParse(chain[i].Trim().Trim('"'), out var next))
+            // some proxies write "ip:port" or "[ipv6]:port"; IPEndPoint reads both and bare addresses
+            if (!IPEndPoint.TryParse(chain[i].Trim().Trim('"'), out var next))
             {
                 break;
             }
 
-            current = Unmap(next);
+            current = Unmap(next.Address);
         }
 
         return current;
@@ -63,7 +64,9 @@ public static class RequestOrigin
         Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Scheme == Scheme(context) && uri.Host == Host(context);
 
     private static bool FromTrustedPeer(HttpContext context) =>
-        context.RequestServices.GetRequiredService<TrustedProxies>().IsTrusted(context.Connection.RemoteIpAddress is { } peer ? Unmap(peer) : null);
+        context.RequestServices.GetRequiredService<TrustedProxies>().IsTrusted(Peer(context));
+
+    private static IPAddress? Peer(HttpContext context) => context.Connection.RemoteIpAddress is { } peer ? Unmap(peer) : null;
 
     /// <summary>Exact compare of normalized hosts.</summary>
     public static bool HostMatches(string host, IReadOnlyList<string> domains)

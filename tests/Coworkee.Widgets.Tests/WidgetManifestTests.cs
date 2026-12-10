@@ -37,5 +37,15 @@ public sealed class WidgetManifestTests
             .ShouldBe([("Number", "number", "string", false, null), ("At", "at", "json", true, "When the user picked it")]);
     }
 
+    [Fact]
+    public void Unsigned_and_small_integers_are_numbers()
+    {
+        var registry = new WidgetRegistry().Add<ListWidget>("cw-list", o => o.Emits<Counted>());
+
+        WidgetManifestBuilder.Build(registry).Widgets.Single().Events.Single().Fields.Select(f => f.Type).ShouldBe(["number", "number", "number", "number"]);
+    }
+
+    private sealed record Counted(uint A, ulong B, ushort C, sbyte D);
+
     private static WidgetParameterDto Parameter(WidgetDto widget, string name) => widget.Parameters.Single(p => p.Name == name);
 }

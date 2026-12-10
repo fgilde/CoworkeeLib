@@ -3225,7 +3225,7 @@
   "Allowed domains": "Разрешённые домены",
   "One host name per line, e.g. tracking.example.com.": "По одному имени хоста на строку, например tracking.example.com.",
   "Web component": "Веб-компонент",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Страница показывает веб-компонент со входом приложения; веб-компонент, зарегистрированный позже, появится после повторного сохранения страницы.",
+  "The page shows the web component with the app's sign-in.": "Страница показывает веб-компонент со входом приложения.",
   "Insert": "Вставить",
   "At most 50 IP ranges.": "Не более 50 диапазонов IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Введите IP-адреса или диапазоны, например 203.0.113.0/24, по одному на строку.",

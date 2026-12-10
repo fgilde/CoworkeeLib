@@ -40,6 +40,8 @@ internal sealed class SetFollower(Func<string, Func<Task>, Task<IAsyncDisposable
             _pending = false;
         }
 
+        // ponytail: the same user signing out and in again while this runs counts as unchanged, so the subscription made before the sign-out is
+        // kept although the hub dropped it; a sign-in generation on the session would tell the two apart
         var now = WidgetUser.SignedIn(session);
         if (follow is not null && now == user && _wanted == set)
         {

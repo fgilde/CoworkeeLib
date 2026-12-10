@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text;
+using Coworkee.Contracts.Widgets;
 using Microsoft.Extensions.Localization;
 
 namespace Coworkee.Widgets.Library;
@@ -19,10 +20,12 @@ internal static class LibraryWidgetData
             : "";
 
     /// <summary>The key in an OData address: numbers and GUIDs as they are, any other text quoted.</summary>
+    // ponytail: the kind of key is read from the text, so a text key of digits only ("00123") goes out as a number; carry the JSON kind of the
+    // row's Id along when a set with such keys needs cw-record
     public static string KeyLiteral(string id) =>
-        long.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) || Guid.TryParse(id, out _)
-            ? Uri.EscapeDataString(id)
-            : "'" + Uri.EscapeDataString(id.Replace("'", "''", StringComparison.Ordinal)) + "'";
+        long.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) ? Uri.EscapeDataString(id)
+        : Guid.TryParse(id, out var guid) ? guid.ToString() // OData wants the plain form, also for {…} or (…) written in the attribute
+        : "'" + Uri.EscapeDataString(id.Replace("'", "''", StringComparison.Ordinal)) + "'";
 
     /// <summary>The row's key: its <c>Id</c> property; null when the row has none (not among the selected columns).</summary>
     public static string? Key(JsonElement row)
@@ -65,7 +68,7 @@ internal static class LibraryWidgetData
         try
         {
             var info = await api.GetFromJsonAsync("api/v1/widgets", CoworkeeWidgetsJson.Default.JsonElement);
-            if (!info.TryGetProperty("sets", out var sets) || sets.ValueKind != JsonValueKind.Object) return null;
+            if (!info.TryGetProperty(JsonNamingPolicy.CamelCase.ConvertName(nameof(WidgetsInfoDto.Sets)), out var sets) || sets.ValueKind != JsonValueKind.Object) return null;
             return sets.EnumerateObject().Where(s => s.Value.ValueKind == JsonValueKind.String)
                 .ToDictionary(s => s.Name, s => s.Value.GetString()!, StringComparer.OrdinalIgnoreCase);
         }

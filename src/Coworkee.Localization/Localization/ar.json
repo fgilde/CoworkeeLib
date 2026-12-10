@@ -3225,7 +3225,7 @@
   "Allowed domains": "النطاقات المسموح بها",
   "One host name per line, e.g. tracking.example.com.": "اسم مضيف واحد في كل سطر، مثل tracking.example.com.",
   "Web component": "مكون ويب",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "تعرض الصفحة مكون الويب بتسجيل دخول التطبيق؛ يظهر مكون الويب المسجّل لاحقًا بعد حفظ الصفحة مرة أخرى.",
+  "The page shows the web component with the app's sign-in.": "تعرض الصفحة مكون الويب بتسجيل دخول التطبيق.",
   "Insert": "إدراج",
   "At most 50 IP ranges.": "50 نطاق IP على الأكثر.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "أدخل عناوين أو نطاقات IP مثل 203.0.113.0/24، واحدًا في كل سطر.",

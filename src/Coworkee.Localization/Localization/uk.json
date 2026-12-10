@@ -3225,7 +3225,7 @@
   "Allowed domains": "Дозволені домени",
   "One host name per line, e.g. tracking.example.com.": "По одному імені хоста на рядок, наприклад tracking.example.com.",
   "Web component": "Вебкомпонент",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Сторінка показує вебкомпонент із входом застосунку; вебкомпонент, зареєстрований пізніше, з'явиться після повторного збереження сторінки.",
+  "The page shows the web component with the app's sign-in.": "Сторінка показує вебкомпонент із входом застосунку.",
   "Insert": "Вставити",
   "At most 50 IP ranges.": "Не більше 50 діапазонів IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Введіть IP-адреси або діапазони, наприклад 203.0.113.0/24, по одному на рядок.",

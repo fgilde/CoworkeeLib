@@ -28,7 +28,7 @@ namespace MyApp.Api;
     , typeof(Coworkee.Developer.CoworkeeDeveloperModule)
 #endif
 #if (widgets)
-    , typeof(Coworkee.Widgets.Server.CoworkeeWidgetsServerModule)
+    , typeof(CoworkeeWidgetsServerModule)
 #endif
     )]
 public sealed class MyAppApiModule : CoworkeeModule, IWebModule

@@ -37,7 +37,12 @@ public static class CoworkeeWebApplicationExtensions
         builder.Services.Configure<CoworkeeRateLimitOptions>(builder.Configuration.GetSection(CoworkeeRateLimitOptions.Section));
         builder.Services.Configure<Contracts.Configuration.CoworkeeServicesOptions>(builder.Configuration.GetSection(Contracts.Configuration.CoworkeeServicesOptions.Section));
         builder.Services.Configure<Contracts.Configuration.CoworkeeAspireUIOptions>(builder.Configuration.GetSection(Contracts.Configuration.CoworkeeAspireUIOptions.Section));
-        builder.Services.Configure<Contracts.Configuration.ForwardedHeadersTrustOptions>(builder.Configuration.GetSection(Contracts.Configuration.ForwardedHeadersTrustOptions.Section));
+        // a bad entry stops the start instead of failing the first request
+        builder.Services.AddOptions<Contracts.Configuration.ForwardedHeadersTrustOptions>()
+            .Bind(builder.Configuration.GetSection(Contracts.Configuration.ForwardedHeadersTrustOptions.Section))
+            .Validate(o => o.TrustedProxies.All(p => Contracts.Net.IpRange.TryParse(p.Trim(), out _)),
+                $"{Contracts.Configuration.ForwardedHeadersTrustOptions.Section}:TrustedProxies holds an entry that is no IP address or range.")
+            .ValidateOnStart();
         builder.Services.TryAddSingleton<Http.TrustedProxies>();
         builder.Services.AddCoworkeeCors(builder.Configuration);
         builder.Services.AddRateLimiter(_ => { });

@@ -63,6 +63,8 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
     {
         var next = Source;
         _pending?.Cancel();
+        _pending?.Dispose(); // its token stays readable: the waiting load sees it cancelled
+        _pending = null;
         if (_source is null)
         {
             _source = next;

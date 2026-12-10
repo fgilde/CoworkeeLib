@@ -169,3 +169,27 @@ internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> 
 
     private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
 }
+
+/// <summary>Overrides <c>OnAfterRenderAsync</c> without calling the base.</summary>
+public sealed class ForgetfulWidget : CoworkeeWidget
+{
+    public List<bool> AfterRenders { get; } = [];
+
+    protected override void OnInitialized() => On<PortSelected>(_ => Task.CompletedTask);
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        AfterRenders.Add(firstRender);
+        return Task.CompletedTask;
+    }
+
+    public void ListenLate() => On<RowSelected>(_ => Task.CompletedTask);
+
+    protected override void BuildRenderTree(RenderTreeBuilder b)
+    {
+        b.OpenElement(0, "div");
+        b.AddAttribute(1, "class", "cw-root");
+        b.AddElementReferenceCapture(2, r => Root = r);
+        b.CloseElement();
+    }
+}

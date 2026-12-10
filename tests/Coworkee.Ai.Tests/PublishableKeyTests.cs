@@ -247,6 +247,23 @@ public sealed class PublishableKeyTests(AiApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_stored_range_that_does_not_read_refuses_instead_of_failing()
+    {
+        var key = await CreateAsync(app.As(await app.UserAsync(Admin, ApiKeyPermissions.Create, NotePermissions.View), _setup.TenantId),
+            Personal(NotePermissions.View) with { AllowedIpRanges = ["203.0.113.0/24"] });
+        await app.InDbAsync(async db =>
+        {
+            var stored = await db.Set<ApiKey>().IgnoreQueryFilters().SingleAsync(k => k.Id == key.Key.Id, Ct);
+            stored.AllowedIpRanges = ["not a range", "203.0.113.0/24"];
+            await db.SaveChangesAsync(Ct);
+            return 0;
+        });
+
+        (await FromAsync(key.Secret, "203.0.113.7")).ShouldBe(HttpStatusCode.OK);
+        (await FromAsync(key.Secret, "198.51.100.1")).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Invalid_ip_ranges_are_refused_and_stored_canonical()
     {
         var user = app.As(await app.UserAsync(Admin, ApiKeyPermissions.Create, NotePermissions.View), _setup.TenantId);

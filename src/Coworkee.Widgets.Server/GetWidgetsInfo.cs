@@ -24,5 +24,5 @@ internal sealed class GetWidgetsInfoHandler(WidgetManifestDto manifest, IOptions
 
     /// <summary>The API's address without trailing slash: <see cref="WidgetServerOptions.PublicUrl"/>, else the request's scheme and host.</summary>
     internal static string PublicRoot(WidgetServerOptions options, HttpRequest? request) =>
-        options.PublicUrl is { Length: > 0 } url ? url.TrimEnd('/') : $"{request?.Scheme}://{request?.Host}";
+        options.PublicUrl is { Length: > 0 } url ? url.TrimEnd('/') : request is null ? "" : $"{request.Scheme}://{request.Host}"; // no request (MCP, jobs): relative to the API
 }

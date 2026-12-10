@@ -3225,7 +3225,7 @@
   "Allowed domains": "允许的域名",
   "One host name per line, e.g. tracking.example.com.": "每行一个主机名，例如 tracking.example.com。",
   "Web component": "Web 组件",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "页面使用应用的登录显示 Web 组件；之后注册的 Web 组件在页面重新保存后显示。",
+  "The page shows the web component with the app's sign-in.": "页面使用应用的登录显示 Web 组件。",
   "Insert": "插入",
   "At most 50 IP ranges.": "最多 50 个 IP 范围。",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "请输入 IP 地址或范围，例如 203.0.113.0/24，每行一个。",

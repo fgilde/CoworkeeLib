@@ -12,9 +12,10 @@ namespace Coworkee.Widgets;
 /// <summary>
 /// Base of every widget: the <see cref="Group"/> attribute, the API client, events to and from the page (<see cref="Emit{TEvent}"/>,
 /// <see cref="On{TEvent}"/>), the sign-in state, realtime (<see cref="SubscribeAsync"/>) and texts. Render the outermost element with
-/// <c>@ref="Root"</c> and <c>class="cw-root …"</c>; an override of <see cref="OnAfterRenderAsync"/> calls the base.
+/// <c>@ref="Root"</c> and <c>class="cw-root …"</c>. The bus starts after the first render before <see cref="ComponentBase.OnAfterRenderAsync"/> runs,
+/// so an override needs no call to the base.
 /// </summary>
-public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
+public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleAfterRender
 {
     internal const string HttpClientName = "coworkee-widgets";
 
@@ -22,6 +23,7 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
     private readonly List<int> _subscriptions = [];
     private readonly List<IAsyncDisposable> _realtime = [];
     private bool _disposed;
+    private bool _rendered;
     private DotNetObjectReference<CoworkeeWidget>? _self;
     private HttpClient? _api;
 
@@ -56,8 +58,13 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
         JS.InvokeVoidAsync("cw._emit", Root, WidgetEventName.Of(typeof(TEvent)), Group, JsonSerializer.SerializeToElement(e, Registry.JsonOptions.GetTypeInfo(typeof(TEvent))));
 
     /// <summary>Calls <paramref name="handler"/> for <typeparamref name="TEvent"/> of the group, then renders again; register in <c>OnInitialized</c>.</summary>
-    protected void On<TEvent>(Func<TEvent, Task> handler) =>
+    /// <exception cref="InvalidOperationException">Called after the first render, when the bus has already subscribed the widget's events.</exception>
+    protected void On<TEvent>(Func<TEvent, Task> handler)
+    {
+        if (_rendered)
+            throw new InvalidOperationException($"{GetType().Name}: register On<{typeof(TEvent).Name}> in OnInitialized; after the first render the bus does not hear it.");
         _handlers[WidgetEventName.Of(typeof(TEvent))] = detail => handler((TEvent)detail.Deserialize(Registry.JsonOptions.GetTypeInfo(typeof(TEvent)))!);
+    }
 
     /// <summary>True when signed in, else signs in (from a click: the loader opens a popup).</summary>
     protected async Task<bool> RequireLoginAsync() => Session.IsSignedIn || await Session.LoginAsync();
@@ -118,9 +125,18 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable
             JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value, L["Security check"].Value);
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // replaces ComponentBase's own after-render step, so the bus starts even when an override forgets to call the base
+    async Task IHandleAfterRender.OnAfterRenderAsync()
     {
-        if (!firstRender) return;
+        var first = !_rendered;
+        _rendered = true;
+        if (first) await StartBusAsync();
+        OnAfterRender(first);
+        await OnAfterRenderAsync(first);
+    }
+
+    private async Task StartBusAsync()
+    {
         Session.Changed += OnSessionChanged;
         _self = DotNetObjectReference.Create(this);
         foreach (var name in _handlers.Keys)

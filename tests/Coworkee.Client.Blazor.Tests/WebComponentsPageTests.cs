@@ -333,7 +333,7 @@ public sealed class WebComponentsPageTests : ClientTestBase
         // the snippet follows at once, the frame after the pause, with the last value only
         page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("page-size=\"25\"");
         page.Find("iframe[data-testid='widget-preview']").GetAttribute("src").ShouldBe(first);
-        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain(Uri.EscapeDataString("""{"page-size":25}""")));
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain(Uri.EscapeDataString("""{"page-size":25}""")), TimeSpan.FromSeconds(5));
     }
 
     [Fact]

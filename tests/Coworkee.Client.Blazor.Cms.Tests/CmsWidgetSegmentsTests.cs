@@ -78,6 +78,8 @@ public sealed class CmsWidgetSegmentsTests
     [InlineData("1cw-x")]
     [InlineData("cwx")]
     [InlineData("cw-é")]
+    [InlineData("font-face")]
+    [InlineData("annotation-xml")]
     public void Widget_tags_are_lower_case_ascii_with_a_hyphen(string tag)
     {
         WidgetRegistry.IsTag(tag).ShouldBeFalse();

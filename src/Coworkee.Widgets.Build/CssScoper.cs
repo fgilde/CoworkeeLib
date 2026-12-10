@@ -14,7 +14,7 @@ public static class CssScoper
 
     static readonly Regex Rem = new(@"(-?\d*\.?\d+)rem\b", RegexOptions.Compiled);
     // at-rules whose body is declarations or keyframe steps; every other block at-rule (@media, @supports, @container, @layer, @-moz-document ...) holds rules
-    static readonly string[] Leaf = ["@keyframes", "@-webkit-keyframes", "@font-face", "@property", "@page", "@counter-style", "@font-feature-values", "@font-palette-values", "@viewport"];
+    static readonly string[] Leaf = ["@keyframes", "@-webkit-keyframes", "@font-face", "@property", "@page", "@counter-style", "@font-feature-values", "@font-palette-values", "@viewport", "@position-try", "@view-transition"];
 
     public static string Scope(string css, string root = Root)
     {
@@ -48,6 +48,8 @@ public static class CssScoper
     static string ToPx(string declarations) => Rem.Replace(declarations, m =>
         (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) * 16).ToString("0.###", CultureInfo.InvariantCulture) + "px");
 
+    // ponytail: only a bare html/body/:root or one followed by a space maps to the root; html.dark .x or body>.x get the root in front and match
+    // nothing inside a widget (MudBlazor has none of them). Read compound and child forms when a stylesheet needs them.
     static string Prefix(string p, string root)
     {
         if (p is "html" or "body" or ":root") return root;

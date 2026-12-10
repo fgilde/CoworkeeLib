@@ -3225,7 +3225,7 @@
   "Allowed domains": "Domain yang diizinkan",
   "One host name per line, e.g. tracking.example.com.": "Satu nama host per baris, mis. tracking.example.com.",
   "Web component": "Komponen web",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Halaman menampilkan komponen web dengan login aplikasi; komponen web yang didaftarkan kemudian tampil setelah halaman disimpan lagi.",
+  "The page shows the web component with the app's sign-in.": "Halaman menampilkan komponen web dengan login aplikasi.",
   "Insert": "Sisipkan",
   "At most 50 IP ranges.": "Paling banyak 50 rentang IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Masukkan alamat atau rentang IP seperti 203.0.113.0/24, satu per baris.",

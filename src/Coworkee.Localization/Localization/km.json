@@ -3225,7 +3225,7 @@
   "Allowed domains": "ដែនដែលបានអនុញ្ញាត",
   "One host name per line, e.g. tracking.example.com.": "ឈ្មោះម៉ាស៊ីនមួយក្នុងមួយបន្ទាត់ ឧ. tracking.example.com។",
   "Web component": "សមាសធាតុវេប",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "ទំព័របង្ហាញសមាសធាតុវេបជាមួយការចូលរបស់កម្មវិធី; សមាសធាតុវេបដែលចុះឈ្មោះពេលក្រោយ នឹងបង្ហាញបន្ទាប់ពីរក្សាទុកទំព័រម្តងទៀត។",
+  "The page shows the web component with the app's sign-in.": "ទំព័របង្ហាញសមាសធាតុវេបជាមួយការចូលរបស់កម្មវិធី។",
   "Insert": "បញ្ចូល",
   "At most 50 IP ranges.": "យ៉ាងច្រើន 50 ជួរ IP។",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "បញ្ចូលអាសយដ្ឋាន ឬជួរ IP ដូចជា 203.0.113.0/24 មួយក្នុងមួយបន្ទាត់។",

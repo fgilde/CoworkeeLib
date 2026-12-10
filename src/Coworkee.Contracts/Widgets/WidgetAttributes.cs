@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Coworkee.Contracts.Widgets;
 
@@ -8,8 +9,23 @@ namespace Coworkee.Contracts.Widgets;
 /// The one rule set for widget attributes: names, booleans, numbers, choices and JSON. The manifest, the attribute mapper, event names and
 /// the developer portal use it; the loader's <c>parse</c> in <c>cw.js</c> is its copy for the browser.
 /// </summary>
-public static class WidgetAttributes
+public static partial class WidgetAttributes
 {
+    // names with a hyphen that SVG and MathML elements already have (HTML standard, valid custom element name)
+    private static readonly HashSet<string> ReservedNames = new(StringComparer.Ordinal)
+        { "annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph" };
+
+    /// <summary>
+    /// Whether <paramref name="tag"/> is a custom element name widgets and pages use: ASCII lower case letters, digits and hyphens, a letter first and
+    /// a hyphen inside, and none of the names SVG and MathML elements have (<c>font-face</c>). Registry, page sanitizer and the client's page reader
+    /// share it, so no name can hide a tag from one of them.
+    /// </summary>
+    public static bool IsCustomElementName(string? tag) => tag is not null && CustomElementName().IsMatch(tag) && !ReservedNames.Contains(tag);
+
+    // no IgnoreCase: it lets the Kelvin sign pass for k
+    [GeneratedRegex("^[a-z][a-z0-9]*-[a-z0-9-]*$")]
+    private static partial Regex CustomElementName();
+
     /// <summary><c>PageSize</c> -> <c>page-size</c>, <c>ShipmentSelected</c> -> <c>shipment-selected</c>.</summary>
     public static string Kebab(string pascalName)
     {

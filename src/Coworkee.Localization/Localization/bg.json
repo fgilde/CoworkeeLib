@@ -3225,7 +3225,7 @@
   "Allowed domains": "Разрешени домейни",
   "One host name per line, e.g. tracking.example.com.": "По едно име на хост на ред, напр. tracking.example.com.",
   "Web component": "Уеб компонент",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Страницата показва уеб компонента с входа на приложението; уеб компонент, регистриран по-късно, се показва след повторно запазване на страницата.",
+  "The page shows the web component with the app's sign-in.": "Страницата показва уеб компонента с входа на приложението.",
   "Insert": "Вмъкни",
   "At most 50 IP ranges.": "Най-много 50 IP диапазона.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Въведете IP адреси или диапазони като 203.0.113.0/24, по един на ред.",

@@ -3225,7 +3225,7 @@
   "Allowed domains": "Tilladte domæner",
   "One host name per line, e.g. tracking.example.com.": "Ét værtsnavn pr. linje, f.eks. tracking.example.com.",
   "Web component": "Webkomponent",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Siden viser webkomponenten med appens login; en webkomponent, der registreres senere, vises, når siden gemmes igen.",
+  "The page shows the web component with the app's sign-in.": "Siden viser webkomponenten med appens login.",
   "Insert": "Indsæt",
   "At most 50 IP ranges.": "Højst 50 IP-intervaller.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Angiv IP-adresser eller -intervaller som 203.0.113.0/24, én pr. linje.",

@@ -44,6 +44,8 @@ public sealed class RequestOriginTests
     [InlineData("10.0.0.5", "garbage, 10.0.0.9", "10.0.0.9")]
     [InlineData("10.0.0.5", "2001:db8::1", "2001:db8::1")]
     [InlineData("10.0.0.5", null, "10.0.0.5")]
+    [InlineData("10.0.0.5", "198.51.100.1, 203.0.113.7:51234", "203.0.113.7")]
+    [InlineData("10.0.0.5", "[2001:db8::7]:443", "2001:db8::7")]
     public void Forwarded_for_is_trusted_only_from_known_proxies(string peer, string? forwardedFor, string expected) =>
         RequestOrigin.ClientAddress(Context(peer, forwardedFor)).ShouldBe(IPAddress.Parse(expected));
 

@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using Coworkee.Contracts.Widgets;
 
 namespace Coworkee.Application.Html;
 
@@ -9,16 +9,12 @@ namespace Coworkee.Application.Html;
 /// use) are accepted, so no built-in element such as
 /// <c>script</c> or <c>iframe</c> can ever be allowed through here.
 /// </summary>
-public sealed partial class CustomElementOptions
+public sealed class CustomElementOptions
 {
-    // names with a hyphen that SVG and MathML elements already have (HTML standard, valid custom element name)
-    private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
-        { "annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph" };
-
     public Dictionary<string, HashSet<string>> Elements { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether <paramref name="tag"/> is a valid custom element name.</summary>
-    public static bool IsCustomElement(string? tag) => tag is not null && Name().IsMatch(tag) && !Reserved.Contains(tag);
+    public static bool IsCustomElement(string? tag) => WidgetAttributes.IsCustomElementName(tag);
 
     /// <summary>Allows <paramref name="tag"/> with <paramref name="attributes"/>, added to those it already has.</summary>
     /// <exception cref="ArgumentException"><paramref name="tag"/> is no custom element name.</exception>
@@ -37,8 +33,4 @@ public sealed partial class CustomElementOptions
         known.UnionWith(attributes);
         return this;
     }
-
-    // ASCII lower case only (no IgnoreCase: it lets the Kelvin sign pass for k), the same grammar as WidgetRegistry.Add and the client's tag reader
-    [GeneratedRegex("^[a-z][a-z0-9]*-[a-z0-9-]*$")]
-    private static partial Regex Name();
 }

@@ -28,6 +28,13 @@ public sealed class IpRangeTests
     public void Refuses_garbage(string? text) => IpRange.TryParse(text, out _).ShouldBeFalse();
 
     [Fact]
+    public void An_empty_range_holds_nothing()
+    {
+        default(IpRange).Contains(IPAddress.Loopback).ShouldBeFalse();
+        default(IpRange).ToString().ShouldBe("");
+    }
+
+    [Fact]
     public void Serializes_as_its_text()
     {
         IpRange[] ranges = [IpRange.Parse("203.0.113.0/24"), IpRange.Parse("2001:db8::/32")];

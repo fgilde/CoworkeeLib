@@ -660,7 +660,21 @@ public sealed class TemplateOptionTests(TemplateFixture template)
 
         Read(app, "src/Shop.Widgets/wwwroot/css/widgets.css").ShouldStartWith(".cw-root{all:initial");
         // the api serves the loader, the manifest, the boot call and the widgets app with MudBlazor's script (needs Docker for the database)
+        Assert.SkipUnless(DockerRuns(), "The app built; its API tests need Docker for the database.");
         await Dotnet.RunAsync(app, ["test", "--project", "tests/Shop.Api.Tests", "--no-build", "--filter-class", "Shop.Api.Tests.WidgetTests", .. projectMode]);
+    }
+
+    private static bool DockerRuns()
+    {
+        try
+        {
+            using var docker = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("docker", "version --format {{.Server.Version}}") { RedirectStandardOutput = true, RedirectStandardError = true });
+            return docker is not null && docker.WaitForExit(20_000) && docker.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false; // no docker command
+        }
     }
 
     [Fact]

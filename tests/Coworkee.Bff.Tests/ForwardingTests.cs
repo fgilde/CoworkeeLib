@@ -41,11 +41,15 @@ public sealed class ForwardingTests
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/things");
         request.Headers.Add("X-Forwarded-For", "198.51.100.1");
         request.Headers.Add("X-Forwarded-Host", "spoofed.example");
+        request.Headers.Add("X-Forwarded-Proto", "spoofed");
+        request.Headers.Add("X-Forwarded-Prefix", "/spoofed");
         request.Headers.Host = "public.example";
         await client.SendAsync(request, Ct);
 
         api.ForwardedFor.ShouldBe("198.51.100.1,203.0.113.7");
         api.ForwardedHost.ShouldBe("public.example");
+        api.ForwardedProto.ShouldBe("http");
+        api.ForwardedPrefix.ShouldBeNull(); // the app has no path base, so the client's prefix is dropped, not passed on
     }
 
     private sealed class Api : HttpMessageHandler
@@ -54,10 +58,16 @@ public sealed class ForwardingTests
 
         public string? ForwardedHost { get; private set; }
 
+        public string? ForwardedProto { get; private set; }
+
+        public string? ForwardedPrefix { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             ForwardedFor = request.Headers.TryGetValues("X-Forwarded-For", out var f) ? string.Join(",", f) : null;
             ForwardedHost = request.Headers.TryGetValues("X-Forwarded-Host", out var h) ? string.Join(",", h) : null;
+            ForwardedProto = request.Headers.TryGetValues("X-Forwarded-Proto", out var p) ? string.Join(",", p) : null;
+            ForwardedPrefix = request.Headers.TryGetValues("X-Forwarded-Prefix", out var x) ? string.Join(",", x) : null;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
     }

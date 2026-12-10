@@ -3225,7 +3225,7 @@
   "Allowed domains": "Dopuštene domene",
   "One host name per line, e.g. tracking.example.com.": "Jedan naziv hosta po retku, npr. tracking.example.com.",
   "Web component": "Web komponenta",
-  "The page shows the web component with the app's sign-in; a web component registered later shows after the page is saved again.": "Stranica prikazuje web komponentu s prijavom aplikacije; web komponenta registrirana kasnije pojavljuje se nakon ponovnog spremanja stranice.",
+  "The page shows the web component with the app's sign-in.": "Stranica prikazuje web komponentu s prijavom aplikacije.",
   "Insert": "Umetni",
   "At most 50 IP ranges.": "Najviše 50 IP raspona.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Unesite IP adrese ili raspone poput 203.0.113.0/24, jedan po retku.",
