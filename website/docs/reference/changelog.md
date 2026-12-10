@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.49 (2026-12-10)
 
 - Web components: a widgets boot survives a failed request. The .NET runtime downloads a file again when its request fails (Blazor turns that off); a network change (VPN, Wi-Fi, on Linux also a container starting or stopping) fails the requests Chrome has queued, and a boot fetches about 200 files. When a file of the runtime does not load at all, `cw.ready` now rejects ("the .NET runtime stopped while it started"; the console names the file) instead of never settling.
 - CI and release workflows run the browser tests (`Coworkee.Widgets.E2E.Tests`) in a step of their own: run in parallel with the other test projects, Chrome failed their requests with `ERR_NETWORK_CHANGED` whenever a test container brought `docker0` up or down. `-p:SkipBrowserTests=true` leaves them out of a solution run.

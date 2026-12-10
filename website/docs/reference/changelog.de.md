@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unreleased
+## 0.1.49 (2026-12-10)
 
 - Web-Komponenten: Ein Start der Widgets übersteht eine fehlgeschlagene Anfrage. Die .NET-Laufzeit lädt eine Datei erneut, wenn ihre Anfrage scheitert (Blazor schaltet das ab); ein Netzwechsel (VPN, WLAN, unter Linux auch ein startender oder stoppender Container) lässt die Anfragen scheitern, die Chrome eingereiht hat, und ein Start lädt etwa 200 Dateien. Lädt eine Datei der Laufzeit gar nicht, lehnt `cw.ready` jetzt ab („the .NET runtime stopped while it started“; die Konsole nennt die Datei), statt nie fertig zu werden.
 - CI- und Release-Workflow führen die Browsertests (`Coworkee.Widgets.E2E.Tests`) in einem eigenen Schritt aus: Parallel zu den anderen Testprojekten ließ Chrome ihre Anfragen mit `ERR_NETWORK_CHANGED` scheitern, sobald ein Testcontainer `docker0` hoch- oder herunterfuhr. `-p:SkipBrowserTests=true` lässt sie in einem Lauf der Solution weg.
