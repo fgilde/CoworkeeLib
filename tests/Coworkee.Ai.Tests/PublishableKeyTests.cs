@@ -150,9 +150,40 @@ public sealed class PublishableKeyTests(AiApp app) : IAsyncLifetime
             .ShouldContain(NotePermissions.SharedView);
     }
 
+    // every permission group of the library holds administration or personal data (Files: everyone's registration documents); a new group must be added
     [Fact]
-    public void Administration_and_mail_stay_out_of_publishable_keys_by_default() =>
-        new ApiKeyOptions().PublishableDeniedGroups.ShouldBe(["Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai", "Mail"]);
+    public void Every_library_permission_group_stays_out_of_publishable_keys_by_default()
+    {
+        var groups = typeof(ApiKeyPermissions).Assembly.GetTypes()
+            .Where(t => t.Name.EndsWith("Permissions", StringComparison.Ordinal))
+            .Select(t => t.GetField("GroupName", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(f => f is { IsLiteral: true })
+            .Select(f => (string)f!.GetRawConstantValue()!)
+            .ToList();
+
+        groups.ShouldContain("Files");
+        groups.Count.ShouldBeGreaterThan(20);
+        groups.Except(new ApiKeyOptions().PublishableDeniedGroups).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_publishable_key_sends_only_requests_that_check_a_permission()
+    {
+        var owner = app.As(await app.UserAsync(Admin, ApiKeyPermissions.CreatePublishable, ApiKeyPermissions.Create, NotePermissions.View), _setup.TenantId);
+        var publishable = KeyClient((await CreateAsync(owner, Publishable(NotePermissions.View))).Secret);
+        var personal = KeyClient((await CreateAsync(owner, Personal(NotePermissions.View))).Secret, origin: null);
+
+        // an app request without a permission (in the library: chats, notifications, the profile) acts on the owner's own data unchecked
+        (await personal.GetAsync("/test/notes", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await publishable.GetAsync("/test/notes", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        // the library's own endpoints refuse it, apart from OData, the web component endpoints and what answers about the key itself
+        (await personal.GetAsync("/api/v1/identity/api-keys", Ct)).StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
+        (await publishable.GetAsync("/api/v1/identity/api-keys", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await publishable.GetAsync("/api/v1/ai/sessions", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await publishable.GetAsync("/odata/TenantNotes", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await publishable.GetAsync("/api/v1/identity/permissions/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await publishable.GetAsync("/test/claims", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
 
     [Fact]
     public async Task A_publishable_key_needs_origins()
@@ -206,8 +237,9 @@ public sealed class PublishableKeyTests(AiApp app) : IAsyncLifetime
         var created = await CreateAsync(user, Publishable(NotePermissions.View));
         var key = KeyClient(created.Secret);
 
-        (await TryCreateAsync(key, Publishable(NotePermissions.View))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await key.PostAsync($"/api/v1/identity/api-keys/{created.Key.Id}/revoke", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        // the key endpoints of the library do not take a publishable key at all
+        (await TryCreateAsync(key, Publishable(NotePermissions.View))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await key.PostAsync($"/api/v1/identity/api-keys/{created.Key.Id}/revoke", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         var claims = (await key.GetFromJsonAsync<string[][]>("/test/claims", Ct))!;
         claims.ShouldContain(c => c[0] == ApiKeyDefaults.KindClaim && c[1] == nameof(ApiKeyKind.Publishable));
 

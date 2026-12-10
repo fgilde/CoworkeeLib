@@ -14,6 +14,15 @@ public sealed class ApiKeyOptions
     /// <summary>Permissions a publishable key may carry besides the <c>.View</c> permissions outside <see cref="PublishableDeniedGroups"/>.</summary>
     public List<string> PublishableScopes { get; set; } = [];
 
-    /// <summary>Permission groups whose <c>.View</c> permissions publishable keys never carry: administration and personal data (mail recipients and contents) stay out of public pages.</summary>
-    public List<string> PublishableDeniedGroups { get; set; } = ["Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai", "Mail"];
+    /// <summary>
+    /// Permission groups whose <c>.View</c> permissions publishable keys never carry: every group of the library, because each holds administration
+    /// or personal data (users, files and registration documents, mail, chat, workflows, comments, reports, ...). A publishable key carries the
+    /// app's own view permissions; an app opts a library permission back in through <see cref="PublishableScopes"/>.
+    /// </summary>
+    public List<string> PublishableDeniedGroups { get; set; } =
+    [
+        "Identity", "ApiKeys", "Settings", "Audit", "Backups", "Features", "RateLimits", "Retention", "Jobs", "Ai", "Mail",
+        "Files", "Alerts", "ApiDocs", "Chat", "Cms", "DataFilters", "DataTransfer", "Elsa", "Extraction", "Localization", "Notifications", "Pdf",
+        "Realtime", "Reports", "Social", "Texts", "Themes", "Webhooks", "Workflows",
+    ];
 }

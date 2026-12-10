@@ -24,6 +24,14 @@ internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IService
 
         if (required.Length == 0 && resource is null)
         {
+            // a publishable key sits in public pages: it sends only requests that check a permission or say why they need none, never one that
+            // acts on its owner's own data unchecked (chats, notifications, profile)
+            if (currentUser.IsPublishableKey && !Requirements<TRequest>.NoPermissionRequired)
+            {
+                return Fail<TResult>(
+                    Error.Forbidden("auth.publishable_key", "A publishable key cannot send this request."), () => new ForbiddenException("A publishable key cannot send this request."));
+            }
+
             return await next();
         }
 
@@ -62,5 +70,7 @@ internal sealed class AuthorizationMiddleware(ICurrentUser currentUser, IService
             typeof(TRequest).GetCustomAttributes<RequiresPermissionAttribute>().Select(a => a.Permission).ToArray();
 
         public static readonly bool NotWhileImpersonating = typeof(TRequest).IsDefined(typeof(NotWhileImpersonatingAttribute));
+
+        public static readonly bool NoPermissionRequired = typeof(TRequest).IsDefined(typeof(NoPermissionRequiredAttribute));
     }
 }

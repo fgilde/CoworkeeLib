@@ -7,6 +7,7 @@ using Coworkee.Application.Authorization;
 using Coworkee.Application.Messaging;
 using Coworkee.AspNetCore;
 using Coworkee.AspNetCore.Authentication;
+using Coworkee.AspNetCore.Http;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts;
@@ -80,6 +81,8 @@ public sealed class AiApp : DatabaseFixture
         // checks Notes.View on one note: the resource path of the permission checker (InScopeAsync)
         App.MapGet("/test/tenant-notes/{id:guid}", async (Guid id, IPermissionChecker permissions, CancellationToken ct) =>
             await permissions.IsGrantedAsync(NotePermissions.View, nameof(TenantNote), id, ct) ? Results.Ok() : Results.StatusCode(403)).RequireAuthorization();
+        // an app endpoint dispatching a request that checks no permission (ListNotes)
+        App.MapGet("/test/notes", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.SendAsync(new ListNotes(null), ct).ToHttpResult()).RequireAuthorization();
         await App.StartAsync();
     }
 

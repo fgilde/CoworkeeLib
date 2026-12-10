@@ -76,6 +76,12 @@ internal sealed class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("This key is not allowed from this origin.");
         }
 
+        if (found.Kind == ApiKeyKind.Publishable && !PublishableKeyEndpoints.Reaches(Context))
+        {
+            Logger.LogInformation("Refused publishable key {KeyId} on {Path}", found.Id, Request.Path);
+            return AuthenticateResult.Fail("This key does not work here.");
+        }
+
         if (found.LastUsedAt is null || found.LastUsedAt < now - UsageResolution)
         {
             var ip = client?.ToString();

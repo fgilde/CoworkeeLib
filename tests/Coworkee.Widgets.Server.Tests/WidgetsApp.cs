@@ -63,6 +63,8 @@ public sealed class WidgetsApp : DatabaseFixture
             ["Coworkee:Jobs:ConnectionStringName"] = "test",
             ["Coworkee:Jobs:RunServer"] = "false",
             ["Coworkee:Account:PublicAuthUrl"] = "https://auth.test",
+            // this host has no permissions of its own and publishable keys refuse the library's: opt one back in, as an app may
+            ["Coworkee:ApiKeys:PublishableScopes:0"] = "Identity.Roles.View",
         });
         if (settings is not null)
         {
