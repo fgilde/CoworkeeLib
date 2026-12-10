@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "最多 50 个 IP 范围。",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "请输入 IP 地址或范围，例如 203.0.113.0/24，每行一个。",
   "At most 50 domains.": "最多 50 个域名。",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "请输入主机名，例如 tracking.example.com，不带 https:// 或路径，每行一个。"
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "请输入主机名，例如 tracking.example.com，不带 https:// 或路径，每行一个。",
+  "Record": "记录",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "OData 集合的行，支持分页和排序；单击一行即可选中。",
+  "One record of an OData set; follows the row selected in a data table of its group.": "OData 集合中的一条记录；跟随其分组中数据表所选的行。",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "通过弹出窗口让访客登录，然后显示已登录的用户和退出按钮。"
 }

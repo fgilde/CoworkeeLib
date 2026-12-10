@@ -43,6 +43,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 |---|---|---|---|---|
 | `-o`, `--output` | | folder | `./<name>` | Target folder |
 | `--spec` | | file | | Create the app from a spec, see below; switches win over the spec |
+| `--everything` | | | | Every option on, like the preset *Everything* of Studio: every switch of `coworkee options` (not `--git` and `--deploy-teardown`), every API reference UI, RabbitMQ, Azure Blob storage and Ollama. With `--spec` it overrides the spec's options, also its `eventBus`, `storage`, `aiProvider` and `apiDocs`; switches given next to it still win |
 | `--template-source` | | file or folder | nuget.org | Install the template from a `.nupkg` or a folder, for offline use or a local build |
 | `--title` | `title` | text | the name | Display title in the browser, the app bar, the sign-in pages and the Aspire dashboard |
 | `--samples`, `--no-samples` | `samples` | bool | `true` | Catalog (products, brands, dashboard) and Documents modules with pages, tests and demo data |
@@ -303,7 +304,7 @@ coworkee entity add Sales Delivery -p Name:required:100 -p Carrier:ref=Logistics
 coworkee migrations add AddSales
 ```
 
-`--property` reads `Name[:type][:required][:maxLength][:flag][:key=value]` (default: `Name:string:required:200`). Flags: `required`, `unique`, `display`, `facet`, `searchable`. Keys like in a spec: `enum`, `ref` (or `reference`), `referenceDisplay`, `onDelete`, `inverse`, `default`, `label`, `precision`, `scale`, `searchable`. `--enum Name=Value1,Value2` adds an enum to the contracts, `--plural` sets the plural (default: name + s). A reference may point to every entity of the app with an OData set, generated or sample (`ref=Catalog.Brand`); the module then references the target's project. `entity add` needs a module created by the CLI.
+`--property` reads `Name[:type][:required][:maxLength][:flag][:key=value]` (default: `Name:string:required:200`). Flags: `required`, `unique`, `display`, `facet`, `searchable`. Keys like in a spec: `enum`, `ref` (or `reference`), `referenceDisplay`, `onDelete`, `inverse`, `default`, `label`, `precision`, `scale`, `searchable`. `--enum Name=Value1,Value2` adds an enum to the contracts, `--plural` sets the plural (default: name + s). A reference may point to every entity of the app with an OData set, generated or sample (`ref=Catalog.Brand`); the module then references the target's project. The generated list expands its references, and an `$expand` into a set the user may not read answers 403: so the entity's View permission implies the View permission of every referenced entity of the same module, and for a target in another module the CLI prints a `note` with the permission the roles need besides. `entity add` needs a module created by the CLI.
 
 ### Generated DTOs
 

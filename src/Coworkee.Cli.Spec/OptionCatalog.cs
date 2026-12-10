@@ -328,6 +328,19 @@ public static class OptionCatalog
 
     public static CliOption? Find(string id) => All.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// The preset Everything of Studio and <c>coworkee new --everything</c>: every switch of the catalog on, so an option added later is in it too (not
+    /// git and deployTeardown, actions of the CLI rather than parts of the app), every API reference UI, RabbitMQ, Azure Blob storage and Ollama.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Everything =>
+        new Dictionary<string, string>(All.Where(o => o.Kind == OptionKind.Bool && o.Id is not ("git" or "deployTeardown")).Select(o => KeyValuePair.Create(o.Id, "true")))
+        {
+            ["eventBus"] = "rabbitMq",
+            ["storage"] = "azureBlob",
+            ["aiProvider"] = "ollama",
+            ["apiDocs"] = string.Join(',', Find("apiDocs")!.Choices!.Select(c => c.Value)),
+        };
+
     /// <summary>The dependency that keeps the option from mattering (its own, or one of the option it depends on), or null when it matters.</summary>
     public static OptionDependency? Unmet(CliOption option, Func<string, string?> value) => option.DependsOn is { } need ? Unmet(need, value) : null;
 

@@ -24,8 +24,10 @@ internal static class EntityCommand
         var spec = new AppSpec { Name = solution.Name, Options = { ["samples"] = solution.HasSamples }, Modules = [new ModuleSpec { Name = module, Entities = [entity] }], Enums = [.. enums ?? []] };
         var index = ExistingModel.Index(solution, spec);
         FeatureOptions.Validate(spec, index);
-        await FeatureWriter.AddEntityAsync(solution, new EntityModel(solution.Name, module, entity, entity.Mapping ?? MappingStrategy.Manual, index, codeGen), spec.Enums, cancellationToken);
+        var model = new EntityModel(solution.Name, module, entity, entity.Mapping ?? MappingStrategy.Manual, index, codeGen);
+        await FeatureWriter.AddEntityAsync(solution, model, spec.Enums, cancellationToken);
         Console.WriteLine($"Entity {entity.Name} added to {module}. Next: coworkee migrations add Add{entity.Name}");
+        EntityModel.WriteHints([model]);
         return 0;
     }
 

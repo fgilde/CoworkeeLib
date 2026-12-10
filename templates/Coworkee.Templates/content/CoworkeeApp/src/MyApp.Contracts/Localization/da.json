@@ -72,5 +72,8 @@
   "In review": "Under gennemgang",
   "Submit": "Indsend",
   "Withdraw": "Træk tilbage",
-  "Reopen": "Genåbn"
+  "Reopen": "Genåbn",
+  "Product": "Produkt",
+  "Catalog": "Katalog",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Ét produkt med dets mærke og sats; følger den række, som en datatabel over sættet Produkter vælger i dens gruppe."
 }

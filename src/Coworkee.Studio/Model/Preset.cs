@@ -9,9 +9,6 @@ public sealed record Preset(string Name, string Description, string Icon, IReadO
         ["samples", "auditing", "notifications", "chat", "calls", "reports", "ai", "backup", "retention", "files", "features", "social", "workflows", "elsa", "elsaStudio", "webhooks", "alerts", "extraction", "cms", "pdf", "developerPortal", "widgets", "extendedAttributes", "elasticsearch", "kibana", "clientEntities", "keycloak",
          "registration", "githubActions", "devcontainer", "redis", "redisCommander", "redisInsight", "antivirus", "ocr", "grafana", "signoz", "webDataStudio", "aspireUI", "openWebUI", "n8n", "midway", "uptimeKuma", "airworks"];
 
-    // actions of the CLI rather than parts of the app: git init in the new folder and the workflow that deletes a deployment
-    private static readonly string[] NotInEverything = ["git", "deployTeardown"];
-
     public static IReadOnlyList<Preset> All { get; } =
     [
         new("Minimal", "The shell with identity, permissions, settings and theming on Postgres. No Redis: fine while one instance runs. Add modules later.", "Icon.Feather",
@@ -26,9 +23,8 @@ public sealed record Preset(string Name, string Description, string Icon, IReadO
         new("Local demo", "SQLite file, a local model in Ollama, no Redis: runs offline on one machine without keys. One writer at a time and no backups, so not for production.", "Icon.Monitor",
             Switches(["samples", "notifications", "chat", "reports", "ai", "files", "registration", "webDataStudio"], ("eventBus", "none"), ("storage", "fileSystem"), ("database", "sqlite"), ("aiProvider", "ollama"))),
         new("Everything", "Every module and every container: Postgres, Redis, ClamAV, Gotenberg, Apache Tika, Ollama with Open WebUI, search with Kibana, RabbitMQ, n8n, Midway, Uptime Kuma, Azurite, Keycloak, the samples, CI and a dev container.", "Icon.Rocket",
-            // every switch of the catalog, so an option added later is in it too, and every API reference UI
-            Switches([.. OptionCatalog.All.Where(o => o.Kind == OptionKind.Bool && !NotInEverything.Contains(o.Id)).Select(o => o.Id)], ("eventBus", "rabbitMq"), ("storage", "azureBlob"),
-                ("aiProvider", "ollama"), ("apiDocs", string.Join(',', OptionCatalog.Find("apiDocs")!.Choices!.Select(c => c.Value))))),
+            // the same as coworkee new --everything
+            Switches([.. OptionCatalog.Everything.Where(v => v.Value == "true").Select(v => v.Key)], [.. OptionCatalog.Everything.Where(v => v.Value != "true").Select(v => (v.Key, v.Value))])),
     ];
 
     private static Dictionary<string, string> Switches(string[] on, params (string Id, string Value)[] choices)

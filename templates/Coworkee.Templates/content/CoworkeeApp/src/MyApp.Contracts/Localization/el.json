@@ -72,5 +72,8 @@
   "In review": "Υπό έλεγχο",
   "Submit": "Υποβολή",
   "Withdraw": "Απόσυρση",
-  "Reopen": "Επαναφορά"
+  "Reopen": "Επαναφορά",
+  "Product": "Προϊόν",
+  "Catalog": "Κατάλογος",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Ένα προϊόν με τη μάρκα και την τιμή του· ακολουθεί τη γραμμή που επιλέγει ένας πίνακας δεδομένων του συνόλου Προϊόντα στην ομάδα του."
 }

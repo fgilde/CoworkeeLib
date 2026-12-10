@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "IP 範囲は 50 個までです。",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 のような IP アドレスまたは範囲を 1 行に 1 つずつ入力してください。",
   "At most 50 domains.": "ドメインは 50 個までです。",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com のようなホスト名を、https:// やパスを付けずに 1 行に 1 つずつ入力してください。"
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com のようなホスト名を、https:// やパスを付けずに 1 行に 1 つずつ入力してください。",
+  "Record": "レコード",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "ページングと並べ替えのできる OData セットの行。行をクリックすると選択されます。",
+  "One record of an OData set; follows the row selected in a data table of its group.": "OData セットの 1 件のレコード。同じグループのデータテーブルで選択された行に追従します。",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "ポップアップで訪問者をログインさせ、ログイン中のユーザーとログアウトを表示します。"
 }

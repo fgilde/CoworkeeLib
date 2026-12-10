@@ -4,16 +4,16 @@
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial">
     <DialogContent>
         <MudStack Spacing="3" data-testid="widget-insert">
-            <MudSelect T="WidgetDto" Value="_widget" ValueChanged="Pick" Label="@L["Web component"]" Variant="Variant.Outlined" ToStringFunc="@(w => w is null ? string.Empty : $"{w.Title} <{w.Tag}>")"
+            <MudSelect T="WidgetDto" Value="_widget" ValueChanged="Pick" Label="@L["Web component"]" Variant="Variant.Outlined" ToStringFunc="@(w => w is null ? string.Empty : $"{L[w.Title]} <{w.Tag}>")"
                        AnchorOrigin="Origin.BottomLeft" data-testid="widget-insert-pick">
-                @foreach (var widget in Widgets.OrderBy(w => w.Group).ThenBy(w => w.Title))
+                @foreach (var widget in Widgets.OrderBy(w => w.Group).ThenBy(w => L[w.Title]))
                 {
                     <MudSelectItem T="WidgetDto" Value="widget" data-tag="@widget.Tag">
                         <div class="d-flex flex-column">
-                            <span>@widget.Title <code class="mud-text-secondary">&lt;@widget.Tag&gt;</code></span>
+                            <span>@L[widget.Title] <code class="mud-text-secondary">&lt;@widget.Tag&gt;</code></span>
                             @if (widget.Group is { Length: > 0 } group)
                             {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@group</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L[group]</MudText>
                             }
                         </div>
                     </MudSelectItem>
@@ -23,7 +23,7 @@
             {
                 @if (chosen.Description is { Length: > 0 } description)
                 {
-                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@description</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L[description]</MudText>
                 }
                 <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
                 <WidgetPropertyEditor @key="chosen.Tag" Widget="chosen" @bind-Values="_values" />

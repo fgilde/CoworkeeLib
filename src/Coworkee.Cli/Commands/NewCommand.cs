@@ -14,6 +14,7 @@ internal static class NewCommand
     private static readonly Option<string?> TemplateSpec = new("--template-spec") { Description = "Start from a starter spec of the gallery (coworkee specs list); switches given here win over it.", HelpName = "id" };
     private static readonly Option<bool> NoSamples = new("--no-samples") { Description = "Same as --samples false." };
     private static readonly Option<bool> NoTests = new("--no-tests") { Description = "Same as --tests false." };
+    private static readonly Option<bool> Everything = new("--everything") { Description = "Every option on, like the preset Everything of Studio (not --git and --deploy-teardown); switches given here win over it." };
     private static readonly Option<string?> TemplateSource = new("--template-source") { Description = "Install the template from this .nupkg or folder instead of nuget.org." };
     private static readonly Option<string[]> Users = new("--user") { Description = UserSyntax.Description, HelpName = UserSyntax.Format, AllowMultipleArgumentsPerToken = false };
 
@@ -21,7 +22,7 @@ internal static class NewCommand
 
     public static Command Create()
     {
-        var command = new Command("new", "Create a Coworkee application; coworkee options describes every switch.") { Name, Output, SpecFile, TemplateSpec, NoSamples, NoTests, TemplateSource, Users };
+        var command = new Command("new", "Create a Coworkee application; coworkee options describes every switch.") { Name, Output, SpecFile, TemplateSpec, NoSamples, NoTests, Everything, TemplateSource, Users };
         foreach (var (_, symbol) in Switches)
         {
             command.Options.Add(symbol);
@@ -42,6 +43,14 @@ internal static class NewCommand
         var spec = file is not null ? ReadSpec(file.FullName) : starter is not null ? SpecsCommand.Read(starter) : new AppSpec();
         var baseDirectory = file?.DirectoryName ?? Environment.CurrentDirectory;
         spec.Name = result.GetValue(Name) ?? spec.Name;
+        if (result.GetValue(Everything))
+        {
+            foreach (var (id, value) in OptionCatalog.Everything)
+            {
+                spec.Options[id] = OptionCatalog.Find(id)!.Kind == OptionKind.Bool ? bool.Parse(value) : value;
+            }
+        }
+
         var trusted = new List<string>();
         foreach (var (option, symbol) in Switches)
         {
@@ -145,6 +154,7 @@ internal static class NewCommand
             Progress($"Generating module {module.Name}");
             var entities = module.Entities.Select(e => new EntityModel(solution.Name, module.Name, e, SpecOptions.Mapping(values, e), index)).ToList();
             await FeatureWriter.AddModuleAsync(solution, module.Name, entities, enums, cancellationToken);
+            EntityModel.WriteHints(entities);
             enums = [];
         }
 

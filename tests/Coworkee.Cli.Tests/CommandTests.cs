@@ -1,5 +1,6 @@
 using Coworkee.Cli;
 using Coworkee.Cli.Commands;
+using Coworkee.Cli.Spec;
 
 namespace Coworkee.Cli.Tests;
 
@@ -25,6 +26,33 @@ public sealed class CommandTests
             ["dotnet", "new", "coworkee", "-n", "Shop", "-o", Path.GetFullPath("apps/shop"), "--title", "My Shop", "--samples", "false", "--tests", "false", "--keycloak", "true"]);
         NewCommand.InstallArgs(settings, "1.2.3").ShouldBe(["dotnet", "new", "install", Path.GetFullPath("t.nupkg"), "--force"]);
         NewCommand.Read(CliApp.Build().Parse("new Shop --samples false")).Spec.Options["samples"]!.GetValue<bool>().ShouldBeFalse();
+    }
+
+    // the preset Everything of Studio on the command line: every switch of coworkee options, also the ones added later
+    [Fact]
+    public void Everything_turns_on_every_switch_of_the_catalog_like_the_Studio_preset_and_switches_given_win()
+    {
+        var settings = NewCommand.Read(CliApp.Build().Parse("new Shop --everything --chat false"));
+        var spec = settings.Spec;
+
+        foreach (var option in OptionCatalog.All.Where(o => o.Kind == OptionKind.Bool && o.Id is not ("git" or "deployTeardown" or "chat")))
+        {
+            spec.Options[option.Id]!.GetValue<bool>().ShouldBeTrue(option.Id);
+        }
+
+        foreach (var id in new[] { "widgets", "cms", "developerPortal", "uptimeKuma", "midway" })
+        {
+            spec.Options[id]!.GetValue<bool>().ShouldBeTrue(id);
+        }
+
+        spec.Options["chat"]!.GetValue<bool>().ShouldBeFalse();
+        spec.Options.ContainsKey("git").ShouldBeFalse();
+        spec.Options.ContainsKey("deployTeardown").ShouldBeFalse();
+        spec.Options["apiDocs"]!.GetValue<string>().ShouldBe("swagger,scalar,redoc");
+        spec.Options["eventBus"]!.GetValue<string>().ShouldBe("rabbitMq");
+        var args = NewCommand.TemplateArgs(settings);
+        args.ShouldContain("--widgets");
+        args.ShouldContain("--uptimeKuma");
     }
 
     [Fact]

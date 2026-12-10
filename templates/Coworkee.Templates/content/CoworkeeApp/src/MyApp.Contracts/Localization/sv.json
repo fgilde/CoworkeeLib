@@ -72,5 +72,8 @@
   "In review": "Under granskning",
   "Submit": "Skicka in",
   "Withdraw": "Dra tillbaka",
-  "Reopen": "Öppna igen"
+  "Reopen": "Öppna igen",
+  "Product": "Produkt",
+  "Catalog": "Katalog",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "En produkt med sitt varumärke och pris; följer raden som en datatabell över mängden Produkter väljer i dess grupp."
 }

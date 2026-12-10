@@ -39,6 +39,27 @@ public sealed partial class LiteralKeysTests
         titles.Where(t => !known.ContainsKey(t)).ShouldBeEmpty("give the set a DisplayName or add its title to de.json and every language file");
     }
 
+    // the developer portal and the CMS show the title, group and description of every web component in the user's language
+    [Fact]
+    public void Titles_groups_and_descriptions_of_the_library_web_components_exist_in_its_German_file()
+    {
+        var known = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Source, "Coworkee.Localization", "Localization", "de.json")))!;
+        var texts = Directory.EnumerateFiles(Source, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(File.ReadAllText)
+            .Where(s => s.Contains("WidgetRegistry", StringComparison.Ordinal))
+            .SelectMany(s => WidgetText().Matches(s).Select(m => Regex.Unescape(m.Groups[1].Value)))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        texts.ShouldContain("Data table");
+        texts.ShouldContain("Signs the visitor in through a popup, then shows who is signed in and a sign-out.");
+        texts.Where(t => !known.ContainsKey(t)).ShouldBeEmpty("add the text to de.json and every language file");
+    }
+
+    [GeneratedRegex("""\.(?:Title|Group|Description)\(\s*"((?:[^"\\]|\\.)*)"\s*\)""")]
+    private static partial Regex WidgetText();
+
     [GeneratedRegex("""AddODataEntity<[^>]+>\(\s*"(?<set>\w+)"(?<rest>[^;]*);""")]
     private static partial Regex Registration();
 

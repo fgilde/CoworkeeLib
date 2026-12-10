@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Højst 50 IP-intervaller.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Angiv IP-adresser eller -intervaller som 203.0.113.0/24, én pr. linje.",
   "At most 50 domains.": "Højst 50 domæner.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Angiv værtsnavne som tracking.example.com uden https:// eller sti, ét pr. linje."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Angiv værtsnavne som tracking.example.com uden https:// eller sti, ét pr. linje.",
+  "Record": "Post",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Rækkerne i et OData-sæt med sideinddeling og sortering; et klik på en række vælger den.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Én post i et OData-sæt; følger den række, der er valgt i en datatabel i dens gruppe.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Logger den besøgende ind via et pop op-vindue og viser derefter, hvem der er logget ind, og et log ud."
 }

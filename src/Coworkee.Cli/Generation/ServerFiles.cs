@@ -263,7 +263,7 @@ internal static class ServerFiles
         {
             public void Define(PermissionDefinitionContext context) =>
                 context.Group({{e.Permissions}}.GroupName, "{{EntityModel.Sentence(e.Module)}}: {{e.PluralTitle}}")
-                    .Add({{e.Permissions}}.View, "View {{e.PluralWords}}")
+                    .Add({{e.Permissions}}.View, "View {{e.PluralWords}}"{{string.Concat(e.ImpliedReads.Select(v => ", " + v))}})
                     .Add({{e.Permissions}}.Create, "Create {{e.PluralWords}}", {{e.Permissions}}.View)
                     .Add({{e.Permissions}}.Edit, "Edit {{e.PluralWords}}", {{e.Permissions}}.View)
                     .Add({{e.Permissions}}.Delete, "Delete {{e.PluralWords}}", {{e.Permissions}}.View){{string.Concat(Extra(e).Select(p => $"\n                .Add({e.Permissions}.{p}, \"{EntityModel.Sentence(p)} {e.PluralWords}\", {e.Permissions}.View)"))}};

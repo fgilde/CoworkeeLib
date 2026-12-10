@@ -72,5 +72,8 @@
   "In review": "В преглед",
   "Submit": "Изпрати",
   "Withdraw": "Оттегли",
-  "Reopen": "Отвори отново"
+  "Reopen": "Отвори отново",
+  "Product": "Продукт",
+  "Catalog": "Каталог",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Един продукт с марката и цената си; следва реда, който таблица с данни на набора Продукти избира в своята група."
 }

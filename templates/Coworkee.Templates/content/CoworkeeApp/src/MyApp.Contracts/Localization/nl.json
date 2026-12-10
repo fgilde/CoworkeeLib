@@ -72,5 +72,8 @@
   "In review": "In beoordeling",
   "Submit": "Indienen",
   "Withdraw": "Intrekken",
-  "Reopen": "Heropenen"
+  "Reopen": "Heropenen",
+  "Product": "Product",
+  "Catalog": "Catalogus",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Eén product met zijn merk en prijs; volgt de rij die een gegevenstabel van de set Producten in zijn groep selecteert."
 }

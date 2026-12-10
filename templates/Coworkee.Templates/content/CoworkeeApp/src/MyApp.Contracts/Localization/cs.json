@@ -72,5 +72,8 @@
   "In review": "V kontrole",
   "Submit": "Odeslat",
   "Withdraw": "Stáhnout",
-  "Reopen": "Znovu otevřít"
+  "Reopen": "Znovu otevřít",
+  "Product": "Produkt",
+  "Catalog": "Katalog",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "Jeden produkt s jeho značkou a cenou; sleduje řádek, který vybere datová tabulka sady Produkty v jeho skupině."
 }

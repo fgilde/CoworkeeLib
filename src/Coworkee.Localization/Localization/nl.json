@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Maximaal 50 IP-bereiken.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Voer IP-adressen of -bereiken in zoals 203.0.113.0/24, één per regel.",
   "At most 50 domains.": "Maximaal 50 domeinen.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Voer hostnamen in zoals tracking.example.com, zonder https:// of pad, één per regel."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Voer hostnamen in zoals tracking.example.com, zonder https:// of pad, één per regel.",
+  "Record": "Record",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "De rijen van een OData-set met pagineren en sorteren; een klik op een rij selecteert die.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Eén record van een OData-set; volgt de rij die in een gegevenstabel van zijn groep is geselecteerd.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Logt de bezoeker in via een pop-up en toont daarna wie is ingelogd en een uitlogknop."
 }

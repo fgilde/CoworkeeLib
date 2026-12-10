@@ -81,6 +81,26 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.Find("[data-testid='wc-loader'] code").TextContent.ShouldBe($"<script src=\"{BaseUrl}/cw.js\"></script>");
     }
 
+    // the manifest carries the English texts of the registration; the list and the detail page show them in the user's language
+    [Fact]
+    public async Task Titles_descriptions_and_groups_show_in_the_language_of_the_user()
+    {
+        Localization.GetTextsAsync("en", Arg.Any<CancellationToken>()).Returns(new Contracts.Localization.TextsDto("en", new Dictionary<string, string>
+        {
+            ["Test list"] = "Testliste", ["Rows of a set."] = "Zeilen einer Menge.", ["Tracking"] = "Sendungsverfolgung",
+        }));
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().UseAsync("en");
+
+        var list = Render<WebComponents>();
+        list.WaitForAssertion(() => list.Find("[data-tag='cw-test']").TextContent.ShouldContain("Testliste"));
+        list.Find("[data-tag='cw-test']").TextContent.ShouldContain("Zeilen einer Menge.");
+        list.Find("[data-group='Tracking'] h2").TextContent.ShouldBe("Sendungsverfolgung");
+
+        var detail = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+        detail.WaitForAssertion(() => detail.Find("h1").TextContent.ShouldBe("Testliste"));
+        detail.Markup.ShouldContain("Zeilen einer Menge.");
+    }
+
     [Fact]
     public async Task Changing_a_property_updates_the_snippet_with_only_changed_attributes()
     {

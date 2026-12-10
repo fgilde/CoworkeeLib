@@ -43,6 +43,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 |---|---|---|---|---|
 | `-o`, `--output` | | Ordner | `./<name>` | Zielordner |
 | `--spec` | | Datei | | Legt die App aus einer Spezifikation an, siehe unten; Schalter gewinnen gegen die Spezifikation |
+| `--everything` | | | | Alle Optionen an, wie die Vorlage *Everything* von Studio: jeder Schalter von `coworkee options` (nicht `--git` und `--deploy-teardown`), jede API-Referenz-Oberfläche, RabbitMQ, Azure Blob Storage und Ollama. Mit `--spec` überschreibt es die Optionen der Spezifikation, auch ihre Werte für `eventBus`, `storage`, `aiProvider` und `apiDocs`; daneben angegebene Schalter gewinnen weiterhin |
 | `--template-source` | | Datei oder Ordner | nuget.org | Template aus einer `.nupkg` oder einem Ordner installieren, offline oder für einen lokalen Build |
 | `--title` | `title` | Text | der Name | Anzeigetitel im Browser, in der App-Leiste, auf den Anmeldeseiten und im Aspire-Dashboard |
 | `--samples`, `--no-samples` | `samples` | bool | `true` | Module Catalog (Produkte, Marken, Dashboard) und Documents mit Seiten, Tests und Demodaten |
@@ -303,7 +304,7 @@ coworkee entity add Sales Delivery -p Name:required:100 -p Carrier:ref=Logistics
 coworkee migrations add AddSales
 ```
 
-`--property` liest `Name[:typ][:required][:maxLänge][:flag][:schlüssel=wert]` (Standard: `Name:string:required:200`). Flags: `required`, `unique`, `display`, `facet`, `searchable`. Schlüssel wie in einer Spezifikation: `enum`, `ref` (oder `reference`), `referenceDisplay`, `onDelete`, `inverse`, `default`, `label`, `precision`, `scale`, `searchable`. `--enum Name=Wert1,Wert2` legt ein Enum in den Contracts an, `--plural` setzt den Plural (Standard: Name + s). Eine Referenz darf auf jede Entity der App mit OData-Set zeigen, erzeugt oder aus den Beispielen (`ref=Catalog.Brand`); das Modul verweist dann auf das Projekt des Ziels. `entity add` braucht ein von der CLI angelegtes Modul.
+`--property` liest `Name[:typ][:required][:maxLänge][:flag][:schlüssel=wert]` (Standard: `Name:string:required:200`). Flags: `required`, `unique`, `display`, `facet`, `searchable`. Schlüssel wie in einer Spezifikation: `enum`, `ref` (oder `reference`), `referenceDisplay`, `onDelete`, `inverse`, `default`, `label`, `precision`, `scale`, `searchable`. `--enum Name=Wert1,Wert2` legt ein Enum in den Contracts an, `--plural` setzt den Plural (Standard: Name + s). Eine Referenz darf auf jede Entity der App mit OData-Set zeigen, erzeugt oder aus den Beispielen (`ref=Catalog.Brand`); das Modul verweist dann auf das Projekt des Ziels. Die erzeugte Liste expandiert ihre Referenzen, und ein `$expand` in eine Menge, die der Benutzer nicht lesen darf, antwortet mit 403: Darum schließt das Leserecht der Entity das Leserecht jeder referenzierten Entity desselben Moduls ein, und für ein Ziel in einem anderen Modul gibt die CLI eine `note` mit dem Recht aus, das die Rollen zusätzlich brauchen. `entity add` braucht ein von der CLI angelegtes Modul.
 
 ### Generierte DTOs
 

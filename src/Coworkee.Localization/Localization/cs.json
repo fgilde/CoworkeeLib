@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Nejvýše 50 rozsahů IP.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Zadejte IP adresy nebo rozsahy jako 203.0.113.0/24, jeden na řádek.",
   "At most 50 domains.": "Nejvýše 50 domén.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Zadejte názvy hostitelů jako tracking.example.com, bez https:// a cesty, jeden na řádek."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Zadejte názvy hostitelů jako tracking.example.com, bez https:// a cesty, jeden na řádek.",
+  "Record": "Záznam",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Řádky sady OData se stránkováním a řazením; kliknutí na řádek ho vybere.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Jeden záznam sady OData; sleduje řádek vybraný v datové tabulce své skupiny.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Přihlásí návštěvníka přes vyskakovací okno, pak ukáže, kdo je přihlášen, a odhlášení."
 }

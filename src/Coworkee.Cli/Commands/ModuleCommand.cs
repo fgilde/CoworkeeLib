@@ -37,6 +37,7 @@ internal static class ModuleCommand
         var entities = module.Entities.Select(e => new EntityModel(solution.Name, module.Name, e, e.Mapping ?? MappingStrategy.Manual, index, codeGen)).ToList();
         await FeatureWriter.AddModuleAsync(solution, module.Name, entities, spec.Enums, cancellationToken);
         Console.WriteLine($"Module {module.Name} added. Next: coworkee migrations add Add{module.Name}");
+        EntityModel.WriteHints(entities);
         return 0;
     }
 

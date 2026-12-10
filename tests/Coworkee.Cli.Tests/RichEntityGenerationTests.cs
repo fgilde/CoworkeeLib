@@ -115,6 +115,37 @@ public sealed class RichEntityGenerationTests
         files.ShouldAllBe(f => !f.Content.Contains("{{") && !f.Content.Contains("}}"));
     }
 
+    // the lists expand their references and an $expand into a set the user may not read answers 403: reading lines reads their orders
+    // (same module); reading orders needs the customers of Crm too, which Sales does not grant, so the CLI names the permission instead
+    [Fact]
+    public void Reading_an_entity_reads_the_referenced_sets_of_its_module_and_names_those_of_other_modules()
+    {
+        var index = new SpecIndex(Spec);
+        var line = new EntityModel("Shop", "Sales", Spec.Modules[1].Entities[1], MappingStrategy.Manual, index);
+        var order = new EntityModel("Shop", "Sales", Spec.Modules[1].Entities[0], MappingStrategy.Manual, index);
+
+        Content(FeatureWriter.Files(line), "LinePermissionDefinitions.cs").ShouldContain(".Add(SalesPermissions.Lines.View, \"View lines\", SalesPermissions.Orders.View)");
+        line.PermissionHints.ShouldBeEmpty();
+        Content(FeatureWriter.Files(order), "OrderPermissionDefinitions.cs").ShouldContain(".Add(SalesPermissions.Orders.View, \"View orders\")");
+        order.PermissionHints.ShouldHaveSingleItem().ShouldContain("CrmPermissions.Customers.View");
+    }
+
+    // an entity the app has already reads its permission from AddODataEntity, also one that is not named after its module (Documents)
+    [Fact]
+    public void An_existing_entity_of_the_module_brings_the_permission_of_its_set()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Documents/DocumentsModule.cs"), "services.AddODataEntity<DocumentType>(\"DocumentTypes\", DocumentPermissions.Types.View, o => o.DisplayName(\"Document Types\"));");
+        File.WriteAllText(folder.File("src/Shop.Documents/Other.cs"), "services.AddODataEntity<Folder>(\"Folders\", o => o.DisplayName(\"Folders\"));");
+        var spec = new AppSpec { Name = "Shop", Modules = [new ModuleSpec { Name = "Documents", Entities = [new EntitySpec { Name = "Note", Properties = [new PropertySpec { Name = "Type", Type = PropertyType.Reference, Reference = "DocumentType" }, new PropertySpec { Name = "Folder", Type = PropertyType.Reference, Reference = "Folder" }] }] }] };
+        var index = ExistingModel.Index(new Solution(folder.Path, "Shop"), spec);
+
+        index.Entities.Single(e => e.Name == "DocumentType").View.ShouldBe("DocumentPermissions.Types.View");
+        index.Entities.Single(e => e.Name == "Folder").View.ShouldBeNull();
+        Content(FeatureWriter.Files(new EntityModel("Shop", "Documents", spec.Modules[0].Entities[0], MappingStrategy.Manual, index)), "NotePermissionDefinitions.cs")
+            .ShouldContain(".Add(DocumentsPermissions.Notes.View, \"View notes\", DocumentPermissions.Types.View)");
+    }
+
     [Fact]
     public void Optional_references_inverse_collections_enums_and_module_references_are_generated()
     {

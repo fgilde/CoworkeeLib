@@ -72,5 +72,8 @@
   "In review": "검토 중",
   "Submit": "제출",
   "Withdraw": "철회",
-  "Reopen": "다시 열기"
+  "Reopen": "다시 열기",
+  "Product": "제품",
+  "Catalog": "카탈로그",
+  "One product with its brand and rate; follows the row a data table of the set Products selects in its group.": "브랜드와 가격이 있는 제품 하나입니다. 같은 그룹에서 제품 세트의 데이터 테이블이 선택한 행을 따라갑니다."
 }

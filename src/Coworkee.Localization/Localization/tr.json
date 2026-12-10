@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "En fazla 50 IP aralığı.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "203.0.113.0/24 gibi IP adresleri veya aralıkları girin, satır başına bir tane.",
   "At most 50 domains.": "En fazla 50 alan adı.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com gibi ana bilgisayar adları girin; https:// veya yol olmadan, satır başına bir tane."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "tracking.example.com gibi ana bilgisayar adları girin; https:// veya yol olmadan, satır başına bir tane.",
+  "Record": "Kayıt",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Sayfalama ve sıralama ile bir OData kümesinin satırları; bir satıra tıklamak onu seçer.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Bir OData kümesinin tek kaydı; kendi grubundaki bir veri tablosunda seçilen satırı izler.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Ziyaretçinin oturumunu bir açılır pencereyle açar, ardından kimin oturum açtığını ve oturum kapatmayı gösterir."
 }

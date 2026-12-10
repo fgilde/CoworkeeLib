@@ -3230,5 +3230,9 @@
   "At most 50 IP ranges.": "Najviše 50 IP raspona.",
   "Enter IP addresses or ranges such as 203.0.113.0/24, one per line.": "Unesite IP adrese ili raspone poput 203.0.113.0/24, jedan po retku.",
   "At most 50 domains.": "Najviše 50 domena.",
-  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Unesite nazive hostova poput tracking.example.com, bez https:// ili putanje, jedan po retku."
+  "Enter host names such as tracking.example.com, without https:// or a path, one per line.": "Unesite nazive hostova poput tracking.example.com, bez https:// ili putanje, jedan po retku.",
+  "Record": "Zapis",
+  "The rows of an OData set with paging and sorting; a click on a row selects it.": "Retci OData skupa sa straničenjem i sortiranjem; klik na redak ga odabire.",
+  "One record of an OData set; follows the row selected in a data table of its group.": "Jedan zapis OData skupa; prati redak odabran u podatkovnoj tablici svoje grupe.",
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Prijavljuje posjetitelja kroz skočni prozor, zatim prikazuje tko je prijavljen i odjavu."
 }

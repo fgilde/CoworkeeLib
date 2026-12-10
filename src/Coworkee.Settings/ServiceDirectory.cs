@@ -9,9 +9,33 @@ internal sealed partial class ServiceDirectory(IEnumerable<IServiceSource> sourc
     {
         var results = await Task.WhenAll(sources.Select(async source => (source.Name, Services: await AskAsync(source, (s, token) => s.GetAsync(token), cancellationToken))));
         return new ServiceDirectoryResult(
-            results.SelectMany(r => (r.Services ?? []).Select(s => s with { Source = r.Name })).ToList(),
+            [.. results.SelectMany(r => (r.Services ?? []).Select(s => s with { Source = r.Name })).GroupBy(s => (s.Source, Name: s.Name.ToUpperInvariant())).Select(g => g.Aggregate(Merge))],
             results.Where(r => r.Services is null).Select(r => r.Name).ToList());
     }
+
+    // two sources of one name can list the same service: the app host's address of the Gotenberg container and the Pdf module's health check
+    // "gotenberg" are one tile: the name (its casing) of the entry with the address, the state and description of the worse one,
+    // whatever order the sources answer in
+    private static ServiceDto Merge(ServiceDto first, ServiceDto second)
+    {
+        var addressed = first.Url is { Length: > 0 } || second.Url is not { Length: > 0 } ? first : second;
+        var (worse, better) = Rank(second.Health) > Rank(first.Health) ? (second, first) : (first, second);
+        return addressed with
+        {
+            Urls = addressed.Urls ?? (addressed == first ? second : first).Urls,
+            Title = string.Equals(first.Title, first.Name, StringComparison.OrdinalIgnoreCase) ? second.Title : first.Title,
+            Health = worse.Health,
+            Description = worse.Description ?? better.Description,
+        };
+    }
+
+    private static int Rank(ServiceHealth health) => health switch
+    {
+        ServiceHealth.Healthy => 0,
+        ServiceHealth.Unknown => 1,
+        ServiceHealth.Degraded => 2,
+        _ => 3,
+    };
 
     public async Task<ServiceDto?> ResolveAsync(string name, CancellationToken cancellationToken)
     {
