@@ -190,13 +190,16 @@ The provider's widget shows in a dialog over the page. The captcha providers are
 
 A publishable key (`pk_` and 64 hex characters) sits in the page for every visitor, so it is limited by design: it works only from the origins listed on it, carries only the app's view permissions (no permission of the library unless the app opts it in) and reaches only the app's endpoints, the OData sets and the web component endpoints; requests without a permission check refuse it. Users with `ApiKeys.CreatePublishable` create one in *My profile › API keys* with the kind *Publishable*, see [API keys](../security/api-keys.md#publishable-keys). The page's `data-key` sends it with every call of the components.
 
+!!! warning "Audit what a key reaches"
+    Every endpoint a publishable key reaches runs as the key's owner, for anyone who copies the key from the page. Endpoints that do not dispatch a request, MVC actions and handlers that return the results of inner requests without a permission get no check from the key: guard them or refuse `ICurrentUser.IsPublishableKey`. See [What a publishable key reaches runs as its owner](../security/api-keys.md#publishable-keys).
+
 ![The API keys of the profile with a publishable key: kind, sites, allowed IP ranges and the copy button, dark](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
 
 ### The user's sign-in
 
 A component that needs the visitor himself (his orders, his settings) signs in through a popup: `RequireLoginAsync()` from a click, `cw-sign-in`, or `cw.login()` from the page.
 
-1. The popup (`/widgets/login`, next to `cw.js`) asks the API whether the site may sign in: it must be one of *Web component origins*, a site of an active publishable key, or the app's own. Otherwise it says *This site may not sign in to {app}* and stops.
+1. The popup (`/widgets/login`, next to `cw.js`) asks the API whether the site may sign in: it must be one of *Web component origins*, a site of an active publishable key of any tenant (whose owner and organisation are active), or the app's own. So a user of one tenant with `ApiKeys.CreatePublishable` makes a site eligible for the users of every tenant; their own consent in step 3 is what protects them. Otherwise it says *This site may not sign in to {app}* and stops.
 2. It signs in with code and PKCE at the auth server (public client `widgets`), first without a prompt, then with the sign-in page in the same window.
 3. The first time per site it asks *{site} wants to use {app} as {user}* with *Allow* and *Deny*. The consent is stored for this user only; nobody consents for others, an administrator neither. Users see the sites they allowed in their profile under *Sites you allowed* and revoke them there; a revoked site asks again at the next sign-in.
 4. It posts the token to that site's window only and closes.
@@ -346,13 +349,13 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | the loader and the components with their attributes, events and CSS parts (any origin) |
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | the preview page of one component; only the app's own pages may frame it |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | the popup sign-in |
-| `GET /api/v1/widgets` | base address, manifest and the OData sets with their entity types (`WidgetsInfoDto`) |
+| `GET /api/v1/widgets` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | theme and texts (`WidgetBootDto`), anonymous |
 | `GET /api/v1/widgets/captcha` | the captcha's provider and public site key, or nothing |
 | `GET /api/v1/widgets/origins/check?origin=` | may the site sign in |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | the signed-in user's own consent for a site |
 
-Section `Coworkee:Widgets`: `PublicUrl` (the API's public address; without it the addresses in `GET /api/v1/widgets` and the snippets come from the request, and where there is none, as for the MCP server and jobs, they are relative: `/widgets/cw.js`, which works only on the app's own pages), `BasePath` (`/widgets`), `AppOrigins` (the web app's origins, they count as the app's own), `ClientId` (`widgets`), `AppName` (on the sign-in popup), `Anonymous:PermitLimit` (60) and `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` writes them; it registers the redirect `/widgets/login` whatever `BasePath` says, and sets `AppOrigins:0`, so add own origins from index 1.
+Section `Coworkee:Widgets`: `PublicUrl` (the API's public address; without it the addresses in `GET /api/v1/widgets`, the snippets and the sign-in redirect come from the request (behind trusted proxies its forwarded scheme and host, without a port), and where there is none, as for the MCP server and jobs, they are relative: `/widgets/cw.js`, which works only on the app's own pages), `BasePath` (`/widgets`), `AppOrigins` (the web app's origins, they count as the app's own), `ClientId` (`widgets`), `AppName` (on the sign-in popup), `Anonymous:PermitLimit` (60) and `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` writes them; it registers the redirect `/widgets/login` whatever `BasePath` says, and sets `AppOrigins:0`, so add own origins from index 1.
 
 ## Related
 

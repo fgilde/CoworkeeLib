@@ -77,6 +77,14 @@ Ein **veröffentlichbarer Schlüssel** ist für eine Seite gedacht, die die [Web
 
 Die Herkunftsprüfung vergleicht Schema, Host und Port der Herkunft des Browsers mit der Liste; hinter einem Proxy muss die API das weitergeleitete Schema und den Host sehen (siehe [IP- und Domain-Beschränkungen](ip-and-domain-restrictions.md#die-client-adresse-hinter-proxys)). Eine internationalisierte Domain wird in ihrer ASCII-Form eingetragen (`xn--…`).
 
+!!! warning "Was ein veröffentlichbarer Schlüssel erreicht, läuft als sein Besitzer"
+    Der Schlüssel ist öffentlich, und seine Herkunftsprüfung hält nur Browser auf. Jeder Endpunkt, den er erreicht, läuft als der Besitzer des Schlüssels, für jeden. Die Prüfungen des Dispatchers schützen Requests; Code, der sie umgeht, schützt nichts. Prüfen Sie, was Ihre App anbietet:
+
+    - Endpunkte, die keinen Request senden (ein rohes `MapGet`, das `ICurrentUser` oder den `DbContext` liest), MVC-Actions und Assemblys anderer Bibliotheken, die Endpunkte abbilden (`$metadata` von OData, `MapOpenApi` in Development);
+    - Handler, die das Ergebnis eines inneren Requests ohne Berechtigung zurückgeben: Der innere Request geht durch, weil er nicht der des Schlüssels ist.
+
+    Schützen Sie solche Endpunkte mit einer Berechtigung (`RequireAuthorization` mit einer Berechtigungs-Policy, `IPermissionChecker`) oder lehnen Sie `ICurrentUser.IsPublishableKey` ab. Middleware, die ohne Endpunkt antwortet, sieht den Besitzer nie: Dort zählt der Schlüssel als keine Anmeldung.
+
 ![Die API-Schlüssel des Profils mit einem veröffentlichbaren Schlüssel, seiner Herkunft und erlaubten IP-Bereichen, dunkel](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
 
 ## Erlaubte IP-Bereiche

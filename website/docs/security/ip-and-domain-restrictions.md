@@ -38,7 +38,7 @@ The address a rule compares is the client's, not the proxy's. Coworkee reads `X-
 2. While that address is a trusted proxy, it takes the next entry of `X-Forwarded-For` from the right (`ip`, `ip:port` and `[ipv6]:port` all read).
 3. The first address that is not a trusted proxy is the client. When the chain ends, the last address is.
 
-A client's own `X-Forwarded-For` header therefore never decides: an untrusted peer's header is ignored, and a trusted proxy appends the address it saw. The backend for frontend of the web app appends the browser's address to the chain before it forwards a request to the API, and it replaces `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Prefix` with its own values.
+A client's own `X-Forwarded-For` header therefore never decides: an untrusted peer's header is ignored, and a trusted proxy appends the address it saw. The backend for frontend of the web app appends the address it received the request from (the browser, or the ingress in front of it, which has appended the browser's) to the chain before it forwards a request to the API, and it replaces `X-Forwarded-Host`, `X-Forwarded-Proto` and `X-Forwarded-Prefix` with its own values.
 
 The trusted proxies are `Coworkee:ForwardedHeaders:TrustedProxies`:
 
@@ -47,6 +47,9 @@ The trusted proxies are `Coworkee:ForwardedHeaders:TrustedProxies`:
 ```
 
 Without configuration the defaults apply: loopback (`127.0.0.0/8`, `::1`), the private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) and `100.64.0.0/10`, the range container ingresses use. Configured entries **replace** the defaults, so a list with only your load balancer trusts nothing else. An entry that does not read stops the start of the host.
+
+!!! warning "When the defaults are unsafe"
+    The defaults are safe only when every peer in those networks is a proxy that appends to or overwrites `X-Forwarded-For`. When clients can reach the API from a private address directly, a client sends `X-Forwarded-For: <an allowed address>` and is taken at its word: through NAT, a load balancer with source NAT, Docker Desktop or a port mapping through the userland proxy, or Kubernetes with `externalTrafficPolicy: Cluster`. That defeats the allowed IP ranges of keys, CMS pages and anonymous web components and lets a client pick its rate limit budget, sign-in included. Set `Coworkee:ForwardedHeaders:TrustedProxies` to the exact addresses of your proxies there. The defaults stay because a managed ingress such as Azure Container Apps forwards from changing private addresses and appends correctly.
 
 The host a domain rule compares, and the scheme of the app's own origin, come the same way: the leftmost `X-Forwarded-Host` and `X-Forwarded-Proto` (http or https) from a trusted peer, else the request's own. The RFC 7239 `Forwarded` header is not read.
 

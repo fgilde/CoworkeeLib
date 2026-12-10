@@ -38,7 +38,7 @@ Die Adresse, die eine Regel vergleicht, ist die des Clients, nicht die des Proxy
 2. Solange diese Adresse ein vertrauenswürdiger Proxy ist, nimmt es den nächsten Eintrag von `X-Forwarded-For` von rechts (`ip`, `ip:port` und `[ipv6]:port` werden gelesen).
 3. Die erste Adresse, die kein vertrauenswürdiger Proxy ist, ist der Client. Endet die Kette, ist es die letzte Adresse.
 
-Ein eigener `X-Forwarded-For`-Header des Clients entscheidet also nie: Der Header einer nicht vertrauenswürdigen Gegenstelle wird ignoriert, und ein vertrauenswürdiger Proxy hängt die Adresse an, die er gesehen hat. Das Backend for Frontend der Web-App hängt die Adresse des Browsers an die Kette, bevor es eine Anfrage an die API weiterleitet, und ersetzt `X-Forwarded-Host`, `X-Forwarded-Proto` und `X-Forwarded-Prefix` durch eigene Werte.
+Ein eigener `X-Forwarded-For`-Header des Clients entscheidet also nie: Der Header einer nicht vertrauenswürdigen Gegenstelle wird ignoriert, und ein vertrauenswürdiger Proxy hängt die Adresse an, die er gesehen hat. Das Backend for Frontend der Web-App hängt die Adresse, von der es die Anfrage bekam (der Browser oder der Ingress davor, der die des Browsers schon angehängt hat), an die Kette, bevor es eine Anfrage an die API weiterleitet, und ersetzt `X-Forwarded-Host`, `X-Forwarded-Proto` und `X-Forwarded-Prefix` durch eigene Werte.
 
 Die vertrauenswürdigen Proxys stehen in `Coworkee:ForwardedHeaders:TrustedProxies`:
 
@@ -47,6 +47,9 @@ Die vertrauenswürdigen Proxys stehen in `Coworkee:ForwardedHeaders:TrustedProxi
 ```
 
 Ohne Konfiguration gelten die Standards: Loopback (`127.0.0.0/8`, `::1`), die privaten Netze (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) und `100.64.0.0/10`, der Bereich, den Container-Ingresses nutzen. Konfigurierte Einträge **ersetzen** die Standards, eine Liste nur mit Ihrem Load Balancer vertraut also niemandem sonst. Ein Eintrag, der sich nicht lesen lässt, verhindert den Start des Hosts.
+
+!!! warning "Wann die Standards unsicher sind"
+    Die Standards sind nur sicher, wenn jede Gegenstelle in diesen Netzen ein Proxy ist, der `X-Forwarded-For` ergänzt oder überschreibt. Erreichen Clients die API direkt von einer privaten Adresse, sendet ein Client `X-Forwarded-For: <eine erlaubte Adresse>` und wird beim Wort genommen: über NAT, einen Load Balancer mit Source-NAT, Docker Desktop oder eine Port-Weiterleitung über den Userland-Proxy oder Kubernetes mit `externalTrafficPolicy: Cluster`. Das hebelt die erlaubten IP-Bereiche von Schlüsseln, CMS-Seiten und anonymen Web-Komponenten aus und lässt einen Client sein Ratenlimit-Budget wählen, die Anmeldung eingeschlossen. Setzen Sie dort `Coworkee:ForwardedHeaders:TrustedProxies` auf die genauen Adressen Ihrer Proxys. Die Standards bleiben, weil ein verwalteter Ingress wie Azure Container Apps von wechselnden privaten Adressen weiterleitet und richtig ergänzt.
 
 Der Host, den eine Domain-Regel vergleicht, und das Schema der eigenen Herkunft der App kommen auf demselben Weg: das linke `X-Forwarded-Host` und `X-Forwarded-Proto` (http oder https) einer vertrauenswürdigen Gegenstelle, sonst die der Anfrage selbst. Der `Forwarded`-Header nach RFC 7239 wird nicht gelesen.
 

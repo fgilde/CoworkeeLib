@@ -77,6 +77,14 @@ A **publishable key** is meant for a page that embeds the app's [web components]
 
 The site check compares scheme, host and port of the browser's origin with the list; behind a proxy the API must see the forwarded scheme and host (see [IP and domain restrictions](ip-and-domain-restrictions.md#the-client-address-behind-proxies)). An internationalised domain is listed in its ASCII form (`xn--…`).
 
+!!! warning "What a publishable key reaches runs as its owner"
+    The key is public, and its origin check stops browsers only. Every endpoint it reaches runs as the key's owner, for anyone. The dispatcher's checks guard requests; nothing guards code that skips them. Audit what your app exposes:
+
+    - endpoints that do not dispatch a request (a raw `MapGet` that reads `ICurrentUser` or the `DbContext`), MVC actions, and assemblies of other libraries that map endpoints (OData's `$metadata`, `MapOpenApi` in Development);
+    - handlers that hand back the result of an inner request without a permission: the inner request passes, as it is not the key's own.
+
+    Guard such endpoints with a permission (`RequireAuthorization` with a permission policy, `IPermissionChecker`) or refuse `ICurrentUser.IsPublishableKey`. Middleware that answers without an endpoint never sees the key's owner: there the key counts as no sign-in.
+
 ![The API keys of the profile with a publishable key, its sites and allowed IP ranges, dark](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
 
 ## Allowed IP ranges

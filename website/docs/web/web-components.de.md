@@ -190,13 +190,16 @@ Das Widget des Anbieters erscheint in einem Dialog über der Seite. Die Captcha-
 
 Ein veröffentlichbarer Schlüssel (`pk_` und 64 Hex-Zeichen) steht für jeden Besucher lesbar in der Seite und ist deshalb absichtlich begrenzt: Er funktioniert nur von den bei ihm eingetragenen Herkünften, trägt nur Leserechte der App (keine Berechtigung der Bibliothek, außer die App holt sie zurück) und erreicht nur die Endpunkte der App, die OData-Sets und die Endpunkte der Web-Komponenten; Requests ohne Berechtigungsprüfung lehnen ihn ab. Nutzer mit `ApiKeys.CreatePublishable` legen ihn unter *Mein Profil › API-Schlüssel* mit der Art *Veröffentlichbar* an, siehe [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel). Das `data-key` der Seite schickt ihn bei jedem Aufruf der Komponenten mit.
 
+!!! warning "Prüfen, was ein Schlüssel erreicht"
+    Jeder Endpunkt, den ein veröffentlichbarer Schlüssel erreicht, läuft als der Besitzer des Schlüssels, für jeden, der den Schlüssel aus der Seite kopiert. Endpunkte, die keinen Request senden, MVC-Actions und Handler, die Ergebnisse innerer Requests ohne Berechtigung zurückgeben, bekommen durch den Schlüssel keine Prüfung: Schützen Sie sie oder lehnen Sie `ICurrentUser.IsPublishableKey` ab. Siehe [Was ein veröffentlichbarer Schlüssel erreicht, läuft als sein Besitzer](../security/api-keys.md#veroffentlichbare-schlussel).
+
 ![Die API-Schlüssel des Profils mit einem veröffentlichbaren Schlüssel: Art, Herkunft, erlaubte IP-Bereiche und der Kopieren-Button, dunkel](../assets/screenshots/web-components-keys-dark.webp){ .shot loading=lazy }
 
 ### Die Anmeldung des Nutzers
 
 Eine Komponente, die den Besucher selbst braucht (seine Aufträge, seine Einstellungen), meldet über ein Popup an: `RequireLoginAsync()` aus einem Klick, `cw-sign-in` oder `cw.login()` von der Seite.
 
-1. Das Popup (`/widgets/login`, neben `cw.js`) fragt die API, ob sich die Website anmelden darf: Sie muss unter *Herkunft der Web-Komponenten* stehen, Website eines aktiven veröffentlichbaren Schlüssels oder die eigene der App sein. Sonst sagt es *Diese Website darf sich nicht bei {App} anmelden* und hört auf.
+1. Das Popup (`/widgets/login`, neben `cw.js`) fragt die API, ob sich die Website anmelden darf: Sie muss unter *Herkunft der Web-Komponenten* stehen, Herkunft eines aktiven veröffentlichbaren Schlüssels irgendeines Mandanten sein (dessen Besitzer und Organisation aktiv sind) oder die eigene der App. Ein Benutzer eines Mandanten mit `ApiKeys.CreatePublishable` macht eine Website also für die Benutzer jedes Mandanten anmeldefähig; sie schützt ihre eigene Zustimmung in Schritt 3. Sonst sagt es *Diese Website darf sich nicht bei {App} anmelden* und hört auf.
 2. Es meldet mit Code und PKCE am Auth-Server an (öffentlicher Client `widgets`), zuerst ohne Rückfrage, dann mit der Anmeldeseite im selben Fenster.
 3. Beim ersten Mal je Website fragt es *{Website} möchte {App} als {Nutzer} verwenden* mit *Erlauben* und *Ablehnen*. Die Zustimmung gilt nur für diesen Nutzer; niemand stimmt für andere zu, auch kein Administrator. Nutzer sehen die erlaubten Websites in ihrem Profil unter *Erlaubte Websites* und widerrufen sie dort; eine widerrufene Website fragt bei der nächsten Anmeldung erneut.
 4. Es schickt das Token nur an das Fenster dieser Website und schließt sich.
@@ -346,13 +349,13 @@ Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jede Herkunft) |
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
-| `GET /api/v1/widgets` | Basisadresse, Manifest und die OData-Sets mit ihren Entitätstypen (`WidgetsInfoDto`) |
+| `GET /api/v1/widgets` | Basisadresse, Manifest und die OData-Sets, die der Aufrufer lesen darf, mit ihren Entitätstypen (`WidgetsInfoDto`; ein anonymer Aufrufer bekommt nur Sets ohne Berechtigung) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | Theme und Texte (`WidgetBootDto`), anonym |
 | `GET /api/v1/widgets/captcha` | Anbieter und öffentlicher Site-Key des Captchas, oder nichts |
 | `GET /api/v1/widgets/origins/check?origin=` | darf sich die Website anmelden |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | die eigene Zustimmung des angemeldeten Nutzers für eine Website |
 
-Abschnitt `Coworkee:Widgets`: `PublicUrl` (die öffentliche Adresse der API; ohne sie kommen die Adressen in `GET /api/v1/widgets` und in den Snippets aus der Anfrage, und wo es keine gibt, wie beim MCP-Server und in Jobs, sind sie relativ: `/widgets/cw.js`, das nur auf den eigenen Seiten der App funktioniert), `BasePath` (`/widgets`), `AppOrigins` (die Herkünfte der Web-App, sie zählen als eigene der App), `ClientId` (`widgets`), `AppName` (im Anmelde-Popup), `Anonymous:PermitLimit` (60) und `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` schreibt sie; es registriert die Weiterleitung `/widgets/login` unabhängig von `BasePath` und setzt `AppOrigins:0`, eigene Herkünfte also ab Index 1 eintragen.
+Abschnitt `Coworkee:Widgets`: `PublicUrl` (die öffentliche Adresse der API; ohne sie kommen die Adressen in `GET /api/v1/widgets`, in den Snippets und die Weiterleitung der Anmeldung aus der Anfrage (hinter vertrauenswürdigen Proxys ihr weitergeleitetes Schema und ihr Host, ohne Port), und wo es keine gibt, wie beim MCP-Server und in Jobs, sind sie relativ: `/widgets/cw.js`, das nur auf den eigenen Seiten der App funktioniert), `BasePath` (`/widgets`), `AppOrigins` (die Herkünfte der Web-App, sie zählen als eigene der App), `ClientId` (`widgets`), `AppName` (im Anmelde-Popup), `Anonymous:PermitLimit` (60) und `Anonymous:OriginPermitLimit` (600). `app.WithWidgets(api)` schreibt sie; es registriert die Weiterleitung `/widgets/login` unabhängig von `BasePath` und setzt `AppOrigins:0`, eigene Herkünfte also ab Index 1 eintragen.
 
 ## Siehe auch
 
