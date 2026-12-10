@@ -2,6 +2,10 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Security: the packages reference `Microsoft.Bcl.Cryptography` 10.0.16 directly. `Microsoft.IdentityModel.Tokens` 8.x pulled 10.0.2, which has the advisory GHSA-jhxf-6qff-p2jg; apps that treat warnings as errors (the template does) failed restore with NU1903. Apps can drop their own pin of the package.
+
 ## 0.1.45 (2026-12-10)
 
 ### Added

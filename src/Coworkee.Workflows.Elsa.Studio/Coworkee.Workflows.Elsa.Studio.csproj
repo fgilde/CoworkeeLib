@@ -5,6 +5,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Coworkee.Bff\Coworkee.Bff.csproj" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Elsa.Studio" />
     <PackageReference Include="Elsa.Studio.Core.BlazorServer" />
   </ItemGroup>
