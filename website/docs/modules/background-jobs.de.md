@@ -34,7 +34,7 @@ internal sealed class CleanupJob : IRecurringJob
 services.AddRecurringJob<CleanupJob>("cleanup", "0 3 * * *");
 ```
 
-Der Zeitplan (Cron, UTC) wird beim Start in den Job-Speicher geschrieben; solange die Datenbank noch nicht erreichbar ist, versucht es der Host alle fünf Sekunden erneut. Hangfire startet pro fälligem Zeitpunkt einen Lauf über alle Instanzen.
+Der Zeitplan (Cron, UTC) wird beim Start in den Job-Speicher geschrieben; solange die Datenbank noch nicht erreichbar ist oder ihr Schema `hangfire` noch fehlt (ein Host mit abgeschaltetem `RunServer`, der vor dem startet, der es anlegt), versucht es der Host alle fünf Sekunden erneut, ohne seinen Start aufzuhalten: eine Warnung, dann eine Information, sobald die Zeitpläne geschrieben sind. Hangfire startet pro fälligem Zeitpunkt einen Lauf über alle Instanzen.
 
 ## Jeden Mandanten
 

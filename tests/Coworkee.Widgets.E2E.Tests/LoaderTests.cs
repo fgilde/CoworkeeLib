@@ -40,6 +40,28 @@ public sealed class LoaderTests(E2EHost fixture)
         host.Errors.ShouldBeEmpty();
     }
 
+    // status 0: the request fails on the network
+    [Theory]
+    [InlineData("**/widgets/_framework/blazor.webassembly.js", 0, "_framework/blazor.webassembly.js did not load")]
+    [InlineData("**/_content/MudBlazor/MudBlazor.min.js", 0, "_content/MudBlazor/MudBlazor.min.js did not load")]
+    [InlineData("**/widgets/manifest.json", 500, "widgets/manifest.json (500) did not load")]
+    public async Task A_boot_that_cannot_load_a_file_rejects_cw_ready_naming_it(string file, int status, string reason)
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        await host.Context.RouteAsync(file, route => status == 0 ? route.AbortAsync() : route.FulfillAsync(new() { Status = status }));
+        await host.Page.GotoAsync(fixture.Site("host.html"));
+
+        (await host.Page.EvaluateAsync<string>("() => cw.ready.then(() => 'started', e => e.message)")).ShouldContain(reason);
+        (await host.Page.EvaluateAsync<bool>("() => 'started' in cw.timings")).ShouldBeFalse();
+
+        // the tests' wait ends at once with the reason, instead of sitting out its timeout without one
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var failure = await Should.ThrowAsync<InvalidOperationException>(host.ReadyAsync());
+        waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10));
+        failure.Message.ShouldContain(reason);
+    }
+
     [Fact]
     public async Task Boolean_presence_attributes_and_json_attributes_work()
     {

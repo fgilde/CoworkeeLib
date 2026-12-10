@@ -34,7 +34,7 @@ internal sealed class CleanupJob : IRecurringJob
 services.AddRecurringJob<CleanupJob>("cleanup", "0 3 * * *");
 ```
 
-The schedule (cron, UTC) is written to the job storage at start; while the database is not reachable yet, the host retries every five seconds. Hangfire starts one run per due time across all instances.
+The schedule (cron, UTC) is written to the job storage at start; while the database is not reachable yet, or its `hangfire` schema does not exist yet (a host with `RunServer` off that starts before the one that creates it), the host retries every five seconds without holding up its start: one warning, then an information once the schedules are written. Hangfire starts one run per due time across all instances.
 
 ## Every tenant
 

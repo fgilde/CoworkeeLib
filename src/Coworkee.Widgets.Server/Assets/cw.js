@@ -246,13 +246,15 @@
   // ---- boot
   const head = el => document.head.appendChild(el);
   const link = href => head(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, base).href }));
-  const js = src => new Promise((res, rej) => head(Object.assign(document.createElement('script'), { src: new URL(src, base).href, onload: res, onerror: rej })));
+  // a failed boot rejects cw.ready with what failed (an error event names nothing)
+  const notLoaded = url => new Error(`cw.js: ${url} did not load; the widgets do not start.`);
+  const js = src => new Promise((res, rej) => { const url = new URL(src, base).href; head(Object.assign(document.createElement('script'), { src: url, onload: res, onerror: () => rej(notLoaded(url)) })); });
   // the guard against host CSS is the start of css/widgets.css; the skeleton shows before any of it has loaded
   head(document.createElement('style')).textContent = '.cw-skeleton{display:block;min-height:3em;border-radius:4px;background:linear-gradient(90deg,#eee 25%,#f6f6f6 50%,#eee 75%) 0 0/200% 100%;animation:cw-skeleton 1.2s linear infinite}'
     + '@keyframes cw-skeleton{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.cw-skeleton{animation:none}}';
 
   const domReady = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r());
-  const loaded = fetch(base + 'manifest.json').then(r => r.json()).then(m => { manifest = m; m.css.forEach(link); return m; });
+  const loaded = fetch(base + 'manifest.json').then(r => r.ok ? r.json() : Promise.reject(notLoaded(`${r.url} (${r.status})`))).then(m => { manifest = m; m.css.forEach(link); return m; });
   Promise.all([loaded, domReady]).then(([m]) => m.widgets.forEach(w => document.querySelectorAll(w.tag).forEach(skeleton)));
 
   const blazor = new Promise((res, rej) => {
@@ -260,7 +262,7 @@
     s.src = base + '_framework/blazor.webassembly.js';
     s.setAttribute('autostart', 'false');
     s.crossOrigin = 'anonymous'; // else import('./dotnet.js') inside it has no base URL
-    s.onload = res; s.onerror = rej;
+    s.onload = res; s.onerror = () => rej(notLoaded(s.src));
     head(s);
   });
 

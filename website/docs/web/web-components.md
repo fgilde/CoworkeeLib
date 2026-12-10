@@ -155,7 +155,7 @@ cw.emit('row-selected', { set: 'Products', id: '42', row: {} }, 'shop');
 off();
 ```
 
-`cw-rendered` fires on each element when its component rendered the first time.
+`cw-rendered` fires on each element when its component rendered the first time. `cw.ready` resolves once the components started and rejects when the start fails, naming the file when one did not load (the manifest, `blazor.webassembly.js` or a script of the app): `cw.ready.catch(e => showFallback(e.message))`.
 
 **Sign-in from the page**: `cw.login()` (from a click: a popup needs the user's gesture) resolves with `{ name }` and rejects when the user closes the window, denies, or the site may not sign in; `cw.login({ silent: true })` renews without asking; `cw.logout()` signs out. The components follow both.
 

@@ -65,13 +65,17 @@ public sealed class LoginPopupTests(E2EHost fixture)
     {
         fixture.RequireApp();
         var (user, name) = await fixture.UserAsync();
+        var token = fixture.Token(user, name);
         await using var host = await fixture.OpenAsync();
         // not signed in at the auth server yet: prompt=none answers consent_required, and the login page goes on interactively in the same window
-        var auth = await AuthServer.RouteAsync(host.Context, fixture, fixture.Token(user, name), interactionRequired: true);
+        var auth = await AuthServer.RouteAsync(host.Context, fixture, token, interactionRequired: true);
         await host.Page.GotoAsync(fixture.Site("host.html"));
         await host.ReadyAsync();
         var pages = new List<IPage>();
         host.Context.Page += (_, page) => pages.Add(page);
+        // the table follows the sign-in and reads the notes as the user: the errors are checked once that read has answered
+        var signedInRead = host.Page.WaitForResponseAsync(r => r.Url.Contains("/odata/Notes", StringComparison.Ordinal)
+            && r.Request.Headers.TryGetValue("authorization", out var authorization) && authorization == "Bearer " + token);
 
         // a real click on the widget: through Blazor to window.open, which needs the click's user activation
         var popupOpens = host.Page.WaitForPopupAsync();
@@ -81,6 +85,8 @@ public sealed class LoginPopupTests(E2EHost fixture)
         await popup.Locator("#allow").ClickAsync();
 
         await Expect(host.Page.Locator("#sign-in")).ToContainTextAsync("Signed in as " + name);
+        (await signedInRead).Status.ShouldBe(200);
+        await Expect(host.Page.Locator("#table tr.cw-data-table__row")).ToHaveCountAsync(4);
         pages.ShouldBe([popup]);
         auth.Prompts.ShouldBe(["none", null]);
         auth.Pages.ShouldAllBe(p => p == popup);
