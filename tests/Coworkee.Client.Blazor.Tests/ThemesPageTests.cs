@@ -192,7 +192,7 @@ public sealed class ThemesPageTests : ClientTestBase
         var page = Render<Themes>();
         page.WaitForElement("[data-theme='Brand'] [data-testid='theme-edit']");
 
-        _ = page.Find("[data-theme='Brand'] [data-testid='theme-edit']").ClickAsync(new());
+        _ = page.InvokeAsync(() => page.Find("[data-theme='Brand'] [data-testid='theme-edit']").ClickAsync(new()));
 
         dialogs.WaitForAssertion(() => dialogs.Find("input[data-testid='css-selector']").GetAttribute("value").ShouldBe(".brand"), TimeSpan.FromSeconds(10));
     }
@@ -206,7 +206,7 @@ public sealed class ThemesPageTests : ClientTestBase
         var page = Render<Themes>();
         page.WaitForElement("[data-theme='Brand'] [data-testid='theme-edit']");
 
-        _ = page.Find("[data-theme='Brand'] [data-testid='theme-edit']").ClickAsync(new());
+        _ = page.InvokeAsync(() => page.Find("[data-theme='Brand'] [data-testid='theme-edit']").ClickAsync(new()));
 
         dialogs.WaitForAssertion(() => dialogs.FindComponent<SignInDesignSelect>().Instance.Value.ShouldBe("night"), TimeSpan.FromSeconds(10));
     }

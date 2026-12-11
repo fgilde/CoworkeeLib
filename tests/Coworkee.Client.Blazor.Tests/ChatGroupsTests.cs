@@ -51,7 +51,7 @@ public sealed class ChatGroupsTests : ClientTestBase
         await ChatApi.Received(1).GetContactsAsync(null, 0, IChatApi.PageSize + 1, Arg.Any<CancellationToken>());
         dialogs.Find("[data-testid='chat-people-more']");
 
-        await dialogs.Find("[data-testid='chat-people-more'] button, button[data-testid='chat-people-more']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='chat-people-more'] button, button[data-testid='chat-people-more']").Click());
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-person]").Count.ShouldBeInRange(IChatApi.PageSize + 1, 2 * IChatApi.PageSize));
         await ChatApi.Received(1).GetContactsAsync(null, IChatApi.PageSize, IChatApi.PageSize + 1, Arg.Any<CancellationToken>());
 
@@ -60,7 +60,7 @@ public sealed class ChatGroupsTests : ClientTestBase
         await ChatApi.Received(1).GetContactsAsync("Person 12345", 0, IChatApi.PageSize + 1, Arg.Any<CancellationToken>());
         dialogs.FindAll("[data-testid='chat-people-more']").ShouldBeEmpty();
 
-        await dialogs.Find("[data-person]").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-person]").Click());
         (await picked)!.UserIds.ShouldBe([_everyone[12345].UserId]);
     }
 
