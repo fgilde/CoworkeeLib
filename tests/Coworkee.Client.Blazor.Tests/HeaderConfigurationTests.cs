@@ -7,6 +7,7 @@ using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
+using MudBlazor.Extensions.Components;
 using NSubstitute;
 
 namespace Coworkee.Client.Blazor.Tests;
@@ -37,10 +38,24 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         _dialogs = Render<MudDialogProvider>();
     }
 
+    private static AngleSharp.Dom.IElement Row(IRenderedComponent<HeaderConfiguration> page, string item) =>
+        page.Find($"[data-header-item='{item}'], [data-header-zone='{item}']").Closest(".mud-ex-tree-edit-node")!;
+
+    private static AngleSharp.Dom.IElement Menu(IRenderedComponent<HeaderConfiguration> page, string item) =>
+        Row(page, item).QuerySelector(".mud-ex-tree-edit-node-menu button")!;
+
+    private static MudExTreeEdit<HeaderNode> Tree(IRenderedComponent<HeaderConfiguration> page) => page.FindComponent<MudExTreeEdit<HeaderNode>>().Instance;
+
+    private static HeaderNode NodeOf(IRenderedComponent<HeaderConfiguration> page, string item) =>
+        Tree(page).Items.SelectMany(z => z.Children!.Prepend(z)).Single(n => n.Item?.Id == item || (n.Item is null && n.Placement.ToString() == item));
+
+    // the editor's own menu entries (Delete, Move up, ...) by their text
+    private AngleSharp.Dom.IElement MenuItem(string text) => _popovers.FindAll(".mud-menu-item").First(i => i.TextContent.Contains(text, StringComparison.Ordinal));
+
     // the actions of an item sit in its menu
     private async Task ActAsync(IRenderedComponent<HeaderConfiguration> page, string item, string action)
     {
-        await page.Find($"[data-header-item='{item}'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        await Menu(page, $"{item}").ClickAsync(new());
         _popovers.WaitForElement($"[data-testid='{action}']");
         await _popovers.InvokeAsync(() => _popovers.Find($"[data-testid='{action}']").ClickAsync(new()));
     }
@@ -55,14 +70,14 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         page.WaitForAssertion(() => page.FindAll("[data-header-item]").Count.ShouldBe(HeaderItems.BuiltIn.Count + 1));
         page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.About);
         // the account menu cannot leave the bars
-        await page.Find($"[data-header-item='{HeaderItems.User}'] [data-testid='header-item-menu'] button").ClickAsync(new());
-        _popovers.WaitForElement("[data-testid='header-up']");
+        await Menu(page, $"{HeaderItems.User}").ClickAsync(new());
+        _popovers.WaitForElement(".mud-menu-item");
         _popovers.FindAll("[data-testid='header-place-Hidden']").ShouldBeEmpty();
         _popovers.FindAll("[data-testid='header-place-Overflow']").ShouldBeEmpty();
         _popovers.FindAll("[data-testid='header-access']").ShouldBeEmpty();
-        await page.Find($"[data-header-item='{HeaderItems.User}'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        await Menu(page, $"{HeaderItems.User}").ClickAsync(new());
 
-        await ActAsync(page, HeaderItems.Search, "header-up");
+        await Row(page, HeaderItems.Search).KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowUp", CtrlKey = true });
         await ActAsync(page, HeaderItems.RightToLeft, "header-place-Hidden");
         await ActAsync(page, HeaderItems.Theme, "header-place-Overflow");
         await page.Find($"[data-display='{AssistantDisplay.AppBar}']").ClickAsync(new());
@@ -80,16 +95,17 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     {
         var page = Render<HeaderConfiguration>();
         page.WaitForAssertion(() => page.FindAll("[data-header-item]").Count.ShouldBe(HeaderItems.BuiltIn.Count + 1));
-        var drop = page.FindComponent<MudDropContainer<HeaderItem>>().Instance.ItemDropped;
-        HeaderItem Item(string id) => HeaderItems.BuiltIn.Single(i => i.Id == id);
+        Task<bool> Drop(string id, HeaderPlacement zone, int index) => page.InvokeAsync(() => Tree(page).MoveAsync(NodeOf(page, id), NodeOf(page, zone.ToString()), index));
 
-        await page.InvokeAsync(() => drop.InvokeAsync(new MudItemDropInfo<HeaderItem>(Item(HeaderItems.Search), nameof(HeaderPlacement.Overflow), 0)));
-        await page.InvokeAsync(() => drop.InvokeAsync(new MudItemDropInfo<HeaderItem>(Item(HeaderItems.RightToLeft), nameof(HeaderPlacement.Bar), 0)));
-        await page.InvokeAsync(() => drop.InvokeAsync(new MudItemDropInfo<HeaderItem>(Item(HeaderItems.Theme), nameof(HeaderPlacement.Hidden), 0)));
-        await page.InvokeAsync(() => drop.InvokeAsync(new MudItemDropInfo<HeaderItem>(Item(HeaderItems.User), nameof(HeaderPlacement.Hidden), 0)));
+        (await Drop(HeaderItems.Search, HeaderPlacement.Overflow, 0)).ShouldBeTrue();
+        (await Drop(HeaderItems.RightToLeft, HeaderPlacement.Bar, 0)).ShouldBeTrue();
+        (await Drop(HeaderItems.Theme, HeaderPlacement.Hidden, 0)).ShouldBeTrue();
+        (await Drop(HeaderItems.User, HeaderPlacement.Hidden, 0)).ShouldBeFalse();
+        // an item is no area: nothing goes into it, and nothing to the top level
+        (await page.InvokeAsync(() => Tree(page).MoveAsync(NodeOf(page, HeaderItems.About), null!, 0))).ShouldBeFalse();
 
         page.WaitForAssertion(() => page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.RightToLeft));
-        page.Find($"[data-header-zone='{HeaderPlacement.Overflow}'] [data-header-item]").GetAttribute("data-header-item").ShouldBe(HeaderItems.Search);
+        page.FindAll($"[data-header-item][data-placement='{HeaderPlacement.Overflow}']")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.Search);
         page.Find($"[data-header-item='{HeaderItems.Search}']").GetAttribute("data-placement").ShouldBe(nameof(HeaderPlacement.Overflow));
         page.Find($"[data-header-item='{HeaderItems.User}']").GetAttribute("data-placement").ShouldBe(nameof(HeaderPlacement.Bar));
         await page.Find("[data-testid='header-save']").ClickAsync(new());
@@ -111,7 +127,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         page.FindAll($"[data-header-item='{HeaderItems.About}'] [data-testid='header-access-badge']").ShouldBeEmpty();
 
         // the permissions are chosen in a side sheet, not below the list
-        await page.Find($"[data-header-item='{HeaderItems.About}'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        await Menu(page, $"{HeaderItems.About}").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='header-access']");
         var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-access']").ClickAsync(new()));
         _dialogs.WaitForElement("[data-testid='visible-for-dialog'] [data-picker-permission='Mail.A'] input");
@@ -150,7 +166,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         page.Find($"[data-header-item='{HeaderItems.About}'] [data-testid='header-access-groups']").TextContent.ShouldContain("A +1");
 
         // the search rule is opened and saved unchanged; the about rule is not touched
-        await page.Find($"[data-header-item='{HeaderItems.Search}'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        await Menu(page, $"{HeaderItems.Search}").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='header-access']");
         var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-access']").ClickAsync(new()));
         _dialogs.WaitForElement("[data-testid='visible-for-apply']");
@@ -179,7 +195,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         await ActAsync(page, HeaderItems.About, "header-place-SecondBar");
         await ActAsync(page, HeaderItems.User, "header-place-SecondBar");
 
-        page.WaitForAssertion(() => page.Find($"[data-header-zone='{HeaderPlacement.SecondBar}'] [data-header-item='{HeaderItems.About}']"));
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}'][data-placement='{HeaderPlacement.SecondBar}']"));
         page.Find("[data-preview-bar='0']").GetAttribute("data-position").ShouldBe("Right");
         page.Find("[data-preview-bar='1']").GetAttribute("data-position").ShouldBe("Top");
         await page.Find("[data-testid='header-save']").ClickAsync(new());
@@ -217,7 +233,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
             new SettingValueDto(HeaderSettings.SecondPosition, "Left", true),
         ]);
         var page = Render<HeaderConfiguration>();
-        page.WaitForAssertion(() => page.Find($"[data-header-zone='{HeaderPlacement.SecondBar}'] [data-header-item='{HeaderItems.About}']"));
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}'][data-placement='{HeaderPlacement.SecondBar}']"));
 
         await page.Find("[data-testid='header-second'] input").ChangeAsync(new() { Value = false });
         await page.Find("[data-testid='header-save']").ClickAsync(new());
@@ -239,10 +255,10 @@ public sealed class HeaderConfigurationTests : ClientTestBase
 
         page.WaitForAssertion(() => page.FindAll("[data-header-item^='spacer']").Select(e => e.GetAttribute("data-placement")).ShouldBe(["Bar", "Bar"]));
         page.FindAll("[data-preview-spacer]").Count.ShouldBe(2);
-        await page.Find("[data-header-item='spacer-2'] [data-testid='header-item-menu'] button").ClickAsync(new());
-        _popovers.WaitForElement("[data-testid='header-remove']");
+        await Menu(page, "spacer-2").ClickAsync(new());
+        _popovers.WaitForElement(".mud-menu-item");
         _popovers.FindAll("[data-testid='header-place-Hidden']").ShouldBeEmpty();
-        await _popovers.Find("[data-testid='header-remove']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => MenuItem("Delete").ClickAsync(new()));
         page.WaitForAssertion(() => page.FindAll("[data-header-item^='spacer']").Count.ShouldBe(1));
         await page.Find("[data-testid='header-save']").ClickAsync(new());
 
@@ -315,7 +331,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         page.FindAll("[data-header-item='link:1'] [data-testid='header-new-tab']").ShouldBeEmpty();
 
         // edited back to the default: another site opens in a new tab, and the row says so
-        await page.Find("[data-header-item='link:1'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        await Menu(page, "link:1").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='header-edit']");
         var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-edit']").ClickAsync(new()));
         _dialogs.WaitForElement("input[data-testid='nav-link-title']");
@@ -344,7 +360,7 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         var page = Render<HeaderConfiguration>();
         page.WaitForAssertion(() => page.Find("[data-header-item='report:7'] [data-testid='header-new-tab']"));
 
-        await page.Find("[data-header-item='report:7'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        await Menu(page, "report:7").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='header-edit']");
         var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-edit']").ClickAsync(new()));
         _dialogs.WaitForElement("input[data-testid='nav-link-title']");
@@ -399,6 +415,49 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         await page.Find("[data-testid='header-save']").ClickAsync(new());
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v =>
             HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == "report:7").Link!.Target == "report:7"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Built_in_items_and_the_areas_are_not_deleted_and_the_areas_stay_in_place()
+    {
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.Search}']"));
+
+        await Menu(page, HeaderItems.Search).ClickAsync(new());
+        _popovers.WaitForElement(".mud-menu-item");
+        MenuItem("Delete").ClassList.ShouldContain("mud-disabled");
+        await Menu(page, HeaderItems.Search).ClickAsync(new());
+        await Row(page, HeaderItems.Search).KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Delete" });
+        page.Find($"[data-header-item='{HeaderItems.Search}']");
+
+        (await page.InvokeAsync(() => Tree(page).RemoveAsync(NodeOf(page, nameof(HeaderPlacement.Bar))))).ShouldBeFalse();
+        (await page.InvokeAsync(() => Tree(page).MoveDownAsync(NodeOf(page, nameof(HeaderPlacement.Bar))))).ShouldBeFalse();
+        page.FindAll("[data-header-zone]").Select(z => z.GetAttribute("data-header-zone")).ShouldBe(["Bar", "Overflow", "Hidden"]);
+    }
+
+    [Fact]
+    public async Task Another_administrators_save_shows_unless_the_page_holds_changes()
+    {
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => realtime.Invocations.ShouldContain((Coworkee.Contracts.Realtime.RealtimeHubMethods.Subscribe, SettingTopics.Global)));
+        page.WaitForAssertion(() => page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.About));
+
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, """[{"id":"search","placement":"Bar"},{"id":"about","placement":"Overflow"}]""", true),
+            new SettingValueDto(AiSettingNames.Display, null, false),
+        ]);
+        realtime.Push(SettingTopics.Global);
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}']").GetAttribute("data-placement").ShouldBe(nameof(HeaderPlacement.Overflow)));
+
+        // with a change of its own the page keeps it
+        await page.Find("[data-testid='header-add-spacer']").ClickAsync(new());
+        Api.ClearReceivedCalls();
+        realtime.Push(SettingTopics.Global);
+
+        _ = Api.DidNotReceiveWithAnyArgs().GetSettingsAsync(default, default);
+        page.Find("[data-header-item='spacer']");
     }
 
     private sealed class Bar : IAppBarContributor

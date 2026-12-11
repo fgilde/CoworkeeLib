@@ -9,12 +9,14 @@ using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
+using MudBlazor.Extensions.Components;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
 /// <summary>
 /// The app bars of the installation: their edges (<see cref="HeaderSettings.Position"/>, <see cref="HeaderSettings.SecondPosition"/>), their items
-/// (<see cref="HeaderSettings.Items"/>) and where the assistant shows (<see cref="AiSettingNames.Display"/>), saved as system wide settings.
+/// (<see cref="HeaderSettings.Items"/>, a tree: the areas of the bars are its groups) and where the assistant shows (<see cref="AiSettingNames.Display"/>),
+/// saved as system wide settings. Reloads when another administrator saves while this page holds no changes.
 /// </summary>
 public partial class HeaderConfiguration
 {
@@ -35,14 +37,14 @@ public partial class HeaderConfiguration
         (HeaderPosition.Left, "Left edge", Icons.Material.Outlined.BorderLeft),
     ];
 
-    // kept grouped by placement, so the list order is the order within each zone
-    private List<(HeaderItem Item, HeaderPlacement Placement)>? _items;
+    // the areas in their order, each with its items in order
+    private List<HeaderNode>? _zones;
+    private MudExTreeEdit<HeaderNode>? _tree;
+    private bool _expand;
     private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
     // the rules opened in this session: only they lose groups gone or out of reach on save
     private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
-    private MudDropContainer<HeaderItem>? _drop;
-    private bool _reorder;
     private HeaderPosition _position = HeaderPosition.Top;
     private HeaderPosition? _second;
     private string _display = AssistantDisplay.BottomRight;
@@ -50,6 +52,9 @@ public partial class HeaderConfiguration
     private bool _hasAssistant;
     private bool _busy;
     private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
+    // the settings as stored and as the page showed them: a realtime reload waits while the page differs from them
+    private string? _stored;
+    private string? _loaded;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -86,6 +91,8 @@ public partial class HeaderConfiguration
         }
     }
 
+    private List<(HeaderItem Item, HeaderPlacement Placement)> Items => [.. _zones!.SelectMany(z => z.Children!.Select(n => (n.Item!, z.Placement)))];
+
     private IEnumerable<(int Bar, HeaderPosition Position)> Bars => _second is { } second ? [(0, _position), (1, second)] : [(0, _position)];
 
     private string PreviewPageStyle
@@ -99,9 +106,17 @@ public partial class HeaderConfiguration
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private Task LoadAsync() => Snackbar.RunAsync(async () =>
+    private static readonly string[] Stored = [HeaderSettings.Items, HeaderSettings.Position, HeaderSettings.SecondPosition, AiSettingNames.Display];
+
+    private Task LoadAsync(bool onlyWhenChanged = false) => Snackbar.RunAsync(async () =>
     {
         var values = (await Api.GetSettingsAsync(SettingScope.Global)).ToDictionary(v => v.Name, v => v.Value, StringComparer.Ordinal);
+        var stored = string.Join('\n', Stored.Select(values.GetValueOrDefault));
+        if (onlyWhenChanged && stored == _stored)
+        {
+            return;
+        }
+
         var layout = HeaderLayout.From(values);
         _position = layout.Position;
         _second = layout.Second;
@@ -119,7 +134,18 @@ public partial class HeaderConfiguration
         _hasAssistant = values.ContainsKey(AiSettingNames.Display);
         _display = values.GetValueOrDefault(AiSettingNames.Display) is { } display && AssistantDisplay.All.Contains(display) ? display : AssistantDisplay.BottomRight;
         _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
+        _stored = stored;
+        _loaded = Current;
     });
+
+    // another administrator saved: show it, unless this page holds changes of its own
+    private async Task SettingsChangedAsync()
+    {
+        if (!_busy && _zones is not null && Current == _loaded)
+        {
+            await LoadAsync(onlyWhenChanged: true);
+        }
+    }
 
     private void Reset()
     {
@@ -144,49 +170,69 @@ public partial class HeaderConfiguration
 
     private void ToggleSecond(bool on)
     {
-        if (on)
-        {
-            _second = _position == HeaderPosition.Right ? HeaderPosition.Left : HeaderPosition.Right;
-            return;
-        }
-
+        var items = Items;
         // without the second bar its items are the first bar's
-        _second = null;
-        Show(_items!.Select(i => (i.Item, HeaderLayout.Default.Effective(i.Placement))));
+        _second = on ? _position == HeaderPosition.Right ? HeaderPosition.Left : HeaderPosition.Right : null;
+        Show(on ? items : items.Select(i => (i.Item, HeaderLayout.Default.Effective(i.Placement))));
     }
 
     private void Show(IEnumerable<(HeaderItem Item, HeaderPlacement Placement)> items)
     {
-        _items = [.. items.OrderBy(i => i.Placement)];
-        _reorder = true;
+        var list = items.ToList();
+        _zones = [.. Zones.Select(z => HeaderNode.Zone(z.Zone, z.Label, z.Icon, list.Where(i => i.Placement == z.Zone).Select(i => HeaderNode.Of(i.Item, z.Zone))))];
+        _expand = true;
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        // the zones remember the order they saw first; once the container has the new list they forget it and follow the list
-        if (_reorder && _drop is not null)
+        // a new tree starts open, as the first one does
+        if (_expand && _tree is not null)
         {
-            _reorder = false;
-            _drop.Refresh();
+            _expand = false;
+            _tree.ExpandAll();
         }
     }
 
-    private IEnumerable<HeaderItem> InZone(HeaderPlacement placement) => _items!.Where(i => i.Placement == placement).Select(i => i.Item);
+    private IEnumerable<HeaderItem> InZone(HeaderPlacement placement) => _zones!.Find(z => z.Placement == placement)?.Children!.Select(n => n.Item!) ?? [];
 
-    private HeaderPlacement PlacementOf(HeaderItem item) => _items!.Find(i => i.Item.Id == item.Id).Placement;
+    private HeaderNode ZoneOf(HeaderPlacement placement) => _zones!.Single(z => z.Placement == placement);
+
+    private string Text(HeaderNode node) => node.Item is { } item ? item.Link is null ? L[item.Title] : item.Title : L[node.Label!];
 
     // the account menu stays in a bar: without it nobody signs out; a spacer or an own entry is removed instead of hidden
     private static bool CanPlace(HeaderItem item, HeaderPlacement placement) =>
         (item.Id != HeaderItems.User || placement is HeaderPlacement.Bar or HeaderPlacement.SecondBar)
         && !((HeaderItems.IsSpacer(item.Id) || item.Link is not null) && placement == HeaderPlacement.Hidden);
 
-    // a new spacer starts the first bar: what follows it moves to the far end; dragged on, it splits wherever it lands
-    private void AddSpacer()
+    // the areas stay as they are; items go only into an area that takes them, and only spacers and own items are deleted
+    private static bool CanChange(MudExTreeEditChange<HeaderNode> change) => change.Kind switch
     {
-        var items = _items!;
-        var spacer = HeaderItems.SpacerItem(HeaderItems.NewSpacerId(items.Select(i => i.Item.Id)));
-        items.Insert(items.Count(i => i.Placement < HeaderPlacement.Bar), (spacer, HeaderPlacement.Bar));
-        Show(items);
+        MudExTreeEditChangeKind.Removed => change.Node.Item is { } item && (HeaderItems.IsSpacer(item.Id) || item.Link is not null),
+        MudExTreeEditChangeKind.Moved => change.Node.Item is { } item && change.NewParent is { Item: null } zone && CanPlace(item, zone.Placement),
+        MudExTreeEditChangeKind.Added => change.NewParent is { Item: null },
+        _ => false,
+    };
+
+    private void Changed(MudExTreeEditChange<HeaderNode> change)
+    {
+        if (change.NewParent is { } zone)
+        {
+            change.Node.Placement = zone.Placement;
+        }
+    }
+
+    // a menu closes only after its item's click finished: a dialog opened from it runs on its own, or the menu would stay open behind the dialog
+    private void Detached(Func<Task> dialog) => _ = InvokeAsync(async () =>
+    {
+        await Snackbar.RunAsync(dialog);
+        StateHasChanged();
+    });
+
+    // a new spacer starts the first bar: what follows it moves to the far end; dragged on, it splits wherever it lands
+    private async Task AddSpacerAsync()
+    {
+        var spacer = HeaderItems.SpacerItem(HeaderItems.NewSpacerId(Items.Select(i => i.Item.Id)));
+        await _tree!.InsertAsync(HeaderNode.Of(spacer, HeaderPlacement.Bar), ZoneOf(HeaderPlacement.Bar), 0);
     }
 
     private async Task AddLinkAsync()
@@ -197,23 +243,33 @@ public partial class HeaderConfiguration
         }
 
         var icon = input.Icon ?? Icons.Material.Outlined.Link;
-        var key = NavigationItems.NewLinkKey(_items!.Select(i => i.Item.Id));
-        AddOwn(new HeaderItem(key, input.Title, icon, 0, Link: new HeaderLink(input.Title, icon, input.Href, OpenMode: input.OpenMode)));
+        var key = NavigationItems.NewLinkKey(Items.Select(i => i.Item.Id));
+        await AddOwnAsync(new HeaderItem(key, input.Title, icon, 0, Link: new HeaderLink(input.Title, icon, input.Href, OpenMode: input.OpenMode)));
     }
 
-    private void AddReport(INavigationTargetProvider provider, NavigationTarget target)
+    private async Task AddReportAsync(INavigationTargetProvider provider, NavigationTarget target)
     {
         var key = $"{provider.Kind}:{target.Id}";
-        if (!_items!.Exists(i => i.Item.Id == key))
+        if (!Items.Exists(i => i.Item.Id == key))
         {
-            AddOwn(new HeaderItem(key, target.Title, provider.Icon, 0, Link: new HeaderLink(target.Title, provider.Icon, Target: key)));
+            await AddOwnAsync(new HeaderItem(key, target.Title, provider.Icon, 0, Link: new HeaderLink(target.Title, provider.Icon, Target: key)));
+        }
+    }
+
+    // a new own item ends the first bar
+    private async Task AddOwnAsync(HeaderItem item)
+    {
+        var node = HeaderNode.Of(item, HeaderPlacement.Bar);
+        if (await _tree!.InsertAsync(node, ZoneOf(HeaderPlacement.Bar)))
+        {
+            await _tree.SelectAsync(node);
         }
     }
 
     // title, icon and how it opens; a link's address too
-    private async Task EditAsync(int index)
+    private async Task EditAsync(HeaderNode node)
     {
-        var (item, placement) = _items![index];
+        var item = node.Item!;
         var link = item.Link!;
         var own = link.Target is null;
         if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", link.Title], new NavLinkInput(link.Title, link.Href ?? string.Empty, link.Icon, link.OpenMode), withAddress: own,
@@ -224,68 +280,20 @@ public partial class HeaderConfiguration
 
         var icon = input.Icon ?? link.Icon;
         var edited = link with { Title = input.Title, Icon = icon, Href = own ? input.Href : link.Href, OpenMode = input.OpenMode };
-        _items[index] = (item with { Title = input.Title, Icon = icon, Link = edited }, placement);
-        Show(_items);
+        node.Item = item with { Title = input.Title, Icon = icon, Link = edited };
     }
 
     private bool OpensInNewTab(HeaderItem item) => item.Link is { } link && HeaderItems.Opens(link, Providers) == NavOpenMode.Standalone;
 
-    // a new own item ends the first bar
-    private void AddOwn(HeaderItem item)
-    {
-        _items!.Insert(_items.Count(i => i.Placement == HeaderPlacement.Bar), (item, HeaderPlacement.Bar));
-        Show(_items);
-    }
-
     // what already limits a report on its own: its sharing
     private string? InheritedAccess(HeaderItem item) => item.Link?.Target is { } target ? NavigationTargets.Find(_pickable, target)?.Access : null;
 
-    private void Remove(int index)
-    {
-        _items!.RemoveAt(index);
-        Show(_items);
-    }
-
-    private static Color ZoneColor(HeaderPlacement placement) => placement switch
-    {
-        HeaderPlacement.Bar or HeaderPlacement.Overflow => Color.Primary,
-        HeaderPlacement.SecondBar or HeaderPlacement.SecondOverflow => Color.Secondary,
-        _ => Color.Default,
-    };
-
-    private bool CanMove(int index, int by) => index + by >= 0 && index + by < _items!.Count && _items[index + by].Placement == _items[index].Placement;
-
-    private void Move(int index, int by)
-    {
-        (_items![index], _items[index + by]) = (_items[index + by], _items[index]);
-        Show(_items);
-    }
-
-    private void Place(int index, HeaderPlacement placement)
-    {
-        _items![index] = (_items[index].Item, placement);
-        Show(_items);
-    }
-
-    private void Dropped(MudItemDropInfo<HeaderItem> drop)
-    {
-        var placement = Enum.Parse<HeaderPlacement>(drop.DropzoneIdentifier);
-        if (drop.Item is not { } item || !CanPlace(item, placement))
-        {
-            Show(_items!);
-            return;
-        }
-
-        var rest = _items!.Where(i => i.Item.Id != item.Id).ToList();
-        rest.Insert(rest.Count(i => i.Placement < placement) + Math.Clamp(drop.IndexInZone, 0, rest.Count(i => i.Placement == placement)), (item, placement));
-        Show(rest);
-    }
-
     private VisibleFor Access(string id) => _access.GetValueOrDefault(id) ?? new VisibleFor();
 
-    private async Task EditAccessAsync(HeaderItem item)
+    private async Task EditAccessAsync(HeaderNode node)
     {
-        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", L[item.Title]], Access(item.Id), InheritedAccess(item), _groupNames) is not { } chosen)
+        var item = node.Item!;
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", Text(node)], Access(item.Id), InheritedAccess(item), _groupNames) is not { } chosen)
         {
             return;
         }
@@ -293,9 +301,34 @@ public partial class HeaderConfiguration
         VisibleFor.Apply(_access, item.Id, chosen);
         _edited.Add(item.Id);
         _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
-        // the drop zones render their items once; refreshing them shows the lock at once
-        Show(_items!);
     }
+
+    // what saving writes; the page holds changes while it differs from what it wrote or loaded
+    private Dictionary<string, string?> Settings()
+    {
+        var items = Items;
+        var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
+        // the default header is saved as none, so items added later keep finding their default place
+        var header = _access.Count == 0 && items.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
+            ? null
+            : HeaderItems.Serialize(items.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
+                ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
+                : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
+        var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [HeaderSettings.Items] = header,
+            [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
+            [HeaderSettings.SecondPosition] = _second?.ToString(),
+        };
+        if (_hasAssistant)
+        {
+            settings[AiSettingNames.Display] = _display;
+        }
+
+        return settings;
+    }
+
+    private string Current => string.Join('\n', Settings().Select(s => $"{s.Key}={s.Value}"));
 
     private async Task SaveAsync()
     {
@@ -303,29 +336,44 @@ public partial class HeaderConfiguration
         try
         {
             await VisibleFor.DropUnknownGroupsAsync(Api, _access, _edited);
-            var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
-            // the default header is saved as none, so items added later keep finding their default place
-            var header = _access.Count == 0 && _items!.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
-                ? null
-                : HeaderItems.Serialize(_items!.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
-                    ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
-                    : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
-            var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
+            var settings = Settings();
+            if (await Snackbar.RunAsync(() => Api.SetSettingsAsync(SettingScope.Global, settings), L["Saved"]))
             {
-                [HeaderSettings.Items] = header,
-                [HeaderSettings.Position] = _position == HeaderPosition.Top ? null : _position.ToString(),
-                [HeaderSettings.SecondPosition] = _second?.ToString(),
-            };
-            if (_hasAssistant)
-            {
-                settings[AiSettingNames.Display] = _display;
+                _stored = string.Join('\n', Stored.Select(settings.GetValueOrDefault));
+                _loaded = Current;
             }
-
-            await Snackbar.RunAsync(() => Api.SetSettingsAsync(SettingScope.Global, settings), L["Saved"]);
         }
         finally
         {
             _busy = false;
         }
     }
+}
+
+/// <summary>A node of the header editor: an area of the bars (<see cref="Children"/> are its items) or an item.</summary>
+internal sealed class HeaderNode
+{
+    private HeaderNode()
+    {
+    }
+
+    /// <summary>The area, or the area the item is in.</summary>
+    public HeaderPlacement Placement { get; set; }
+
+    public HeaderItem? Item { get; set; }
+
+    /// <summary>The area's name (a text key); null for an item.</summary>
+    public string? Label { get; private init; }
+
+    /// <summary>The area's items; null for an item.</summary>
+    public List<HeaderNode>? Children { get; private init; }
+
+    public string Icon => Item?.Icon ?? _icon!;
+
+    private string? _icon;
+
+    public static HeaderNode Zone(HeaderPlacement placement, string label, string icon, IEnumerable<HeaderNode> items) =>
+        new() { Placement = placement, Label = label, _icon = icon, Children = [.. items] };
+
+    public static HeaderNode Of(HeaderItem item, HeaderPlacement placement) => new() { Item = item, Placement = placement };
 }
