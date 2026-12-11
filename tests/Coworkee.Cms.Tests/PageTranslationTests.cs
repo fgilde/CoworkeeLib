@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
+using Coworkee.Core.Security;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Cms.Tests;
 
@@ -114,6 +117,29 @@ public sealed class PageTranslationTests(CmsApp app) : IAsyncLifetime
         // the kept translation renders as Markdown now
         var markdown = await UpdateAsync(page.Id, Page(new CmsPageTranslationDto("de", "Impressum", "# Hallo")) with { Format = CmsFormat.Markdown });
         markdown.Translations!.Single().Html.ShouldStartWith("<h1");
+    }
+
+    // rows from before the translations: the migration adds the columns empty (NULL)
+    [Fact]
+    public async Task Pages_and_versions_saved_before_translations_read_as_without_any()
+    {
+        var page = await CreateAsync(Page());
+        await app.InDbAsync(new ImpersonatedUser(null, null), async services =>
+        {
+            var db = services.GetRequiredService<CmsTestDbContext>();
+            var schema = db.Database.IsSqlite() ? "" : "cw.";
+            await db.Database.ExecuteSqlRawAsync($"""update {schema}"CmsPages" set "Translations" = NULL""", Ct);
+            return await db.Database.ExecuteSqlRawAsync($"""update {schema}"CmsPageVersions" set "Translations" = NULL""", Ct);
+        });
+
+        (await OpenAsync(SignedOut("de"))).Title.ShouldBe("Imprint");
+        (await SignedOut("de").GetFromJsonAsync<List<CmsVisiblePageDto>>($"{Pages}/visible", Ct))!.Single().Title.ShouldBe("Imprint");
+        (await Admin.GetFromJsonAsync<CmsPageDto>($"{Pages}/{page.Id}", Ct))!.Translations.ShouldBeEmpty();
+        (await Admin.GetFromJsonAsync<CmsPageVersionDto>($"{Pages}/{page.Id}/versions/1", Ct))!.Translations.ShouldBeEmpty();
+        // a save keeping them (null) and a restore of the old version work
+        (await UpdateAsync(page.Id, Page() with { Translations = null })).Translations.ShouldBeEmpty();
+        (await Admin.PostAsync($"{Pages}/{page.Id}/versions/1/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await UpdateAsync(page.Id, Page(new CmsPageTranslationDto("de", "Impressum", "Wer wir sind")))).Translations!.Single().Culture.ShouldBe("de");
     }
 
     [Theory]

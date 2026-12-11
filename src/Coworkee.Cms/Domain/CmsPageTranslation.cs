@@ -27,6 +27,6 @@ public sealed class CmsPageTranslation
     }
 
     /// <summary>The translation for <paramref name="chain"/> (<see cref="Chain"/>): the most specific culture first, null when none matches.</summary>
-    public static T? Pick<T>(IEnumerable<T> translations, Func<T, string> culture, IReadOnlyList<string> chain) where T : class =>
-        chain.Select(c => translations.FirstOrDefault(t => string.Equals(culture(t), c, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(t => t is not null);
+    public static T? Pick<T>(IEnumerable<T>? translations, Func<T, string> culture, IReadOnlyList<string> chain) where T : class =>
+        translations is null ? null : chain.Select(c => translations.FirstOrDefault(t => string.Equals(culture(t), c, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(t => t is not null);
 }

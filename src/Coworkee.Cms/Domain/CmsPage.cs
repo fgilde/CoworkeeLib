@@ -40,7 +40,7 @@ public sealed class CmsPage : AuditedEntity, IMultiTenant, IHasRealtimeSignals
 
     public int FooterOrder { get; set; }
 
-    /// <summary>The page in other languages; <see cref="Title"/> and <see cref="Content"/> show in every language without one.</summary>
+    /// <summary>The page in other languages; <see cref="Title"/> and <see cref="Content"/> show in every language without one. Null in rows saved before the column existed.</summary>
     public List<CmsPageTranslation> Translations { get; set; } = [];
 
     /// <summary>The number of the latest <see cref="CmsPageVersion"/>.</summary>
