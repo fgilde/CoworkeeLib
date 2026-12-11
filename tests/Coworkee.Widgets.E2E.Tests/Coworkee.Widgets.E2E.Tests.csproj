@@ -13,11 +13,14 @@
     <!-- the sign-in pages with the proof of work in a real browser (E2EAuth) -->
     <ProjectReference Include="..\..\src\Coworkee.AuthServer\Coworkee.AuthServer.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Testing\Coworkee.Testing.csproj" />
+    <!-- the visual editor of CMS pages (RichTextLayoutTests): MailMentionHtml, tiptap-layout.js and MudExRichTextEditor's files -->
+    <ProjectReference Include="..\..\src\Coworkee.Client.Blazor\Coworkee.Client.Blazor.csproj" />
     <PackageReference Include="Microsoft.Playwright" />
     <None Include="Pages\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- the app's service worker, served by the stand-in backend: it must leave the "as me" frame to the browser -->
     <Compile Include="..\..\src\Coworkee.Bff\Pwa\PwaServiceWorker.cs" Link="PwaServiceWorker.cs" />
     <!-- the developer portal's listener of the preview frame, tested on a portal page of port B -->
     <None Include="..\..\src\Coworkee.Client.Blazor\wwwroot\widget-preview.js" Link="Pages\widget-preview.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Coworkee.Client.Blazor\wwwroot\tiptap-layout.js" Link="Pages\editor\tiptap-layout.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

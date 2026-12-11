@@ -41,7 +41,7 @@
             @if (_mode == EditorMode.Visual)
             {
                 <div @ref="_visualHost" class="@(EditChip is null ? "cw-mail-visual" : "cw-mail-visual cw-mail-chips-edit")" data-testid="mail-visual" @onkeydown="Touch" @onmousedown="Touch" @onpaste="Touch" @ondrop="Touch">
-                    <RichTextEditor @ref="_visual" Value="@_html" ValueChanged="VisualChangedAsync" Modules="_modules" Tools="_tools" Height="@Height" />
+                    <RichTextEditor @ref="_visual" Engine="@(Layout ? RichTextBackend.TipTap : RichTextBackend.FromSettings)" Value="@_html" ValueChanged="VisualChangedAsync" Modules="_modules" Tools="_tools" Height="@Height" />
                 </div>
             }
             else

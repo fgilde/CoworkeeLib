@@ -105,9 +105,10 @@ else
                 <div>
                     @if (_format == CmsFormat.Html)
                     {
-                        @* the mail editor's visual and source modes, the engine of the editor setting; markup the visual editor would change stays a protected chip,
-                           a web component's chip opens its attributes on a click *@
+                        @* the mail editor's visual and source modes; the visual mode keeps the layout (TipTap) and shows it with the page's styles, web components
+                           and what it cannot hold stay protected chips, a web component's chip opens its attributes on a click *@
                         <MailBodyEditor @key="_culture" @ref="_html" Value="@_content" ValueChanged="ContentChanged" Placeholders="false" Label="@L["Source"]" Height="460px"
+                                        ContentClass="cw-cms-content"
                                         EditChip="@(_widgets is { Count: > 0 } ? EditWidgetAsync : null)" />
                     }
                     else

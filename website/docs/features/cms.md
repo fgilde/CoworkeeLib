@@ -24,6 +24,10 @@ A page has a title, an address (`imprint`, `help/getting-started`) and its conte
 
 The imprint in the editor: the Markdown source on the left, the preview the server rendered on the right.
 
+A designed HTML page stays what it is in **Visual**: its sections, cards, header, footer and lists keep their elements, classes, `role` and `aria-*`, show with the page's styles, and every text in them can be changed in place; saving writes the same structure back with the new text. Only web components and what the editor cannot hold (scripts, forms, tables, an element with text and blocks side by side) are chips; a page that would be one big chip opens in Source with a hint.
+
+![A designed help page in the visual mode: header, steps and footer styled as on the page, the text editable, the web component a chip](../assets/screenshots/cms-visual-layout-light.webp){ .shot loading=lazy }
+
 ![The versions of the imprint, version 2 selected and shown in the preview next to the list](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
 
 Five versions with author and time; version 2 is shown in the preview, the arrow next to a version restores it.

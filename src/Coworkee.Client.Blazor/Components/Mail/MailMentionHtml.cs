@@ -21,6 +21,8 @@ public static partial class MailMentionHtml
     /// <summary>Replaces mention spans by their placeholder and protected chips by their source; a span whose value is not a known variable becomes inert text.</summary>
     public static string ToScriban(string html, IReadOnlyCollection<string> known)
     {
+        // TipTap ends a document whose last block is no paragraph (a layout's root) with an empty one of its own
+        html = TrailingParagraph().Replace(html, string.Empty);
         var result = new System.Text.StringBuilder();
         var raws = new List<string>();
         var position = 0;
@@ -81,11 +83,25 @@ public static partial class MailMentionHtml
         return chips;
     }
 
-    public static string ToMentions(string body, IReadOnlyCollection<string> known, Func<string, string>? localize = null) =>
-        Walk(body, known, localize ?? (key => key)).Html;
+    /// <summary>The visual editor's markup of a stored body: known placeholders as mentions, what the editor would rewrite as protected chips.</summary>
+    /// <param name="body">The stored source.</param>
+    /// <param name="known">The placeholders that become mentions.</param>
+    /// <param name="localize">Translates the kind of a chip (Table, List, ...).</param>
+    /// <param name="layout">Layout mode (<see cref="MailVisualMode"/>): containers, inline elements and images stay elements.</param>
+    public static string ToMentions(string body, IReadOnlyCollection<string> known, Func<string, string>? localize = null, bool layout = false) =>
+        Walk(body, known, localize ?? (key => key), layout).Html;
 
     /// <summary>Whether every fragment the editor would rewrite can become a chip: false for an unclosed or stray element.</summary>
-    internal static bool Protectable(string body) => Walk(body, [], key => key).Complete;
+    internal static bool Protectable(string body, bool layout = false) => Walk(body, [], key => key, layout).Complete;
+
+    /// <summary>Whether the whole body would become one chip of a block (a page whose root holds text and blocks side by side): no use in the visual editor.</summary>
+    internal static bool OneLayoutChip(string body)
+    {
+        var html = Walk(body, [], key => key, true).Html;
+        var chips = Chips(html);
+        return chips.Count == 1 && string.IsNullOrWhiteSpace(html[..chips[0].Start]) && string.IsNullOrWhiteSpace(html[chips[0].End..])
+            && Token().Match(chips[0].Raw) is { Groups: var groups } && MailVisualMode.Blocks.Contains(groups["name"].Value);
+    }
 
     public static string Mention(string name)
     {
@@ -121,7 +137,7 @@ public static partial class MailMentionHtml
         }
     }
 
-    private static (string Html, bool Complete) Walk(string body, IReadOnlyCollection<string> known, Func<string, string> localize)
+    private static (string Html, bool Complete) Walk(string body, IReadOnlyCollection<string> known, Func<string, string> localize, bool layout)
     {
         var tokens = Token().Matches(body);
         var result = new System.Text.StringBuilder();
@@ -148,13 +164,13 @@ public static partial class MailMentionHtml
             var name = token.Groups["name"].Value;
             if (token.Value[1] == '/')
             {
-                complete &= MailVisualMode.Kept(name, string.Empty);
+                complete &= MailVisualMode.Kept(name, string.Empty, layout);
                 result.Append(token.Value);
                 continue;
             }
 
             var close = Void.Contains(name) || token.Value.EndsWith("/>", StringComparison.Ordinal) ? i : Close(tokens, i, name);
-            if (MailVisualMode.Kept(name, token.Groups["attributes"].Value) && (close < 0 || OnlyItems(body, tokens, name, i, close)))
+            if (Keeps(body, tokens, i, close, layout))
             {
                 result.Append(token.Value);
                 continue;
@@ -174,6 +190,60 @@ public static partial class MailMentionHtml
         }
 
         return (result.Append(body, position, body.Length - position).ToString(), complete);
+    }
+
+    // whether the element opened at tokens[open] (closed at tokens[close], -1 never) stays an element: a tag the editor keeps, a list of items only, and in
+    // layout mode a container of blocks or of text, not of both (the editor would wrap its text in a paragraph)
+    private static bool Keeps(string body, MatchCollection tokens, int open, int close, bool layout)
+    {
+        var name = tokens[open].Groups["name"].Value;
+        return MailVisualMode.Kept(name, tokens[open].Groups["attributes"].Value, layout)
+            && (close < 0 || OnlyItems(body, tokens, name, open, close))
+            && (!layout || close <= open || !MailVisualMode.Containers.Contains(name) || !Mixed(body, tokens, open, close));
+    }
+
+    // whether the children of a container are text (or inline elements) and blocks side by side; a chip goes with either, the editor places it like a block
+    // between blocks (ToScriban unwraps the paragraph around it) and inline in text
+    private static bool Mixed(string body, MatchCollection tokens, int open, int close)
+    {
+        bool blocks = false, inline = false;
+        var position = tokens[open].Index + tokens[open].Length;
+        for (var k = open + 1; k < close; k++)
+        {
+            var token = tokens[k];
+            inline |= !string.IsNullOrWhiteSpace(body[position..token.Index]);
+            position = token.Index + token.Length;
+            if (token.Groups["scriban"].Success)
+            {
+                inline |= !Logic().IsMatch(token.Value);
+                continue;
+            }
+
+            if (!token.Groups["tag"].Success || token.Value[1] == '/')
+            {
+                continue;
+            }
+
+            var name = token.Groups["name"].Value;
+            var end = Void.Contains(name) || token.Value.EndsWith("/>", StringComparison.Ordinal) ? k : Close(tokens, k, name);
+            if (end < 0)
+            {
+                // never closed: the body cannot be edited visually anyway
+                return true;
+            }
+
+            if (Keeps(body, tokens, k, end, true))
+            {
+                blocks |= MailVisualMode.Blocks.Contains(name);
+                inline |= !MailVisualMode.Blocks.Contains(name);
+            }
+
+            position = tokens[end].Index + tokens[end].Length;
+            k = end;
+        }
+
+        inline |= !string.IsNullOrWhiteSpace(body[position..tokens[close].Index]);
+        return blocks && inline;
     }
 
     // index of the tag closing the element opened at tokens[open], -1 if it is never closed
@@ -298,6 +368,9 @@ public static partial class MailMentionHtml
 
     [GeneratedRegex(@"<p>(?<chips>\s*(?:\uE000\d+\uE001\s*)+)</p>")]
     private static partial Regex ChipsOnlyParagraph();
+
+    [GeneratedRegex("<p></p>$")]
+    private static partial Regex TrailingParagraph();
 
     [GeneratedRegex(@"\uE000(\d+)\uE001")]
     private static partial Regex Marker();

@@ -24,6 +24,10 @@ Eine Seite hat einen Titel, eine Adresse (`imprint`, `help/getting-started`) und
 
 Das Impressum im Editor: links der Markdown-Quelltext, rechts die Vorschau, wie der Server sie gerendert hat.
 
+Eine gestaltete HTML-Seite bleibt im Modus **Visuell**, was sie ist: Abschnitte, Karten, Kopf, Fuß und Listen behalten ihre Elemente, Klassen, `role` und `aria-*`, erscheinen mit den Styles der Seite, und jeder Text darin lässt sich direkt ändern; beim Speichern kommt dieselbe Struktur mit dem neuen Text zurück. Nur Web-Komponenten und was der Editor nicht halten kann (Skripte, Formulare, Tabellen, ein Element mit Text und Blöcken nebeneinander) sind Chips; eine Seite, die ein einziger großer Chip wäre, öffnet mit einem Hinweis im Quelltext.
+
+![Eine gestaltete Hilfeseite im visuellen Modus: Kopf, Schritte und Fuß gestaltet wie auf der Seite, der Text bearbeitbar, die Web-Komponente ein Chip](../assets/screenshots/cms-visual-layout-light.webp){ .shot loading=lazy }
+
 ![Die Versionen des Impressums, Version 2 ausgewählt und neben der Liste in der Vorschau](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
 
 Fünf Versionen mit Autor und Zeit; Version 2 steht in der Vorschau, der Pfeil neben einer Version stellt sie wieder her.

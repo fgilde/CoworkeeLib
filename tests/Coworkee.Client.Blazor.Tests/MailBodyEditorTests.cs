@@ -259,7 +259,7 @@ public sealed class MailBodyEditorTests : ClientTestBase
         cut.FindComponents<MailVariablesPanel>().ShouldBeEmpty();
         var tools = cut.FindComponent<MudExTiptapEdit>().Instance.Tools.ShouldNotBeNull();
         tools.OfType<MudExRichTextEditor.Types.CustomTool>().ShouldBeEmpty();
-        var module = (MentionModule<MailPlaceholder>)cut.FindComponent<RichTextEditor>().Instance.Modules.Single();
+        var module = cut.FindComponent<RichTextEditor>().Instance.Modules.OfType<MentionModule<MailPlaceholder>>().Single();
         (await module.GetSuggestions('{', "x")).ShouldBeEmpty();
         // braces are plain text here, not a placeholder
         cut.FindComponent<RichTextEditor>().Instance.Value.ShouldNotBeNull().ShouldContain("{{ x }}");
@@ -268,6 +268,33 @@ public sealed class MailBodyEditorTests : ClientTestBase
         var source = cut.FindComponent<CodeEditor>().Instance;
         (source.Completions, source.CompletionTrigger, source.Highlight).ShouldBe((null, null, null));
         source.Label.ShouldBe("Content");
+    }
+
+    [Fact]
+    public async Task Without_placeholders_the_layout_stays_editable_on_TipTap_also_when_the_setting_is_Quill()
+    {
+        await UseRichTextEditorAsync(EditorSettings.Quill);
+        const string page = "<div class=\"page\" role=\"main\"><h1 class=\"title\">Hi</h1><section class=\"card\"><cw-test></cw-test></section></div>";
+
+        var cut = Render<MailBodyEditor>(p => p.Add(e => e.Value, page).Add(e => e.Placeholders, false).Add(e => e.ContentClass, "cw-cms-content"));
+
+        cut.FindComponents<MudExRichTextEdit>().ShouldBeEmpty();
+        var tiptap = cut.FindComponent<MudExTiptapEdit>().Instance;
+        tiptap.Modules.OfType<TiptapLayoutModule>().ShouldHaveSingleItem();
+        // the containers reach the editor as they are, only the web component is a chip
+        var html = cut.FindComponent<RichTextEditor>().Instance.Value.ShouldNotBeNull();
+        html.ShouldStartWith("<div class=\"page\" role=\"main\"><h1 class=\"title\">Hi</h1><section class=\"card\"><span class=\"mention\"");
+        MailMentionHtml.Chips(html).ShouldHaveSingleItem().Raw.ShouldBe("<cw-test></cw-test>");
+    }
+
+    [Fact]
+    public void A_page_the_visual_editor_cannot_hold_opens_in_the_source_with_a_hint()
+    {
+        var cut = Render<MailBodyEditor>(p => p.Add(e => e.Value, "<div class=\"page\"><h1>Hi</h1>loose text</div>").Add(e => e.Placeholders, false));
+
+        cut.FindComponents<RichTextEditor>().ShouldBeEmpty();
+        cut.FindComponent<CodeEditor>();
+        cut.Find("[data-testid='mail-visual-hint']");
     }
 
     [Fact]
