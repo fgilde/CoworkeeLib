@@ -246,7 +246,7 @@ A page asks for the same itself through the scoped `LayoutState`: `SetBare(true)
 protected override void OnParametersSet() => Layout.SetBare(true);   // only this page, without the chrome
 ```
 
-A page that knows only after a load whether it wants the layout (a CMS page asks the server) carries `[LayoutAfterLoad]` and is a library page (`CoworkeePage`). When the app starts on it, the layout shows only the page until it calls `SetBare`: a page without layout never starts the app bar and navigation, nor their loads. Reached later inside the app, the chrome stays until the page decides.
+A page that knows only after a load whether it wants the layout (a CMS page asks the server) carries `[LayoutAfterLoad]` (a page of the app or of the library; what counts is the page the router renders at the address). When the app starts on it, the layout shows only the page until it calls `SetBare`: a page without layout never starts the app bar and navigation, nor their loads. Reached later inside the app, the chrome stays until the page decides.
 
 Signed out (a public CMS page), the layout asks the server nothing that needs a sign-in: no client settings, no themes to choose from, no permissions (`PermissionStore` answers none), no groups (`GroupScopeState`) and no realtime hub (`RealtimeClient` neither connects nor retries; signing in loads the app anew). The organisation's theme (`/api/v1/themes/current`) and the anonymous reads of a page still load, so a public page keeps the tenant's look.
 

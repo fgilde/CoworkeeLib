@@ -37,7 +37,7 @@ public partial class CoworkeeLayout : IAsyncDisposable
     {
         _embedded = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["embed"] == "1";
         // before the chrome renders: a page without layout must not start it (the page sets Bare either way once it loaded)
-        if (Pages.Match(Nav.ToBaseRelativePath(Nav.Uri))?.Component.IsDefined(typeof(LayoutAfterLoadAttribute), true) == true)
+        if (WaitsForPage())
         {
             State.SetBare(true);
         }
@@ -46,6 +46,20 @@ public partial class CoworkeeLayout : IAsyncDisposable
         State.Changed += Refresh;
         Preferences.Changed += FollowPin;
         Nav.LocationChanged += CloseOnPhone;
+    }
+
+    // the page the router renders carries [LayoutAfterLoad]; for the library's pages (CoworkeePageHost) the one it serves at this address. The router
+    // hands the layout its page through Body (RouteView's delegate); a layout rendered another way (a NotFound fragment) asks the library's pages. An
+    // app page at the same address as a library page wins the route and keeps the chrome
+    private bool WaitsForPage()
+    {
+        var page = (Body?.Target as RouteView)?.RouteData.PageType ?? typeof(CoworkeePageHost);
+        if (page == typeof(CoworkeePageHost))
+        {
+            page = Pages.Match(Nav.ToBaseRelativePath(Nav.Uri))?.Component;
+        }
+
+        return page?.IsDefined(typeof(LayoutAfterLoadAttribute), true) == true;
     }
 
     // phones have no room for the mini strip: the menu is an overlay that closes after each navigation

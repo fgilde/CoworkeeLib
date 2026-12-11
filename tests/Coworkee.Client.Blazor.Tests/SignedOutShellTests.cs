@@ -1,6 +1,12 @@
 using Bunit;
+using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Cms;
+using Coworkee.Client.Blazor.Cms.Api;
+using Coworkee.Client.Blazor.Cms.Pages;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Components.Groups;
+using Coworkee.Client.Blazor.Navigation;
+using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +16,8 @@ namespace Coworkee.Client.Blazor.Tests;
 
 /// <summary>
 /// A visitor without a session (a public CMS page): the layout asks the server nothing that needs a sign-in (client settings, the themes to choose
-/// from, permissions, groups, the realtime hub), which only answered 401. A page that decides on its layout after a load (a CMS page without layout)
-/// keeps the chrome away until it did, so its menus load nothing either. Signed in, all of it loads as before.
+/// from, permissions, groups, the realtime hub), which only answered 401. A CMS page opened directly keeps the chrome away until it loaded, so a page
+/// without layout starts no menus; one that fails to load brings the chrome back with its error. Signed in, all of it loads as before.
 /// </summary>
 public sealed class SignedOutShellTests : ClientTestBase
 {
@@ -19,16 +25,15 @@ public sealed class SignedOutShellTests : ClientTestBase
     {
         Api.GetSetupStatusAsync(Arg.Any<CancellationToken>()).Returns(new SetupStatusDto(true));
         Services.AddScoped<GroupScopeState>();
-        Services.AddSingleton(new Navigation.CoworkeePage("deciding", typeof(DecidingPage), "deciding/{*Slug}"));
+        // the CMS as AddCoworkeeCms registers it, on a substitute API
+        var cms = new CmsOptions();
+        Services.AddSingleton(cms);
+        Services.AddSingleton(Cms);
+        Services.AddScoped<CmsNavigationTargets>();
+        Services.AddSingleton(new CoworkeePage("cms-page", typeof(CmsPageView), cms.Path("{*Slug}")));
     }
 
-    private RenderFragment Deciding(Task loaded, bool bare) => b =>
-    {
-        b.OpenComponent<DecidingPage>(0);
-        b.AddComponentParameter(1, nameof(DecidingPage.Loaded), loaded);
-        b.AddComponentParameter(2, nameof(DecidingPage.WithoutLayout), bare);
-        b.CloseComponent();
-    };
+    private ICmsApi Cms { get; } = Substitute.For<ICmsApi>();
 
     private FakeRealtimeConnection Hub => Services.GetRequiredService<FakeRealtimeConnection>();
 
@@ -83,69 +88,102 @@ public sealed class SignedOutShellTests : ClientTestBase
     }
 
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
-    public async Task A_page_that_decides_on_its_layout_after_a_load_keeps_the_chrome_away_until_then(bool bare)
+    [InlineData(true)]
+    public async Task A_cms_page_opened_directly_keeps_the_chrome_away_until_it_loaded(bool withLayout)
     {
         AddAuthorization();
-        var loaded = new TaskCompletionSource();
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/deciding/imprint");
+        var answer = new TaskCompletionSource<CmsPageViewDto?>();
+        Cms.GetPageAsync("imprint", Arg.Any<CancellationToken>()).Returns(answer.Task);
 
-        var layout = RenderLayout(Deciding(loaded.Task, bare));
-        layout.WaitForAssertion(() => layout.Find("#deciding"));
+        var view = RenderRoute("/pages/imprint");
+        view.WaitForAssertion(() => view.FindComponents<CmsPageView>().ShouldHaveSingleItem());
         await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
-        layout.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
-        layout.FindComponents<CoworkeeNavMenu>().ShouldBeEmpty();
+        view.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
+        view.FindComponents<CoworkeeNavMenu>().ShouldBeEmpty();
 
-        loaded.SetResult();
+        answer.SetResult(new CmsPageViewDto(Guid.CreateVersion7(), "imprint", "Imprint", "<p>Acme</p>", withLayout, 1));
 
-        if (bare)
+        view.WaitForAssertion(() => view.Find("[data-testid=cms-page] h1").TextContent.ShouldBe("Imprint"));
+        if (withLayout)
         {
-            layout.WaitForAssertion(() => layout.Find("#decided"));
-            await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
-            layout.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
-            await Api.DidNotReceive().GetApiDocsAsync(Arg.Any<CancellationToken>());
+            view.WaitForAssertion(() => view.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
         }
         else
         {
-            layout.WaitForAssertion(() => layout.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
+            await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+            view.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
+            await Api.DidNotReceive().GetApiDocsAsync(Arg.Any<CancellationToken>());
         }
     }
 
     [Fact]
-    public async Task A_page_reached_in_the_app_does_not_hide_the_chrome_shown_already()
+    public async Task A_cms_page_that_fails_to_load_shows_the_chrome_and_the_error_and_tries_again()
+    {
+        AddAuthorization();
+        Cms.GetPageAsync("imprint", Arg.Any<CancellationToken>()).Returns(
+            _ => throw new ApiException(503, null, null),
+            _ => new CmsPageViewDto(Guid.CreateVersion7(), "imprint", "Imprint", "<p>Acme</p>", false, 1));
+
+        var view = RenderRoute("/pages/imprint");
+
+        view.WaitForAssertion(() => view.Find("[data-testid=cms-load-failed]").TextContent.ShouldContain("The data could not be loaded."));
+        view.WaitForAssertion(() => view.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
+
+        await view.Find("[data-testid=cms-retry]").ClickAsync(new());
+
+        view.WaitForAssertion(() => view.Find("[data-testid=cms-page] h1").TextContent.ShouldBe("Imprint"));
+        view.WaitForAssertion(() => view.FindComponents<CoworkeeAppBar>().ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void An_app_page_at_the_address_of_a_cms_page_keeps_the_chrome()
     {
         AddAuthorization().SetAuthorized("Ada");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/pages/imprint");
+
+        var view = Render<RouteView>(p => p
+            .Add(r => r.RouteData, new RouteData(typeof(AppPage), new Dictionary<string, object?>()))
+            .Add(r => r.DefaultLayout, typeof(CoworkeeLayout)));
+
+        view.WaitForAssertion(() => view.Find("#app-page"));
+        view.WaitForAssertion(() => view.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
+        Services.GetRequiredService<LayoutState>().Bare.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_cms_page_reached_in_the_app_does_not_hide_the_chrome_shown_already()
+    {
+        AddAuthorization().SetAuthorized("Ada");
+        Cms.GetPageAsync("imprint", Arg.Any<CancellationToken>()).Returns(new TaskCompletionSource<CmsPageViewDto?>().Task);
         var layout = RenderLayout();
         layout.WaitForAssertion(() => layout.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
 
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/deciding/imprint");
-        layout.Render(p => p.Add(l => l.Body, Deciding(new TaskCompletionSource().Task, true)));
-        layout.WaitForAssertion(() => layout.Find("#deciding"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/pages/imprint");
+        layout.Render(p => p.Add(l => l.Body, b =>
+        {
+            b.OpenComponent<CmsPageView>(0);
+            b.AddComponentParameter(1, nameof(CmsPageView.Slug), "imprint");
+            b.CloseComponent();
+        }));
+        layout.WaitForAssertion(() => layout.FindComponents<CmsPageView>().ShouldHaveSingleItem());
         await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
 
         layout.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty();
     }
 
-    [LayoutAfterLoad]
-    private sealed class DecidingPage : ComponentBase
+    // as the app's router does: the library's pages through CoworkeePageHost, in the default layout
+    private IRenderedComponent<RouteView> RenderRoute(string address)
     {
-        private bool _decided;
+        Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+        return Render<RouteView>(p => p
+            .Add(r => r.RouteData, new RouteData(typeof(CoworkeePageHost), new Dictionary<string, object?> { ["Path"] = address.TrimStart('/') }))
+            .Add(r => r.DefaultLayout, typeof(CoworkeeLayout)));
+    }
 
-        [Parameter] public Task Loaded { get; set; } = Task.CompletedTask;
-
-        [Parameter] public bool WithoutLayout { get; set; }
-
-        [Inject] private LayoutState Layout { get; set; } = null!;
-
-        protected override async Task OnInitializedAsync()
-        {
-            await Loaded;
-            Layout.SetBare(WithoutLayout);
-            _decided = true;
-        }
-
+    private sealed class AppPage : ComponentBase
+    {
         protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder) =>
-            builder.AddMarkupContent(0, _decided ? "<p id='decided'>page</p>" : "<p id='deciding'>loading</p>");
+            builder.AddMarkupContent(0, "<p id='app-page'>app</p>");
     }
 }

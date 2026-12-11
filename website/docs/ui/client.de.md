@@ -246,7 +246,7 @@ Eine Seite verlangt dasselbe selbst über den scoped `LayoutState`: `SetBare(tru
 protected override void OnParametersSet() => Layout.SetBare(true);   // nur diese Seite, ohne Rahmen der App
 ```
 
-Eine Seite, die erst nach einem Ladevorgang weiß, ob sie das Layout will (eine CMS-Seite fragt den Server), trägt `[LayoutAfterLoad]` und ist eine Seite der Bibliothek (`CoworkeePage`). Startet die App auf ihr, zeigt das Layout nur die Seite, bis sie `SetBare` aufruft: Eine Seite ohne Layout startet App-Leiste und Navigation nie, auch nicht deren Ladevorgänge. Erst später innerhalb der App erreicht, bleibt der Rahmen, bis die Seite entscheidet.
+Eine Seite, die erst nach einem Ladevorgang weiß, ob sie das Layout will (eine CMS-Seite fragt den Server), trägt `[LayoutAfterLoad]` (eine Seite der App oder der Bibliothek; es zählt die Seite, die der Router unter der Adresse rendert). Startet die App auf ihr, zeigt das Layout nur die Seite, bis sie `SetBare` aufruft: Eine Seite ohne Layout startet App-Leiste und Navigation nie, auch nicht deren Ladevorgänge. Erst später innerhalb der App erreicht, bleibt der Rahmen, bis die Seite entscheidet.
 
 Abgemeldet (eine öffentliche CMS-Seite) fragt das Layout den Server nichts, was eine Anmeldung braucht: keine Client-Einstellungen, keine Themes zur Auswahl, keine Rechte (`PermissionStore` antwortet mit keinen), keine Gruppen (`GroupScopeState`) und keinen Realtime-Hub (`RealtimeClient` verbindet sich weder noch versucht er es erneut; eine Anmeldung lädt die App neu). Das Theme der Organisation (`/api/v1/themes/current`) und die anonymen Lesezugriffe einer Seite laden weiter, eine öffentliche Seite behält also das Aussehen des Mandanten.
 

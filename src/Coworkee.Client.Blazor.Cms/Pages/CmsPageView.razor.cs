@@ -1,3 +1,4 @@
+using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Cms.Api;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Localization;
@@ -16,6 +17,7 @@ public partial class CmsPageView : IDisposable
 {
     private CmsPageViewDto? _page;
     private bool _notFound;
+    private bool _failed;
     private string? _loaded;
 
     // cancelled when the view goes: a late answer must not strip the layout from the next page or send it to the sign-in
@@ -52,6 +54,7 @@ public partial class CmsPageView : IDisposable
             _loaded = Slug;
             _page = null;
             _notFound = false;
+            _failed = false;
             await LoadAsync();
         }
     }
@@ -69,6 +72,17 @@ public partial class CmsPageView : IDisposable
         {
             return;
         }
+        // the server or the network failed (not a missing page, that is null): a page shown keeps showing, else the layout comes back with the error
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            if (!gone.IsCancellationRequested && slug == Slug && _page is null)
+            {
+                _failed = true;
+                Layout.SetBare(false);
+            }
+
+            return;
+        }
 
         if (gone.IsCancellationRequested || slug != Slug)
         {
@@ -76,6 +90,7 @@ public partial class CmsPageView : IDisposable
         }
 
         _page = page;
+        _failed = false;
         _notFound = page is null;
         Layout.SetBare(page is { WithLayout: false });
 
@@ -84,6 +99,12 @@ public partial class CmsPageView : IDisposable
         {
             Nav.NavigateTo(ClientOptions.SignInHref(Nav.ToBaseRelativePath(Nav.Uri)), forceLoad: true);
         }
+    }
+
+    private Task RetryAsync()
+    {
+        _failed = false;
+        return LoadAsync();
     }
 
     private void Reload() => InvokeAsync(async () =>

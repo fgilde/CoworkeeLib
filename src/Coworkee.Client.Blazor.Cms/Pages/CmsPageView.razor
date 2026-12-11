@@ -11,6 +11,13 @@
         <div class="cw-cms-content" data-testid="cms-content"><CmsHtml Html="@_page.Html" /></div>
     </article>
 }
+else if (_failed)
+{
+    <MudAlert Severity="Severity.Error" Class="ma-4" data-testid="cms-load-failed">
+        @L["The data could not be loaded."]
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" OnClick="RetryAsync" Class="ml-2" data-testid="cms-retry">@L["Try again"]</MudButton>
+    </MudAlert>
+}
 else if (_notFound)
 {
     <MudText Class="pa-4" data-testid="not-found">@L["Not found."]</MudText>
