@@ -124,13 +124,15 @@ public sealed class LanguageSwitchTests
         var texts = new WidgetLocalizer();
         var handler = new BootHandler();
         using var languages = new LoaderWidgetLanguages(js, new WidgetConfig("http://localhost/", null, "en", "light"), texts, new Factory(handler));
-        js.Received(1).InvokeVoid("cw._languages", Arg.Any<object?[]?>());
+        // registered with its culture, then again with the cultures the boot brought: the loader checks the visitor's stored choice against them
+        js.Received(1).InvokeVoid("cw._languages", Arg.Is<object?[]?>(a => (string)a![1]! == "en" && a[2] == null));
         var changed = 0;
         languages.Changed += () => changed++;
         var culture = CultureInfo.CurrentCulture;
         try
         {
             languages.Load(Three);
+            js.Received(1).InvokeVoid("cw._languages", Arg.Is<object?[]?>(a => a![2] != null));
             await languages.UseAsync("de");
             await js.Received(1).InvokeAsync<IJSVoidResult>("cw.setCulture", Arg.Is<object?[]?>(a => (string)a![0]! == "de"));
 
@@ -146,6 +148,49 @@ public sealed class LanguageSwitchTests
         {
             CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = culture;
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = null;
+        }
+    }
+
+    [Fact]
+    public async Task Of_two_quick_switches_the_later_one_wins_whichever_answer_comes_last()
+    {
+        var js = Substitute.For<IJSInProcessRuntime>();
+        var texts = new WidgetLocalizer();
+        var handler = new SlowHandler();
+        using var languages = new LoaderWidgetLanguages(js, new WidgetConfig("http://localhost/", null, "en", "light"), texts, new Factory(handler));
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            var german = languages.OnCultureChanged("de");
+            var french = languages.OnCultureChanged("fr");
+            handler.Answer("fr", "Langue");
+            await french;
+            handler.Answer("de", "Sprache");
+            await german;
+
+            languages.Culture.ShouldBe("fr");
+            texts["Language"].Value.ShouldBe("Langue");
+            CultureInfo.CurrentUICulture.Name.ShouldBe("fr");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = culture;
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = null;
+        }
+    }
+
+    // answers each culture's boot call when the test says so
+    private sealed class SlowHandler : HttpMessageHandler
+    {
+        private readonly Dictionary<string, TaskCompletionSource<string>> _answers = new() { ["de"] = new(), ["fr"] = new() };
+
+        public void Answer(string culture, string text) => _answers[culture].SetResult(text);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var culture = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["culture"]!;
+            var boot = new WidgetBootDto(null, new Dictionary<string, string> { ["Language"] = await _answers[culture].Task }, Three);
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = JsonContent.Create(boot, options: new JsonSerializerOptions(JsonSerializerDefaults.Web)) };
         }
     }
 

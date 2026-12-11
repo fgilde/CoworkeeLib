@@ -71,4 +71,38 @@ public sealed class CultureSwitchTests(E2EHost fixture)
         (await page.EvaluateAsync<string>("() => localStorage.getItem('cw.culture')")).ShouldBe("en");
         host.Errors.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Only_languages_the_app_offers_are_kept_and_a_switch_before_the_widgets_run_reaches_them()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(fixture.Site("host.html?culture=en"));
+        var page = host.Page;
+        var title = page.Locator("#list-g .cw-sample-list__title");
+
+        // a stored language the app does not offer (switched off since) is dropped: data-culture applies
+        await page.EvaluateAsync("() => localStorage.setItem('cw.culture', 'tlh')");
+        await page.ReloadAsync();
+        await host.ReadyAsync();
+        await Expect(title).ToHaveTextAsync("All");
+        (await page.EvaluateAsync<string?>("() => localStorage.getItem('cw.culture')")).ShouldBeNull();
+        (await page.EvaluateAsync<string>("() => cw.config.culture")).ShouldBe("en");
+
+        // refused, not kept; another form of an offered language finds it
+        (await page.EvaluateAsync<string>("() => cw.setCulture('tlh').then(() => 'switched', e => e.message)")).ShouldContain("not switched on");
+        (await page.EvaluateAsync<string?>("() => localStorage.getItem('cw.culture')")).ShouldBeNull();
+        await page.EvaluateAsync("() => cw.setCulture('de-AT')");
+        await Expect(title).ToHaveTextAsync("Alle");
+        (await page.EvaluateAsync<string>("() => localStorage.getItem('cw.culture')")).ShouldBe("de");
+
+        // a page that switches as soon as the loader runs, before the widgets started: they start in that language and the choice is kept
+        await using var early = await fixture.OpenAsync();
+        await early.Context.AddInitScriptAsync("const t = setInterval(() => { if (window.cw?.setCulture) { clearInterval(t); cw.setCulture('de'); } }, 1);");
+        await early.Page.GotoAsync(fixture.Site("host.html?culture=en"));
+        await early.ReadyAsync();
+        await Expect(early.Page.Locator("#list-g .cw-sample-list__title")).ToHaveTextAsync("Alle");
+        (await early.Page.EvaluateAsync<string>("() => localStorage.getItem('cw.culture')")).ShouldBe("de");
+        host.Errors.ShouldBeEmpty();
+        early.Errors.ShouldBeEmpty();
+    }
 }

@@ -22,13 +22,14 @@ public sealed class LoaderWidgetLanguages : IWidgetLanguages, IDisposable
     private readonly WidgetLocalizer _texts;
     private readonly IHttpClientFactory _clients;
     private readonly DotNetObjectReference<LoaderWidgetLanguages> _self;
+    private int _switches;
 
     public LoaderWidgetLanguages(IJSRuntime js, WidgetConfig config, WidgetLocalizer texts, IHttpClientFactory clients)
     {
         (_js, _config, _texts, _clients) = (js, config, texts, clients);
         Culture = config.Culture;
         _self = DotNetObjectReference.Create(this);
-        ((IJSInProcessRuntime)js).InvokeVoid("cw._languages", _self);
+        Register();
     }
 
     public IReadOnlyList<LanguageDto> Languages { get; private set; } = [];
@@ -42,7 +43,12 @@ public sealed class LoaderWidgetLanguages : IWidgetLanguages, IDisposable
     {
         Languages = languages ?? [];
         Changed?.Invoke();
+        Register();
     }
+
+    // the loader drops a stored choice the app no longer offers and forwards a switch made before this service existed
+    private void Register() =>
+        ((IJSInProcessRuntime)_js).InvokeVoid("cw._languages", _self, Culture, Languages.Count == 0 ? null : Languages.Select(l => l.Culture).ToArray());
 
     public async Task UseAsync(string culture) => await _js.InvokeVoidAsync("cw.setCulture", culture);
 
@@ -50,10 +56,13 @@ public sealed class LoaderWidgetLanguages : IWidgetLanguages, IDisposable
     [JSInvokable]
     public async Task OnCultureChanged(string culture)
     {
+        // of two quick switches the later one wins, whichever answer comes last
+        var mine = ++_switches;
         try
         {
             var url = $"api/v1/widgets/boot?culture={Uri.EscapeDataString(culture)}&theme={Uri.EscapeDataString(_config.Theme)}";
-            if (await _clients.CreateClient(CoworkeeWidget.HttpClientName).GetFromJsonAsync(url, CoworkeeWidgetsJson.Default.WidgetBootDto) is { } boot)
+            if (await _clients.CreateClient(CoworkeeWidget.HttpClientName).GetFromJsonAsync(url, CoworkeeWidgetsJson.Default.WidgetBootDto) is { } boot
+                && mine == _switches)
             {
                 _texts.Load(boot.Texts);
             }
@@ -61,6 +70,11 @@ public sealed class LoaderWidgetLanguages : IWidgetLanguages, IDisposable
         catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException or TaskCanceledException or InvalidOperationException)
         {
             // the texts stay as they were; formats follow the new culture
+        }
+
+        if (mine != _switches)
+        {
+            return;
         }
 
         Culture = culture;
