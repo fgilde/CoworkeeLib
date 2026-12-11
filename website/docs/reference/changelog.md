@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.53 (2026-12-11)
 
 - CMS pages keep `class` on all allowed elements (only tokens of letters, digits, `-`, `_` and `:`; other tokens are dropped), `role` and `aria-*`, so an app's CSS can style page content and pages stay accessible. `id`, `name`, `data-*`, `style` rules and event handlers stay removed as before. No action needed; pages that used classes before lost them on render and show them now. See [CMS pages](../modules/cms.md#rendering-and-sanitizing).
 - **Security:** publishable keys are checked against the publishable-key rules (`PublishableDeniedGroups`, `PublishableScopes`, view permissions only) on every request, not only when created. A scope a key stored while it was allowed, and that the rules refuse now (a permission moved into a denied group, a group added to the deny list), no longer counts in any permission check. Personal keys are unaffected. Keys created before need no action; they simply lose such scopes. See [API keys](../security/api-keys.md#publishable-keys).

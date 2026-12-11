@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unveröffentlicht
+## 0.1.53 (2026-12-11)
 
 - CMS-Seiten behalten `class` an allen erlaubten Elementen (nur Token aus Buchstaben, Ziffern, `-`, `_` und `:`; andere Token entfallen), `role` und `aria-*`, damit das CSS einer App Seiteninhalte gestalten kann und Seiten zugänglich bleiben. `id`, `name`, `data-*`, `style`-Regeln und Ereignis-Handler bleiben wie bisher entfernt. Keine Maßnahme nötig; Klassen, die früher beim Rendern verloren gingen, erscheinen jetzt. Siehe [CMS-Seiten](../modules/cms.md#rendering-and-sanitizing).
 - **Sicherheit:** Veröffentlichbare Schlüssel werden bei jeder Anfrage gegen die Regeln für veröffentlichbare Schlüssel geprüft (`PublishableDeniedGroups`, `PublishableScopes`, nur Leserechte), nicht nur beim Anlegen. Ein Scope, den ein Schlüssel gespeichert hat, als er erlaubt war, und den die Regeln jetzt ablehnen (eine Berechtigung in eine verbotene Gruppe verschoben, eine Gruppe zur Verbotsliste hinzugefügt), zählt in keiner Berechtigungsprüfung mehr. Persönliche Schlüssel bleiben unberührt. Früher angelegte Schlüssel brauchen keine Maßnahme; sie verlieren solche Scopes einfach. Siehe [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel).
