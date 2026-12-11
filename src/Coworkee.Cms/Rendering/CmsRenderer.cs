@@ -11,7 +11,7 @@ namespace Coworkee.Cms.Rendering;
 /// Turns a page's source into the HTML visitors get: Markdown through Markdig (HTML inside is kept), then both formats through the same sanitizer.
 /// Nothing that runs survives (scripts, frames, objects, forms, event handlers, <c>javascript:</c> and <c>data:</c> addresses but images); links to other
 /// sites get <c>rel="noopener noreferrer"</c>. HTML pages also keep the registered custom elements (<see cref="CustomElementOptions"/>, the web
-/// components) with exactly their own attributes; Markdown pages do not.
+/// components) with exactly their own attributes; Markdown pages do not. <c>class</c> (safe tokens only), <c>role</c> and <c>aria-*</c> stay on all elements; <c>id</c>, <c>name</c> and <c>data-*</c> do not.
 /// </summary>
 public static partial class CmsRenderer
 {
@@ -36,7 +36,20 @@ public static partial class CmsRenderer
         var html = format == CmsFormat.Markdown ? Markdig.Markdown.ToHtml(content, Markdown) : content;
         var sanitizer = format == CmsFormat.Html && elements is { Elements.Count: > 0 } ? WithElements.GetValue(elements, CreateSanitizer) : Sanitizer;
         var document = sanitizer.SanitizeDom(html);
-        foreach (var link in document.Body!.QuerySelectorAll("a[href]"))
+        foreach (var element in document.Body!.QuerySelectorAll("[class]"))
+        {
+            var classes = element.GetAttribute("class")!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Where(c => ClassToken().IsMatch(c)).ToArray();
+            if (classes.Length == 0)
+            {
+                element.RemoveAttribute("class");
+            }
+            else
+            {
+                element.SetAttribute("class", string.Join(' ', classes));
+            }
+        }
+
+        foreach (var link in document.Body.QuerySelectorAll("a[href]"))
         {
             if (IsExternal(link.GetAttribute("href")!))
             {
@@ -77,6 +90,16 @@ public static partial class CmsRenderer
         // id and name would let a page overwrite document properties (DOM clobbering)
         sanitizer.AllowedAttributes.Remove("id");
         sanitizer.AllowedAttributes.Remove("name");
+        // role and aria-* are accessibility, no data-* (widget data injection); class values are filtered to safe tokens in Render
+        sanitizer.AllowedAttributes.Add("role");
+        sanitizer.AllowedAttributes.Add("class");
+        sanitizer.RemovingAttribute += (_, e) =>
+        {
+            if (e.Reason == RemoveReason.NotAllowedAttribute && AriaAttribute().IsMatch(e.Attribute.Name))
+            {
+                e.Cancel = true;
+            }
+        };
         sanitizer.AllowedSchemes.Add("mailto");
         sanitizer.AllowedSchemes.Add("tel");
         // pasted images stay; data: anywhere else (links, frames, styles) is dropped
@@ -131,4 +154,11 @@ public static partial class CmsRenderer
     // event handler attributes (onclick, onload): letters only, so a parameter such as only-mine stays
     [GeneratedRegex("^on[a-z]*$", RegexOptions.IgnoreCase)]
     private static partial Regex EventHandler();
+
+    [GeneratedRegex("^aria-[a-z]+$")]
+    private static partial Regex AriaAttribute();
+
+    // a class token: letters, digits, - _ : (Tailwind-style variants); anything else is dropped
+    [GeneratedRegex("^[A-Za-z0-9_:-]+$")]
+    private static partial Regex ClassToken();
 }

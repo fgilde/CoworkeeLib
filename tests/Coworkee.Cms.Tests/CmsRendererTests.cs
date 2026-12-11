@@ -25,6 +25,31 @@ public sealed class CmsRendererTests
         Html(content).ShouldNotContain(forbidden, Case.Insensitive);
 
     [Fact]
+    public void Class_role_and_aria_stay()
+    {
+        var html = Html("<div class=\"hero md:flex-row\" role=\"region\" aria-label=\"Intro\" aria-hidden=\"true\">a</div>");
+        html.ShouldBe("<div class=\"hero md:flex-row\" role=\"region\" aria-label=\"Intro\" aria-hidden=\"true\">a</div>");
+    }
+
+    [Fact]
+    public void Id_data_style_and_handlers_go_while_class_stays()
+    {
+        var html = Html("<p id=\"x\" data-set=\"s\" style=\"width:expression(1)\" onclick=\"a()\" class=\"ok\">a</p>");
+        html.ShouldBe("<p class=\"ok\">a</p>");
+    }
+
+    [Fact]
+    public void Bad_class_tokens_are_dropped()
+    {
+        Html("<p class=\"a b&quot;c d{e} f&lt;g x_y-1:z\">a</p>").ShouldBe("<p class=\"a x_y-1:z\">a</p>");
+        Html("<p class=\"{}\">a</p>").ShouldBe("<p>a</p>");
+    }
+
+    [Fact]
+    public void Markdown_keeps_classes_from_raw_html() =>
+        CmsRenderer.Render(CmsFormat.Markdown, "<div class=\"box\" data-x=\"1\" aria-label=\"n\">hi</div>").ShouldContain("<div class=\"box\" aria-label=\"n\">hi</div>");
+
+    [Fact]
     public void Data_images_stay_in_img_src() =>
         Html("<img src=\"data:image/png;base64,iVBORw0KGgo=\">").ShouldContain("src=\"data:image/png;base64,iVBORw0KGgo=\"");
 
