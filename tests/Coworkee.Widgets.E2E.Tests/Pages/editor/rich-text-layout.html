@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The visual editor of CMS pages</title>
+  <link rel="stylesheet" href="_content/MudExRichTextEditor/css/tiptap.mudblazor.css">
+  <style>.cw-cms-content .ac-card { border: 2px solid rgb(1, 2, 3); }</style>
+  <script type="module">
+    // what MudExTiptapEdit and MailBodyEditor set up for a CMS page: the mention module (chips) and the layout module of the library
+    import { initializeMudExTiptapEdit } from './_content/MudExRichTextEditor/js/components/MudExTiptapEdit.js';
+    import { initializeTiptapMentionModule } from './_content/MudExRichTextEditor/modules/tiptap.mention.module.js';
+    import { create } from './_content/Coworkee.Client.Blazor/tiptap-layout.js';
+    window.start = html => {
+      const host = document.getElementById('host');
+      host.innerHTML = html;
+      window.changes = [];
+      const dotnet = { invokeMethodAsync: async (name, html) => { if (name === 'OnContentChanged') changes.push(html); return null; } };
+      const mention = initializeTiptapMentionModule(dotnet,
+        { denotationChars: [], type: 'Coworkee.Client.Blazor.Components.Mail.MailPlaceholder', name: 'mention_MailPlaceholder' });
+      window.edit = initializeMudExTiptapEdit(host, dotnet, { modules: [mention, create({ contentClass: 'cw-cms-content' })] });
+      return edit.getHtml();
+    };
+  </script>
+</head>
+<body>
+  <div id="host"></div>
+</body>
+</html>

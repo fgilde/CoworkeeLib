@@ -12,8 +12,8 @@ namespace Coworkee.Client.Blazor.Components.Mail;
 /// <summary>
 /// Edits a mail body visually (placeholders as chips: <c>{</c>, <c>{{</c>, Ctrl+Space or the toolbar button open the list) or as source
 /// (suggestions after <c>{{</c> and on Ctrl+Space, placeholders highlighted); the value is always plain Scriban/HTML. Without
-/// <see cref="Placeholders"/> it edits plain HTML (CMS pages): no placeholder list, trigger or suggestions; markup the editor would change still
-/// opens as protected chips.
+/// <see cref="Placeholders"/> it edits plain HTML (CMS pages): no placeholder list, trigger or suggestions; layout stays editable (TipTap with
+/// <see cref="TiptapLayoutModule"/>), only what it cannot hold (web components, scripts, forms, tables) opens as protected chips.
 /// </summary>
 public partial class MailBodyEditor : IAsyncDisposable
 {
@@ -48,7 +48,9 @@ public partial class MailBodyEditor : IAsyncDisposable
     protected override void OnInitialized()
     {
         // without placeholders the module still keeps the protected chips (a mention node), it only opens no list: no trigger character
-        _modules = [Placeholders ? new MentionModule<MailPlaceholder>(SearchAsync, '{') : new MentionModule<MailPlaceholder>(SearchAsync, Array.Empty<char>())];
+        _modules = Placeholders
+            ? [new MentionModule<MailPlaceholder>(SearchAsync, '{')]
+            : [new MentionModule<MailPlaceholder>(SearchAsync, Array.Empty<char>()), new TiptapLayoutModule(ContentClass)];
         // what mail clients render: no images (data URLs), no alignment or indent (Quill writes them as classes), no code blocks
         _tools =
         [
@@ -81,7 +83,8 @@ public partial class MailBodyEditor : IAsyncDisposable
 
     /// <summary>
     /// False edits HTML without placeholders: no variables panel (the editor takes the full width), no <c>{</c> list, no Scriban suggestions and no
-    /// placeholder hints. Set once, at the first render.
+    /// placeholder hints. Layout markup (containers with classes, role, aria-*) stays editable in the visual mode, which then always runs on TipTap
+    /// (<see cref="TiptapLayoutModule"/>). Set once, at the first render.
     /// </summary>
     [Parameter] public bool Placeholders { get; set; } = true;
 
@@ -90,10 +93,16 @@ public partial class MailBodyEditor : IAsyncDisposable
     /// </summary>
     [Parameter] public Func<string, Task<string?>>? EditChip { get; set; }
 
+    /// <summary>CSS classes of the visual editor's text area without <see cref="Placeholders"/>, e.g. the page content's, so its styles apply while writing. Set once.</summary>
+    [Parameter] public string? ContentClass { get; set; }
+
     /// <summary>The label of the source editor; "Body" when not set.</summary>
     [Parameter] public string? Label { get; set; }
 
-    private bool VisualAllowed => MailVisualMode.Allowed(Value);
+    private bool VisualAllowed => MailVisualMode.Allowed(Value, Layout);
+
+    // plain HTML (CMS pages) keeps its layout: containers stay containers on TipTap, only what it cannot hold becomes a chip
+    private bool Layout => !Placeholders;
 
     protected override void OnParametersSet()
     {
@@ -121,7 +130,7 @@ public partial class MailBodyEditor : IAsyncDisposable
         {
             _seen = Value;
             _touched = false;
-            _html = MailMentionHtml.ToMentions(Value, _known, Localize);
+            _html = MailMentionHtml.ToMentions(Value, _known, Localize, Layout);
             if (_mode == EditorMode.Visual && !VisualAllowed)
             {
                 _mode = EditorMode.Source;
@@ -145,7 +154,7 @@ public partial class MailBodyEditor : IAsyncDisposable
         }
         else
         {
-            await _visual.InsertHtmlAsync(MailMentionHtml.ToMentions(snippet, _known, Localize));
+            await _visual.InsertHtmlAsync(MailMentionHtml.ToMentions(snippet, _known, Localize, Layout));
         }
     }
 
@@ -162,7 +171,7 @@ public partial class MailBodyEditor : IAsyncDisposable
         }
         else if (_mode == EditorMode.Visual && _visual is not null)
         {
-            await _visual.InsertHtmlAsync(MailMentionHtml.ToMentions(html, _known, Localize));
+            await _visual.InsertHtmlAsync(MailMentionHtml.ToMentions(html, _known, Localize, Layout));
         }
         else
         {
@@ -195,7 +204,7 @@ public partial class MailBodyEditor : IAsyncDisposable
                 return Task.CompletedTask;
             }
 
-            _html = MailMentionHtml.ToMentions(Value, _known, Localize);
+            _html = MailMentionHtml.ToMentions(Value, _known, Localize, Layout);
             _touched = false;
         }
 
@@ -281,7 +290,7 @@ public partial class MailBodyEditor : IAsyncDisposable
         }
 
         Touch();
-        _html = _html[..chip.Start] + MailMentionHtml.ToMentions(replacement, _known, Localize) + _html[chip.End..];
+        _html = _html[..chip.Start] + MailMentionHtml.ToMentions(replacement, _known, Localize, Layout) + _html[chip.End..];
         await EmitAsync(MailMentionHtml.ToScriban(_html, _known));
         StateHasChanged();
     }
