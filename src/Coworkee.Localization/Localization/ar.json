@@ -3275,5 +3275,7 @@
   "Indent": "إزاحة للداخل",
   "Outdent": "إزاحة للخارج",
   "1 link": "رابط واحد",
-  "Open {0} in a new tab": "افتح {0} في علامة تبويب جديدة"
+  "Open {0} in a new tab": "افتح {0} في علامة تبويب جديدة",
+  "Not available": "غير متاح",
+  "Its module or feature is off in this app: the navigation does not show it.": "وحدته أو ميزته متوقفة في هذا التطبيق: التنقل لا يعرضه."
 }

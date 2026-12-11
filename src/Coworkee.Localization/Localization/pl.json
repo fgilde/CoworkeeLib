@@ -3275,5 +3275,7 @@
   "Indent": "Zwiększ wcięcie",
   "Outdent": "Zmniejsz wcięcie",
   "1 link": "1 link",
-  "Open {0} in a new tab": "Otwórz {0} w nowej karcie"
+  "Open {0} in a new tab": "Otwórz {0} w nowej karcie",
+  "Not available": "Niedostępne",
+  "Its module or feature is off in this app: the navigation does not show it.": "Jego moduł lub funkcja są w tej aplikacji wyłączone: nawigacja go nie pokazuje."
 }

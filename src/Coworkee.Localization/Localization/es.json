@@ -3275,5 +3275,7 @@
   "Indent": "Aumentar sangría",
   "Outdent": "Reducir sangría",
   "1 link": "1 enlace",
-  "Open {0} in a new tab": "Abrir {0} en una pestaña nueva"
+  "Open {0} in a new tab": "Abrir {0} en una pestaña nueva",
+  "Not available": "No disponible",
+  "Its module or feature is off in this app: the navigation does not show it.": "Su módulo o función está desactivado en esta aplicación: la navegación no lo muestra."
 }

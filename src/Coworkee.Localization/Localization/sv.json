@@ -3275,5 +3275,7 @@
   "Indent": "Öka indrag",
   "Outdent": "Minska indrag",
   "1 link": "1 länk",
-  "Open {0} in a new tab": "Öppna {0} i en ny flik"
+  "Open {0} in a new tab": "Öppna {0} i en ny flik",
+  "Not available": "Inte tillgänglig",
+  "Its module or feature is off in this app: the navigation does not show it.": "Dess modul eller funktion är avstängd i den här appen: navigeringen visar den inte."
 }

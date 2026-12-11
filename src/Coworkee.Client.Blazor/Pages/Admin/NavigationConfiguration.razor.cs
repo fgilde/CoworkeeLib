@@ -35,9 +35,14 @@ public partial class NavigationConfiguration
     // the setting as stored and the rows the page showed for it: a realtime reload waits while the page differs from them
     private string? _stored;
     private IReadOnlyList<NavItemSetting> _storedRows = [];
+    private HashSet<string> _unavailable = new(StringComparer.OrdinalIgnoreCase);
     private string? _loaded;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
+
+    [Inject] private Features.FeatureStore Features { get; set; } = null!;
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     [Inject] private IEnumerable<INavigationContributor> Contributors { get; set; } = null!;
 
@@ -65,6 +70,36 @@ public partial class NavigationConfiguration
     // every link of the code, not only those the administrator may open: the navigation is arranged for everyone
     private IReadOnlyList<CoworkeeNavItem> Linked => NavigationAccess.Linked(Contributors.SelectMany(c => c.Items), Pages, Options);
 
+    // contributed links of a module or feature this app has off: its permission is not defined, its feature or its own check says no. They stay
+    // arranged (the module may come back), the menu does not show them
+    private async Task<HashSet<string>> UnavailableAsync()
+    {
+        var defined = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            defined.UnionWith((await Api.GetPermissionDefinitionsAsync()).SelectMany(g => g.Permissions).Select(p => p.Name));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Logger.LogWarning(exception, "The permission definitions could not be read; no link is marked as not available.");
+        }
+
+        var unavailable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in Linked)
+        {
+            if ((item.Permission is { } permission && defined.Count > 0 && !defined.Contains(permission))
+                || (item.Feature is { } feature && !await Features.IsEnabledAsync(feature))
+                || (item.Visible is { } visible && !await visible(Services)))
+            {
+                unavailable.Add(item.Href);
+            }
+        }
+
+        return unavailable;
+    }
+
+    private bool Unavailable(NavEntry entry) => entry.Contributed is not null && _unavailable.Contains(entry.Key);
+
     private (IReadOnlyList<NavSection> Sections, IReadOnlyList<NavEntry> Entries) Arrange(IReadOnlyList<NavItemSetting> configured) =>
         NavigationItems.Arrange(Linked, Options, configured);
 
@@ -80,6 +115,7 @@ public partial class NavigationConfiguration
         }
 
         _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
+        _unavailable = await UnavailableAsync();
         _storedRows = NavigationItems.Parse(stored);
         var (sections, entries) = Arrange(_storedRows);
         _access.Clear();

@@ -3275,5 +3275,7 @@
   "Indent": "Girinti artır",
   "Outdent": "Girinti azalt",
   "1 link": "1 bağlantı",
-  "Open {0} in a new tab": "{0} yeni sekmede aç"
+  "Open {0} in a new tab": "{0} yeni sekmede aç",
+  "Not available": "Kullanılamıyor",
+  "Its module or feature is off in this app: the navigation does not show it.": "Modülü veya özelliği bu uygulamada kapalı: gezinme onu göstermez."
 }

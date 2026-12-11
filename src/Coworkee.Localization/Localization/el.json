@@ -3275,5 +3275,7 @@
   "Indent": "Αύξηση εσοχής",
   "Outdent": "Μείωση εσοχής",
   "1 link": "1 σύνδεσμος",
-  "Open {0} in a new tab": "Άνοιγμα του {0} σε νέα καρτέλα"
+  "Open {0} in a new tab": "Άνοιγμα του {0} σε νέα καρτέλα",
+  "Not available": "Μη διαθέσιμο",
+  "Its module or feature is off in this app: the navigation does not show it.": "Η ενότητα ή η λειτουργία του είναι απενεργοποιημένη σε αυτή την εφαρμογή: η πλοήγηση δεν το εμφανίζει."
 }

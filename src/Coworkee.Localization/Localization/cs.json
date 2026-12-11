@@ -3275,5 +3275,7 @@
   "Indent": "Odsadit",
   "Outdent": "Zrušit odsazení",
   "1 link": "1 odkaz",
-  "Open {0} in a new tab": "Otevřít {0} na nové kartě"
+  "Open {0} in a new tab": "Otevřít {0} na nové kartě",
+  "Not available": "Není k dispozici",
+  "Its module or feature is off in this app: the navigation does not show it.": "Jeho modul nebo funkce jsou v této aplikaci vypnuté: navigace ho nezobrazuje."
 }

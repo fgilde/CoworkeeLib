@@ -3275,5 +3275,7 @@
   "Indent": "Aumentar recuo",
   "Outdent": "Diminuir recuo",
   "1 link": "1 link",
-  "Open {0} in a new tab": "Abrir {0} num novo separador"
+  "Open {0} in a new tab": "Abrir {0} num novo separador",
+  "Not available": "Não disponível",
+  "Its module or feature is off in this app: the navigation does not show it.": "O seu módulo ou funcionalidade está desativado nesta aplicação: a navegação não o mostra."
 }

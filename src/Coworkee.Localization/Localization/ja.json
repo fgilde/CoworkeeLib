@@ -3275,5 +3275,7 @@
   "Indent": "インデント",
   "Outdent": "インデント解除",
   "1 link": "1 件のリンク",
-  "Open {0} in a new tab": "{0} を新しいタブで開く"
+  "Open {0} in a new tab": "{0} を新しいタブで開く",
+  "Not available": "利用できません",
+  "Its module or feature is off in this app: the navigation does not show it.": "このアプリではそのモジュールまたは機能がオフです。ナビゲーションには表示されません。"
 }

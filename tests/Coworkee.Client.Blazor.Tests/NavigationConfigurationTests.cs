@@ -129,6 +129,23 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         page.FindAll("[data-nav-item='/secret']").ShouldBeEmpty();
     }
 
+    // a link whose module is off in this app (its permission is not defined) is marked, and still arranged and hidden like any other
+    [Fact]
+    public async Task Links_of_a_module_this_app_has_off_are_marked_and_stay_arrangeable()
+    {
+        Api.GetPermissionDefinitionsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new PermissionGroupDto("Mail", "Mail", [new PermissionDto("Mail.A", "A", [])])]);
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find("[data-nav-item='/shop/orders'] [data-testid='nav-unavailable']"));
+        page.FindAll("[data-nav-item='/shop/products'] [data-testid='nav-unavailable']").ShouldBeEmpty();
+        await ActAsync(page, "/shop/orders", "nav-hide");
+        await MoveAsync(page, "/shop/orders", null, 0);
+        await SaveAsync(page);
+
+        await SavedAsync(rows => rows.Single(r => r.Key == "/shop/orders") is { Hidden: true, Section: null });
+    }
+
     [Fact]
     public async Task A_stored_navigation_comes_back_unchanged_when_saved_without_changes()
     {

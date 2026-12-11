@@ -31,9 +31,10 @@ else
                     {
                         var access = Access(entry.Key);
                         var unoffered = NotOffered(entry);
+                        var unavailable = Unavailable(entry);
                         <div class="d-flex align-center gap-2" data-nav-item="@entry.Key" data-hidden="@(entry.Hidden ? "true" : null)">
                             <div class="flex-grow-1" style="min-width:0">
-                                <MudText Typo="Typo.body2" Class="@(entry.Hidden || unoffered ? "mud-text-disabled text-truncate" : "text-truncate")">@Text(context)</MudText>
+                                <MudText Typo="Typo.body2" Class="@(entry.Hidden || unoffered || unavailable ? "mud-text-disabled text-truncate" : "text-truncate")">@Text(context)</MudText>
                                 @if (entry.Contributed is null && entry.Href is { } href)
                                 {
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-truncate">@href</MudText>
@@ -44,6 +45,12 @@ else
                             {
                                 <MudTooltip Text="@L["Hidden"]">
                                     <MudIcon Icon="@Icons.Material.Outlined.VisibilityOff" Size="Size.Small" Class="mud-text-secondary" role="img" aria-label="@L["Hidden"]" data-testid="nav-hidden" />
+                                </MudTooltip>
+                            }
+                            @if (unavailable)
+                            {
+                                <MudTooltip Text="@L["Its module or feature is off in this app: the navigation does not show it."]">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Block" Class="ma-0" data-testid="nav-unavailable">@L["Not available"]</MudChip>
                                 </MudTooltip>
                             }
                             @if (unoffered)

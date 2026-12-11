@@ -3275,5 +3275,7 @@
   "Indent": "Einrücken",
   "Outdent": "Ausrücken",
   "1 link": "1 Link",
-  "Open {0} in a new tab": "{0} in neuem Tab öffnen"
+  "Open {0} in a new tab": "{0} in neuem Tab öffnen",
+  "Not available": "Nicht verfügbar",
+  "Its module or feature is off in this app: the navigation does not show it.": "Sein Modul oder Feature ist in dieser App aus: Die Navigation zeigt ihn nicht."
 }

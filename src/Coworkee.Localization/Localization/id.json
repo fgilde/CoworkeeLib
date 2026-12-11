@@ -3275,5 +3275,7 @@
   "Indent": "Menjorokkan",
   "Outdent": "Kurangi jorokan",
   "1 link": "1 tautan",
-  "Open {0} in a new tab": "Buka {0} di tab baru"
+  "Open {0} in a new tab": "Buka {0} di tab baru",
+  "Not available": "Tidak tersedia",
+  "Its module or feature is off in this app: the navigation does not show it.": "Modul atau fiturnya nonaktif di aplikasi ini: navigasi tidak menampilkannya."
 }

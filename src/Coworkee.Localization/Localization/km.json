@@ -3275,5 +3275,7 @@
   "Indent": "ចូលបន្ទាត់",
   "Outdent": "ដកការចូលបន្ទាត់",
   "1 link": "តំណ 1",
-  "Open {0} in a new tab": "បើក {0} ក្នុងផ្ទាំងថ្មី"
+  "Open {0} in a new tab": "បើក {0} ក្នុងផ្ទាំងថ្មី",
+  "Not available": "មិនមាន",
+  "Its module or feature is off in this app: the navigation does not show it.": "ម៉ូឌុល ឬមុខងាររបស់វាត្រូវបានបិទក្នុងកម្មវិធីនេះ៖ ការរុករកមិនបង្ហាញវាទេ។"
 }

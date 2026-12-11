@@ -3275,5 +3275,7 @@
   "Indent": "Indryk",
   "Outdent": "Ryk ud",
   "1 link": "1 link",
-  "Open {0} in a new tab": "Åbn {0} i en ny fane"
+  "Open {0} in a new tab": "Åbn {0} i en ny fane",
+  "Not available": "Ikke tilgængelig",
+  "Its module or feature is off in this app: the navigation does not show it.": "Dets modul eller funktion er slået fra i denne app: navigationen viser det ikke."
 }

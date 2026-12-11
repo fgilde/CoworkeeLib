@@ -3275,5 +3275,7 @@
   "Indent": "Увеличить отступ",
   "Outdent": "Уменьшить отступ",
   "1 link": "1 ссылка",
-  "Open {0} in a new tab": "Открыть {0} в новой вкладке"
+  "Open {0} in a new tab": "Открыть {0} в новой вкладке",
+  "Not available": "Недоступно",
+  "Its module or feature is off in this app: the navigation does not show it.": "Его модуль или функция отключены в этом приложении: навигация его не показывает."
 }

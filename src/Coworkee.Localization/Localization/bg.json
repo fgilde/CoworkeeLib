@@ -3275,5 +3275,7 @@
   "Indent": "Увеличи отстъпа",
   "Outdent": "Намали отстъпа",
   "1 link": "1 връзка",
-  "Open {0} in a new tab": "Отвори {0} в нов раздел"
+  "Open {0} in a new tab": "Отвори {0} в нов раздел",
+  "Not available": "Не е налично",
+  "Its module or feature is off in this app: the navigation does not show it.": "Модулът или функцията му са изключени в това приложение: навигацията не го показва."
 }

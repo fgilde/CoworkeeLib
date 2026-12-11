@@ -3275,5 +3275,7 @@
   "Indent": "Aumenta rientro",
   "Outdent": "Riduci rientro",
   "1 link": "1 link",
-  "Open {0} in a new tab": "Apri {0} in una nuova scheda"
+  "Open {0} in a new tab": "Apri {0} in una nuova scheda",
+  "Not available": "Non disponibile",
+  "Its module or feature is off in this app: the navigation does not show it.": "Il suo modulo o la sua funzione è disattivato in questa app: la navigazione non lo mostra."
 }
