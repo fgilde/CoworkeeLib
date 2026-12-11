@@ -128,7 +128,7 @@ The bus starts after the first render, before your `OnAfterRenderAsync`; an over
 | Script attribute | |
 |---|---|
 | `data-key` | a [publishable key](#publishable-keys); without one the components are anonymous until the visitor signs in |
-| `data-culture` | the language of texts, numbers and dates (`de`, `de-CH`); default the browser's. A language the visitor chose ([`cw-language-switch`](#library-components), `cw.setCulture`) wins: it is kept in the page's `localStorage` (`cw.culture`) |
+| `data-culture` | the language of texts, numbers and dates (`de`, `de-CH`); default the browser's. A language the visitor chose ([`cw-language-switch`](#library-components), `cw.setCulture`) wins while the app offers it: it is kept in the page's `localStorage` (`cw.culture`); a stored language the app switched off since is dropped |
 | `data-theme` | `light` (default), `dark`, `auto` (follows the device), or the name of a built-in theme (`Midnight`, `Ocean`), shown light; the modes use the app's current theme |
 | `data-api` | the API's address (http or https), default the script's origin |
 
@@ -159,11 +159,13 @@ off();
 
 **Sign-in from the page**: `cw.login()` (from a click: a popup needs the user's gesture) resolves with `{ name }` and rejects when the user closes the window, denies, or the site may not sign in; `cw.login({ silent: true })` renews without asking; `cw.logout()` signs out. The components follow both.
 
-**Language from the page**: `cw.setCulture('de')` switches every component of the page without a reload: they load the texts of the language and render again, numbers and dates in its format. The choice is kept in the page's `localStorage` and wins over `data-culture` on the next load; `cw-culture-changed` fires on the document with `{ culture }`, also when `cw-language-switch` switched:
+**Language from the page**: `cw.setCulture('de')` switches every component of the page without a reload: they load the texts of the language and render again, numbers and dates in its format. Only languages switched on in the app are taken, in the form the app has them (`de-AT` finds `de`); another one rejects the promise and changes nothing. The choice is kept in the page's `localStorage` and wins over `data-culture` on the next load while the app still offers it (else it is removed and `data-culture` applies); `cw-culture-changed` fires on the document with `{ culture }`, also when `cw-language-switch` switched. A call before the components started is kept: they start in that language. A site that has a URL per language (`/de/…`, `/en/…`) listens to the event and navigates; the stored choice then matches the page it lands on:
 
 ```js
 document.addEventListener('cw-culture-changed', e => document.documentElement.lang = e.detail.culture);
 languageButton.onclick = () => cw.setCulture('fr');   // resolves when the components show the new texts
+// a site with a URL per language
+document.addEventListener('cw-culture-changed', e => location.assign(`/${e.detail.culture}/`));
 ```
 
 ## Sign-in and access

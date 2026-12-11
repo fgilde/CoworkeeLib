@@ -128,7 +128,7 @@ Der Bus startet nach dem ersten Rendern, vor Ihrem `OnAfterRenderAsync`; eine Ü
 | Script-Attribut | |
 |---|---|
 | `data-key` | ein [veröffentlichbarer Schlüssel](#veroffentlichbare-schlussel); ohne sind die Komponenten anonym, bis sich der Besucher anmeldet |
-| `data-culture` | die Sprache von Texten, Zahlen und Datumsangaben (`de`, `de-CH`); Standard die des Browsers. Eine Sprache, die der Besucher gewählt hat ([`cw-language-switch`](#bibliothekskomponenten), `cw.setCulture`), hat Vorrang: Sie bleibt im `localStorage` der Seite (`cw.culture`) |
+| `data-culture` | die Sprache von Texten, Zahlen und Datumsangaben (`de`, `de-CH`); Standard die des Browsers. Eine Sprache, die der Besucher gewählt hat ([`cw-language-switch`](#bibliothekskomponenten), `cw.setCulture`), hat Vorrang, solange die App sie anbietet: Sie bleibt im `localStorage` der Seite (`cw.culture`); eine gespeicherte Sprache, die die App inzwischen ausgeschaltet hat, wird verworfen |
 | `data-theme` | `light` (Standard), `dark`, `auto` (folgt dem Gerät) oder der Name eines eingebauten Themes (`Midnight`, `Ocean`), hell gezeigt; die Modi nehmen das aktuelle Theme der App |
 | `data-api` | die Adresse der API (http oder https), Standard die Herkunft des Scripts |
 
@@ -159,11 +159,13 @@ off();
 
 **Anmeldung von der Seite aus**: `cw.login()` (aus einem Klick: ein Popup braucht die Geste des Nutzers) löst mit `{ name }` auf und lehnt ab, wenn der Nutzer das Fenster schließt, ablehnt oder die Website sich nicht anmelden darf; `cw.login({ silent: true })` erneuert ohne Rückfrage; `cw.logout()` meldet ab. Die Komponenten folgen beidem.
 
-**Sprache von der Seite aus**: `cw.setCulture('de')` schaltet alle Komponenten der Seite ohne Neuladen um: Sie laden die Texte der Sprache und rendern neu, Zahlen und Datumsangaben in ihrem Format. Die Wahl bleibt im `localStorage` der Seite und hat beim nächsten Laden Vorrang vor `data-culture`; `cw-culture-changed` feuert am Dokument mit `{ culture }`, auch wenn `cw-language-switch` umgeschaltet hat:
+**Sprache von der Seite aus**: `cw.setCulture('de')` schaltet alle Komponenten der Seite ohne Neuladen um: Sie laden die Texte der Sprache und rendern neu, Zahlen und Datumsangaben in ihrem Format. Nur in der App eingeschaltete Sprachen werden übernommen, in der Form, in der die App sie hat (`de-AT` findet `de`); jede andere lehnt das Promise ab und ändert nichts. Die Wahl bleibt im `localStorage` der Seite und hat beim nächsten Laden Vorrang vor `data-culture`, solange die App sie noch anbietet (sonst wird sie entfernt und `data-culture` gilt); `cw-culture-changed` feuert am Dokument mit `{ culture }`, auch wenn `cw-language-switch` umgeschaltet hat. Ein Aufruf, bevor die Komponenten gestartet sind, bleibt erhalten: Sie starten in dieser Sprache. Eine Website mit einer URL je Sprache (`/de/…`, `/en/…`) hört auf das Ereignis und navigiert; die gespeicherte Wahl passt dann zur Seite, auf der sie landet:
 
 ```js
 document.addEventListener('cw-culture-changed', e => document.documentElement.lang = e.detail.culture);
 languageButton.onclick = () => cw.setCulture('fr');   // löst auf, sobald die Komponenten die neuen Texte zeigen
+// eine Website mit einer URL je Sprache
+document.addEventListener('cw-culture-changed', e => location.assign(`/${e.detail.culture}/`));
 ```
 
 ## Anmeldung und Zugriff
