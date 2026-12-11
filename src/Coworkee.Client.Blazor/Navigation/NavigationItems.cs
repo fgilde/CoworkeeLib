@@ -191,6 +191,37 @@ public static partial class NavigationItems
 
     public static string Serialize(IEnumerable<NavItemSetting> items) => JsonSerializer.Serialize(items, Json);
 
+    /// <summary>
+    /// <paramref name="rows"/> as the editor writes them, with what it cannot know from the <paramref name="stored"/> rows: rows of links the
+    /// <paramref name="contributed"/> code does not have (a module or feature missing from this client) stay, each after the stored row it followed, and
+    /// the unknown properties of a row (<see cref="NavItemSetting.Extra"/>) go with it.
+    /// </summary>
+    public static List<NavItemSetting> Carry(IReadOnlyList<CoworkeeNavItem> contributed, IReadOnlyList<NavItemSetting> stored, IEnumerable<NavItemSetting> rows)
+    {
+        static string Id(NavItemSetting row) => string.IsNullOrWhiteSpace(row.Key) ? "section:" + Path(row.Section) : row.Key.ToUpperInvariant();
+        var known = contributed.SelectMany(i => (i.FormerHrefs ?? []).Prepend(i.Href)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var extras = stored.Where(r => r.Extra is { Count: > 0 }).DistinctBy(Id).ToDictionary(Id, r => r.Extra);
+        var result = rows.Select(r => extras.TryGetValue(Id(r), out var extra) ? r with { Extra = extra } : r).ToList();
+        for (var i = 0; i < stored.Count; i++)
+        {
+            var row = stored[i];
+            if (string.IsNullOrWhiteSpace(row.Key) || IsOwn(row.Key) || known.Contains(row.Key) || result.Exists(r => Id(r) == Id(row)))
+            {
+                continue;
+            }
+
+            var at = 0;
+            for (var before = i - 1; before >= 0 && at == 0; before--)
+            {
+                at = result.FindIndex(r => Id(r) == Id(stored[before])) + 1;
+            }
+
+            result.Insert(at, row);
+        }
+
+        return result;
+    }
+
     /// <summary>The page that shows a server page or an external site of an entry in a frame inside the layout; it takes the entry's key only.</summary>
     public const string FramePath = "view";
 

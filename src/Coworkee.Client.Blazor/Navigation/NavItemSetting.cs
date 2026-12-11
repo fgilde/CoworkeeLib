@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Settings;
@@ -27,4 +28,8 @@ public sealed record NavItemSetting(
     [JsonPropertyName("newTab")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool LegacyNewTab { get; init; }
+
+    /// <summary>Properties of the row this version does not know (written by a newer one): kept as they are, so a save does not drop them.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; init; }
 }

@@ -24,6 +24,7 @@ public partial class NavFrame : IAsyncDisposable
     private ElementReference _frame;
     private string? _watched;
     private IJSObjectReference? _watch;
+    private int _watchToken;
     private DotNetObjectReference<NavFrame>? _self;
     private bool _blocked;
     private bool _disposed;
@@ -118,19 +119,21 @@ public partial class NavFrame : IAsyncDisposable
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/nav-frame.js");
             _self ??= DotNetObjectReference.Create(this);
-            _watch = await module.InvokeAsync<IJSObjectReference>("watch", _frame, origin, (int)LoadTimeout.TotalMilliseconds, _self);
+            _watch = await module.InvokeAsync<IJSObjectReference>("watch", _frame, origin, (int)LoadTimeout.TotalMilliseconds, ++_watchToken, _self);
         }
         catch (JSDisconnectedException)
         {
         }
     }
 
-    /// <summary>The browser did not show the frame: its content security policy blocked it (<c>policy</c>) or it did not load in time (<c>timeout</c>).</summary>
+    /// <summary>
+    /// The browser did not show the frame: its content security policy blocked it (<c>policy</c>) or it did not load in time (<c>timeout</c>).
+    /// <paramref name="token"/> is the watch's: an answer of a watch before (another entry, or the same one opened again) is ignored.
+    /// </summary>
     [JSInvokable]
-    public Task OnBlocked(string reason) => InvokeAsync(() =>
+    public Task OnBlocked(string reason, int token) => InvokeAsync(() =>
     {
-        // a late answer of the watch of the entry before: its frame is gone
-        if (_entry?.Href != _watched)
+        if (token != _watchToken)
         {
             return;
         }
