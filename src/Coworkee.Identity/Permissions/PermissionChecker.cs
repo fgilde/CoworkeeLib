@@ -9,12 +9,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.Identity.Permissions;
 
 internal sealed class PermissionChecker(
     CoworkeeDbContext db, ICurrentUser currentUser, IPermissionDefinitionManager definitions, HybridCache cache, IEnumerable<IResourceHierarchy> hierarchies,
-    IEnumerable<IResourceRestriction> restrictions, IActiveRoleSwitch activeRoles, ActiveRoles roles, IEnumerable<IComputedPermission> computed, IServiceProvider services)
+    IEnumerable<IResourceRestriction> restrictions, IActiveRoleSwitch activeRoles, ActiveRoles roles, IEnumerable<IComputedPermission> computed, IServiceProvider services,
+    IOptions<ApiKeys.ApiKeyOptions> apiKeyOptions)
     : IPermissionChecker
 {
     private readonly IComputedPermission[] _computed = [.. computed];
@@ -28,7 +30,7 @@ internal sealed class PermissionChecker(
         }
 
         // an API key works within all roles of its user, whatever role the user picked in the app, and only within its scopes
-        var scopes = currentUser.PermissionScopes;
+        var scopes = KeyScopes();
         var narrow = scopes is null && await activeRoles.IsEnabledAsync(cancellationToken);
         var granted = await WithComputedAsync(userId, currentUser.TenantId, narrow, await GrantedAsync(userId, narrow, cancellationToken), cancellationToken);
         if (scopes is null)
@@ -38,6 +40,12 @@ internal sealed class PermissionChecker(
 
         return KeyStillAllowed(granted) ? [.. granted.Where(definitions.Expand(scopes).Contains)] : [];
     }
+
+    // a publishable key sits in public pages: scopes it stored before the rules (denied groups, scope list) changed stop counting, by the same rule that refused them at creation
+    private IReadOnlyCollection<string>? KeyScopes() =>
+        currentUser.PermissionScopes is { } scopes && currentUser.IsPublishableKey
+            ? [.. scopes.Where(s => ApiKeys.PublishableKeyRules.Refused([s], definitions, apiKeyOptions.Value).Count == 0)]
+            : currentUser.PermissionScopes;
 
     // a key stops working when its user may no longer have keys of its kind; both gates (granted and resource path) ask here
     private bool KeyStillAllowed(IReadOnlyCollection<string> granted) =>
@@ -59,7 +67,7 @@ internal sealed class PermissionChecker(
     private static PermissionChecker Own(IServiceProvider scope) => ActivatorUtilities.CreateInstance<PermissionChecker>(scope);
 
     private async Task<bool> InScopeAsync(Guid userId, string permission, CancellationToken cancellationToken) =>
-        currentUser.PermissionScopes is not { } scopes
+        KeyScopes() is not { } scopes
         || (definitions.Expand(scopes).Contains(permission) && KeyStillAllowed(await GrantedAsync(userId, narrow: false, cancellationToken)));
 
     // a service client has what its roles in its organisation grant and what its token names

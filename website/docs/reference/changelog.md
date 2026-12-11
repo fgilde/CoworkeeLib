@@ -4,6 +4,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 
 ## Unreleased
 
+- **Security:** publishable keys are checked against the publishable-key rules (`PublishableDeniedGroups`, `PublishableScopes`, view permissions only) on every request, not only when created. A scope a key stored while it was allowed, and that the rules refuse now (a permission moved into a denied group, a group added to the deny list), no longer counts in any permission check. Personal keys are unaffected. Keys created before need no action; they simply lose such scopes. See [API keys](../security/api-keys.md#publishable-keys).
 - Web components: `cw-record` has `hide-empty-values` (leaves out fields without a value, label and value), `layout` (`List` as before, `Grid`, `Groups` as expansion panels, `Tabs`) and `groups` (`Group A:Name,Price;Group B:Notes`; the other fields follow as *Other*, without `groups` one group *Details*). The developer portal and the CMS dialog edit `groups` with a builder (name and columns of the set per group): a parameter declares it with `[WidgetFormat(WidgetFormats.ODataGroups + "set")]` (`WidgetFormats.ParseGroups`, `FormatGroups`). New CSS parts `cw-record__grid`, `__groups`, `__group`, `__tabs`, `__tab`. New texts in all 22 language files. See [Web components](../web/web-components.md#record-layouts).
 
 ## 0.1.52 (2026-12-11)
