@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Ο έλεγχος ασφαλείας δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα.",
   "Verifying…": "Έλεγχος…",
   "Verified": "Ελέγχθηκε",
-  "The security check failed.": "Ο έλεγχος ασφαλείας απέτυχε."
+  "The security check failed. Reload the page to try again.": "Ο έλεγχος ασφαλείας απέτυχε. Φορτώστε ξανά τη σελίδα για να δοκιμάσετε ξανά."
 }

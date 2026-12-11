@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "De beveiligingscontrole is nu niet beschikbaar. Probeer het later opnieuw.",
   "Verifying…": "Controleren…",
   "Verified": "Gecontroleerd",
-  "The security check failed.": "De beveiligingscontrole is mislukt."
+  "The security check failed. Reload the page to try again.": "De beveiligingscontrole is mislukt. Laad de pagina opnieuw om het nog eens te proberen."
 }

@@ -52,7 +52,7 @@ public sealed partial class RegistrationTests
         var wizard = await new RegistrationWizard(browser).FillAsync("pia@acme.test");
         var challenge = Captchas.ProofOfWork(wizard.Html);
         wizard.Html.ShouldContain("data-refresh=\"/Account/Register?handler=Challenge\"");
-        challenge.Salt.ShouldEndWith("&action=register");
+        challenge.Salt.ShouldEndWith("&action=register&");
 
         // a puzzle of the sign-in (the same configuration) is refused here
         await Captchas.SetAsync(app, CaptchaSettings.SignIn, id.ToString());
@@ -63,7 +63,7 @@ public sealed partial class RegistrationTests
 
         // the expired page's fresh puzzle, from the same handler auth.js asks
         var fresh = await browser.GetFromJsonAsync<ProofOfWorkChallenge>("/Account/Register?handler=Challenge", Ct);
-        fresh!.Salt.ShouldEndWith("&action=register");
+        fresh!.Salt.ShouldEndWith("&action=register&");
         await wizard.SubmitAsync([("pow-captcha-response", ProofOfWorkSolver.Solve(fresh))], Passport);
         wizard.Html.ShouldContain("Check your inbox to confirm your email address.");
         (await app.InDbAsync(db => db.Set<User>().AnyAsync(u => u.Email == "pia@acme.test", Ct))).ShouldBeTrue();

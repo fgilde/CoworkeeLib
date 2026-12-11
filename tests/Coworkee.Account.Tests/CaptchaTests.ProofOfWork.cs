@@ -4,6 +4,7 @@ using System.Text.Json;
 using Coworkee.Account.Captcha;
 using Coworkee.Contracts.Captcha;
 using Coworkee.Testing;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Account.Tests;
@@ -69,7 +70,7 @@ public sealed partial class CaptchaTests
         challenge.Info.ResponseField.ShouldBe("pow-captcha-response");
         challenge.Info.ScriptSources.Concat(challenge.Info.FrameSources).Concat(challenge.Info.ConnectSources).Concat(challenge.Info.StyleSources).ShouldBeEmpty();
         challenge.ProofOfWork!.MaxNumber.ShouldBe(3_000);
-        challenge.ProofOfWork.Salt.ShouldEndWith("&action=login");
+        challenge.ProofOfWork.Salt.ShouldEndWith("&action=login&");
         again.ProofOfWork!.Challenge.ShouldNotBe(challenge.ProofOfWork.Challenge);
         // without a difficulty: the default
         await UseAsync(CaptchaSettings.Registration, await CreateProofOfWorkAsync(null));
@@ -89,6 +90,84 @@ public sealed partial class CaptchaTests
         (await VerifyAsync(CaptchaUse.SignIn, token, null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.Rejected));
         (await VerifyAsync(CaptchaUse.SignIn, null, null)).ShouldBe(new CaptchaResult(false, CaptchaFailures.MissingToken));
         app.CaptchaHttp.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Of_parallel_checks_of_one_solution_exactly_one_passes()
+    {
+        await UseAsync(CaptchaSettings.SignIn, await CreateProofOfWorkAsync());
+        var token = ProofOfWorkSolver.Solve((await ChallengeAsync(CaptchaUse.SignIn))!.ProofOfWork!);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(() => VerifyAsync(CaptchaUse.SignIn, token, null))));
+
+        results.Count(r => r.Succeeded).ShouldBe(1);
+        results.Where(r => !r.Succeeded).ShouldAllBe(r => r.Failure == CaptchaFailures.Rejected);
+    }
+
+    [Fact]
+    public async Task The_used_solution_reaches_the_distributed_cache_other_instances_read()
+    {
+        await UseAsync(CaptchaSettings.SignIn, await CreateProofOfWorkAsync());
+        var token = ProofOfWorkSolver.Solve((await ChallengeAsync(CaptchaUse.SignIn))!.ProofOfWork!);
+        // two instances sharing one second level, configured like AddCoworkeeRedis: entries stay local unless they ask for it
+        var redis = new RecordingDistributedCache();
+        HybridCache Instance()
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(redis);
+            services.AddHybridCache(o => o.DefaultEntryOptions = new HybridCacheEntryOptions { Flags = HybridCacheEntryFlags.DisableDistributedCache });
+            return services.BuildServiceProvider().GetRequiredService<HybridCache>();
+        }
+
+        Task<CaptchaResult> VerifyOnAsync(HybridCache cache) => app.InScopeAsync(null, null, sp => new CaptchaVerifier(
+            sp.GetRequiredService<CaptchaProviders>(), sp.GetRequiredService<Coworkee.Settings.ISettingProvider>(), sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>(), cache, TimeProvider.System,
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CaptchaVerifier>>()).VerifyAsync(CaptchaUse.SignIn, token, null, Ct));
+
+        (await VerifyOnAsync(Instance())).ShouldBe(new CaptchaResult(true));
+
+        // HybridCache writes the second level in the background
+        for (var wait = 0; wait < 50 && !redis.Keys.Any(k => k.StartsWith("coworkee:captcha:pow:", StringComparison.Ordinal)); wait++)
+        {
+            await Task.Delay(100, Ct);
+        }
+
+        redis.Keys.ShouldContain(k => k.StartsWith("coworkee:captcha:pow:", StringComparison.Ordinal));
+        (await VerifyOnAsync(Instance())).ShouldBe(new CaptchaResult(false, CaptchaFailures.Rejected));
+    }
+
+    /// <summary>A second level HybridCache uses (it ignores <c>MemoryDistributedCache</c>), shared by the instances of a test.</summary>
+    private sealed class RecordingDistributedCache : Microsoft.Extensions.Caching.Distributed.IDistributedCache
+    {
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _entries = new();
+
+        public ICollection<string> Keys => _entries.Keys;
+
+        public byte[]? Get(string key) => _entries.GetValueOrDefault(key);
+
+        public Task<byte[]?> GetAsync(string key, CancellationToken token = default) => Task.FromResult(Get(key));
+
+        public void Set(string key, byte[] value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions options) => _entries[key] = value;
+
+        public Task SetAsync(string key, byte[] value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions options, CancellationToken token = default)
+        {
+            Set(key, value, options);
+            return Task.CompletedTask;
+        }
+
+        public void Refresh(string key)
+        {
+        }
+
+        public Task RefreshAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+
+        public void Remove(string key) => _entries.TryRemove(key, out _);
+
+        public Task RemoveAsync(string key, CancellationToken token = default)
+        {
+            Remove(key);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

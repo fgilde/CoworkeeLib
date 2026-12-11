@@ -18,6 +18,9 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
     // CW_SCREENSHOTS names a folder: the sign-in tests leave the pictures of the docs there (website/docs/assets/screenshots)
     private static readonly string? Screenshots = Environment.GetEnvironmentVariable("CW_SCREENSHOTS");
 
+    // signed in = the browser left the sign-in page; the page it lands on need not finish loading
+    private static readonly PageWaitForURLOptions SignedIn = new() { Timeout = 60_000, WaitUntil = WaitUntilState.Commit };
+
     [Theory]
     [InlineData(SignInLayouts.Card, "light", "en", "Verified")]
     [InlineData(SignInLayouts.Split, "dark", "en", "Verified")]
@@ -42,7 +45,7 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
 
         await page.Locator("form button[type=submit]").First.ClickAsync();
 
-        await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), new() { Timeout = 30_000 });
+        await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
         host.Errors.ShouldBeEmpty();
     }
 
@@ -75,20 +78,94 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
     public async Task A_submit_before_the_puzzle_is_solved_waits_for_it()
     {
         var auth = await fixture.AuthAsync();
-        // a puzzle that takes a moment: the click comes first
-        await auth.UseCaptchaAsync(CaptchaSettings.SignIn, new CaptchaProviderRequest("Slow", CaptchaProviderType.ProofOfWork, "", Difficulty: 3_000_000));
+        await auth.UseCaptchaAsync(CaptchaSettings.SignIn, new CaptchaProviderRequest("Own", CaptchaProviderType.ProofOfWork, "", Difficulty: 50_000));
         auth.UseLayout(SignInLayouts.Poster);
         await using var host = await SignInPageAsync("light");
         var page = host.Page;
+        // the worker file waits until the form was sent: the click certainly comes before the solution
+        var clicked = new TaskCompletionSource();
+        var workerAsked = false;
+        await host.Context.RouteAsync("**/pow-worker.js*", async route =>
+        {
+            workerAsked = true;
+            await clicked.Task;
+            await route.ContinueAsync();
+        });
         await page.GotoAsync(auth.Url + "/Account/Login?ui-culture=de");
         (await page.Locator(".pow-captcha [role=status]").TextContentAsync()).ShouldBe("Wird geprüft…");
         await page.Locator("input[name='Input.Email']").FillAsync(E2EAuth.Email);
         await page.Locator("input[name='Input.Password']").FillAsync(E2EAuth.Password);
-        if (await page.Locator(".pow-captcha[data-state=verifying]").CountAsync() == 1) await ShootAsync(page, "captcha-pow-verifying-poster-light-de");
+        await ShootAsync(page, "captcha-pow-verifying-poster-light-de");
 
         await page.Locator("form button[type=submit]").First.ClickAsync();
+        await page.WaitForTimeoutAsync(500);
+        page.Url.ShouldContain("/Account/Login");
+        (await page.Locator(".pow-captcha[data-state=verifying]").CountAsync()).ShouldBe(1);
+        workerAsked.ShouldBeTrue();
+        clicked.SetResult();
 
-        await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), new() { Timeout = 60_000 });
+        // solved, then sent by itself
+        await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(-2)]
+    public async Task A_device_clock_hours_off_neither_refreshes_the_puzzle_nor_holds_the_form(int hours)
+    {
+        var auth = await fixture.AuthAsync();
+        await auth.UseCaptchaAsync(CaptchaSettings.SignIn, new CaptchaProviderRequest("Own", CaptchaProviderType.ProofOfWork, "", Difficulty: 50_000));
+        auth.UseLayout(SignInLayouts.Card);
+        await using var host = await SignInPageAsync("light");
+        var page = host.Page;
+        // the device's Date is off; performance.now (the page's own time) is not
+        await page.AddInitScriptAsync($$"""
+            (() => {
+              const offset = {{hours * 3_600_000}}, RealDate = Date;
+              Date = class extends RealDate {
+                constructor(...a) { super(...(a.length ? a : [RealDate.now() + offset])); }
+                static now() { return RealDate.now() + offset; }
+              };
+            })();
+            """);
+        var refreshes = 0;
+        page.Request += (_, request) => refreshes += request.Url.Contains("handler=Challenge", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+
+        await page.GotoAsync(auth.Url + "/Account/Login?ui-culture=en");
+        (await page.EvaluateAsync<double>("() => Date.now() - performance.timeOrigin - performance.now()")).ShouldBe(hours * 3_600_000d, 5_000);
+        await page.Locator(".pow-captcha[data-state=verified]").WaitForAsync(new() { Timeout = 30_000 });
+        await page.Locator("input[name='Input.Email']").FillAsync(E2EAuth.Email);
+        await page.Locator("input[name='Input.Password']").FillAsync(E2EAuth.Password);
+        await page.Locator("form button[type=submit]").First.ClickAsync();
+
+        await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
+        refreshes.ShouldBe(0);
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_page_left_open_past_the_puzzle_gets_one_fresh_puzzle_by_its_own_time_and_signs_in()
+    {
+        var auth = await fixture.AuthAsync();
+        await auth.UseCaptchaAsync(CaptchaSettings.SignIn, new CaptchaProviderRequest("Own", CaptchaProviderType.ProofOfWork, "", Difficulty: 50_000));
+        auth.UseLayout(SignInLayouts.Card);
+        await using var host = await SignInPageAsync("light");
+        var page = host.Page;
+        await page.Clock.InstallAsync();
+        var refreshes = 0;
+        page.Request += (_, request) => refreshes += request.Url.Contains("handler=Challenge", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        await page.GotoAsync(auth.Url + "/Account/Login?ui-culture=en");
+        await page.Locator(".pow-captcha[data-state=verified]").WaitForAsync(new() { Timeout = 30_000 });
+        await page.Locator("input[name='Input.Email']").FillAsync(E2EAuth.Email);
+        await page.Locator("input[name='Input.Password']").FillAsync(E2EAuth.Password);
+
+        // nine and a half minutes later by the page's time: stale a minute before the server's ten
+        await page.Clock.FastForwardAsync("09:30");
+        await page.Locator("form button[type=submit]").First.ClickAsync();
+
+        await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
+        refreshes.ShouldBe(1);
         host.Errors.ShouldBeEmpty();
     }
 
@@ -106,30 +183,29 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
             .EnsureSuccessStatusCode();
         try
         {
-            await using var host = await fixture.OpenAsync(fixture.Site(noWorkers ? "host.html?workers=none" : "host.html"));
-            await host.ReadyAsync();
+            // a styled customer page with an anonymous form; ?workers=none: its policy forbids workers
+            await using var host = await fixture.OpenAsync(fixture.Site(noWorkers ? "shop.html?workers=none" : "shop.html"));
+            await host.Page.WaitForFunctionAsync("() => !!window.cw?._captcha", null, new() { Timeout = 30_000 });
 
-            var result = host.Page.EvaluateAsync<string[]>("""
-                async api => {
-                  const c = await (await fetch(api + 'api/v1/widgets/captcha')).json();
-                  const token = await cw._captcha(c, 'Cancel', 'Security check', 'Verifying…', 'Verified');
-                  const send = () => fetch(api + 'test/captcha', { method: 'POST', headers: { 'X-Captcha-Token': token } }).then(r => String(r.status));
-                  return [c.type, c.scriptUrl, String(!!token), await send(), await send()];
-                }
-                """, fixture.Api);
+            await host.Page.Locator("#quote button[type=submit]").ClickAsync();
             // the overlay shows its progress, then the check
             await host.Page.Locator("[role=dialog] [role=status]").Filter(new() { HasText = "Verified" }).WaitForAsync(new() { Timeout = 30_000 });
             if (!noWorkers) await ShootAsync(host.Page, "captcha-pow-widget-light");
+            await host.Page.WaitForFunctionAsync("() => !!window.sent", null, new() { Timeout = 30_000 });
 
-            var (type, script, token, first, replayed) = await result.WaitAsync(TimeSpan.FromSeconds(30), Ct) is var r ? (r[0], r[1], r[2], r[3], r[4]) : default;
-            (type, script, token).ShouldBe(("ProofOfWork", "", "true"));
-            first.ShouldBe("200");
-            replayed.ShouldBe("400");
+            var r = await host.Page.EvaluateAsync<string[]>("() => window.sent");
+            (r[0], r[1], r[2]).ShouldBe(("ProofOfWork", "", "true"));
+            r[3].ShouldBe("200");
+            r[4].ShouldBe("400");
             (await host.Page.Locator("[role=dialog]").CountAsync()).ShouldBe(0);
             // no script of a third party, nothing but the API
             host.FailedRequests.ShouldBeEmpty();
-            // the page's policy refuses the blob worker (a console report of the browser); cw.js solves on the page instead
-            host.Errors.Where(e => !(noWorkers && e.Contains("worker", StringComparison.OrdinalIgnoreCase)) && !e.Contains("400", StringComparison.Ordinal)).ShouldBeEmpty();
+            // without workers the browser reports the refused blob worker: proof that cw.js solved on the page; with them no such report
+            var refusedWorker = host.Errors.Where(e => e.Contains("worker-src", StringComparison.Ordinal)).ToList();
+            if (noWorkers) refusedWorker.ShouldNotBeEmpty();
+            else refusedWorker.ShouldBeEmpty();
+            // the replay's 400 is the browser's report of a failed request
+            host.Errors.Except(refusedWorker).Where(e => !e.Contains("400", StringComparison.Ordinal)).ShouldBeEmpty();
         }
         finally
         {

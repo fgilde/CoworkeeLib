@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Güvenlik denetimi şu anda kullanılamıyor. Daha sonra yeniden deneyin.",
   "Verifying…": "Denetleniyor…",
   "Verified": "Denetlendi",
-  "The security check failed.": "Güvenlik denetimi başarısız oldu."
+  "The security check failed. Reload the page to try again.": "Güvenlik denetimi başarısız oldu. Tekrar denemek için sayfayı yeniden yükleyin."
 }

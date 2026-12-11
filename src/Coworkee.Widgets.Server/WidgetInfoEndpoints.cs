@@ -14,6 +14,11 @@ internal static class WidgetInfoEndpoints
         widgets.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWidgetsInfo(), ct).ToHttpResult()).AllowAnonymous();
         widgets.MapGet("/boot", (string? culture, string? theme, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWidgetBoot(culture, theme), ct).ToHttpResult())
             .AllowWidgetAnonymous();
-        widgets.MapGet("/captcha", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWidgetCaptcha(), ct).ToHttpResult()).AllowWidgetAnonymous();
+        // no-store: the proof of work's puzzle is single use, no cache in between may hand it out twice
+        widgets.MapGet("/captcha", async (IDispatcher d, HttpContext http, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return await d.SendAsync(new GetWidgetCaptcha(), ct).ToHttpResult();
+        }).AllowWidgetAnonymous();
     }
 }

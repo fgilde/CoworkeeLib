@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Pemeriksaan keamanan sedang tidak tersedia. Coba lagi nanti.",
   "Verifying…": "Memeriksa…",
   "Verified": "Sudah diperiksa",
-  "The security check failed.": "Pemeriksaan keamanan gagal."
+  "The security check failed. Reload the page to try again.": "Pemeriksaan keamanan gagal. Muat ulang halaman untuk mencoba lagi."
 }

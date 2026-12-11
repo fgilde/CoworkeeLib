@@ -33,6 +33,8 @@ public sealed class E2EAuth : IAsyncDisposable
     public const string Password = "Admin#12345";
 
     private WebApplication _app = null!;
+    private string _database = "";
+    private string _provider = "";
 
     public string Url { get; private set; } = "";
 
@@ -42,42 +44,47 @@ public sealed class E2EAuth : IAsyncDisposable
 
     public static async Task<E2EAuth> StartAsync(string connectionString, string provider)
     {
-        var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        var auth = new E2EAuth { Url = $"http://localhost:{port}" };
+        var auth = new E2EAuth { _database = OwnDatabase(connectionString, provider), _provider = provider };
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
-        builder.WebHost.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, port));
+        // port 0: Kestrel picks a free one (no probe that another process could take in between); without an issuer the server names the
+        // address the request came in on
+        builder.WebHost.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
         builder.Logging.SetMinimumLevel(LogLevel.Warning).AddFilter("Hangfire", LogLevel.None);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:auth"] = OwnDatabase(connectionString, provider),
+            ["ConnectionStrings:auth"] = auth._database,
             ["Coworkee:Database:Provider"] = provider,
             ["Coworkee:SetupToken"] = "token",
             ["Coworkee:Jobs:ConnectionStringName"] = "auth",
             ["Coworkee:Jobs:RunServer"] = "false",
             ["Coworkee:Auth:AllowHttp"] = "true",
-            ["Coworkee:Auth:Issuer"] = auth.Url + "/",
             ["Coworkee:Auth:DevelopmentCertificates"] = "true",
-            ["Coworkee:Account:PublicAuthUrl"] = auth.Url,
             ["Coworkee:RateLimiting:Policies:auth:PermitLimit"] = "100000",
         });
         builder.AddCoworkee<E2EAuthModule>();
         auth._app = builder.Build();
-        await using (var scope = auth._app.Services.CreateAsyncScope())
+        try
         {
-            await scope.ServiceProvider.GetRequiredService<E2EAuthDbContext>().Database.EnsureCreatedAsync();
+            await using (var scope = auth._app.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<E2EAuthDbContext>().Database.EnsureCreatedAsync();
+            }
+
+            auth._app.UseCoworkee();
+            await auth._app.StartAsync();
+            auth.Url = auth._app.Urls.Single().TrimEnd('/');
+
+            using var http = new HttpClient { BaseAddress = new Uri(auth.Url) };
+            var setup = await http.PostAsJsonAsync("/api/v1/setup/complete", new CompleteSetupRequest("token", "Acme", Email, Password, "Ada", "Admin"));
+            setup.EnsureSuccessStatusCode();
+            (auth.TenantId, auth.AdminId) = (await setup.Content.ReadFromJsonAsync<SetupResultDto>()) is { } result ? (result.TenantId, result.AdminUserId) : default;
+            return auth;
         }
-
-        auth._app.UseCoworkee();
-        await auth._app.StartAsync();
-
-        using var http = new HttpClient { BaseAddress = new Uri(auth.Url) };
-        var setup = await http.PostAsJsonAsync("/api/v1/setup/complete", new CompleteSetupRequest("token", "Acme", Email, Password, "Ada", "Admin"));
-        setup.EnsureSuccessStatusCode();
-        (auth.TenantId, auth.AdminId) = (await setup.Content.ReadFromJsonAsync<SetupResultDto>()) is { } result ? (result.TenantId, result.AdminUserId) : default;
-        return auth;
+        catch
+        {
+            await auth.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Saves a captcha configuration as the administrator and chooses it globally for <paramref name="setting"/> (empty value: none).</summary>
@@ -117,7 +124,16 @@ public sealed class E2EAuth : IAsyncDisposable
         ((IConfigurationRoot)_app.Configuration).Reload();
     }
 
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        // the SQLite file of a run on SQLite; the server databases go with the API's container
+        if (_provider == DatabaseProviders.Sqlite)
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(new SqliteConnectionStringBuilder(_database).DataSource);
+        }
+    }
 
     // the API's database server, another database: the auth server's tables (OpenIddict, settings) come with EnsureCreated
     private static string OwnDatabase(string connectionString, string provider) => provider switch

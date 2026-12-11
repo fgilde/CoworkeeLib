@@ -44,8 +44,8 @@ public sealed record CaptchaResult(bool Succeeded, string? Failure = null, doubl
 /// found or read, a provider that does not answer within <see cref="Timeout"/> and a provider that refuses the configuration (wrong secret or site key)
 /// refuse the token unless <see cref="CaptchaSettings.FailOpen"/> is on. The configuration value <see cref="DisabledKey"/> turns captchas off
 /// regardless of the settings: the way back in when no administrator can sign in. The self-hosted <see cref="CaptchaProviderType.ProofOfWork"/> asks no
-/// provider: the server checks its own signature, the expiry, the action and the solution, and takes each puzzle once (<see cref="HybridCache"/>, with
-/// Redis across instances).
+/// provider: the server checks its own signature, the expiry, the action and the solution, and takes each puzzle once (<see cref="HybridCache"/> as a
+/// <see cref="Realtime.CoworkeeRedis.Shared"/> entry: with Redis across instances, without Redis once per instance).
 /// </summary>
 public sealed class CaptchaVerifier(
     CaptchaProviders providers, ISettingProvider settings, IHttpClientFactory http, IConfiguration configuration, HybridCache cache, TimeProvider clock, ILogger<CaptchaVerifier> logger)
@@ -199,15 +199,17 @@ public sealed class CaptchaVerifier(
             return new CaptchaResult(false, failure);
         }
 
-        // each puzzle once: the first caller creates the entry (HybridCache runs one factory per key at a time), every later one finds it.
-        // ponytail: two instances checking the same token within the same moment may both pass before Redis has the entry; a SET NX if that matters
+        // each puzzle once: the first caller creates the entry (HybridCache runs one factory per key at a time in an instance), every later one finds
+        // it. Shared: the entry goes to Redis too (AddCoworkeeRedis keeps entries local unless they ask), so other instances find it; without Redis
+        // each instance has its own memory and a solution passes once per instance.
+        // ponytail: HybridCache writes Redis in the background, so two instances checking the same token within that moment may both pass; a SET NX if that matters
         var first = false;
         var ttl = expires - now;
         await cache.GetOrCreateAsync($"coworkee:captcha:pow:{challenge}", _ =>
         {
             first = true;
             return ValueTask.FromResult(true);
-        }, new HybridCacheEntryOptions { Expiration = ttl, LocalCacheExpiration = ttl }, cancellationToken: cancellationToken);
+        }, new HybridCacheEntryOptions { Expiration = ttl, LocalCacheExpiration = ttl, Flags = Realtime.CoworkeeRedis.Shared }, cancellationToken: cancellationToken);
         return first ? new CaptchaResult(true) : new CaptchaResult(false, CaptchaFailures.Rejected);
     }
 

@@ -226,17 +226,22 @@
   };
 
   // a worker from powSolve's own source (a blob: this script is on another origin than the page). A page whose policy refuses blob workers
-  // (worker-src, Trusted Types) or a failing worker: the page's own thread solves it, 20000 numbers at a time so the page stays usable.
-  // setStop gets the function that ends the solving (the visitor closed the dialog)
+  // (worker-src, Trusted Types) or a failing worker: the page's own thread solves it in slices of about 10 ms (1000 numbers at a time until the
+  // budget is spent) so the page stays usable. setStop gets the function that ends the solving (the visitor closed the dialog)
   const solvePuzzle = (c, setStop) => new Promise(resolve => {
     const onThread = () => {
       let stopped = false;
       setStop(() => stopped = true);
       const step = from => {
         if (stopped) return;
-        const found = powSolve(c, from, Math.min(from + 19999, c.maxnumber));
-        if (found !== null || from + 20000 > c.maxnumber) return resolve(found);
-        setTimeout(() => step(from + 20000));
+        const end = performance.now() + 10;
+        do {
+          const found = powSolve(c, from, Math.min(from + 999, c.maxnumber));
+          if (found !== null) return resolve(found);
+          from += 1000;
+          if (from > c.maxnumber) return resolve(null);
+        } while (performance.now() < end);
+        setTimeout(() => step(from));
       };
       step(0);
     };

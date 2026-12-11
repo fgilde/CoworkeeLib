@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Säkerhetskontrollen är inte tillgänglig just nu. Försök igen senare.",
   "Verifying…": "Kontrollerar…",
   "Verified": "Kontrollerad",
-  "The security check failed.": "Säkerhetskontrollen misslyckades."
+  "The security check failed. Reload the page to try again.": "Säkerhetskontrollen misslyckades. Ladda om sidan för att försöka igen."
 }

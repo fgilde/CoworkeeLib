@@ -43,11 +43,14 @@ public sealed partial class AccountPagesTests
         // the page's language, a status the screen reader announces
         WebUtility.HtmlDecode(html).ShouldContain("data-text-verified=\"Geprüft\"");
         WebUtility.HtmlDecode(html).ShouldContain("<span class=\"pow-status\" role=\"status\">Wird geprüft…</span>");
+        // the failure says what to do next; the page measures the puzzle's age by the lifetime, not by the device clock
+        WebUtility.HtmlDecode(html).ShouldContain("data-text-failed=\"Die Sicherheitsprüfung ist fehlgeschlagen. Laden Sie die Seite neu, um es erneut zu versuchen.\"");
+        html.ShouldContain($"data-lifetime=\"{CaptchaSettings.ProofOfWorkLifetime}\"");
         html.ShouldNotContain("<script src=\"\"");
         html.ShouldNotContain(Captchas.Secret);
         var challenge = Captchas.ProofOfWork(html);
         challenge.MaxNumber.ShouldBe(CaptchaSettings.DefaultDifficulty);
-        challenge.Salt.ShouldEndWith("&action=login");
+        challenge.Salt.ShouldEndWith("&action=login&");
         Captchas.ShouldNotNameAnyProvider(response.Headers.GetValues("Content-Security-Policy").Single());
         // the worker comes from the own origin, which script-src 'self' allows
         using var worker = await app.Browser().GetAsync(AuthAssets.Url("pow-worker.js"), Ct);
@@ -95,7 +98,7 @@ public sealed partial class AccountPagesTests
         none.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         fresh.StatusCode.ShouldBe(HttpStatusCode.OK);
         fresh.Headers.CacheControl!.NoStore.ShouldBeTrue();
-        challenge!.Salt.ShouldEndWith("&action=login");
+        challenge!.Salt.ShouldEndWith("&action=login&");
         // it signs in like the page's own
         using var browser = app.Browser();
         var form = await browser.GetStringAsync("/Account/Login", Ct);
@@ -123,7 +126,7 @@ public sealed partial class AccountPagesTests
         html.ShouldContain("class=\"pow-captcha\"");
         // the test runs once: no fresh puzzles (Razor writes data- attributes also without a value)
         html.ShouldContain("data-refresh=\"\"");
-        Captchas.ProofOfWork(html).Salt.ShouldEndWith("&action=test");
+        Captchas.ProofOfWork(html).Salt.ShouldEndWith("&action=test&");
         // no site key needed, but the configuration
         await FramedAsync($"type=ProofOfWork&origin={origin}", HttpStatusCode.NotFound);
         await FramedAsync($"type=ProofOfWork&provider={Guid.NewGuid()}&origin={origin}", HttpStatusCode.NotFound);

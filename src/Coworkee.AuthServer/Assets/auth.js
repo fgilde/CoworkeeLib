@@ -210,19 +210,24 @@
   for (const pow of document.querySelectorAll('[data-captcha=ProofOfWork] .pow-captcha')) {
     const field = pow.querySelector('input');
     const status = pow.querySelector('.pow-status');
-    let challenge = JSON.parse(pow.dataset.challenge), solving = null;
-    const expires = () => Number(new URLSearchParams(challenge.salt.split('?')[1]).get('expires')) * 1000;
+    // the age of the puzzle by the page's own time since it arrived (performance.now), never the device clock against the server's expiry: a clock
+    // that is off would otherwise refresh and solve forever. A minute before the server's lifetime it counts as stale
+    let challenge = JSON.parse(pow.dataset.challenge), received = performance.now(), solving = null, resubmit = false;
+    const stale = () => performance.now() - received > (Number(pow.dataset.lifetime) - 60) * 1000;
     const show = state => {
       pow.dataset.state = state;
+      // a failure interrupts (alert), the progress waits its turn (status)
+      status.setAttribute('role', state === 'failed' ? 'alert' : 'status');
       status.textContent = pow.dataset[`text${state[0].toUpperCase()}${state.slice(1)}`];
     };
     const solve = () => solving ??= (async () => {
       show('verifying');
       field.value = '';
-      if (pow.dataset.refresh && Date.now() > expires() - 30000) {
+      if (pow.dataset.refresh && stale()) {
         const response = await fetch(pow.dataset.refresh, { cache: 'no-store' });
         if (!response.ok) throw new Error(`the new puzzle answered ${response.status}`);
         challenge = await response.json();
+        received = performance.now();
       }
       const number = await new Promise((resolve, reject) => {
         const worker = new Worker(pow.dataset.worker);
@@ -242,10 +247,17 @@
 
     const form = pow.closest('form');
     form?.addEventListener('submit', e => {
-      if (e.submitter?.formNoValidate || pow.dataset.state === 'failed' || (field.value && Date.now() < expires() - 5000)) return;
+      // one solve per submit at most: after it the form goes in any case, and the server decides
+      if (resubmit || e.submitter?.formNoValidate || pow.dataset.state === 'failed' || (field.value && !stale())) {
+        resubmit = false;
+        return;
+      }
       e.preventDefault();
       const submitter = e.submitter;
-      solve().then(() => form.requestSubmit(submitter));
+      solve().then(() => {
+        resubmit = true;
+        form.requestSubmit(submitter);
+      });
     });
   }
 

@@ -20,7 +20,7 @@ public sealed class ProofOfWorkTests
 
         challenge.Algorithm.ShouldBe("SHA-256");
         challenge.MaxNumber.ShouldBe(5_000);
-        challenge.Salt.ShouldEndWith($"?expires={(Now + ProofOfWork.Expiry).ToUnixTimeSeconds()}&action=login");
+        challenge.Salt.ShouldEndWith($"?expires={(Now + ProofOfWork.Expiry).ToUnixTimeSeconds()}&action=login&");
         challenge.Challenge.ShouldMatch("^[0-9a-f]{64}$");
         challenge.Signature.ShouldBe(Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Key), Encoding.UTF8.GetBytes(challenge.Challenge))));
         ProofOfWorkSolver.Find(challenge).ShouldBeInRange(0, 5_000);
@@ -49,6 +49,37 @@ public sealed class ProofOfWorkTests
         ProofOfWork.Check(Key, token, CaptchaSettings.SignInAction, Now + ProofOfWork.Expiry).Failure.ShouldBe(CaptchaFailures.Rejected);
         ProofOfWork.Check(Key, token, CaptchaSettings.SignInAction, Now + ProofOfWork.Expiry - TimeSpan.FromSeconds(1)).Failure.ShouldBeNull();
     }
+
+    [Fact]
+    public void Digits_moved_from_the_number_into_the_salt_keep_the_action_and_the_replay_key()
+    {
+        // salt + number hashes the same when leading digits of the number move to the end of the salt: the closing & keeps them out of the action
+        ProofOfWorkChallenge challenge;
+        long number;
+        do
+        {
+            challenge = ProofOfWork.Create(Key, 2_000, CaptchaSettings.SignInAction, Now);
+            number = ProofOfWorkSolver.Find(challenge);
+        }
+        while (number < 10 || number.ToString(CultureInfo.InvariantCulture)[1] == '0'); // the rest must not start with 0: it is a number again
+
+        var digits = number.ToString(CultureInfo.InvariantCulture);
+        var moved = ProofOfWorkSolver.Token(challenge with { Salt = challenge.Salt + digits[..1] }, long.Parse(digits[1..], CultureInfo.InvariantCulture));
+
+        var (failure, replayKey, _) = ProofOfWork.Check(Key, moved, CaptchaSettings.SignInAction, Now);
+        failure.ShouldBeNull();
+        replayKey.ShouldBe(challenge.Challenge);
+        ProofOfWork.Check(Key, moved, CaptchaSettings.SignInAction + digits[..1], Now).Failure.ShouldBe(CaptchaFailures.WrongAction);
+    }
+
+    [Theory]
+    [InlineData(null, CaptchaSettings.DefaultDifficulty)]
+    [InlineData(0, CaptchaSettings.MinDifficulty)]
+    [InlineData(-5, CaptchaSettings.MinDifficulty)]
+    [InlineData(int.MaxValue, CaptchaSettings.MaxDifficulty)]
+    [InlineData(50_000, 50_000)]
+    public void A_stored_difficulty_outside_the_range_is_clamped(int? stored, int effective) =>
+        new CaptchaProviderConfig(Guid.NewGuid(), "Own", CaptchaProviderType.ProofOfWork, "", Key, null, true, stored).EffectiveDifficulty.ShouldBe(effective);
 
     [Fact]
     public void A_challenge_of_another_form_is_the_wrong_action()

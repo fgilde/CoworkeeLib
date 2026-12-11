@@ -19,8 +19,9 @@ internal sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProvid
     [JsonIgnore]
     public double EffectiveThreshold => ScoreThreshold ?? CaptchaSettings.DefaultScoreThreshold;
 
+    // clamped: a stored value outside the range (an edited setting) neither breaks the puzzle nor makes one nobody can solve in time
     [JsonIgnore]
-    public int EffectiveDifficulty => Difficulty ?? CaptchaSettings.DefaultDifficulty;
+    public int EffectiveDifficulty => Math.Clamp(Difficulty ?? CaptchaSettings.DefaultDifficulty, CaptchaSettings.MinDifficulty, CaptchaSettings.MaxDifficulty);
 
     public CaptchaProviderDto ToDto() => new(Id, Name, Type, SiteKey, !string.IsNullOrEmpty(SecretKey), ScoreThreshold, Enabled, Difficulty);
 

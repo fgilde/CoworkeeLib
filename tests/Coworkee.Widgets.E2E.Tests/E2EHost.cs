@@ -120,7 +120,18 @@ public sealed class E2EHost : DatabaseFixture
 
     public override async ValueTask DisposeAsync()
     {
-        if (_auth is { IsCompletedSuccessfully: true }) await _auth.Result.DisposeAsync();
+        // a start still running is awaited and then disposed; a failed start disposed its app itself
+        if (_auth is not null)
+        {
+            try
+            {
+                await (await _auth).DisposeAsync();
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+            }
+        }
+
         if (_app is not null) await _app.DisposeAsync();
         if (_playwright is not null)
         {
@@ -279,7 +290,7 @@ public sealed class E2EHost : DatabaseFixture
         }
     }
 
-    // host.html (?workers=none: with a policy against workers), and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
+    // host.html (?workers=none: with a policy against workers), shop.html (a styled page with an anonymous form, ?workers=none too), and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
     // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js
     private async Task HostPageAsync(HttpContext context)
     {
@@ -299,6 +310,14 @@ public sealed class E2EHost : DatabaseFixture
             context.Response.Headers.ContentSecurityPolicy =
                 $"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self' data: blob:{(context.Request.Query["bare"] == "1" ? "" : " " + api)}";
             await context.Response.WriteAsync(Read(name).Replace("__API_ORIGIN__", api, StringComparison.Ordinal).Replace("__API__", Api, StringComparison.Ordinal));
+            return;
+        }
+
+        if (name == "shop.html")
+        {
+            context.Response.ContentType = "text/html; charset=utf-8";
+            if (context.Request.Query["workers"] == "none") context.Response.Headers.ContentSecurityPolicy = "worker-src 'none'";
+            await context.Response.WriteAsync(Read(name).Replace("__API__", Api, StringComparison.Ordinal));
             return;
         }
 

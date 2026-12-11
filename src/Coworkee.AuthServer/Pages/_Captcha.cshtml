@@ -17,7 +17,8 @@
        from the page's handler Challenge (not in the admin test, which runs once) *@
     <div class="@Model.Info.WidgetClass" data-state="verifying" data-challenge="@System.Text.Json.JsonSerializer.Serialize(pow)"
          data-worker="@Coworkee.AuthServer.AuthAssets.Url("pow-worker.js")" data-refresh="@(Model.Action == Coworkee.Contracts.Captcha.CaptchaSettings.TestAction ? null : Url.Page(null, "Challenge"))"
-         data-text-verifying="@T("Verifying…")" data-text-verified="@T("Verified")" data-text-failed="@T("The security check failed.")">
+         data-lifetime="@Coworkee.Contracts.Captcha.CaptchaSettings.ProofOfWorkLifetime"
+         data-text-verifying="@T("Verifying…")" data-text-verified="@T("Verified")" data-text-failed="@T("The security check failed. Reload the page to try again.")">
       <span class="pow-icon" aria-hidden="true"></span>
       <span class="pow-status" role="status">@T("Verifying…")</span>
       <input type="hidden" name="@Model.Info.ResponseField" />

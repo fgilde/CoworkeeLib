@@ -16,14 +16,15 @@ internal static class ProofOfWork
     public const string Algorithm = "SHA-256";
 
     /// <summary>How long a puzzle is good: a sign-in page fetches a new one when it has run out before the form is sent.</summary>
-    public static readonly TimeSpan Expiry = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan Expiry = TimeSpan.FromSeconds(CaptchaSettings.ProofOfWorkLifetime);
 
     /// <summary>A new key to sign with, stored as the configuration's secret key.</summary>
     public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     public static ProofOfWorkChallenge Create(string key, int maxNumber, string action, DateTimeOffset now)
     {
-        var salt = $"{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12))}?expires={(now + Expiry).ToUnixTimeSeconds()}&action={action}";
+        // the closing & ends the action: digits a salt/number re-split moves into the salt form a field without a value instead of another action
+        var salt = $"{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12))}?expires={(now + Expiry).ToUnixTimeSeconds()}&action={action}&";
         var challenge = Hash(salt, RandomNumberGenerator.GetInt32(maxNumber + 1));
         return new ProofOfWorkChallenge(Algorithm, challenge, maxNumber, salt, Sign(key, challenge));
     }

@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Bezpečnostní kontrola teď není dostupná. Zkuste to později.",
   "Verifying…": "Probíhá kontrola…",
   "Verified": "Zkontrolováno",
-  "The security check failed.": "Bezpečnostní kontrola selhala."
+  "The security check failed. Reload the page to try again.": "Bezpečnostní kontrola selhala. Načtěte stránku znovu a zkuste to znovu."
 }

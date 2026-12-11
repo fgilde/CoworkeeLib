@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "La comprobación de seguridad no está disponible en este momento. Inténtalo más tarde.",
   "Verifying…": "Comprobando…",
   "Verified": "Comprobado",
-  "The security check failed.": "La comprobación de seguridad ha fallado."
+  "The security check failed. Reload the page to try again.": "La comprobación de seguridad ha fallado. Vuelve a cargar la página para intentarlo de nuevo."
 }

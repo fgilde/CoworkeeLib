@@ -274,6 +274,7 @@ public sealed class AnonymousEndpointTests(WidgetsApp fixture) : IAsyncLifetime
         {
             var response = await GetAsync(fixture.Anonymous(), "/api/v1/widgets/captcha", Any);
             response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            response.Headers.CacheControl!.NoStore.ShouldBeTrue();
             return JsonSerializer.Deserialize<WidgetCaptchaDto>(await response.Content.ReadAsStringAsync(Ct), JsonSerializerOptions.Web)!;
         }
 
@@ -294,7 +295,7 @@ public sealed class AnonymousEndpointTests(WidgetsApp fixture) : IAsyncLifetime
         dto.Type.ShouldBe(CaptchaProviderType.ProofOfWork);
         (dto.SiteKey, dto.ScriptUrl, dto.Action).ShouldBe(("", "", CaptchaSettings.WidgetAction));
         dto.ProofOfWork!.MaxNumber.ShouldBe(2_000);
-        dto.ProofOfWork.Salt.ShouldEndWith("&action=widget");
+        dto.ProofOfWork.Salt.ShouldEndWith("&action=widget&");
         (await ChallengeAsync()).ProofOfWork!.Challenge.ShouldNotBe(dto.ProofOfWork.Challenge);
         var token = ProofOfWorkSolver.Solve(dto.ProofOfWork);
 

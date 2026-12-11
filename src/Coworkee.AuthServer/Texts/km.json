@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "ការត្រួតពិនិត្យសុវត្ថិភាពមិនអាចប្រើបានទេឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។",
   "Verifying…": "កំពុងត្រួតពិនិត្យ…",
   "Verified": "បានត្រួតពិនិត្យ",
-  "The security check failed.": "ការត្រួតពិនិត្យសុវត្ថិភាពបានបរាជ័យ។"
+  "The security check failed. Reload the page to try again.": "ការត្រួតពិនិត្យសុវត្ថិភាពបានបរាជ័យ។ផ្ទុកទំព័រឡើងវិញ ដើម្បីព្យាយាមម្តងទៀត។"
 }

@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Sigurnosna provjera trenutačno nije dostupna. Pokušajte ponovno kasnije.",
   "Verifying…": "Provjera…",
   "Verified": "Provjereno",
-  "The security check failed.": "Sigurnosna provjera nije uspjela."
+  "The security check failed. Reload the page to try again.": "Sigurnosna provjera nije uspjela. Ponovno učitajte stranicu i pokušajte ponovno."
 }

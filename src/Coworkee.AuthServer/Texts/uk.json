@@ -193,5 +193,5 @@
   "The security check is not available right now. Try again later.": "Перевірка безпеки зараз недоступна. Спробуйте пізніше.",
   "Verifying…": "Перевірка…",
   "Verified": "Перевірено",
-  "The security check failed.": "Перевірку безпеки не пройдено."
+  "The security check failed. Reload the page to try again.": "Перевірку безпеки не пройдено. Перезавантажте сторінку, щоб спробувати ще раз."
 }
