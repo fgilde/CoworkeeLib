@@ -1,7 +1,8 @@
 // cw.js: one script tag boots the widgets app once for every widget on the page; the widgets are served next to this script.
 // <script src="https://api.example/widgets/cw.js" data-key="pk_..." data-culture="de" data-theme="light|dark|auto|<theme name>"
 //         data-api="https://api.example/"></script>
-// The page: cw.on/cw.emit talk to the widgets, cw.login() signs in through a popup (from a click), cw.logout() signs out.
+// The page: cw.on/cw.emit talk to the widgets, cw.login() signs in through a popup (from a click), cw.logout() signs out, cw.setCulture('de') switches
+// the language of every widget (kept in localStorage, it wins over data-culture on the next load) and raises cw-culture-changed on the document.
 (() => {
   const script = document.currentScript;
   if (!script) throw new Error('cw.js: load it with a classic <script src> tag.');
@@ -31,6 +32,10 @@
   const signedIn = () => token !== null && expires - Date.now() > 30000;
   const changed = () => session?.invokeMethodAsync('OnSignInChanged', signedIn() ? userName : null).catch(e => console.error(e));
   const signOut = () => { clearTimeout(expiry); token = userName = null; expires = 0; changed(); };
+  // ---- language: the visitor's choice (cw-language-switch, cw.setCulture) is kept for the site; storage may be refused (sandboxed frames, privacy modes)
+  const cultureKey = 'cw.culture';
+  const storedCulture = () => { try { return localStorage.getItem(cultureKey); } catch { return null; } };
+  let languages = null;
 
   const cw = window.cw = {
     base,
@@ -39,7 +44,7 @@
     config: {
       apiBase,
       key: ds.key || null,
-      culture: ds.culture || navigator.language || 'en',
+      culture: storedCulture() || ds.culture || navigator.language || 'en',
       theme: ds.theme || 'light',
     },
     /** host page: listen to widget events of a group; returns an unsubscribe function */
@@ -83,6 +88,19 @@
     },
     /** host page: signs out of the widgets (drops the token); the widgets render signed out */
     logout() { signOut(); return Promise.resolve(); },
+    /**
+     * host page: switches every widget to the language `culture` (e.g. 'de') without a reload and keeps the choice in this browser for the site (it wins
+     * over data-culture); raises cw-culture-changed ({ culture }) on the document. Resolves when the widgets show the new texts.
+     */
+    setCulture(culture) {
+      culture = String(culture || '').trim();
+      if (!culture || culture === cw.config.culture) return Promise.resolve();
+      cw.config.culture = culture;
+      try { localStorage.setItem(cultureKey, culture); } catch { }
+      document.dispatchEvent(new CustomEvent('cw-culture-changed', { detail: { culture } }));
+      // before the boot nothing runs yet: the widgets start in the new language
+      return languages ? languages.invokeMethodAsync('OnCultureChanged', culture).catch(e => console.error(e)) : Promise.resolve();
+    },
 
     // --- called from .NET (CoworkeeWidget, CwOverlay) ---
     _config: () => cw.config,
@@ -90,6 +108,7 @@
     _login: silent => cw.login({ silent }).then(() => true, () => false),
     _logout: () => cw.logout(),
     _session(ref) { session = ref; return signedIn() ? userName : null; },
+    _languages(ref) { languages = ref; },
     _emit(el, name, group, detail) {
       el?.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
       cw.emit(name, detail, group);

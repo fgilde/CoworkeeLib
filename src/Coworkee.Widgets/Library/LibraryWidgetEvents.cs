@@ -11,3 +11,6 @@ public sealed record RowSelected(
 
 /// <summary><c>cw-sign-in</c> signed the visitor in (DOM event <c>signed-in</c>).</summary>
 public sealed record SignedIn([property: Description("The signed-in user's name")] string Name);
+
+/// <summary><c>cw-language-switch</c>: the visitor chose another language (DOM event <c>culture-changed</c>); every widget switches to it.</summary>
+public sealed record CultureChanged([property: Description("The chosen culture, e.g. de")] string Culture);

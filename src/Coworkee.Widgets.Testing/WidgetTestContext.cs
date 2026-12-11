@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bunit;
+using Coworkee.Contracts.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using MudBlazor.Services;
@@ -9,23 +10,27 @@ namespace Coworkee.Widgets.Testing;
 /// <summary>
 /// bUnit context for widgets: a fake sign-in, the page's key or none (<see cref="Anonymous"/>), the widget's API client (<see cref="Api"/>),
 /// recorded events (<see cref="Emitted"/>), events from the page or other widgets (<see cref="PublishAsync{TEvent}"/>) and realtime messages
-/// (<see cref="PushAsync"/>). Set <see cref="Api"/>, <see cref="Anonymous"/>, <see cref="Culture"/> and <see cref="Theme"/> before the first
-/// <c>Render</c>: a widget keeps the client and the config it got.
+/// (<see cref="PushAsync"/>), the languages switched on (<see cref="Languages"/>) and the switches to another one (<see cref="CultureSwitches"/>).
+/// Set <see cref="Api"/>, <see cref="Anonymous"/>, <see cref="Culture"/> and <see cref="Theme"/> before the first <c>Render</c>: a widget keeps the
+/// client and the config it got.
 /// </summary>
 public sealed class WidgetTestContext : BunitContext
 {
     private readonly FakeSession _session = new();
     private readonly FakeRealtime _realtime;
+    private readonly FakeLanguages _languages;
     private HttpClient? _api;
 
     public WidgetTestContext(Action<WidgetRegistry>? register = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         _realtime = new FakeRealtime(_session);
+        _languages = new FakeLanguages(this);
         Services.AddMudServices();
         Services.AddCoworkeeWidgetComponents(register ?? (_ => { }));
         Services.AddSingleton<IWidgetSession>(_session);
         Services.AddSingleton<IWidgetRealtime>(_realtime);
+        Services.AddSingleton<IWidgetLanguages>(_languages);
         Services.AddTransient(_ => new WidgetConfig("http://localhost/", Anonymous ? null : "pk_test", Culture, Theme));
         Services.AddSingleton<IHttpClientFactory>(new ClientFactory(() => _api ??= new HttpClient(new NotFound()) { BaseAddress = new Uri("http://localhost/") }));
     }
@@ -35,6 +40,13 @@ public sealed class WidgetTestContext : BunitContext
 
     /// <summary>The page's <c>data-culture</c> (default <c>en</c>).</summary>
     public string Culture { get; set; } = "en";
+
+    /// <summary>The languages switched on in the app (default English and German); <c>cw-language-switch</c> offers them.</summary>
+    public IReadOnlyList<LanguageDto> Languages { get; set; } =
+        [new(null, "en", "English", true, true), new(null, "de", "Deutsch", true, false)];
+
+    /// <summary>The cultures the widgets switched to, in order (<see cref="IWidgetLanguages.UseAsync"/>); each one renders the widgets again.</summary>
+    public IReadOnlyList<string> CultureSwitches => _languages.Switches;
 
     /// <summary>The page's <c>data-theme</c> (default <c>light</c>).</summary>
     public string Theme { get; set; } = "light";
@@ -124,6 +136,28 @@ public sealed class WidgetTestContext : BunitContext
         {
             all.Remove(this);
             return ValueTask.CompletedTask;
+        }
+    }
+
+    // like the loader: the page's culture until a widget switches, then every widget renders again
+    private sealed class FakeLanguages(WidgetTestContext context) : IWidgetLanguages
+    {
+        private string? _switched;
+
+        public List<string> Switches { get; } = [];
+
+        public IReadOnlyList<LanguageDto> Languages => context.Languages;
+
+        public string Culture => _switched ?? context.Culture;
+
+        public event Action? Changed;
+
+        public Task UseAsync(string culture)
+        {
+            Switches.Add(culture);
+            _switched = culture;
+            Changed?.Invoke();
+            return Task.CompletedTask;
         }
     }
 

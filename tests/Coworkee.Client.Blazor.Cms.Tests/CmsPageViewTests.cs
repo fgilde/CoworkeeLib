@@ -6,6 +6,7 @@ using Coworkee.Client.Blazor.Cms.Widgets;
 using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Widgets;
+using Coworkee.Widgets.Library;
 using Coworkee.Contracts.Cms;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -36,6 +37,19 @@ public sealed class CmsPageViewTests : CmsTestBase
         view.Find("[data-testid=cms-content] strong").TextContent.ShouldBe("Ltd");
         _ = Api.Received(1).GetPageAsync("imprint", Arg.Any<CancellationToken>());
         Services.GetRequiredService<LayoutState>().Bare.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_translated_page_names_its_language_and_the_default_one_none()
+    {
+        Api.GetPageAsync("impressum", Arg.Any<CancellationToken>()).Returns(Page("Impressum") with { Culture = "de" });
+        Api.GetPageAsync("imprint", Arg.Any<CancellationToken>()).Returns(Page());
+
+        var translated = Open("impressum");
+        var own = Open("imprint");
+
+        translated.WaitForAssertion(() => translated.Find("[data-testid=cms-page]").GetAttribute("lang").ShouldBe("de"));
+        own.WaitForAssertion(() => own.Find("[data-testid=cms-page]").HasAttribute("lang").ShouldBeFalse());
     }
 
     // opened directly, the layout shows only the page until it loaded: a page without layout starts no app bar or menus (SignedOutShellTests)
@@ -300,6 +314,31 @@ public sealed class CmsPageViewTests : CmsTestBase
         // no element of the source is left over as a tag of its own
         content.QuerySelectorAll("cw-test").ShouldBeEmpty();
         view.Markup.ShouldNotContain("</cw-test>");
+    }
+
+    [Fact]
+    public async Task The_language_switch_on_a_page_switches_the_apps_language_and_saves_the_users_setting()
+    {
+        var api = Substitute.For<Coworkee.Client.Blazor.Api.ICoworkeeApi>();
+        Services.AddSingleton(api);
+        Services.AddCoworkeeCmsWidgets(new Uri("http://localhost/"), w => w.AddLibraryWidgets());
+        Services.GetRequiredService<Localization.ILocalizationApi>().GetLanguagesAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns([new Contracts.Localization.LanguageDto(null, "en", "English", true, true), new Contracts.Localization.LanguageDto(null, "de", "Deutsch", true, false)]);
+        var l = Services.GetRequiredService<Localization.CoworkeeLocalizer>();
+        await l.InitializeAsync(null);
+        var popovers = Render<MudBlazor.MudPopoverProvider>();
+        var view = OpenHtml("<p>Choose:</p><cw-language-switch languages=\"de,en\"></cw-language-switch>");
+        view.WaitForElement(".cw-language-switch button");
+
+        await view.Find(".cw-language-switch button").ClickAsync(new());
+        popovers.WaitForElement("[data-culture=de]");
+        await popovers.Find("[data-culture=de]").ClickAsync(new());
+
+        l.Culture.ShouldBe("de");
+        JSInterop.Invocations["localStorage.setItem"].ShouldContain(i => (string)i.Arguments[0]! == "coworkee.culture.chosen" && (string)i.Arguments[1]! == "de");
+        await api.Received(1).SetSettingsAsync(Contracts.Settings.SettingScope.User,
+            Arg.Is<IReadOnlyDictionary<string, string?>>(d => d[Contracts.Localization.LocalizationSettings.Culture] == "de"), Arg.Any<CancellationToken>());
+        ((string)JSInterop.Invocations["cw._emit"].ShouldHaveSingleItem().Arguments[1]!).ShouldBe("culture-changed");
     }
 
     [Fact]

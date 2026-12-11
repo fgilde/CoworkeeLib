@@ -13,7 +13,7 @@ public static class CmsWidgetExtensions
     /// <summary>
     /// Web components on the HTML pages of the CMS, rendered as their own components in the app (no loader, no frame): the widgets of
     /// <paramref name="register"/> (the same <c>WidgetCatalog.Register</c> the widgets app and the API use), the app's sign-in and realtime for them,
-    /// the app's language and texts, and their API client at <paramref name="baseAddress"/> with the handlers of the app's own clients. Call it after
+    /// the app's language, its languages (<c>cw-language-switch</c> switches the app) and texts, and their API client at <paramref name="baseAddress"/> with the handlers of the app's own clients. Call it after
     /// <c>AddCoworkeeCms</c>.
     /// </summary>
     public static IServiceCollection AddCoworkeeCmsWidgets(this IServiceCollection services, Uri baseAddress, Action<WidgetRegistry> register)
@@ -21,6 +21,7 @@ public static class CmsWidgetExtensions
         services.AddCoworkeeWidgetComponents(register);
         services.AddScoped<IWidgetSession, AppWidgetSession>();
         services.AddScoped<IWidgetRealtime, AppWidgetRealtime>();
+        services.AddScoped<IWidgetLanguages, AppWidgetLanguages>();
         // read per widget: the app's language may change while it runs
         services.AddTransient(_ => new WidgetConfig(baseAddress.ToString(), null, CultureInfo.CurrentUICulture.Name, "app"));
         services.AddSingleton(sp =>

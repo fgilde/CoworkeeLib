@@ -26,6 +26,7 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
     private bool _rendered;
     private DotNetObjectReference<CoworkeeWidget>? _self;
     private HttpClient? _api;
+    private IWidgetLanguages? _languages;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private IHttpClientFactory HttpClients { get; set; } = default!;
@@ -44,7 +45,11 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
     /// <summary>The app's API with the signed-in user's token or the page's key.</summary>
     protected HttpClient Api => _api ??= HttpClients.CreateClient(HttpClientName);
 
-    protected CultureInfo Culture => WidgetCulture.From(Config.Culture);
+    /// <summary>The culture the widget formats with: the page's (or the app's) language, also after a switch (<see cref="IWidgetLanguages"/>).</summary>
+    protected CultureInfo Culture => WidgetCulture.From(Languages?.Culture ?? Config.Culture);
+
+    // optional: an app that hosts widgets in its own runtime may offer no languages
+    private IWidgetLanguages? Languages => _languages ??= Services.GetService<IWidgetLanguages>();
 
     protected string Theme => Config.Theme;
 
@@ -139,6 +144,7 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
     private async Task StartBusAsync()
     {
         Session.Changed += OnSessionChanged;
+        if (Languages is { } languages) languages.Changed += OnLanguageChanged;
         _self = DotNetObjectReference.Create(this);
         foreach (var name in _handlers.Keys)
             _subscriptions.Add(await JS.InvokeAsync<int>("cw._on", _self, name, Group));
@@ -161,10 +167,14 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
         StateHasChanged();
     });
 
+    // another language: the texts and formats of the widget follow at once
+    private void OnLanguageChanged() => _ = InvokeAsync(StateHasChanged);
+
     public virtual async ValueTask DisposeAsync()
     {
         _disposed = true;
         Session.Changed -= OnSessionChanged;
+        if (_languages is { } languages) languages.Changed -= OnLanguageChanged;
         foreach (var subscription in _realtime.ToList()) await subscription.DisposeAsync();
         try
         {
