@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "각 언어는 번역을 하나만 가질 수 있습니다.",
   "Choose a known language for each translation.": "각 번역에 알려진 언어를 선택하세요.",
   "Full width": "전체 너비",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "켜짐: 콘텐츠가 창의 전체 너비를 사용합니다(예: 지도나 넓은 표)."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "켜짐: 콘텐츠가 창의 전체 너비를 사용합니다(예: 지도나 넓은 표).",
+  "Add group": "그룹 추가",
+  "Hide empty values": "빈 값 숨기기",
+  "Grid": "그리드",
+  "Tabs": "탭"
 }

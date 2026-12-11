@@ -6,6 +6,18 @@ namespace Coworkee.Widgets.Tests;
 public sealed class WidgetManifestTests
 {
     [Fact]
+    public void Cw_record_offers_the_layouts_as_choices_and_the_groups_as_a_value_source()
+    {
+        var widget = WidgetManifestBuilder.Build(new WidgetRegistry().AddLibraryWidgets()).Widgets.Single(w => w.Tag == "cw-record");
+
+        var layout = widget.Parameters.Single(p => p.Attribute == "layout");
+        (layout.Type, layout.Default!.Value.GetString(), string.Join(",", layout.Choices!)).ShouldBe(("enum", "List", "List,Grid,Groups,Tabs"));
+        widget.Parameters.Single(p => p.Attribute == "hide-empty-values").Type.ShouldBe("boolean");
+        widget.Parameters.Single(p => p.Attribute == "groups").Format.ShouldBe("odata-groups:set");
+        widget.CssParts.ShouldBe(["cw-record__field", "cw-record__label", "cw-record__value", "cw-record__grid", "cw-record__groups", "cw-record__group", "cw-record__tabs", "cw-record__tab"]);
+    }
+
+    [Fact]
     public void Parameters_become_attributes_with_types_defaults_and_descriptions()
     {
         var registry = new WidgetRegistry().Add<ListWidget>("cw-list", o => o.Title("Orders").Group("Sales").Emits<ShipmentSelected>().Emits<ItemPicked>());

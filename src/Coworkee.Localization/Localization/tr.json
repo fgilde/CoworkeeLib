@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Her dilin yalnızca bir çevirisi olabilir.",
   "Choose a known language for each translation.": "Her çeviri için bilinen bir dil seçin.",
   "Full width": "Tam genişlik",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Açık: içerik pencerenin tüm genişliğini kullanır, ör. bir harita veya geniş bir tablo için."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Açık: içerik pencerenin tüm genişliğini kullanır, ör. bir harita veya geniş bir tablo için.",
+  "Add group": "Grup ekle",
+  "Hide empty values": "Boş değerleri gizle",
+  "Grid": "Izgara",
+  "Tabs": "Sekmeler"
 }

@@ -306,7 +306,7 @@ Die Widgets-App liefert ICU mit (`InvariantGlobalization` false), weil Komponent
 | Tag | Attribute | Ereignisse | CSS-Teile |
 |---|---|---|---|
 | `cw-data-table` | `set` (Pflicht, ein OData-Set), `columns` (kommagetrennt; leer: jede Spalte), `filter` (`$filter`), `order-by` (`$orderby`), `page-size` (10), `dense`, `title` | `row-selected` (`set`, `id`, `row`) | `cw-data-table__title`, `__row`, `__pager` |
-| `cw-record` | `set` (Pflicht), `id`, `fields` (kommagetrennt) | | `cw-record__field`, `__label`, `__value` |
+| `cw-record` | `set` (Pflicht), `id`, `fields` (kommagetrennt), `hide-empty-values`, `layout` (`List`, `Grid`, `Groups`, `Tabs`), `groups` | | `cw-record__field`, `__label`, `__value`, `__grid`, `__groups`, `__group`, `__tabs`, `__tab` |
 | `cw-sign-in` (anonym) | `text` (Standard *Anmelden*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
 | `cw-language-switch` (anonym) | `languages` (Kulturcodes in ihrer Reihenfolge, z. B. `de,en,fr`; leer: alle), `outlined` | `culture-changed` (`culture`) | `cw-language-switch__button` |
 
@@ -321,6 +321,17 @@ Die Sprachauswahl ist ein Menü der in der App eingeschalteten Sprachen (*Admini
 ![Die Sprachauswahl mit geöffnetem Menü auf einer fremden Seite, hell](../assets/screenshots/web-components-language-switch-light.webp){ .shot loading=lazy }
 
 In der App (auf einer [CMS-Seite](#web-komponenten-auf-cms-seiten)) schaltet dasselbe Tag die Sprache der App um wie ihr Sprachmenü: auf dem Gerät gemerkt, angemeldet als Einstellung des Nutzers gespeichert, und die Seite lädt in der neuen Sprache neu, mit ihrer [Übersetzung](../modules/cms.md#sprachen), wenn sie eine hat. Eine eigene Komponente liest und wechselt die Sprache über `IWidgetLanguages` (`Languages`, `Culture`, `UseAsync`, `Changed`); jede `CoworkeeWidget` rendert nach einem Wechsel neu.
+
+### Layouts von Datensätzen
+
+`cw-record` zeigt die Felder untereinander (`layout="List"`, Standard). `layout="Grid"` legt sie in Karten, auf breitem Bildschirm zwei pro Zeile. `layout="Groups"` zeigt je Gruppe ein Aufklappfeld, `layout="Tabs"` je Gruppe einen Reiter. Die Gruppen stehen in `groups`, geschrieben `Gruppe A:Name,Price;Gruppe B:Notes`: Spalten, die der Datensatz nicht zeigt, werden ignoriert, eine Spalte in zwei Gruppen bleibt in der ersten, die übrigen Felder folgen in einer letzten Gruppe *Sonstige*. Ohne `groups` gibt es eine Gruppe *Details*; `List` und `Grid` ignorieren `groups`. Ein Name oder eine Spalte mit `:` `;` `,` oder `\` bekommt einen Backslash davor (`\:`); Gruppen gleichen Namens werden zusammengeführt, ein Name ohne Doppelpunkt ist eine Gruppe ohne Spalten. `fields` wählt und ordnet die Felder weiterhin. `hide-empty-values` lässt Felder ohne Wert (leerer Text, keine Einträge) samt Beschriftung weg.
+
+```html
+<cw-record set="Products" id="7" layout="Tabs" hide-empty-values
+           groups="Basics:Name,Price;Logistics:Weight,Stock"></cw-record>
+```
+
+Im Entwicklerportal und im CMS-Dialog ist `groups` ein kleiner Builder: je Gruppe ein Name und die Spalten der Menge, mit Hinzufügen und Entfernen.
 
 ## Web-Komponenten auf CMS-Seiten
 

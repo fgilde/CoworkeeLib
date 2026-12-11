@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Кожна мова може мати лише один переклад.",
   "Choose a known language for each translation.": "Виберіть відому мову для кожного перекладу.",
   "Full width": "На всю ширину",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Увімк.: вміст займає всю ширину вікна, наприклад для карти чи широкої таблиці."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Увімк.: вміст займає всю ширину вікна, наприклад для карти чи широкої таблиці.",
+  "Add group": "Додати групу",
+  "Hide empty values": "Приховати порожні значення",
+  "Grid": "Сітка",
+  "Tabs": "Вкладки"
 }

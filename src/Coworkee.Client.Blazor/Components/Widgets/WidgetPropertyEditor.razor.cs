@@ -222,6 +222,17 @@ public partial class WidgetPropertyEditor
             : null;
         var chosen = Names(Property(parameter).GetValue(_model) as string);
         var offered = set is not null && sets.TryGetValue(set, out var columns) ? columns : [];
+        if (parameter.Format!.StartsWith(WidgetFormats.ODataGroups, StringComparison.Ordinal))
+        {
+            // groups of columns: a builder (name and columns per group) writing "Group A:Name,Price;Group B:Notes"; columns written before stay offered
+            property.RenderWith<WidgetGroupsBuilder, string?>(b => b.Value, b =>
+            {
+                b.Offered = [.. offered.Concat(WidgetFormats.ParseGroups(Property(parameter).GetValue(_model) as string).SelectMany(g => g.Columns)).Distinct(StringComparer.Ordinal)];
+                b.Disabled = string.IsNullOrEmpty(set);
+            });
+            return true;
+        }
+
         property.RenderWith<MudExSelect<string>, string?, IEnumerable<string>?>(s => s.SelectedValues, s =>
         {
             s.MultiSelection = true;
@@ -282,7 +293,18 @@ public partial class WidgetPropertyEditor
             foreach (var columns in Widget.Parameters.Where(p => WidgetFormats.ColumnsOf(p.Format) is { } set
                 && Widget.Parameters.Any(s => string.Equals(s.Attribute, set, StringComparison.OrdinalIgnoreCase) && SetChanged(s))))
             {
-                values[columns.Name] = null;
+                if (columns.Format!.StartsWith(WidgetFormats.ODataGroups, StringComparison.Ordinal))
+                {
+                    // groups keep what the new set still has: only columns it does not know go
+                    var setName = Widget.Parameters.First(s => string.Equals(s.Attribute, WidgetFormats.ColumnsOf(columns.Format), StringComparison.OrdinalIgnoreCase));
+                    var known = Text(values[setName.Name]) is { } chosen && Sets!.TryGetValue(chosen, out var offered) ? offered : [];
+                    values[columns.Name] = WidgetFormats.FormatGroups(WidgetFormats.ParseGroups(Text(values[columns.Name]))
+                        .Select(g => (g.Name, g.Columns.Where(c => known.Contains(c, StringComparer.Ordinal)))));
+                }
+                else
+                {
+                    values[columns.Name] = null;
+                }
             }
         }
 

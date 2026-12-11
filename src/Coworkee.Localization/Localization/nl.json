@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Elke taal kan maar één vertaling hebben.",
   "Choose a known language for each translation.": "Kies voor elke vertaling een bekende taal.",
   "Full width": "Volledige breedte",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Aan: de inhoud gebruikt de hele breedte van het venster, bijv. voor een kaart of een brede tabel."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Aan: de inhoud gebruikt de hele breedte van het venster, bijv. voor een kaart of een brede tabel.",
+  "Add group": "Groep toevoegen",
+  "Hide empty values": "Lege waarden verbergen",
+  "Grid": "Raster",
+  "Tabs": "Tabbladen"
 }

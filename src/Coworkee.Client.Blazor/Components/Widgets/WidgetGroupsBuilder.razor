@@ -1,0 +1,76 @@
+@using Coworkee.Contracts.Widgets
+<MudStack Spacing="2" data-testid="widget-groups">
+    @foreach (var (group, index) in _groups.Select((g, i) => (g, i)))
+    {
+        var at = index;
+        <MudPaper Outlined="true" Class="pa-2">
+            <MudStack Row="true" AlignItems="AlignItems.Start" Spacing="2">
+                <MudTextField T="string" Label="@L["Group name"]" Value="group.Name" ValueChanged="name => RenameAsync(at, name)" Immediate="false" Class="flex-grow-0" Style="min-width:10rem" data-testid="widget-group-name" />
+                <MudSelect T="string" Label="@L["Columns"]" MultiSelection="true" SelectedValues="group.Columns" SelectedValuesChanged="picked => PickAsync(at, picked)"
+                           Disabled="Disabled" Class="flex-grow-1" data-testid="widget-group-columns">
+                    @foreach (var column in Offered.Concat(group.Columns).Distinct(StringComparer.Ordinal))
+                    {
+                        <MudSelectItem T="string" Value="column">@column</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="@L["Remove group"]" OnClick="() => RemoveAsync(at)" data-testid="widget-group-remove" />
+            </MudStack>
+        </MudPaper>
+    }
+    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Disabled="Disabled" OnClick="AddAsync" data-testid="widget-group-add">@L["Add group"]</MudButton>
+</MudStack>
+
+@code {
+    private List<(string Name, List<string> Columns)> _groups = [];
+    private string? _text;
+
+    [Inject] private CoworkeeLocalizer L { get; set; } = null!;
+
+    /// <summary>The groups as the attribute writes them, <c>Group A:Name,Price;Group B:Notes</c>.</summary>
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The properties of the record set.</summary>
+    [Parameter] public IReadOnlyList<string> Offered { get; set; } = [];
+
+    [Parameter] public bool Disabled { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // what this builder wrote comes back as Value: keep the rows, also the ones without a name or columns yet
+        if (_text is not null && _text == (Value ?? "")) return;
+        _text = Value ?? "";
+        _groups = [.. WidgetFormats.ParseGroups(Value).Select(g => (g.Name, g.Columns.ToList()))];
+    }
+
+    private Task AddAsync()
+    {
+        _groups.Add(("", []));
+        return Task.CompletedTask; // nothing to write before it has a name and columns
+    }
+
+    private Task RenameAsync(int index, string? name) => Edit(index, (name ?? "", _groups[index].Columns));
+
+    private Task PickAsync(int index, IEnumerable<string>? picked) =>
+        Edit(index, (_groups[index].Name, [.. _groups[index].Columns.Where(c => picked?.Contains(c) == true).Concat((picked ?? []).Where(c => !_groups[index].Columns.Contains(c)))]));
+
+    private Task RemoveAsync(int index)
+    {
+        _groups.RemoveAt(index);
+        return WriteAsync();
+    }
+
+    private Task Edit(int index, (string Name, List<string> Columns) group)
+    {
+        _groups[index] = group;
+        return WriteAsync();
+    }
+
+    private async Task WriteAsync()
+    {
+        var text = WidgetFormats.FormatGroups(_groups.Select(g => (g.Name, (IEnumerable<string>)g.Columns)));
+        _text = text ?? "";
+        await ValueChanged.InvokeAsync(text);
+    }
+}

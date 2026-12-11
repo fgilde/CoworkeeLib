@@ -403,6 +403,84 @@ public sealed class WebComponentsPageTests : ClientTestBase
         editor.WaitForAssertion(() => ColumnPicker().ItemCollection.ShouldBe(["Id", "Number"]));
     }
 
+    private static readonly WidgetDto Record = new("cw-record", "Record", null, null, "ApiKey, Login", "None",
+    [
+        Parameter("Set", "set", "string") with { Format = WidgetFormats.ODataSet },
+        Parameter("Groups", "groups", "string") with { Format = WidgetFormats.ODataGroups + "set" },
+    ], [], []);
+
+    // groups of columns are built: a name and columns per group, written as "Group A:Name,Price;Group B:Id"; another set clears them
+    [Fact]
+    public async Task Groups_are_built_from_the_columns_of_the_chosen_set()
+    {
+        IReadOnlyDictionary<string, object?> values = new Dictionary<string, object?>();
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Record).Add(e => e.Sets, Readable).Add(e => e.ValuesChanged, v => values = v));
+        WidgetGroupsBuilder Builder() => editor.FindComponent<WidgetGroupsBuilder>().Instance;
+
+        Builder().Disabled.ShouldBeTrue(); // no set, nothing to pick from
+        await editor.InvokeAsync(() => editor.FindComponents<MudExSelect<string>>().Single().Instance.ValueChanged.InvokeAsync("Products"));
+        editor.WaitForAssertion(() => Builder().Offered.ShouldBe(["Id", "Name", "Price"]));
+
+        editor.Find("[data-testid='widget-group-add']").Click();
+        await InputByLabel(editor.Find("[data-testid='widget-groups']"), "Group name").ChangeAsync(new() { Value = "Main" });
+        values["Groups"].ShouldBe("Main"); // a name alone is a group without columns
+        var columns = editor.FindComponents<MudSelect<string>>().Single().Instance;
+        await editor.InvokeAsync(() => columns.SelectedValuesChanged.InvokeAsync(new HashSet<string> { "Price" }));
+        await editor.InvokeAsync(() => columns.SelectedValuesChanged.InvokeAsync(new HashSet<string> { "Name", "Price" }));
+        values["Groups"].ShouldBe("Main:Price,Name");
+
+        editor.Find("[data-testid='widget-group-add']").Click();
+        editor.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(2);
+        editor.FindAll("[data-testid='widget-group-remove']")[0].Click();
+        values["Groups"].ShouldBeNull(); // the blank row is left
+        editor.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(1);
+
+        await editor.InvokeAsync(() => columns.SelectedValuesChanged.InvokeAsync(new HashSet<string> { "Id" }));
+    }
+
+    // a set change drops only the columns the new set does not know; the groups stay
+    [Fact]
+    public async Task A_set_change_drops_only_the_columns_the_new_set_does_not_know()
+    {
+        IReadOnlyDictionary<string, object?> values = new Dictionary<string, object?>();
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Record).Add(e => e.Sets, Readable)
+            .Add(e => e.Values, new Dictionary<string, object?> { ["Set"] = "Products", ["Groups"] = @"Main:Name,Old,Id;Second:Price" }).Add(e => e.ValuesChanged, v => values = v));
+
+        editor.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(2);
+        editor.FindComponent<WidgetGroupsBuilder>().Instance.Offered.ShouldBe(["Id", "Name", "Price", "Old"]); // Old stays offered
+
+        await editor.InvokeAsync(() => editor.FindComponents<MudExSelect<string>>().Single().Instance.ValueChanged.InvokeAsync("Orders"));
+
+        values["Groups"].ShouldBe("Main:Id;Second");
+        editor.WaitForAssertion(() => editor.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(2));
+        WidgetFormats.ColumnsOf(WidgetFormats.ODataGroups + "set").ShouldBe("set");
+    }
+
+    // no set chosen yet: the groups parameter still gets its builder, disabled, with nothing to pick from
+    [Fact]
+    public void Without_a_set_the_groups_builder_is_there_but_disabled()
+    {
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Record).Add(e => e.Sets, Readable));
+
+        var builder = editor.FindComponent<WidgetGroupsBuilder>().Instance;
+        (builder.Disabled, builder.Offered.Count).ShouldBe((true, 0));
+    }
+
+    // half-filled rows (no name, no columns) stay while the value is what the builder wrote itself
+    [Fact]
+    public async Task Half_filled_group_rows_survive_a_reset_to_the_value_the_builder_wrote()
+    {
+        var builder = Render<WidgetGroupsBuilder>(p => p.Add(b => b.Offered, ["Id", "Name"]).Add(b => b.Value, "Main:Id"));
+        builder.Find("[data-testid='widget-group-add']").Click();
+        builder.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(2); // the new row has neither name nor columns
+
+        builder.Render(p => p.Add(b => b.Value, "Main:Id")); // the editor hands the same value back
+
+        builder.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(2);
+        builder.Render(p => p.Add(b => b.Value, "Other:Name")); // another value replaces the rows
+        builder.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(1);
+    }
+
     private static readonly WidgetDto Switch = new("cw-language-switch", "Language switch", null, null, "Anonymous", "None",
         [Parameter("Languages", "languages", "string") with { Format = WidgetFormats.Languages }], [], []);
 

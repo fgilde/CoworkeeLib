@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Hvert sprog kan kun have én oversættelse.",
   "Choose a known language for each translation.": "Vælg et kendt sprog for hver oversættelse.",
   "Full width": "Fuld bredde",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Til: indholdet bruger hele vinduets bredde, f.eks. til et kort eller en bred tabel."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Til: indholdet bruger hele vinduets bredde, f.eks. til et kort eller en bred tabel.",
+  "Add group": "Tilføj gruppe",
+  "Hide empty values": "Skjul tomme værdier",
+  "Grid": "Gitter",
+  "Tabs": "Faner"
 }

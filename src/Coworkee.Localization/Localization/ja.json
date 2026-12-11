@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "各言語の翻訳は 1 つだけです。",
   "Choose a known language for each translation.": "各翻訳に既知の言語を選んでください。",
   "Full width": "全幅",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "オン: コンテンツがウィンドウの幅全体を使います（地図や幅の広い表など）。"
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "オン: コンテンツがウィンドウの幅全体を使います（地図や幅の広い表など）。",
+  "Add group": "グループを追加",
+  "Hide empty values": "空の値を非表示",
+  "Grid": "グリッド",
+  "Tabs": "タブ"
 }
