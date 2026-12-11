@@ -96,8 +96,17 @@ public partial class CwRecord
 
     private IEnumerable<string> FieldsOf(JsonElement row) => LibraryWidgetData.Names(Fields) is { Length: > 0 } fields ? fields : LibraryWidgetData.Properties(row);
 
-    private List<(string Name, List<string> Fields)> GroupsOf(JsonElement row) =>
-        RecordGroups.Split(FieldsOf(row).Where(f => !HideEmptyValues || !RecordGroups.IsEmpty(row, f)), Groups, L["Details"], L["Other"]);
+    private string? _activeGroup;
+
+    // the row's own spelling of each field, so a column typed in another case still shows its value
+    private List<string> Shown(JsonElement row) =>
+        [.. FieldsOf(row).Select(f => LibraryWidgetData.Properties(row).FirstOrDefault(p => string.Equals(p, f, StringComparison.OrdinalIgnoreCase)) ?? f)
+            .Where(f => !HideEmptyValues || !RecordGroups.IsEmpty(row, f))];
+
+    private List<(string Name, List<string> Fields)> GroupsOf(List<string> shown) => RecordGroups.Split(shown, Groups, L["Details"], L["Other"]);
+
+    // the tab stays on its group when others appear or vanish (hide-empty on a refresh)
+    private int ActiveTab(List<(string Name, List<string> Fields)> groups) => Math.Max(0, groups.FindIndex(g => g.Name == _activeGroup));
 
     private async Task LoadAsync()
     {

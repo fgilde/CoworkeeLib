@@ -154,13 +154,68 @@ public sealed class LibraryWidgetTests
     [Fact]
     public void Groups_are_parsed_leniently_and_split_by_the_fields_shown()
     {
-        WidgetFormats.ParseGroups(" A : x , y ;; B:z ; bad ; :q ;C:").Select(g => g.Name + "=" + string.Join('+', g.Columns)).ShouldBe(["A=x+y", "B=z", "C="]);
-        WidgetFormats.ParseGroups(null).ShouldBeEmpty();
+        string[] Parsed(string? text) => [.. WidgetFormats.ParseGroups(text).Select(g => g.Name + "=" + string.Join('+', g.Columns))];
+        Parsed(" A : x , y ;; B:z ; bad ; :q ;C:").ShouldBe(["A=x+y", "B=z", "bad=", "C="]); // no colon: a group without columns, no name: left out
+        Parsed("A:x;a:y;B:z;A:w").ShouldBe(["A=x+y+w", "B=z"]); // the same name in any case merges
+        Parsed(null).ShouldBeEmpty();
         Flat(RecordGroups.Split(["Name", "Price"], "A:price,Nope;B:Nope", "Details", "Other")).ShouldBe(["A=Price", "Other=Name"]);
         Flat(RecordGroups.Split(["Name"], null, "Details", "Other")).ShouldBe(["Details=Name"]);
         RecordGroups.Split([], "A:x", "Details", "Other").ShouldBeEmpty();
-        WidgetFormats.FormatGroups([("A:b;", ["x", "y"]), (" ", ["z"]), ("C", [])]).ShouldBe("A b,:x,y");
+    }
+
+    [Fact]
+    public void Group_texts_round_trip_with_escaped_separators()
+    {
+        (string Name, IEnumerable<string> Columns)[] groups = [(@"A:b;c,d\e", ["x,y", "p:q", "r;s", @"t\u"]), ("Plain", ["Name"]), ("Empty", [])];
+        var text = WidgetFormats.FormatGroups(groups);
+        text.ShouldBe(@"A\:b\;c\,d\\e:x\,y,p\:q,r\;s,t\\u;Plain:Name;Empty");
+        var parsed = WidgetFormats.ParseGroups(text);
+        parsed.Select(g => g.Name).ShouldBe([@"A:b;c,d\e", "Plain", "Empty"]);
+        parsed[0].Columns.ShouldBe(["x,y", "p:q", "r;s", @"t\u"]);
+        WidgetFormats.FormatGroups(parsed.Select(g => (g.Name, (IEnumerable<string>)g.Columns))).ShouldBe(text); // lossless
+
+        WidgetFormats.ParseGroups(@"My\;Group : a\,b , c").Select(g => g.Name + "=" + string.Join('|', g.Columns)).ShouldBe(["My;Group=a,b|c"]); // by hand
+        WidgetFormats.FormatGroups([(" ", ["z"])]).ShouldBeNull();
         WidgetFormats.FormatGroups([]).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_field_typed_in_another_case_still_shows_and_counts_for_hide_empty()
+    {
+        var (ctx, record) = await RecordAsync(p => p.Add(w => w.Fields, "price,NOTES,color").Add(w => w.HideEmptyValues, true));
+        await using var _ = ctx;
+        Labels(record).ShouldBe(["Price", "Color"]);
+        record.FindAll(".cw-record__value").Select(v => v.TextContent).ShouldBe([6.5.ToString(System.Globalization.CultureInfo.GetCultureInfo("en")), "blue"]);
+    }
+
+    [Fact]
+    public async Task Grid_and_list_ignore_the_groups()
+    {
+        foreach (var layout in (RecordLayout[])[RecordLayout.List, RecordLayout.Grid])
+        {
+            var (ctx, record) = await RecordAsync(p => p.Add(w => w.Layout, layout).Add(w => w.Groups, "G:Price").Add(w => w.Fields, "Name,Price,Color"));
+            await using var _ = ctx;
+            Labels(record).ShouldBe(["Name", "Price", "Color"]);
+            record.FindAll(".cw-record__group, .mud-tab").ShouldBeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task The_active_tab_stays_on_its_group_when_other_groups_vanish()
+    {
+        var body = Product;
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(Json(_ => body)) };
+        var record = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Products").Add(w => w.Id, "7").Add(w => w.Layout, RecordLayout.Tabs)
+            .Add(w => w.HideEmptyValues, true).Add(w => w.Groups, "A:Notes;B:Name;C:Color"));
+        record.WaitForAssertion(() => record.FindAll(".mud-tab").Select(h => h.TextContent.Trim()).ShouldBe(["B", "C", "Other"])); // A has only an empty value
+        record.FindAll(".mud-tab")[1].Click(); // C
+        record.WaitForAssertion(() => Labels(record).ShouldBe(["Color"]));
+
+        body = """{"Id":7,"Name":"Pen","Notes":"now filled","Color":"blue"}"""; // A appears before C: the index moves
+        record.Render(p => p.Add(w => w.Set, "products")); // another query: the row is read again
+
+        record.WaitForAssertion(() => record.FindAll(".mud-tab").Select(h => h.TextContent.Trim()).ShouldBe(["A", "B", "C", "Other"]));
+        Labels(record).ShouldBe(["Color"]); // still C
     }
 
     // the preview's "could not be loaded" for a set typed by hand (Shipments for the set Shipment): the API's 404 and 400 now say what is wrong

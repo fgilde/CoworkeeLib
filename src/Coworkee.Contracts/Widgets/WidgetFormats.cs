@@ -33,15 +33,61 @@ public static class WidgetFormats
     private static string? Suffix(string? format, string prefix) =>
         format is { Length: > 0 } && format.StartsWith(prefix, StringComparison.Ordinal) && format.Length > prefix.Length ? format[prefix.Length..] : null;
 
-    /// <summary>The groups of an <see cref="ODataGroups"/> text, trimmed; entries without a name or without a colon are left out.</summary>
-    public static List<(string Name, string[] Columns)> ParseGroups(string? text) =>
-        [.. (text ?? "").Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(g => g.Split(':', 2, StringSplitOptions.TrimEntries))
-            .Where(g => g.Length == 2 && g[0].Length > 0)
-            .Select(g => (g[0], g[1].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)))];
+    /// <summary>
+    /// The groups of an <see cref="ODataGroups"/> text, trimmed. <c>\:</c> <c>\;</c> <c>\,</c> <c>\\</c> write the separators in names. An entry without a colon is a group
+    /// without columns; one without a name is left out; groups of the same name (any case) are merged, their columns appended.
+    /// </summary>
+    public static List<(string Name, string[] Columns)> ParseGroups(string? text)
+    {
+        var result = new List<(string Name, List<string> Columns)>();
+        foreach (var entry in SplitEscaped(text ?? "", ';'))
+        {
+            var parts = SplitEscaped(entry, ':', 2);
+            var name = Unescape(parts[0].Trim());
+            if (name.Length == 0) continue;
+            var columns = parts.Count < 2 ? [] : SplitEscaped(parts[1], ',').Select(c => Unescape(c.Trim())).Where(c => c.Length > 0).ToList();
+            if (result.FindIndex(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) is var at and >= 0) result[at].Columns.AddRange(columns);
+            else result.Add((name, columns));
+        }
 
-    /// <summary>The text of groups for an <see cref="ODataGroups"/> attribute; groups without a name or columns are left out, none gives null.</summary>
+        return [.. result.Select(g => (g.Name, g.Columns.ToArray()))];
+    }
+
+    /// <summary>The text of groups for an <see cref="ODataGroups"/> attribute, names escaped; groups without a name are left out, none gives null.</summary>
     public static string? FormatGroups(IEnumerable<(string Name, IEnumerable<string> Columns)> groups) =>
-        string.Join(';', groups.Where(g => g.Name.Trim().Length > 0 && g.Columns.Any())
-            .Select(g => g.Name.Trim().Replace(';', ',').Replace(':', ' ') + ":" + string.Join(',', g.Columns))) is { Length: > 0 } text ? text : null;
+        string.Join(';', groups.Where(g => g.Name.Trim().Length > 0).Select(g => Escape(g.Name.Trim()) + (g.Columns.Any() ? ":" + string.Join(',', g.Columns.Select(Escape)) : "")))
+            is { Length: > 0 } text ? text : null;
+
+    private static string Escape(string name) => name.Replace("\\", "\\\\").Replace(":", "\\:").Replace(";", "\\;").Replace(",", "\\,");
+
+    private static string Unescape(string text)
+    {
+        var result = new System.Text.StringBuilder();
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\\' && i + 1 < text.Length) i++;
+            result.Append(text[i]);
+        }
+
+        return result.ToString();
+    }
+
+    // splits at separators that are not escaped; the pieces keep their escapes; at most max pieces
+    private static List<string> SplitEscaped(string text, char separator, int max = int.MaxValue)
+    {
+        var parts = new List<string>();
+        var start = 0;
+        for (var i = 0; i < text.Length && parts.Count < max - 1; i++)
+        {
+            if (text[i] == '\\') i++;
+            else if (text[i] == separator)
+            {
+                parts.Add(text[start..i]);
+                start = i + 1;
+            }
+        }
+
+        parts.Add(text[start..]);
+        return parts;
+    }
 }

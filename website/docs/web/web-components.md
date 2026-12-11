@@ -324,7 +324,7 @@ Inside the app (a [CMS page](#web-components-on-cms-pages)) the same tag switche
 
 ### Record layouts
 
-`cw-record` shows its fields one under the other (`layout="List"`, the default). `layout="Grid"` puts them in cards, two per row on a wide screen. `layout="Groups"` shows an expansion panel per group, `layout="Tabs"` a tab per group. The groups come from `groups`, written `Group A:Name,Price;Group B:Notes`: columns the record does not show are ignored, a column in two groups stays in the first, the other fields follow in a last group *Other*. Without `groups` there is one group *Details*. `fields` still chooses and orders the fields. `hide-empty-values` leaves out fields without a value (empty text, no entries) with label and value.
+`cw-record` shows its fields one under the other (`layout="List"`, the default). `layout="Grid"` puts them in cards, two per row on a wide screen. `layout="Groups"` shows an expansion panel per group, `layout="Tabs"` a tab per group. The groups come from `groups`, written `Group A:Name,Price;Group B:Notes`: columns the record does not show are ignored, a column in two groups stays in the first, the other fields follow in a last group *Other*. Without `groups` there is one group *Details*; `List` and `Grid` ignore `groups`. A name or column with `:` `;` `,` or `\` is written with a backslash before it (`\:`); groups of the same name merge, a name without a colon is a group without columns. `fields` still chooses and orders the fields. `hide-empty-values` leaves out fields without a value (empty text, no entries) with label and value.
 
 ```html
 <cw-record set="Products" id="7" layout="Tabs" hide-empty-values

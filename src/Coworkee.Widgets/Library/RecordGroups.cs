@@ -34,8 +34,13 @@ internal static class RecordGroups
     }
 
     /// <summary>No value: missing, null, empty (or blank) text, an empty list or object.</summary>
-    public static bool IsEmpty(JsonElement row, string name) =>
-        row.ValueKind != JsonValueKind.Object || !row.TryGetProperty(name, out var value) || value.ValueKind switch
+    public static bool IsEmpty(JsonElement row, string name)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return true;
+        var property = row.EnumerateObject().Cast<JsonProperty?>().FirstOrDefault(p => string.Equals(p!.Value.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (property is null) return true;
+        var value = property.Value.Value;
+        return value.ValueKind switch
         {
             JsonValueKind.Null or JsonValueKind.Undefined => true,
             JsonValueKind.String => string.IsNullOrWhiteSpace(value.GetString()),
@@ -43,4 +48,5 @@ internal static class RecordGroups
             JsonValueKind.Object => !value.EnumerateObject().Any(),
             _ => false,
         };
+    }
 }

@@ -16,13 +16,14 @@
     }
     else if (_row is { } row)
     {
-        var groups = GroupsOf(row);
+        var shown = Shown(row);
+        var groups = Layout is RecordLayout.Groups or RecordLayout.Tabs ? GroupsOf(shown) : [];
         <MudPaper Elevation="1" Class="pa-4">
             @switch (Layout)
             {
                 case RecordLayout.Grid:
                     <MudGrid Spacing="2" Class="cw-record__grid">
-                        @foreach (var field in groups.SelectMany(g => g.Fields))
+                        @foreach (var field in shown)
                         {
                             <MudItem xs="12" sm="6">@Field(row, field)</MudItem>
                         }
@@ -32,7 +33,7 @@
                     <MudExpansionPanels MultiExpansion="true" Class="cw-record__groups">
                         @foreach (var group in groups)
                         {
-                            <MudExpansionPanel Text="@group.Name" Expanded="true" Class="cw-record__group">
+                            <MudExpansionPanel @key="group.Name" Text="@group.Name" Expanded="true" Class="cw-record__group">
                                 <MudStack Spacing="2">
                                     @foreach (var field in group.Fields) { @Field(row, field) }
                                 </MudStack>
@@ -41,10 +42,10 @@
                     </MudExpansionPanels>
                     break;
                 case RecordLayout.Tabs:
-                    <MudTabs Class="cw-record__tabs" Elevation="0" PanelClass="pt-3">
+                    <MudTabs @key="string.Join('|', groups.Select(g => g.Name))" Class="cw-record__tabs" Elevation="0" PanelClass="pt-3" ActivePanelIndex="ActiveTab(groups)" ActivePanelIndexChanged="i => _activeGroup = i >= 0 && i < groups.Count ? groups[i].Name : null">
                         @foreach (var group in groups)
                         {
-                            <MudTabPanel Text="@group.Name" Class="cw-record__tab">
+                            <MudTabPanel @key="group.Name" Text="@group.Name" Class="cw-record__tab">
                                 <MudStack Spacing="2">
                                     @foreach (var field in group.Fields) { @Field(row, field) }
                                 </MudStack>
@@ -54,7 +55,7 @@
                     break;
                 default:
                     <MudStack Spacing="2">
-                        @foreach (var field in groups.SelectMany(g => g.Fields)) { @Field(row, field) }
+                        @foreach (var field in shown) { @Field(row, field) }
                     </MudStack>
                     break;
             }

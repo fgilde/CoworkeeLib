@@ -293,7 +293,18 @@ public partial class WidgetPropertyEditor
             foreach (var columns in Widget.Parameters.Where(p => WidgetFormats.ColumnsOf(p.Format) is { } set
                 && Widget.Parameters.Any(s => string.Equals(s.Attribute, set, StringComparison.OrdinalIgnoreCase) && SetChanged(s))))
             {
-                values[columns.Name] = null;
+                if (columns.Format!.StartsWith(WidgetFormats.ODataGroups, StringComparison.Ordinal))
+                {
+                    // groups keep what the new set still has: only columns it does not know go
+                    var setName = Widget.Parameters.First(s => string.Equals(s.Attribute, WidgetFormats.ColumnsOf(columns.Format), StringComparison.OrdinalIgnoreCase));
+                    var known = Text(values[setName.Name]) is { } chosen && Sets!.TryGetValue(chosen, out var offered) ? offered : [];
+                    values[columns.Name] = WidgetFormats.FormatGroups(WidgetFormats.ParseGroups(Text(values[columns.Name]))
+                        .Select(g => (g.Name, g.Columns.Where(c => known.Contains(c, StringComparer.Ordinal)))));
+                }
+                else
+                {
+                    values[columns.Name] = null;
+                }
             }
         }
 
