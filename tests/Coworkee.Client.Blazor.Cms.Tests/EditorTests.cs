@@ -578,6 +578,27 @@ public sealed class EditorTests : CmsTestBase
         body.Instance.Value.ShouldBe("<p>A</p><cw-test page-size=\"5\" dense></cw-test><p>B</p><cw-other></cw-other>");
     }
 
+    // Apply rewrites the manifest's attributes only: group, class, data-* and the children stay
+    [Fact]
+    public async Task Editing_a_chip_keeps_what_the_dialog_does_not_know()
+    {
+        ServeWidgets();
+        var dialogs = Render<MudDialogProvider>();
+        const string element = "<cw-test group=\"a\" class=\"big\" data-x=\"1\" page-size=\"3\"><span>child</span></cw-test>";
+        var editor = Edit(HtmlPage("<p>A</p>" + element));
+        var body = editor.FindComponent<MailBodyEditor>();
+        var raw = Components.Mail.MailMentionHtml.Chips(Components.Mail.MailMentionHtml.ToMentions(body.Instance.Value, [])).Single().Raw;
+
+        var editing = editor.InvokeAsync(() => body.Instance.OnChipClicked(0, raw));
+        dialogs.WaitForElement("[data-testid=widget-insert-tag]");
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<WidgetPropertyEditor>().Instance.ValuesChanged.InvokeAsync(
+            new Dictionary<string, object?> { ["PageSize"] = 5d, ["Dense"] = true }));
+        await dialogs.Find("[data-testid=widget-insert-ok]").ClickAsync(new());
+        await editing;
+
+        editor.WaitForAssertion(() => body.Instance.Value.ShouldBe("<p>A</p><cw-test group=\"a\" class=\"big\" data-x=\"1\" page-size=\"5\" dense><span>child</span></cw-test>"));
+    }
+
     [Fact]
     public void The_back_button_leads_to_the_page_list()
     {

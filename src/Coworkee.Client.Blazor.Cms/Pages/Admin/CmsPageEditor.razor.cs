@@ -346,11 +346,13 @@ public partial class CmsPageEditor : IDisposable
         }
     }
 
-    // a web component's chip clicked in the visual editor: the dialog with its attributes, OK replaces the tag; other chips (tables, logic) stay
+    // a web component's chip clicked in the visual editor: the dialog with its attributes; Apply rewrites only those in the element's start tag, its
+    // other attributes (class, id, style, data-*), its children and its end tag stay as written; other chips (tables, logic) stay
     private async Task<string?> EditWidgetAsync(string raw) =>
         _widgets is { Count: > 0 } widgets && CmsWidgetSegments.ReadTag(raw) is { } tag
             && widgets.FirstOrDefault(w => string.Equals(w.Tag, tag.Name, StringComparison.OrdinalIgnoreCase)) is { } widget
-            ? await WidgetInsertDialog.ShowAsync(Dialogs, L, widgets, _sets, widget, WidgetPropertyEditor.FromAttributes(widget, tag.Attributes))
+            && await WidgetInsertDialog.ShowAsync(Dialogs, L, widgets, _sets, widget, WidgetPropertyEditor.FromAttributes(widget, tag.Attributes)) is { } edited
+            ? CmsWidgetSegments.WithAttributes(raw, widget, edited)
             : null;
 
     private async Task SaveAsync()

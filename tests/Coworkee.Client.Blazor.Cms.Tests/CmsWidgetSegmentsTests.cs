@@ -126,4 +126,22 @@ public sealed class CmsWidgetSegmentsTests
         CmsWidgetSegments.ReadTag("</cw-test>").ShouldBeNull();
         CmsWidgetSegments.ReadTag("text <cw-test></cw-test>").ShouldBeNull();
     }
+
+    // the insert dialog knows the manifest's attributes only: the rest of the element stays as written
+    [Fact]
+    public void WithAttributes_rewrites_only_the_widgets_attributes()
+    {
+        var widget = new Coworkee.Contracts.Widgets.WidgetDto("cw-test", "Test", null, null, "Anonymous", "None",
+        [
+            new("PageSize", "page-size", "number", true, null, null, null),
+            new("Title", "title", "string", true, null, null, null),
+        ], [], []);
+        const string raw = "<cw-test group=\"a\" class=\"big one\" data-x='1' page-size=\"3\" title=\"Old\" hidden><span>child</span></cw-test>";
+
+        CmsWidgetSegments.WithAttributes(raw, widget, "<cw-test page-size=\"5\" title=\"A &amp; &quot;B&quot;\"></cw-test>")
+            .ShouldBe("<cw-test group=\"a\" class=\"big one\" data-x='1' hidden page-size=\"5\" title=\"A &amp; &quot;B&quot;\"><span>child</span></cw-test>");
+        // back to the defaults: the widget's attributes go, the others stay
+        CmsWidgetSegments.WithAttributes(raw, widget, "<cw-test></cw-test>").ShouldBe("<cw-test group=\"a\" class=\"big one\" data-x='1' hidden><span>child</span></cw-test>");
+        CmsWidgetSegments.WithAttributes("no tag", widget, "<cw-test></cw-test>").ShouldBe("<cw-test></cw-test>");
+    }
 }

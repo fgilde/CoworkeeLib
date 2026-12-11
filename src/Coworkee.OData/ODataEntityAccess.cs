@@ -47,6 +47,13 @@ public static class ODataEntityAccess
         return denied;
     }
 
+    /// <summary>
+    /// The columns of <paramref name="entityType"/> the current user may read, under their names in <paramref name="model"/> (a route may rename
+    /// them): its primitive and enum properties, as <c>$select</c> takes them, without the denied ones (compared by CLR name).
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> ReadableColumnsAsync(IServiceProvider services, Type entityType, IEdmModel model, CancellationToken cancellationToken) =>
+        [.. Transfer.DataExport.Columns(entityType, model, await DeniedPropertiesAsync(services, entityType, cancellationToken)).Select(c => c.Name)];
+
     internal const string DeniedItem = "coworkee:odata:denied-properties";
 
     /// <summary>The denied properties of every set, by EDM type name, for the serializer of the request.</summary>

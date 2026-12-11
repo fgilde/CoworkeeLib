@@ -33,20 +33,13 @@ internal sealed class GetWidgetsInfoHandler(
             }
 
             readable[set.EntitySet] = set.EntityType.Name;
-            if (columns is not null && model?.EntityContainer?.FindEntitySet(set.EntitySet) is { } edm)
+            if (columns is not null && model is not null)
             {
-                columns[set.EntitySet] = await ColumnsAsync(edm.EntityType, set.EntityType, cancellationToken);
+                columns[set.EntitySet] = await ODataEntityAccess.ReadableColumnsAsync(services, set.EntityType, model, cancellationToken);
             }
         }
 
         return new WidgetsInfoDto(BaseUrl(options.Value, http.HttpContext?.Request), manifest, readable, columns);
-    }
-
-    // what $select of the default route takes from the caller and a table can show: single values, without the properties denied to the caller
-    private async Task<IReadOnlyList<string>> ColumnsAsync(IEdmEntityType type, Type entityType, CancellationToken cancellationToken)
-    {
-        var denied = await ODataEntityAccess.DeniedPropertiesAsync(services, entityType, cancellationToken);
-        return [.. type.StructuralProperties().Where(p => p.Type.IsPrimitive() || p.Type.IsEnum()).Select(p => p.Name).Where(n => !denied.Contains(n))];
     }
 
     private static string BaseUrl(WidgetServerOptions options, HttpRequest? request) => PublicRoot(options, request) + options.BasePath.TrimEnd('/');

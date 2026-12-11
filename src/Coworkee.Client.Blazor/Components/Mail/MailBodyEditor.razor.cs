@@ -268,10 +268,14 @@ public partial class MailBodyEditor : IAsyncDisposable
             return;
         }
 
-        // the place first; should the markup have moved on since, the first chip with that source
-        var chips = MailMentionHtml.Chips(_html);
-        var chip = index >= 0 && index < chips.Count && (raw is null || chips[index].Raw == raw) ? chips[index] : chips.FirstOrDefault(c => c.Raw == raw);
-        if (chip.Raw is null || await EditChip(chip.Raw) is not { Length: > 0 } replacement || replacement == chip.Raw)
+        if (Find(index, raw).Raw is not { } source || await EditChip(source) is not { Length: > 0 } replacement || replacement == source)
+        {
+            return;
+        }
+
+        // the markup may have changed while the dialog was open (typing, a save elsewhere): the chip's place now, gone means nothing to replace
+        var chip = Find(index, source);
+        if (chip.Raw is null)
         {
             return;
         }
@@ -280,6 +284,14 @@ public partial class MailBodyEditor : IAsyncDisposable
         _html = _html[..chip.Start] + MailMentionHtml.ToMentions(replacement, _known, Localize) + _html[chip.End..];
         await EmitAsync(MailMentionHtml.ToScriban(_html, _known));
         StateHasChanged();
+    }
+
+    // the chip at its place among the chips; should the markup have moved on, the first chip with that source
+    private (int Start, int End, string? Raw) Find(int index, string? raw)
+    {
+        var chips = MailMentionHtml.Chips(_html);
+        return index >= 0 && index < chips.Count && (raw is null || chips[index].Raw == raw) ? chips[index]
+            : chips.FirstOrDefault(c => c.Raw == raw) is { Raw: not null } found ? found : default;
     }
 
     public async ValueTask DisposeAsync()

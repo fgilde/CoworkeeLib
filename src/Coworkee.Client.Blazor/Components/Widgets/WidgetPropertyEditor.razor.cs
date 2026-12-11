@@ -251,14 +251,15 @@ public partial class WidgetPropertyEditor
             };
         }
 
-        // another set: its columns are others, the chosen ones go and the pickers show the new set's
-        var setChanged = Sets is not null && Widget.Parameters.Any(p => p.Format == WidgetFormats.ODataSet
-            && !Equals(values[p.Name], _shown?.GetValueOrDefault(p.Name) ?? DefaultOf(p)));
+        // another set: its columns are others, the chosen ones go and the pickers show the new set's. "" and none are the same set: typing in
+        // another field rebuilds nothing (the form would lose the focus)
+        bool SetChanged(WidgetParameterDto set) => set.Format == WidgetFormats.ODataSet
+            && !string.Equals(Text(values[set.Name]), Text(_shown?.GetValueOrDefault(set.Name) ?? DefaultOf(set)), StringComparison.Ordinal);
+        var setChanged = Sets is not null && Widget.Parameters.Any(SetChanged);
         if (setChanged)
         {
             foreach (var columns in Widget.Parameters.Where(p => WidgetFormats.ColumnsOf(p.Format) is { } set
-                && Widget.Parameters.Any(s => s.Format == WidgetFormats.ODataSet && string.Equals(s.Attribute, set, StringComparison.OrdinalIgnoreCase)
-                    && !Equals(values[s.Name], _shown?.GetValueOrDefault(s.Name) ?? DefaultOf(s)))))
+                && Widget.Parameters.Any(s => string.Equals(s.Attribute, set, StringComparison.OrdinalIgnoreCase) && SetChanged(s))))
             {
                 values[columns.Name] = null;
             }
@@ -272,6 +273,8 @@ public partial class WidgetPropertyEditor
 
         await ValuesChanged.InvokeAsync(values);
     }
+
+    private static string? Text(object? value) => value as string is { Length: > 0 } text ? text : null;
 
     private PropertyInfo Property(WidgetParameterDto parameter) => _model!.GetType().GetProperty(parameter.Name)!;
 

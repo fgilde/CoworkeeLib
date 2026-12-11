@@ -43,6 +43,23 @@ public sealed class MailBodyEditorTests : ClientTestBase
         cut.Markup.ShouldContain("This template uses layout or logic the visual editor would change");
     }
 
+    // the chip's place is looked up again after the edit: the body may have changed while the dialog was open
+    [Fact]
+    public async Task A_chip_edit_replaces_the_chip_where_it_is_now()
+    {
+        var answer = new TaskCompletionSource<string?>();
+        string? emitted = null;
+        var cut = Render<MailBodyEditor>(p => p.Add(e => e.Value, "<p>A</p><cw-a></cw-a><cw-b></cw-b>").Add(e => e.Placeholders, false)
+            .Add(e => e.EditChip, _ => answer.Task).Add(e => e.ValueChanged, v => emitted = v));
+
+        var editing = cut.InvokeAsync(() => cut.Instance.OnChipClicked(1, "<cw-b></cw-b>"));
+        cut.Render(p => p.Add(e => e.Value, "<p>A longer text first</p><cw-b></cw-b><cw-a></cw-a>")); // a save elsewhere meanwhile
+        answer.SetResult("<cw-b x=\"1\"></cw-b>");
+        await editing;
+
+        emitted.ShouldBe("<p>A longer text first</p><cw-b x=\"1\"></cw-b><cw-a></cw-a>");
+    }
+
     [Fact]
     public void Simple_bodies_open_in_visual_mode()
     {
