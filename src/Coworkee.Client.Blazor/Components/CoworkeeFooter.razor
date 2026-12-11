@@ -11,7 +11,8 @@
     <footer class="cw-footer" data-testid="app-footer">
         @foreach (var link in _links)
         {
-            <a href="@link.Href" target="@(link.NewTab ? "_blank" : null)" rel="@(link.NewTab ? "noopener noreferrer" : null)">@link.Title</a>
+            var tab = link.Opens == Coworkee.Contracts.Settings.NavOpenMode.Standalone;
+            <a href="@(tab ? NavigationItems.StandaloneHref(link.Href, false) : link.Href)" target="@(tab ? "_blank" : null)" rel="@(tab ? "noopener noreferrer" : null)">@link.Title</a>
         }
     </footer>
 }

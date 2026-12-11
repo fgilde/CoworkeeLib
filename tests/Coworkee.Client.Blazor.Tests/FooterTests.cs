@@ -27,7 +27,7 @@ public sealed class FooterTests : ClientTestBase
     public void Footer_shows_links_of_all_contributors_in_order()
     {
         Services.AddSingleton<IFooterContributor>(new Links(new FooterLink("Privacy", "/pages/privacy", 2), new FooterLink("Imprint", "/pages/imprint", 2)));
-        Services.AddSingleton<IFooterContributor>(new Links(new FooterLink("Status", "https://status.example.com", 1, NewTab: true)));
+        Services.AddSingleton<IFooterContributor>(new Links(new FooterLink("Status", "https://status.example.com", 1, Contracts.Settings.NavOpenMode.Standalone)));
 
         var layout = RenderLayout();
 
@@ -36,6 +36,33 @@ public sealed class FooterTests : ClientTestBase
         status.GetAttribute("target").ShouldBe("_blank");
         status.GetAttribute("rel").ShouldBe("noopener noreferrer");
         layout.Find("[data-testid='app-footer'] a[href='/pages/imprint']").HasAttribute("target").ShouldBeFalse();
+    }
+
+    // the rules of the navigation: another site in a new tab unless chosen otherwise, a page of the app in place or without its layout in a new tab
+    [Fact]
+    public void Footer_links_open_by_their_open_mode()
+    {
+#pragma warning disable CS0618 // the legacy flag still reads as a new tab
+        var legacy = new FooterLink("Legacy", "/pages/legacy") { NewTab = true };
+#pragma warning restore CS0618
+        legacy.OpenMode.ShouldBe(Contracts.Settings.NavOpenMode.Standalone);
+        Services.AddSingleton<IFooterContributor>(new Links(
+            new FooterLink("Site", "https://example.com", 1),
+            new FooterLink("Here", "https://here.example.com", 2, Contracts.Settings.NavOpenMode.InLayout),
+            new FooterLink("Terms", "/pages/terms", 3, Contracts.Settings.NavOpenMode.Standalone),
+            legacy with { Order = 4 }));
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => Titles(layout).ShouldBe(["Site", "Here", "Terms", "Legacy"]));
+        var links = layout.FindAll("[data-testid='app-footer'] a");
+        links.Select(a => (a.GetAttribute("href"), a.GetAttribute("target"))).ShouldBe(
+        [
+            ("https://example.com", "_blank"),
+            ("https://here.example.com", null),
+            ("/pages/terms?embed=1", "_blank"),
+            ("/pages/legacy?embed=1", "_blank"),
+        ]);
     }
 
     [Fact]
