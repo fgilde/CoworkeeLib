@@ -45,6 +45,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
 
     private readonly IApiKeysApi _keys = Substitute.For<IApiKeysApi>();
     private readonly BunitAuthorizationContext _authorization;
+    // the real clock unless a test takes its own before the first render
+    private TimeProvider _clock = TimeProvider.System;
 
     public WebComponentsPageTests()
     {
@@ -52,6 +54,7 @@ public sealed class WebComponentsPageTests : ClientTestBase
             .Returns(new WidgetsInfoDto(BaseUrl, new WidgetManifestDto([], [], "cw-overlay", [Test, Map, SignIn]), new Dictionary<string, string>()));
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
         Services.AddSingleton(_keys);
+        Services.AddSingleton<TimeProvider>(_ => _clock);
         // the real pages, so links follow Replace and Disable
         Services.AddSingleton(sp => new Navigation.CoworkeePages(Navigation.LibraryPages.All, sp.GetRequiredService<CoworkeeClientOptions>()));
         Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
@@ -349,6 +352,9 @@ public sealed class WebComponentsPageTests : ClientTestBase
     [Fact]
     public async Task Typing_reloads_the_preview_once_after_a_quiet_moment()
     {
+        // the pause runs on a clock of the test: a slow machine (a full run) must not end it before the "not yet" check
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        _clock = clock;
         var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']"));
         var first = page.Find("iframe[data-testid='widget-preview']").GetAttribute("src");
@@ -358,7 +364,9 @@ public sealed class WebComponentsPageTests : ClientTestBase
 
         // the snippet follows at once, the frame after the pause, with the last value only
         page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("page-size=\"25\"");
+        clock.Advance(WidgetPreviewFrame.Debounce - TimeSpan.FromMilliseconds(1));
         page.Find("iframe[data-testid='widget-preview']").GetAttribute("src").ShouldBe(first);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain(Uri.EscapeDataString("""{"page-size":25}""")), TimeSpan.FromSeconds(5));
     }
 
@@ -421,7 +429,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
         await editor.InvokeAsync(() => editor.FindComponents<MudExSelect<string>>().Single().Instance.ValueChanged.InvokeAsync("Products"));
         editor.WaitForAssertion(() => Builder().Offered.ShouldBe(["Id", "Name", "Price"]));
 
-        editor.Find("[data-testid='widget-group-add']").Click();
+        // the selects render again after their own awaits: find and click in one turn of the renderer, never on a tree that changed in between
+        await editor.InvokeAsync(() => editor.Find("[data-testid='widget-group-add']").Click());
         await InputByLabel(editor.Find("[data-testid='widget-groups']"), "Group name").ChangeAsync(new() { Value = "Main" });
         values["Groups"].ShouldBe("Main"); // a name alone is a group without columns
         var columns = editor.FindComponents<MudSelect<string>>().Single().Instance;
@@ -429,9 +438,10 @@ public sealed class WebComponentsPageTests : ClientTestBase
         await editor.InvokeAsync(() => columns.SelectedValuesChanged.InvokeAsync(new HashSet<string> { "Name", "Price" }));
         values["Groups"].ShouldBe("Main:Price,Name");
 
-        editor.Find("[data-testid='widget-group-add']").Click();
+        // the selects render again after their own awaits: find and click in one turn of the renderer, never on a tree that changed in between
+        await editor.InvokeAsync(() => editor.Find("[data-testid='widget-group-add']").Click());
         editor.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(2);
-        editor.FindAll("[data-testid='widget-group-remove']")[0].Click();
+        await editor.InvokeAsync(() => editor.FindAll("[data-testid='widget-group-remove']")[0].Click());
         values["Groups"].ShouldBeNull(); // the blank row is left
         editor.FindAll("[data-testid='widget-group-remove']").Count.ShouldBe(1);
 
