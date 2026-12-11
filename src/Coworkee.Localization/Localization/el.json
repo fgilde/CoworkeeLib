@@ -3277,5 +3277,5 @@
   "1 link": "1 σύνδεσμος",
   "Open {0} in a new tab": "Άνοιγμα του {0} σε νέα καρτέλα",
   "Not available": "Μη διαθέσιμο",
-  "Its module or feature is off in this app: the navigation does not show it.": "Η ενότητα ή η λειτουργία του είναι απενεργοποιημένη σε αυτή την εφαρμογή: η πλοήγηση δεν το εμφανίζει."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Μη διαθέσιμο σε αυτή την εφαρμογή: η ενότητα ή η λειτουργία του δεν είναι μέρος της, οπότε η πλοήγηση δεν το εμφανίζει."
 }

@@ -3277,5 +3277,5 @@
   "1 link": "1 lien",
   "Open {0} in a new tab": "Ouvrir {0} dans un nouvel onglet",
   "Not available": "Non disponible",
-  "Its module or feature is off in this app: the navigation does not show it.": "Son module ou sa fonctionnalité est désactivé dans cette application : la navigation ne l'affiche pas."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Non disponible dans cette application : son module ou sa fonctionnalité n'en fait pas partie, la navigation ne l'affiche donc pas."
 }

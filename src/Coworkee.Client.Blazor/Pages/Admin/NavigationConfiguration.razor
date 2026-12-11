@@ -50,7 +50,7 @@ else
                             }
                             @if (unavailable)
                             {
-                                <MudTooltip Text="@L["Its module or feature is off in this app: the navigation does not show it."]">
+                                <MudTooltip Text="@L["Not available in this app: its module or feature is not part of it, so the navigation does not show it."]">
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Block" Class="ma-0" data-testid="nav-unavailable">@L["Not available"]</MudChip>
                                 </MudTooltip>
                             }

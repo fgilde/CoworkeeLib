@@ -3277,5 +3277,5 @@
   "1 link": "1 посилання",
   "Open {0} in a new tab": "Відкрити {0} у новій вкладці",
   "Not available": "Недоступно",
-  "Its module or feature is off in this app: the navigation does not show it.": "Його модуль або функцію вимкнено в цьому застосунку: навігація його не показує."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Недоступно в цьому застосунку: його модуль або функція не входять до нього, тому навігація його не показує."
 }

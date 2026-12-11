@@ -3277,5 +3277,5 @@
   "1 link": "1 länk",
   "Open {0} in a new tab": "Öppna {0} i en ny flik",
   "Not available": "Inte tillgänglig",
-  "Its module or feature is off in this app: the navigation does not show it.": "Dess modul eller funktion är avstängd i den här appen: navigeringen visar den inte."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Inte tillgänglig i den här appen: dess modul eller funktion ingår inte i den, så navigeringen visar den inte."
 }

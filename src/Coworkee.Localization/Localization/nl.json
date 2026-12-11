@@ -3277,5 +3277,5 @@
   "1 link": "1 link",
   "Open {0} in a new tab": "{0} openen in een nieuw tabblad",
   "Not available": "Niet beschikbaar",
-  "Its module or feature is off in this app: the navigation does not show it.": "De module of functie ervan staat uit in deze app: de navigatie toont het niet."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Niet beschikbaar in deze app: de module of functie ervan maakt er geen deel van uit, dus de navigatie toont het niet."
 }

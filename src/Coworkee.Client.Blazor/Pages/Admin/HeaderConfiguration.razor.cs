@@ -42,6 +42,9 @@ public partial class HeaderConfiguration
     private MudExTreeEdit<HeaderNode>? _tree;
     private bool _expand;
     private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
+
+    // what a newer version stored with an item and this one does not know, written back with it
+    private readonly Dictionary<string, Dictionary<string, System.Text.Json.JsonElement>> _extras = new(StringComparer.Ordinal);
     // the rules opened in this session: only they lose groups gone or out of reach on save
     private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
@@ -125,6 +128,12 @@ public partial class HeaderConfiguration
         var configured = HeaderItems.Parse(values.GetValueOrDefault(HeaderSettings.Items));
         _access.Clear();
         _edited.Clear();
+        _extras.Clear();
+        foreach (var setting in configured.Where(c => c.Extra is { Count: > 0 }))
+        {
+            _extras.TryAdd(setting.Id, setting.Extra!);
+        }
+
         foreach (var setting in configured.Where(c => c.Id != HeaderItems.User && !c.Rule.IsEmpty))
         {
             _access.TryAdd(setting.Id, setting.Rule);
@@ -158,6 +167,7 @@ public partial class HeaderConfiguration
     private void Reset()
     {
         _access.Clear();
+        _extras.Clear();
         _position = HeaderPosition.Top;
         _second = null;
         Show(HeaderItems.Arrange(Available, []));
@@ -343,11 +353,11 @@ public partial class HeaderConfiguration
         var items = Items;
         var defaults = HeaderItems.Arrange(Available, []).Select(i => (i.Item.Id, i.Placement));
         // the default header is saved as none, so items added later keep finding their default place
-        var header = _access.Count == 0 && items.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
+        var header = _access.Count == 0 && _extras.Count == 0 && items.Select(i => (i.Item.Id, i.Placement)).SequenceEqual(defaults)
             ? null
-            : HeaderItems.Serialize(items.Select(i => _access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
+            : HeaderItems.Serialize(items.Select(i => (_access.TryGetValue(i.Item.Id, out var access) && access.Compact() is var rule
                 ? new HeaderItemSetting(i.Item.Id, i.Placement, rule.Permissions, rule.Match, rule.Groups, i.Item.Link)
-                : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)));
+                : new HeaderItemSetting(i.Item.Id, i.Placement, Link: i.Item.Link)) with { Extra = _extras.GetValueOrDefault(i.Item.Id) }));
         var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [HeaderSettings.Items] = header,

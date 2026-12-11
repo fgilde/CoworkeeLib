@@ -3277,5 +3277,5 @@
   "1 link": "1 odkaz",
   "Open {0} in a new tab": "Otevřít {0} na nové kartě",
   "Not available": "Není k dispozici",
-  "Its module or feature is off in this app: the navigation does not show it.": "Jeho modul nebo funkce jsou v této aplikaci vypnuté: navigace ho nezobrazuje."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "V této aplikaci není k dispozici: jeho modul nebo funkce do ní nepatří, proto ho navigace nezobrazuje."
 }

@@ -3277,5 +3277,5 @@
   "1 link": "តំណ 1",
   "Open {0} in a new tab": "បើក {0} ក្នុងផ្ទាំងថ្មី",
   "Not available": "មិនមាន",
-  "Its module or feature is off in this app: the navigation does not show it.": "ម៉ូឌុល ឬមុខងាររបស់វាត្រូវបានបិទក្នុងកម្មវិធីនេះ៖ ការរុករកមិនបង្ហាញវាទេ។"
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "មិនមានក្នុងកម្មវិធីនេះទេ៖ ម៉ូឌុល ឬមុខងាររបស់វាមិនមែនជាផ្នែកនៃកម្មវិធីនេះ ដូច្នេះការរុករកមិនបង្ហាញវាទេ។"
 }

@@ -3,6 +3,7 @@ using Bunit;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Pages.Admin;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Features;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Realtime;
 using Coworkee.Contracts.Settings;
@@ -23,8 +24,12 @@ public sealed class NavigationConfigurationTests : ClientTestBase
     private readonly IRenderedComponent<MudPopoverProvider> _popovers;
     private readonly INavigationTargetProvider _provider = Substitute.For<INavigationTargetProvider>();
 
+    // links a test adds before it renders the page
+    private readonly List<CoworkeeNavItem> _more = [];
+
     public NavigationConfigurationTests()
     {
+        Services.AddSingleton<INavigationContributor>(new More(_more));
         Services.AddSingleton<INavigationContributor>(new LayoutCustomizationTests.StaticNavigation(
             new CoworkeeNavItem("Docs", "/docs", Icons.Material.Outlined.MenuBook),
             new CoworkeeNavItem("Orders", "/shop/orders", Icons.Material.Outlined.Receipt, Permission: "Shop.Orders", Group: "Shop"),
@@ -146,6 +151,28 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         await SaveAsync(page);
 
         await SavedAsync(rows => rows.Single(r => r.Key == "/shop/orders") is { Hidden: true, Section: null });
+    }
+
+    // the navigation is the installation's: only a feature no module defines marks a link, not a feature the administrator's tenant has off or a
+    // link's own check for him
+    [Fact]
+    public void Only_features_the_app_does_not_define_mark_a_link()
+    {
+        _more.AddRange(
+        [
+            new CoworkeeNavItem("Beta", "/shop/beta", Icons.Material.Outlined.Science, Feature: "Shop.Beta", Group: "Shop"),
+            new CoworkeeNavItem("Leads", "/crm/leads", Icons.Material.Outlined.People, Feature: "Crm.Leads", Group: "Shop"),
+            new CoworkeeNavItem("Mine", "/shop/mine", Icons.Material.Outlined.Person, Group: "Shop", Visible: _ => Task.FromResult(false)),
+        ]);
+        FeaturesApi.GetDefinitionsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new FeatureGroupDto("Shop", "Shop", [new FeatureDefinitionDto("Shop.Beta", "Beta", null, FeatureType.Bool, "false")])]);
+        FeaturesApi.GetFeaturesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?> { ["Shop.Beta"] = "false" });
+
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find("[data-nav-item='/crm/leads'] [data-testid='nav-unavailable']"));
+        page.FindAll("[data-nav-item='/shop/beta'] [data-testid='nav-unavailable']").ShouldBeEmpty();
+        page.FindAll("[data-nav-item='/shop/mine'] [data-testid='nav-unavailable']").ShouldBeEmpty();
     }
 
     [Fact]
@@ -752,5 +779,10 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         await SaveAsync(page);
 
         await SavedAsync(rows => rows.Single(r => r.Key == "link:1").OpenMode == NavOpenMode.InLayout);
+    }
+
+    private sealed class More(List<CoworkeeNavItem> items) : INavigationContributor
+    {
+        public IEnumerable<CoworkeeNavItem> Items => items;
     }
 }

@@ -3277,5 +3277,5 @@
   "1 link": "링크 1개",
   "Open {0} in a new tab": "{0}을(를) 새 탭에서 열기",
   "Not available": "사용할 수 없음",
-  "Its module or feature is off in this app: the navigation does not show it.": "이 앱에서 해당 모듈 또는 기능이 꺼져 있어 탐색에 표시되지 않습니다."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "이 앱에서 사용할 수 없음: 해당 모듈 또는 기능이 앱에 포함되어 있지 않아 탐색에 표시되지 않습니다."
 }

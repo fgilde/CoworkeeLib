@@ -40,10 +40,9 @@ public static partial class NavigationItems
         var byKey = defaults.ToDictionary(e => e.Key, StringComparer.OrdinalIgnoreCase);
 
         // a row saved under a link's former address applies to it; the editor's next save stores the current one
-        var renamed = contributed.SelectMany(i => (i.FormerHrefs ?? []).Select(former => (Former: former, i.Href)))
-            .DistinctBy(r => r.Former, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Former, r => r.Href, StringComparer.OrdinalIgnoreCase);
+        var renamed = Renamed(contributed);
         var rows = configured.Where(c => !string.IsNullOrWhiteSpace(c.Key))
-            .Select(c => renamed.TryGetValue(c.Key!, out var current) ? c with { Key = current } : c)
+            .Select(c => Current(c, renamed))
             .DistinctBy(c => c.Key, StringComparer.OrdinalIgnoreCase).ToList();
         var entries = new List<NavEntry>();
         foreach (var row in rows)
@@ -200,11 +199,14 @@ public static partial class NavigationItems
     {
         static string Id(NavItemSetting row) => string.IsNullOrWhiteSpace(row.Key) ? "section:" + Path(row.Section) : row.Key.ToUpperInvariant();
         var known = contributed.SelectMany(i => (i.FormerHrefs ?? []).Prepend(i.Href)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var extras = stored.Where(r => r.Extra is { Count: > 0 }).DistinctBy(Id).ToDictionary(Id, r => r.Extra);
+        // rows stored under a link's former address belong to its current one, like in Arrange
+        var renamed = Renamed(contributed);
+        var current = stored.Select(r => Current(r, renamed)).ToList();
+        var extras = current.Where(r => r.Extra is { Count: > 0 }).DistinctBy(Id).ToDictionary(Id, r => r.Extra);
         var result = rows.Select(r => extras.TryGetValue(Id(r), out var extra) ? r with { Extra = extra } : r).ToList();
-        for (var i = 0; i < stored.Count; i++)
+        for (var i = 0; i < current.Count; i++)
         {
-            var row = stored[i];
+            var row = current[i];
             if (string.IsNullOrWhiteSpace(row.Key) || IsOwn(row.Key) || known.Contains(row.Key) || result.Exists(r => Id(r) == Id(row)))
             {
                 continue;
@@ -213,7 +215,7 @@ public static partial class NavigationItems
             var at = 0;
             for (var before = i - 1; before >= 0 && at == 0; before--)
             {
-                at = result.FindIndex(r => Id(r) == Id(stored[before])) + 1;
+                at = result.FindIndex(r => Id(r) == Id(current[before])) + 1;
             }
 
             result.Insert(at, row);
@@ -221,6 +223,14 @@ public static partial class NavigationItems
 
         return result;
     }
+
+    // former addresses of contributed links to their current one
+    private static Dictionary<string, string> Renamed(IEnumerable<CoworkeeNavItem> contributed) =>
+        contributed.SelectMany(i => (i.FormerHrefs ?? []).Select(former => (Former: former, i.Href)))
+            .DistinctBy(r => r.Former, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Former, r => r.Href, StringComparer.OrdinalIgnoreCase);
+
+    private static NavItemSetting Current(NavItemSetting row, Dictionary<string, string> renamed) =>
+        row.Key is { } key && renamed.TryGetValue(key, out var href) ? row with { Key = href } : row;
 
     /// <summary>The page that shows a server page or an external site of an entry in a frame inside the layout; it takes the entry's key only.</summary>
     public const string FramePath = "view";

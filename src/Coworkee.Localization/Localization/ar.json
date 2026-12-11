@@ -3277,5 +3277,5 @@
   "1 link": "رابط واحد",
   "Open {0} in a new tab": "افتح {0} في علامة تبويب جديدة",
   "Not available": "غير متاح",
-  "Its module or feature is off in this app: the navigation does not show it.": "وحدته أو ميزته متوقفة في هذا التطبيق: التنقل لا يعرضه."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "غير متاح في هذا التطبيق: وحدته أو ميزته ليست جزءًا منه، لذا لا يعرضه التنقل."
 }

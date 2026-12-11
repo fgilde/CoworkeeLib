@@ -40,9 +40,7 @@ public partial class NavigationConfiguration
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
-    [Inject] private Features.FeatureStore Features { get; set; } = null!;
-
-    [Inject] private IServiceProvider Services { get; set; } = null!;
+    [Inject] private Features.IFeaturesApi FeaturesApi { get; set; } = null!;
 
     [Inject] private IEnumerable<INavigationContributor> Contributors { get; set; } = null!;
 
@@ -70,32 +68,33 @@ public partial class NavigationConfiguration
     // every link of the code, not only those the administrator may open: the navigation is arranged for everyone
     private IReadOnlyList<CoworkeeNavItem> Linked => NavigationAccess.Linked(Contributors.SelectMany(c => c.Items), Pages, Options);
 
-    // contributed links of a module or feature this app has off: its permission is not defined, its feature or its own check says no. They stay
-    // arranged (the module may come back), the menu does not show them
+    // contributed links this app cannot show at all: the navigation is the installation's, so only what holds for every tenant and user counts, a
+    // permission or a feature no module of the app defines (its module is not in the app); never the feature values of the administrator's tenant
+    // or a link's own check for him. They stay arranged (the module may come back), the menu does not show them
     private async Task<HashSet<string>> UnavailableAsync()
     {
-        var defined = new HashSet<string>(StringComparer.Ordinal);
+        var permissions = await DefinedAsync(async () => (await Api.GetPermissionDefinitionsAsync()).SelectMany(g => g.Permissions).Select(p => p.Name), "permission");
+        var features = await DefinedAsync(async () => (await FeaturesApi.GetDefinitionsAsync()).SelectMany(g => g.Features).Select(f => f.Name), "feature");
+        return Linked
+            .Where(i => (i.Permission is { } permission && permissions?.Contains(permission) == false)
+                || (i.Feature is { } feature && features?.Contains(feature) == false))
+            .Select(i => i.Href)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // null when the definitions could not be read (or none came): then nothing is marked by them
+    private async Task<HashSet<string>?> DefinedAsync(Func<Task<IEnumerable<string>>> names, string kind)
+    {
         try
         {
-            defined.UnionWith((await Api.GetPermissionDefinitionsAsync()).SelectMany(g => g.Permissions).Select(p => p.Name));
+            var defined = (await names()).ToHashSet(StringComparer.Ordinal);
+            return defined.Count > 0 ? defined : null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            Logger.LogWarning(exception, "The permission definitions could not be read; no link is marked as not available.");
+            Logger.LogWarning(exception, "The {Kind} definitions could not be read; no link is marked as not available by them.", kind);
+            return null;
         }
-
-        var unavailable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in Linked)
-        {
-            if ((item.Permission is { } permission && defined.Count > 0 && !defined.Contains(permission))
-                || (item.Feature is { } feature && !await Features.IsEnabledAsync(feature))
-                || (item.Visible is { } visible && !await visible(Services)))
-            {
-                unavailable.Add(item.Href);
-            }
-        }
-
-        return unavailable;
     }
 
     private bool Unavailable(NavEntry entry) => entry.Contributed is not null && _unavailable.Contains(entry.Key);

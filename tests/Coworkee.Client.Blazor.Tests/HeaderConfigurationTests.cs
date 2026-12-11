@@ -543,6 +543,26 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         Saved().Single(i => i.Id == "link:1").Permissions.ShouldBeNull();
     }
 
+    // what a newer version stored with an item stays with it through a save
+    [Fact]
+    public async Task A_save_keeps_properties_of_an_item_this_version_does_not_know()
+    {
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, """[{"id":"about","placement":"Bar","pinned":true},{"id":"search","placement":"Bar","later":{"x":1}}]""", true),
+            new SettingValueDto(AiSettingNames.Display, null, false),
+        ]);
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.About));
+
+        await ActAsync(page, HeaderItems.Theme, "header-place-Overflow");
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+
+        Saved().Single(i => i.Id == HeaderItems.About).Extra!["pinned"].GetBoolean().ShouldBeTrue();
+        Saved().Single(i => i.Id == HeaderItems.Search).Extra!["later"].GetProperty("x").GetInt32().ShouldBe(1);
+        Saved().Single(i => i.Id == HeaderItems.Theme).Extra.ShouldBeNull();
+    }
+
     private sealed class Bar : IAppBarContributor
     {
         public IEnumerable<AppBarItem> Items => [new(typeof(LayoutCustomizationTests.LanguageSwitch), Id: "groups", Title: "Groups")];

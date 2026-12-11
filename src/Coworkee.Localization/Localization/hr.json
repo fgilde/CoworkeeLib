@@ -3277,5 +3277,5 @@
   "1 link": "1 poveznica",
   "Open {0} in a new tab": "Otvori {0} u novoj kartici",
   "Not available": "Nije dostupno",
-  "Its module or feature is off in this app: the navigation does not show it.": "Njegov modul ili značajka isključeni su u ovoj aplikaciji: navigacija ga ne prikazuje."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Nije dostupno u ovoj aplikaciji: njegov modul ili značajka nisu dio nje, pa ga navigacija ne prikazuje."
 }

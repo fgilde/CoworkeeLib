@@ -3277,5 +3277,5 @@
   "1 link": "1 个链接",
   "Open {0} in a new tab": "在新标签页中打开 {0}",
   "Not available": "不可用",
-  "Its module or feature is off in this app: the navigation does not show it.": "其模块或功能在此应用中已关闭：导航不会显示它。"
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "在此应用中不可用：其模块或功能不属于此应用，因此导航不会显示它。"
 }
