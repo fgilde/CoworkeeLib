@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Като вас: уеб компонентът работи с вашия вход и показва това, което имате право да виждате.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Както го вижда външен сайт: без вашия вход, с публикуемия ключ, ако е избран такъв.",
   "Open externally in a new tab": "Отваряне външно в нов раздел",
-  "Edit web component": "Редактиране на уеб компонент"
+  "Edit web component": "Редактиране на уеб компонент",
+  "Language switch": "Превключвател на езика",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Позволява на посетителя да избере езика на уеб компонентите на страницата измежду включените в приложението езици.",
+  "Languages without a translation show the default content.": "Езиците без превод показват съдържанието по подразбиране.",
+  "Remove translation": "Премахване на превода",
+  "At most 50 translations.": "Най-много 50 превода.",
+  "Each language can have one translation only.": "Всеки език може да има само един превод.",
+  "Choose a known language for each translation.": "Изберете познат език за всеки превод.",
+  "Full width": "Цяла ширина",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Вкл.: съдържанието използва цялата ширина на прозореца, напр. за карта или широка таблица."
 }

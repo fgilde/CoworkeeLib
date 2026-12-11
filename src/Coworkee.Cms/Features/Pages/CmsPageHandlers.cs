@@ -1,3 +1,4 @@
+using System.Globalization;
 using Coworkee.Application.Html;
 using Coworkee.Application.Messaging;
 using Coworkee.Cms.Domain;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace Coworkee.Cms.Features.Pages;
 
-/// <summary>The admin side of pages: every create, update and restore renders the source and adds a version.</summary>
+/// <summary>The admin side of pages: every create, update and restore renders the source and its translations and adds a version with both.</summary>
 internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser currentUser, TimeProvider clock, IOptions<CustomElementOptions> elements,
     IUserDirectory? users = null)
     : IHandler<GetCmsPagesQuery, Result<IReadOnlyList<CmsPageSummaryDto>>>,
@@ -95,7 +96,10 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
             return NotFound;
         }
 
-        var versions = await Versions(query.Id).OrderByDescending(v => v.Number).ToListAsync(cancellationToken);
+        // the list shows no source: content and translations stay in the database
+        var versions = await Versions(query.Id).OrderByDescending(v => v.Number)
+            .Select(v => new CmsPageVersion { Number = v.Number, Title = v.Title, Format = v.Format, Content = "", CreatedAt = v.CreatedAt, CreatedBy = v.CreatedBy })
+            .ToListAsync(cancellationToken);
         var names = await NamesAsync(versions, cancellationToken);
         return versions.Select(v => new CmsPageVersionDto(v.Number, v.Title, v.Format, v.CreatedAt, Name(names, v))).ToList();
     }
@@ -109,7 +113,8 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
 
         var names = await NamesAsync([version], cancellationToken);
         return new CmsPageVersionDto(version.Number, version.Title, version.Format, version.CreatedAt, Name(names, version), version.Content,
-            CmsRenderer.Render(version.Format, version.Content, Elements));
+            CmsRenderer.Render(version.Format, version.Content, Elements),
+            [.. (version.Translations ?? []).Select(t => new CmsPageTranslationDto(t.Culture, t.Title, t.Content, CmsRenderer.Render(version.Format, t.Content, Elements)))]);
     }
 
     public async Task<Result<CmsPageDto>> HandleAsync(RestoreCmsPageVersionCommand command, CancellationToken cancellationToken)
@@ -133,6 +138,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.Format = version.Format;
         page.Content = version.Content;
         page.RenderedHtml = CmsRenderer.Render(version.Format, version.Content, Elements);
+        SetTranslations(page, (version.Translations ?? []).Select(t => Translation(t.Culture, t.Title, t.Content, page.Format)));
         AddVersion(page);
         return await SaveAsync(page, cancellationToken);
     }
@@ -154,8 +160,13 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         page.Format = request.Format;
         page.Content = request.Content;
         page.RenderedHtml = CmsRenderer.Render(request.Format, request.Content, Elements);
+        // left out (an older client, the assistant's edit) the translations stay, rendered again in case the format changed; an empty list removes them
+        SetTranslations(page, (request.Translations?.Select(t => (t.Culture, t.Title, t.Content)) ?? (page.Translations ?? []).Select(t => (t.Culture, t.Title, t.Content)))
+            .Select(t => Translation(t.Culture, t.Title, t.Content, page.Format)));
         page.Icon = string.IsNullOrWhiteSpace(request.Icon) ? null : request.Icon.Trim();
         page.WithLayout = request.WithLayout;
+        // left out (an older client, the assistant's edit) it stays as it is
+        page.FullWidth = request.FullWidth ?? page.FullWidth;
         page.Access = request.Access!.Value; // required by the validator
         page.RoleIds = request.Access == CmsAccess.Roles ? [.. (request.RoleIds ?? []).Distinct()] : [];
         page.GroupIds = request.Access == CmsAccess.Groups ? [.. (request.GroupIds ?? []).Distinct()] : [];
@@ -196,6 +207,21 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
         return ToDto(page);
     }
 
+    // the culture as .NET names it (the validator let only known ones through), so the visitor side finds it by exact name
+    private static void SetTranslations(CmsPage page, IEnumerable<CmsPageTranslation> translations)
+    {
+        page.Translations = [.. translations];
+        page.TranslatedTitles = [.. page.Translations.Select(t => new CmsPageTitle { Culture = t.Culture, Title = t.Title })];
+    }
+
+    private CmsPageTranslation Translation(string culture, string? title, string content, CmsFormat format) => new()
+    {
+        Culture = CultureInfo.GetCultureInfo(culture.Trim()).Name,
+        Title = title?.Trim() ?? string.Empty,
+        Content = content,
+        RenderedHtml = CmsRenderer.Render(format, content, Elements),
+    };
+
     private void AddVersion(CmsPage page)
     {
         page.Version++;
@@ -207,6 +233,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
             Title = page.Title,
             Format = page.Format,
             Content = page.Content,
+            Translations = [.. (page.Translations ?? []).Select(t => new CmsPageTranslation { Culture = t.Culture, Title = t.Title, Content = t.Content })],
             CreatedAt = clock.GetUtcNow(),
             CreatedBy = currentUser.UserId,
         });
@@ -223,5 +250,7 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
     // the editor's preview starts from the source with the web components registered now, as visitors see it
     private CmsPageDto ToDto(CmsPage page) =>
         new(page.Id, page.Slug, page.Title, page.Format, page.Content, CmsRenderer.Current(page.Format, page.Content, page.RenderedHtml, Elements), page.Icon, page.WithLayout, page.Access, page.RoleIds, page.GroupIds,
-            page.InFooter, page.FooterOrder, page.Version, page.ModifiedAt ?? page.CreatedAt, page.AllowedIpRanges, page.AllowedDomains);
+            page.InFooter, page.FooterOrder, page.Version, page.ModifiedAt ?? page.CreatedAt, page.AllowedIpRanges, page.AllowedDomains,
+            [.. (page.Translations ?? []).Select(t => new CmsPageTranslationDto(t.Culture, t.Title, t.Content, CmsRenderer.Current(page.Format, t.Content, t.RenderedHtml, Elements)))],
+            page.FullWidth);
 }

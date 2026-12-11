@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "En tant que vous : le composant web s'exécute avec votre connexion et montre ce que vous pouvez voir.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Tel qu'un site tiers le voit : sans votre connexion, avec la clé publiable si une est choisie.",
   "Open externally in a new tab": "Ouvrir en externe dans un nouvel onglet",
-  "Edit web component": "Modifier le composant web"
+  "Edit web component": "Modifier le composant web",
+  "Language switch": "Sélecteur de langue",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Permet au visiteur de choisir la langue des composants web de la page parmi les langues activées dans l'application.",
+  "Languages without a translation show the default content.": "Les langues sans traduction affichent le contenu par défaut.",
+  "Remove translation": "Supprimer la traduction",
+  "At most 50 translations.": "50 traductions au maximum.",
+  "Each language can have one translation only.": "Chaque langue ne peut avoir qu'une seule traduction.",
+  "Choose a known language for each translation.": "Choisissez une langue connue pour chaque traduction.",
+  "Full width": "Pleine largeur",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Activé : le contenu utilise toute la largeur de la fenêtre, p. ex. pour une carte ou un tableau large."
 }

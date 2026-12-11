@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Som du: webbkomponenten körs med din inloggning och visar det du får se.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Som en främmande webbplats ser den: utan din inloggning, med den publicerbara nyckeln om en är vald.",
   "Open externally in a new tab": "Öppna externt i en ny flik",
-  "Edit web component": "Redigera webbkomponent"
+  "Edit web component": "Redigera webbkomponent",
+  "Language switch": "Språkväljare",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Låter besökaren välja språk för sidans webbkomponenter bland de språk som är påslagna i appen.",
+  "Languages without a translation show the default content.": "Språk utan översättning visar standardinnehållet.",
+  "Remove translation": "Ta bort översättning",
+  "At most 50 translations.": "Högst 50 översättningar.",
+  "Each language can have one translation only.": "Varje språk kan bara ha en översättning.",
+  "Choose a known language for each translation.": "Välj ett känt språk för varje översättning.",
+  "Full width": "Full bredd",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "På: innehållet använder hela fönstrets bredd, t.ex. för en karta eller en bred tabell."
 }

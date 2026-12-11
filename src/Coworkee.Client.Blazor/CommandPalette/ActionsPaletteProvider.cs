@@ -3,7 +3,6 @@ using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Client.Blazor.Theming;
 using Coworkee.Contracts.Identity;
-using Coworkee.Contracts.Localization;
 using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -88,11 +87,7 @@ internal sealed class ActionsPaletteProvider(
         return SaveAsync(signedIn, ThemeSettings.ThemeId, theme.Id.ToString());
     }
 
-    private async Task UseLanguageAsync(string culture, bool signedIn)
-    {
-        await l.UseAsync(culture);
-        await SaveAsync(signedIn, LocalizationSettings.Culture, culture);
-    }
+    private Task UseLanguageAsync(string culture, bool signedIn) => l.ChooseAsync(api, culture, signedIn);
 
     private async Task UseRoleAsync(Guid? roleId)
     {

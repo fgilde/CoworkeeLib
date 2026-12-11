@@ -403,6 +403,34 @@ public sealed class WebComponentsPageTests : ClientTestBase
         editor.WaitForAssertion(() => ColumnPicker().ItemCollection.ShouldBe(["Id", "Number"]));
     }
 
+    private static readonly WidgetDto Switch = new("cw-language-switch", "Language switch", null, null, "Anonymous", "None",
+        [Parameter("Languages", "languages", "string") with { Format = WidgetFormats.Languages }], [], []);
+
+    // the languages switched on in the app, by their own names, in picked order; one switched off since stays chosen; without languages it is typed
+    [Fact]
+    public async Task Languages_are_picked_from_those_switched_on()
+    {
+        Localization.GetLanguagesAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns([new Contracts.Localization.LanguageDto(null, "en", "English", true, true), new Contracts.Localization.LanguageDto(null, "de", "Deutsch", true, false)]);
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync(null);
+        IReadOnlyDictionary<string, object?> values = new Dictionary<string, object?>();
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Switch).Add(e => e.Values, new Dictionary<string, object?> { ["Languages"] = "fr" })
+            .Add(e => e.ValuesChanged, v => values = v));
+        var picker = editor.FindComponents<MudExSelect<string>>().Single().Instance;
+
+        picker.MultiSelection.ShouldBeTrue();
+        picker.ItemCollection.ShouldBe(["en", "de", "fr"]);
+        picker.ToStringFunc!("de").ShouldBe("Deutsch");
+        await editor.InvokeAsync(() => picker.SelectedValuesChanged.InvokeAsync(new HashSet<string> { "de" }));
+        await editor.InvokeAsync(() => picker.SelectedValuesChanged.InvokeAsync(new HashSet<string> { "en", "de" }));
+        values["Languages"].ShouldBe("de,en");
+        WidgetSnippet.Tag(Switch, values).ShouldBe("""<cw-language-switch languages="de,en"></cw-language-switch>""");
+    }
+
+    [Fact]
+    public void Without_the_apps_languages_they_are_typed() =>
+        Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Switch)).FindComponents<MudExSelect<string>>().ShouldBeEmpty();
+
     // an empty set attribute ("") is no set like none: typing the filter keeps the form (a rebuild would take the focus)
     [Fact]
     public async Task Typing_elsewhere_with_an_empty_set_rebuilds_nothing()

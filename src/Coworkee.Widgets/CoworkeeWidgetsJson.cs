@@ -13,4 +13,5 @@ namespace Coworkee.Widgets;
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(RowSelected))]
 [JsonSerializable(typeof(SignedIn))]
+[JsonSerializable(typeof(CultureChanged))]
 public sealed partial class CoworkeeWidgetsJson : JsonSerializerContext;

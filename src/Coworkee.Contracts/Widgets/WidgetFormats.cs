@@ -18,6 +18,9 @@ public static class WidgetFormats
     /// </summary>
     public const string ODataColumns = "odata-columns:";
 
+    /// <summary>Comma separated culture codes of languages switched on in the app, in order, e.g. <c>de,en</c>.</summary>
+    public const string Languages = "languages";
+
     /// <summary>The attribute of the set parameter an <see cref="ODataColumns"/> format names; null for any other format.</summary>
     public static string? ColumnsOf(string? format) =>
         format is { Length: > 0 } && format.StartsWith(ODataColumns, StringComparison.Ordinal) && format.Length > ODataColumns.Length ? format[ODataColumns.Length..] : null;

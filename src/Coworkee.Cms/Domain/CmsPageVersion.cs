@@ -18,6 +18,9 @@ public sealed class CmsPageVersion : Entity, IMultiTenant
 
     public required string Content { get; set; }
 
+    /// <summary>The translations of the page at this save, without their HTML.</summary>
+    public List<CmsPageTranslation> Translations { get; set; } = [];
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>The author; the library replaces it when the user is erased, like every CreatedBy column.</summary>

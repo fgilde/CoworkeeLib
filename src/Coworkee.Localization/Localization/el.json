@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Ως εσείς: το στοιχείο web εκτελείται με τη σύνδεσή σας και δείχνει ό,τι επιτρέπεται να βλέπετε.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Όπως το βλέπει ένας ξένος ιστότοπος: χωρίς τη σύνδεσή σας, με το δημοσιεύσιμο κλειδί, αν έχει επιλεγεί.",
   "Open externally in a new tab": "Άνοιγμα εξωτερικά σε νέα καρτέλα",
-  "Edit web component": "Επεξεργασία στοιχείου web"
+  "Edit web component": "Επεξεργασία στοιχείου web",
+  "Language switch": "Επιλογή γλώσσας",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Επιτρέπει στον επισκέπτη να επιλέξει τη γλώσσα των στοιχείων web της σελίδας ανάμεσα στις γλώσσες που είναι ενεργές στην εφαρμογή.",
+  "Languages without a translation show the default content.": "Οι γλώσσες χωρίς μετάφραση εμφανίζουν το προεπιλεγμένο περιεχόμενο.",
+  "Remove translation": "Αφαίρεση μετάφρασης",
+  "At most 50 translations.": "Έως 50 μεταφράσεις.",
+  "Each language can have one translation only.": "Κάθε γλώσσα μπορεί να έχει μόνο μία μετάφραση.",
+  "Choose a known language for each translation.": "Επιλέξτε μια γνωστή γλώσσα για κάθε μετάφραση.",
+  "Full width": "Πλήρες πλάτος",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Ενεργό: το περιεχόμενο χρησιμοποιεί όλο το πλάτος του παραθύρου, π.χ. για χάρτη ή φαρδύ πίνακα."
 }

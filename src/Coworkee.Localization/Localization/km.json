@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "ជាអ្នក៖ សមាសធាតុវេបដំណើរការជាមួយការចូលរបស់អ្នក ហើយបង្ហាញអ្វីដែលអ្នកអាចមើលបាន។",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "ដូចដែលគេហទំព័របរទេសមើលឃើញ៖ គ្មានការចូលរបស់អ្នក ជាមួយសោដែលអាចផ្សព្វផ្សាយបាន ប្រសិនបើបានជ្រើសរើស។",
   "Open externally in a new tab": "បើកខាងក្រៅក្នុងផ្ទាំងថ្មី",
-  "Edit web component": "កែសម្រួលសមាសធាតុវេប"
+  "Edit web component": "កែសម្រួលសមាសធាតុវេប",
+  "Language switch": "ប្ដូរភាសា",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "អនុញ្ញាតឱ្យអ្នកទស្សនាជ្រើសរើសភាសានៃសមាសភាគវេបរបស់ទំព័រ ពីភាសាដែលបានបើកក្នុងកម្មវិធី។",
+  "Languages without a translation show the default content.": "ភាសាដែលគ្មានការបកប្រែ បង្ហាញខ្លឹមសារលំនាំដើម។",
+  "Remove translation": "លុបការបកប្រែ",
+  "At most 50 translations.": "ការបកប្រែយ៉ាងច្រើន 50។",
+  "Each language can have one translation only.": "ភាសានីមួយៗអាចមានការបកប្រែតែមួយប៉ុណ្ណោះ។",
+  "Choose a known language for each translation.": "សូមជ្រើសរើសភាសាដែលស្គាល់សម្រាប់ការបកប្រែនីមួយៗ។",
+  "Full width": "ទទឹងពេញ",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "បើក៖ មាតិកាប្រើទទឹងពេញនៃបង្អួច ឧ. សម្រាប់ផែនទី ឬតារាងធំទូលាយ។"
 }

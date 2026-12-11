@@ -1,0 +1,49 @@
+@* the language the page editor shows: the page's own content (every language without a translation) or one of its translations *@
+@if (Languages.Count > 0)
+{
+    <div class="d-flex align-center gap-1" data-testid="cms-language">
+        <MudSelect T="string" Value="Culture" ValueChanged="CultureChanged" Label="@L["Language"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Style="min-width:240px" HelperText="@(Culture.Length == 0 ? L["Languages without a translation show the default content."] : null)"
+                   ToStringFunc="@(c => string.IsNullOrEmpty(c) ? L["Default"] : Name(c))" data-testid="cms-language-select">
+            <MudSelectItem Value="@string.Empty">@L["Default"]</MudSelectItem>
+            @foreach (var (culture, name) in Languages)
+            {
+                <MudSelectItem Value="culture" data-culture="@culture">
+                    <div class="d-flex align-center gap-2">
+                        <span class="flex-grow-1">@name</span>
+                        @if (Translated.Contains(culture))
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Color="Color.Success" aria-label="@L["Translation"]" />
+                        }
+                    </div>
+                </MudSelectItem>
+            }
+        </MudSelect>
+        @if (Culture.Length > 0 && Translated.Contains(Culture))
+        {
+            <MudTooltip Text="@L["Remove translation"]">
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="OnRemove" aria-label="@L["Remove translation"]" data-testid="cms-remove-translation" />
+            </MudTooltip>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The languages to edit (culture, name); none hides the picker.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<(string Culture, string Name)> Languages { get; set; } = [];
+
+    /// <summary>The cultures that have a translation.</summary>
+    [Parameter] public IReadOnlySet<string> Translated { get; set; } = new HashSet<string>();
+
+    /// <summary>The culture shown; empty for the page's own content.</summary>
+    [Parameter] public string Culture { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> CultureChanged { get; set; }
+
+    /// <summary>Removes the translation shown.</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    [Inject] private Coworkee.Client.Blazor.Localization.CoworkeeLocalizer L { get; set; } = null!;
+
+    private string Name(string culture) => Languages.FirstOrDefault(l => l.Culture == culture).Name ?? culture;
+}

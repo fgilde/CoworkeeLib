@@ -26,6 +26,10 @@ internal sealed class CmsModelContributor : IModelContributor
             page.PrimitiveCollection(p => p.AllowedDomains).ElementType().HasMaxLength(SaveCmsPageRequest.AllowedEntryLength);
             // two saves in the same instant: the later one fails instead of numbering a second version alike (CmsPageHandlers answers 409)
             page.Property(p => p.Version).IsConcurrencyToken();
+            // one JSON column; the versions keep the history (owned collections are not audited)
+            page.OwnsMany(p => p.Translations, translations => translations.ToJson());
+            // the lists of visible pages read only these (SQLite cannot pick fields out of a JSON collection in a query)
+            page.OwnsMany(p => p.TranslatedTitles, titles => titles.ToJson());
             page.HasIndex(p => new { p.TenantId, p.Slug }).IsUnique();
         });
 
@@ -35,6 +39,11 @@ internal sealed class CmsModelContributor : IModelContributor
             version.Property(v => v.Title).HasMaxLength(SaveCmsPageRequest.TitleLength);
             version.Property(v => v.Format).HasConversion<string>().HasMaxLength(20);
             version.Property(v => v.Content).HasMaxLength(SaveCmsPageRequest.ContentLength).IsNotAudited();
+            version.OwnsMany(v => v.Translations, translations =>
+            {
+                translations.ToJson();
+                translations.Ignore(t => t.RenderedHtml);
+            });
             version.HasIndex(v => new { v.PageId, v.Number }).IsUnique();
             version.HasOne<CmsPage>().WithMany().HasForeignKey(v => v.PageId).OnDelete(DeleteBehavior.Cascade);
         });

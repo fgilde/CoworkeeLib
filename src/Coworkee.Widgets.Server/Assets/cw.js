@@ -1,7 +1,8 @@
 // cw.js: one script tag boots the widgets app once for every widget on the page; the widgets are served next to this script.
 // <script src="https://api.example/widgets/cw.js" data-key="pk_..." data-culture="de" data-theme="light|dark|auto|<theme name>"
 //         data-api="https://api.example/"></script>
-// The page: cw.on/cw.emit talk to the widgets, cw.login() signs in through a popup (from a click), cw.logout() signs out.
+// The page: cw.on/cw.emit talk to the widgets, cw.login() signs in through a popup (from a click), cw.logout() signs out, cw.setCulture('de') switches
+// the language of every widget (kept in localStorage while the app offers it, it wins over data-culture on the next load) and raises cw-culture-changed.
 // data-bff="1" (the developer portal's "as me" frame, on the app's origin): the widgets call data-api, the app's backend, with its session cookie and
 // its CSRF header; no token, no key, no popup; the user is the backend's (/bff/user).
 (() => {
@@ -33,6 +34,23 @@
   const signedIn = () => token !== null && expires - Date.now() > 30000;
   const changed = () => session?.invokeMethodAsync('OnSignInChanged', signedIn() ? userName : null).catch(e => console.error(e));
   const signOut = () => { clearTimeout(expiry); token = userName = null; expires = 0; changed(); };
+  // ---- language: the visitor's choice (cw-language-switch, cw.setCulture) is kept for the site while the app offers it; storage may be refused
+  // (sandboxed frames, privacy modes)
+  const cultureKey = 'cw.culture';
+  const storedCulture = () => { try { return localStorage.getItem(cultureKey); } catch { return null; } };
+  const storeCulture = culture => { try { culture ? localStorage.setItem(cultureKey, culture) : localStorage.removeItem(cultureKey); } catch { } };
+  // a culture the browser knows: the runtime starts in it, and .NET must not change it during the start (Blazor refuses) for one it does not know
+  const known = culture => { try { return !!culture && Intl.DateTimeFormat.supportedLocalesOf([culture]).length > 0; } catch { return false; } };
+  const pageCulture = [ds.culture, navigator.language].find(known) || 'en';
+  // languages: the .NET side once the widgets run; enabled: the cultures switched on in the app (from the boot); unchecked: the visitor's choice
+  // (stored or made before the boot) while enabled is not known yet
+  let languages = null, enabled = null, unchecked = storedCulture();
+  // as switched on, else the same language in another form ('de' finds 'de-DE', 'de-AT' finds 'de'); null when the app does not offer it
+  const switchedOn = culture => {
+    const lower = culture.toLowerCase(), neutral = lower.split('-')[0];
+    return enabled.find(c => c.toLowerCase() === lower) || enabled.find(c => c.toLowerCase().split('-')[0] === neutral) || null;
+  };
+  const forwardCulture = culture => languages.invokeMethodAsync('OnCultureChanged', culture).catch(e => console.error(e));
 
   const cw = window.cw = {
     base,
@@ -41,7 +59,7 @@
     config: {
       apiBase,
       key: ds.key || null,
-      culture: ds.culture || navigator.language || 'en',
+      culture: [storedCulture()].find(known) || pageCulture,
       theme: ds.theme || 'light',
       bff: ds.bff === '1',
     },
@@ -87,6 +105,31 @@
     },
     /** host page: signs out of the widgets (drops the token); the widgets render signed out */
     logout() { signOut(); return Promise.resolve(); },
+    /**
+     * host page: switches every widget to the language `culture` (e.g. 'de'; 'de-AT' finds 'de') without a reload and keeps the choice in this browser for
+     * the site (it wins over data-culture while the app offers the language); raises cw-culture-changed ({ culture }) on the document. Resolves when the
+     * widgets show the new texts; rejects for a language the app has not switched on.
+     */
+    setCulture(culture) {
+      culture = String(culture || '').trim();
+      if (!culture) return Promise.resolve();
+      if (enabled) {
+        const on = switchedOn(culture);
+        if (!on) return Promise.reject(new Error(`cw: the language '${culture}' is not switched on in the app`));
+        culture = on;
+        storeCulture(culture);
+      } else if (known(culture)) {
+        unchecked = culture; // kept once the app's languages are known
+      } else {
+        return Promise.reject(new Error(`cw: the language '${culture}' is not known`));
+      }
+      if (culture !== cw.config.culture) {
+        cw.config.culture = culture;
+        document.dispatchEvent(new CustomEvent('cw-culture-changed', { detail: { culture } }));
+      }
+      // forwarded also when the page's state did not change: .NET may still show another language; before the boot the widgets start in this one
+      return languages ? forwardCulture(culture) : Promise.resolve();
+    },
 
     // --- called from .NET (CoworkeeWidget, CwOverlay) ---
     _config: () => cw.config,
@@ -94,6 +137,23 @@
     _login: silent => cw.login({ silent }).then(() => true, () => false),
     _logout: () => cw.logout(),
     _session(ref) { session = ref; return signedIn() ? userName : null; },
+    // the .NET side with the culture it shows and the cultures switched on (null before the boot): a choice the app no longer offers is dropped, and
+    // a switch made before the widgets ran reaches them
+    _languages(ref, current, cultures) {
+      languages = ref;
+      if (cultures?.length) enabled = cultures;
+      if (enabled && unchecked !== null) {
+        const on = known(unchecked) ? switchedOn(unchecked) : null, before = cw.config.culture;
+        unchecked = null;
+        storeCulture(on);
+        cw.config.culture = on || pageCulture;
+        if (cw.config.culture !== before) document.dispatchEvent(new CustomEvent('cw-culture-changed', { detail: { culture: cw.config.culture } }));
+        // always: a switch forwarded before (to a language the app turned out not to offer) may still be loading, and the later one wins
+        forwardCulture(cw.config.culture);
+      } else if (current !== cw.config.culture) {
+        forwardCulture(cw.config.culture);
+      }
+    },
     // bff: the backend's user ({name, id}), null when signed out
     _bffUser: () => bffUser,
     _emit(el, name, group, detail) {

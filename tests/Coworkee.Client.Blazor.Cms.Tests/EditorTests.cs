@@ -145,6 +145,20 @@ public sealed class EditorTests : CmsTestBase
     }
 
     [Fact]
+    public async Task Full_width_is_shown_and_saved()
+    {
+        Api.UpdatePageAsync(Arg.Any<Guid>(), Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).Returns(call => Page(3, call.Arg<SaveCmsPageRequest>().Title));
+        var editor = Edit(Page() with { FullWidth = true });
+        editor.Find("input[data-testid=cms-full-width]").HasAttribute("checked").ShouldBeTrue();
+
+        await editor.Find("input[data-testid=cms-full-width]").ChangeAsync(new() { Value = false });
+        editor.Find("[data-testid=cms-unsaved]").ShouldNotBeNull();
+        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+
+        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.FullWidth == false), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task A_new_page_is_created_and_opens_in_the_editor()
     {
         Api.CreatePageAsync(Arg.Any<SaveCmsPageRequest>(), Arg.Any<CancellationToken>()).Returns(Page(1, "About"));

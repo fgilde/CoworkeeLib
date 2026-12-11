@@ -1,0 +1,24 @@
+@inherits CoworkeeWidget
+<div @ref="Root" class="cw-root cw-language-switch">
+    @* one language leaves nothing to choose, as the app's own language menu *@
+    @if (Offered is { Count: > 1 } offered)
+    {
+        <MudMenu Class="cw-language-switch__button" Label="@(Current(offered)?.Name ?? L["Language"].Value)" StartIcon="@Icons.Material.Outlined.Translate"
+                 EndIcon="@Icons.Material.Filled.ArrowDropDown" Variant="@(Outlined ? Variant.Outlined : Variant.Text)" Color="Color.Primary"
+                 AriaLabel="@L["Language"]">
+            @foreach (var language in offered)
+            {
+                var culture = language.Culture;
+                <MudMenuItem OnClick="() => ChooseAsync(culture)" data-culture="@culture" lang="@culture">
+                    <div class="d-flex align-center gap-3" style="min-width:160px">
+                        <span class="flex-grow-1">@language.Name</span>
+                        @if (language == Current(offered))
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Primary" Size="Size.Small" data-testid="language-current" />
+                        }
+                    </div>
+                </MudMenuItem>
+            }
+        </MudMenu>
+    }
+</div>

@@ -11,7 +11,7 @@ namespace Coworkee.Widgets;
 /// <summary>The widgets app behind the loader: every widget a custom element, configured by the loader's script tag.</summary>
 public static class WidgetHostExtensions
 {
-    /// <summary>Registers each widget and the overlay (<c>cw-overlay</c>) as custom elements, MudBlazor, the loader's session, realtime and config.</summary>
+    /// <summary>Registers each widget and the overlay (<c>cw-overlay</c>) as custom elements, MudBlazor, the loader's session, languages, realtime and config.</summary>
     public static WebAssemblyHostBuilder AddCoworkeeWidgets(this WebAssemblyHostBuilder builder, Action<WidgetRegistry> register)
     {
         var registry = WidgetServiceCollectionExtensions.AddWidgetCore(builder.Services, register);
@@ -24,6 +24,8 @@ public static class WidgetHostExtensions
         builder.Services.AddSingleton<IWidgetSession>(sp => sp.GetRequiredService<WidgetConfig>().Bff
             ? new BffWidgetSession(sp.GetRequiredService<IJSRuntime>())
             : new LoaderWidgetSession(sp.GetRequiredService<IJSRuntime>()));
+        builder.Services.AddSingleton<LoaderWidgetLanguages>();
+        builder.Services.AddSingleton<IWidgetLanguages>(sp => sp.GetRequiredService<LoaderWidgetLanguages>());
         builder.Services.AddSingleton<IWidgetRealtime>(LazyWidgetRealtime.Create);
         builder.Services.AddSingleton(sp => ReadConfig((IJSInProcessRuntime)sp.GetRequiredService<IJSRuntime>()));
         return builder;

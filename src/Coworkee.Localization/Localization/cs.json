@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Jako vy: webová komponenta běží s vaším přihlášením a ukazuje, co smíte vidět.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Jak ji vidí cizí web: bez vašeho přihlášení, s publikovatelným klíčem, pokud je zvolen.",
   "Open externally in a new tab": "Otevřít externě na nové kartě",
-  "Edit web component": "Upravit webovou komponentu"
+  "Edit web component": "Upravit webovou komponentu",
+  "Language switch": "Přepínač jazyka",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Umožňuje návštěvníkovi vybrat jazyk webových komponent stránky z jazyků zapnutých v aplikaci.",
+  "Languages without a translation show the default content.": "Jazyky bez překladu zobrazují výchozí obsah.",
+  "Remove translation": "Odebrat překlad",
+  "At most 50 translations.": "Nejvýše 50 překladů.",
+  "Each language can have one translation only.": "Každý jazyk může mít jen jeden překlad.",
+  "Choose a known language for each translation.": "Pro každý překlad zvolte známý jazyk.",
+  "Full width": "Plná šířka",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Zapnuto: obsah využívá celou šířku okna, např. pro mapu nebo širokou tabulku."
 }

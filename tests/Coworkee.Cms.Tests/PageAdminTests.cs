@@ -87,6 +87,23 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Full_width_is_saved_shown_to_visitors_and_kept_by_a_restore()
+    {
+        var page = await CreateAsync(Admin, Page() with { FullWidth = true });
+        page.FullWidth.ShouldBeTrue();
+        (await Admin.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/about", Ct))!.FullWidth.ShouldBeTrue();
+
+        // left out it stays, as from an older client or the assistant
+        (await UpdateAsync(page.Id, Page(content: "kept"))).FullWidth.ShouldBeTrue();
+        (await UpdateAsync(page.Id, Page(content: "two") with { FullWidth = false })).FullWidth.ShouldBeFalse();
+        (await Admin.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/about", Ct))!.FullWidth.ShouldBeFalse();
+        // placement is not part of a version: a restore keeps the page's
+        (await UpdateAsync(page.Id, Page(content: "three") with { FullWidth = true })).FullWidth.ShouldBeTrue();
+        var response = await Admin.PostAsync($"{Pages}/{page.Id}/versions/3/restore", null, Ct);
+        (await response.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!.FullWidth.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Each_update_adds_a_version_and_restore_copies_an_old_one()
     {
         var page = await CreateAsync(Admin, Page(content: "one"));

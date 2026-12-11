@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Als u: de webcomponent draait met uw aanmelding en toont wat u mag zien.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Zoals een vreemde site het ziet: zonder uw aanmelding, met de publiceerbare sleutel als er een is gekozen.",
   "Open externally in a new tab": "Extern openen in een nieuw tabblad",
-  "Edit web component": "Webcomponent bewerken"
+  "Edit web component": "Webcomponent bewerken",
+  "Language switch": "Taalkeuze",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Laat de bezoeker de taal van de webcomponenten van de pagina kiezen uit de talen die in de app zijn ingeschakeld.",
+  "Languages without a translation show the default content.": "Talen zonder vertaling tonen de standaardinhoud.",
+  "Remove translation": "Vertaling verwijderen",
+  "At most 50 translations.": "Maximaal 50 vertalingen.",
+  "Each language can have one translation only.": "Elke taal kan maar één vertaling hebben.",
+  "Choose a known language for each translation.": "Kies voor elke vertaling een bekende taal.",
+  "Full width": "Volledige breedte",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Aan: de inhoud gebruikt de hele breedte van het venster, bijv. voor een kaart of een brede tabel."
 }

@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Як ви: вебкомпонент працює з вашим входом і показує те, що вам дозволено бачити.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Як його бачить чужий сайт: без вашого входу, з публікованим ключем, якщо його вибрано.",
   "Open externally in a new tab": "Відкрити зовні в новій вкладці",
-  "Edit web component": "Редагувати вебкомпонент"
+  "Edit web component": "Редагувати вебкомпонент",
+  "Language switch": "Перемикач мови",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Дозволяє відвідувачу вибрати мову вебкомпонентів сторінки серед мов, увімкнених у застосунку.",
+  "Languages without a translation show the default content.": "Мови без перекладу показують типовий вміст.",
+  "Remove translation": "Вилучити переклад",
+  "At most 50 translations.": "Не більше 50 перекладів.",
+  "Each language can have one translation only.": "Кожна мова може мати лише один переклад.",
+  "Choose a known language for each translation.": "Виберіть відому мову для кожного перекладу.",
+  "Full width": "На всю ширину",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Увімк.: вміст займає всю ширину вікна, наприклад для карти чи широкої таблиці."
 }

@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "あなたとして: Web コンポーネントはあなたのサインインで動作し、あなたが閲覧できる内容を表示します。",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "外部サイトから見た状態: サインインなし、公開可能キーが選択されていればそれを使用します。",
   "Open externally in a new tab": "新しいタブで外部として開く",
-  "Edit web component": "Web コンポーネントを編集"
+  "Edit web component": "Web コンポーネントを編集",
+  "Language switch": "言語切り替え",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "アプリで有効になっている言語から、ページの Web コンポーネントの言語を訪問者が選べるようにします。",
+  "Languages without a translation show the default content.": "翻訳のない言語では既定のコンテンツが表示されます。",
+  "Remove translation": "翻訳を削除",
+  "At most 50 translations.": "翻訳は最大 50 件です。",
+  "Each language can have one translation only.": "各言語の翻訳は 1 つだけです。",
+  "Choose a known language for each translation.": "各翻訳に既知の言語を選んでください。",
+  "Full width": "全幅",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "オン: コンテンツがウィンドウの幅全体を使います（地図や幅の広い表など）。"
 }

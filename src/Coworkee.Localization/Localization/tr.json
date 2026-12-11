@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Siz olarak: web bileşeni oturumunuzla çalışır ve görmenize izin verilenleri gösterir.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Yabancı bir sitenin gördüğü gibi: oturumunuz olmadan, seçildiyse yayımlanabilir anahtarla.",
   "Open externally in a new tab": "Yeni sekmede harici olarak aç",
-  "Edit web component": "Web bileşenini düzenle"
+  "Edit web component": "Web bileşenini düzenle",
+  "Language switch": "Dil seçici",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Ziyaretçinin sayfadaki web bileşenlerinin dilini uygulamada açık olan diller arasından seçmesini sağlar.",
+  "Languages without a translation show the default content.": "Çevirisi olmayan diller varsayılan içeriği gösterir.",
+  "Remove translation": "Çeviriyi kaldır",
+  "At most 50 translations.": "En fazla 50 çeviri.",
+  "Each language can have one translation only.": "Her dilin yalnızca bir çevirisi olabilir.",
+  "Choose a known language for each translation.": "Her çeviri için bilinen bir dil seçin.",
+  "Full width": "Tam genişlik",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Açık: içerik pencerenin tüm genişliğini kullanır, ör. bir harita veya geniş bir tablo için."
 }

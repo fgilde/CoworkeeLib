@@ -3249,5 +3249,14 @@
   "As you: the web component runs with your sign-in and shows what you may see.": "Sebagai Anda: komponen web berjalan dengan login Anda dan menampilkan apa yang boleh Anda lihat.",
   "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Seperti yang dilihat situs asing: tanpa login Anda, dengan kunci yang dapat dipublikasikan jika dipilih.",
   "Open externally in a new tab": "Buka secara eksternal di tab baru",
-  "Edit web component": "Edit komponen web"
+  "Edit web component": "Edit komponen web",
+  "Language switch": "Pemilih bahasa",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Memungkinkan pengunjung memilih bahasa komponen web halaman dari bahasa yang diaktifkan di aplikasi.",
+  "Languages without a translation show the default content.": "Bahasa tanpa terjemahan menampilkan konten bawaan.",
+  "Remove translation": "Hapus terjemahan",
+  "At most 50 translations.": "Paling banyak 50 terjemahan.",
+  "Each language can have one translation only.": "Setiap bahasa hanya dapat memiliki satu terjemahan.",
+  "Choose a known language for each translation.": "Pilih bahasa yang dikenal untuk setiap terjemahan.",
+  "Full width": "Lebar penuh",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Aktif: konten memakai seluruh lebar jendela, mis. untuk peta atau tabel lebar."
 }
