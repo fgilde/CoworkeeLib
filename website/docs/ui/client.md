@@ -150,6 +150,8 @@ Own items of the app bar follow the same rules (see [App bar](#app-bar)), and so
 
 ![The navigation editor as a tree: sections with their links, a hidden link, the open-in-new sign and the menu of a link](../assets/screenshots/nav-tree-editor-light.webp){ .shot loading=lazy }
 
+![Links of modules that are off in this app marked Not available, and the Add entry menu with a report and CMS pages, each with who may open it](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
+
 ## App bar
 
 The app bar shows the search button of the [command palette](command-palette.md) (Ctrl+K), the theme menu, right to left switch, dark mode, notifications, user menu, *Open in a new tab without layout* (id `standalone`: the current page with `embed=1` in a new tab, on the frame page the framed page itself; a page without layout has no app bar, so it never shows there) and the about dialog; on phones the secondary entries share one menu, see [Phones, installable app and push](phones-and-pwa.md). Add your own components:

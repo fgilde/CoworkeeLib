@@ -150,6 +150,8 @@ Eigene Elemente der App-Leiste folgen denselben Regeln (siehe [App-Leiste](#app-
 
 ![Der Navigationseditor als Baum: Bereiche mit ihren Links, ein ausgeblendeter Link, das Zeichen für einen neuen Tab und das Menü eines Links](../assets/screenshots/nav-tree-editor-light.webp){ .shot loading=lazy }
 
+![Links von Modulen, die in dieser App aus sind, als Nicht verfügbar markiert, und das Menü Eintrag hinzufügen mit einem Bericht und CMS-Seiten, jeweils mit dem Zugriff](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
+
 ## App-Leiste
 
 Die App-Leiste zeigt den Suchknopf der [Befehlspalette](command-palette.md) (Strg+K), Theme-Menü, Rechts-nach-links-Schalter, Dunkelmodus, Benachrichtigungen, Benutzermenü, *In neuem Tab ohne Layout öffnen* (Id `standalone`: die aktuelle Seite mit `embed=1` in neuem Tab, auf der Rahmenseite die gerahmte Seite selbst; eine Seite ohne Layout hat keine App-Leiste, dort erscheint es also nie) und den Info-Dialog; auf dem Smartphone teilen sich die Nebeneinträge ein Menü, siehe [Smartphones, installierbare App und Push](phones-and-pwa.md). Eigene Komponenten kommen so dazu:
