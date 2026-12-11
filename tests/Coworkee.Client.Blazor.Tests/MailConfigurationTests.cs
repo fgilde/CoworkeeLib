@@ -34,6 +34,15 @@ public sealed class MailConfigurationTests : ClientTestBase
             new ClaimsPrincipal(new ClaimsIdentity([new Claim(SystemTenant.ClaimType, system ? "true" : "false")], "test"))))));
 
     [Fact]
+    public void Discard_test_and_save_stay_in_view_at_the_bottom()
+    {
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find(".cw-sticky-actions[role='toolbar']").QuerySelectorAll("[data-testid]")
+            .Select(b => b.GetAttribute("data-testid")).ShouldBe(["mail-discard", "mail-test", "mail-save"]));
+    }
+
+    [Fact]
     public async Task Provider_choice_shows_only_the_fields_of_that_provider()
     {
         var page = RenderPage();

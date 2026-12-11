@@ -56,7 +56,7 @@ Name and icon come from the configuration; Aspire sets both from `DisplayName` a
 
 What the service worker does:
 
-- It keeps one static file, the offline page, and shows it when a page cannot load without network. Blazor keeps its framework files in its own cache.
+- It keeps one static file, the offline page, and shows it when a page cannot load without network. It handles only page loads of the window, not frames: a frame's request keeps the browser's Fetch Metadata (`Sec-Fetch-Dest: iframe`), which pages that only answer inside a frame check, such as the developer portal's *As me* preview (`/bff/widgets/frame`). Blazor keeps its framework files in its own cache.
 - Every other request goes to the network untouched: sign-in, `/bff`, `/api`, `/odata`, `/hubs`, files and everything that is not a GET. The session cookie, the `X-CSRF` header and antiforgery work as before, and no answer of the API ends up in a cache.
 - A new version waits until the user agrees: the app shows *A new version of the app is available* with a *Reload* button.
 - When the browser offers the installation, the app shows a hint once per browser, and the user menu keeps an *Install app* entry.

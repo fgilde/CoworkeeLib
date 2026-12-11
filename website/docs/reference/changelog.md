@@ -2,6 +2,11 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- PWA: the service worker handles only page loads of the window (`request.destination === 'document'`), no longer frames. Its own fetch of a frame dropped the browser's `Sec-Fetch-Dest: iframe`, so the developer portal's *As me* preview (`/bff/widgets/frame`) got 400 and Chrome showed `ERR_INVALID_RESPONSE` in apps with the PWA. No action needed; open pages pick up the new worker after the update prompt. See [Phones and PWA](../ui/phones-and-pwa.md).
+- New component `StickyActions`: a toolbar that keeps a page's save, discard and reset buttons at the bottom of the window while a long editor scrolls. The navigation and header editors and the AI, mail, dialog and webhook settings pages use it, so *Save* no longer scrolls out of view (the buttons keep their `data-testid`). See [Building blocks](../ui/client.md#building-blocks).
+
 ## 0.1.53 (2026-12-11)
 
 - CMS pages keep `class` on all allowed elements (only tokens of letters, digits, `-`, `_` and `:`; other tokens are dropped), `role` and `aria-*`, so an app's CSS can style page content and pages stay accessible. `id`, `name`, `data-*`, `style` rules and event handlers stay removed as before. No action needed; pages that used classes before lost them on render and show them now. See [CMS pages](../modules/cms.md#rendering-and-sanitizing).

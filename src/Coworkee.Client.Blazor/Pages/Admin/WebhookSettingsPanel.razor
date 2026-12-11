@@ -51,12 +51,12 @@ else
                 }
             </MudPaper>
         }
-        <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
+        <StickyActions Label="@L["Actions"]">
             <MudButton Variant="Variant.Text" Disabled="_saving" OnClick="LoadAsync" data-testid="webhook-settings-discard">@L["Discard changes"]</MudButton>
             <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" Disabled="@(_saving || !AnyOverridden)"
                        OnClick="ResetAll" data-testid="webhook-settings-reset">@L["Reset all to defaults"]</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" Disabled="@(_saving || PortsProblem is not null)" OnClick="SaveAsync"
                        data-testid="webhook-settings-save">@L["Save"]</MudButton>
-        </MudStack>
+        </StickyActions>
     </MudStack>
 }

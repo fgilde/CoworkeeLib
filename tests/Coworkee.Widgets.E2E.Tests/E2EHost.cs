@@ -155,10 +155,14 @@ public sealed class E2EHost : DatabaseFixture
         if (_noDatabase is not null) Assert.Skip(_noDatabase);
     }
 
-    /// <summary>A fresh browser context without service workers (so routes see every request) and its first page, with the page's errors.</summary>
-    public async Task<HostPage> OpenAsync(string? url = null)
+    /// <summary>A fresh browser context without service workers (so routes see every request; <paramref name="serviceWorkers"/>: with them) and its first page, with the page's errors.</summary>
+    public async Task<HostPage> OpenAsync(string? url = null, bool serviceWorkers = false)
     {
-        var context = await Browser.NewContextAsync(new() { ServiceWorkers = ServiceWorkerPolicy.Block, ViewportSize = new() { Width = 1400, Height = 1000 } });
+        var context = await Browser.NewContextAsync(new()
+        {
+            ServiceWorkers = serviceWorkers ? ServiceWorkerPolicy.Allow : ServiceWorkerPolicy.Block,
+            ViewportSize = new() { Width = 1400, Height = 1000 },
+        });
         var page = await context.NewPageAsync();
         var host = new HostPage(context, page);
         if (url is not null) await page.GotoAsync(url);
@@ -302,6 +306,20 @@ public sealed class E2EHost : DatabaseFixture
         {
             context.Response.ContentType = "text/javascript";
             await context.Response.WriteAsync(Read(name));
+            return;
+        }
+
+        // the app's service worker (Coworkee.Bff's) and the offline page it keeps on install
+        if (name == "service-worker.js")
+        {
+            await Coworkee.Bff.Pwa.PwaServiceWorker.Serve(context).ExecuteAsync(context);
+            return;
+        }
+
+        if (name == "bff/pwa/offline")
+        {
+            context.Response.ContentType = "text/html; charset=utf-8";
+            await context.Response.WriteAsync("<!DOCTYPE html><title>Offline</title>");
             return;
         }
 

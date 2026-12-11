@@ -334,6 +334,25 @@ public sealed class LoaderTests(E2EHost fixture)
         direct!.Status.ShouldBe(400);
     }
 
+    // the app's service worker leaves frame navigations to the browser: its own fetch of the frame page would drop Sec-Fetch-Dest iframe, and the
+    // backend would answer 400 (Chrome: ERR_INVALID_RESPONSE)
+    [Fact]
+    public async Task The_backend_frame_opens_on_a_page_the_apps_service_worker_controls()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(serviceWorkers: true);
+        await host.Context.AddCookiesAsync([new Cookie { Name = E2EHost.SessionCookie, Value = "1", Url = fixture.Portal("") }]);
+        await host.Page.GotoAsync(fixture.Portal("portal-bff.html"));
+        await host.Page.EvaluateAsync("async () => { await navigator.serviceWorker.register('/service-worker.js'); await navigator.serviceWorker.ready; }");
+
+        var frame = host.Page.WaitForResponseAsync(r => r.Url.Contains("/bff/widgets/frame", StringComparison.Ordinal), new() { Timeout = 60_000 });
+        await host.Page.ReloadAsync();
+
+        (await host.Page.EvaluateAsync<bool>("() => navigator.serviceWorker.controller !== null")).ShouldBeTrue();
+        (await frame).Status.ShouldBe(200);
+        await Expect(host.Page.FrameLocator("iframe").Locator("tr.cw-data-table__row").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
+    }
+
     // without the backend's session the frame shows the widget signed out, and nothing reaches the API with a token
     [Fact]
     public async Task The_backend_frame_without_a_session_is_signed_out()

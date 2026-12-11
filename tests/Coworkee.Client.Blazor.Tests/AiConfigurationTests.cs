@@ -43,6 +43,15 @@ public sealed class AiConfigurationTests : ClientTestBase
     }
 
     [Fact]
+    public void Discard_test_and_save_stay_in_view_at_the_bottom()
+    {
+        var page = Render<AiConfiguration>();
+
+        page.WaitForAssertion(() => page.Find(".cw-sticky-actions[role='toolbar']").QuerySelectorAll("[data-testid]")
+            .Select(b => b.GetAttribute("data-testid")).ShouldBe(["ai-discard", "ai-test", "ai-save"]));
+    }
+
+    [Fact]
     public async Task Mcp_switch_saves_the_setting()
     {
         var page = Render<AiConfiguration>();

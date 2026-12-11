@@ -2,6 +2,11 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+- PWA: Der Service Worker behandelt nur Seitenaufrufe des Fensters (`request.destination === 'document'`), keine Rahmen mehr. Sein eigener Abruf eines Rahmens verlor das `Sec-Fetch-Dest: iframe` des Browsers, daher bekam die Vorschau *Als ich* des Entwicklerportals (`/bff/widgets/frame`) in Apps mit PWA 400, und Chrome zeigte `ERR_INVALID_RESPONSE`. Keine Maßnahme nötig; offene Seiten bekommen den neuen Worker nach dem Update-Hinweis. Siehe [Smartphones und PWA](../ui/phones-and-pwa.md).
+- Neue Komponente `StickyActions`: eine Toolbar, die die Buttons Speichern, Verwerfen und Zurücksetzen einer Seite am unteren Fensterrand hält, während ein langer Editor scrollt. Navigations- und Kopfzeilen-Editor sowie die Seiten für KI, Mail, Dialoge und Webhook-Einstellungen nutzen sie, damit *Speichern* nicht mehr aus dem Bild scrollt (die Buttons behalten ihre `data-testid`). Siehe [Bausteine](../ui/client.md#bausteine).
+
 ## 0.1.53 (2026-12-11)
 
 - CMS-Seiten behalten `class` an allen erlaubten Elementen (nur Token aus Buchstaben, Ziffern, `-`, `_` und `:`; andere Token entfallen), `role` und `aria-*`, damit das CSS einer App Seiteninhalte gestalten kann und Seiten zugänglich bleiben. `id`, `name`, `data-*`, `style`-Regeln und Ereignis-Handler bleiben wie bisher entfernt. Keine Maßnahme nötig; Klassen, die früher beim Rendern verloren gingen, erscheinen jetzt. Siehe [CMS-Seiten](../modules/cms.md#rendering-and-sanitizing).

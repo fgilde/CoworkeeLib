@@ -59,6 +59,16 @@ public sealed class DialogConfigurationTests : ClientTestBase
         (await DialogConfiguration.VisibleAsync(editable)).ShouldBeTrue();
     }
 
+    [Fact]
+    public void Discard_and_save_stay_in_view_below_the_long_options_editor()
+    {
+        Editable(saved: null);
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find(".cw-sticky-actions[role='toolbar']").QuerySelectorAll("[data-testid]")
+            .Select(b => b.GetAttribute("data-testid")).ShouldBe(["dialogs-discard", "dialogs-save"]));
+    }
+
     private IRenderedComponent<DialogConfiguration> RenderPage()
     {
         Render<MudPopoverProvider>();
