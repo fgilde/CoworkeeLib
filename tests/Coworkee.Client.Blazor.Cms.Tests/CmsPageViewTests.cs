@@ -58,6 +58,19 @@ public sealed class CmsPageViewTests : CmsTestBase
         typeof(CmsPageView).IsDefined(typeof(LayoutAfterLoadAttribute), true).ShouldBeTrue();
 
     [Fact]
+    public void A_full_width_page_drops_the_reading_column()
+    {
+        Api.GetPageAsync("map", Arg.Any<CancellationToken>()).Returns(Page() with { FullWidth = true });
+        Api.GetPageAsync("imprint", Arg.Any<CancellationToken>()).Returns(Page());
+
+        var wide = Open("map");
+        var narrow = Open("imprint");
+
+        wide.WaitForAssertion(() => wide.Find("[data-testid=cms-page]").ClassList.ShouldBe(["cw-cms-page", "cw-cms-page--full"]));
+        narrow.WaitForAssertion(() => narrow.Find("[data-testid=cms-page]").ClassList.ShouldBe(["cw-cms-page"]));
+    }
+
+    [Fact]
     public void Page_view_without_layout_sets_bare()
     {
         Api.GetPageAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Page(withLayout: false));

@@ -3248,5 +3248,7 @@
   "Remove translation": "Remover tradução",
   "At most 50 translations.": "No máximo 50 traduções.",
   "Each language can have one translation only.": "Cada idioma só pode ter uma tradução.",
-  "Choose a known language for each translation.": "Escolha um idioma conhecido para cada tradução."
+  "Choose a known language for each translation.": "Escolha um idioma conhecido para cada tradução.",
+  "Full width": "Largura total",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Ativado: o conteúdo usa toda a largura da janela, p. ex. para um mapa ou uma tabela larga."
 }

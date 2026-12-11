@@ -3248,5 +3248,7 @@
   "Remove translation": "إزالة الترجمة",
   "At most 50 translations.": "50 ترجمة على الأكثر.",
   "Each language can have one translation only.": "يمكن أن يكون لكل لغة ترجمة واحدة فقط.",
-  "Choose a known language for each translation.": "اختر لغة معروفة لكل ترجمة."
+  "Choose a known language for each translation.": "اختر لغة معروفة لكل ترجمة.",
+  "Full width": "عرض كامل",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "تشغيل: يستخدم المحتوى عرض النافذة بالكامل، مثلاً لخريطة أو جدول عريض."
 }

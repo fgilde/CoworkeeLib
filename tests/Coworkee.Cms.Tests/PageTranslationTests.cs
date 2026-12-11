@@ -82,6 +82,22 @@ public sealed class PageTranslationTests(CmsApp app) : IAsyncLifetime
         (await SignedOut("es").GetFromJsonAsync<List<CmsVisiblePageDto>>($"{Pages}/visible", Ct))!.Single().Title.ShouldBe("Imprint");
         var spanish = await OpenAsync(SignedOut("es"));
         (spanish.Title, spanish.Html).ShouldBe(("Imprint", "<p>Quiénes somos</p>\n"));
+        // the list follows a renamed translation and one removed
+        var page = (await Admin.GetFromJsonAsync<List<CmsPageSummaryDto>>(Pages, Ct))!.Single();
+        await UpdateAsync(page.Id, Page(new CmsPageTranslationDto("de", "Rechtliches", "Wer wir sind")));
+        (await SignedOut("de").GetFromJsonAsync<List<CmsVisiblePageDto>>($"{Pages}/visible", Ct))!.Single().Title.ShouldBe("Rechtliches");
+        await UpdateAsync(page.Id, Page());
+        (await SignedOut("de").GetFromJsonAsync<List<CmsVisiblePageDto>>($"{Pages}/visible", Ct))!.Single().Title.ShouldBe("Imprint");
+    }
+
+    [Fact]
+    public async Task A_translation_without_content_shows_its_title_over_the_pages_own_content()
+    {
+        await CreateAsync(Page(new CmsPageTranslationDto("de", "Impressum", ""), new CmsPageTranslationDto("fr", "Mentions", "  ")));
+
+        var german = await OpenAsync(SignedOut("de"));
+        (german.Title, german.Html, german.Culture).ShouldBe(("Impressum", "<p>Who we are</p>\n", "de"));
+        (await OpenAsync(SignedOut("fr"))).Html.ShouldBe("<p>Who we are</p>\n");
     }
 
     [Fact]
@@ -128,7 +144,7 @@ public sealed class PageTranslationTests(CmsApp app) : IAsyncLifetime
         {
             var db = services.GetRequiredService<CmsTestDbContext>();
             var schema = db.Database.IsSqlite() ? "" : "cw.";
-            await db.Database.ExecuteSqlRawAsync($"""update {schema}"CmsPages" set "Translations" = NULL""", Ct);
+            await db.Database.ExecuteSqlRawAsync($"""update {schema}"CmsPages" set "Translations" = NULL, "TranslatedTitles" = NULL""", Ct);
             return await db.Database.ExecuteSqlRawAsync($"""update {schema}"CmsPageVersions" set "Translations" = NULL""", Ct);
         });
 

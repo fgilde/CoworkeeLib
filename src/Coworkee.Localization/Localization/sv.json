@@ -3248,5 +3248,7 @@
   "Remove translation": "Ta bort översättning",
   "At most 50 translations.": "Högst 50 översättningar.",
   "Each language can have one translation only.": "Varje språk kan bara ha en översättning.",
-  "Choose a known language for each translation.": "Välj ett känt språk för varje översättning."
+  "Choose a known language for each translation.": "Välj ett känt språk för varje översättning.",
+  "Full width": "Full bredd",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "På: innehållet använder hela fönstrets bredd, t.ex. för en karta eller en bred tabell."
 }

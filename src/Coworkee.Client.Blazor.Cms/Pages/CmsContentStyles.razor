@@ -2,6 +2,7 @@
    whose tables, headings and links keep their own look. :not(:where(…)) adds no specificity, so app CSS that restyles page content still wins as before *@
 <style>
     .cw-cms-page { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+    .cw-cms-page--full { max-width: none; padding: 0; }
     .cw-cms-content { color: var(--mud-palette-text-primary); font-family: var(--mud-typography-body1-family); font-size: var(--mud-typography-body1-size);
       line-height: 1.7; overflow-wrap: break-word; }
     .cw-cms-content :is(h1, h2, h3, h4, h5, h6):not(:where(.cw-root *)) { margin: 1.6em 0 .5em; line-height: 1.3; font-weight: 500; }

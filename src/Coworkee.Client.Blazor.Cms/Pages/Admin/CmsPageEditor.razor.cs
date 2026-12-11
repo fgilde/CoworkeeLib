@@ -53,6 +53,7 @@ public partial class CmsPageEditor : IDisposable
     private string? _preview;
     private string? _icon;
     private bool _withLayout = true;
+    private bool _fullWidth;
     private CmsAccess _access = CmsAccess.SignedIn;
     private List<Guid> _roleIds = [];
     private List<Guid> _groupIds = [];
@@ -189,6 +190,7 @@ public partial class CmsPageEditor : IDisposable
         _format = CmsFormat.Markdown;
         _preview = _icon = null;
         _withLayout = true;
+        _fullWidth = false;
         _access = CmsAccess.SignedIn;
         _roleIds = [];
         _groupIds = [];
@@ -270,6 +272,7 @@ public partial class CmsPageEditor : IDisposable
         // MudIcon renders markup: a stored icon that is more than plain shapes (saved through the API) is dropped, not shown
         _icon = NavIcons.Safe(page.Icon, null!);
         _withLayout = page.WithLayout;
+        _fullWidth = page.FullWidth;
         _access = page.Access;
         _roleIds = [.. page.RoleIds];
         _groupIds = [.. page.GroupIds];
@@ -346,7 +349,7 @@ public partial class CmsPageEditor : IDisposable
             .OrderBy(t => t.Key, StringComparer.OrdinalIgnoreCase).Select(t => new CmsPageTranslationDto(t.Key, t.Value.Title.Trim(), t.Value.Content)).ToList();
         return new(_slug, title.Trim(), _format, content, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _withLayout, _access,
             _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder, _version > 0 ? _version : null,
-            Lines(_allowedIpRanges), Lines(_allowedDomains), translations);
+            Lines(_allowedIpRanges), Lines(_allowedDomains), translations, _fullWidth);
     }
 
     // every language with the one shown as typed
@@ -371,7 +374,8 @@ public partial class CmsPageEditor : IDisposable
 
     private string DefaultTitle => _texts.GetValueOrDefault(string.Empty).Title ?? string.Empty;
 
-    private static string NativeName(string culture)
+    // the culture's own name; a culture this runtime does not know (a stored translation from a newer server) shows its code
+    internal static string NativeName(string culture)
     {
         try
         {

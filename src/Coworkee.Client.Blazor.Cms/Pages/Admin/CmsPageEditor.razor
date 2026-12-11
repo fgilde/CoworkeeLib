@@ -194,6 +194,10 @@ else
                         <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@L["Off: only the content shows, e.g. for a page opened from another site."]</MudText>
                     </div>
                     <div>
+                        <MudSwitch T="bool" @bind-Value="_fullWidth" Color="Color.Primary" Label="@L["Full width"]" data-testid="cms-full-width" />
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@L["On: the content uses the whole width of the window, e.g. for a map or a wide table."]</MudText>
+                    </div>
+                    <div>
                         <MudSwitch T="bool" @bind-Value="_inFooter" Color="Color.Primary" Label="@L["Link in the footer"]" data-testid="cms-in-footer" />
                         @if (_inFooter)
                         {

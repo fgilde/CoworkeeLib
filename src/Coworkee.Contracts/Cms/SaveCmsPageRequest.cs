@@ -6,6 +6,7 @@ namespace Coworkee.Contracts.Cms;
 /// <param name="RoleIds">The roles of <see cref="CmsAccess.Roles"/>.</param>
 /// <param name="GroupIds">The groups of <see cref="CmsAccess.Groups"/>.</param>
 /// <param name="WithLayout">False shows only the content: no app bar, navigation or footer.</param>
+/// <param name="FullWidth">The content uses the whole width of the window (a map, a wide table) instead of a readable column.</param>
 /// <param name="AllowedIpRanges">Only requests from these networks find the page (<c>203.0.113.0/24</c>, <c>2001:db8::/32</c>, or an address); empty is any
 /// address. Others get 404, as for a page that does not exist. Null keeps the page's ranges on an update (none on a create).</param>
 /// <param name="AllowedDomains">Only requests for these host names find the page (<c>tracking.example.com</c>, without scheme, port or path); empty is any
@@ -28,7 +29,8 @@ public sealed record SaveCmsPageRequest(
     int? ExpectedVersion = null,
     IReadOnlyList<string>? AllowedIpRanges = null,
     IReadOnlyList<string>? AllowedDomains = null,
-    IReadOnlyList<CmsPageTranslationDto>? Translations = null)
+    IReadOnlyList<CmsPageTranslationDto>? Translations = null,
+    bool FullWidth = false)
 {
     public const int SlugLength = 200;
     public const int TitleLength = 200;

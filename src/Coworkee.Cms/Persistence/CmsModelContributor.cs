@@ -28,6 +28,8 @@ internal sealed class CmsModelContributor : IModelContributor
             page.Property(p => p.Version).IsConcurrencyToken();
             // one JSON column; the versions keep the history (owned collections are not audited)
             page.OwnsMany(p => p.Translations, translations => translations.ToJson());
+            // the lists of visible pages read only these (SQLite cannot pick fields out of a JSON collection in a query)
+            page.OwnsMany(p => p.TranslatedTitles, titles => titles.ToJson());
             page.HasIndex(p => new { p.TenantId, p.Slug }).IsUnique();
         });
 

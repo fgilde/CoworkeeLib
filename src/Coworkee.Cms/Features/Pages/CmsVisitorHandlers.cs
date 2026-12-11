@@ -32,7 +32,7 @@ internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser curr
         var page = (await VisibleAsync(p => p.Slug == query.Slug,
             p => new
             {
-                p.Id, p.Slug, p.Title, p.Format, p.Content, p.RenderedHtml, p.WithLayout, p.Version,
+                p.Id, p.Slug, p.Title, p.Format, p.Content, p.RenderedHtml, p.WithLayout, p.FullWidth, p.Version,
                 p.Translations,
             }, cancellationToken)).FirstOrDefault();
         if (page is null)
@@ -40,24 +40,25 @@ internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser curr
             return NotFound;
         }
 
+        // a translation without content (only a title) shows the page's own content under its title
         var translation = CmsPageTranslation.Pick(page.Translations, t => t.Culture, chain);
-        var html = translation is null
+        var html = string.IsNullOrWhiteSpace(translation?.Content)
             ? CmsRenderer.Current(page.Format, page.Content, page.RenderedHtml, elements.Value)
             : CmsRenderer.Current(page.Format, translation.Content, translation.RenderedHtml, elements.Value);
         return new CmsPageViewDto(page.Id, page.Slug, translation is { Title.Length: > 0 } ? translation.Title : page.Title, html, page.WithLayout, page.Version,
-            translation?.Culture);
+            translation?.Culture, page.FullWidth);
     }
 
     // the navigation, the header and the footer read this list on every page: a page outside its IP ranges or domains is left out there too
     public async Task<Result<IReadOnlyList<CmsVisiblePageDto>>> HandleAsync(GetVisibleCmsPagesQuery query, CancellationToken cancellationToken)
     {
         var chain = CmsPageTranslation.Chain(CultureInfo.CurrentUICulture);
-        // ponytail: reads the whole translations column (SQLite cannot filter inside JSON in a projection); a column of titles if the list gets slow
+        // only culture and title of each translation leave the database, never their content
         var pages = await VisibleAsync(_ => true,
             p => new
             {
                 Page = new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access),
-                Titles = p.Translations,
+                Titles = p.TranslatedTitles,
             }, cancellationToken);
         return pages.Select(p => CmsPageTranslation.Pick(p.Titles, t => t.Culture, chain) is { Title.Length: > 0 } t ? p.Page with { Title = t.Title } : p.Page).ToList();
     }

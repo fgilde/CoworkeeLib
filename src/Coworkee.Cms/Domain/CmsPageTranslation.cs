@@ -3,6 +3,13 @@ using System.Globalization;
 namespace Coworkee.Cms.Domain;
 
 /// <summary>A page (or a version of it) in one language, stored as JSON with the page; <see cref="RenderedHtml"/> is empty in versions.</summary>
+public sealed class CmsPageTitle
+{
+    public required string Culture { get; set; }
+
+    public required string Title { get; set; }
+}
+
 public sealed class CmsPageTranslation
 {
     /// <summary>The culture's name as .NET writes it (<c>de</c>, <c>de-CH</c>).</summary>

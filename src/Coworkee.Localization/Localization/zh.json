@@ -3248,5 +3248,7 @@
   "Remove translation": "删除翻译",
   "At most 50 translations.": "最多 50 个翻译。",
   "Each language can have one translation only.": "每种语言只能有一个翻译。",
-  "Choose a known language for each translation.": "请为每个翻译选择一种已知语言。"
+  "Choose a known language for each translation.": "请为每个翻译选择一种已知语言。",
+  "Full width": "全宽",
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "开启：内容使用窗口的全部宽度，例如用于地图或宽表格。"
 }
