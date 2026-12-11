@@ -6,7 +6,7 @@
 {
     <PageTitle>@_page.Title</PageTitle>
     <CmsContentStyles />
-    <article class="cw-cms-page" data-testid="cms-page">
+    <article class="cw-cms-page" lang="@_page.Culture" data-testid="cms-page">
         <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-6">@_page.Title</MudText>
         <div class="cw-cms-content" data-testid="cms-content"><CmsHtml Html="@_page.Html" /></div>
     </article>

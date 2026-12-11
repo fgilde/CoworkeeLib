@@ -68,12 +68,13 @@ else
         <MudPaper Outlined="true" Class="cw-cms-section">
             <div class="cw-cms-section-head">
                 <MudIcon Icon="@Icons.Material.Outlined.EditNote" Color="Color.Primary" />
-                <MudText Typo="Typo.h6">@L["Content"]</MudText>
+                <MudText Typo="Typo.h6" Class="flex-grow-1">@L["Content"]</MudText>
+                <CmsLanguagePicker Languages="EditLanguages" Translated="Translated" Culture="@_culture" CultureChanged="SwitchCulture" OnRemove="RemoveTranslation" />
             </div>
             <MudGrid Spacing="3">
                 <MudItem xs="12" md="6">
-                    <MudTextField T="string" Value="_title" ValueChanged="TitleChanged" Label="@L["Title"]" Variant="Variant.Outlined" Required="true" RequiredError="@L["Required"]"
-                                  MaxLength="SaveCmsPageRequest.TitleLength" Immediate="true" Error="@(Error("Title") is not null)" ErrorText="@Error("Title")" data-testid="cms-title" />
+                    <MudTextField T="string" Value="_title" ValueChanged="TitleChanged" Label="@L["Title"]" Variant="Variant.Outlined" Required="@(_culture.Length == 0)" RequiredError="@L["Required"]"
+                                  Placeholder="@(_culture.Length == 0 ? null : DefaultTitle)" MaxLength="SaveCmsPageRequest.TitleLength" Immediate="true" Error="@(Error("Title") is not null)" ErrorText="@Error("Title")" data-testid="cms-title" />
                 </MudItem>
                 <MudItem xs="12" md="6">
                     <MudTextField T="string" Value="_slug" ValueChanged="SlugChanged" Label="@L["Address"]" Variant="Variant.Outlined" Required="true" RequiredError="@L["Required"]"
@@ -100,11 +101,11 @@ else
                     @if (_format == CmsFormat.Html)
                     {
                         @* the mail editor's visual and source modes, the engine of the editor setting; markup the visual editor would change stays a protected chip *@
-                        <MailBodyEditor @ref="_html" Value="@_content" ValueChanged="ContentChanged" Placeholders="false" Label="@L["Source"]" Height="460px" />
+                        <MailBodyEditor @key="_culture" @ref="_html" Value="@_content" ValueChanged="ContentChanged" Placeholders="false" Label="@L["Source"]" Height="460px" />
                     }
                     else
                     {
-                        <CodeEditor Value="@_content" ValueChanged="ContentChanged" Language="markdown" Label="@L["Source"]" Height="460px" />
+                        <CodeEditor @key="_culture" Value="@_content" ValueChanged="ContentChanged" Language="markdown" Label="@L["Source"]" Height="460px" />
                     }
                     @if (Error("Content") is { } contentError)
                     {

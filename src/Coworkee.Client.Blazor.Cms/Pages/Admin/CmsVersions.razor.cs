@@ -60,6 +60,11 @@ public partial class CmsVersions
 
     private async Task SelectAsync(int number) => await Snackbar.RunAsync(async () => _selected = await Api.GetVersionAsync(PageId, number));
 
+    // the name the app gives the language, else the culture's own
+    private string LanguageName(string culture) =>
+        L.Languages.FirstOrDefault(l => string.Equals(l.Culture, culture, StringComparison.OrdinalIgnoreCase))?.Name
+        ?? (System.Globalization.CultureInfo.GetCultureInfo(culture) is { NativeName.Length: > 0 } info ? info.NativeName : culture);
+
     private Task KeyAsync(KeyboardEventArgs e, int number) => e.Key is "Enter" or " " ? SelectAsync(number) : Task.CompletedTask;
 
     private async Task RestoreAsync(int number)

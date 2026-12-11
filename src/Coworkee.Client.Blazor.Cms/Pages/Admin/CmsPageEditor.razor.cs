@@ -23,7 +23,7 @@ namespace Coworkee.Client.Blazor.Cms.Pages.Admin;
 /// the versions. Validation messages of the API show at their fields. A save elsewhere reloads the form, or, with unsaved input, offers the newest
 /// version; saving over it is refused by the server (409, <see cref="SaveCmsPageRequest.ExpectedVersion"/>). Leaving with unsaved input asks first.
 /// HTML pages are written in the mail editor's visual and source modes and take web components (<see cref="WidgetInsertDialog"/>); Markdown pages in
-/// the source only.
+/// the source only. Title and content can be written per language switched on (<see cref="CmsLanguagePicker"/>); the page's own are the default.
 /// </summary>
 public partial class CmsPageEditor : IDisposable
 {
@@ -41,6 +41,10 @@ public partial class CmsPageEditor : IDisposable
     private bool _leaving;
     private Guid? _shownId;
 
+    // title and content of the language shown (_culture, empty: the page's own); the other languages wait in _texts
+    private string _culture = string.Empty;
+    private Dictionary<string, (string Title, string Content)> _texts = [];
+    private Dictionary<string, string> _translatedHtml = [];
     private string _title = string.Empty;
     private string _slug = string.Empty;
     private bool _slugEdited;
@@ -174,6 +178,9 @@ public partial class CmsPageEditor : IDisposable
 
     private void Reset()
     {
+        _culture = string.Empty;
+        _texts = [];
+        _translatedHtml = [];
         _loaded = null;
         _unavailable = null;
         _version = 0;
@@ -251,12 +258,15 @@ public partial class CmsPageEditor : IDisposable
         _previewing?.Cancel();
         _loaded = page;
         _version = page.Version;
-        _title = page.Title;
         _slug = page.Slug;
         _slugEdited = true;
         _format = page.Format;
-        _content = page.Content;
-        _preview = page.Html;
+        // the language shown stays, so a save while writing a translation keeps it open
+        _texts = (page.Translations ?? []).ToDictionary(t => t.Culture, t => (t.Title, t.Content), StringComparer.OrdinalIgnoreCase);
+        _texts[string.Empty] = (page.Title, page.Content);
+        _translatedHtml = (page.Translations ?? []).ToDictionary(t => t.Culture, t => t.Html ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+        (_title, _content) = _texts.GetValueOrDefault(_culture, (string.Empty, string.Empty));
+        _preview = _culture.Length == 0 ? page.Html : _translatedHtml.GetValueOrDefault(_culture);
         // MudIcon renders markup: a stored icon that is more than plain shapes (saved through the API) is dropped, not shown
         _icon = NavIcons.Safe(page.Icon, null!);
         _withLayout = page.WithLayout;
@@ -276,7 +286,7 @@ public partial class CmsPageEditor : IDisposable
     private void TitleChanged(string? title)
     {
         _title = title ?? string.Empty;
-        if (!_slugEdited)
+        if (!_slugEdited && _culture.Length == 0)
         {
             _slug = SuggestSlug(_title);
         }
@@ -327,10 +337,66 @@ public partial class CmsPageEditor : IDisposable
         });
     }
 
-    private SaveCmsPageRequest Request() => new(
-        _slug, _title.Trim(), _format, _content, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _withLayout, _access,
-        _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder, _version > 0 ? _version : null,
-        Lines(_allowedIpRanges), Lines(_allowedDomains));
+    private SaveCmsPageRequest Request()
+    {
+        var texts = Texts();
+        var (title, content) = texts.GetValueOrDefault(string.Empty, (string.Empty, string.Empty));
+        // an emptied translation is gone: its language shows the default again
+        var translations = texts.Where(t => t.Key.Length > 0 && (!string.IsNullOrWhiteSpace(t.Value.Title) || !string.IsNullOrWhiteSpace(t.Value.Content)))
+            .OrderBy(t => t.Key, StringComparer.OrdinalIgnoreCase).Select(t => new CmsPageTranslationDto(t.Key, t.Value.Title.Trim(), t.Value.Content)).ToList();
+        return new(_slug, title.Trim(), _format, content, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _withLayout, _access,
+            _access == CmsAccess.Roles ? _roleIds : [], _access == CmsAccess.Groups ? _groupIds : [], _inFooter, _footerOrder, _version > 0 ? _version : null,
+            Lines(_allowedIpRanges), Lines(_allowedDomains), translations);
+    }
+
+    // every language with the one shown as typed
+    private Dictionary<string, (string Title, string Content)> Texts() => new(_texts, StringComparer.OrdinalIgnoreCase) { [_culture] = (_title, _content) };
+
+    /// <summary>The languages switched on, and those the page has a translation for although switched off (to edit or remove it).</summary>
+    private IReadOnlyList<(string Culture, string Name)> EditLanguages
+    {
+        get
+        {
+            var translated = Translated;
+            var languages = L.Languages.Select(l => (l.Culture, l.Name)).ToList();
+            languages.AddRange(translated.Where(c => languages.All(l => !string.Equals(l.Culture, c, StringComparison.OrdinalIgnoreCase))).Select(c => (c, NativeName(c))));
+            // one language and no translation: nothing to choose
+            return languages.Count > 1 || translated.Count > 0 ? languages : [];
+        }
+    }
+
+    private IReadOnlySet<string> Translated =>
+        Texts().Where(t => t.Key.Length > 0 && (!string.IsNullOrWhiteSpace(t.Value.Title) || !string.IsNullOrWhiteSpace(t.Value.Content))).Select(t => t.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private string DefaultTitle => _texts.GetValueOrDefault(string.Empty).Title ?? string.Empty;
+
+    private static string NativeName(string culture)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(culture).NativeName;
+        }
+        catch (CultureNotFoundException)
+        {
+            return culture;
+        }
+    }
+
+    private void SwitchCulture(string? culture)
+    {
+        _texts[_culture] = (_title, _content);
+        _culture = culture ?? string.Empty;
+        (_title, _content) = _texts.GetValueOrDefault(_culture, (string.Empty, string.Empty));
+        _preview = _culture.Length == 0 ? _loaded?.Html : _translatedHtml.GetValueOrDefault(_culture);
+        SchedulePreview();
+    }
+
+    private void RemoveTranslation()
+    {
+        (_title, _content) = (string.Empty, string.Empty);
+        _preview = null;
+    }
 
     private static string[] Lines(string text) => text.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -405,6 +471,17 @@ public partial class CmsPageEditor : IDisposable
             {
                 _problems.AddRange(messages.Select(m => L[m]));
             }
+        }
+
+        ShowOwnErrors();
+    }
+
+    // a message about the page's own title or content shows at its field: the default language comes back into view
+    private void ShowOwnErrors()
+    {
+        if (_culture.Length > 0 && (_errors.ContainsKey("Title") || _errors.ContainsKey("Content")))
+        {
+            SwitchCulture(string.Empty);
         }
     }
 

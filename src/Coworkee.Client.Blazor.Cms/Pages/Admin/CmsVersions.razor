@@ -49,6 +49,16 @@ else
                     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mb-4">@_selected.Title</MudText>
                     @* sanitized by the server *@
                     <div class="cw-cms-content">@((MarkupString)html)</div>
+                    @foreach (var translation in _selected.Translations ?? [])
+                    {
+                        <MudDivider Class="my-4" />
+                        <section lang="@translation.Culture" data-culture="@translation.Culture" data-testid="cms-version-translation">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Outlined.Translate">@LanguageName(translation.Culture)</MudChip>
+                            <MudText Typo="Typo.h5" HtmlTag="h2" Class="my-3">@(translation.Title is { Length: > 0 } title ? title : _selected.Title)</MudText>
+                            @* sanitized by the server *@
+                            <div class="cw-cms-content">@((MarkupString)(translation.Html ?? string.Empty))</div>
+                        </section>
+                    }
                 </div>
             }
             else
