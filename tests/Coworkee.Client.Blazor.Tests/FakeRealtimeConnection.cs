@@ -17,7 +17,14 @@ public sealed class FakeRealtimeConnection : IRealtimeConnection
     /// <summary>What a start waits for, e.g. a hub that does not answer yet.</summary>
     public Task Gate { get; set; } = Task.CompletedTask;
 
-    public Task StartAsync() => FailStarts-- > 0 ? throw new HttpRequestException("offline") : Gate;
+    /// <summary>How often a start was tried (a signed-out visitor has none: the hub takes signed-in users only).</summary>
+    public int Starts { get; private set; }
+
+    public Task StartAsync()
+    {
+        Starts++;
+        return FailStarts-- > 0 ? throw new HttpRequestException("offline") : Gate;
+    }
 
     public Task InvokeAsync(string method, string topic)
     {

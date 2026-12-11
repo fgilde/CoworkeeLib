@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <ItemGroup>
     <ProjectReference Include="..\..\src\Coworkee.Client.Blazor\Coworkee.Client.Blazor.csproj" />
+    <!-- a CMS page inside the real layout (SignedOutShellTests) -->
+    <ProjectReference Include="..\..\src\Coworkee.Client.Blazor.Cms\Coworkee.Client.Blazor.Cms.csproj" />
     <PackageReference Include="bunit" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>

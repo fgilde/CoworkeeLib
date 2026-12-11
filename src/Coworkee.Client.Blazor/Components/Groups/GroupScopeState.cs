@@ -39,6 +39,12 @@ public sealed class GroupScopeState(
 
     public async Task LoadAsync()
     {
+        // signed out nobody works in groups: no question the server answers with 401
+        if (!await authentication.IsSignedInAsync())
+        {
+            return;
+        }
+
         // the hub may take its time: the groups do not wait for it; a failed subscription is tried again on the next load
         if (_subscription is null && _subscribing is not { IsCompleted: false })
         {

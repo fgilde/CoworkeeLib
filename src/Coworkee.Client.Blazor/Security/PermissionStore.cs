@@ -12,7 +12,8 @@ namespace Coworkee.Client.Blazor.Security;
 /// keeps answering from the last known permissions and raises <see cref="Changed"/> only when the set or <see cref="Unavailable"/> differs, so pages
 /// are not re-checked and remounted by unrelated changes.
 /// </summary>
-public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) : IAsyncDisposable
+// the services, not the authentication state provider: the BFF's provider takes this store (a cycle in the constructors)
+public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime, IServiceProvider? services = null) : IAsyncDisposable
 {
     internal static TimeSpan Settle { get; set; } = TimeSpan.FromMilliseconds(250);
 
@@ -95,6 +96,12 @@ public sealed class PermissionStore(ICoworkeeApi api, RealtimeClient realtime) :
 
     private async Task<HashSet<string>> LoadAsync()
     {
+        // signed out nobody holds a permission: no question the server answers with 401
+        if (!await services.IsSignedInAsync())
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
         await (_subscribed ??= SubscribeAsync());
         var epoch = _epoch;
         try

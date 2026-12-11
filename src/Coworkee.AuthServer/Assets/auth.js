@@ -2,6 +2,15 @@
 (() => {
   const texts = document.body.dataset;
   const lastKey = 'coworkee.last-sign-in';
+  // the cross-document view transition (_Layout.cshtml) only into account pages: another page of the server (OpenIddict's form_post answer, which
+  // sends the sign-in on to the app) does not opt in, and Chromium reports the transition it then skips as an unhandled error in that page
+  const account = (texts.account ?? '/Account/').toLowerCase();
+  addEventListener('pageswap', e => {
+    const to = e.activation?.entry?.url;
+    if (!e.viewTransition || (to && new URL(to).pathname.toLowerCase().startsWith(account))) return;
+    for (const promise of [e.viewTransition.ready, e.viewTransition.finished, e.viewTransition.updateCallbackDone]) promise.catch(() => { });
+    e.viewTransition.skipTransition();
+  });
   const eye = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.1 1.5 12c1.2 2.9 5 7 10.5 7s9.3-4.1 10.5-7C21.3 9.1 17.5 5 12 5Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>';
 
   for (const input of document.querySelectorAll('input[type=password]')) {

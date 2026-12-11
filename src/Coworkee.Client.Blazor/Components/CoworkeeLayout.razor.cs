@@ -28,16 +28,53 @@ public partial class CoworkeeLayout : IAsyncDisposable
 
     [Inject] private LayoutState State { get; set; } = null!;
 
+    [Inject] private CoworkeePages Pages { get; set; } = null!;
+
     // only the page: ?embed=1, or the page asked for it
     private bool Bare => _embedded || State.Bare;
 
     protected override void OnInitialized()
     {
         _embedded = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["embed"] == "1";
+        // before the chrome renders: a page without layout must not start it (the page sets Bare either way once it loaded)
+        if (WaitsForPage((Body?.Target as RouteView)?.RouteData.PageType))
+        {
+            State.WaitingForPage = true;
+            State.SetBare(true);
+        }
+
         ThemeService.Changed += Refresh;
         State.Changed += Refresh;
         Preferences.Changed += FollowPin;
         Nav.LocationChanged += CloseOnPhone;
+    }
+
+    // the router's page known at last (AuthorizeRouteView first renders a layout around its Authorizing content, maybe another instance than the page's):
+    // an app page that won the address of a library page waiting for its load gets the chrome back; a waiting page decides itself
+    protected override void OnParametersSet()
+    {
+        if (State.WaitingForPage && Body?.Target is RouteView { RouteData.PageType: var page })
+        {
+            State.WaitingForPage = false;
+            if (!WaitsForPage(page))
+            {
+                State.SetBare(false);
+            }
+        }
+    }
+
+    // the page the router renders carries [LayoutAfterLoad]; for the library's pages (CoworkeePageHost) the one it serves at this address. The router
+    // hands the layout its page through Body (RouteView's delegate); before it is known (authorizing, a NotFound fragment) the library's pages decide.
+    // An app page at the same address as a library page wins the route and keeps the chrome
+    private bool WaitsForPage(Type? routed)
+    {
+        var page = routed ?? typeof(CoworkeePageHost);
+        if (page == typeof(CoworkeePageHost))
+        {
+            page = Pages.Match(Nav.ToBaseRelativePath(Nav.Uri))?.Component;
+        }
+
+        return page?.IsDefined(typeof(LayoutAfterLoadAttribute), true) == true;
     }
 
     // phones have no room for the mini strip: the menu is an overlay that closes after each navigation

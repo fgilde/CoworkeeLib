@@ -38,6 +38,11 @@ public sealed class CmsPageViewTests : CmsTestBase
         Services.GetRequiredService<LayoutState>().Bare.ShouldBeFalse();
     }
 
+    // opened directly, the layout shows only the page until it loaded: a page without layout starts no app bar or menus (SignedOutShellTests)
+    [Fact]
+    public void Page_view_tells_the_layout_to_wait_for_its_load() =>
+        typeof(CmsPageView).IsDefined(typeof(LayoutAfterLoadAttribute), true).ShouldBeTrue();
+
     [Fact]
     public void Page_view_without_layout_sets_bare()
     {

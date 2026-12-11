@@ -9,6 +9,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>@ViewData["Title"] · @brand.AppName</title>
+  @* the opt-in to the cross-document view transition inline, not in auth.css: Chromium reads it when the body starts and again only with the next
+     style update, after the first frame that decides the transition; a style sheet that came later skipped it with an error *@
+  <style>@@view-transition { navigation: auto; }</style>
   <link rel="stylesheet" href="@Coworkee.AuthServer.AuthAssets.Url("auth.css")" />
   @if (brand.Css is { Length: > 0 } css)
   {
@@ -17,7 +20,7 @@
   <script src="@Coworkee.AuthServer.AuthAssets.Url("auth.js")" defer></script>
   <script src="@Coworkee.AuthServer.AuthAssets.Url("passkey.js")" defer></script>
 </head>
-<body class="layout-@(((string?)ViewData["Design"] ?? brand.Layout).ToLowerInvariant())@(brand.Classes is { Length: > 0 } classes ? " " + classes : null)" style="@brand.Style"
+<body data-account="@Url.Content("~/Account/")" class="layout-@(((string?)ViewData["Design"] ?? brand.Layout).ToLowerInvariant())@(brand.Classes is { Length: > 0 } classes ? " " + classes : null)" style="@brand.Style"
       data-text-show="@T("Show password")" data-text-hide="@T("Hide password")"
       data-text-caps="@T("Caps Lock is on")" data-text-last="@T("Last used")"
       data-text-passkey-failed="@T("The passkey did not work. Try again or use another way to sign in.")">
