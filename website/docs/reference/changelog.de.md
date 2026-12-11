@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unveröffentlicht
+## 0.1.50 (2026-12-11)
 
 - Captcha: der selbst gehostete Anbieter *Proof of Work* (`CaptchaProviderType.ProofOfWork`). Der Auth-Server signiert ein Rätsel (SHA-256, HMAC mit einem Schlüssel, den er selbst erzeugt und nie zeigt, 10 Minuten, an die Aktion des Formulars gebunden), der Browser löst es in einem Web Worker, und der Server nimmt jede Lösung nur einmal an (mit Redis über alle Instanzen bis auf ein Fenster von Millisekunden, ohne einmal je Instanz). Kein Konto, keine Schlüssel, kein externes Skript, keine Origin in der Content Security Policy; die *Schwierigkeit* ist einstellbar (Standard 200.000, etwa eine halbe bis eine Sekunde auf einem Mittelklasse-Telefon). Funktioniert bei Anmeldung, Registrierung, Test in der Verwaltung und in Web-Komponenten (`CaptchaTokenAsync`, `GET /api/v1/widgets/captcha` antwortet mit dem Rätsel in `proofOfWork`). `ProofOfWorkSolver` in `Coworkee.Testing` löst ein Rätsel in Tests. Apps mit eigener `Login.cshtml` oder `Register.cshtml` rendern `_Captcha` wie bisher; eine App, die das Page Model selbst ersetzt, ergänzt `OnGetChallengeAsync` für das neue Rätsel (siehe [Captcha](../security/captcha.md)); sonst nichts zu tun.
 
