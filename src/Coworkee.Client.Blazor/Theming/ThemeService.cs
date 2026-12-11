@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Coworkee.Contracts.Theming;
+using Coworkee.Client.Blazor.Security;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Coworkee.Client.Blazor.Theming;
 
-public sealed class ThemeService(Api.ICoworkeeApi api, AppThemeType? themeType = null)
+public sealed class ThemeService(Api.ICoworkeeApi api, AppThemeType? themeType = null, AuthenticationStateProvider? authentication = null)
 {
     private bool _dense = Density.Default.Dense;
 
@@ -36,6 +38,12 @@ public sealed class ThemeService(Api.ICoworkeeApi api, AppThemeType? themeType =
 
     private async Task<IReadOnlyList<ThemeDto>> FetchThemesAsync()
     {
+        // the themes to choose from are the signed-in user's choice; the organisation's theme (themes/current) is for everyone
+        if (!await authentication.IsSignedInAsync())
+        {
+            return [];
+        }
+
         try
         {
             return await api.GetThemesAsync() ?? [];
@@ -64,7 +72,9 @@ public sealed class ThemeService(Api.ICoworkeeApi api, AppThemeType? themeType =
 
         try
         {
-            var settings = await api.GetClientSettingsAsync() ?? new Dictionary<string, string?>();
+            // signed out: none (the server answers 401); the page keeps the organisation's theme read above
+            var settings = await authentication.IsSignedInAsync() ? await api.GetClientSettingsAsync() ?? new Dictionary<string, string?>()
+                : new Dictionary<string, string?>();
             ClientSettings = settings;
             Mode = settings.GetValueOrDefault(ThemeSettings.Mode) is { Length: > 0 } mode ? mode : "system";
             if (settings.GetValueOrDefault(ThemeSettings.ThemeId) is { } id && Guid.TryParse(id, out var themeId) && themeId != theme?.Id)

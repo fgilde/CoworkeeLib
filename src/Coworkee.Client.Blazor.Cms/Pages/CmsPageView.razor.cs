@@ -8,9 +8,9 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Coworkee.Client.Blazor.Cms.Pages;
 
 /// <summary>
-/// A page at <c>/{BasePath}/{slug}</c>, also for signed-out visitors. Without layout only the page shows (<see cref="LayoutState.SetBare"/>). It
-/// reloads when a page or the roles and groups change, and goes when the user may no longer see it. Web components in the HTML render as their
-/// components (<see cref="Widgets.CmsHtml"/>).
+/// A page at <c>/{BasePath}/{slug}</c>, also for signed-out visitors. Without layout only the page shows (<see cref="LayoutState.SetBare"/>); opened
+/// directly, the layout waits for that answer (<see cref="LayoutAfterLoadAttribute"/>). It reloads when a page or the roles and groups change, and goes
+/// when the user may no longer see it. Web components in the HTML render as their components (<see cref="Widgets.CmsHtml"/>).
 /// </summary>
 public partial class CmsPageView : IDisposable
 {

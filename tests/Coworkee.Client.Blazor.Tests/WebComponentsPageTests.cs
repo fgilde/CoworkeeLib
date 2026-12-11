@@ -216,6 +216,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
     [Fact]
     public void A_save_elsewhere_shows_the_new_origins_at_once()
     {
+        // the hub takes signed-in users only
+        _authorization.SetAuthorized("Ada");
         var panel = Render<WidgetSettingsPanel>();
         panel.WaitForAssertion(() => panel.Find($"[data-widget-setting='{WidgetSettingNames.Origins}'] textarea").GetAttribute("value").ShouldBe("https://shop.example.com"));
         Api.GetSettingsAsync(SettingScope.Global, Arg.Any<CancellationToken>()).Returns(

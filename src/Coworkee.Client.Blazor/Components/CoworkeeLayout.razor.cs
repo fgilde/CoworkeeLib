@@ -28,12 +28,20 @@ public partial class CoworkeeLayout : IAsyncDisposable
 
     [Inject] private LayoutState State { get; set; } = null!;
 
+    [Inject] private CoworkeePages Pages { get; set; } = null!;
+
     // only the page: ?embed=1, or the page asked for it
     private bool Bare => _embedded || State.Bare;
 
     protected override void OnInitialized()
     {
         _embedded = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["embed"] == "1";
+        // before the chrome renders: a page without layout must not start it (the page sets Bare either way once it loaded)
+        if (Pages.Match(Nav.ToBaseRelativePath(Nav.Uri))?.Component.IsDefined(typeof(LayoutAfterLoadAttribute), true) == true)
+        {
+            State.SetBare(true);
+        }
+
         ThemeService.Changed += Refresh;
         State.Changed += Refresh;
         Preferences.Changed += FollowPin;

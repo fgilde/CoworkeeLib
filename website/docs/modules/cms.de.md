@@ -65,7 +65,7 @@ Im Client kommt ein abgemeldeter Besucher, der eine Seite öffnet, die er nicht 
 
 ## Ohne Layout
 
-Ist *Mit App-Leiste, Navigation und Fußzeile anzeigen* aus (`WithLayout = false`), ruft die Seitenansicht `LayoutState.SetBare(true)` auf: `CoworkeeLayout` zeigt nur die Seite, keine App-Leiste, Navigation, Fußzeile oder Assistent, wie mit `?embed=1`. Der Wechsel zu einer anderen Seite stellt das Layout wieder her. Siehe [Client und Layout](../ui/client.md#eingebettete-seiten).
+Ist *Mit App-Leiste, Navigation und Fußzeile anzeigen* aus (`WithLayout = false`), ruft die Seitenansicht `LayoutState.SetBare(true)` auf: `CoworkeeLayout` zeigt nur die Seite, keine App-Leiste, Navigation, Fußzeile oder Assistent, wie mit `?embed=1`. Direkt geöffnet (`[LayoutAfterLoad]`) zeigt das Layout nur die Seite, bis sie geladen ist; eine Seite ohne Layout startet App-Leiste, Navigation und deren Ladevorgänge also nie; abgemeldet fragt das Layout nichts, was eine Anmeldung braucht. Der Wechsel zu einer anderen Seite stellt das Layout wieder her. Siehe [Client und Layout](../ui/client.md#eingebettete-seiten).
 
 So eine eigenständige Seite kann eine Seite einer anderen Website ersetzen: Eine Tracking-Seite mit einer `cw-data-table`, von der Website des Kunden unter einer eigenen Domain geöffnet (*Erlaubte Domains*), zeigt nichts von der App außer ihrem Inhalt und ihren Komponenten.
 

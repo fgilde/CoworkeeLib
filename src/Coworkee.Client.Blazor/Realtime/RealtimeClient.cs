@@ -129,6 +129,12 @@ public sealed class RealtimeClient(IRealtimeConnection connection, IServiceProvi
 
     private async Task<bool> StartAsync()
     {
+        // the hub takes signed-in users only: without a session no connection and no retries; signing in loads the app anew
+        if (!await services.IsSignedInAsync())
+        {
+            return false;
+        }
+
         if (!_wired)
         {
             _wired = true;

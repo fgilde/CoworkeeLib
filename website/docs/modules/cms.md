@@ -65,7 +65,7 @@ In the client, a signed-out visitor who opens a page he may not see (or one that
 
 ## Without layout
 
-With *Show with app bar, navigation and footer* off (`WithLayout = false`) the page view calls `LayoutState.SetBare(true)`: `CoworkeeLayout` shows only the page, no app bar, navigation, footer or assistant, as with `?embed=1`. Going to another page restores the layout. See [Client and layout](../ui/client.md#embedded-pages).
+With *Show with app bar, navigation and footer* off (`WithLayout = false`) the page view calls `LayoutState.SetBare(true)`: `CoworkeeLayout` shows only the page, no app bar, navigation, footer or assistant, as with `?embed=1`. Opened directly (`[LayoutAfterLoad]`), the layout shows only the page until it loaded, so a page without layout never starts the app bar, navigation and their loads; signed out, the layout asks nothing that needs a sign-in. Going to another page restores the layout. See [Client and layout](../ui/client.md#embedded-pages).
 
 Such a standalone page can replace a page of another site: a tracking page with a `cw-data-table`, opened from the customer's own site under a domain of its own (*Allowed domains*), shows nothing of the app but its content and its components.
 
