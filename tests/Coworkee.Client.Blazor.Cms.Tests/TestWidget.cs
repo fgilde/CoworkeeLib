@@ -25,6 +25,8 @@ public sealed class TestWidget : CoworkeeWidget
 
     public Task PickAsync(int id) => Emit(new TestPicked(id)).AsTask();
 
+    public Task<string?> CaptchaAsync() => CaptchaTokenAsync();
+
     public Task<IAsyncDisposable?> FollowProductsAsync() => SubscribeAsync("type:Product", () =>
     {
         Reloads++;

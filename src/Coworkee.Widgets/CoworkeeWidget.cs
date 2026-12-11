@@ -124,11 +124,13 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
         }
 
         if (json.Length == 0 || JsonSerializer.Deserialize(json, CoworkeeWidgetsJson.Default.WidgetCaptchaDto) is not { } challenge) return null;
-        // the address with the widget's language (reCAPTCHA, hCaptcha); cw._captcha sets it on the element for the others
-        var script = CaptchaProviderInfo.For(challenge.Type).ScriptFor(challenge.SiteKey, Culture.TwoLetterISOLanguageName);
+        // the widget's language: in the script's address (reCAPTCHA, hCaptcha), on the element for the others; cw._captcha is the loader's (cw.js) or,
+        // inside an app, cw-bus.js's: the same dialog and solver (cw-captcha.js)
+        var language = Culture.TwoLetterISOLanguageName;
+        var script = CaptchaProviderInfo.For(challenge.Type).ScriptFor(challenge.SiteKey, language);
         return await JS.InvokeAsync<string?>("cw._captcha",
             JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value, L["Security check"].Value,
-            L["Verifying…"].Value, L["Verified"].Value);
+            L["Verifying…"].Value, L["Verified"].Value, language);
     }
 
     // replaces ComponentBase's own after-render step, so the bus starts even when an override forgets to call the base

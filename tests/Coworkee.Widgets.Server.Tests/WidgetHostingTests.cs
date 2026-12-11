@@ -58,7 +58,12 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         loader.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["*"]);
         loader.Content.Headers.ContentType!.MediaType.ShouldBe("text/javascript");
         loader.Headers.CacheControl!.NoCache.ShouldBeTrue();
-        (await loader.Content.ReadAsStringAsync(Ct)).ShouldContain("cwRegister");
+        var script = await loader.Content.ReadAsStringAsync(Ct);
+        script.ShouldContain("cwRegister");
+        // the captcha of the in-app widgets (Coworkee.Widgets' cw-captcha.js) in its place, a classic script: no marker, no export left
+        script.ShouldContain("const solvePuzzle = ");
+        script.ShouldNotContain("/*cw-captcha.js*/");
+        System.Text.RegularExpressions.Regex.IsMatch(script, "^export ", System.Text.RegularExpressions.RegexOptions.Multiline).ShouldBeFalse();
 
         var manifest = await GetAsync(fixture.Anonymous(), "/widgets/manifest.json", "https://x.example");
         manifest.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["*"]);

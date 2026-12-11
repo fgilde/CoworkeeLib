@@ -19,25 +19,34 @@ internal static partial class WidgetAssetEndpoints
     public static void Map(IEndpointRouteBuilder app, string basePath)
     {
         var assets = app.MapGroup(basePath.TrimEnd('/')).WithTags("Widgets").AllowAnonymous();
-        assets.MapGet("/cw.js", (HttpContext context) => Asset(context, "cw.js", "text/javascript")).RequireCors(WidgetCors.Assets);
-        assets.MapGet("/hostile.css", (HttpContext context) => Asset(context, "hostile.css", "text/css"));
+        assets.MapGet("/cw.js", (HttpContext context) => Asset(context, Loader.Value, "text/javascript; charset=utf-8")).RequireCors(WidgetCors.Assets);
+        assets.MapGet("/hostile.css", (HttpContext context) => Asset(context, Read("hostile.css"), "text/css; charset=utf-8"));
         assets.MapGet("/manifest.json", (WidgetManifestDto manifest) => Results.Ok(manifest)).RequireCors(WidgetCors.Assets);
         assets.MapGet("/frame", Frame);
     }
 
     private static Stream Open(string file) => typeof(WidgetAssetEndpoints).Assembly.GetManifestResourceStream($"Coworkee.Widgets.Server.Assets.{file}")!;
 
-    private static readonly Lazy<string> FrameTemplate = new(() =>
+    private static string Read(string file)
     {
-        using var reader = new StreamReader(Open("frame.html"));
+        using var reader = new StreamReader(Open(file));
         return reader.ReadToEnd();
-    });
+    }
+
+    /// <summary>
+    /// The loader as pages get it: cw.js with Coworkee.Widgets' <c>wwwroot/cw-captcha.js</c> (the module widgets inside an app import through
+    /// <c>cw-bus.js</c>) in place of its marker, every <c>export</c> dropped, so the captcha dialog and solver have one source for both.
+    /// </summary>
+    internal static readonly Lazy<string> Loader = new(() =>
+        Read("cw.js").Replace("/*cw-captcha.js*/", Export().Replace(Read("cw-captcha.js"), ""), StringComparison.Ordinal));
+
+    private static readonly Lazy<string> FrameTemplate = new(() => Read("frame.html"));
 
     // the loader changes with the library; pages always ask whether their copy is current
-    private static IResult Asset(HttpContext context, string file, string contentType)
+    private static IResult Asset(HttpContext context, string content, string contentType)
     {
         context.Response.Headers.CacheControl = "no-cache";
-        return Results.Stream(Open(file), contentType);
+        return Results.Content(content, contentType);
     }
 
     // The frame runs on the API's origin (bff=1: on the app's, served by its backend at /bff/widgets/frame), so nothing of the query reaches the page unchecked: only registered tags, the widget's own attribute
@@ -139,6 +148,9 @@ internal static partial class WidgetAssetEndpoints
     private static readonly string[] ThemeModes = ["light", "dark", "auto"];
 
     private static IResult Invalid(string title) => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: title);
+
+    [GeneratedRegex("^export ", RegexOptions.Multiline)]
+    private static partial Regex Export();
 
     [GeneratedRegex(@"<!--hostile-->|<!--element-->|/\*config\*/null|__nonce__")]
     private static partial Regex Placeholder();

@@ -107,7 +107,7 @@ HTML-Seiten behalten die Tags der registrierten [Web-Komponenten](../web/web-com
 
 ![Der Seiteneditor mit einem Chip einer Web-Komponente im visuellen Modus und der Live-Vorschau der Komponenten, dunkel](../assets/screenshots/web-components-cms-editor-dark.webp){ .shot loading=lazy }
 
-In der App nutzen die Komponenten die Anmeldung der App (kein Popup, kein veröffentlichbarer Schlüssel) und ihre Echtzeitverbindung und lesen mit den Rechten des Besuchers; ein abgemeldeter Besucher sieht, was anonyme Komponenten zeigen, und *Anmelden* führt zur Anmeldung der App. Der Web-Client schaltet es mit einer Referenz auf `MyApp.Widgets.Components` ein:
+In der App nutzen die Komponenten die Anmeldung der App (kein Popup, kein veröffentlichbarer Schlüssel) und ihre Echtzeitverbindung und lesen mit den Rechten des Besuchers; ein abgemeldeter Besucher sieht, was anonyme Komponenten zeigen, und *Anmelden* führt zur Anmeldung der App. Eine Komponente, die nach dem [Captcha](../web/web-components.md#anonyme-nutzung) fragt, bekommt denselben Dialog und denselben Proof-of-Work-Löser wie auf anderen Websites, in Texten, Sprache und hellem oder dunklem Modus der App. Der Web-Client schaltet es mit einer Referenz auf `MyApp.Widgets.Components` ein:
 
 ```csharp
 builder.Services.AddCoworkeeCms(baseAddress);
