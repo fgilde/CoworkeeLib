@@ -343,5 +343,23 @@ public sealed class UpgradeTests
         rule.Manual!.SelectMany(m => UpgradeRules.Manual(withoutCms.Path, m)).ShouldBeEmpty();
     }
 
+    [Fact]
+    public void Update_to_0_1_53_writes_the_open_mode_for_new_tab_and_points_at_the_rest()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Web.Client/ShopFooter.cs"), "new FooterLink(\"Status\", \"https://status.test\", 1, NewTab: true); var l = new HeaderLink(\"A\", \"i\") { NewTab = true };");
+        File.WriteAllText(folder.File("src/Shop.Web.Client/Menu.cs"), "if (entry.NewTab) { }");
+        File.WriteAllText(folder.File("tests/Shop.Tests/PageTests.cs"), "Services.AddScoped<Navigation.NavigationBadges>();");
+        File.WriteAllText(folder.File("tests/Shop.Tests/DoneTests.cs"), "Services.AddScoped<Navigation.NavigationBadges>(); Services.AddScoped<Navigation.VisibleNavigation>();");
+
+        var rule = UpgradeRules.Between("0.1.52", "0.1.53").ShouldHaveSingleItem();
+        UpgradeRules.Apply(folder.Path, [rule], dryRun: false);
+
+        Read(folder.Path, "src/Shop.Web.Client/ShopFooter.cs").ShouldBe(
+            "new FooterLink(\"Status\", \"https://status.test\", 1, OpenMode: Coworkee.Contracts.Settings.NavOpenMode.Standalone); var l = new HeaderLink(\"A\", \"i\") { OpenMode = Coworkee.Contracts.Settings.NavOpenMode.Standalone };");
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File).Distinct()
+            .ShouldBe(["src/Shop.Web.Client/Menu.cs", "src/Shop.Web.Client/ShopFooter.cs", "tests/Shop.Tests/PageTests.cs"], ignoreOrder: true);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }
