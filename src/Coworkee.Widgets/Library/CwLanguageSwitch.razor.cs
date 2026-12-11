@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Coworkee.Contracts.Localization;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,6 +21,7 @@ public partial class CwLanguageSwitch
     private IWidgetLanguages? Switch => Services.GetService<IWidgetLanguages>();
 
     [Parameter, Description("The languages to offer, as culture codes in their order, e.g. de,en,fr; only languages switched on in the app show. Empty: all of them")]
+    [WidgetFormat(WidgetFormats.Languages)]
     public string? Languages { get; set; }
 
     [Parameter, Description("An outlined button instead of a text button")] public bool Outlined { get; set; }

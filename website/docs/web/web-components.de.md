@@ -97,7 +97,7 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 
 `[WidgetEvent("picked")]` an einem Ereignis-Record benennt das Ereignis; ohne ist der Typname in Kebab-Case der Name (`OrderSelected` → `order-selected`). `[WidgetCssPart("cw-order-list__row")]` an der Komponente listet die Klassen, die eine Seite gestalten darf.
 
-`[WidgetFormat(...)]` an einem String-Parameter sagt, woher sein Wert kommt, sodass [Entwicklerportal](#die-seite-im-entwicklerportal) und CMS eine Auswahl statt eines Textfelds anbieten: `WidgetFormats.ODataSet` (eines der OData-Sets, die der Nutzer lesen darf) und `WidgetFormats.ODataColumns + "set"` (Eigenschaften des Sets, das das Attribut `set` nennt, in Reihenfolge gewählt und kommagetrennt geschrieben). Das Manifest trägt es als `format`; `cw-data-table` und `cw-record` nutzen beides.
+`[WidgetFormat(...)]` an einem String-Parameter sagt, woher sein Wert kommt, sodass [Entwicklerportal](#die-seite-im-entwicklerportal) und CMS eine Auswahl statt eines Textfelds anbieten: `WidgetFormats.ODataSet` (eines der OData-Sets, die der Nutzer lesen darf) und `WidgetFormats.ODataColumns + "set"` (Eigenschaften des Sets, das das Attribut `set` nennt, in Reihenfolge gewählt und kommagetrennt geschrieben) und `WidgetFormats.Languages` (in der App eingeschaltete Sprachen, in ihrem eigenen Namen, in Reihenfolge gewählt und als kommagetrennte Kulturcodes geschrieben). Das Manifest trägt es als `format`; `cw-data-table` und `cw-record` nutzen die ersten beiden, `cw-language-switch` das letzte.
 
 ```csharp
 [Parameter, WidgetFormat(WidgetFormats.ODataSet)] public string? Set { get; set; }
@@ -341,7 +341,7 @@ Das [Entwicklerportal](developer-portal.md) listet die Komponenten unter `/devel
 
 Die Detailseite (`/developer/web-components/{tag}`) bearbeitet die Attribute in einem Formular, zeigt die Komponente live in einem abgeschotteten Frame mit Schaltern für Theme, Sprache, einen veröffentlichbaren Schlüssel des Nutzers und *Feindliches CSS* (ein aggressives Stylesheet, das die Isolation beweist), schreibt das HTML-Snippet nur mit den geänderten Attributen, protokolliert die Ereignisse, die die Komponente sendet, und listet die CSS-Hooks. Seitenschlüssel `web-components` und `web-component`.
 
-Set und Spalten von `cw-data-table` und `cw-record` (jeder Parameter mit einem [`WidgetFormat`](#eine-komponente-registrieren)) werden ausgewählt: das Set aus denen, die der Nutzer lesen darf, die Spalten aus den Eigenschaften dieses Sets, wie `$select` sie annimmt, ohne die vor dem Nutzer verborgenen; ein Wert, der nicht mehr angeboten wird, bleibt gewählt, ein anderes Set leert die Spalten. `filter` und `order-by` bleiben Text.
+Set und Spalten von `cw-data-table` und `cw-record` (jeder Parameter mit einem [`WidgetFormat`](#eine-komponente-registrieren)) werden ausgewählt: das Set aus denen, die der Nutzer lesen darf, die Spalten aus den Eigenschaften dieses Sets, wie `$select` sie annimmt, ohne die vor dem Nutzer verborgenen; ein Wert, der nicht mehr angeboten wird, bleibt gewählt, ein anderes Set leert die Spalten. `filter` und `order-by` bleiben Text. Die `languages` von `cw-language-switch` werden ebenso aus den Sprachen der App ausgewählt.
 
 Die Vorschau läuft in einem von zwei Modi:
 

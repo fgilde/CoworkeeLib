@@ -113,7 +113,7 @@ public sealed class LanguageSwitchTests
         var widget = WidgetManifestBuilder.Build(registry).Widgets.Single(w => w.Tag == "cw-language-switch");
 
         widget.Auth.ShouldContain("Anonymous");
-        widget.Parameters.Select(p => p.Attribute).ShouldContain("languages");
+        widget.Parameters.Single(p => p.Attribute == "languages").Format.ShouldBe(WidgetFormats.Languages);
         widget.Events.Select(e => e.Name).ShouldBe(["culture-changed"]);
     }
 

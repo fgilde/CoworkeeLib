@@ -20,7 +20,8 @@ namespace Coworkee.Client.Blazor.Components.Widgets;
 /// number, switch, select of the choices or JSON editor, labelled with the parameter's name and described by its description. <see cref="Values"/> are
 /// keyed by the parameters' names and hold string, double?, bool, the choice's name or a <see cref="JsonElement"/>; <see cref="WidgetSnippet"/> writes
 /// them as HTML. With <see cref="Sets"/> a parameter of format <see cref="WidgetFormats.ODataSet"/> picks one of them and one of format
-/// <see cref="WidgetFormats.ODataColumns"/> picks properties of the chosen set, in the order they are picked.
+/// <see cref="WidgetFormats.ODataColumns"/> picks properties of the chosen set, in the order they are picked. One of format
+/// <see cref="WidgetFormats.Languages"/> picks languages switched on in the app, in the order they are picked.
 /// </summary>
 public partial class WidgetPropertyEditor
 {
@@ -161,6 +162,12 @@ public partial class WidgetPropertyEditor
                 continue;
             }
 
+            if (parameter.Type == "string" && parameter.Format == WidgetFormats.Languages && L.Languages.Count > 0)
+            {
+                Languages(parameter, property);
+                continue;
+            }
+
             switch (parameter.Type)
             {
                 case "boolean":
@@ -223,6 +230,20 @@ public partial class WidgetPropertyEditor
             s.Disabled = string.IsNullOrEmpty(set);
         }, toFieldTypeConverter: text => Names(text), toPropertyTypeConverter: picked => Ordered(Property(parameter).GetValue(_model) as string, picked));
         return true;
+    }
+
+    // the app's languages, each in its own name; a code no longer switched on stays chosen, so nothing is lost unseen
+    private void Languages(WidgetParameterDto parameter, ObjectEditPropertyMeta property)
+    {
+        var names = L.Languages.ToDictionary(l => l.Culture, l => l.Name, StringComparer.OrdinalIgnoreCase);
+        var chosen = Names(Property(parameter).GetValue(_model) as string);
+        property.RenderWith<MudExSelect<string>, string?, IEnumerable<string>?>(s => s.SelectedValues, s =>
+        {
+            s.MultiSelection = true;
+            s.ValuePresenter = MudBlazor.Extensions.Options.ValuePresenter.Chip;
+            s.ItemCollection = [.. L.Languages.Select(l => l.Culture).Concat(chosen).Distinct(StringComparer.OrdinalIgnoreCase)];
+            s.ToStringFunc = culture => culture is not null && names.TryGetValue(culture, out var name) ? name : culture ?? string.Empty;
+        }, toFieldTypeConverter: text => Names(text), toPropertyTypeConverter: picked => Ordered(Property(parameter).GetValue(_model) as string, picked));
     }
 #pragma warning restore BL0005
 

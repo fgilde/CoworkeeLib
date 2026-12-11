@@ -97,7 +97,7 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 
 `[WidgetEvent("picked")]` on an event record names the event; without it the kebab-cased type name is the name (`OrderSelected` → `order-selected`). `[WidgetCssPart("cw-order-list__row")]` on the component lists the classes a page may style.
 
-`[WidgetFormat(...)]` on a string parameter says where its value comes from, so the [developer portal](#the-developer-portal-page) and the CMS offer a picker instead of a text field: `WidgetFormats.ODataSet` (one of the OData sets the user may read) and `WidgetFormats.ODataColumns + "set"` (properties of the set the attribute `set` names, picked in order and written comma separated). The manifest carries it as `format`; `cw-data-table` and `cw-record` use both.
+`[WidgetFormat(...)]` on a string parameter says where its value comes from, so the [developer portal](#the-developer-portal-page) and the CMS offer a picker instead of a text field: `WidgetFormats.ODataSet` (one of the OData sets the user may read) and `WidgetFormats.ODataColumns + "set"` (properties of the set the attribute `set` names, picked in order and written comma separated) and `WidgetFormats.Languages` (languages switched on in the app, by their own names, picked in order and written as comma separated culture codes). The manifest carries it as `format`; `cw-data-table` and `cw-record` use the first two, `cw-language-switch` the last.
 
 ```csharp
 [Parameter, WidgetFormat(WidgetFormats.ODataSet)] public string? Set { get; set; }
@@ -341,7 +341,7 @@ The [developer portal](developer-portal.md) lists the components at `/developer/
 
 The detail page (`/developer/web-components/{tag}`) edits the attributes in a form, shows the component live in a sandboxed frame with switches for theme, language, a publishable key of the user and *Hostile CSS* (an aggressive stylesheet that proves the isolation), writes the HTML snippet with only the changed attributes, logs the events the component sends and lists the CSS hooks. Page keys `web-components` and `web-component`.
 
-The set and the columns of `cw-data-table` and `cw-record` (every parameter with a [`WidgetFormat`](#register-a-component)) are picked: the set from those the user may read, the columns from that set's properties as `$select` takes them, without the properties hidden from the user; a value no longer offered stays chosen, another set clears the columns. `filter` and `order-by` stay text.
+The set and the columns of `cw-data-table` and `cw-record` (every parameter with a [`WidgetFormat`](#register-a-component)) are picked: the set from those the user may read, the columns from that set's properties as `$select` takes them, without the properties hidden from the user; a value no longer offered stays chosen, another set clears the columns. `filter` and `order-by` stay text. The `languages` of `cw-language-switch` are picked the same way from the app's languages.
 
 The preview runs in one of two modes:
 
