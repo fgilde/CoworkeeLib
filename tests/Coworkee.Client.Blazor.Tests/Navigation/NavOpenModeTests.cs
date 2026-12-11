@@ -46,6 +46,25 @@ public sealed class NavOpenModeTests : ClientTestBase
         return page;
     }
 
+    // a footer link to another site in the layout: the frame page takes it only from the footer links the user sees, never an address from the key alone
+    [Fact]
+    public void A_footer_link_to_another_site_shows_in_the_frame_page()
+    {
+        Services.AddSingleton<IFooterContributor>(new FooterTests.Links(
+            new FooterLink("Status", "https://status.example.com", 1, NavOpenMode.InLayout),
+            new FooterLink("Docs", "https://docs.example.com", 2)));
+
+        var page = RenderFrame(FooterLink.FrameKey("https://status.example.com"));
+
+        page.Find("[data-testid='nav-frame']").GetAttribute("src").ShouldBe("https://status.example.com");
+        page.Find("[data-testid='page-header']").TextContent.ShouldContain("Status");
+        foreach (var key in new[] { "https://docs.example.com", "https://evil.example.com" })
+        {
+            var other = RenderFrame(FooterLink.FrameKey(key));
+            other.FindAll("[data-testid='nav-frame']").ShouldBeEmpty();
+        }
+    }
+
     [Fact]
     public async Task Another_site_shows_in_a_sandboxed_frame_by_the_entry_key()
     {

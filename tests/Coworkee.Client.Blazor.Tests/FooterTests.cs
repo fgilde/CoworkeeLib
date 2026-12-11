@@ -38,7 +38,8 @@ public sealed class FooterTests : ClientTestBase
         layout.Find("[data-testid='app-footer'] a[href='/pages/imprint']").HasAttribute("target").ShouldBeFalse();
     }
 
-    // the rules of the navigation: another site in a new tab unless chosen otherwise, a page of the app in place or without its layout in a new tab
+    // the rules of the navigation: another site in a new tab unless chosen otherwise (in the layout: on the frame page), a page of the app in place or
+    // without its layout in a new tab
     [Fact]
     public void Footer_links_open_by_their_open_mode()
     {
@@ -59,7 +60,7 @@ public sealed class FooterTests : ClientTestBase
         links.Select(a => (a.GetAttribute("href"), a.GetAttribute("target"))).ShouldBe(
         [
             ("https://example.com", "_blank"),
-            ("https://here.example.com", null),
+            (NavigationItems.FrameHref(FooterLink.FrameKey("https://here.example.com")), null),
             ("/pages/terms?embed=1", "_blank"),
             ("/pages/legacy?embed=1", "_blank"),
         ]);
