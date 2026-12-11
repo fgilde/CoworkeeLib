@@ -31,8 +31,15 @@ internal sealed class AssistantNavigateAction(
         {
             if (entry.OpenMode == Contracts.Settings.NavOpenMode.Standalone)
             {
-                await js.InvokeVoidAsync("open", cancellationToken, NavigationItems.StandaloneHref(href, entry.ForceLoad), "_blank", "noopener,noreferrer");
-                return new AssistantActionResult(true, l["Opened {0} in a new tab", href]);
+                var standalone = NavigationItems.StandaloneHref(href, entry.ForceLoad);
+                if (await OpenTabAsync(standalone, cancellationToken))
+                {
+                    return new AssistantActionResult(true, l["Opened {0} in a new tab", href]);
+                }
+
+                // the browser blocks a new tab that no click opened (the answer came later): the page opens here instead, without the layout as chosen
+                nav.NavigateTo(standalone, forceLoad: true);
+                return new AssistantActionResult(true, l["The browser blocked the new tab; opened {0} here", href]);
             }
 
             if (NavigationItems.InFrame(entry.OpenMode, href, entry.ForceLoad) && pageLinks.Href(NavigationItems.FrameHref(entry.Key)) is { } frame)
@@ -45,6 +52,12 @@ internal sealed class AssistantNavigateAction(
         // pages outside the app (e.g. the workflow designer) need a full page load
         nav.NavigateTo(href, contributors.SelectMany(c => c.Items).Any(i => i.ForceLoad && i.Href == href));
         return new AssistantActionResult(true, l["Opened {0}", href]);
+    }
+
+    private async Task<bool> OpenTabAsync(string href, CancellationToken cancellationToken)
+    {
+        await using var module = await js.InvokeAsync<IJSObjectReference>("import", cancellationToken, "./_content/Coworkee.Client.Blazor/coworkee.js");
+        return await module.InvokeAsync<bool>("openTab", cancellationToken, href);
     }
 
     // only addresses of this app: no other sites, no protocol relative or backslash tricks

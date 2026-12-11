@@ -3274,5 +3274,6 @@
   "Opened {0} in a new tab": "{0} dibuka di tab baru",
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Peramban tidak menampilkan halaman ini di sini. Jika navigasi berubah sejak aplikasi dimuat, muat ulang aplikasi; situs yang tidak mengizinkan bingkai memerlukan tab baru.",
   "Indent": "Menjorokkan",
-  "Outdent": "Kurangi jorokan"
+  "Outdent": "Kurangi jorokan",
+  "The browser blocked the new tab; opened {0} here": "Browser memblokir tab baru; {0} dibuka di sini"
 }

@@ -3274,5 +3274,6 @@
   "Opened {0} in a new tab": "{0} ouvert dans un nouvel onglet",
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Le navigateur n'a pas affiché cette page ici. Si la navigation a changé depuis le chargement de l'application, rechargez l'application ; un site qui n'autorise pas les cadres nécessite un nouvel onglet.",
   "Indent": "Augmenter le retrait",
-  "Outdent": "Diminuer le retrait"
+  "Outdent": "Diminuer le retrait",
+  "The browser blocked the new tab; opened {0} here": "Le navigateur a bloqué le nouvel onglet ; {0} ouvert ici"
 }

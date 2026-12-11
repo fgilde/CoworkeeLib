@@ -14,6 +14,15 @@ export function downloadUrl(url, fileName) {
     link.click();
 }
 
+// opens a new tab and says whether the browser let it: without a click before (e.g. after an awaited answer) it blocks the popup and
+// window.open returns null. Not with 'noopener', which makes it return null always; the opener is cut by hand instead.
+export function openTab(url) {
+    const tab = window.open(url, '_blank');
+    if (!tab) return false;
+    tab.opener = null;
+    return true;
+}
+
 let pointerX = null;
 
 export function trackPointer() {
