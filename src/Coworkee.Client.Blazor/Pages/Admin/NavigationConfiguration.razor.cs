@@ -29,9 +29,12 @@ public partial class NavigationConfiguration
     private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
     private bool _busy;
+    private int _dialogs;
+    private bool _missed;
     private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
     // the setting as stored and the rows the page showed for it: a realtime reload waits while the page differs from them
     private string? _stored;
+    private IReadOnlyList<NavItemSetting> _storedRows = [];
     private string? _loaded;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
@@ -56,11 +59,14 @@ public partial class NavigationConfiguration
 
     private IEnumerable<NavEntry> Entries => Nodes(_root).Select(n => n.Entry).OfType<NavEntry>();
 
-    private string Current => NavigationItems.Serialize(Rows(_sections, Entries, _access));
+    // the rows of the tree, with the stored rows this client cannot show carried along
+    private string Current => NavigationItems.Serialize(NavigationItems.Carry(Linked, _storedRows, Rows(_sections, Entries, _access)));
 
     // every link of the code, not only those the administrator may open: the navigation is arranged for everyone
+    private IReadOnlyList<CoworkeeNavItem> Linked => NavigationAccess.Linked(Contributors.SelectMany(c => c.Items), Pages, Options);
+
     private (IReadOnlyList<NavSection> Sections, IReadOnlyList<NavEntry> Entries) Arrange(IReadOnlyList<NavItemSetting> configured) =>
-        NavigationItems.Arrange(NavigationAccess.Linked(Contributors.SelectMany(c => c.Items), Pages, Options), Options, configured);
+        NavigationItems.Arrange(Linked, Options, configured);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -74,7 +80,8 @@ public partial class NavigationConfiguration
         }
 
         _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
-        var (sections, entries) = Arrange(NavigationItems.Parse(stored));
+        _storedRows = NavigationItems.Parse(stored);
+        var (sections, entries) = Arrange(_storedRows);
         _access.Clear();
         _edited.Clear();
         foreach (var entry in entries.Where(e => e.Rule is not null))
@@ -92,6 +99,12 @@ public partial class NavigationConfiguration
     // another administrator saved: show it, unless this page holds changes of its own
     private async Task SettingsChangedAsync()
     {
+        if (_dialogs > 0)
+        {
+            _missed = true;
+            return;
+        }
+
         if (!_busy && _root is not null && Current == _loaded)
         {
             await LoadAsync(onlyWhenChanged: true);
@@ -256,9 +269,27 @@ public partial class NavigationConfiguration
     // a menu closes only after its item's click finished: a dialog opened from it runs on its own, or the menu would stay open behind the dialog
     private void Detached(Func<Task> dialog) => _ = InvokeAsync(async () =>
     {
-        await Snackbar.RunAsync(dialog);
+        await Snackbar.RunAsync(() => WithDialogAsync(dialog));
         StateHasChanged();
     });
+
+    // a reload under an open dialog would replace the node it edits: another administrator's save waits until the dialog is closed
+    private async Task WithDialogAsync(Func<Task> dialog)
+    {
+        _dialogs++;
+        try
+        {
+            await dialog();
+        }
+        finally
+        {
+            if (--_dialogs == 0 && _missed)
+            {
+                _missed = false;
+                await SettingsChangedAsync();
+            }
+        }
+    }
 
     private void ToggleHidden(NavNode node)
     {

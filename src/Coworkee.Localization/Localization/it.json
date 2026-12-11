@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Il browser non ha mostrato questa pagina qui. Se la navigazione è cambiata dal caricamento dell'app, ricarica l'app; un sito che non consente i frame richiede una nuova scheda.",
   "Indent": "Aumenta rientro",
   "Outdent": "Riduci rientro",
-  "The browser blocked the new tab; opened {0} here": "Il browser ha bloccato la nuova scheda; {0} aperto qui"
+  "1 link": "1 link",
+  "Open {0} in a new tab": "Apri {0} in una nuova scheda"
 }

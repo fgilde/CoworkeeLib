@@ -157,6 +157,34 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         LastSaved().ShouldBe(stored);
     }
 
+    // a link of a module this client lacks and properties a newer version wrote: the editor cannot show them, a save keeps them where they were
+    [Fact]
+    public async Task A_save_keeps_rows_and_properties_this_client_does_not_know()
+    {
+        Setting("""
+            [{"section":"Shop","future":{"x":1}},
+             {"key":"/shop/products","section":"Shop"},
+             {"key":"/crm/leads","section":"Shop","title":"Leads","badge":"new"},
+             {"key":"/shop/orders","section":"Shop","later":true},
+             {"key":"link:9","href":"javascript:alert(1)"}]
+            """);
+        var page = RenderPage();
+        page.FindAll("[data-nav-item='/crm/leads']").ShouldBeEmpty();
+
+        await MoveAsync(page, "/docs", "Billing", 0);
+        await SaveAsync(page);
+
+        var rows = NavigationItems.Parse(LastSaved());
+        var keys = rows.Where(r => r.Key is not null).Select(r => r.Key).ToList();
+        keys.IndexOf("/crm/leads").ShouldBe(keys.IndexOf("/shop/products") + 1);
+        rows.Single(r => r.Key == "/crm/leads").Extra!["badge"].GetString().ShouldBe("new");
+        rows.Single(r => r.Key == "/shop/orders").Extra!["later"].GetBoolean().ShouldBeTrue();
+        rows.Single(r => r.Key is null && r.Section == "Shop").Extra!["future"].GetProperty("x").GetInt32().ShouldBe(1);
+        rows.Single(r => r.Key == "/docs").Section.ShouldBe("Billing");
+        // an own link with an address that is no address was never an entry: not carried
+        keys.ShouldNotContain("link:9");
+    }
+
     [Fact]
     public async Task Rows_saved_with_new_tab_read_as_a_new_tab_and_save_the_open_mode()
     {
@@ -280,7 +308,8 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         Structure(page).ShouldBe("/docs,Shop[/shop/products,Shop/Billing[/billing/invoices,/shop/orders(hidden)]]");
 
         page.Find("[data-nav-section='Shop']").TextContent.ShouldContain("2 links");
-        page.Find("[data-nav-section='Shop/Billing']").TextContent.ShouldContain("1 links");
+        page.Find("[data-nav-section='Shop/Billing']").TextContent.ShouldContain("1 link");
+        page.Find("[data-nav-section='Shop/Billing']").TextContent.ShouldNotContain("1 links");
     }
 
     [Fact]
@@ -605,6 +634,26 @@ public sealed class NavigationConfigurationTests : ClientTestBase
 
         _ = Api.DidNotReceiveWithAnyArgs().GetSettingsAsync(default, default);
         Structure(page).ShouldBe("/shop/orders,Billing[/docs,/billing/invoices],Shop[/shop/products]");
+    }
+
+    // a reload would replace the node the dialog edits: it waits until the dialog is closed
+    [Fact]
+    public async Task Another_administrators_save_waits_while_a_dialog_is_open()
+    {
+        var page = RenderPage();
+        page.WaitForAssertion(() => Realtime.Invocations.ShouldContain((RealtimeHubMethods.Subscribe, SettingTopics.Global)));
+        await ActAsync(page, "/docs", "nav-edit");
+        _dialogs.WaitForElement("[data-testid='nav-link-dialog']");
+
+        Setting("""[{"key":"/docs","section":"Billing"}]""");
+        Api.ClearReceivedCalls();
+        Realtime.Push(SettingTopics.Global);
+        _ = Api.DidNotReceiveWithAnyArgs().GetSettingsAsync(default, default);
+        Structure(page).ShouldBe(Defaults);
+
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-cancel']").ClickAsync(new()));
+
+        page.WaitForAssertion(() => Structure(page).ShouldBe("Billing[/docs,/billing/invoices],Shop[/shop/orders,/shop/products]"));
     }
 
     [Fact]

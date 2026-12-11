@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Webbläsaren visade inte den här sidan här. Om navigeringen har ändrats sedan appen lästes in, läs in appen igen; en webbplats som inte tillåter ramar behöver en ny flik.",
   "Indent": "Öka indrag",
   "Outdent": "Minska indrag",
-  "The browser blocked the new tab; opened {0} here": "Webbläsaren blockerade den nya fliken; {0} öppnades här"
+  "1 link": "1 länk",
+  "Open {0} in a new tab": "Öppna {0} i en ny flik"
 }

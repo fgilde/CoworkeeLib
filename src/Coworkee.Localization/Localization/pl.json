@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Przeglądarka nie wyświetliła tutaj tej strony. Jeśli nawigacja zmieniła się od załadowania aplikacji, załaduj aplikację ponownie; witryna, która nie pozwala na ramki, wymaga nowej karty.",
   "Indent": "Zwiększ wcięcie",
   "Outdent": "Zmniejsz wcięcie",
-  "The browser blocked the new tab; opened {0} here": "Przeglądarka zablokowała nową kartę; otwarto {0} tutaj"
+  "1 link": "1 link",
+  "Open {0} in a new tab": "Otwórz {0} w nowej karcie"
 }

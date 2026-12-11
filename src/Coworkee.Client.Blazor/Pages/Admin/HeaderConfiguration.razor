@@ -92,7 +92,7 @@ else
                     <MudSpacer />
                     <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
                         <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SpaceBar" OnClick="AddSpacerAsync" data-testid="header-add-spacer">@L["Add spacer"]</MudButton>
-                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="AddLinkAsync" aria-haspopup="dialog" data-testid="header-add-link">@L["Add link"]</MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="() => WithDialogAsync(AddLinkAsync)" aria-haspopup="dialog" data-testid="header-add-link">@L["Add link"]</MudButton>
                         <NavTargetMenu Pickable="_pickable" Taken="@(key => Items.Exists(i => i.Item.Id == key))" Picked="@(p => AddReportAsync(p.Provider, p.Target))" TestId="header" />
                     </MudStack>
                 </ToolBarContent>

@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "ブラウザーはこのページをここに表示しませんでした。アプリの読み込み後にナビゲーションが変更された場合は、アプリを再読み込みしてください。フレームを許可しないサイトは新しいタブで開く必要があります。",
   "Indent": "インデント",
   "Outdent": "インデント解除",
-  "The browser blocked the new tab; opened {0} here": "ブラウザーが新しいタブをブロックしたため、{0} をここで開きました"
+  "1 link": "1 件のリンク",
+  "Open {0} in a new tab": "{0} を新しいタブで開く"
 }

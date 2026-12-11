@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "浏览器未在此处显示此页面。如果自应用加载以来导航已更改，请重新加载应用；不允许框架的网站需要在新标签页中打开。",
   "Indent": "增加缩进",
   "Outdent": "减少缩进",
-  "The browser blocked the new tab; opened {0} here": "浏览器阻止了新标签页；已在此处打开 {0}"
+  "1 link": "1 个链接",
+  "Open {0} in a new tab": "在新标签页中打开 {0}"
 }

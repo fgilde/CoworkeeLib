@@ -21,8 +21,8 @@ else
                 <ToolBarContent>
                     <MudSpacer />
                     <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
-                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.CreateNewFolder" OnClick="AddSectionAsync" aria-haspopup="dialog" data-testid="nav-add-section">@L["Add section"]</MudButton>
-                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="AddLinkAsync" aria-haspopup="dialog" data-testid="nav-add-link">@L["Add link"]</MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.CreateNewFolder" OnClick="() => WithDialogAsync(AddSectionAsync)" aria-haspopup="dialog" data-testid="nav-add-section">@L["Add section"]</MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="() => WithDialogAsync(AddLinkAsync)" aria-haspopup="dialog" data-testid="nav-add-link">@L["Add link"]</MudButton>
                         <NavTargetMenu Pickable="_pickable" Taken="@(key => Entries.Any(e => e.Key == key))" Picked="@(p => AddReportAsync(p.Provider, p.Target))" TestId="nav" />
                     </MudStack>
                 </ToolBarContent>
@@ -67,7 +67,7 @@ else
                         <div class="d-flex align-center gap-2" data-nav-section="@context.Section!.Path">
                             <MudText Typo="Typo.subtitle2" Class="flex-grow-1 text-truncate">@Text(context)</MudText>
                             <MudText Typo="Typo.caption" Class="mud-text-secondary" aria-hidden="true">@count</MudText>
-                            <span class="cw-nav-sr-only">@L["{0} links", count]</span>
+                            <span class="cw-nav-sr-only">@(count == 1 ? L["1 link"] : L["{0} links", count])</span>
                         </div>
                     }
                 </NodeTemplate>

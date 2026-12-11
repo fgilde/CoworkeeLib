@@ -51,6 +51,8 @@ public partial class HeaderConfiguration
     // the setting exists only with the AI module; writing it without the module is refused
     private bool _hasAssistant;
     private bool _busy;
+    private int _dialogs;
+    private bool _missed;
     private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
     // the settings as stored and as the page showed them: a realtime reload waits while the page differs from them
     private string? _stored;
@@ -141,6 +143,12 @@ public partial class HeaderConfiguration
     // another administrator saved: show it, unless this page holds changes of its own
     private async Task SettingsChangedAsync()
     {
+        if (_dialogs > 0)
+        {
+            _missed = true;
+            return;
+        }
+
         if (!_busy && _zones is not null && Current == _loaded)
         {
             await LoadAsync(onlyWhenChanged: true);
@@ -215,6 +223,14 @@ public partial class HeaderConfiguration
 
     private void Changed(MudExTreeEditChange<HeaderNode> change)
     {
+        // a deleted item takes its Visible for with it: an item added later under the same id starts without one
+        if (change.Kind == MudExTreeEditChangeKind.Removed && change.Node.Item is { } removed)
+        {
+            _access.Remove(removed.Id);
+            _edited.Remove(removed.Id);
+            return;
+        }
+
         if (change.NewParent is { } zone)
         {
             change.Node.Placement = zone.Placement;
@@ -224,9 +240,27 @@ public partial class HeaderConfiguration
     // a menu closes only after its item's click finished: a dialog opened from it runs on its own, or the menu would stay open behind the dialog
     private void Detached(Func<Task> dialog) => _ = InvokeAsync(async () =>
     {
-        await Snackbar.RunAsync(dialog);
+        await Snackbar.RunAsync(() => WithDialogAsync(dialog));
         StateHasChanged();
     });
+
+    // a reload under an open dialog would replace the node it edits: another administrator's save waits until the dialog is closed
+    private async Task WithDialogAsync(Func<Task> dialog)
+    {
+        _dialogs++;
+        try
+        {
+            await dialog();
+        }
+        finally
+        {
+            if (--_dialogs == 0 && _missed)
+            {
+                _missed = false;
+                await SettingsChangedAsync();
+            }
+        }
+    }
 
     // a new spacer starts the first bar: what follows it moves to the far end; dragged on, it splits wherever it lands
     private async Task AddSpacerAsync()
@@ -337,10 +371,12 @@ public partial class HeaderConfiguration
         {
             await VisibleFor.DropUnknownGroupsAsync(Api, _access, _edited);
             var settings = Settings();
+            // what was saved: a change made while the save runs keeps the page dirty
+            var current = Current;
             if (await Snackbar.RunAsync(() => Api.SetSettingsAsync(SettingScope.Global, settings), L["Saved"]))
             {
                 _stored = string.Join('\n', Stored.Select(settings.GetValueOrDefault));
-                _loaded = Current;
+                _loaded = current;
             }
         }
         finally

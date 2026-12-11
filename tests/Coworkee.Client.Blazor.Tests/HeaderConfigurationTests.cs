@@ -460,6 +460,83 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         page.Find("[data-header-item='spacer']");
     }
 
+    // a reload would replace the item the sheet edits: it waits until the sheet is closed
+    [Fact]
+    public async Task Another_administrators_save_waits_while_a_dialog_is_open()
+    {
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => realtime.Invocations.ShouldContain((Coworkee.Contracts.Realtime.RealtimeHubMethods.Subscribe, SettingTopics.Global)));
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}']"));
+        await ActAsync(page, HeaderItems.About, "header-access");
+        _dialogs.WaitForElement("[data-testid='visible-for-dialog']");
+
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, """[{"id":"search","placement":"Bar"},{"id":"about","placement":"Overflow"}]""", true),
+            new SettingValueDto(AiSettingNames.Display, null, false),
+        ]);
+        Api.ClearReceivedCalls();
+        realtime.Push(SettingTopics.Global);
+        _ = Api.DidNotReceiveWithAnyArgs().GetSettingsAsync(default, default);
+
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='visible-for-cancel']").ClickAsync(new()));
+
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}']").GetAttribute("data-placement").ShouldBe(nameof(HeaderPlacement.Overflow)));
+    }
+
+    // what the save wrote is the page's state: a change made while it runs keeps the page dirty, another save elsewhere does not replace it
+    [Fact]
+    public async Task A_change_made_while_saving_stays_unsaved()
+    {
+        var realtime = Services.GetRequiredService<FakeRealtimeConnection>();
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => realtime.Invocations.ShouldContain((Coworkee.Contracts.Realtime.RealtimeHubMethods.Subscribe, SettingTopics.Global)));
+        page.WaitForAssertion(() => page.Find($"[data-header-item='{HeaderItems.About}']"));
+        var gate = new TaskCompletionSource();
+        Api.SetSettingsAsync(default, default!, default).ReturnsForAnyArgs(gate.Task);
+
+        var saving = page.InvokeAsync(() => page.Find("[data-testid='header-save']").ClickAsync(new()));
+        await page.InvokeAsync(() => page.Find("[data-testid='header-add-spacer']").ClickAsync(new()));
+        gate.SetResult();
+        await saving;
+
+        Api.ClearReceivedCalls();
+        realtime.Push(SettingTopics.Global);
+        _ = Api.DidNotReceiveWithAnyArgs().GetSettingsAsync(default, default);
+        page.Find("[data-header-item='spacer']");
+    }
+
+    // a deleted own item takes its Visible for along: a new item under the same id starts without one
+    [Fact]
+    public async Task A_deleted_item_takes_its_visible_for_along()
+    {
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, """[{"id":"link:1","placement":"Bar","permissions":["Mail.A"],"link":{"title":"Old","icon":"x","href":"/old"}}]""", true),
+            new SettingValueDto(AiSettingNames.Display, null, false),
+        ]);
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-header-item='link:1'] [data-testid='header-access-badge']"));
+
+        await Menu(page, "link:1").ClickAsync(new());
+        _popovers.WaitForElement(".mud-menu-item");
+        await _popovers.InvokeAsync(() => MenuItem("Delete").ClickAsync(new()));
+        page.WaitForAssertion(() => page.FindAll("[data-header-item='link:1']").ShouldBeEmpty());
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='header-add-link']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-title']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-title']").InputAsync(new() { Value = "Docs" }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-href']").InputAsync(new() { Value = "/docs" }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await adding;
+        page.WaitForAssertion(() => page.Find("[data-header-item='link:1']"));
+        page.FindAll("[data-header-item='link:1'] [data-testid='header-access-badge']").ShouldBeEmpty();
+
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+
+        Saved().Single(i => i.Id == "link:1").Permissions.ShouldBeNull();
+    }
+
     private sealed class Bar : IAppBarContributor
     {
         public IEnumerable<AppBarItem> Items => [new(typeof(LayoutCustomizationTests.LanguageSwitch), Id: "groups", Title: "Groups")];

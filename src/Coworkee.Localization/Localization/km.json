@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "កម្មវិធីរុករកមិនបានបង្ហាញទំព័រនេះនៅទីនេះទេ។ ប្រសិនបើការរុករកបានផ្លាស់ប្តូរតាំងពីកម្មវិធីត្រូវបានផ្ទុក សូមផ្ទុកកម្មវិធីឡើងវិញ។ គេហទំព័រដែលមិនអនុញ្ញាតស៊ុមត្រូវការផ្ទាំងថ្មី។",
   "Indent": "ចូលបន្ទាត់",
   "Outdent": "ដកការចូលបន្ទាត់",
-  "The browser blocked the new tab; opened {0} here": "កម្មវិធីរុករកបានរារាំងផ្ទាំងថ្មី; បានបើក {0} នៅទីនេះ"
+  "1 link": "តំណ 1",
+  "Open {0} in a new tab": "បើក {0} ក្នុងផ្ទាំងថ្មី"
 }

@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Preglednik ovdje nije prikazao ovu stranicu. Ako se navigacija promijenila otkad je aplikacija učitana, ponovno učitajte aplikaciju; web-mjesto koje ne dopušta okvire treba novu karticu.",
   "Indent": "Uvuci",
   "Outdent": "Izvuci",
-  "The browser blocked the new tab; opened {0} here": "Preglednik je blokirao novu karticu; {0} otvoreno ovdje"
+  "1 link": "1 poveznica",
+  "Open {0} in a new tab": "Otvori {0} u novoj kartici"
 }

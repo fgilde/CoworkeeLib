@@ -3274,5 +3274,6 @@
   "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "De browser heeft deze pagina hier niet getoond. Als de navigatie is gewijzigd sinds de app is geladen, laad de app dan opnieuw; een site die geen frames toestaat, heeft een nieuw tabblad nodig.",
   "Indent": "Inspringen",
   "Outdent": "Uitspringen",
-  "The browser blocked the new tab; opened {0} here": "De browser heeft het nieuwe tabblad geblokkeerd; {0} hier geopend"
+  "1 link": "1 link",
+  "Open {0} in a new tab": "{0} openen in een nieuw tabblad"
 }
