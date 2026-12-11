@@ -2,7 +2,6 @@ using System.Globalization;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Localization;
-using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
@@ -50,20 +49,6 @@ public partial class LanguageMenu : IDisposable
 
     private void Refresh() => InvokeAsync(StateHasChanged);
 
-    private async Task ChooseAsync(string culture)
-    {
-        await L.UseAsync(culture);
-        if (Authentication is null || (await Authentication).User.Identity?.IsAuthenticated != true)
-        {
-            return;
-        }
-
-        try
-        {
-            await Api.SetSettingsAsync(SettingScope.User, new Dictionary<string, string?>(StringComparer.Ordinal) { [LocalizationSettings.Culture] = culture });
-        }
-        catch (ApiException)
-        {
-        }
-    }
+    private async Task ChooseAsync(string culture) =>
+        await L.ChooseAsync(Api, culture, Authentication is not null && (await Authentication).User.Identity?.IsAuthenticated == true);
 }

@@ -1,7 +1,6 @@
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Localization;
-using Coworkee.Contracts.Settings;
 using Coworkee.Widgets;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,22 +22,6 @@ internal sealed class AppWidgetLanguages(CoworkeeLocalizer l, IServiceProvider s
         remove => l.Changed -= value;
     }
 
-    public async Task UseAsync(string culture)
-    {
-        await l.UseAsync(culture);
-        if (!services.GetRequiredService<IWidgetSession>().IsSignedIn)
-        {
-            return;
-        }
-
-        try
-        {
-            await services.GetRequiredService<ICoworkeeApi>()
-                .SetSettingsAsync(SettingScope.User, new Dictionary<string, string?>(StringComparer.Ordinal) { [LocalizationSettings.Culture] = culture });
-        }
-        catch (ApiException)
-        {
-            // kept on this device; the next device starts with the setting as it was
-        }
-    }
+    public Task UseAsync(string culture) =>
+        l.ChooseAsync(services.GetRequiredService<ICoworkeeApi>(), culture, services.GetRequiredService<IWidgetSession>().IsSignedIn);
 }
