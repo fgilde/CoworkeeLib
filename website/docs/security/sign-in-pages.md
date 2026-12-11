@@ -199,7 +199,7 @@ The layouts are Razor layouts next to the pages of the library: `Pages/_DesignCa
 
 - **Own layout**: add `Pages/_DesignRibbon.cshtml` to the auth host and set `Design:Layout` to `Ribbon` (or choose it on the page *Sign-in*).
 - **Replace a built-in one**: add `Pages/_DesignCard.cshtml` to the auth host.
-- **Replace everything**: add `Pages/_Layout.cshtml`; then the style sheet and the script are yours as well.
+- **Replace everything**: add `Pages/_Layout.cshtml`; then the style sheet and the script are yours as well. For the view transitions between the account pages copy two things from the library's `_Layout.cshtml`: the inline opt-in `<style>@@view-transition { navigation: auto; }</style>` in `<head>` (in `auth.css` it came too late for Chromium, which then skipped the transition with an error) and `data-account="@Url.Content("~/Account/")"` on `<body>` (`auth.js` skips the transition into any other page of the server, such as the form_post answer that sends the sign-in on to the app).
 
 ```cshtml
 @* Pages/_DesignRibbon.cshtml in the auth host *@

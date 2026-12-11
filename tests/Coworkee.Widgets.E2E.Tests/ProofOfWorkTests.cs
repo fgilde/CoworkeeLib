@@ -50,12 +50,7 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
         SignedInWithoutErrors(host);
     }
 
-    // Chromium's own rejection when it skips the decorative cross-document view transition (auth.css: @view-transition) into the page after the
-    // sign-in, /Account/Apps: raised in that page without any script of ours involved (none uses the View Transition API), the page works on.
-    // Seen now and then in the Poster sign-in whose form auth.js sends; every other error still fails the test
-    private const string SkippedViewTransition = "InvalidStateError: Transition was aborted because of invalid state. ViewTransition opt-in disabled";
-
-    private static void SignedInWithoutErrors(HostPage host) => host.Errors.Where(e => e != SkippedViewTransition).ShouldBeEmpty();
+    private static void SignedInWithoutErrors(HostPage host) => host.Errors.ShouldBeEmpty();
 
     // the size of the docs' other sign-in pictures; a virtual authenticator, so the passkey autofill of the page waits instead of failing headless
     private async Task<HostPage> SignInPageAsync(string mode)
