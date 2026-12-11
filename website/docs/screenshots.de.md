@@ -445,6 +445,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Der Navigationseditor als Baum, das Untermenü Verschieben nach](assets/screenshots/nav-tree-editor-light.webp){ loading=lazy }
+<figcaption>Der Navigationseditor als Baum, das Untermenü Verschieben nach</figcaption>
+</figure>
+
+<figure markdown>
+![Der Editor der App-Leiste mit einer zweiten Leiste rechts, dunkel](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
+<figcaption>Der Editor der App-Leiste mit einer zweiten Leiste rechts, dunkel</figcaption>
+</figure>
+
+<figure markdown>
 ![Eine öffentliche Seite abgemeldet, mit Fußzeile](assets/screenshots/cms-public-page-light.webp){ loading=lazy }
 <figcaption>Eine öffentliche Seite abgemeldet, mit Fußzeile</figcaption>
 </figure>

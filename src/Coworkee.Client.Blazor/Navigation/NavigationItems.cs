@@ -40,10 +40,9 @@ public static partial class NavigationItems
         var byKey = defaults.ToDictionary(e => e.Key, StringComparer.OrdinalIgnoreCase);
 
         // a row saved under a link's former address applies to it; the editor's next save stores the current one
-        var renamed = contributed.SelectMany(i => (i.FormerHrefs ?? []).Select(former => (Former: former, i.Href)))
-            .DistinctBy(r => r.Former, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Former, r => r.Href, StringComparer.OrdinalIgnoreCase);
+        var renamed = Renamed(contributed);
         var rows = configured.Where(c => !string.IsNullOrWhiteSpace(c.Key))
-            .Select(c => renamed.TryGetValue(c.Key!, out var current) ? c with { Key = current } : c)
+            .Select(c => Current(c, renamed))
             .DistinctBy(c => c.Key, StringComparer.OrdinalIgnoreCase).ToList();
         var entries = new List<NavEntry>();
         foreach (var row in rows)
@@ -190,6 +189,48 @@ public static partial class NavigationItems
     }
 
     public static string Serialize(IEnumerable<NavItemSetting> items) => JsonSerializer.Serialize(items, Json);
+
+    /// <summary>
+    /// <paramref name="rows"/> as the editor writes them, with what it cannot know from the <paramref name="stored"/> rows: rows of links the
+    /// <paramref name="contributed"/> code does not have (a module or feature missing from this client) stay, each after the stored row it followed, and
+    /// the unknown properties of a row (<see cref="NavItemSetting.Extra"/>) go with it.
+    /// </summary>
+    public static List<NavItemSetting> Carry(IReadOnlyList<CoworkeeNavItem> contributed, IReadOnlyList<NavItemSetting> stored, IEnumerable<NavItemSetting> rows)
+    {
+        static string Id(NavItemSetting row) => string.IsNullOrWhiteSpace(row.Key) ? "section:" + Path(row.Section) : row.Key.ToUpperInvariant();
+        var known = contributed.SelectMany(i => (i.FormerHrefs ?? []).Prepend(i.Href)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // rows stored under a link's former address belong to its current one, like in Arrange
+        var renamed = Renamed(contributed);
+        var current = stored.Select(r => Current(r, renamed)).ToList();
+        var extras = current.Where(r => r.Extra is { Count: > 0 }).DistinctBy(Id).ToDictionary(Id, r => r.Extra);
+        var result = rows.Select(r => extras.TryGetValue(Id(r), out var extra) ? r with { Extra = extra } : r).ToList();
+        for (var i = 0; i < current.Count; i++)
+        {
+            var row = current[i];
+            if (string.IsNullOrWhiteSpace(row.Key) || IsOwn(row.Key) || known.Contains(row.Key) || result.Exists(r => Id(r) == Id(row)))
+            {
+                continue;
+            }
+
+            var at = 0;
+            for (var before = i - 1; before >= 0 && at == 0; before--)
+            {
+                at = result.FindIndex(r => Id(r) == Id(current[before])) + 1;
+            }
+
+            result.Insert(at, row);
+        }
+
+        return result;
+    }
+
+    // former addresses of contributed links to their current one
+    private static Dictionary<string, string> Renamed(IEnumerable<CoworkeeNavItem> contributed) =>
+        contributed.SelectMany(i => (i.FormerHrefs ?? []).Select(former => (Former: former, i.Href)))
+            .DistinctBy(r => r.Former, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Former, r => r.Href, StringComparer.OrdinalIgnoreCase);
+
+    private static NavItemSetting Current(NavItemSetting row, Dictionary<string, string> renamed) =>
+        row.Key is { } key && renamed.TryGetValue(key, out var href) ? row with { Key = href } : row;
 
     /// <summary>The page that shows a server page or an external site of an entry in a frame inside the layout; it takes the entry's key only.</summary>
     public const string FramePath = "view";

@@ -44,7 +44,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `-o`, `--output` | | Ordner | `./<name>` | Zielordner |
 | `--spec` | | Datei | | Legt die App aus einer Spezifikation an, siehe unten; Schalter gewinnen gegen die Spezifikation |
 | `--everything` | | | | Alle Optionen an, wie die Vorlage *Everything* von Studio: jeder Schalter von `coworkee options` (nicht `--git` und `--deploy-teardown`), jede API-Referenz-Oberfläche, RabbitMQ, Azure Blob Storage und Ollama. Mit `--spec` überschreibt es die Optionen der Spezifikation, auch ihre Werte für `eventBus`, `storage`, `aiProvider` und `apiDocs`; daneben angegebene Schalter gewinnen weiterhin |
-| `--template-source` | | Datei oder Ordner | nuget.org | Template aus einer `.nupkg` oder einem Ordner installieren, offline oder für einen lokalen Build |
+| `--template-source` | | Datei oder Ordner | nuget.org | Template aus einer `.nupkg` oder einem Ordner installieren, offline oder für einen lokalen Build (`dotnet pack templates/Coworkee.Templates`); der Quellordner selbst ist kein Template: siehe [Testing the template from source](https://github.com/fgilde/CoworkeeLib/blob/main/templates/Coworkee.Templates/README.md#testing-the-template-from-source) |
 | `--title` | `title` | Text | der Name | Anzeigetitel im Browser, in der App-Leiste, auf den Anmeldeseiten und im Aspire-Dashboard |
 | `--samples`, `--no-samples` | `samples` | bool | `true` | Module Catalog (Produkte, Marken, Dashboard) und Documents mit Seiten, Tests und Demodaten |
 | `--tests`, `--no-tests` | `tests` | bool | `true` | API-, Migrations-, App-Host- und Seitentests |

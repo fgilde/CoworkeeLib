@@ -63,6 +63,7 @@ public sealed partial class ShippedLanguagesTests
             "Drop files here", "Drop/Paste files or folders here", "Drop/Paste files here", "Drop/Paste folders here", "Drop/Paste is not allowed", "Upload Files",
             "A maximum of {0} files are allowed", "No declarations yet. Click + to add one.", "Add property", "Filter properties...", "Preview text — Aa Bb Cc 123",
             "Categorized", "Repeats", "Every few minutes", "Every day at {0} UTC", "This folder is empty.", "Select a file to preview it.",
+            "Indent", "Outdent", "Move up", "Move down", "Expand all", "Collapse all", "Actions for {0}",
         }.Where(k => !german.ContainsKey(k)).ShouldBeEmpty();
         german["Drop files here"].ShouldBe("Dateien hier ablegen");
     }

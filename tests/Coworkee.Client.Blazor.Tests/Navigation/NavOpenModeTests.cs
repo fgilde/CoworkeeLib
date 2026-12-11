@@ -35,12 +35,34 @@ public sealed class NavOpenModeTests : ClientTestBase
         await Services.GetRequiredService<Theming.ThemeService>().LoadAsync();
     }
 
+    // the token of the newest watch of the frame: its reports count, older ones are ignored
+    private int WatchToken() => (int)JSInterop.Invocations["watch"].Last().Arguments[3]!;
+
     private IRenderedComponent<NavFrame> RenderFrame(string key)
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(NavigationItems.FrameHref(key));
         var page = Render<NavFrame>();
         page.WaitForAssertion(() => page.FindAll(".mud-progress-linear").ShouldBeEmpty());
         return page;
+    }
+
+    // a footer link to another site in the layout: the frame page takes it only from the footer links the user sees, never an address from the key alone
+    [Fact]
+    public void A_footer_link_to_another_site_shows_in_the_frame_page()
+    {
+        Services.AddSingleton<IFooterContributor>(new FooterTests.Links(
+            new FooterLink("Status", "https://status.example.com", 1, NavOpenMode.InLayout),
+            new FooterLink("Docs", "https://docs.example.com", 2)));
+
+        var page = RenderFrame(FooterLink.FrameKey("https://status.example.com"));
+
+        page.Find("[data-testid='nav-frame']").GetAttribute("src").ShouldBe("https://status.example.com");
+        page.Find("[data-testid='page-header']").TextContent.ShouldContain("Status");
+        foreach (var key in new[] { "https://docs.example.com", "https://evil.example.com" })
+        {
+            var other = RenderFrame(FooterLink.FrameKey(key));
+            other.FindAll("[data-testid='nav-frame']").ShouldBeEmpty();
+        }
     }
 
     [Fact]
@@ -113,12 +135,38 @@ public sealed class NavOpenModeTests : ClientTestBase
         // watched by the origin of the framed page
         page.WaitForAssertion(() => JSInterop.Invocations["watch"].Single().Arguments[1].ShouldBe("https://grafana.example.com"));
 
-        await page.InvokeAsync(() => page.Instance.OnBlocked("policy"));
+        await page.InvokeAsync(() => page.Instance.OnBlocked("policy", WatchToken()));
 
         page.Find("[data-testid='nav-frame-blocked-new-tab']").GetAttribute("href").ShouldBe("https://grafana.example.com/d");
         var nav = Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>();
         await page.Find("[data-testid='nav-frame-reload']").ClickAsync(new());
         nav.History.First().Options.ForceLoad.ShouldBeTrue();
+    }
+
+    // the hint is about the frame it was raised for: the next entry starts without it, and a late answer for the frame before is ignored
+    [Fact]
+    public async Task The_blocked_hint_goes_when_another_entry_opens()
+    {
+        await SetSettingAsync(
+            new NavItemSetting("link:1", "Admin", "Grafana", Href: "https://grafana.example.com/d", OpenMode: NavOpenMode.InLayout),
+            new NavItemSetting("link:2", "Admin", "Status", Href: "https://status.example.com", OpenMode: NavOpenMode.InLayout));
+        var page = RenderFrame("link:1");
+        page.WaitForAssertion(() => JSInterop.Invocations["watch"].Single().Arguments[1].ShouldBe("https://grafana.example.com"));
+        await page.InvokeAsync(() => page.Instance.OnBlocked("policy", WatchToken()));
+        page.Find("[data-testid='nav-frame-blocked']");
+        var first = WatchToken();
+
+        await page.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo(NavigationItems.FrameHref("link:2")));
+        page.Render();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='nav-frame']").GetAttribute("src").ShouldBe("https://status.example.com"));
+        page.FindAll("[data-testid='nav-frame-blocked']").ShouldBeEmpty();
+        page.WaitForAssertion(() => JSInterop.Invocations["watch"].Count.ShouldBe(2));
+        // a late report of the first watch: its frame is gone
+        await page.InvokeAsync(() => page.Instance.OnBlocked("timeout", first));
+        page.FindAll("[data-testid='nav-frame-blocked']").ShouldBeEmpty();
+        await page.InvokeAsync(() => page.Instance.OnBlocked("timeout", WatchToken()));
+        page.Find("[data-testid='nav-frame-blocked']");
     }
 
     [Fact]

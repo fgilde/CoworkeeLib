@@ -1,8 +1,10 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + SettingsPermissions.Manage)]
+@using MudBlazor.Extensions.Components
 
 <PageHeader Title="Header" Description="Where the app bars sit, which items they show, in which order and for whom, and where the assistant shows." />
+<RealtimeSubscription Topic="@SettingTopics.Global" OnEvent="_ => SettingsChangedAsync()" />
 
-@if (_items is null)
+@if (_zones is null)
 {
     <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
 }
@@ -80,91 +82,75 @@ else
         </MudPaper>
 
         <MudPaper Outlined="true" Class="pa-4" data-testid="header-items">
-            <MudStack Row="true" AlignItems="AlignItems.Center">
-                <MudText Typo="Typo.h6">@L["Items"]</MudText>
-                <MudSpacer />
-                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SpaceBar" OnClick="AddSpacer" data-testid="header-add-spacer">@L["Add spacer"]</MudButton>
-                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="AddLinkAsync" aria-haspopup="dialog" data-testid="header-add-link">@L["Add link"]</MudButton>
-                <NavTargetMenu Pickable="_pickable" Taken="@(key => _items.Exists(i => i.Item.Id == key))" Picked="@(p => AddReport(p.Provider, p.Target))" TestId="header" />
-            </MudStack>
-            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu."]</MudText>
-            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@L["Without a spacer the items of a bar across the window sit at its end, those of a bar at the side at its top."]</MudText>
-            <MudDropContainer T="HeaderItem" @ref="_drop" Items="_items.Select(i => i.Item)" ItemsSelector="@((item, zone) => PlacementOf(item).ToString() == zone)"
-                              CanDrop="@((item, zone) => CanPlace(item, Enum.Parse<HeaderPlacement>(zone)))" ItemDropped="Dropped"
-                              CanDropClass="mud-border-primary" NoDropClass="mud-border-error" Class="cw-header-zones">
-                <ChildContent>
-                    @foreach (var (zone, label, icon) in Zones)
+            <MudText Typo="Typo.h6">@L["Items"]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu."]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">@L["Without a spacer the items of a bar across the window sit at its end, those of a bar at the side at its top."]</MudText>
+            <MudExTreeEdit @ref="_tree" T="HeaderNode" Items="_zones" ChildrenSelector="@(n => n.Children)" TextFunc="Text" IconFunc="@(n => n.Icon)"
+                           CanChange="CanChange" Changed="Changed" ConfirmDelete="false" HideDisallowedActions="true"
+                           Actions="MudBlazor.Extensions.Components.MudExTreeEditActions.MoveUp | MudBlazor.Extensions.Components.MudExTreeEditActions.MoveDown | MudBlazor.Extensions.Components.MudExTreeEditActions.Delete" InitiallyExpanded="true" Dense="true"
+                           FilterMode="MudBlazor.Extensions.Components.ObjectEdit.PropertyFilterMode.Disabled" AriaLabel="Items" Class="cw-header-tree">
+                <ToolBarContent>
+                    <MudSpacer />
+                    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.SpaceBar" OnClick="AddSpacerAsync" data-testid="header-add-spacer">@L["Add spacer"]</MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Link" OnClick="() => WithDialogAsync(AddLinkAsync)" aria-haspopup="dialog" data-testid="header-add-link">@L["Add link"]</MudButton>
+                        <NavTargetMenu Pickable="_pickable" Taken="@(key => Items.Exists(i => i.Item.Id == key))" Picked="@(p => AddReportAsync(p.Provider, p.Target))" TestId="header" />
+                    </MudStack>
+                </ToolBarContent>
+                <NodeTemplate>
+                    @if (context.Item is { } item)
                     {
-                        <div data-header-zone="@zone" class="@(zone == HeaderPlacement.Hidden ? "cw-header-zone-wide" : null)">
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-1">
-                                <MudIcon Icon="@icon" Size="Size.Small" Color="@ZoneColor(zone)" />
-                                <MudText Typo="Typo.subtitle2">@L[label]</MudText>
-                                <MudSpacer />
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@_items.Count(i => i.Placement == zone)</MudText>
-                            </MudStack>
-                            <MudDropZone T="HeaderItem" Identifier="@zone.ToString()" AllowReorder="true"
-                                         Class="@($"rounded border-2 border-dashed mud-border-lines-default pa-1 {(zone == HeaderPlacement.Hidden ? "d-flex flex-wrap gap-1" : "")}")" Style="min-height:56px" />
-                        </div>
-                    }
-                </ChildContent>
-                <ItemRenderer>
-                    @{
-                        var item = context;
-                        var index = _items.FindIndex(i => i.Item.Id == item.Id);
-                        var placement = _items[index].Placement;
                         var access = Access(item.Id);
-                    }
-                    <MudPaper Outlined="true" Class="d-flex align-center gap-2 py-1 px-2 my-1" Style="cursor:grab" data-header-item="@item.Id" data-placement="@placement">
-                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="mud-text-secondary" />
-                        <MudIcon Icon="@item.Icon" Size="Size.Small" Color="@(placement == HeaderPlacement.Hidden ? Color.Default : ZoneColor(placement))" />
-                        <div class="flex-grow-1" style="min-width:0">
-                            <MudText Typo="Typo.body2" Class="@(placement == HeaderPlacement.Hidden ? "mud-text-disabled text-truncate" : "text-truncate")">@(item.Link is null ? L[item.Title] : item.Title)</MudText>
-                            @if (HeaderItems.IsSpacer(item.Id))
+                        <div class="d-flex align-center gap-2" data-header-item="@item.Id" data-placement="@context.Placement">
+                            <div class="flex-grow-1" style="min-width:0">
+                                <MudText Typo="Typo.body2" Class="@(context.Placement == HeaderPlacement.Hidden ? "mud-text-disabled text-truncate" : "text-truncate")">@Text(context)</MudText>
+                                @if (HeaderItems.IsSpacer(item.Id))
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Pushes the items after it to the other end of the bar."]</MudText>
+                                }
+                                @if (item.Id == HeaderItems.Assistant)
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Shows only with the assistant display App bar button."]</MudText>
+                                }
+                                <VisibleForSummary Rule="access" GroupNames="_groupNames" TestId="header" />
+                            </div>
+                            @if (OpensInNewTab(item))
                             {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Pushes the items after it to the other end of the bar."]</MudText>
+                                <MudTooltip Text="@L["Opens in a new tab"]">
+                                    <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="mud-text-secondary" role="img" aria-label="@L["Opens in a new tab"]" data-testid="header-new-tab" />
+                                </MudTooltip>
                             }
-                            @if (item.Id == HeaderItems.Assistant)
-                            {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["Shows only with the assistant display App bar button."]</MudText>
-                            }
-                            <VisibleForSummary Rule="access" GroupNames="_groupNames" TestId="header" />
+                            <VisibleForSummary Rule="access" TestId="header" Badge="true" />
                         </div>
-                        @if (OpensInNewTab(item))
+                    }
+                    else
+                    {
+                        <div class="d-flex align-center gap-2" data-header-zone="@context.Placement">
+                            <MudText Typo="Typo.subtitle2" Class="flex-grow-1 text-truncate">@Text(context)</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Children!.Count</MudText>
+                        </div>
+                    }
+                </NodeTemplate>
+                <NodeActions>
+                    @if (context.Item is { } item)
+                    {
+                        var node = context;
+                        @* where drag and drop puts it, without a mouse *@
+                        @foreach (var zone in _zones!.Where(z => z.Placement != node.Placement && CanPlace(item, z.Placement)))
                         {
-                            <MudTooltip Text="@L["Opens in a new tab"]">
-                                <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="mud-text-secondary" role="img" aria-label="@L["Opens in a new tab"]" data-testid="header-new-tab" />
-                            </MudTooltip>
+                            <MudMenuItem Icon="@zone.Icon" OnClick="() => _tree!.MoveAsync(node, zone, int.MaxValue)" data-testid="@($"header-place-{zone.Placement}")">@Text(zone)</MudMenuItem>
                         }
-                        <VisibleForSummary Rule="access" TestId="header" Badge="true" />
-                        @* everything the drag does, without a mouse *@
-                        <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
-                                 aria-label="@L["Actions for {0}", L[item.Title]]" data-testid="header-item-menu">
-                            <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" Disabled="@(!CanMove(index, -1))" OnClick="() => Move(index, -1)" data-testid="header-up">@L["Move up"]</MudMenuItem>
-                            <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" Disabled="@(!CanMove(index, 1))" OnClick="() => Move(index, 1)" data-testid="header-down">@L["Move down"]</MudMenuItem>
-                            <MudDivider />
-                            @foreach (var (zone, label, icon) in Zones.Where(z => z.Zone != placement && CanPlace(item, z.Zone)))
-                            {
-                                <MudMenuItem Icon="@icon" OnClick="() => Place(index, zone)" data-testid="@($"header-place-{zone}")">@L[label]</MudMenuItem>
-                            }
-                            @if (item.Link is not null)
-                            {
-                                <MudDivider />
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditAsync(index)" aria-haspopup="dialog" data-testid="header-edit">@L["Edit"]…</MudMenuItem>
-                            }
-                            @if (HeaderItems.IsSpacer(item.Id) || item.Link is not null)
-                            {
-                                <MudDivider />
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="() => Remove(index)" data-testid="header-remove">@L["Remove"]</MudMenuItem>
-                            }
-                            @if (!HeaderItems.IsSpacer(item.Id) && item.Id != HeaderItems.User)
-                            {
-                                <MudDivider />
-                                <MudMenuItem Icon="@Icons.Material.Outlined.Lock" OnClick="() => EditAccessAsync(item)" aria-haspopup="dialog" data-testid="header-access">@L["Visible for"]…</MudMenuItem>
-                            }
-                        </MudMenu>
-                    </MudPaper>
-                </ItemRenderer>
-            </MudDropContainer>
+                        @if (item.Link is not null)
+                        {
+                            <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => Detached(() => EditAsync(node))" aria-haspopup="dialog" data-testid="header-edit">@L["Edit"]…</MudMenuItem>
+                        }
+                        @if (!HeaderItems.IsSpacer(item.Id) && item.Id != HeaderItems.User)
+                        {
+                            <MudMenuItem Icon="@Icons.Material.Outlined.Lock" OnClick="() => Detached(() => EditAccessAsync(node))" aria-haspopup="dialog" data-testid="header-access">@L["Visible for"]…</MudMenuItem>
+                        }
+                    }
+                </NodeActions>
+            </MudExTreeEdit>
         </MudPaper>
 
         @if (_hasAssistant)
@@ -187,16 +173,15 @@ else
 
         <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
             <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="Reset" Disabled="_busy" data-testid="header-reset">@L["Reset to defaults"]</MudButton>
-            <MudButton Variant="Variant.Text" OnClick="LoadAsync" Disabled="_busy" data-testid="header-discard">@L["Discard changes"]</MudButton>
+            <MudButton Variant="Variant.Text" OnClick="() => LoadAsync()" Disabled="_busy" data-testid="header-discard">@L["Discard changes"]</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="_busy" data-testid="header-save">@L["Save"]</MudButton>
         </MudStack>
     </MudStack>
 }
 
 <style>
-    .cw-header-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .cw-header-zone-wide { grid-column: 1 / -1; }
-    .cw-header-zone-wide .mud-drop-zone > .mud-paper { flex: 0 1 260px; }
+    /* an area is fixed: nothing in its menu applies (MudEx shows a menu whenever NodeActions is set) */
+    .cw-header-tree .mud-ex-tree-edit-node:has([data-header-zone]) .mud-ex-tree-edit-node-menu { visibility: hidden; }
     .cw-header-preview { position: relative; height: 200px; border-radius: 8px; overflow: hidden; border: 1px solid var(--mud-palette-lines-default); background: var(--mud-palette-background); }
     .cw-header-preview-bar { position: absolute; display: flex; gap: 4px; align-items: center; justify-content: flex-end; padding: 4px; z-index: 1;
       background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }

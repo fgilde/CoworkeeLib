@@ -25,6 +25,24 @@ public sealed class NavigationItemsTests
 
     private static string[] Keys(IEnumerable<NavEntry> entries) => entries.Select(e => e.Key).ToArray();
 
+    // a row stored under a link's former address carries its unknown properties to the current one, and an unknown row after it keeps its place
+    [Fact]
+    public void Carry_follows_the_former_address_of_a_link()
+    {
+        CoworkeeNavItem[] contributed = [new("Reports", "/reports", "r", FormerHrefs: ["/old-reports"]), new("Dashboard", "/dash", "d")];
+        var stored = NavigationItems.Parse("""
+            [{"key":"/dash"},
+             {"key":"/old-reports","later":true},
+             {"key":"/crm/leads","badge":"new"}]
+            """);
+
+        var carried = NavigationItems.Carry(contributed, stored, [new NavItemSetting("/dash"), new NavItemSetting("/reports")]);
+
+        carried.Select(r => r.Key).ShouldBe(["/dash", "/reports", "/crm/leads"]);
+        carried[1].Extra!["later"].GetBoolean().ShouldBeTrue();
+        carried[2].Extra!["badge"].GetString().ShouldBe("new");
+    }
+
     [Fact]
     public void Empty_setting_matches_todays_tree()
     {

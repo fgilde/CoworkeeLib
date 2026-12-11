@@ -11,7 +11,8 @@
     <footer class="cw-footer" data-testid="app-footer">
         @foreach (var link in _links)
         {
-            <a href="@link.Href" target="@(link.NewTab ? "_blank" : null)" rel="@(link.NewTab ? "noopener noreferrer" : null)">@link.Title</a>
+            var (href, tab) = Target(link);
+            <a href="@href" target="@(tab ? "_blank" : null)" rel="@(tab ? "noopener noreferrer" : null)">@link.Title</a>
         }
     </footer>
 }

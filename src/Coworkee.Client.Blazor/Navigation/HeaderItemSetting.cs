@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Coworkee.Client.Blazor.Security;
 
@@ -18,4 +19,8 @@ public sealed record HeaderItemSetting(
     /// <summary>The limits of this item as the shared "visible for" rule.</summary>
     [JsonIgnore]
     public VisibleFor Rule => new(Permissions, Match, Groups);
+
+    /// <summary>Properties of the item this version does not know (written by a newer one): kept as they are, so a save does not drop them.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; init; }
 }

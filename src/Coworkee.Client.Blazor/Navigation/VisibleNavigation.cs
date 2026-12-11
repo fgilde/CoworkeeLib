@@ -15,7 +15,7 @@ namespace Coworkee.Client.Blazor.Navigation;
 public sealed class VisibleNavigation(
     IEnumerable<INavigationContributor> contributors, CoworkeePages pages, IOptions<NavigationMenuOptions> menuOptions, Theming.ThemeService themes,
     IEnumerable<INavigationTargetProvider> targets, Coworkee.Client.Blazor.Components.Groups.GroupLineage lineage, PermissionStore permissions, Features.FeatureStore features,
-    IAuthorizationService authorization, IServiceProvider services, ILogger<VisibleNavigation> logger)
+    IAuthorizationService authorization, IServiceProvider services, IEnumerable<IFooterContributor> footers, ILogger<VisibleNavigation> logger)
 {
     /// <summary>Reads the client settings (<see cref="Theming.ThemeService.ClientSettings"/>) before its first await.</summary>
     public async Task<(IReadOnlyList<NavSection> Sections, IReadOnlyList<NavEntry> Entries)> BuildAsync(ClaimsPrincipal user)
@@ -63,6 +63,11 @@ public sealed class VisibleNavigation(
             return null;
         }
 
+        if (key.StartsWith(FooterLink.FrameKeyPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return await FooterAsync(key);
+        }
+
         if (!key.StartsWith(HeaderItems.FrameKeyPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var (_, entries) = await BuildAsync(user);
@@ -83,5 +88,31 @@ public sealed class VisibleNavigation(
         return Components.NavLinkDialog.IsAddress(href) && NavigationItems.InFrame(opens, href, false)
             ? new NavEntry(key, link.Title, link.Icon, null, href, false, opens, null, null, link.Target)
             : null;
+    }
+
+    // a footer link to another site in the layout: only one of the links the footer shows the user, never an address from the key alone
+    private async Task<NavEntry?> FooterAsync(string key)
+    {
+        var href = key[FooterLink.FrameKeyPrefix.Length..];
+        foreach (var footer in footers)
+        {
+            IReadOnlyList<FooterLink> links;
+            try
+            {
+                links = await footer.LinksAsync();
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "The footer links of {Contributor} could not be read for the frame page.", footer.GetType().Name);
+                continue;
+            }
+
+            if (links.FirstOrDefault(l => l.Href == href && Components.NavLinkDialog.IsAddress(l.Href) && NavigationItems.InFrame(l.Opens, l.Href, false)) is { } link)
+            {
+                return new NavEntry(key, link.Title, MudBlazor.Icons.Material.Outlined.Link, null, link.Href, false, NavOpenMode.InLayout, null, null, null);
+            }
+        }
+
+        return null;
     }
 }

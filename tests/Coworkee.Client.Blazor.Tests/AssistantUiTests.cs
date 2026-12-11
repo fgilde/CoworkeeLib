@@ -86,9 +86,7 @@ public sealed class AssistantUiTests : ClientTestBase
             Arg.Is<IReadOnlyDictionary<string, string?>>(d => d[ThemeSettings.Mode] == "dark"), Arg.Any<CancellationToken>());
     }
 
-    // an entry of the navigation opens as the menu opens it
-    [Fact]
-    public async Task Navigate_opens_an_entry_as_the_navigation_says()
+    private async Task StandaloneEntryAsync()
     {
         await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
         Api.GetClientSettingsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?>
@@ -96,18 +94,47 @@ public sealed class AssistantUiTests : ClientTestBase
             [Contracts.Settings.NavigationSettings.Items] = NavigationItems.Serialize([new NavItemSetting("/catalog/products", "Catalog", OpenMode: Contracts.Settings.NavOpenMode.Standalone)]),
         });
         await Services.GetRequiredService<ThemeService>().LoadAsync();
-        var open = JSInterop.SetupVoid("open", "/catalog/products?embed=1", "_blank", "noopener,noreferrer");
-        open.SetVoidResult();
+    }
+
+    // an entry of the navigation opens as the menu opens it
+    [Fact]
+    public async Task Navigate_opens_an_entry_as_the_navigation_says()
+    {
+        await StandaloneEntryAsync();
+        var open = JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/coworkee.js").Setup<bool>("openTab", "/catalog/products?embed=1");
+        open.SetResult(true);
         var nav = Services.GetRequiredService<NavigationManager>();
         var before = nav.Uri;
 
         (await RunAsync("navigate", """{"href":"/catalog/products"}""")).ShouldBe(new AssistantActionResult(true, "Opened /catalog/products in a new tab"));
 
-        open.VerifyInvoke("open");
+        open.VerifyInvoke("openTab");
         nav.Uri.ShouldBe(before);
         // an address that is no entry of the navigation opens here, as before
         (await RunAsync("navigate", """{"href":"/catalog/products/42"}""")).Succeeded.ShouldBeTrue();
         nav.Uri.ShouldEndWith("/catalog/products/42");
+    }
+
+    // a new tab without a click is a blocked popup: the note is a link the user clicks, the current page stays, no tab is claimed
+    [Fact]
+    public async Task Navigate_offers_a_link_when_the_browser_blocked_the_new_tab()
+    {
+        await StandaloneEntryAsync();
+        JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/coworkee.js").Setup<bool>("openTab", "/catalog/products?embed=1").SetResult(false);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+
+        var result = await RunAsync("navigate", """{"href":"/catalog/products"}""");
+
+        result.ShouldBe(new AssistantActionResult(true, "Open /catalog/products in a new tab", "/catalog/products?embed=1"));
+        nav.Uri.ShouldBe(before);
+        var message = Render<AssistantMessage>(p => p
+            .Add(m => m.Message, new Contracts.Ai.AiMessageDto(Guid.NewGuid(), "assistant", "Here it is.", [], [], null, DateTimeOffset.Now))
+            .Add(m => m.Notes, [result]));
+        var link = message.Find("[data-testid='assistant-action-link']");
+        link.GetAttribute("href").ShouldBe("/catalog/products?embed=1");
+        link.GetAttribute("target").ShouldBe("_blank");
+        link.TextContent.ShouldContain("Open /catalog/products in a new tab");
     }
 
     [Fact]

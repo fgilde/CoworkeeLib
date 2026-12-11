@@ -16,6 +16,14 @@ public partial class CoworkeeFooter : IDisposable
 
     [Inject] private IEnumerable<IFooterContributor> Contributors { get; set; } = null!;
 
+    [Inject] private CoworkeePages Pages { get; set; } = null!;
+
+    // a new tab, the frame page for another site in the layout (as the navigation), or the address
+    private (string Href, bool Tab) Target(FooterLink link) =>
+        link.Opens == Coworkee.Contracts.Settings.NavOpenMode.Standalone ? (NavigationItems.StandaloneHref(link.Href, false), true)
+        : NavigationItems.InFrame(link.Opens, link.Href, false) && Pages.Href(NavigationItems.FrameHref(FooterLink.FrameKey(link.Href))) is { } frame ? (frame, false)
+        : (link.Href, false);
+
     [Inject] private ILogger<CoworkeeFooter> Logger { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
