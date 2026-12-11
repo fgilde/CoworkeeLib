@@ -3262,5 +3262,15 @@
   "Add group": "Adicionar grupo",
   "Hide empty values": "Ocultar valores vazios",
   "Grid": "Grelha",
-  "Tabs": "Separadores"
+  "Tabs": "Separadores",
+  "Opens in a new tab": "Abre num novo separador",
+  "This entry of the navigation does not exist, or you may not open it.": "Esta entrada da navegação não existe, ou você não pode abri-la.",
+  "Opens": "Abre",
+  "In the layout": "No layout",
+  "In a new tab": "Num novo separador",
+  "Default ({0})": "Padrão ({0})",
+  "in the layout": "no layout",
+  "in a new tab": "num novo separador",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Outro site só aparece no quadro se o permitir (X-Frame-Options, frame-ancestors da sua Content-Security-Policy); caso contrário, abra-o num novo separador.",
+  "Open in a new tab without layout": "Abrir num novo separador sem layout"
 }

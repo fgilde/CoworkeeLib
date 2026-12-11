@@ -3262,5 +3262,15 @@
   "Add group": "Додати групу",
   "Hide empty values": "Приховати порожні значення",
   "Grid": "Сітка",
-  "Tabs": "Вкладки"
+  "Tabs": "Вкладки",
+  "Opens in a new tab": "Відкривається в новій вкладці",
+  "This entry of the navigation does not exist, or you may not open it.": "Цього пункту навігації не існує, або вам не можна його відкрити.",
+  "Opens": "Відкривається",
+  "In the layout": "У макеті",
+  "In a new tab": "У новій вкладці",
+  "Default ({0})": "Типово ({0})",
+  "in the layout": "у макеті",
+  "in a new tab": "у новій вкладці",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Інший сайт показується у фреймі, лише якщо він це дозволяє (X-Frame-Options, frame-ancestors у його Content-Security-Policy); інакше відкрийте його в новій вкладці.",
+  "Open in a new tab without layout": "Відкрити в новій вкладці без макета"
 }

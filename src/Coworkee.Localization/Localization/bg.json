@@ -3262,5 +3262,15 @@
   "Add group": "Добавяне на група",
   "Hide empty values": "Скриване на празните стойности",
   "Grid": "Мрежа",
-  "Tabs": "Раздели"
+  "Tabs": "Раздели",
+  "Opens in a new tab": "Отваря се в нов раздел",
+  "This entry of the navigation does not exist, or you may not open it.": "Този елемент от навигацията не съществува или нямате право да го отворите.",
+  "Opens": "Отваряне",
+  "In the layout": "В оформлението",
+  "In a new tab": "В нов раздел",
+  "Default ({0})": "По подразбиране ({0})",
+  "in the layout": "в оформлението",
+  "in a new tab": "в нов раздел",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Друг сайт се показва в рамката само ако го позволява (X-Frame-Options, frame-ancestors на неговата Content-Security-Policy); в противен случай го отворете в нов раздел.",
+  "Open in a new tab without layout": "Отваряне в нов раздел без оформление"
 }

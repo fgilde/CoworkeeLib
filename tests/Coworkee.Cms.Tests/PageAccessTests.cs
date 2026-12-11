@@ -142,7 +142,7 @@ public sealed class PageAccessTests(CmsApp app) : IAsyncLifetime
         var erin = await CreateUserAsync("erin@acme.test");
         var bob = await CreateUserAsync("bob@acme.test");
         var role = await CreateRoleAsync("Readers", erin);
-        await CreateAsync(Admin, Page("public", CmsAccess.Anonymous) with { InFooter = true, FooterOrder = 2, Icon = "info" });
+        await CreateAsync(Admin, Page("public", CmsAccess.Anonymous) with { InFooter = true, FooterOrder = 2, Icon = "info", WithLayout = false });
         await CreateAsync(Admin, Page("members"));
         await CreateAsync(Admin, Page("readers", CmsAccess.Roles) with { RoleIds = [role] });
         await CreateAsync(Admin, Page("team", CmsAccess.Groups) with { GroupIds = [Guid.NewGuid()] });
@@ -151,7 +151,8 @@ public sealed class PageAccessTests(CmsApp app) : IAsyncLifetime
         (await VisibleAsync(app.As(bob, _setup.TenantId))).ShouldBe(["members", "public"]);
         (await VisibleAsync(app.As(erin, _setup.TenantId))).ShouldBe(["members", "public", "readers"]);
         var pub = (await SignedOut.GetFromJsonAsync<List<CmsVisiblePageDto>>($"{Pages}/visible", Ct))!.Single();
-        (pub.Icon, pub.InFooter, pub.FooterOrder, pub.Access).ShouldBe(("info", true, 2, CmsAccess.Anonymous));
+        // without the layout the navigation opens it in a new tab by default
+        (pub.Icon, pub.InFooter, pub.FooterOrder, pub.Access, pub.WithLayout).ShouldBe(("info", true, 2, CmsAccess.Anonymous, false));
     }
 
     [Fact]

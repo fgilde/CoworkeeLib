@@ -1,5 +1,6 @@
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
+using Coworkee.Contracts.Settings;
 using Shouldly;
 
 namespace Coworkee.Client.Blazor.Tests;
@@ -33,7 +34,7 @@ public sealed class NavigationItemsTests
         Keys(entries).ShouldBe(["/dash", "/reports", "/admin/roles", "/admin/users", "/admin/jobs", "/admin/lang"]);
         entries.Select(e => e.Section).ShouldBe([null, null, Id, Id, Sys, "Administration/Localization"]);
         entries.Select(e => e.Title).ShouldBe(["Dashboard", "Reports", "Roles", "Users", "Jobs", "Languages"]);
-        entries.ShouldAllBe(e => !e.Hidden && e.Rule == null && e.Target == null && !e.NewTab);
+        entries.ShouldAllBe(e => !e.Hidden && e.Rule == null && e.Target == null && e.OpenMode == NavOpenMode.Default);
         sections.Select(s => s.Path).ShouldBe(["Administration", Id, Sys, "Administration/Localization"]);
         sections.Select(s => s.Title).ShouldBe(["Administration", "Identity", "System", "Localization"]);
     }
@@ -120,11 +121,11 @@ public sealed class NavigationItemsTests
     public void Own_link_and_target_rows_become_entries()
     {
         var (sections, entries) = Arrange(
-            new NavItemSetting("link:1", "Insights", "Help", "fa-solid fa-link", Href: "https://example.com", NewTab: true),
+            new NavItemSetting("link:1", "Insights", "Help", "fa-solid fa-link", Href: "https://example.com", OpenMode: NavOpenMode.Standalone),
             new NavItemSetting("report:abc", "Insights", "Volumes", Target: "report:abc"));
 
         var link = entries.Single(e => e.Key == "link:1");
-        (link.Title, link.Href, link.NewTab, link.Section, link.Icon, link.Contributed).ShouldBe(("Help", "https://example.com", true, "Insights", "fa-solid fa-link", null));
+        (link.Title, link.Href, link.OpenMode, link.Section, link.Icon, link.Contributed).ShouldBe(("Help", "https://example.com", NavOpenMode.Standalone, "Insights", "fa-solid fa-link", null));
         var report = entries.Single(e => e.Key == "report:abc");
         (report.Target, report.Href, report.Title).ShouldBe(("report:abc", null, "Volumes"));
         sections.Select(s => s.Path).ShouldContain("Insights");
@@ -251,11 +252,11 @@ public sealed class NavigationItemsTests
         CoworkeeNavItem[] items = [.. Sample, new("API", "/api-docs", "a", ForceLoad: true, FormerHrefs: ["/swagger"])];
 
         var (_, entries) = NavigationItems.Arrange(items, new NavigationMenuOptions(),
-            [new NavItemSetting("/swagger", Sys, "Developer API", Hidden: true, Permissions: ["P"], NewTab: true)]);
+            [new NavItemSetting("/swagger", Sys, "Developer API", Hidden: true, Permissions: ["P"], OpenMode: NavOpenMode.Standalone)]);
 
         var api = entries.Single(e => e.Contributed?.Href == "/api-docs");
         api.Key.ShouldBe("/api-docs");
-        (api.Title, api.Section, api.Hidden, api.NewTab).ShouldBe(("Developer API", Sys, true, true));
+        (api.Title, api.Section, api.Hidden, api.OpenMode).ShouldBe(("Developer API", Sys, true, NavOpenMode.Standalone));
         api.Rule!.Permissions.ShouldBe(["P"]);
         entries.Count(e => e.Contributed?.Href == "/api-docs").ShouldBe(1);
     }
@@ -269,5 +270,83 @@ public sealed class NavigationItemsTests
         new NavigationMenuOptions().IsHidden(api).ShouldBeFalse();
         new NavigationMenuOptions().Place("/swagger", Sys, "Docs").Arrange(api).ShouldBe(api with { Group = Sys, Title = "Docs" });
         NavigationItems.Arrange([.. Sample, api], new NavigationMenuOptions().Hide("/swagger"), []).Entries.ShouldNotContain(e => e.Key == "/api-docs");
+    }
+
+    [Fact]
+    public void A_saved_new_tab_reads_as_standalone_and_is_written_as_the_open_mode_only()
+    {
+        var rows = NavigationItems.Parse("""[{"key":"link:1","title":"Help","href":"https://example.com","newTab":true},{"key":"/dash","newTab":true,"openMode":"InLayout"}]""");
+
+        rows[0].OpenMode.ShouldBe(NavOpenMode.Standalone);
+        // an open mode saved next to it wins
+        rows[1].OpenMode.ShouldBe(NavOpenMode.InLayout);
+        var json = NavigationItems.Serialize(rows);
+        json.ShouldNotContain("newTab");
+        json.ShouldContain("\"openMode\":\"Standalone\"");
+        NavigationItems.Serialize([new NavItemSetting("/dash")]).ShouldNotContain("openMode");
+    }
+
+    [Fact]
+    public void Default_open_mode_follows_the_target()
+    {
+        CoworkeeNavItem[] items = [.. Sample, new("API", "/api", "a", ForceLoad: true), new("Ref", "/ref", "r", ForceLoad: true, OpenMode: NavOpenMode.Standalone)];
+        var (_, entries) = NavigationItems.Arrange(items, new NavigationMenuOptions(),
+        [
+            new NavItemSetting("link:1", Title: "Site", Href: "https://example.com"),
+            new NavItemSetting("link:2", Title: "Docs", Href: "/docs"),
+            new NavItemSetting("page:1", Title: "Page", Target: "page:1"),
+            new NavItemSetting("/dash", OpenMode: NavOpenMode.Standalone),
+        ]);
+        NavOpenMode Opens(string key, NavOpenMode target = NavOpenMode.InLayout) => NavigationItems.Opens(entries.Single(e => e.Key == key), target);
+
+        // app pages and contributed links without a choice in the layout, a declared default as declared
+        Opens("/reports").ShouldBe(NavOpenMode.InLayout);
+        Opens("/api").ShouldBe(NavOpenMode.InLayout);
+        Opens("/ref").ShouldBe(NavOpenMode.Standalone);
+        // own links: another site in a new tab, a page of the app in the layout
+        Opens("link:1").ShouldBe(NavOpenMode.Standalone);
+        Opens("link:2").ShouldBe(NavOpenMode.InLayout);
+        // a target as its provider says
+        Opens("page:1").ShouldBe(NavOpenMode.InLayout);
+        Opens("page:1", NavOpenMode.Standalone).ShouldBe(NavOpenMode.Standalone);
+        // the administrator's choice wins
+        Opens("/dash").ShouldBe(NavOpenMode.Standalone);
+    }
+
+    [Theory]
+    [InlineData("/admin/users", false, "/admin/users?embed=1")]
+    [InlineData("/developer?tab=sdks#top", false, "/developer?tab=sdks&embed=1#top")]
+    [InlineData("/x?embed=0&a=1", false, "/x?a=1&embed=1")]
+    [InlineData("/api-docs?reference", true, "/api-docs?reference")]
+    [InlineData("https://example.com/a", false, "https://example.com/a")]
+    public void A_new_tab_opens_a_page_of_the_app_without_layout_and_others_as_they_are(string href, bool forceLoad, string expected) =>
+        NavigationItems.StandaloneHref(href, forceLoad).ShouldBe(expected);
+
+    [Fact]
+    public void Only_server_pages_and_other_sites_in_the_layout_are_framed()
+    {
+        NavigationItems.InFrame(NavOpenMode.InLayout, "https://example.com", false).ShouldBeTrue();
+        NavigationItems.InFrame(NavOpenMode.InLayout, "/api-docs?reference", true).ShouldBeTrue();
+        NavigationItems.InFrame(NavOpenMode.InLayout, "/admin/users", false).ShouldBeFalse();
+        NavigationItems.InFrame(NavOpenMode.Standalone, "https://example.com", false).ShouldBeFalse();
+        NavigationItems.FrameHref("/api-docs?reference").ShouldBe("/view?entry=%2Fapi-docs%3Freference");
+    }
+
+    [Fact]
+    public void Frame_sources_are_the_origins_of_own_links_to_other_sites_in_the_layout()
+    {
+        var json = NavigationItems.Serialize(
+        [
+            new NavItemSetting("link:1", Href: "https://grafana.example.com/d/1", OpenMode: NavOpenMode.InLayout),
+            new NavItemSetting("link:2", Href: "https://grafana.example.com/d/2", OpenMode: NavOpenMode.InLayout),
+            new NavItemSetting("link:3", Href: "https://other.example.com", OpenMode: NavOpenMode.Standalone),
+            new NavItemSetting("link:4", Href: "https://default.example.com"),
+            new NavItemSetting("link:5", Href: "/docs", OpenMode: NavOpenMode.InLayout),
+            new NavItemSetting("/dash", OpenMode: NavOpenMode.InLayout),
+        ]);
+
+        NavigationSettings.FrameSources(json).ShouldBe(["https://grafana.example.com"]);
+        NavigationSettings.FrameSources("not json").ShouldBeEmpty();
+        NavigationSettings.FrameSources(null).ShouldBeEmpty();
     }
 }

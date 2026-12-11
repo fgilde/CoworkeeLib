@@ -1,4 +1,5 @@
 @using MudBlazor.Extensions.Components
+@using Coworkee.Contracts.Settings
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="nav-link-dialog">
     <DialogContent>
         <MudForm @ref="_form" Spacing="2">
@@ -9,7 +10,22 @@
                               HelperText="@L["A relative address like /docs or one starting with http:// or https://."]" Immediate="true" data-testid="nav-link-href" />
             }
             <MudExIconPicker @bind-Value="_icon" Label="@L["Icon"]" data-testid="nav-link-icon" />
-            @if (WithAddress)
+            @if (WithOpenMode)
+            {
+                <MudSelect T="NavOpenMode" @bind-Value="_openMode" Label="@L["Opens"]" ToStringFunc="OpenModeText" data-testid="nav-link-open-mode">
+                    @foreach (var mode in Enum.GetValues<NavOpenMode>())
+                    {
+                        <MudSelectItem T="NavOpenMode" Value="mode">@OpenModeText(mode)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (FramesOtherSite)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" data-testid="nav-link-frame-hint">
+                        @L["Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab."]
+                    </MudAlert>
+                }
+            }
+            else if (WithAddress)
             {
                 <MudSwitch T="bool" @bind-Value="_newTab" Color="Color.Primary" Label="@L["New tab"]" data-testid="nav-link-new-tab" />
             }

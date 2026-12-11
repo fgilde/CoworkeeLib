@@ -115,6 +115,7 @@ public static class CoworkeeClientExtensions
         services.AddScoped<People.UserCards>();
         services.AddScoped<People.Presence>();
         services.AddScoped<Navigation.NavigationBadges>();
+        services.AddScoped<Navigation.VisibleNavigation>();
         services.AddScoped<PermissionStore>();
         services.AddScoped<Features.FeatureStore>();
         services.AddScoped<Data.IClientValues, Data.ClientValues>();

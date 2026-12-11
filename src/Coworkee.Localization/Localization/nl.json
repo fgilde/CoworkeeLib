@@ -3262,5 +3262,15 @@
   "Add group": "Groep toevoegen",
   "Hide empty values": "Lege waarden verbergen",
   "Grid": "Raster",
-  "Tabs": "Tabbladen"
+  "Tabs": "Tabbladen",
+  "Opens in a new tab": "Opent in een nieuw tabblad",
+  "This entry of the navigation does not exist, or you may not open it.": "Dit item van de navigatie bestaat niet, of je mag het niet openen.",
+  "Opens": "Opent",
+  "In the layout": "In de lay-out",
+  "In a new tab": "In een nieuw tabblad",
+  "Default ({0})": "Standaard ({0})",
+  "in the layout": "in de lay-out",
+  "in a new tab": "in een nieuw tabblad",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Een andere site verschijnt alleen in het kader als die dat toestaat (X-Frame-Options, frame-ancestors van zijn Content-Security-Policy); open hem anders in een nieuw tabblad.",
+  "Open in a new tab without layout": "Openen in een nieuw tabblad zonder lay-out"
 }

@@ -4,6 +4,7 @@ using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Realtime;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Realtime;
+using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 
@@ -23,8 +24,8 @@ public sealed class CmsNavigationTargets(
     private readonly List<IAsyncDisposable> _subscriptions = [];
     private bool _disposed;
 
-    // the slugs of the pages loaded last: Href gets only the id, and is asked after OpenableAsync
-    private IReadOnlyDictionary<string, string> _slugs = new Dictionary<string, string>();
+    // the pages loaded last: Href and OpenMode get only the id, and are asked after OpenableAsync
+    private IReadOnlyDictionary<string, CmsVisiblePageDto> _pages = new Dictionary<string, CmsVisiblePageDto>();
 
     public string Kind => "page";
 
@@ -43,7 +44,10 @@ public sealed class CmsNavigationTargets(
         return (await VisibleAsync(ct)).Select(p => p.Id.ToString()).Where(wanted.Contains).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
-    public string Href(string id) => "/" + options.Path(_slugs.GetValueOrDefault(id));
+    public string Href(string id) => "/" + options.Path(_pages.GetValueOrDefault(id)?.Slug);
+
+    /// <summary>A page without the app's layout opens in a new tab; it follows the page's setting (a saved page raises <see cref="Changed"/>).</summary>
+    public NavOpenMode OpenMode(string id) => _pages.GetValueOrDefault(id) is { WithLayout: false } ? NavOpenMode.Standalone : NavOpenMode.InLayout;
 
     /// <summary>The address of a page.</summary>
     public string Href(CmsVisiblePageDto page) => "/" + options.Path(page.Slug);
@@ -53,7 +57,7 @@ public sealed class CmsNavigationTargets(
     {
         Follow();
         var pages = await api.GetVisiblePagesAsync(ct);
-        _slugs = pages.ToDictionary(p => p.Id.ToString(), p => p.Slug, StringComparer.OrdinalIgnoreCase);
+        _pages = pages.ToDictionary(p => p.Id.ToString(), StringComparer.OrdinalIgnoreCase);
         return pages;
     }
 

@@ -3262,5 +3262,15 @@
   "Add group": "Přidat skupinu",
   "Hide empty values": "Skrýt prázdné hodnoty",
   "Grid": "Mřížka",
-  "Tabs": "Karty"
+  "Tabs": "Karty",
+  "Opens in a new tab": "Otevře se na nové kartě",
+  "This entry of the navigation does not exist, or you may not open it.": "Tato položka navigace neexistuje, nebo ji nesmíte otevřít.",
+  "Opens": "Otevírá se",
+  "In the layout": "V rozložení",
+  "In a new tab": "Na nové kartě",
+  "Default ({0})": "Výchozí ({0})",
+  "in the layout": "v rozložení",
+  "in a new tab": "na nové kartě",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Jiný web se v rámu zobrazí jen tehdy, když to povoluje (X-Frame-Options, frame-ancestors v jeho Content-Security-Policy); jinak ho otevřete na nové kartě.",
+  "Open in a new tab without layout": "Otevřít na nové kartě bez rozložení"
 }

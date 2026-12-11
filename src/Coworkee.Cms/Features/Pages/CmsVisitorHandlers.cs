@@ -57,7 +57,7 @@ internal sealed class CmsVisitorHandlers(CoworkeeDbContext db, ICurrentUser curr
         var pages = await VisibleAsync(_ => true,
             p => new
             {
-                Page = new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access),
+                Page = new CmsVisiblePageDto(p.Id, p.Slug, p.Title, p.Icon, p.InFooter, p.FooterOrder, p.Access, p.WithLayout),
                 Titles = p.TranslatedTitles,
             }, cancellationToken);
         return pages.Select(p => CmsPageTranslation.Pick(p.Titles, t => t.Culture, chain) is { Title.Length: > 0 } t ? p.Page with { Title = t.Title } : p.Page).ToList();

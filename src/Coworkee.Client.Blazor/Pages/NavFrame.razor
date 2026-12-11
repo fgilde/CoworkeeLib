@@ -1,0 +1,26 @@
+<style>
+    .cw-nav-frame { display: block; width: 100%; height: calc(100dvh - 200px); min-height: 420px; border: 1px solid var(--mud-palette-lines-default); border-radius: 8px; background: var(--mud-palette-surface); }
+</style>
+
+@if (!_loaded)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_entry is null)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" data-testid="nav-frame-missing">@L["This entry of the navigation does not exist, or you may not open it."]</MudAlert>
+}
+else
+{
+    <PageTitle>@Title</PageTitle>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3 cw-page-header" data-testid="page-header">
+        <MudIcon Icon="@_entry.Icon" Color="Color.Primary" />
+        <MudText Typo="Typo.h5" Color="Color.Primary" Class="text-truncate">@Title</MudText>
+        <MudSpacer />
+        <MudButton Href="@_entry.Href" Target="_blank" Rel="noopener noreferrer" Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                   EndIcon="@Icons.Material.Outlined.OpenInNew" data-testid="nav-frame-new-tab">@L["Open in a new tab"]</MudButton>
+    </MudStack>
+    @* a page of this app's server runs as it is (the API reference needs its scripts); another site gets the sandbox of the embed widget *@
+    <iframe @key="_entry.Href" class="cw-nav-frame" src="@_entry.Href" title="@Title" sandbox="@Sandbox" referrerpolicy="@(External ? "no-referrer" : null)"
+            data-testid="nav-frame"></iframe>
+}

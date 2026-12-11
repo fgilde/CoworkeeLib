@@ -96,10 +96,20 @@ else if (_entries is not null)
                 {
                     <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Class="ml-auto" data-nav-badge="@context.Value!.Href">@count</MudChip>
                 }
+                @if (Standalone(context.Value))
+                {
+                    @NewTabIcon(Badges[context.Value!.Href] > 0 ? "ml-1" : "ml-auto")
+                }
             </div>
         </ItemContentTemplate>
     </MudExTreeView>
 }
+
+<style>
+    .cw-nav-new-tab { opacity: .6; flex-shrink: 0; vertical-align: middle; }
+    .cw-nav-mini-link { position: relative; display: inline-flex; }
+    .cw-nav-mini-new-tab { position: absolute; right: -4px; bottom: -2px; font-size: 11px !important; pointer-events: none; }
+</style>
 
 @code {
     private RenderFragment MiniItem(TreeViewItemContext<NavigationEntry> context) => @<text>
@@ -113,12 +123,22 @@ else if (_entries is not null)
         }
     </text>;
 
-    private RenderFragment MiniLink(NavigationEntry entry) => @<MudTooltip Text="@L[entry.Text]" Placement="Placement.End">
+    private RenderFragment MiniLink(NavigationEntry entry) => @<MudTooltip Text="@(Standalone(entry) ? $"{L[entry.Text]} ({L["Opens in a new tab"]})" : L[entry.Text])" Placement="Placement.End">
         <MudBadge Content="@Badges[entry.Href]" Visible="@(Badges[entry.Href] > 0)" Color="Color.Secondary" Overlap="true" Max="99">
-            <MudIconButton Icon="@entry.Icon" Size="Size.Small" Class="ml-1 mt-1" OnClick="() => SelectAsync(entry)" aria-label="@L[entry.Text]"
-                           Color="@(entry == _selected ? Color.Primary : Color.Default)" data-nav="@entry.Href" />
+            <span class="cw-nav-mini-link">
+                <MudIconButton Icon="@entry.Icon" Size="Size.Small" Class="ml-1 mt-1" OnClick="() => SelectAsync(entry)" aria-label="@L[entry.Text]"
+                               Color="@(entry == _selected ? Color.Primary : Color.Default)" data-nav="@entry.Href" />
+                @if (Standalone(entry))
+                {
+                    @NewTabIcon("cw-nav-mini-new-tab")
+                }
+            </span>
         </MudBadge>
     </MudTooltip>;
+
+    // a small sign at the end of a link that opens in a new tab
+    private RenderFragment NewTabIcon(string @class) => @<MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Class="@($"cw-nav-new-tab {@class}")" Style="font-size:14px"
+                                                               Title="@L["Opens in a new tab"]" data-nav-new-tab="true" />;
 
     private RenderFragment GroupItems(IEnumerable<NavigationEntry> entries) => @<text>
         @foreach (var entry in entries)
@@ -138,6 +158,10 @@ else if (_entries is not null)
                     @if (Badges[entry.Href] is > 0 and var count)
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Class="ml-2">@count</MudChip>
+                    }
+                    @if (Standalone(entry))
+                    {
+                        @NewTabIcon("ml-2")
                     }
                 </MudMenuItem>
             }

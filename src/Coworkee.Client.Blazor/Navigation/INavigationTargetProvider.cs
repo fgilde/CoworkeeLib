@@ -19,6 +19,12 @@ public interface INavigationTargetProvider
 
     string Href(string id);
 
+    /// <summary>
+    /// How an entry of the target opens unless the administrator chose otherwise; asked after <see cref="PickableAsync"/> or <see cref="OpenableAsync"/>
+    /// (raise <see cref="Changed"/> when it changes). In the layout unless the provider says otherwise.
+    /// </summary>
+    Contracts.Settings.NavOpenMode OpenMode(string id) => Contracts.Settings.NavOpenMode.InLayout;
+
     /// <summary>The targets or who may open them changed (e.g. a report shared, unshared or deleted).</summary>
     event Action? Changed;
 }

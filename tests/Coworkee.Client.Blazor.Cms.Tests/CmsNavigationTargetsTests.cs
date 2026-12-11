@@ -1,6 +1,7 @@
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Realtime;
+using Coworkee.Contracts.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -25,6 +26,25 @@ public sealed class CmsNavigationTargetsTests : CmsTestBase
         targets.Kind.ShouldBe("page");
         openable.ShouldBe([help.Id.ToString()]);
         targets.Href(help.Id.ToString()).ShouldBe("/pages/help/getting-started");
+    }
+
+    [Fact]
+    public async Task A_page_without_the_layout_opens_in_a_new_tab_and_follows_the_page()
+    {
+        var landing = Visible("Landing", "landing") with { WithLayout = false };
+        var help = Visible("Help", "help");
+        Api.GetVisiblePagesAsync(Arg.Any<CancellationToken>()).Returns([landing, help]);
+        var targets = Targets();
+
+        await targets.OpenableAsync([landing.Id.ToString(), help.Id.ToString()], TestContext.Current.CancellationToken);
+
+        targets.OpenMode(landing.Id.ToString()).ShouldBe(NavOpenMode.Standalone);
+        targets.OpenMode(help.Id.ToString()).ShouldBe(NavOpenMode.InLayout);
+
+        // the page gets the layout back: the next load (after its realtime signal) says so
+        Api.GetVisiblePagesAsync(Arg.Any<CancellationToken>()).Returns([landing with { WithLayout = true }, help]);
+        await targets.OpenableAsync([landing.Id.ToString()], TestContext.Current.CancellationToken);
+        targets.OpenMode(landing.Id.ToString()).ShouldBe(NavOpenMode.InLayout);
     }
 
     [Fact]

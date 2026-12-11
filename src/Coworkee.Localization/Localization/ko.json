@@ -3262,5 +3262,15 @@
   "Add group": "그룹 추가",
   "Hide empty values": "빈 값 숨기기",
   "Grid": "그리드",
-  "Tabs": "탭"
+  "Tabs": "탭",
+  "Opens in a new tab": "새 탭에서 열림",
+  "This entry of the navigation does not exist, or you may not open it.": "이 탐색 항목이 없거나 열 권한이 없습니다.",
+  "Opens": "열기 방식",
+  "In the layout": "레이아웃 안에서",
+  "In a new tab": "새 탭에서",
+  "Default ({0})": "기본값({0})",
+  "in the layout": "레이아웃 안에서",
+  "in a new tab": "새 탭에서",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "다른 사이트는 허용하는 경우에만 프레임에 표시됩니다(X-Frame-Options, Content-Security-Policy의 frame-ancestors). 그렇지 않으면 새 탭에서 여세요.",
+  "Open in a new tab without layout": "레이아웃 없이 새 탭에서 열기"
 }

@@ -101,6 +101,12 @@ else
             case HeaderItems.Assistant:
                 <AuthorizeView><Authorized><AssistantLauncher InAppBar="true" /></Authorized></AuthorizeView>
                 break;
+            case HeaderItems.Standalone:
+                <MudTooltip Text="@L["Open in a new tab without layout"]" Placement="tooltip">
+                    <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Color="Color.Inherit" Size="Size.Small" OnClick="OpenStandaloneAsync"
+                                   aria-label="@L["Open in a new tab without layout"]" data-testid="standalone-button" />
+                </MudTooltip>
+                break;
             case HeaderItems.About:
                 <MudIconButton Icon="@Icons.Material.Outlined.Info" Color="Color.Inherit" Size="Size.Small" OnClick="ShowAboutAsync" aria-label="@L["About"]" data-testid="about-button" />
                 break;
@@ -144,6 +150,9 @@ else
                 break;
             case HeaderItems.Assistant:
                 <AuthorizeView><Authorized><AssistantLauncher InAppBar="true" Nested="true" /></Authorized></AuthorizeView>
+                break;
+            case HeaderItems.Standalone:
+                <MudMenuItem Icon="@Icons.Material.Outlined.OpenInNew" OnClick="OpenStandaloneAsync" data-testid="standalone-button">@L["Open in a new tab without layout"]</MudMenuItem>
                 break;
             case HeaderItems.About:
                 <MudMenuItem Icon="@Icons.Material.Outlined.Info" OnClick="ShowAboutAsync" data-testid="about-button">@L["About"]</MudMenuItem>

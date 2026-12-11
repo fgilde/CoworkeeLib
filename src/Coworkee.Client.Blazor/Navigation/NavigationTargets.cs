@@ -41,6 +41,13 @@ public static class NavigationTargets
         return pickable.FirstOrDefault(p => p.Provider.Kind == kind).Targets?.FirstOrDefault(t => t.Id == id);
     }
 
+    /// <summary>How the provider of <paramref name="target"/> (<c>kind:id</c>) opens it by default; asked after its targets loaded. Without a provider: in the layout.</summary>
+    public static Contracts.Settings.NavOpenMode OpenMode(IEnumerable<INavigationTargetProvider> providers, string target)
+    {
+        var (kind, id) = Split(target);
+        return providers.FirstOrDefault(p => p.Kind == kind)?.OpenMode(id) ?? Contracts.Settings.NavOpenMode.InLayout;
+    }
+
     /// <summary>The address of each of <paramref name="targets"/> the current user may open (one call per kind); a failing provider only loses its own.</summary>
     public static async Task<IReadOnlyDictionary<string, string>> ResolveAsync(
         IEnumerable<INavigationTargetProvider> providers, IEnumerable<string> targets, ILogger logger)

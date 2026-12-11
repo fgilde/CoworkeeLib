@@ -18,6 +18,9 @@ public static class HeaderItems
     public const string Assistant = "assistant";
     public const string About = "about";
 
+    /// <summary>Opens the current page in a new tab without the app's layout (<c>embed=1</c>).</summary>
+    public const string Standalone = "standalone";
+
     private static readonly JsonSerializerOptions Json = Coworkee.Contracts.CoworkeeJson.Web;
 
     // app items keep their own small orders and sit between the search and the language menu, as before the header could be arranged
@@ -32,6 +35,7 @@ public static class HeaderItems
         new(Role, "Act as", Icons.Material.Outlined.Shield, 10_450),
         new(User, "Account", Icons.Material.Outlined.AccountCircle, 10_500),
         new(Assistant, "Assistant", Icons.Material.Outlined.AutoAwesome, 10_600),
+        new(Standalone, "Open in a new tab without layout", Icons.Material.Outlined.OpenInNew, 10_650),
         new(About, "About", Icons.Material.Outlined.Info, 10_700),
     ];
 
@@ -69,7 +73,7 @@ public static class HeaderItems
     }
 
     /// <summary>On phones these leave the bar for the overflow menu.</summary>
-    public static IReadOnlySet<string> FoldOnPhones { get; } = new HashSet<string>(StringComparer.Ordinal) { Language, Theme, RightToLeft, DarkMode, About };
+    public static IReadOnlySet<string> FoldOnPhones { get; } = new HashSet<string>(StringComparer.Ordinal) { Language, Theme, RightToLeft, DarkMode, Standalone, About };
 
     public static IReadOnlyList<HeaderItem> All(IEnumerable<IAppBarContributor> contributors)
     {

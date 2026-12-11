@@ -3262,5 +3262,15 @@
   "Add group": "Lägg till grupp",
   "Hide empty values": "Dölj tomma värden",
   "Grid": "Rutnät",
-  "Tabs": "Flikar"
+  "Tabs": "Flikar",
+  "Opens in a new tab": "Öppnas i en ny flik",
+  "This entry of the navigation does not exist, or you may not open it.": "Den här posten i navigeringen finns inte, eller så får du inte öppna den.",
+  "Opens": "Öppnas",
+  "In the layout": "I layouten",
+  "In a new tab": "I en ny flik",
+  "Default ({0})": "Standard ({0})",
+  "in the layout": "i layouten",
+  "in a new tab": "i en ny flik",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "En annan webbplats visas bara i ramen om den tillåter det (X-Frame-Options, frame-ancestors i dess Content-Security-Policy); öppna den annars i en ny flik.",
+  "Open in a new tab without layout": "Öppna i en ny flik utan layout"
 }

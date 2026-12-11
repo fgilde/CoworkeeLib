@@ -3262,5 +3262,15 @@
   "Add group": "Προσθήκη ομάδας",
   "Hide empty values": "Απόκρυψη κενών τιμών",
   "Grid": "Πλέγμα",
-  "Tabs": "Καρτέλες"
+  "Tabs": "Καρτέλες",
+  "Opens in a new tab": "Ανοίγει σε νέα καρτέλα",
+  "This entry of the navigation does not exist, or you may not open it.": "Αυτή η καταχώριση της πλοήγησης δεν υπάρχει ή δεν επιτρέπεται να την ανοίξετε.",
+  "Opens": "Άνοιγμα",
+  "In the layout": "Μέσα στη διάταξη",
+  "In a new tab": "Σε νέα καρτέλα",
+  "Default ({0})": "Προεπιλογή ({0})",
+  "in the layout": "μέσα στη διάταξη",
+  "in a new tab": "σε νέα καρτέλα",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Ένας άλλος ιστότοπος εμφανίζεται στο πλαίσιο μόνο αν το επιτρέπει (X-Frame-Options, frame-ancestors της Content-Security-Policy του)· διαφορετικά ανοίξτε τον σε νέα καρτέλα.",
+  "Open in a new tab without layout": "Άνοιγμα σε νέα καρτέλα χωρίς διάταξη"
 }

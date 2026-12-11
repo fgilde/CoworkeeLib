@@ -3262,5 +3262,15 @@
   "Add group": "បន្ថែមក្រុម",
   "Hide empty values": "លាក់តម្លៃទទេ",
   "Grid": "ក្រឡា",
-  "Tabs": "ផ្ទាំង"
+  "Tabs": "ផ្ទាំង",
+  "Opens in a new tab": "នឹងបើកក្នុងផ្ទាំងថ្មី",
+  "This entry of the navigation does not exist, or you may not open it.": "ធាតុនេះនៃការរុករកមិនមានទេ ឬអ្នកមិនអាចបើកវាបានទេ។",
+  "Opens": "របៀបបើក",
+  "In the layout": "ក្នុងប្លង់",
+  "In a new tab": "ក្នុងផ្ទាំងថ្មី",
+  "Default ({0})": "លំនាំដើម ({0})",
+  "in the layout": "ក្នុងប្លង់",
+  "in a new tab": "ក្នុងផ្ទាំងថ្មី",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "គេហទំព័រផ្សេងបង្ហាញក្នុងស៊ុមបានតែនៅពេលវាអនុញ្ញាតប៉ុណ្ណោះ (X-Frame-Options, frame-ancestors នៃ Content-Security-Policy របស់វា); បើមិនដូច្នោះទេ សូមបើកវាក្នុងផ្ទាំងថ្មី។",
+  "Open in a new tab without layout": "បើកក្នុងផ្ទាំងថ្មីដោយគ្មានប្លង់"
 }

@@ -15,11 +15,15 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
 
     public bool ForceLoad { get; set; }
 
-    public bool NewTab { get; set; }
+    /// <summary>The key of the arranged entry (<see cref="NavEntry.Key"/>); null for groups and Home.</summary>
+    public string? Key { get; set; }
+
+    /// <summary>How the link opens: <see cref="Contracts.Settings.NavOpenMode.Standalone"/> in a new tab, else here (a page of the server or another site in a frame).</summary>
+    public Contracts.Settings.NavOpenMode OpenMode { get; set; } = Contracts.Settings.NavOpenMode.InLayout;
 
     public override string ToString() => Text;
 
-    /// <summary>The arranged navigation (Hrefs resolved): links without a section first, then the sections in order; a section without links does not show.</summary>
+    /// <summary>The arranged navigation (Hrefs and open modes resolved, <see cref="VisibleNavigation"/>): links without a section first, then the sections in order; a section without links does not show.</summary>
     public static HashSet<NavigationEntry> Build(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries, string? homeTitle)
     {
         var root = new NavigationEntry { Children = [] };
@@ -54,8 +58,16 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
         return root.Children;
     }
 
-    private static NavigationEntry Link(NavEntry e, NavigationEntry? parent) =>
-        new() { Text = e.Title, Icon = e.Icon, Href = e.Href, ForceLoad = e.ForceLoad, NewTab = e.NewTab, Parent = parent! };
+    // a page of the server or another site in the layout goes to the frame page, which finds it again by its key
+    private static NavigationEntry Link(NavEntry e, NavigationEntry? parent)
+    {
+        var framed = NavigationItems.InFrame(e.OpenMode, e.Href, e.ForceLoad);
+        return new()
+        {
+            Text = e.Title, Icon = e.Icon, Href = framed ? NavigationItems.FrameHref(e.Key) : e.Href, ForceLoad = !framed && e.ForceLoad, Key = e.Key, OpenMode = e.OpenMode,
+            Parent = parent!,
+        };
+    }
 
     // a section is a node with Children; one that ends up without links is dropped, recursively
     private static void Prune(NavigationEntry node)

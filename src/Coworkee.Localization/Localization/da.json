@@ -3262,5 +3262,15 @@
   "Add group": "Tilføj gruppe",
   "Hide empty values": "Skjul tomme værdier",
   "Grid": "Gitter",
-  "Tabs": "Faner"
+  "Tabs": "Faner",
+  "Opens in a new tab": "Åbner i en ny fane",
+  "This entry of the navigation does not exist, or you may not open it.": "Dette punkt i navigationen findes ikke, eller du må ikke åbne det.",
+  "Opens": "Åbner",
+  "In the layout": "I layoutet",
+  "In a new tab": "I en ny fane",
+  "Default ({0})": "Standard ({0})",
+  "in the layout": "i layoutet",
+  "in a new tab": "i en ny fane",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Et andet websted vises kun i rammen, hvis det tillader det (X-Frame-Options, frame-ancestors i dets Content-Security-Policy); ellers skal du åbne det i en ny fane.",
+  "Open in a new tab without layout": "Åbn i en ny fane uden layout"
 }

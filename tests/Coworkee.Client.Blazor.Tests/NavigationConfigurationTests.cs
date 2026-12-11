@@ -409,4 +409,67 @@ public sealed class NavigationConfigurationTests : ClientTestBase
 
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v => v[NavigationSettings.Items] == null), Arg.Any<CancellationToken>());
     }
+
+    private async Task ChooseOpenModeAsync(NavOpenMode mode)
+    {
+        var select = _dialogs.FindComponent<MudSelect<NavOpenMode>>();
+        await _dialogs.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(mode));
+    }
+
+    [Fact]
+    public async Task The_open_mode_of_a_contributed_link_shows_its_default_and_saves_a_choice()
+    {
+        var page = RenderPage();
+        page.FindAll("[data-nav-item='/shop/orders'] [data-testid='nav-new-tab']").ShouldBeEmpty();
+
+        var editing = page.InvokeAsync(() => ActAsync(page, "/shop/orders", "nav-edit"));
+        _dialogs.WaitForElement("[data-testid='nav-link-open-mode']");
+        _dialogs.Markup.ShouldContain("Default (in the layout)");
+        await ChooseOpenModeAsync(NavOpenMode.Standalone);
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await editing;
+        page.WaitForAssertion(() => page.Find("[data-nav-item='/shop/orders'] [data-testid='nav-new-tab']"));
+        await SaveAsync(page);
+
+        await SavedAsync(rows => rows.Single(r => r.Key == "/shop/orders").OpenMode == NavOpenMode.Standalone
+            && rows.Single(r => r.Key == "/shop/products").OpenMode == NavOpenMode.Default);
+    }
+
+    [Fact]
+    public async Task A_target_shows_its_providers_default()
+    {
+        _provider.OpenMode("7").Returns(NavOpenMode.Standalone);
+        Setting("""[{"key":"report:7","title":"Sales","target":"report:7"}]""");
+        var page = RenderPage();
+        page.Find("[data-nav-item='report:7'] [data-testid='nav-new-tab']");
+
+        var editing = page.InvokeAsync(() => ActAsync(page, "report:7", "nav-edit"));
+        _dialogs.WaitForElement("[data-testid='nav-link-open-mode']");
+        _dialogs.Markup.ShouldContain("Default (in a new tab)");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-cancel']").ClickAsync(new()));
+        await editing;
+    }
+
+    [Fact]
+    public async Task Another_site_in_the_layout_shows_the_framing_hint_and_saves_in_the_layout()
+    {
+        var page = RenderPage();
+
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='nav-add-link']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-href']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-title']").InputAsync(new() { Value = "Grafana" }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-href']").InputAsync(new() { Value = "https://grafana.example.com" }));
+        // another site opens in a new tab by default: no frame, no hint
+        _dialogs.WaitForAssertion(() => _dialogs.Markup.ShouldContain("Default (in a new tab)"));
+        _dialogs.FindAll("[data-testid='nav-link-frame-hint']").ShouldBeEmpty();
+        _dialogs.FindAll("[data-testid='nav-link-new-tab']").ShouldBeEmpty();
+        await ChooseOpenModeAsync(NavOpenMode.InLayout);
+        _dialogs.WaitForElement("[data-testid='nav-link-frame-hint']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await adding;
+        page.WaitForAssertion(() => page.Find("[data-nav-item='link:1']"));
+        await SaveAsync(page);
+
+        await SavedAsync(rows => rows.Single(r => r.Key == "link:1").OpenMode == NavOpenMode.InLayout);
+    }
 }

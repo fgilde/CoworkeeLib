@@ -3262,5 +3262,15 @@
   "Add group": "Dodaj grupu",
   "Hide empty values": "Sakrij prazne vrijednosti",
   "Grid": "Mreža",
-  "Tabs": "Kartice"
+  "Tabs": "Kartice",
+  "Opens in a new tab": "Otvara se u novoj kartici",
+  "This entry of the navigation does not exist, or you may not open it.": "Ova stavka navigacije ne postoji ili je ne smijete otvoriti.",
+  "Opens": "Otvara se",
+  "In the layout": "U izgledu",
+  "In a new tab": "U novoj kartici",
+  "Default ({0})": "Zadano ({0})",
+  "in the layout": "u izgledu",
+  "in a new tab": "u novoj kartici",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Druga web-stranica prikazuje se u okviru samo ako to dopušta (X-Frame-Options, frame-ancestors njezine Content-Security-Policy); inače je otvorite u novoj kartici.",
+  "Open in a new tab without layout": "Otvori u novoj kartici bez izgleda"
 }

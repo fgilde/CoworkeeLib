@@ -3262,5 +3262,15 @@
   "Add group": "Aggiungi gruppo",
   "Hide empty values": "Nascondi i valori vuoti",
   "Grid": "Griglia",
-  "Tabs": "Schede"
+  "Tabs": "Schede",
+  "Opens in a new tab": "Si apre in una nuova scheda",
+  "This entry of the navigation does not exist, or you may not open it.": "Questa voce della navigazione non esiste, oppure non puoi aprirla.",
+  "Opens": "Si apre",
+  "In the layout": "Nel layout",
+  "In a new tab": "In una nuova scheda",
+  "Default ({0})": "Predefinito ({0})",
+  "in the layout": "nel layout",
+  "in a new tab": "in una nuova scheda",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Un altro sito appare nel riquadro solo se lo consente (X-Frame-Options, frame-ancestors della sua Content-Security-Policy); altrimenti aprilo in una nuova scheda.",
+  "Open in a new tab without layout": "Apri in una nuova scheda senza layout"
 }

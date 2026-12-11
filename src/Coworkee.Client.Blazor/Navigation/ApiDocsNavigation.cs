@@ -4,6 +4,7 @@ using Coworkee.Client.Blazor.Security;
 using Coworkee.Contracts.Ai;
 using Coworkee.Contracts.ApiDocs;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Webhooks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -27,9 +28,10 @@ internal sealed class ApiDocsNavigation : INavigationContributor
         // a saved arrangement or a Hide of the former single entry /api-docs applies to Overview
         new("Overview", "/developer", Icons.Material.Outlined.Dashboard, Group: Group, Visible: PortalAsync, FormerHrefs: ["/api-docs"],
             Description: "The developer portal: the API's address, versions, authentication, reference and SDKs."),
-        // the API redirects /api-docs?reference to its default reference UI; arrangements saved under a reference UI's own address still apply
+        // the API redirects /api-docs?reference to its default reference UI; arrangements saved under a reference UI's own address still apply.
+        // A page of its own with its own navigation: a new tab by default
         new("Reference", "/api-docs?reference", Icons.Material.Outlined.MenuBook, ForceLoad: true, Group: Group, Order: 1, Visible: ReferenceAsync,
-            FormerHrefs: ["/swagger", "/scalar", "/redoc"], Description: "The API reference: every endpoint, tried out in the page."),
+            FormerHrefs: ["/swagger", "/scalar", "/redoc"], Description: "The API reference: every endpoint, tried out in the page.", OpenMode: NavOpenMode.Standalone),
         new("SDKs", "/developer#sdks", Icons.Material.Outlined.Inventory2, Group: Group, Order: 2, Visible: PortalAsync,
             Description: "Download generated API clients (SDKs) for your language."),
         new("API keys", "/profile/api-keys", Icons.Material.Outlined.VpnKey, ApiKeyPermissions.Create, Group: Group, Order: 3,

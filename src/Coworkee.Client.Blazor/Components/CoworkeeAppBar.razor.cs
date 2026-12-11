@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
 using MudBlazor.Extensions;
+using Microsoft.JSInterop;
 
 namespace Coworkee.Client.Blazor.Components;
 
@@ -46,6 +47,10 @@ public partial class CoworkeeAppBar : IDisposable
     [Inject] private ILogger<CoworkeeAppBar> Logger { get; set; } = null!;
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
+
+    [Inject] private NavigationManager Nav { get; set; } = null!;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Parameter] public bool Dark { get; set; }
 
@@ -245,6 +250,9 @@ public partial class CoworkeeAppBar : IDisposable
     private void Refresh() => InvokeAsync(StateHasChanged);
 
     private Task OpenSearchAsync() => _palette?.OpenAsync() ?? Task.CompletedTask;
+
+    // the bars show only with the layout, so this page is never one without it already
+    private Task OpenStandaloneAsync() => JS.InvokeVoidAsync("open", NavigationItems.WithEmbed(Nav.Uri), "_blank", "noopener,noreferrer").AsTask();
 
     private Task ShowAboutAsync() => Dialogs.ShowExAsync<AboutDialog>(string.Empty, new DialogParameters(), Data.EditDialogExtensions.RightSheet());
 }

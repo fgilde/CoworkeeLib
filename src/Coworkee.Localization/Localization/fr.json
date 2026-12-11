@@ -3262,5 +3262,15 @@
   "Add group": "Ajouter un groupe",
   "Hide empty values": "Masquer les valeurs vides",
   "Grid": "Grille",
-  "Tabs": "Onglets"
+  "Tabs": "Onglets",
+  "Opens in a new tab": "S'ouvre dans un nouvel onglet",
+  "This entry of the navigation does not exist, or you may not open it.": "Cette entrée de la navigation n'existe pas, ou vous ne pouvez pas l'ouvrir.",
+  "Opens": "S'ouvre",
+  "In the layout": "Dans la disposition",
+  "In a new tab": "Dans un nouvel onglet",
+  "Default ({0})": "Par défaut ({0})",
+  "in the layout": "dans la disposition",
+  "in a new tab": "dans un nouvel onglet",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Un autre site ne s'affiche dans le cadre que s'il l'autorise (X-Frame-Options, frame-ancestors de sa Content-Security-Policy) ; sinon, ouvrez-le dans un nouvel onglet.",
+  "Open in a new tab without layout": "Ouvrir dans un nouvel onglet sans disposition"
 }

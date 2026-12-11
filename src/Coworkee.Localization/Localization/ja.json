@@ -3262,5 +3262,15 @@
   "Add group": "グループを追加",
   "Hide empty values": "空の値を非表示",
   "Grid": "グリッド",
-  "Tabs": "タブ"
+  "Tabs": "タブ",
+  "Opens in a new tab": "新しいタブで開きます",
+  "This entry of the navigation does not exist, or you may not open it.": "このナビゲーション項目は存在しないか、開く権限がありません。",
+  "Opens": "開き方",
+  "In the layout": "レイアウト内",
+  "In a new tab": "新しいタブ",
+  "Default ({0})": "デフォルト（{0}）",
+  "in the layout": "レイアウト内",
+  "in a new tab": "新しいタブ",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "他のサイトは、そのサイトが許可している場合にのみフレームに表示されます（X-Frame-Options、Content-Security-Policy の frame-ancestors）。許可されていない場合は新しいタブで開いてください。",
+  "Open in a new tab without layout": "レイアウトなしで新しいタブで開く"
 }
