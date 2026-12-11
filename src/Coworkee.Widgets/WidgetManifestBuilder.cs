@@ -52,7 +52,7 @@ public static class WidgetManifestBuilder
             value is null ? null : JsonSerializer.SerializeToElement(value, property.PropertyType, Defaults),
             type == "enum" ? Enum.GetNames(enumType) : null,
             type == "enum" ? [.. Enum.GetNames(enumType).Select(n => Convert.ToInt64(Enum.Parse(enumType, n), System.Globalization.CultureInfo.InvariantCulture))] : null,
-            enumType == typeof(Guid) ? "guid" : null);
+            property.GetCustomAttribute<WidgetFormatAttribute>()?.Format ?? (enumType == typeof(Guid) ? WidgetFormats.Guid : null));
     }
 
     private static string TypeOf(Type type)

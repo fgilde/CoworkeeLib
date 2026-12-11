@@ -97,6 +97,13 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 
 `[WidgetEvent("picked")]` an einem Ereignis-Record benennt das Ereignis; ohne ist der Typname in Kebab-Case der Name (`OrderSelected` → `order-selected`). `[WidgetCssPart("cw-order-list__row")]` an der Komponente listet die Klassen, die eine Seite gestalten darf.
 
+`[WidgetFormat(...)]` an einem String-Parameter sagt, woher sein Wert kommt, sodass [Entwicklerportal](#die-seite-im-entwicklerportal) und CMS eine Auswahl statt eines Textfelds anbieten: `WidgetFormats.ODataSet` (eines der OData-Sets, die der Nutzer lesen darf) und `WidgetFormats.ODataColumns + "set"` (Eigenschaften des Sets, das das Attribut `set` nennt, in Reihenfolge gewählt und kommagetrennt geschrieben). Das Manifest trägt es als `format`; `cw-data-table` und `cw-record` nutzen beides.
+
+```csharp
+[Parameter, WidgetFormat(WidgetFormats.ODataSet)] public string? Set { get; set; }
+[Parameter, WidgetFormat(WidgetFormats.ODataColumns + "set")] public string? Columns { get; set; }
+```
+
 ### Was `CoworkeeWidget` bietet
 
 | Member | |
@@ -293,7 +300,7 @@ Die Widgets-App liefert ICU mit (`InvariantGlobalization` false), weil Komponent
 | `cw-record` | `set` (Pflicht), `id`, `fields` (kommagetrennt) | | `cw-record__field`, `__label`, `__value` |
 | `cw-sign-in` (anonym) | `text` (Standard *Anmelden*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
 
-Die Tabelle liest seitenweise, sortiert per Klick auf einen Spaltenkopf und sendet `row-selected` mit der `Id` der Zeile, die auch gelesen wird, wenn sie keine Spalte ist. Der Datensatz zeigt einen Datensatz und danach die Zeile, die eine Tabelle seiner Gruppe und seines Sets auswählt. Beide brauchen einen veröffentlichbaren Schlüssel oder eine Anmeldung und laden für angemeldete Nutzer live nach. Ein Text-Schlüssel nur aus Ziffern geht als Zahl an OData.
+Die Tabelle liest seitenweise, sortiert per Klick auf einen Spaltenkopf und sendet `row-selected` mit der `Id` der Zeile, die auch gelesen wird, wenn sie keine Spalte ist. Der Datensatz zeigt einen Datensatz und danach die Zeile, die eine Tabelle seiner Gruppe und seines Sets auswählt. Beide brauchen einen veröffentlichbaren Schlüssel oder eine Anmeldung und laden für angemeldete Nutzer live nach. Ein Text-Schlüssel nur aus Ziffern geht als Zahl an OData. Ein Set, das die API nicht kennt (404), zeigt *Es gibt keinen Datenbestand …*, eine Spalte, ein Filter oder eine Sortierung, die sie ablehnt (400), *Der Datenbestand … hat keine solche Spalte, oder Filter oder Sortierung sind ungültig*; andere Fehler *Die Daten konnten nicht geladen werden*.
 
 ## Web-Komponenten auf CMS-Seiten
 
@@ -313,6 +320,17 @@ Das [Entwicklerportal](developer-portal.md) listet die Komponenten unter `/devel
 ![Die Liste der Web-Komponenten im Entwicklerportal, gruppiert, mit ihren Zugriffs-Chips, hell](../assets/screenshots/web-components-list-light.webp){ .shot loading=lazy }
 
 Die Detailseite (`/developer/web-components/{tag}`) bearbeitet die Attribute in einem Formular, zeigt die Komponente live in einem abgeschotteten Frame mit Schaltern für Theme, Sprache, einen veröffentlichbaren Schlüssel des Nutzers und *Feindliches CSS* (ein aggressives Stylesheet, das die Isolation beweist), schreibt das HTML-Snippet nur mit den geänderten Attributen, protokolliert die Ereignisse, die die Komponente sendet, und listet die CSS-Hooks. Seitenschlüssel `web-components` und `web-component`.
+
+Set und Spalten von `cw-data-table` und `cw-record` (jeder Parameter mit einem [`WidgetFormat`](#eine-komponente-registrieren)) werden ausgewählt: das Set aus denen, die der Nutzer lesen darf, die Spalten aus den Eigenschaften dieses Sets, wie `$select` sie annimmt, ohne die vor dem Nutzer verborgenen; ein Wert, der nicht mehr angeboten wird, bleibt gewählt, ein anderes Set leert die Spalten. `filter` und `order-by` bleiben Text.
+
+Die Vorschau läuft in einem von zwei Modi:
+
+| Modus | |
+|---|---|
+| *Als ich* (Standard, wenn angemeldet) | die Komponente läuft mit der Anmeldung des Nutzers und zeigt, was er sehen darf. Das Backend der App liefert dieselbe Frame-Seite auf der eigenen Herkunft der App aus (`GET /bff/widgets/frame`, weitergeleitet an `/widgets/frame?bff=1` ohne die Sitzung; nur in einem Frame der eigenen Seiten der App: ohne `Sec-Fetch-Dest: iframe` und `Sec-Fetch-Site: same-origin` antwortet sie 400, eine andere Seite kann sie also weder direkt noch als Popup öffnen; Browser senden diese Header nur an https und localhost), und die Komponente ruft die API über die Weiterleitungen des Backends mit dem Sitzungs-Cookie und dem `X-CSRF`-Header auf, wie die App selbst: Kein Token erreicht ein Skript, die Regeln des Backends (CSRF-Prüfung, Abmelden nach einem 401, Impersonation) gelten unverändert, und die Popup-Anmeldung des Loaders ist aus. Die Laufzeitdateien kommen weiter von der Adresse der Web-Komponenten. Der Nutzer ist der des Backends (`/bff/user`) |
+| *Fremde Seite* | wie eine fremde Seite sie sieht: der Frame auf der Adresse der Web-Komponenten, ohne Sitzung, mit dem gewählten veröffentlichbaren Schlüssel oder ohne |
+
+*Extern in neuem Tab öffnen* öffnet den externen Frame für sich, ohne das Portal drumherum.
 
 ## Testen
 
@@ -347,9 +365,9 @@ Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen
 | Endpunkt | |
 |---|---|
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jede Herkunft) |
-| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten |
+| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&bff=1` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten; `bff=1` (vom Backend unter `/bff/widgets/frame` ausgeliefert) ruft die API über das Backend der App mit dessen Cookie auf, ohne Schlüssel oder Token |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
-| `GET /api/v1/widgets` | Basisadresse, Manifest und die OData-Sets, die der Aufrufer lesen darf, mit ihren Entitätstypen (`WidgetsInfoDto`; ein anonymer Aufrufer bekommt nur Sets ohne Berechtigung) |
+| `GET /api/v1/widgets?columns=true` | Basisadresse, Manifest und die OData-Sets, die der Aufrufer lesen darf, mit ihren Entitätstypen (`WidgetsInfoDto`; ein anonymer Aufrufer bekommt nur Sets ohne Berechtigung); mit `columns=true` auch die Eigenschaften jedes Sets, die `$select` vom Aufrufer annimmt (`Columns`) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | Theme und Texte (`WidgetBootDto`), anonym |
 | `GET /api/v1/widgets/captcha` | Anbieter und öffentlicher Site-Key des Captchas (beim Proof of Work sein Rätsel in `proofOfWork`), oder nichts |
 | `GET /api/v1/widgets/origins/check?origin=` | darf sich die Website anmelden |

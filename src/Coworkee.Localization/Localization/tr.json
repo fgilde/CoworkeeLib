@@ -3241,5 +3241,13 @@
   "Self-hosted": "Kendi sunucunuzda",
   "Difficulty": "Zorluk",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Kendi sunucunuzda: tarayıcı küçük bir hesaplama görevi çözer; üçüncü taraf ve anahtar yok. Sunucu görevleri kendi ürettiği ve hiç göstermediği bir anahtarla imzalar.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Tarayıcının denemesi gerekebilecek en büyük sayı; varsayılan değer orta sınıf bir telefonda yaklaşık yarım ile bir saniye sürer. Daha yüksek değer botları ve ziyaretçileri aynı ölçüde yavaşlatır."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Tarayıcının denemesi gerekebilecek en büyük sayı; varsayılan değer orta sınıf bir telefonda yaklaşık yarım ile bir saniye sürer. Daha yüksek değer botları ve ziyaretçileri aynı ölçüde yavaşlatır.",
+  "There is no data set {0}.": "{0} veri kümesi yok.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "{0} veri kümesinde böyle bir sütun yok veya filtre ya da sıralama geçerli değil.",
+  "As me": "Ben olarak",
+  "External site": "Harici site",
+  "As you: the web component runs with your sign-in and shows what you may see.": "Siz olarak: web bileşeni oturumunuzla çalışır ve görmenize izin verilenleri gösterir.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Yabancı bir sitenin gördüğü gibi: oturumunuz olmadan, seçildiyse yayımlanabilir anahtarla.",
+  "Open externally in a new tab": "Yeni sekmede harici olarak aç",
+  "Edit web component": "Web bileşenini düzenle"
 }

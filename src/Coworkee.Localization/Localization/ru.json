@@ -3241,5 +3241,13 @@
   "Self-hosted": "Собственный хостинг",
   "Difficulty": "Сложность",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Собственный хостинг: браузер решает небольшую вычислительную задачу; без третьих сторон и без ключей. Сервер подписывает задачи ключом, который сам создаёт и никогда не показывает.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Наибольшее число, которое браузеру, возможно, придётся перебрать; значение по умолчанию занимает от половины секунды до секунды на смартфоне среднего класса. Большее значение одинаково замедляет ботов и посетителей."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Наибольшее число, которое браузеру, возможно, придётся перебрать; значение по умолчанию занимает от половины секунды до секунды на смартфоне среднего класса. Большее значение одинаково замедляет ботов и посетителей.",
+  "There is no data set {0}.": "Набора данных {0} не существует.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "В наборе данных {0} нет такого столбца, или фильтр либо сортировка недопустимы.",
+  "As me": "Как я",
+  "External site": "Внешний сайт",
+  "As you: the web component runs with your sign-in and shows what you may see.": "Как вы: веб-компонент работает с вашим входом и показывает то, что вам разрешено видеть.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Как его видит чужой сайт: без вашего входа, с публикуемым ключом, если он выбран.",
+  "Open externally in a new tab": "Открыть внешне в новой вкладке",
+  "Edit web component": "Изменить веб-компонент"
 }

@@ -3241,5 +3241,13 @@
   "Self-hosted": "បង្ហោះដោយខ្លួនឯង",
   "Difficulty": "កម្រិតលំបាក",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "បង្ហោះដោយខ្លួនឯង៖ កម្មវិធីរុករកដោះស្រាយលំហាត់គណនាតូចមួយ គ្មានភាគីទីបី និងគ្មានសោ។ ម៉ាស៊ីនមេចុះហត្ថលេខាលើលំហាត់ដោយសោដែលវាបង្កើតដោយខ្លួនឯង ហើយមិនដែលបង្ហាញ។",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "លេខធំបំផុតដែលកម្មវិធីរុករកអាចត្រូវសាកល្បង តម្លៃលំនាំដើមចំណាយពេលប្រហែលកន្លះវិនាទីទៅមួយវិនាទីនៅលើទូរស័ព្ទកម្រិតមធ្យម។ តម្លៃខ្ពស់ជាងធ្វើឱ្យបូត និងអ្នកទស្សនាយឺតដូចគ្នា។"
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "លេខធំបំផុតដែលកម្មវិធីរុករកអាចត្រូវសាកល្បង តម្លៃលំនាំដើមចំណាយពេលប្រហែលកន្លះវិនាទីទៅមួយវិនាទីនៅលើទូរស័ព្ទកម្រិតមធ្យម។ តម្លៃខ្ពស់ជាងធ្វើឱ្យបូត និងអ្នកទស្សនាយឺតដូចគ្នា។",
+  "There is no data set {0}.": "មិនមានសំណុំទិន្នន័យ {0} ទេ។",
+  "The data set {0} has no such column, or the filter or order is not valid.": "សំណុំទិន្នន័យ {0} មិនមានជួរឈរបែបនេះទេ ឬតម្រង ឬលំដាប់មិនត្រឹមត្រូវ។",
+  "As me": "ជាខ្ញុំ",
+  "External site": "គេហទំព័រខាងក្រៅ",
+  "As you: the web component runs with your sign-in and shows what you may see.": "ជាអ្នក៖ សមាសធាតុវេបដំណើរការជាមួយការចូលរបស់អ្នក ហើយបង្ហាញអ្វីដែលអ្នកអាចមើលបាន។",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "ដូចដែលគេហទំព័របរទេសមើលឃើញ៖ គ្មានការចូលរបស់អ្នក ជាមួយសោដែលអាចផ្សព្វផ្សាយបាន ប្រសិនបើបានជ្រើសរើស។",
+  "Open externally in a new tab": "បើកខាងក្រៅក្នុងផ្ទាំងថ្មី",
+  "Edit web component": "កែសម្រួលសមាសធាតុវេប"
 }

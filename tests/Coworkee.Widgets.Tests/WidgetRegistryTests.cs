@@ -27,7 +27,7 @@ public sealed class WidgetRegistryTests
 
         JsonSerializer.Serialize(new PortSelected("DEHAM"), registry.JsonOptions).ShouldBe("""{"code":"DEHAM"}""");
         JsonSerializer.Serialize(new WidgetConfig("https://api.example/", null, "de", "dark"), registry.JsonOptions)
-            .ShouldBe("""{"apiBase":"https://api.example/","key":null,"culture":"de","theme":"dark"}""");
+            .ShouldBe("""{"apiBase":"https://api.example/","key":null,"culture":"de","theme":"dark","bff":false}""");
         JsonSerializer.Serialize(new Library.RowSelected("Products", "7", JsonSerializer.SerializeToElement(new { Id = 7 })), registry.JsonOptions)
             .ShouldBe("""{"set":"Products","id":"7","row":{"Id":7}}""");
         JsonSerializer.Serialize(new Library.SignedIn("Ann"), registry.JsonOptions).ShouldBe("""{"name":"Ann"}""");

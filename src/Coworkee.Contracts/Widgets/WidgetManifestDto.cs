@@ -12,7 +12,8 @@ public sealed record WidgetDto(string Tag, string Title, string? Group, string? 
 /// <summary>
 /// A parameter (or an event field); <see cref="Type"/> is one of <c>string|number|boolean|enum|json</c>. An enum lists its names in <see cref="Choices"/>
 /// and their numbers in <see cref="ChoiceValues"/>: the loader passes the number, since Blazor reads no enum names from JavaScript. <see cref="Format"/>
-/// <c>guid</c> marks a key written as text: one that does not read is left out like a number that does not.
+/// <c>guid</c> marks a key written as text: one that does not read is left out like a number that does not; the others (<see cref="WidgetFormats"/>)
+/// tell editors where the values come from.
 /// </summary>
 public sealed record WidgetParameterDto(string Name, string Attribute, string Type, bool Nullable, string? Description, JsonElement? Default,
     IReadOnlyList<string>? Choices, IReadOnlyList<long>? ChoiceValues = null, string? Format = null);

@@ -3241,5 +3241,13 @@
   "Self-hosted": "Selvhostet",
   "Difficulty": "Sværhedsgrad",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Selvhostet: browseren løser en lille regneopgave; ingen tredjepart og ingen nøgler. Serveren signerer opgaverne med en nøgle, den selv genererer og aldrig viser.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Det højeste tal, browseren kan komme til at prøve; standardværdien tager omkring et halvt til et helt sekund på en mellemklassetelefon. Højere bremser bots og besøgende lige meget."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Det højeste tal, browseren kan komme til at prøve; standardværdien tager omkring et halvt til et helt sekund på en mellemklassetelefon. Højere bremser bots og besøgende lige meget.",
+  "There is no data set {0}.": "Der findes intet datasæt {0}.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "Datasættet {0} har ingen sådan kolonne, eller filteret eller sorteringen er ugyldig.",
+  "As me": "Som mig",
+  "External site": "Ekstern side",
+  "As you: the web component runs with your sign-in and shows what you may see.": "Som dig: webkomponenten kører med dit login og viser det, du må se.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Som en fremmed side ser den: uden dit login, med den publicerbare nøgle, hvis en er valgt.",
+  "Open externally in a new tab": "Åbn eksternt i en ny fane",
+  "Edit web component": "Rediger webkomponent"
 }

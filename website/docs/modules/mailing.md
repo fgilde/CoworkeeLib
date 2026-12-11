@@ -172,6 +172,17 @@ The same editor writes the HTML pages of the [CMS](cms.md#writing-pages): `MailB
 }
 ```
 
+`EditChip` makes the protected chips of Visual clickable: it gets the chip's source and returns what replaces it, or null to keep it. The CMS opens the web component's attribute dialog with it:
+
+```razor
+<MailBodyEditor @bind-Value="_html" Placeholders="false" EditChip="EditAsync" />
+
+@code {
+    private Task<string?> EditAsync(string source) =>
+        Task.FromResult(source.StartsWith("<cw-sign-in", StringComparison.Ordinal) ? "<cw-sign-in outlined></cw-sign-in>" : null);
+}
+```
+
 Next to the editor the **Placeholders** list shows every variable of the template with its type and a sample value. A click inserts it at the cursor: as a chip in Visual, as `{{ name }}` in Source. A list (for example the notifications of a digest) inserts a loop skeleton `{{ for item in list }} ... {{ end }}` in Source; its members (listed as list[].title) insert as {{ item.title }}. In Visual both are added at the end of the source, because loops cannot be built visually. The button next to the subject appends a placeholder to the subject. Own templates use the recipient model (`user.first_name`, `user.display_name`, `app.name` and the other values of the list); a *Reset to default* button exists for the templates of modules only, own templates have no default.
 
 ### Sending a template for real

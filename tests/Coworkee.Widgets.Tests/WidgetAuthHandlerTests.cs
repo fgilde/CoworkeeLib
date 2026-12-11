@@ -7,10 +7,11 @@ public sealed class WidgetAuthHandlerTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static async Task<HttpRequestMessage> SendAsync(IWidgetSession session, string? key, HttpStatusCode status = HttpStatusCode.OK, string url = "http://api/x")
+    private static async Task<HttpRequestMessage> SendAsync(IWidgetSession session, string? key, HttpStatusCode status = HttpStatusCode.OK, string url = "http://api/x",
+        bool bff = false)
     {
         var inner = new StubHandler(_ => new HttpResponseMessage(status));
-        using var invoker = new HttpMessageInvoker(new WidgetAuthHandler(session, new WidgetConfig("http://api/", key, "en", "light")) { InnerHandler = inner });
+        using var invoker = new HttpMessageInvoker(new WidgetAuthHandler(session, new WidgetConfig("http://api/", key, "en", "light", bff)) { InnerHandler = inner });
         await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, url), Ct);
         return inner.Requests.ShouldHaveSingleItem();
     }
@@ -25,6 +26,36 @@ public sealed class WidgetAuthHandlerTests
 
         request.Headers.Authorization!.ToString().ShouldBe("Bearer t");
         request.Headers.Contains("X-Api-Key").ShouldBeFalse();
+    }
+
+    // the developer portal's "as me" frame: through the app's backend, with the browser's cookie and the backend's CSRF header, never a token or key
+    [Fact]
+    public async Task Through_the_backend_the_cookie_and_the_csrf_header_go_and_nothing_else()
+    {
+        var session = Substitute.For<IWidgetSession>();
+        session.AccessToken.Returns("t");
+
+        var request = await SendAsync(session, "pk_1", bff: true);
+
+        request.Headers.GetValues("X-CSRF").ShouldBe(["1"]);
+        request.Headers.Authorization.ShouldBeNull();
+        request.Headers.Contains("X-Api-Key").ShouldBeFalse();
+        request.Options.TryGetValue(new HttpRequestOptionsKey<IDictionary<string, object>>("WebAssemblyFetchOptions"), out var fetch).ShouldBeTrue();
+        fetch!["credentials"].ShouldBe("include");
+        (await SendAsync(session, "pk_1", url: "https://elsewhere.example/x", bff: true)).Headers.Contains("X-CSRF").ShouldBeFalse(); // only to the backend
+    }
+
+    [Fact]
+    public void The_backend_session_is_the_user_the_loader_asked_for()
+    {
+        var js = Substitute.For<Microsoft.JSInterop.IJSInProcessRuntime>();
+        js.Invoke<System.Text.Json.JsonElement>("cw._bffUser", Arg.Any<object?[]?>()).Returns(System.Text.Json.JsonSerializer.SerializeToElement(new { name = "Ada", id = "7" }));
+        var session = new BffWidgetSession(js);
+        (session.IsSignedIn, session.UserName, session.UserId, session.AccessToken).ShouldBe((true, "Ada", "7", null));
+
+        js.Invoke<System.Text.Json.JsonElement>("cw._bffUser", Arg.Any<object?[]?>()).Returns(System.Text.Json.JsonSerializer.SerializeToElement<object?>(null));
+        var signedOut = new BffWidgetSession(js);
+        (signedOut.IsSignedIn, signedOut.UserName, signedOut.UserId).ShouldBe((false, null, null));
     }
 
     [Fact]

@@ -172,6 +172,17 @@ Derselbe Editor schreibt die HTML-Seiten des [CMS](cms.md#seiten-schreiben): `Ma
 }
 ```
 
+`EditChip` macht die geschützten Chips des visuellen Modus klickbar: Es bekommt die Quelle des Chips und gibt zurück, was ihn ersetzt, oder null, um ihn zu behalten. Das CMS öffnet damit den Attributdialog der Web-Komponente:
+
+```razor
+<MailBodyEditor @bind-Value="_html" Placeholders="false" EditChip="EditAsync" />
+
+@code {
+    private Task<string?> EditAsync(string source) =>
+        Task.FromResult(source.StartsWith("<cw-sign-in", StringComparison.Ordinal) ? "<cw-sign-in outlined></cw-sign-in>" : null);
+}
+```
+
 Neben dem Editor listet **Platzhalter** alle Variablen der Vorlage mit Typ und Beispielwert. Ein Klick fügt sie an der Cursorposition ein: als Chip im Visuell-Modus, als `{{ name }}` im Quelltext. Eine Liste (etwa die Benachrichtigungen eines Digests) fügt im Quelltext ein Schleifengerüst `{{ for item in liste }} ... {{ end }}` ein; ihre Mitglieder (aufgelistet als liste[].title) werden als {{ item.title }} eingefügt. Im Visuell-Modus kommen beide ans Ende des Quelltexts, weil sich Schleifen nicht visuell bauen lassen. Die Schaltfläche neben dem Betreff hängt einen Platzhalter an den Betreff an. Eigene Vorlagen verwenden das Empfängermodell (`user.first_name`, `user.display_name`, `app.name` und die weiteren Werte der Liste); *Auf Standard zurücksetzen* gibt es nur für Vorlagen der Module, eigene Vorlagen haben keinen Standard.
 
 ### Eine Vorlage wirklich senden

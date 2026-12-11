@@ -3241,5 +3241,13 @@
   "Self-hosted": "Selbst gehostet",
   "Difficulty": "Schwierigkeit",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Selbst gehostet: Der Browser löst ein kleines Rätsel; kein Drittanbieter und keine Schlüssel. Der Server signiert die Rätsel mit einem Schlüssel, den er selbst erzeugt und nie anzeigt.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Die höchste Zahl, die der Browser ausprobieren muss; der Standardwert dauert auf einem Mittelklasse-Smartphone etwa eine halbe bis eine Sekunde. Höher bremst Bots und Besucher gleichermaßen."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Die höchste Zahl, die der Browser ausprobieren muss; der Standardwert dauert auf einem Mittelklasse-Smartphone etwa eine halbe bis eine Sekunde. Höher bremst Bots und Besucher gleichermaßen.",
+  "There is no data set {0}.": "Es gibt keinen Datenbestand {0}.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "Der Datenbestand {0} hat keine solche Spalte, oder Filter oder Sortierung sind ungültig.",
+  "As me": "Als ich",
+  "External site": "Fremde Seite",
+  "As you: the web component runs with your sign-in and shows what you may see.": "Als Sie: Die Web-Komponente läuft mit Ihrer Anmeldung und zeigt, was Sie sehen dürfen.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Wie eine fremde Seite sie sieht: ohne Ihre Anmeldung, mit dem veröffentlichbaren Schlüssel, falls einer gewählt ist.",
+  "Open externally in a new tab": "Extern in neuem Tab öffnen",
+  "Edit web component": "Web-Komponente bearbeiten"
 }

@@ -85,7 +85,7 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
 
         (await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-nope")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await GetAsync(fixture.Anonymous(), "/widgets/frame")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await FrameAsync("tag=cw-test&hostile=1")).ShouldContain("""<link rel="stylesheet" href="hostile.css">""");
+        (await FrameAsync("tag=cw-test&hostile=1")).ShouldContain("""<link rel="stylesheet" href="http://localhost/widgets/hostile.css">""");
         (await GetAsync(fixture.Anonymous(), "/widgets/hostile.css")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -105,6 +105,17 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         var placeholder = await FrameAsync("tag=cw-test&attrs=" + Uri.EscapeDataString("""{"title":"/*config*/null <!--element--> __nonce__"}"""));
         placeholder.ShouldContain("""<cw-test title="/*config*/null &lt;!--element--&gt; __nonce__"></cw-test>""");
         Regex.Count(placeholder, "\"tag\":\"cw-test\"").ShouldBe(1);
+
+        // "as me" (bff=1, served by the app's backend on the app's origin): the loader comes from the widgets' address, the calls go through the
+        // backend with its cookie, never with a key; the page holds no token
+        var bff = await FrameAsync("tag=cw-test&bff=1&key=pk_0a1b2c&hostile=1");
+        bff.ShouldContain("\"base\":\"http://localhost/widgets/\"");
+        bff.ShouldContain("\"bff\":true");
+        bff.ShouldContain("\"key\":null");
+        bff.ShouldContain("""<link rel="stylesheet" href="http://localhost/widgets/hostile.css">""");
+        bff.ShouldNotContain("access_token");
+        (await FrameAsync("tag=cw-test&bff=" + Uri.EscapeDataString("1\"><script>"))).ShouldContain("\"bff\":false");
+        (await FrameAsync("tag=cw-test")).ShouldContain("\"bff\":false");
 
         var key = await FrameAsync("tag=cw-test&key=pk_0a1b2c&culture=de-DE&theme=dark");
         key.ShouldContain("\"key\":\"pk_0a1b2c\",\"culture\":\"de-DE\",\"theme\":\"dark\"");
@@ -161,6 +172,30 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
 
         await using var app = await fixture.StartAsync(new Dictionary<string, string?> { ["Coworkee:Widgets:PublicUrl"] = "https://api.example/" });
         (await app.GetTestClient().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets", Ct))!.BaseUrl.ShouldBe("https://api.example/widgets");
+    }
+
+    // the editors pick the set and its columns: what $select takes from the caller, only on request (the widgets never ask for them)
+    [Fact]
+    public async Task Info_lists_the_columns_of_the_readable_sets_on_request()
+    {
+        var setup = await fixture.SetupAsync();
+        (await fixture.Anonymous().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets", Ct))!.Columns.ShouldBeNull();
+
+        var anonymous = (await fixture.Anonymous().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets?columns=true", Ct))!.Columns!;
+        anonymous.Keys.ShouldBe(["TestNotes"]);
+        anonymous["TestNotes"].ShouldContain("Id");
+        anonymous["TestNotes"].ShouldContain("Title");
+        anonymous["TestNotes"].ShouldNotContain("Internal"); // protected: denied to this caller
+
+        var admin = (await fixture.As(setup.AdminUserId, setup.TenantId).GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets?columns=true", Ct))!.Columns!;
+        admin.Keys.ShouldContain("TestSecrets");
+        admin["Users"].ShouldNotContain("PasswordHash"); // hidden: not in the model
+        admin["TestNotes"].ShouldContain("Internal");
+        admin["TestSecrets"].ShouldContain("Title");
+
+        // every listed column reads: $select takes them all
+        using var reader = fixture.As(setup.AdminUserId, setup.TenantId);
+        (await reader.GetAsync("/odata/TestNotes?$select=" + string.Join(',', admin["TestNotes"]) + "&$top=1&$count=true", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

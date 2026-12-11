@@ -38,8 +38,8 @@ namespace Coworkee.Widgets.E2E.Tests;
 /// <summary>
 /// One Kestrel app on two ports. Port A (<see cref="Api"/>, <c>localhost</c>) is the app's API with the widgets module and the sample widgets, on a
 /// database with a tenant, the set <c>Notes</c> and a publishable key for <see cref="SiteOrigin"/>. Port B serves the customer pages of <c>Pages/</c>
-/// under names the browser maps to the loopback address: <c>site.test</c> (the key's origin), <c>unlisted.test</c> (in no list) and <c>portal.test</c> (the
-/// app's own web app, <see cref="Portal"/>). The auth server
+/// under names the browser maps to the loopback address: <c>site.test</c> (the key's origin), <c>unlisted.test</c> (in no list) and <c>portal.localhost</c> (the
+/// app's own web app, <see cref="Portal"/>; a localhost name, as the browser sends Fetch Metadata only to secure origins). The auth server
 /// is <see cref="Authority"/>, which only exists in the tests' routes; the API accepts the tokens <see cref="Token"/> signs.
 /// </summary>
 public sealed class E2EHost : DatabaseFixture
@@ -81,7 +81,7 @@ public sealed class E2EHost : DatabaseFixture
     public string Unlisted(string page) => $"http://unlisted.test:{_portB}/{page}";
 
     /// <summary>A page of the app's own web app (an entry of <c>Coworkee:Widgets:AppOrigins</c>), like the developer portal that frames the preview.</summary>
-    public string Portal(string page) => $"http://portal.test:{_portB}/{page}";
+    public string Portal(string page) => $"http://portal.localhost:{_portB}/{page}";
 
     protected override string[] SchemasToExclude => ["hangfire"];
 
@@ -291,7 +291,8 @@ public sealed class E2EHost : DatabaseFixture
     }
 
     // host.html (?workers=none: with a policy against workers), shop.html (a styled page with an anonymous form, ?workers=none too), and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
-    // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js
+    // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js; portal-session.html the same as the
+    // signed-in administrator through the stand-in of the app's backend (BackendAsync)
     private async Task HostPageAsync(HttpContext context)
     {
         var name = context.Request.Path.Value?.TrimStart('/');
@@ -304,7 +305,13 @@ public sealed class E2EHost : DatabaseFixture
             return;
         }
 
-        if (name == "portal.html")
+        if (context.Request.Path.StartsWithSegments("/bff") || context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/odata"))
+        {
+            await BackendAsync(context);
+            return;
+        }
+
+        if (name is "portal.html" or "portal-bff.html")
         {
             context.Response.ContentType = "text/html; charset=utf-8";
             context.Response.Headers.ContentSecurityPolicy =
@@ -334,6 +341,55 @@ public sealed class E2EHost : DatabaseFixture
         // ?workers=none: a site whose policy forbids workers (cw.js solves the proof of work on the page then)
         if (context.Request.Query["workers"] == "none") context.Response.Headers.ContentSecurityPolicy = "worker-src 'none'";
         await context.Response.WriteAsync(page);
+    }
+
+    /// <summary>What reached the stand-in backend from the "as me" frame: path, X-CSRF, Authorization and Cookie headers.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(string Path, string? Csrf, string? Authorization, string? Cookie)> BackendRequests { get; } = new();
+
+    /// <summary>The cookie of the stand-in backend's session: with it the administrator is signed in.</summary>
+    public const string SessionCookie = "e2e-session";
+
+    // a stand-in of the app's backend (Coworkee.Bff) on the portal's origin: the frame page from the API with bff=1, /bff/user, and the API and OData
+    // with the administrator's token while the session cookie is there, as its forwarders do; never a token to the browser
+    private async Task BackendAsync(HttpContext context)
+    {
+        var request = context.Request;
+        var signedIn = request.Cookies[SessionCookie] == "1";
+        if (request.Path == "/bff/user")
+        {
+            await context.Response.WriteAsJsonAsync(signedIn ? new BffUserDto(true, AdminName, null, AdminId, TenantId, []) : BffUserDto.Anonymous);
+            return;
+        }
+
+        var frame = request.Path == "/bff/widgets/frame";
+        // as the backend: the frame page only inside a frame of this origin (the browser's Fetch Metadata)
+        if (frame && !(request.Headers["Sec-Fetch-Dest"] == "iframe" && request.Headers["Sec-Fetch-Site"] == "same-origin"))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        if (!frame)
+        {
+            BackendRequests.Enqueue((request.Path + request.QueryString, request.Headers["X-CSRF"].FirstOrDefault(), request.Headers.Authorization.FirstOrDefault(),
+                request.Headers.Cookie.FirstOrDefault()));
+        }
+
+        using var http = new HttpClient();
+        var target = frame ? $"{Api}widgets/frame{request.QueryString}&bff=1" : Api.TrimEnd('/') + request.Path + request.QueryString;
+        using var forwarded = new HttpRequestMessage(new HttpMethod(request.Method), target);
+        if (!frame && signedIn) forwarded.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(AdminId, AdminName));
+        if (request.ContentLength > 0 || request.Headers.ContainsKey("Transfer-Encoding"))
+        {
+            forwarded.Content = new StreamContent(request.Body);
+            if (request.ContentType is { } type) forwarded.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(type);
+        }
+
+        using var response = await http.SendAsync(forwarded);
+        context.Response.StatusCode = (int)response.StatusCode;
+        if (response.Content.Headers.ContentType is { } contentType) context.Response.ContentType = contentType.ToString();
+        if (response.Headers.TryGetValues("Content-Security-Policy", out var policy)) context.Response.Headers.ContentSecurityPolicy = policy.First();
+        await response.Content.CopyToAsync(context.Response.Body);
     }
 
     private async Task SeedAsync()

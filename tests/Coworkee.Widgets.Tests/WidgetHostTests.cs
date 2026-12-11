@@ -24,6 +24,8 @@ public sealed class WidgetHostTests
         var js = Substitute.For<IJSInProcessRuntime>();
         js.Invoke<JsonElement>("cw._config", Arg.Any<object?[]?>()).Returns(JsonSerializer.SerializeToElement(new { apiBase = "https://api.example/", key = "pk_1", culture = "de", theme = "dark" }));
         WidgetHostExtensions.ReadConfig(js).ShouldBe(new WidgetConfig("https://api.example/", "pk_1", "de", "dark"));
+        js.Invoke<JsonElement>("cw._config", Arg.Any<object?[]?>()).Returns(JsonSerializer.SerializeToElement(new { apiBase = "https://app.example/", culture = "de", theme = "dark", bff = true }));
+        WidgetHostExtensions.ReadConfig(js).Bff.ShouldBeTrue(); // the developer portal's "as me" frame
 
         js.Invoke<JsonElement>("cw._config", Arg.Any<object?[]?>()).Returns(JsonSerializer.SerializeToElement<object?>(null));
         Should.Throw<InvalidOperationException>(() => WidgetHostExtensions.ReadConfig(js)).Message.ShouldContain("cw.js");

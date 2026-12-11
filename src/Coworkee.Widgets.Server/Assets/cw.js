@@ -2,6 +2,8 @@
 // <script src="https://api.example/widgets/cw.js" data-key="pk_..." data-culture="de" data-theme="light|dark|auto|<theme name>"
 //         data-api="https://api.example/"></script>
 // The page: cw.on/cw.emit talk to the widgets, cw.login() signs in through a popup (from a click), cw.logout() signs out.
+// data-bff="1" (the developer portal's "as me" frame, on the app's origin): the widgets call data-api, the app's backend, with its session cookie and
+// its CSRF header; no token, no key, no popup; the user is the backend's (/bff/user).
 (() => {
   const script = document.currentScript;
   if (!script) throw new Error('cw.js: load it with a classic <script src> tag.');
@@ -41,6 +43,7 @@
       key: ds.key || null,
       culture: ds.culture || navigator.language || 'en',
       theme: ds.theme || 'light',
+      bff: ds.bff === '1',
     },
     /** host page: listen to widget events of a group; returns an unsubscribe function */
     on(name, fn, group) {
@@ -54,6 +57,7 @@
      * closes it, denies, or the site may not sign in. silent: renews without asking, fails where the user would have to act.
      */
     login({ silent = false } = {}) {
+      if (cw.config.bff) return Promise.reject(new Error('cw.js: these widgets use the sign-in of the app.')); // no token here, ever
       if (pending) return pending;
       const url = new URL('login', base);
       url.search = new URLSearchParams({ origin: location.origin, key: cw.config.key || '', culture: cw.config.culture, silent: silent ? '1' : '0' });
@@ -90,6 +94,8 @@
     _login: silent => cw.login({ silent }).then(() => true, () => false),
     _logout: () => cw.logout(),
     _session(ref) { session = ref; return signedIn() ? userName : null; },
+    // bff: the backend's user ({name, id}), null when signed out
+    _bffUser: () => bffUser,
     _emit(el, name, group, detail) {
       el?.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
       cw.emit(name, detail, group);
@@ -365,6 +371,11 @@
   head(document.createElement('style')).textContent = '.cw-skeleton{display:block;min-height:3em;border-radius:4px;background:linear-gradient(90deg,#eee 25%,#f6f6f6 50%,#eee 75%) 0 0/200% 100%;animation:cw-skeleton 1.2s linear infinite}'
     + '@keyframes cw-skeleton{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.cw-skeleton{animation:none}}';
 
+  // bff: who is signed in at the app's backend, asked once before the widgets start
+  let bffUser = null;
+  const bffAsked = !cw.config.bff ? Promise.resolve() : fetch(apiBase + 'bff/user', { credentials: 'include', cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(u => { bffUser = u?.isAuthenticated ? { name: u.name || u.email || null, id: u.userId || null } : null; }, () => { });
   const domReady = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r());
   const loaded = fetch(base + 'manifest.json').then(r => r.ok ? r.json() : Promise.reject(notLoaded(`${r.url} (${r.status})`))).then(m => { manifest = m; m.css.forEach(link); return m; });
   Promise.all([loaded, domReady]).then(([m]) => m.widgets.forEach(w => document.querySelectorAll(w.tag).forEach(skeleton)));
@@ -378,7 +389,7 @@
     head(s);
   });
 
-  cw.ready = Promise.all([blazor, loaded.then(m => Promise.all(m.js.map(js))), domReady]).then(() => {
+  cw.ready = Promise.all([blazor, loaded.then(m => Promise.all(m.js.map(js))), domReady, bffAsked]).then(() => {
     if (manifest.overlay) document.body.prepend(document.createElement(manifest.overlay)); else overlayReady();
     // Blazor resolves _framework/ and JS initializers (lib.module.js) against document.baseURI, which is the host page here. Point it at
     // the widgets' origin while Blazor boots, then restore it.

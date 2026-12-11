@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Coworkee.Contracts.Widgets;
+using Coworkee.Client.Blazor.Components.Widgets;
 using Coworkee.Widgets;
 
 namespace Coworkee.Client.Blazor.Cms.Widgets;
@@ -208,6 +210,37 @@ public static partial class CmsWidgetSegments
 
             Markup = Math.Max(Markup, to);
         }
+    }
+
+    /// <summary>
+    /// The element that starts <paramref name="html"/> (e.g. a web component's tag kept by the editor): its name and its attributes, decoded, a present one
+    /// without value as <c>""</c>; null when it does not start with a start tag.
+    /// </summary>
+    public static (string Name, IReadOnlyDictionary<string, string?> Attributes)? ReadTag(string html)
+    {
+        var tag = Tag().Match(html.TrimStart());
+        return tag is { Success: true, Index: 0 } && !tag.Groups["close"].Success ? (tag.Groups["name"].Value, Attributes(tag.Groups["attributes"].Value)) : null;
+    }
+
+    /// <summary>
+    /// The element <paramref name="html"/> starts with, its attributes of <paramref name="widget"/>'s parameters taken from <paramref name="tag"/> (the
+    /// insert dialog's, encoded by <see cref="WidgetSnippet"/>); every other attribute, the children and the end tag stay as written. Without a start
+    /// tag in either: <paramref name="tag"/>.
+    /// </summary>
+    public static string WithAttributes(string html, WidgetDto widget, string tag)
+    {
+        var start = Tag().Match(html);
+        var edited = Tag().Match(tag);
+        if (!start.Success || start.Groups["close"].Success || html[..start.Index].Trim().Length > 0 || !edited.Success)
+        {
+            return tag;
+        }
+
+        var own = widget.Parameters.Select(p => p.Attribute).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = Attribute().Matches(start.Groups["attributes"].Value).Where(a => !own.Contains(a.Groups["name"].Value));
+        var set = Attribute().Matches(edited.Groups["attributes"].Value).Where(a => own.Contains(a.Groups["name"].Value));
+        return html[..start.Index] + "<" + start.Groups["name"].Value + string.Concat(kept.Concat(set).Select(a => " " + a.Value))
+            + (start.Groups["self"].Success ? " />" : ">") + html[(start.Index + start.Length)..];
     }
 
     private static Dictionary<string, string?> Attributes(string text)
