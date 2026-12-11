@@ -397,7 +397,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
         var resetting = page.InvokeAsync(() => page.Find("[data-testid='sign-in-reset']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Restore").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Restore").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Restore").ClickAsync(new()));
         await resetting;
 
         await Api.Received(1).ResetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>());

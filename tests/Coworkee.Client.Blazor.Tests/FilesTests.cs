@@ -60,7 +60,8 @@ public sealed class FilesTests : ClientTestBase
         var picker = Render<CoworkeeFilePicker>(p => p.Add(x => x.ValueChanged, id => chosen = id));
         var choosing = picker.Find("[data-testid='file-picker-open']").ClickAsync(new());
 
-        await dialogs.WaitForElement($"[data-file-grid-key='{_logo.Id}']").DoubleClickAsync(new());
+        dialogs.WaitForElement($"[data-file-grid-key='{_logo.Id}']");
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-file-grid-key='{_logo.Id}']").DoubleClickAsync(new()));
         await choosing;
 
         chosen.ShouldBe(_logo.Id);

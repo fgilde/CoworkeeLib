@@ -93,7 +93,7 @@ public sealed class EditorTranslationTests : CmsTestBase
         editor.Find("input[data-testid=cms-slug]").GetAttribute("value").ShouldBe("imprint");
         editor.Find("[data-testid=cms-unsaved]").ShouldNotBeNull();
 
-        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+        await editor.InvokeAsync(() => editor.Find("[data-testid=cms-save]").ClickAsync(new()));
 
         await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.Title == "Imprint" && r.Content == "Who we are"
             && r.Translations!.Count == 1 && r.Translations[0] == new CmsPageTranslationDto("de", "Impressum", "Wer wir sind", null)), Arg.Any<CancellationToken>());
@@ -157,7 +157,7 @@ public sealed class EditorTranslationTests : CmsTestBase
         await ShowAsync(editor, "de");
         editor.Find("input[data-testid=cms-title]").Input("Impressum");
 
-        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+        await editor.InvokeAsync(() => editor.Find("[data-testid=cms-save]").ClickAsync(new()));
 
         editor.WaitForAssertion(() => Title(editor).ShouldBe("Imprint"));
         editor.FindComponent<CmsLanguagePicker>().Instance.Culture.ShouldBe("");

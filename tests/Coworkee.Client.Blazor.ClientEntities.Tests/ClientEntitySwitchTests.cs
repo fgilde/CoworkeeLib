@@ -148,7 +148,8 @@ public sealed class ClientEntitySwitchTests : BunitContext
         control.WaitForAssertion(() => control.Find("[data-testid='client-entity-state']").GetAttribute("data-state").ShouldBe("synced"), wait);
 
         await control.Find("[data-testid='client-entity-state']").ClickAsync(new());
-        await popovers.WaitForElement("[data-choice='Server']", wait).ClickAsync(new());
+        popovers.WaitForElement("[data-choice='Server']", wait);
+        await popovers.InvokeAsync(() => popovers.Find("[data-choice='Server']").ClickAsync(new()));
 
         control.WaitForAssertion(() => control.Find("[data-testid='client-entity-state']").GetAttribute("data-mode").ShouldBe("Server"), wait);
         set.Mode.ShouldBe(ClientEntityMode.Server);
@@ -206,13 +207,15 @@ public sealed class ClientEntitySwitchTests : BunitContext
         var (control, popovers, set) = await LocalAsync();
 
         await control.Find("[data-testid='client-entity-state']").ClickAsync(new());
-        await popovers.WaitForElement("[data-testid='client-entity-pause']").ClickAsync(new());
+        popovers.WaitForElement("[data-testid='client-entity-pause']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='client-entity-pause']").ClickAsync(new()));
 
         control.WaitForAssertion(() => set.SyncPaused.ShouldBeTrue());
         control.WaitForAssertion(() => control.Find("[data-testid='client-entity-state']").GetAttribute("data-state").ShouldBe("paused"));
 
         await control.Find("[data-testid='client-entity-state']").ClickAsync(new());
-        await popovers.WaitForElement("[data-testid='client-entity-pause']").ClickAsync(new());
+        popovers.WaitForElement("[data-testid='client-entity-pause']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='client-entity-pause']").ClickAsync(new()));
 
         control.WaitForAssertion(() => set.SyncPaused.ShouldBeFalse());
         control.WaitForAssertion(() => control.Find("[data-testid='client-entity-state']").GetAttribute("data-state").ShouldBe("synced"));
@@ -224,7 +227,8 @@ public sealed class ClientEntitySwitchTests : BunitContext
         var (control, popovers, set) = await LocalAsync();
 
         await control.Find("[data-testid='client-entity-state']").ClickAsync(new());
-        await popovers.WaitForElement("[data-choice='Server']").ClickAsync(new());
+        popovers.WaitForElement("[data-choice='Server']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-choice='Server']").ClickAsync(new()));
 
         control.WaitForAssertion(() => control.Find("[data-testid='client-entity-state']").GetAttribute("data-mode").ShouldBe("Server"));
         control.WaitForAssertion(() => _table.Reloads.ShouldBe(2));
@@ -242,7 +246,8 @@ public sealed class ClientEntitySwitchTests : BunitContext
         var snackbar = Services.GetRequiredService<ISnackbar>();
 
         await control.Find("[data-testid='client-entity-state']").ClickAsync(new());
-        await popovers.WaitForElement("[data-testid='client-entity-compare']").ClickAsync(new());
+        popovers.WaitForElement("[data-testid='client-entity-compare']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='client-entity-compare']").ClickAsync(new()));
 
         control.WaitForAssertion(() => snackbar.ShownSnackbars.ShouldHaveSingleItem().Message.ShouldContain("Both found 1 rows."));
         snackbar.ShownSnackbars.Single().Message.ShouldMatch(@"^Browser \d+ ms, server \d+ ms\. .* from now on\.$");
@@ -257,7 +262,8 @@ public sealed class ClientEntitySwitchTests : BunitContext
         var snackbar = Services.GetRequiredService<ISnackbar>();
 
         await control.Find("[data-testid='client-entity-state']").ClickAsync(new());
-        await popovers.WaitForElement("[data-testid='client-entity-compare']").ClickAsync(new());
+        popovers.WaitForElement("[data-testid='client-entity-compare']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='client-entity-compare']").ClickAsync(new()));
 
         control.WaitForAssertion(() => snackbar.ShownSnackbars.ShouldHaveSingleItem().Message.ShouldStartWith("The browser cannot answer this query"));
         snackbar.ShownSnackbars.Single().Message.ShouldContain("Unknown");

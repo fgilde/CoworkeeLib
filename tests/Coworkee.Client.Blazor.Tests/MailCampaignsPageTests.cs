@@ -86,7 +86,8 @@ public sealed class MailCampaignsPageTests : ClientTestBase
     {
         await ChooseTemplateAndContinueAsync();
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='recipient-count']"));
-        await _dialogs.WaitForElement("[data-testid='wizard-next']:not([disabled])").ClickAsync(new());
+        _dialogs.WaitForElement("[data-testid='wizard-next']:not([disabled])");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']:not([disabled])").ClickAsync(new()));
     }
 
     private IElement Button(string text) => _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == text);
@@ -174,7 +175,8 @@ public sealed class MailCampaignsPageTests : ClientTestBase
         await ChooseTemplateAndContinueAsync();
 
         await PickAsync("smart-choice", "Custom query");
-        await _dialogs.WaitForElement("[data-testid='query-add-rule']").ClickAsync(new());
+        _dialogs.WaitForElement("[data-testid='query-add-rule']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='query-add-rule']").ClickAsync(new()));
         await _dialogs.Find("[data-testid='query-value'] input, input[data-testid='query-value']").InputAsync(new ChangeEventArgs { Value = "a" });
 
         _dialogs.WaitForAssertion(() => _previews.ShouldContain(s => s.Kind == RecipientSourceKind.Query && !string.IsNullOrEmpty(s.Filter) && !string.IsNullOrEmpty(s.QueryJson)));
@@ -220,7 +222,7 @@ public sealed class MailCampaignsPageTests : ClientTestBase
         OpenWizard();
         await ToSendStepAsync();
 
-        var sending = _dialogs.Find("[data-testid='send-now']").ClickAsync(new());
+        var sending = _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='send-now']").ClickAsync(new()));
         _dialogs.WaitForAssertion(() => _dialogs.Markup.ShouldContain("42 recipients now"));
         await Api.DidNotReceiveWithAnyArgs().ScheduleMailCampaignAsync(default, default, default);
         await Button("Confirm").ClickAsync(new());
@@ -247,7 +249,7 @@ public sealed class MailCampaignsPageTests : ClientTestBase
         var timePicker = _dialogs.FindComponent<MudTimePicker>();
         await _dialogs.InvokeAsync(() => datePicker.Instance.DateChanged.InvokeAsync(date));
         await _dialogs.InvokeAsync(() => timePicker.Instance.TimeChanged.InvokeAsync(time));
-        var scheduling = _dialogs.Find("[data-testid='schedule']").ClickAsync(new());
+        var scheduling = _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='schedule']").ClickAsync(new()));
         await Button("Confirm").ClickAsync(new());
         await scheduling;
 
@@ -260,7 +262,7 @@ public sealed class MailCampaignsPageTests : ClientTestBase
         OpenWizard();
         await ToSendStepAsync();
 
-        await _dialogs.Find("[data-testid='send-test']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='send-test']").ClickAsync(new()));
 
         await Api.Received(1).SendMailCampaignTestAsync(Draft, Arg.Any<CancellationToken>());
     }
@@ -336,10 +338,11 @@ public sealed class MailCampaignsPageTests : ClientTestBase
 
         _ = page.WaitForElement($"[data-testid='edit-campaign-{Draft}']").ClickAsync(new());
         _dialogs.WaitForAssertion(() => _dialogs.Find("input[data-testid='campaign-name'], [data-testid='campaign-name'] input").GetAttribute("value").ShouldBe("Old draft"));
-        await _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new()));
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='recipient-count']"));
-        await _dialogs.WaitForElement("[data-testid='wizard-next']:not([disabled])").ClickAsync(new());
-        var sending = _dialogs.Find("[data-testid='send-now']").ClickAsync(new());
+        _dialogs.WaitForElement("[data-testid='wizard-next']:not([disabled])");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']:not([disabled])").ClickAsync(new()));
+        var sending = _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='send-now']").ClickAsync(new()));
         await Button("Confirm").ClickAsync(new());
         await sending;
 
@@ -354,7 +357,8 @@ public sealed class MailCampaignsPageTests : ClientTestBase
         var page = Render<MailCampaigns>();
 
         _ = page.WaitForElement($"[data-testid='edit-campaign-{Draft}']").ClickAsync(new());
-        await _dialogs.WaitForElement("[data-testid='wizard-next']").ClickAsync(new());
+        _dialogs.WaitForElement("[data-testid='wizard-next']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new()));
 
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='kept-recipients']"));
         _previews.ShouldContain(s => s.Kind == RecipientSourceKind.Manual && s.UserIds!.SequenceEqual(new[] { Ada.Id }));
@@ -368,7 +372,8 @@ public sealed class MailCampaignsPageTests : ClientTestBase
         OpenWizard();
         await ChooseTemplateAndContinueAsync();
         await _dialogs.WaitForElements(".mud-tab").First(t => t.TextContent.Contains("Manual selection", StringComparison.Ordinal)).ClickAsync(new());
-        await _dialogs.WaitForElement("[data-testid='select-all-matching']").ClickAsync(new());
+        _dialogs.WaitForElement("[data-testid='select-all-matching']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='select-all-matching']").ClickAsync(new()));
         _dialogs.WaitForAssertion(() => _previews.ShouldContain(s => s.Kind == RecipientSourceKind.Query));
         _previews.Clear();
 

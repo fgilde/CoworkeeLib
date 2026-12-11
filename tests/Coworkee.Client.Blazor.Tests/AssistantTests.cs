@@ -164,7 +164,7 @@ public sealed class AssistantTests : ClientTestBase
 
         var deleting = window.FindAll("[data-testid='assistant-delete']")[0].ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
         await _api.Received(1).DeleteSessionAsync(party.Id, Arg.Any<CancellationToken>());
 

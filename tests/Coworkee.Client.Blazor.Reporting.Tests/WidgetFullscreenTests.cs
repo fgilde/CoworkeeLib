@@ -134,7 +134,8 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
         var imported = module.GetValue(frame.Instance);
         module.SetValue(frame.Instance, null);
         frame.Find("[data-testid='widget-menu'] button").Click();
-        popovers.WaitForElement(".mud-menu-item").Click();
+        popovers.WaitForElement(".mud-menu-item");
+        await popovers.InvokeAsync(() => popovers.Find(".mud-menu-item").Click());
         frame.WaitForAssertion(() => frame.Find("[data-testid='widget-fullscreen-backdrop']"));
 
         // the import arrives before the close: leaving animates and the last frame still has to be settled
@@ -148,7 +149,8 @@ public sealed class WidgetFullscreenTests : ReportingTestBase
 
         // and it opens again
         frame.Find("[data-testid='widget-menu'] button").Click();
-        popovers.WaitForElement(".mud-menu-item").Click();
+        popovers.WaitForElement(".mud-menu-item");
+        await popovers.InvokeAsync(() => popovers.Find(".mud-menu-item").Click());
         frame.WaitForAssertion(() => frame.Find("[data-testid='widget-fullscreen-backdrop']"));
     }
 }

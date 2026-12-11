@@ -187,10 +187,10 @@ public sealed class GroupsPageTests : ClientTestBase
 
         await page.Find($"[data-testid='group-actions-{Customer.Id}'] button, button[data-testid='group-actions-{Customer.Id}']").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='group-delete']");
-        var clicked = _popovers.Find("[data-testid='group-delete']").ClickAsync(new());
+        var clicked = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-delete']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldSatisfyAllConditions(
             m => m.ShouldContain("Customer A"), m => m.ShouldContain("2 sub-groups"), m => m.ShouldContain("5 members")));
-        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await clicked;
 
         await Api.Received(1).DeleteGroupAsync(Customer.Id, Arg.Any<CancellationToken>());
@@ -332,10 +332,10 @@ public sealed class GroupsPageTests : ClientTestBase
 
         var clicked = page.Find("[data-testid='group-move-members']").ClickAsync(new());
         dialogs.WaitForElement($"[data-group-node='{Customer.Id}']");
-        await dialogs.Find($"[data-group-expand='{Customer.Id}']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-group-expand='{Customer.Id}']").ClickAsync(new()));
         dialogs.WaitForElement($"[data-group-node='{Hamburg.Id}']");
-        await dialogs.Find($"[data-group-node='{Hamburg.Id}']").ClickAsync(new());
-        await dialogs.Find("[data-testid='group-pick-ok']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-group-node='{Hamburg.Id}']").ClickAsync(new()));
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='group-pick-ok']").ClickAsync(new()));
         await clicked;
 
         await Api.Received(1).MoveGroupMembersAsync(Customer.Id, Hamburg.Id, Arg.Any<CancellationToken>());
@@ -353,7 +353,7 @@ public sealed class GroupsPageTests : ClientTestBase
 
         await page.Find($"[data-testid='group-actions-{Customer.Id}'] button, button[data-testid='group-actions-{Customer.Id}']").ClickAsync(new());
         _popovers.WaitForElement("[data-testid='group-move']");
-        _ = _popovers.Find("[data-testid='group-move']").ClickAsync(new());
+        _ = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-move']").ClickAsync(new()));
 
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Supplier"]));
         dialogs.Find("input[data-testid='group-search'], [data-testid='group-search'] input").Input("Ham");
@@ -404,7 +404,7 @@ public sealed class GroupsPageTests : ClientTestBase
         dialogs.Find("input[data-testid='choose-bob@acme.test'], [data-testid='choose-bob@acme.test'] input").Change(true);
         dialogs.Find("input[data-testid='choose-cy@acme.test'], [data-testid='choose-cy@acme.test'] input").Change(true);
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='group-add-members-ok']").TextContent.Trim().ShouldBe("Add (2)"));
-        await dialogs.Find("[data-testid='group-add-members-ok']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='group-add-members-ok']").ClickAsync(new()));
         await adding;
 
         await Api.Received(1).AddGroupMembersAsync(Supplier.Id, Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { bob.Id, cy.Id })), Arg.Any<CancellationToken>());

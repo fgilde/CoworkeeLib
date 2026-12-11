@@ -46,7 +46,7 @@ public sealed class ThemesPageTests : ClientTestBase
 
         var deleting = page.Find("[data-theme='Brand'] [data-testid='theme-delete']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         await Api.Received(1).DeleteThemeAsync(Own.Id, Arg.Any<CancellationToken>());
@@ -109,7 +109,7 @@ public sealed class ThemesPageTests : ClientTestBase
 
         var resetting = page.Find("[data-theme='Coworkee'] [data-testid='theme-reset']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Reset").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Reset").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Reset").ClickAsync(new()));
         await resetting;
 
         await Api.Received(1).ResetThemeAsync(BuiltIn.Id, Arg.Any<CancellationToken>());

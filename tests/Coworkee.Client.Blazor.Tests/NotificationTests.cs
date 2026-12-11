@@ -81,7 +81,7 @@ public sealed class NotificationTests : ClientTestBase
         await page.Find($"[data-notification='{Read.Id}'] [data-testid='delete']").ClickAsync(new());
         var deleting = page.Find("[data-testid='delete-all']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         await Api.Received(1).MarkNotificationUnreadAsync(Read.Id, Arg.Any<CancellationToken>());

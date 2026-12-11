@@ -179,7 +179,7 @@ public sealed class ImportWizardTests : ClientTestBase
         step.Find("[data-testid='import-errors']");
         var undoing = step.Find("[data-testid='import-undo']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Undo import").ShouldBeTrue());
-        await dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Undo import").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Undo import").ClickAsync(new()));
         await undoing;
 
         step.WaitForAssertion(() => step.Find("[data-testid='import-status']").TextContent.ShouldBe("Import undone"));

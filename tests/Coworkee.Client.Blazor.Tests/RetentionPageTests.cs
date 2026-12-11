@@ -61,7 +61,7 @@ public sealed class RetentionPageTests : ClientTestBase
 
         var deleting = page.Find("[data-delete='notifications']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain(12480.ToString("N0")));
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         await _api.Received(1).RunAsync("notifications", 365, Arg.Any<CancellationToken>());

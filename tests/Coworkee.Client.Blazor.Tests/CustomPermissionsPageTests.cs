@@ -66,7 +66,7 @@ public sealed class CustomPermissionsPageTests : ClientTestBase
         usage.ShouldContain("lose this permission");
         await Api.DidNotReceiveWithAnyArgs().DeleteCustomPermissionAsync(default!, default);
 
-        await _dialogs.Find("[data-testid='custom-permission-delete-confirm']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='custom-permission-delete-confirm']").ClickAsync(new()));
         await deleting;
 
         await Api.Received(1).DeleteCustomPermissionAsync(Export, Arg.Any<CancellationToken>());
@@ -80,7 +80,7 @@ public sealed class CustomPermissionsPageTests : ClientTestBase
 
         var deleting = page.WaitForElement($"[data-testid='delete-{Export}']").ClickAsync(new());
         _dialogs.WaitForElement("[data-testid='custom-permission-delete']").TextContent.ShouldContain("No role, group or user holds it.");
-        await _dialogs.Find("[data-testid='custom-permission-delete-cancel']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='custom-permission-delete-cancel']").ClickAsync(new()));
         await deleting;
 
         await Api.DidNotReceiveWithAnyArgs().DeleteCustomPermissionAsync(default!, default);

@@ -49,7 +49,7 @@ public sealed class ElsaWorkflowsPageTests : ClientTestBase
 
         var switching = page.InvokeAsync(() => Switches(page)[0].Instance.ValueChanged.InvokeAsync(false));
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Switch off").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Switch off").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Switch off").ClickAsync(new()));
         await switching;
 
         await _api.Received(1).SwitchAsync(Booking.DefinitionId, false, Arg.Any<CancellationToken>());

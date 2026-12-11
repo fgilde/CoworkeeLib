@@ -53,7 +53,7 @@ public sealed class AuditLogHistoryTests : ClientTestBase
         var undoing = page.Find("[data-testid='audit-undo']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='restore-changed-later']").ShouldNotBeNull());
         dialogs.Find("[data-field='Text']").TextContent.ShouldSatisfyAllConditions(t => t.ShouldContain("three"), t => t.ShouldContain("one"));
-        await dialogs.Find("[data-testid='confirm-restore']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='confirm-restore']").ClickAsync(new()));
         await undoing;
 
         await _history.Received(1).RestoreAsync("Memos", _record, request with { Version = "v1" }, Arg.Any<CancellationToken>());
@@ -74,9 +74,9 @@ public sealed class AuditLogHistoryTests : ClientTestBase
 
         var undoing = page.Find("[data-testid='audit-undo']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-field='Text']").TextContent.ShouldContain("two"));
-        await dialogs.Find("[data-testid='confirm-restore']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='confirm-restore']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.Find("[data-field='Text']").TextContent.ShouldContain("four"));
-        await dialogs.Find("[data-testid='confirm-restore']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='confirm-restore']").ClickAsync(new()));
         await undoing;
 
         await _history.Received(1).RestoreAsync("Memos", _record, request with { Version = "v2" }, Arg.Any<CancellationToken>());

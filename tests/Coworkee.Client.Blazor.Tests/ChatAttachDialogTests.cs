@@ -20,7 +20,7 @@ public sealed class ChatAttachDialogTests : ClientTestBase
         await upload.InvokeAsync(() => upload.Instance.Add(keep));
         await upload.InvokeAsync(() => upload.Instance.Add(drop));
         await upload.InvokeAsync(() => upload.Instance.Remove(drop));
-        await dialogs.Find("[data-testid='chat-attach-done']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='chat-attach-done']").ClickAsync(new()));
 
         (await picked).ShouldBe([keep]);
     }

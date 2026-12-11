@@ -33,7 +33,7 @@ public sealed class BackupsPageTests : ClientTestBase
 
         var restoring = page.Find("[data-testid='restore-backup']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Restore").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Restore").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Restore").ClickAsync(new()));
         await restoring;
 
         await _api.Received(1).RestoreAsync(backup.Id, Arg.Any<CancellationToken>());

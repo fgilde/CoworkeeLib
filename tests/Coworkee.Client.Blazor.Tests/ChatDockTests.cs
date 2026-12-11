@@ -107,7 +107,7 @@ public sealed class ChatDockTests : ClientTestBase
         mine.FindAll("[data-testid='avatar-menu']").ShouldBeEmpty();
         await bob.InvokeAsync(() => bob.FindComponent<MudBlazor.MudMenu>().Instance.OpenMenuAsync(EventArgs.Empty));
         popovers.WaitForAssertion(() => popovers.Find("[data-testid='avatar-chat']"));
-        await popovers.Find("[data-testid='avatar-chat']").ClickAsync(new());
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='avatar-chat']").ClickAsync(new()));
 
         dock.WaitForAssertion(() => dock.Find($"[data-window='{_chatId}']"));
     }

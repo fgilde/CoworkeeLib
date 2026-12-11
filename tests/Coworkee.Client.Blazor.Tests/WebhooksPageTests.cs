@@ -81,8 +81,8 @@ public sealed class WebhooksPageTests : ClientTestBase
         _dialogs.WaitForElement("[data-testid='webhook-dialog']");
 
         await _dialogs.Find("input[data-testid='webhook-url']").ChangeAsync(new ChangeEventArgs { Value = "https://erp.example.com/hooks" });
-        await _dialogs.Find("[data-event='products.created']").ClickAsync(new MouseEventArgs());
-        await _dialogs.Find("[data-testid='webhook-save']").ClickAsync(new MouseEventArgs());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-event='products.created']").ClickAsync(new MouseEventArgs()));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='webhook-save']").ClickAsync(new MouseEventArgs()));
 
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-secret']").TextContent.ShouldBe("whsec_new"));
         await _webhooks.Received(1).CreateAsync(Arg.Is<WebhookRequest>(r =>
@@ -124,7 +124,7 @@ public sealed class WebhooksPageTests : ClientTestBase
 
         var rotating = page.WaitForElement($"[data-testid='rotate-{Url}']").ClickAsync(new MouseEventArgs());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Rotate secret").ShouldBeTrue());
-        await _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Rotate secret").ClickAsync(new MouseEventArgs());
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Rotate secret").ClickAsync(new MouseEventArgs()));
 
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-secret']").TextContent.ShouldBe("whsec_rotated"));
         await _webhooks.Received(1).RotateSecretAsync(WebhookId, Arg.Any<CancellationToken>());

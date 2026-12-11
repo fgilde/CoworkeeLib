@@ -73,7 +73,7 @@ public sealed class ExportProgressTests : ClientTestBase
         Write(new DataExportProgress(DataExportProgress.Reading, 40) { Rows = 1, Total = 2 });
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='export-progress-rows']").TextContent.ShouldBe("1 of 2 rows"));
 
-        await _dialogs.Find("[data-testid='export-progress-cancel']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='export-progress-cancel']").ClickAsync(new()));
         await showing;
 
         _dialogs.WaitForAssertion(() => Snackbars.ShouldContain(s => s.Message == "The export was cancelled."));
@@ -87,7 +87,7 @@ public sealed class ExportProgressTests : ClientTestBase
     {
         var showing = ShowAsync();
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='export-progress-cancel']"));
-        await _dialogs.Find("[data-testid='export-progress-cancel']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='export-progress-cancel']").ClickAsync(new()));
         await Transfer.DidNotReceive().CancelJobAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
 
         Write(new DataExportProgress(DataExportProgress.Counting, 0));

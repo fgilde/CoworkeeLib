@@ -78,7 +78,7 @@ public sealed class MailTemplatesPageTests : ClientTestBase
 
         var deleting = page.Find("[data-testid='delete-template-News.1']").ClickAsync(new());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == "Delete"));
-        await _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         await Api.Received(1).DeleteMailTemplateAsync("News.1", Arg.Any<CancellationToken>());
@@ -95,7 +95,7 @@ public sealed class MailTemplatesPageTests : ClientTestBase
         _dialogs.WaitForElement("form");
 
         _dialogs.FindAll("input[type='checkbox']").Count.ShouldBe(expected);
-        await _dialogs.Find("button[aria-label='Close']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("button[aria-label='Close']").ClickAsync(new()));
         await creating;
     }
 
@@ -145,7 +145,7 @@ public sealed class MailTemplatesPageTests : ClientTestBase
 
         var removing = page.Find("[data-testid='language-Identity.Welcome-fr'] + .mud-chip-close-button").ClickAsync(new());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == "Remove"));
-        await _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Remove").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Remove").ClickAsync(new()));
         await removing;
 
         await Api.Received(1).ResetMailTemplateAsync("Identity.Welcome", "fr", Arg.Any<CancellationToken>());

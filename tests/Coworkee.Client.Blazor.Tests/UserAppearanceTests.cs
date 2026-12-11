@@ -80,7 +80,7 @@ public sealed class UserAppearanceTests : ClientTestBase
         await menu.WaitForElement("[data-testid='theme-menu'] button").ClickAsync(new());
         var ocean = popovers.WaitForElement("[data-theme='Ocean']");
         ocean.QuerySelectorAll(".cw-theme-dot").Select(d => d.GetAttribute("style")).ShouldContain(s => s!.Contains("#123456"));
-        await popovers.Find("[data-testid='theme-modes'] [data-mode='dark']").ClickAsync(new());
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='theme-modes'] [data-mode='dark']").ClickAsync(new()));
 
         Services.GetRequiredService<ThemeService>().Mode.ShouldBe("dark");
         await Api.Received(1).SetSettingsAsync(SettingScope.User,

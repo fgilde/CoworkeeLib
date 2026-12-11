@@ -55,9 +55,9 @@ public sealed class WebhookDialogTests : ClientTestBase
         return reference.Result;
     }
 
-    private Task ClickAsync(string selector) => _dialogs.Find(selector).ClickAsync(new MouseEventArgs());
+    private Task ClickAsync(string selector) => _dialogs.InvokeAsync(() => _dialogs.Find(selector).ClickAsync(new MouseEventArgs()));
 
-    private Task TabAsync(string text) => _dialogs.FindAll(".mud-tab").First(t => t.TextContent.Contains(text, StringComparison.Ordinal)).ClickAsync(new MouseEventArgs());
+    private Task TabAsync(string text) => _dialogs.InvokeAsync(() => _dialogs.FindAll(".mud-tab").First(t => t.TextContent.Contains(text, StringComparison.Ordinal)).ClickAsync(new MouseEventArgs()));
 
     [Fact]
     public async Task Events_are_grouped_by_entity_with_a_choice_for_all_and_saved_as_patterns()
@@ -169,7 +169,7 @@ public sealed class WebhookDialogTests : ClientTestBase
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-filter-set='Products']").ShouldNotBeNull());
         _dialogs.FindAll("[data-filter-set='Shipments']").ShouldBeEmpty();
         await _webhooks.Received().GetFilterFieldsAsync("Products", Arg.Any<IReadOnlyCollection<string>?>(), Arg.Any<CancellationToken>());
-        await _dialogs.Find("[data-mode='StartsToMatch']").ClickAsync(new MouseEventArgs());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-mode='StartsToMatch']").ClickAsync(new MouseEventArgs()));
         await ClickAsync("[data-testid='webhook-save']");
 
         await _webhooks.Received(1).UpdateAsync(WebhookId, Arg.Is<WebhookRequest>(r =>
@@ -294,7 +294,7 @@ public sealed class WebhookDialogTests : ClientTestBase
 
         var rotating = ClickAsync("[data-testid='webhook-rotate']");
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").Count(b => b.TextContent.Trim() == "Rotate secret").ShouldBeGreaterThan(1));
-        await _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Rotate secret").ClickAsync(new MouseEventArgs());
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Rotate secret").ClickAsync(new MouseEventArgs()));
         await rotating;
 
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='webhook-secret-value']").TextContent.ShouldContain("whsec_rotated"));

@@ -51,8 +51,8 @@ public sealed class MailTemplateEditorTests : ClientTestBase
         await editor.WaitForElement("[data-testid='preview']").ClickAsync(new());
         dialogs.WaitForElement("iframe[data-testid='preview-frame']");
 
-        await dialogs.Find("[data-testid='preview-phone']").ClickAsync(new());
-        await dialogs.Find("[data-testid='preview-dark']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='preview-phone']").ClickAsync(new()));
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='preview-dark']").ClickAsync(new()));
 
         var frame = dialogs.Find("iframe[data-testid='preview-frame']");
         frame.GetAttribute("style")!.ShouldContain("width:390px");
@@ -105,7 +105,7 @@ public sealed class MailTemplateEditorTests : ClientTestBase
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='history-diff']").InnerHtml.ShouldContain("&lt;p&gt;old&lt;/p&gt;"));
         dialogs.FindAll("[data-diff='Removed']").ShouldHaveSingleItem().TextContent.ShouldContain("<p>old</p>");
         dialogs.FindAll("[data-diff='Added']").ShouldHaveSingleItem().TextContent.ShouldContain("<p>custom</p>");
-        await dialogs.Find("[data-testid='history-restore']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='history-restore']").ClickAsync(new()));
 
         editor.WaitForAssertion(() => editor.FindComponent<MudTextField<string>>().Instance.Value.ShouldBe("Old subject"));
         editor.Find("[data-testid='unsaved']");

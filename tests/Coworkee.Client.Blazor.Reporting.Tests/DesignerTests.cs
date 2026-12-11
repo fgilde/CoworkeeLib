@@ -122,7 +122,7 @@ public sealed class DesignerTests : ReportingTestBase
         var dates = Select(dialogs, "report-date-fields");
         await dialogs.InvokeAsync(() => dates.SelectedValuesChanged.InvokeAsync(new[] { "Etd", "Eta" }));
         await dialogs.InvokeAsync(() => Select(dialogs, "report-facet-fields").SelectedValuesChanged.InvokeAsync(new[] { "Carrier", "Eta", "Weight" }));
-        dialogs.Find("[data-testid='report-settings-ok']").Click();
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='report-settings-ok']").Click());
 
         page.WaitForElement("[data-testid='date-field']");
         page.Find("[data-testid='report-save']").Click();

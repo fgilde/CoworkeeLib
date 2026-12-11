@@ -25,9 +25,9 @@ public sealed class RateLimitRuleDialogTests : ClientTestBase
         var showing = Services.GetRequiredService<IDialogService>().ShowAsync<RateLimitRuleDialog>("Rule", new DialogParameters<RateLimitRuleDialog> { { x => x.Prefill, prefill } });
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-partition']").TextContent.ShouldContain("per origin"));
 
-        await dialogs.FindAll("[data-testid='rate-limit-partition'] .mud-toggle-item").First(i => i.TextContent.Contains("per origin", StringComparison.Ordinal)).ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("[data-testid='rate-limit-partition'] .mud-toggle-item").First(i => i.TextContent.Contains("per origin", StringComparison.Ordinal)).ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("per origin"));
-        await dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new()));
         await showing;
 
         await _api.Received(1).CreateAsync(Arg.Is<RateLimitRuleRequest>(r => r.Policy == "widgetsOrigin" && r.Partition == RateLimitPartition.Origin), Arg.Any<CancellationToken>());

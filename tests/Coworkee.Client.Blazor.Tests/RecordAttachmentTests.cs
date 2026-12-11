@@ -69,7 +69,7 @@ public sealed class RecordAttachmentTests : ClientTestBase
 
         var deleting = attachment.Find("[data-testid='attachment-delete']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("old.pdf"));
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         await _api.Received(1).DeleteAsync(file, Arg.Any<CancellationToken>());

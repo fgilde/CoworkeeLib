@@ -37,9 +37,9 @@ public sealed class DataTableLayoutTests : ClientTestBase
 
         await SetColumnVisibleAsync(table, _popovers, "Category", false);
         table.WaitForAssertion(() => Headers(table).ShouldBe(["Name", "Stock"]));
-        await _popovers.Find("[data-testid='columns-none']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='columns-none']").ClickAsync(new()));
         table.WaitForAssertion(() => table.Instance.CurrentState.HiddenColumns.ShouldBe(["Name", "Category", "Stock"]));
-        await _popovers.Find("[data-testid='columns-all']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='columns-all']").ClickAsync(new()));
         table.WaitForAssertion(() => Headers(table).ShouldBe(["Name", "Category", "Stock"]));
 
         var chooser = table.FindComponent<DataTableColumnChooser<Gadget>>();
@@ -56,7 +56,7 @@ public sealed class DataTableLayoutTests : ClientTestBase
         var table = RenderTable();
 
         await OpenAsync(table, _popovers, "grouping", "[data-group='Category']");
-        await _popovers.Find("[data-group='Category']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-group='Category']").ClickAsync(new()));
 
         table.WaitForAssertion(() => table.FindAll("[data-group-key]").Select(g => g.TextContent).ShouldBe(["Tools", "Light"]));
         table.WaitForAssertion(() => _queries.Last().OrderBy.ShouldBe("Category asc"));
@@ -109,12 +109,12 @@ public sealed class DataTableLayoutTests : ClientTestBase
 
         await OpenAsync(table, _popovers, "views", "[data-testid='save-view']");
         _popovers.Find("input[data-testid='view-name'], [data-testid='view-name'] input").Input("Stock");
-        await _popovers.Find("[data-testid='save-view']").ClickAsync(new());
-        await _popovers.Find("[data-testid='reset-view']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='save-view']").ClickAsync(new()));
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='reset-view']").ClickAsync(new()));
         table.WaitForAssertion(() => table.Instance.CurrentState.IsEmpty.ShouldBeTrue());
         Headers(table).ShouldBe(["Name", "Category", "Stock"]);
 
-        await _popovers.Find("[data-view='Stock']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-view='Stock']").ClickAsync(new()));
 
         table.WaitForAssertion(() => table.Instance.CurrentState.Encode().ShouldBe(saved.Encode()));
         table.WaitForAssertion(() => Headers(table).ShouldBe(["Stock", "Category"]));
@@ -127,11 +127,11 @@ public sealed class DataTableLayoutTests : ClientTestBase
         Api.GetSettingsAsync(SettingScope.User).Returns([new SettingValueDto(TableSettings.Views, null, false)]);
         var table = RenderTable();
         await OpenAsync(table, _popovers, "grouping", "[data-group='Category']");
-        await _popovers.Find("[data-group='Category']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-group='Category']").ClickAsync(new()));
         await OpenAsync(table, _popovers, "views", "[data-testid='save-view']");
         _popovers.Find("input[data-testid='view-name'], [data-testid='view-name'] input").Input("By category");
-        await _popovers.Find("[data-testid='view-default']").ClickAsync(new());
-        await _popovers.Find("[data-testid='save-view']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='view-default']").ClickAsync(new()));
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='save-view']").ClickAsync(new()));
 
         var json = (string)Api.ReceivedCalls().Last(c => c.GetMethodInfo().Name == nameof(Api.SetSettingsAsync)).GetArguments()[1]!
             .ShouldBeAssignableTo<IReadOnlyDictionary<string, string?>>()![TableSettings.Views]!;

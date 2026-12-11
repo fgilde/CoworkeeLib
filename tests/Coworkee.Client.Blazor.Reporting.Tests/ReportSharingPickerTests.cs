@@ -46,7 +46,7 @@ public sealed class ReportSharingPickerTests : ReportingTestBase
         model.GroupIds.ShouldContain(Harbour.Id); // sub-groups are included by default
         dialogs.WaitForAssertion(() => dialogs.FindAll(Chips).Count.ShouldBe(3));
 
-        await dialogs.FindAll(Chips).Single(c => c.TextContent.Contains("Berlin")).QuerySelector(".mud-chip-close-button")!.ClickAsync();
+        await dialogs.InvokeAsync(() => dialogs.FindAll(Chips).Single(c => c.TextContent.Contains("Berlin")).QuerySelector(".mud-chip-close-button")!.ClickAsync());
         dialogs.WaitForAssertion(() => dialogs.FindAll(Chips).Count.ShouldBe(2));
         model.GroupIds.ShouldNotContain(Berlin.Id);
         model.GroupIds.ShouldContain(Hamburg.Id);

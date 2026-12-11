@@ -198,7 +198,8 @@ public sealed class DataTableTests : ClientTestBase
         table.WaitForAssertion(() => _odata.FacetLoads.ShouldBe(1));
         // the facets render after their request: click the button of that render
         table.WaitForAssertion(() => table.Find("[data-facet='category'] button").Click());
-        await popovers.WaitForElement("[data-option=\"Category eq 'Tools'\"]").ClickAsync(new());
+        popovers.WaitForElement("[data-option=\"Category eq 'Tools'\"]");
+        await popovers.InvokeAsync(() => popovers.Find("[data-option=\"Category eq 'Tools'\"]").ClickAsync(new()));
 
         table.WaitForAssertion(() => _odata.LastQuery!.Filter.ShouldBe("Category eq 'Tools'"));
         table.WaitForAssertion(() => table.Find("[data-testid='facet-chips']").TextContent.ShouldContain("Tools"));
@@ -257,7 +258,7 @@ public sealed class DataTableTests : ClientTestBase
         await table.FindAll("[data-testid='edit-row']")[1].ClickAsync(new());
         var deleting = table.FindAll("[data-testid='delete-row']")[0].ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         created.ShouldBe(1);
@@ -285,7 +286,8 @@ public sealed class DataTableTests : ClientTestBase
         table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
 
         await table.Find("[data-testid='export'] button").ClickAsync(new());
-        await popovers.WaitForElement("[data-testid='export-excel']").ClickAsync(new());
+        popovers.WaitForElement("[data-testid='export-excel']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='export-excel']").ClickAsync(new()));
         table.WaitForAssertion(() => NSubstitute.Received.InOrder(() => Transfer.StreamExportAsync("Gadgets",
             ExportQueries.Of(ExportFileFormat.Xlsx, new ODataQuery { Filter = "Price gt 1" }, [("Name", "Gadget, name")], "gadgets"), NSubstitute.Arg.Any<CancellationToken>())));
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-testid='export-progress']").ShouldBeEmpty());
@@ -317,7 +319,7 @@ public sealed class DataTableTests : ClientTestBase
         await table.InvokeAsync(() => Services.GetRequiredService<FakeRealtimeConnection>().Push(Contracts.Pdf.PdfTopics.Changed));
         await table.Find("[data-testid='export'] button").ClickAsync(new());
         popovers.WaitForAssertion(() => popovers.FindAll(".mud-menu-item").Select(i => i.TextContent.Trim()).ShouldContain("PDF: Orders"));
-        await popovers.Find("[data-testid='export-pdf-Sales.Orders']").ClickAsync(new());
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='export-pdf-Sales.Orders']").ClickAsync(new()));
 
         table.WaitForAssertion(() => NSubstitute.Received.InOrder(() => Transfer.StreamExportAsync("Gadgets",
             NSubstitute.Arg.Is<string>(q => q.Contains("format=pdf") && q.EndsWith("&template=Sales.Orders")), NSubstitute.Arg.Any<CancellationToken>())));

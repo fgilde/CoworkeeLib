@@ -66,7 +66,7 @@ public sealed class NavMiniModeTests : ClientTestBase
 
         popovers.WaitForAssertion(() => popovers.FindAll("[data-nav='/admin/roles']").ShouldNotBeEmpty());
         popovers.FindAll("[data-nav-group='Localization']").ShouldNotBeEmpty();
-        await popovers.Find("[data-nav='/admin/users']").ClickAsync(new MouseEventArgs());
+        await popovers.InvokeAsync(() => popovers.Find("[data-nav='/admin/users']").ClickAsync(new MouseEventArgs()));
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/admin/users");
     }
 

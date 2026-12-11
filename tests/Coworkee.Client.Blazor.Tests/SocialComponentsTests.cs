@@ -126,7 +126,8 @@ public sealed class SocialComponentsTests : ClientTestBase
         comments.WaitForAssertion(() => comments.Find("[data-testid='comment-status']").TextContent.ShouldContain("Waiting for an answer"));
 
         await comments.Find("[data-testid='comment-status-menu'] button").ClickAsync(new());
-        await _popovers.WaitForElement("[data-testid='comment-status-Closed']").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='comment-status-Closed']");
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='comment-status-Closed']").ClickAsync(new()));
         await _api.Received(1).SetCommentStatusAsync(open.Id, CommentStatus.Closed, Arg.Any<CancellationToken>());
 
         comments.Find("textarea[data-testid='comment-text']").Input("Another");
