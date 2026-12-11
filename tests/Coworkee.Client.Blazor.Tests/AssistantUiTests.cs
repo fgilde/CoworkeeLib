@@ -115,18 +115,26 @@ public sealed class AssistantUiTests : ClientTestBase
         nav.Uri.ShouldEndWith("/catalog/products/42");
     }
 
-    // a new tab without a click is a blocked popup: the page opens here, without the layout, and the note says so
+    // a new tab without a click is a blocked popup: the note is a link the user clicks, the current page stays, no tab is claimed
     [Fact]
-    public async Task Navigate_opens_the_entry_here_when_the_browser_blocked_the_new_tab()
+    public async Task Navigate_offers_a_link_when_the_browser_blocked_the_new_tab()
     {
         await StandaloneEntryAsync();
         JSInterop.SetupModule("./_content/Coworkee.Client.Blazor/coworkee.js").Setup<bool>("openTab", "/catalog/products?embed=1").SetResult(false);
         var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
 
-        (await RunAsync("navigate", """{"href":"/catalog/products"}""")).ShouldBe(
-            new AssistantActionResult(true, "The browser blocked the new tab; opened /catalog/products here"));
+        var result = await RunAsync("navigate", """{"href":"/catalog/products"}""");
 
-        nav.Uri.ShouldEndWith("/catalog/products?embed=1");
+        result.ShouldBe(new AssistantActionResult(true, "Open /catalog/products in a new tab", "/catalog/products?embed=1"));
+        nav.Uri.ShouldBe(before);
+        var message = Render<AssistantMessage>(p => p
+            .Add(m => m.Message, new Contracts.Ai.AiMessageDto(Guid.NewGuid(), "assistant", "Here it is.", [], [], null, DateTimeOffset.Now))
+            .Add(m => m.Notes, [result]));
+        var link = message.Find("[data-testid='assistant-action-link']");
+        link.GetAttribute("href").ShouldBe("/catalog/products?embed=1");
+        link.GetAttribute("target").ShouldBe("_blank");
+        link.TextContent.ShouldContain("Open /catalog/products in a new tab");
     }
 
     [Fact]

@@ -37,9 +37,8 @@ internal sealed class AssistantNavigateAction(
                     return new AssistantActionResult(true, l["Opened {0} in a new tab", href]);
                 }
 
-                // the browser blocks a new tab that no click opened (the answer came later): the page opens here instead, without the layout as chosen
-                nav.NavigateTo(standalone, forceLoad: true);
-                return new AssistantActionResult(true, l["The browser blocked the new tab; opened {0} here", href]);
+                // the browser blocks a new tab that no click opened (the answer came later): the user's click on the note opens it
+                return new AssistantActionResult(true, l["Open {0} in a new tab", href], standalone);
             }
 
             if (NavigationItems.InFrame(entry.OpenMode, href, entry.ForceLoad) && pageLinks.Href(NavigationItems.FrameHref(entry.Key)) is { } frame)
