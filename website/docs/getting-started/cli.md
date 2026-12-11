@@ -44,7 +44,7 @@ coworkee new Shop --no-samples --chat false --files --event-bus rabbitMq \
 | `-o`, `--output` | | folder | `./<name>` | Target folder |
 | `--spec` | | file | | Create the app from a spec, see below; switches win over the spec |
 | `--everything` | | | | Every option on, like the preset *Everything* of Studio: every switch of `coworkee options` (not `--git` and `--deploy-teardown`), every API reference UI, RabbitMQ, Azure Blob storage and Ollama. With `--spec` it overrides the spec's options, also its `eventBus`, `storage`, `aiProvider` and `apiDocs`; switches given next to it still win |
-| `--template-source` | | file or folder | nuget.org | Install the template from a `.nupkg` or a folder, for offline use or a local build |
+| `--template-source` | | file or folder | nuget.org | Install the template from a `.nupkg` or a folder, for offline use or a local build (`dotnet pack templates/Coworkee.Templates`); the source folder itself is no template: see [Testing the template from source](https://github.com/fgilde/CoworkeeLib/blob/main/templates/Coworkee.Templates/README.md#testing-the-template-from-source) |
 | `--title` | `title` | text | the name | Display title in the browser, the app bar, the sign-in pages and the Aspire dashboard |
 | `--samples`, `--no-samples` | `samples` | bool | `true` | Catalog (products, brands, dashboard) and Documents modules with pages, tests and demo data |
 | `--tests`, `--no-tests` | `tests` | bool | `true` | API, migration, app host and page tests |

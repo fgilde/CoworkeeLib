@@ -35,3 +35,13 @@ With other modules than the default ones the app has no migration yet: run `cowo
 Use a simple name (letters and digits). The generated app references the Coworkee packages of the same version as this template. The seeded users and their generated passwords are in `LOGIN.md` of the solution (from `src/<Name>.Migrations/DemoUsers.cs`).
 
 The [Coworkee CLI](https://www.nuget.org/packages/Coworkee.Cli) (`coworkee new`) wraps this template. Docs: https://framework.coworkee.de/
+
+## Testing the template from source
+
+`content/CoworkeeApp/Directory.Packages.props` holds the placeholder `COWORKEE_VERSION`; `dotnet pack` writes the package version in its place (`Coworkee.Templates.csproj`), so the template from nuget.org and every `.nupkg` are complete. Installed straight from this folder (`coworkee new --template-source templates/Coworkee.Templates`, `dotnet new install templates/Coworkee.Templates`) the placeholder stays and `dotnet restore` fails. Either pack first and pass the `.nupkg`, or let the new app reference this checkout's projects instead of packages:
+
+1. in the app's `Directory.Packages.props` set `<CoworkeeVersion>` to the version of the checkout (`Directory.Build.props` of the repository);
+2. in the app's `Directory.Build.props` add `<CoworkeeReferenceMode>Project</CoworkeeReferenceMode>` and `<CoworkeeRoot>C:\src\coworkee\</CoworkeeRoot>` (with the trailing backslash; `Directory.Build.targets` turns the Coworkee packages into project references and imports their build targets);
+3. `dotnet restore`, then `coworkee migrations add Initial` when the app has other modules than the default ones.
+
+Uninstall the folder afterwards (`dotnet new uninstall <full path of this folder>`), else it shadows the template from nuget.org.
