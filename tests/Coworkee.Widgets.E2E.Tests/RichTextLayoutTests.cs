@@ -51,6 +51,106 @@ public sealed class RichTextLayoutTests(E2EHost fixture)
         host.Errors.ShouldBeEmpty();
     }
 
+    private const string List = """<ol class="ac-list" aria-label="Steps"><li class="ac-a">One</li><li class="ac-b">Two</li><li class="ac-c">Three</li></ol>""";
+
+    [Fact]
+    public async Task The_list_button_takes_an_item_out_of_a_kept_list()
+    {
+        fixture.RequireBrowser();
+        await using var host = await OpenAsync();
+        await StartAsync(host, List);
+
+        await CaretAsync(host, "Two");
+        (await host.Page.EvaluateAsync<bool>("() => edit.editor.isActive('orderedList')")).ShouldBeTrue();
+        await host.Page.EvaluateAsync("() => edit.editor.chain().focus().toggleOrderedList().run()");
+
+        (await HtmlAsync(host)).ShouldBe("""<ol class="ac-list" aria-label="Steps"><li class="ac-a">One</li></ol><p>Two</p><ol class="ac-list" aria-label="Steps"><li class="ac-c">Three</li></ol>""");
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_other_list_button_switches_a_kept_list_and_keeps_its_attributes()
+    {
+        fixture.RequireBrowser();
+        await using var host = await OpenAsync();
+        await StartAsync(host, List);
+
+        await CaretAsync(host, "Three");
+        await host.Page.EvaluateAsync("() => edit.editor.chain().focus().toggleBulletList().run()");
+
+        (await HtmlAsync(host)).ShouldBe(List.Replace("<ol", "<ul").Replace("</ol>", "</ul>"));
+        (await host.Page.EvaluateAsync<bool>("() => edit.editor.isActive('bulletList')")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task The_link_button_edits_and_removes_a_kept_link()
+    {
+        fixture.RequireBrowser();
+        await using var host = await OpenAsync();
+        const string body = """<p class="ac-intro">Read <a class="ac-link" href="/old" title="Guide">the guide</a> first.</p>""";
+        await StartAsync(host, body);
+        var answers = new Queue<string>(["/new", ""]);
+        var defaults = new List<string>();
+        host.Page.Dialog += async (_, dialog) =>
+        {
+            defaults.Add(dialog.DefaultValue);
+            await dialog.AcceptAsync(answers.Dequeue());
+        };
+
+        // the link button of the toolbar: a prompt with the current address, then the editor's link commands
+        await CaretAsync(host, "guide");
+        await host.Page.EvaluateAsync("() => edit.promptLink()");
+        (await HtmlAsync(host)).ShouldBe(body.Replace("/old", "/new"));
+
+        await CaretAsync(host, "guide");
+        await host.Page.EvaluateAsync("() => edit.promptLink()");
+        (await HtmlAsync(host)).ShouldBe("""<p class="ac-intro">Read the guide first.</p>""");
+        defaults.ShouldBe(["/old", "/new"]);
+    }
+
+    [Fact]
+    public async Task Outside_kept_lists_and_links_the_buttons_run_the_editors_own_commands()
+    {
+        fixture.RequireBrowser();
+        await using var host = await OpenAsync();
+        await StartAsync(host, "<p>Plain</p>");
+
+        await CaretAsync(host, "Plain");
+        await host.Page.EvaluateAsync("() => edit.editor.chain().focus().toggleBulletList().run()");
+        (await HtmlAsync(host)).ShouldBe("<ul><li><p>Plain</p></li></ul>");
+
+        await host.Page.EvaluateAsync("() => edit.editor.chain().focus().selectAll().setLink({ href: '/x' }).run()");
+        (await HtmlAsync(host)).ShouldContain("href=\"/x\"");
+    }
+
+    [Fact]
+    public async Task Two_equal_spans_side_by_side_stay_two()
+    {
+        fixture.RequireBrowser();
+        await using var host = await OpenAsync();
+        const string body = """<p><span class="ac-tag">New</span><span class="ac-tag">Sale</span></p>""";
+
+        (await StartAsync(host, body)).ShouldBe(body);
+
+        await CaretAsync(host, "ale");
+        await host.Page.EvaluateAsync("() => edit.editor.commands.insertContent('x')");
+        (await HtmlAsync(host)).ShouldBe(body.Replace("Sale", "Saxle"));
+    }
+
+    private static async Task<string> StartAsync(HostPage host, string body) =>
+        MailMentionHtml.ToScriban(await host.Page.EvaluateAsync<string>("html => start(html)", MailMentionHtml.ToMentions(body, [], layout: true)), []);
+
+    private static async Task<string> HtmlAsync(HostPage host) => MailMentionHtml.ToScriban(await host.Page.EvaluateAsync<string>("() => edit.getHtml()"), []);
+
+    // the caret after the first letter of the first text containing it
+    private static Task CaretAsync(HostPage host, string text) => host.Page.EvaluateAsync("""
+        text => {
+          let at = -1;
+          edit.editor.state.doc.descendants((node, pos) => { if (at < 0 && node.isText && node.text.includes(text)) at = pos + node.text.indexOf(text) + 1; });
+          edit.editor.chain().focus().setTextSelection(at).run();
+        }
+        """, text);
+
     private async Task<HostPage> OpenAsync()
     {
         var host = await fixture.OpenAsync();

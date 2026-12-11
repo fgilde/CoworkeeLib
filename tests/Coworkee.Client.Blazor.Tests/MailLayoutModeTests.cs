@@ -82,6 +82,17 @@ public sealed partial class MailLayoutModeTests
     }
 
     [Fact]
+    public void Two_equal_spans_side_by_side_stay_two()
+    {
+        const string body = """<p><span class="tag">New</span><span class="tag">Sale</span></p>""";
+
+        var html = MailMentionHtml.ToMentions(body, [], layout: true);
+
+        html.ShouldBe(body);
+        MailMentionHtml.ToScriban(html, []).ShouldBe(body);
+    }
+
+    [Fact]
     public void A_page_that_would_be_one_chip_opens_in_the_source()
     {
         MailVisualMode.Allowed("""<div class="page"><h1>Title</h1>loose text</div>""", layout: true).ShouldBeFalse();
