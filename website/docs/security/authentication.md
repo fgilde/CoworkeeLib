@@ -176,7 +176,7 @@ The inline `onerror` fallback of `MudExFileDisplay` is not allowed: its script d
 
 In Development `connect-src` also allows `http://localhost:*`, `ws://localhost:*` and `wss://localhost:*` (browser link and hot reload). Answers with their own policy (uploaded files, also when the web host forwards them from the API, and the loading screen logo) keep it and get no second one.
 
-Pages (HTML answers) of signed-in users also allow in `frame-src` the origins of the navigation's own links that [open another site in the layout](../ui/client.md#how-an-entry-opens): the web host reads them from the API's client settings with the visitor's token and keeps them 30 seconds for everyone, so a changed navigation reaches pages loaded after that; a page loaded before keeps the earlier list until it reloads. A replaced policy gets them only when it has a `frame-src` directive.
+Pages (HTML answers) of signed-in users also allow in `frame-src` the origins of the entries of the navigation and the app bar that the administrator set to [open another site in the layout](../ui/client.md#how-an-entry-opens), each as scheme, host in ASCII (punycode) and a port other than the default, nothing else of the address: the web host reads them from the API's client settings with the visitor's token and keeps them 30 seconds for everyone, so a changed navigation reaches pages loaded after that; a page loaded before keeps the earlier list until it reloads (its frame page offers the reload). A replaced policy gets them only when it has a `frame-src` directive.
 
 Extra sources per directive come from `Coworkee:Bff:SecurityHeaders:Sources` or the callback; `ContentSecurityPolicy` replaces the whole policy (frame-ancestors is then yours to set), `ReferrerPolicy` the referrer policy:
 
