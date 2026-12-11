@@ -37,8 +37,9 @@ public partial class CoworkeeLayout : IAsyncDisposable
     {
         _embedded = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["embed"] == "1";
         // before the chrome renders: a page without layout must not start it (the page sets Bare either way once it loaded)
-        if (WaitsForPage())
+        if (WaitsForPage((Body?.Target as RouteView)?.RouteData.PageType))
         {
+            State.WaitingForPage = true;
             State.SetBare(true);
         }
 
@@ -48,12 +49,26 @@ public partial class CoworkeeLayout : IAsyncDisposable
         Nav.LocationChanged += CloseOnPhone;
     }
 
-    // the page the router renders carries [LayoutAfterLoad]; for the library's pages (CoworkeePageHost) the one it serves at this address. The router
-    // hands the layout its page through Body (RouteView's delegate); a layout rendered another way (a NotFound fragment) asks the library's pages. An
-    // app page at the same address as a library page wins the route and keeps the chrome
-    private bool WaitsForPage()
+    // the router's page known at last (AuthorizeRouteView first renders a layout around its Authorizing content, maybe another instance than the page's):
+    // an app page that won the address of a library page waiting for its load gets the chrome back; a waiting page decides itself
+    protected override void OnParametersSet()
     {
-        var page = (Body?.Target as RouteView)?.RouteData.PageType ?? typeof(CoworkeePageHost);
+        if (State.WaitingForPage && Body?.Target is RouteView { RouteData.PageType: var page })
+        {
+            State.WaitingForPage = false;
+            if (!WaitsForPage(page))
+            {
+                State.SetBare(false);
+            }
+        }
+    }
+
+    // the page the router renders carries [LayoutAfterLoad]; for the library's pages (CoworkeePageHost) the one it serves at this address. The router
+    // hands the layout its page through Body (RouteView's delegate); before it is known (authorizing, a NotFound fragment) the library's pages decide.
+    // An app page at the same address as a library page wins the route and keeps the chrome
+    private bool WaitsForPage(Type? routed)
+    {
+        var page = routed ?? typeof(CoworkeePageHost);
         if (page == typeof(CoworkeePageHost))
         {
             page = Pages.Match(Nav.ToBaseRelativePath(Nav.Uri))?.Component;

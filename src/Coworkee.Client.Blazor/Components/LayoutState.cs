@@ -23,6 +23,10 @@ public sealed class LayoutState : IDisposable
 
     public bool Bare { get; private set; }
 
+    // CoworkeeLayout hid the chrome for a page that decides after its load before the router's page was known; kept here, as the router may render
+    // the page in another instance of the layout than the one around its Authorizing content
+    internal bool WaitingForPage { get; set; }
+
     public event Action? Changed;
 
     public void SetBare(bool bare)

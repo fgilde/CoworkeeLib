@@ -9,6 +9,7 @@ using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Identity;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -92,11 +93,16 @@ public sealed class SignedOutShellTests : ClientTestBase
     [InlineData(true)]
     public async Task A_cms_page_opened_directly_keeps_the_chrome_away_until_it_loaded(bool withLayout)
     {
-        AddAuthorization();
+        // the BFF answers who is signed in only after a request: the router first renders the layout around its Authorizing content
+        var authorization = AddAuthorization();
+        authorization.SetAuthorizing();
         var answer = new TaskCompletionSource<CmsPageViewDto?>();
         Cms.GetPageAsync("imprint", Arg.Any<CancellationToken>()).Returns(answer.Task);
 
-        var view = RenderRoute("/pages/imprint");
+        var view = RenderRoute("/pages/imprint", typeof(CoworkeePageHost));
+        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+        view.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
+        authorization.SetNotAuthorized();
         view.WaitForAssertion(() => view.FindComponents<CmsPageView>().ShouldHaveSingleItem());
         await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
         view.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
@@ -125,7 +131,7 @@ public sealed class SignedOutShellTests : ClientTestBase
             _ => throw new ApiException(503, null, null),
             _ => new CmsPageViewDto(Guid.CreateVersion7(), "imprint", "Imprint", "<p>Acme</p>", false, 1));
 
-        var view = RenderRoute("/pages/imprint");
+        var view = RenderRoute("/pages/imprint", typeof(CoworkeePageHost));
 
         view.WaitForAssertion(() => view.Find("[data-testid=cms-load-failed]").TextContent.ShouldContain("The data could not be loaded."));
         view.WaitForAssertion(() => view.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
@@ -137,14 +143,16 @@ public sealed class SignedOutShellTests : ClientTestBase
     }
 
     [Fact]
-    public void An_app_page_at_the_address_of_a_cms_page_keeps_the_chrome()
+    public async Task An_app_page_at_the_address_of_a_cms_page_gets_the_chrome_once_the_router_knows_it()
     {
-        AddAuthorization().SetAuthorized("Ada");
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/pages/imprint");
+        var authorization = AddAuthorization();
+        authorization.SetAuthorizing();
 
-        var view = Render<RouteView>(p => p
-            .Add(r => r.RouteData, new RouteData(typeof(AppPage), new Dictionary<string, object?>()))
-            .Add(r => r.DefaultLayout, typeof(CoworkeeLayout)));
+        var view = RenderRoute("/pages/imprint", typeof(AppPage));
+        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+        // while authorizing the address alone says CMS page: no chrome yet
+        view.FindComponents<CoworkeeAppBar>().ShouldBeEmpty();
+        authorization.SetAuthorized("Ada");
 
         view.WaitForAssertion(() => view.Find("#app-page"));
         view.WaitForAssertion(() => view.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty());
@@ -172,12 +180,13 @@ public sealed class SignedOutShellTests : ClientTestBase
         layout.FindComponents<CoworkeeAppBar>().ShouldNotBeEmpty();
     }
 
-    // as the app's router does: the library's pages through CoworkeePageHost, in the default layout
-    private IRenderedComponent<RouteView> RenderRoute(string address)
+    // as the template's router does (Routes.razor): AuthorizeRouteView in the default layout; the library's pages through CoworkeePageHost
+    private IRenderedComponent<AuthorizeRouteView> RenderRoute(string address, Type page)
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
-        return Render<RouteView>(p => p
-            .Add(r => r.RouteData, new RouteData(typeof(CoworkeePageHost), new Dictionary<string, object?> { ["Path"] = address.TrimStart('/') }))
+        var values = page == typeof(CoworkeePageHost) ? new Dictionary<string, object?> { ["Path"] = address.TrimStart('/') } : [];
+        return Render<AuthorizeRouteView>(p => p
+            .Add(r => r.RouteData, new RouteData(page, values))
             .Add(r => r.DefaultLayout, typeof(CoworkeeLayout)));
     }
 
