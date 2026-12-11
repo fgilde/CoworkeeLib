@@ -1,3 +1,4 @@
+using Coworkee.Contracts.Widgets;
 using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Json;
@@ -22,16 +23,16 @@ public partial class CwDataTable
     private string[] _columns = [];
     private string? _query;
     private HttpStatusCode? _status;
-    private bool _failed;
+    private string? _failed; // the text of what went wrong, {0} the set
     private string? _user;
     private bool _rendered;
     private SetFollower? _realtime;
 
     [Inject] private IWidgetSession Session { get; set; } = default!;
 
-    [Parameter, EditorRequired, Description("The OData set, e.g. Products")] public string Set { get; set; } = "";
+    [Parameter, WidgetFormat(WidgetFormats.ODataSet), EditorRequired, Description("The OData set, e.g. Products")] public string Set { get; set; } = "";
 
-    [Parameter, Description("Comma separated columns, e.g. Name,Price; empty: every column")] public string? Columns { get; set; }
+    [Parameter, WidgetFormat(WidgetFormats.ODataColumns + "set"), Description("Comma separated columns, e.g. Name,Price; empty: every column")] public string? Columns { get; set; }
 
     [Parameter, Description("An OData $filter, e.g. Price gt 5")] public string? Filter { get; set; }
 
@@ -107,7 +108,7 @@ public partial class CwDataTable
 
     private async Task<TableData<JsonElement>> ReadAsync(TableState state, CancellationToken cancellationToken)
     {
-        _failed = false;
+        _failed = null;
         _status = null;
         if (string.IsNullOrEmpty(Set)) return Empty;
         if (IsAnonymous)
@@ -131,6 +132,13 @@ public partial class CwDataTable
                 return Empty;
             }
 
+            // a set that does not exist, or a column, filter or order it does not have: said as such, not as a failed load
+            if (LibraryWidgetData.Refusal(response.StatusCode) is { } refusal)
+            {
+                _failed = refusal;
+                return Empty;
+            }
+
             response.EnsureSuccessStatusCode();
             var page = await response.Content.ReadFromJsonAsync(CoworkeeWidgetsJson.Default.JsonElement, cancellationToken);
             List<JsonElement> rows = page.ValueKind == JsonValueKind.Object && page.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Array
@@ -147,7 +155,7 @@ public partial class CwDataTable
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException)
         {
-            _failed = true;
+            _failed = LibraryWidgetData.Failed;
             return Empty;
         }
     }

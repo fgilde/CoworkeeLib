@@ -10,6 +10,20 @@ namespace Coworkee.Widgets.Library;
 /// <summary>Reading OData rows for the library widgets: query strings, keys, labels and values as text.</summary>
 internal static class LibraryWidgetData
 {
+    /// <summary>A read that failed on the way or on the server.</summary>
+    public const string Failed = "The data could not be loaded.";
+
+    /// <summary>
+    /// The text for a read the API refused because of the attributes: 404, no set of that name (<c>{0}</c>); 400, a column, filter or order the set does
+    /// not have. Null for any other status.
+    /// </summary>
+    public static string? Refusal(System.Net.HttpStatusCode status) => status switch
+    {
+        System.Net.HttpStatusCode.NotFound => "There is no data set {0}.",
+        System.Net.HttpStatusCode.BadRequest => "The data set {0} has no such column, or the filter or order is not valid.",
+        _ => null,
+    };
+
     /// <summary>A list of the page (<c>"Name, Price"</c>) as names.</summary>
     public static string[] Names(string? list) => list?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
 

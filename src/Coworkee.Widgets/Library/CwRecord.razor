@@ -5,9 +5,9 @@
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
     }
-    @if (_failed)
+    @if (_failed is not null)
     {
-        <MudAlert Severity="Severity.Error" Dense="true">@L["The data could not be loaded."]</MudAlert>
+        <MudAlert Severity="Severity.Error" Dense="true">@L[_failed, Set]</MudAlert>
     }
     else if (_missing)
     {
