@@ -24,14 +24,14 @@ For development the providers publish keys that always pass, so the widget works
 The self-hosted provider needs no account and no keys and loads nothing from another site. The auth server hands the page a puzzle, the browser solves it while the visitor types, and the solution is the token:
 
 1. The page gets a challenge: a random salt with an expiry (10 minutes) and the action of the form (`login`, `register`, `widget`, `test`), a number between 0 and the *difficulty* chosen at random, and the SHA-256 of salt and number. The server signs the challenge with HMAC-SHA256 and a key it generates when the configuration is saved; the key is stored encrypted with the other provider secrets and never shown, not even masked.
-2. The browser tries the numbers from 0 up until the hash matches, in a Web Worker, so the page stays responsive. The widget says *Verifying…* with a spinner and *Verified* with a check, a status screen readers announce, in the page's language and color mode.
-3. The server checks the signature, the expiry, the action and the hash, and takes each solution once: a used one is refused as `rejected` (the cache entry lives as long as the puzzle).
+2. The browser tries the numbers from 0 up until the hash matches, in a Web Worker, so the page stays responsive. The widget says *Verifying…* with a spinner and *Verified* with a check, a status screen readers announce, in the page's language and color mode. When the check fails (no worker, the fresh puzzle could not be fetched) it says so at once, as an alert, and tells the visitor to reload the page.
+3. The server checks the signature, the expiry, the action and the hash, and takes each solution once: a used one is refused as `rejected` (the cache entry lives as long as the puzzle). With [Redis](../modules/realtime.md) the entry is shared, so a solution passes once across all instances of the auth server and the API; without Redis every instance keeps its own and a solution passes once per instance.
 
 The scheme is the one of [ALTCHA](https://altcha.org/docs/proof-of-work/) (fields `algorithm`, `challenge`, `number`, `salt`, `signature`; the token is their JSON in Base64), but the library brings its own small script: no npm package, no CDN.
 
-**Difficulty** is the highest number the browser may have to try: default 200,000, from 1,000 to 10,000,000. On average the browser tries half of them; the default takes about half a second to a second on a mid-range phone and a fraction of that on a desktop. A higher value costs bots more, and visitors on slow phones as well. A proof of work slows bots down instead of telling them apart from people: it makes mass sign-in attempts and sign-ups expensive, it does not stop a person, and the [rate limits](rate-limiting.md) stay the second line.
+**Difficulty** is the highest number the browser may have to try: default 200,000, from 1,000 to 10,000,000. On average the browser tries half of them; the default takes about half a second to a second on a mid-range phone and a fraction of that on a desktop. To a bot the cost is small: a native SHA-256 solver does the default puzzle in about 5 to 10 ms per core, so a proof of work stops scripts that do not solve it at all and adds a little cost to each attempt, but it does not bound how many attempts a determined bot makes. The [rate limits](rate-limiting.md) bound that volume, and with it the number of used puzzles the server remembers. A higher difficulty costs bots more, and visitors on slow phones as well. A proof of work does not tell bots apart from people; choose a provider with a risk score where that matters.
 
-A page left open longer than the puzzle lives fetches a fresh one before it solves (`?handler=Challenge` of the sign-in and registration pages). A form sent before the puzzle is solved waits for it and goes then. Without JavaScript the form goes without a token, and the server refuses it like a missing captcha.
+A page left open longer than the puzzle lives fetches a fresh one before it solves (`?handler=Challenge` of the sign-in and registration pages). The page judges the age by its own time since the puzzle arrived, not by the device clock, so a clock that is off neither refreshes nor holds the form; it refreshes at most once per submit and then sends the form, and the server decides. A form sent before the puzzle is solved waits for it and goes then. Without JavaScript the form goes without a token, and the server refuses it like a missing captcha.
 
 ![The provider dialog for a proof of work: no keys, the difficulty with its default](../assets/screenshots/captcha-pow-dialog-light.webp){ .shot loading=lazy }
 
@@ -113,6 +113,21 @@ While a widget is unsolved, the form is not sent: *Solve the security check firs
 @if (Model.Captcha is { } captcha)
 {
   <partial name="_Captcha" model="captcha" />
+}
+```
+
+For the proof of work the replaced page model also needs the handler `Challenge` that the partial's `data-refresh` points to: `OnGetChallengeAsync` answers a fresh puzzle as JSON with `Cache-Control: no-store` (the library's `LoginModel` and `RegisterModel` show it, `CaptchaVerifier.GetChallengeAsync` makes the puzzle). Without it a page left open past the puzzle gets a 404 on refresh and the box shows the failed state.
+
+```csharp
+public async Task<IActionResult> OnGetChallengeAsync()
+{
+    if ((await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted))?.ProofOfWork is not { } challenge)
+    {
+        return NotFound();
+    }
+
+    Response.Headers.CacheControl = "no-store";
+    return new JsonResult(challenge);
 }
 ```
 

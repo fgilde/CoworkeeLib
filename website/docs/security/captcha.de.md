@@ -23,15 +23,15 @@ Für die Entwicklung veröffentlichen die Anbieter Schlüssel, die immer bestehe
 
 Der selbst gehostete Anbieter braucht kein Konto und keine Schlüssel und lädt nichts von einer anderen Website. Der Auth-Server gibt der Seite ein Rätsel, der Browser löst es, während der Besucher tippt, und die Lösung ist das Token:
 
-1. Die Seite bekommt eine Aufgabe: ein zufälliges Salt mit Ablaufzeit (10 Minuten) und der Aktion des Formulars (`login`, `register`, `widget`, `test`), eine zufällig gewählte Zahl zwischen 0 und der *Schwierigkeit* und den SHA-256 von Salt und Zahl. Der Server signiert die Aufgabe mit HMAC-SHA256 und einem Schlüssel, den er beim Speichern der Konfiguration erzeugt; der Schlüssel liegt verschlüsselt bei den anderen Geheimnissen der Anbieter und wird nie gezeigt, auch nicht maskiert.
-2. Der Browser probiert die Zahlen ab 0 durch, bis der Hash passt, in einem Web Worker, die Seite bleibt also bedienbar. Das Widget zeigt *Wird geprüft…* mit einem Spinner und *Geprüft* mit einem Haken, als Status, den Screenreader ansagen, in Sprache und Farbmodus der Seite.
-3. Der Server prüft Signatur, Ablaufzeit, Aktion und Hash und nimmt jede Lösung nur einmal an: eine benutzte wird als `rejected` abgelehnt (der Cache-Eintrag lebt so lange wie das Rätsel).
+1. Die Seite bekommt ein Rätsel: ein zufälliges Salt mit Ablaufzeit (10 Minuten) und der Aktion des Formulars (`login`, `register`, `widget`, `test`), eine zufällig gewählte Zahl zwischen 0 und der *Schwierigkeit* und den SHA-256 von Salt und Zahl. Der Server signiert das Rätsel mit HMAC-SHA256 und einem Schlüssel, den er beim Speichern der Konfiguration erzeugt; der Schlüssel liegt verschlüsselt bei den anderen Geheimnissen der Anbieter und wird nie gezeigt, auch nicht maskiert.
+2. Der Browser probiert die Zahlen ab 0 durch, bis der Hash passt, in einem Web Worker, die Seite bleibt also bedienbar. Das Widget zeigt *Wird geprüft…* mit einem Spinner und *Geprüft* mit einem Haken, als Status, den Screenreader ansagen, in Sprache und Farbmodus der Seite. Schlägt die Prüfung fehl (kein Worker, das neue Rätsel kam nicht), sagt es das sofort, als Warnung, und bittet den Besucher, die Seite neu zu laden.
+3. Der Server prüft Signatur, Ablaufzeit, Aktion und Hash und nimmt jede Lösung nur einmal an: eine benutzte wird als `rejected` abgelehnt (der Cache-Eintrag lebt so lange wie das Rätsel). Mit [Redis](../modules/realtime.md) ist der Eintrag geteilt, eine Lösung geht also über alle Instanzen von Auth-Server und API hinweg einmal durch; ohne Redis hat jede Instanz ihren eigenen, und eine Lösung geht einmal je Instanz durch.
 
 Das Verfahren ist das von [ALTCHA](https://altcha.org/docs/proof-of-work/) (Felder `algorithm`, `challenge`, `number`, `salt`, `signature`; das Token ist ihr JSON in Base64), die Bibliothek bringt aber ihr eigenes kleines Skript mit: kein npm-Paket, kein CDN.
 
-**Schwierigkeit** ist die höchste Zahl, die der Browser probieren muss: Standard 200.000, von 1.000 bis 10.000.000. Im Mittel probiert der Browser die Hälfte; der Standard dauert auf einem Mittelklasse-Telefon etwa eine halbe bis eine Sekunde, auf einem Desktop einen Bruchteil davon. Ein höherer Wert kostet Bots mehr, Besucher mit langsamen Telefonen aber auch. Ein Proof of Work bremst Bots, statt sie von Menschen zu unterscheiden: Er macht massenhafte Anmeldeversuche und Registrierungen teuer, hält aber keinen Menschen auf, und die [Ratenlimits](rate-limiting.md) bleiben die zweite Linie.
+**Schwierigkeit** ist die höchste Zahl, die der Browser probieren muss: Standard 200.000, von 1.000 bis 10.000.000. Im Mittel probiert der Browser die Hälfte; der Standard dauert auf einem Mittelklasse-Telefon etwa eine halbe bis eine Sekunde, auf einem Desktop einen Bruchteil davon. Einen Bot kostet das wenig: Ein nativer SHA-256-Löser schafft das Standard-Rätsel in etwa 5 bis 10 ms je Kern. Ein Proof of Work hält also Skripte auf, die es gar nicht lösen, und macht jeden Versuch etwas teurer, begrenzt aber nicht, wie viele Versuche ein entschlossener Bot macht. Das begrenzen die [Ratenlimits](rate-limiting.md), und mit ihnen die Zahl benutzter Rätsel, die sich der Server merkt. Eine höhere Schwierigkeit kostet Bots mehr, Besucher mit langsamen Telefonen aber auch. Ein Proof of Work unterscheidet Bots nicht von Menschen; wo das zählt, wählen Sie einen Anbieter mit Risikobewertung.
 
-Eine Seite, die länger offen bleibt, als das Rätsel lebt, holt vor dem Lösen ein neues (`?handler=Challenge` der Anmelde- und Registrierungsseite). Ein Formular, das abgeschickt wird, bevor das Rätsel gelöst ist, wartet darauf und geht dann. Ohne JavaScript geht das Formular ohne Token, und der Server lehnt es wie ein fehlendes Captcha ab.
+Eine Seite, die länger offen bleibt, als das Rätsel lebt, holt vor dem Lösen ein neues (`?handler=Challenge` der Anmelde- und Registrierungsseite). Das Alter misst die Seite an ihrer eigenen Zeit seit dem Eintreffen des Rätsels, nicht an der Uhr des Geräts: Eine falsch gehende Uhr holt weder neue Rätsel noch hält sie das Formular auf. Je Absenden holt die Seite höchstens einmal ein neues und schickt das Formular dann ab; der Server entscheidet. Ein Formular, das abgeschickt wird, bevor das Rätsel gelöst ist, wartet darauf und geht dann. Ohne JavaScript geht das Formular ohne Token, und der Server lehnt es wie ein fehlendes Captcha ab.
 
 ![Der Anbieter-Dialog für einen Proof of Work: keine Schlüssel, die Schwierigkeit mit ihrem Standard](../assets/screenshots/captcha-pow-dialog-light.webp){ .shot loading=lazy }
 
@@ -113,6 +113,21 @@ Solange ein Widget ungelöst ist, wird das Formular nicht abgeschickt: *Lösen S
 @if (Model.Captcha is { } captcha)
 {
   <partial name="_Captcha" model="captcha" />
+}
+```
+
+Beim Proof of Work braucht das ersetzte Page Model auch den Handler `Challenge`, auf den `data-refresh` des Partials zeigt: `OnGetChallengeAsync` antwortet mit einem neuen Rätsel als JSON und `Cache-Control: no-store` (so wie `LoginModel` und `RegisterModel` der Bibliothek, das Rätsel macht `CaptchaVerifier.GetChallengeAsync`). Ohne ihn bekommt eine Seite, die länger offen war, als das Rätsel lebt, beim Erneuern ein 404, und das Feld zeigt den Fehlerzustand.
+
+```csharp
+public async Task<IActionResult> OnGetChallengeAsync()
+{
+    if ((await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted))?.ProofOfWork is not { } challenge)
+    {
+        return NotFound();
+    }
+
+    Response.Headers.CacheControl = "no-store";
+    return new JsonResult(challenge);
 }
 ```
 
