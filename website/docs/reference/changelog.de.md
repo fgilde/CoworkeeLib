@@ -2,6 +2,10 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+- Web-Komponenten: Die Dateien der Widgets-App (`/widgets/_framework/…`, `/_content/…`, `MapStaticAssets` an der API) tragen auf jeder Antwort `Access-Control-Allow-Origin: *`, auch auf eine Anfrage ohne `Origin`; CORS setzte es nur, wenn die Anfrage eine Herkunft nannte. Der Browser behält eine Datei mit Fingerabdruck ein Jahr und gibt seine Kopie jeder Seite derselben Site. Wo Web-App und API Schwester-Domains einer Site sind (Azure Container Apps), lud die externe Vorschau des Entwicklerportals die Laufzeit vom eigenen Ursprung, ohne den Header, und die Vorschau *Als ich* (`/bff/widgets/frame`, Ursprung der Web-App) bekam danach diese Kopie und verweigerte sie: die Laufzeit startete nie, und die Komponente behielt ihr Skelett. Keine Maßnahme nötig; die Pakete aktualisieren. Ein Browser, der die Dateien vorher zwischengespeichert hat, behält seine Kopien der unveränderten Laufzeitdateien: die zwischengespeicherten Dateien der Site einmal leeren (DevTools: *Cache leeren und vollständig neu laden*). Siehe [Web-Komponenten](../web/web-components.md#endpunkte).
+
 ## 0.1.54 (2026-12-11)
 
 - MudBlazor.Extensions 9.14.6: der Navigations- und der Kopfzeilen-Editor (`MudExTreeEdit`) sind in jeder Ansicht ein Baum für Screenreader: `role="tree"`, Knoten als `treeitem` mit `aria-expanded` (der echte Zustand), `aria-selected`, `aria-level` und ihrer Position; Pfeil rechts öffnet einen Bereich oder geht zu seinem ersten Eintrag, Pfeil links schließt ihn oder geht zum übergeordneten. Keine Änderung nötig.
