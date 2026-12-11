@@ -43,36 +43,6 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         (await browser.GetStringAsync("/test/token", TestContext.Current.CancellationToken)).ShouldBe("t:new-access");
     }
 
-    // the web component page's signed-in preview: the session's short-lived access token for the widgets frame, read by the app's own script only
-    [Fact]
-    public async Task Preview_token_needs_the_csrf_header_and_a_session()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"new-access","refresh_token":"new-refresh","expires_in":900}"""));
-
-        (await browser.GetAsync("/bff/token", ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest); // a plain navigation or a foreign form
-
-        var response = await Token(browser);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
-        var token = (await response.Content.ReadFromJsonAsync<BffTokenDto>(ct))!;
-        (token.AccessToken, token.Name).ShouldBe(("new-access", "Ada")); // renewed first: the stored one had expired
-        token.ExpiresIn.ShouldBeInRange(850, 900);
-        (await response.Content.ReadAsStringAsync(ct)).ShouldNotContain("refresh"); // the refresh token stays on the server
-
-        using var logout = new HttpRequestMessage(HttpMethod.Post, "/bff/logout");
-        logout.Headers.Add("X-CSRF", "1");
-        await browser.SendAsync(logout, ct);
-        (await Token(browser)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-
-        static Task<HttpResponseMessage> Token(HttpClient browser)
-        {
-            var request = new HttpRequestMessage(HttpMethod.Get, "/bff/token");
-            request.Headers.Add("X-CSRF", "1");
-            return browser.SendAsync(request, TestContext.Current.CancellationToken);
-        }
-    }
-
     [Fact]
     public async Task Logout_ends_the_local_session_and_returns_the_identity_provider_end_session_url()
     {
@@ -136,6 +106,29 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
     }
 
+    // the developer portal's "as me" preview: the widgets' frame page comes through here (bff=1) without the session; its widgets then call the
+    // forwarders with the cookie, so no token reaches a script
+    [Fact]
+    public async Task The_preview_frame_is_forwarded_without_the_session()
+    {
+        var api = new RecordingApi();
+        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""), api);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/bff/widgets/frame?tag=cw-data-table&key=pk_x&bff=0&attrs=%7B%7D");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "forged");
+        await browser.SendAsync(request, TestContext.Current.CancellationToken);
+
+        var forwarded = api.Uris.ShouldHaveSingleItem();
+        forwarded.AbsolutePath.ShouldBe("/widgets/frame");
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(forwarded.Query);
+        ((string?)query["tag"], (string?)query["bff"], (string?)query["attrs"]).ShouldBe(("cw-data-table", "1", "{}"));
+        query.ContainsKey("key").ShouldBeFalse(); // as me, not with a key
+        api.Authorizations.ShouldBe([null]);
+        api.Headers[0].ShouldNotContain("cookie");
+        // the API's 401 for the page does not end the session
+        (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("/mcp", "/mcp", true)]
     [InlineData("/mcp/x", "/mcp/x?a=..", true)]
@@ -159,8 +152,11 @@ public sealed class TokenRefreshTests : IAsyncDisposable
 
         public List<string[]> Headers { get; } = [];
 
+        public List<Uri> Uris { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Uris.Add(request.RequestUri!);
             Authorizations.Add(request.Headers.Authorization?.ToString());
             Headers.Add([.. request.Headers.Concat(request.Content?.Headers ?? Enumerable.Empty<KeyValuePair<string, IEnumerable<string>>>()).Select(h => h.Key.ToLowerInvariant())]);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));

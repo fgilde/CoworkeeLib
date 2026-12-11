@@ -13,6 +13,7 @@ using Coworkee.Contracts.Widgets;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Extensions.Components;
+using MudBlazor.Extensions.Components.ObjectEdit;
 using NSubstitute;
 
 namespace Coworkee.Client.Blazor.Tests;
@@ -165,6 +166,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key, personal]);
         var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']"));
+        // a key counts as a foreign site sees it
+        await page.InvokeAsync(() => page.FindComponent<MudToggleGroup<bool>>().Instance.ValueChanged.InvokeAsync(false));
 
         await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
         await page.InvokeAsync(() => page.FindComponents<MudSelect<string>>().First(s => s.Instance.Label == "Theme").Instance.ValueChanged.InvokeAsync("dark"));
@@ -188,8 +191,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldStartWith($"<script src=\"{BaseUrl}/cw.js\" data-key=\"pk_abc123\" data-culture=\"de-DE\" data-theme=\"dark\">");
         // only publishable keys are offered
         page.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ShouldBe([null, key.Id]);
-        // the frame's messages count only from the widgets' origin
-        JSInterop.Invocations.ShouldContain(i => i.Identifier == "listen" && Equals(i.Arguments[1], "https://api.example.com"));
+        // the frame's messages count only from the widgets' origin, or "as me" this one
+        JSInterop.Invocations.ShouldContain(i => i.Identifier == "listen" && ((string[])i.Arguments[1]!).SequenceEqual(new[] { "https://api.example.com", "http://localhost" }));
     }
 
     [Fact]
@@ -400,6 +403,21 @@ public sealed class WebComponentsPageTests : ClientTestBase
         editor.WaitForAssertion(() => ColumnPicker().ItemCollection.ShouldBe(["Id", "Number"]));
     }
 
+    // an empty set attribute ("") is no set like none: typing the filter keeps the form (a rebuild would take the focus)
+    [Fact]
+    public async Task Typing_elsewhere_with_an_empty_set_rebuilds_nothing()
+    {
+        IReadOnlyDictionary<string, object?> values = new Dictionary<string, object?>();
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Table).Add(e => e.Sets, Readable)
+            .Add(e => e.Values, new Dictionary<string, object?> { ["Set"] = "", ["Columns"] = "" }).Add(e => e.ValuesChanged, v => values = v));
+        var form = editor.FindComponent<MudExObjectEdit<object>>().Instance;
+
+        await InputByLabel(editor.Find("div"), "Filter").ChangeAsync(new() { Value = "Price gt 5" });
+
+        editor.WaitForAssertion(() => values["Filter"].ShouldBe("Price gt 5"));
+        editor.FindComponent<MudExObjectEdit<object>>().Instance.ShouldBeSameAs(form);
+    }
+
     [Fact]
     public void A_value_no_longer_offered_stays_chosen_and_without_sets_both_are_typed()
     {
@@ -417,34 +435,39 @@ public sealed class WebComponentsPageTests : ClientTestBase
         WidgetPropertyEditor.Ordered(null, null).ShouldBeNull();
     }
 
-    // as me: the frame waits for the session's token (session=1), handed over by the page's script from /bff/token; external: no session, a link
+    // as me: the backend serves the frame on this origin and the widget calls the API through it with the cookie (no token, no key); external: the
+    // widgets' origin as a foreign site, also as a link
     [Fact]
     public async Task The_preview_runs_as_me_or_as_a_foreign_site()
     {
         _authorization.SetAuthorized("Ada");
+        var key = new ApiKeyDto(Guid.NewGuid(), Guid.NewGuid(), "Shop", null, "pk_abc", ["Products.View"], DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30),
+            null, null, null, ApiKeyKind.Publishable, ["https://shop.example.com"], null, "pk_abc123");
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
         var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
-        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain("session=1"));
-        page.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(i => i.Identifier == "session" && Equals(i.Arguments[0], "http://localhost/bff/token")));
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldStartWith("http://localhost/bff/widgets/frame?tag=cw-test"));
+        await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
+        page.WaitForAssertion(() => page.Find("[data-testid='wc-open-external']").GetAttribute("href")!.ShouldContain("key=pk_abc123"));
+        page.Find("iframe").GetAttribute("src")!.ShouldNotContain("key="); // as me, never with a key
         page.Find("[data-testid='wc-mode-hint']").TextContent.ShouldContain("runs with your sign-in");
         var external = page.Find("[data-testid='wc-open-external']");
-        (external.GetAttribute("href")!, external.GetAttribute("target")).ShouldBe((page.Find("iframe").GetAttribute("src")!.Replace("&session=1", ""), "_blank"));
+        external.GetAttribute("target").ShouldBe("_blank");
+        external.GetAttribute("href")!.ShouldStartWith($"{BaseUrl}/frame?tag=cw-test");
 
         await page.InvokeAsync(() => page.FindComponent<MudToggleGroup<bool>>().Instance.ValueChanged.InvokeAsync(false));
 
-        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldNotContain("session="));
-        page.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(i => i.Identifier == "session" && i.Arguments[0] == null));
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldStartWith($"{BaseUrl}/frame?"), TimeSpan.FromSeconds(5));
         page.Find("[data-testid='wc-mode-hint']").TextContent.ShouldContain("without your sign-in");
         page.Find("[data-testid='wc-open-external']").GetAttribute("href").ShouldBe(page.Find("iframe").GetAttribute("src"));
     }
 
     [Fact]
-    public void Signed_out_the_preview_has_no_session_and_no_mode_switch()
+    public void Signed_out_the_preview_is_external_without_a_mode_switch()
     {
         var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
 
-        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldNotContain("session="));
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldStartWith($"{BaseUrl}/frame?"));
         page.FindAll("[data-testid='wc-mode']").ShouldBeEmpty();
-        JSInterop.Invocations.ShouldNotContain(i => i.Identifier == "session" && i.Arguments[0] != null);
         page.Find("[data-testid='wc-mode-hint']").TextContent.ShouldContain("without your sign-in");
     }
 

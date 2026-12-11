@@ -327,8 +327,8 @@ The preview runs in one of two modes:
 
 | Mode | |
 |---|---|
-| *As me* (default when signed in) | the component runs with the user's sign-in and shows what he may see. The page reads the session's access token from the BFF (`GET /bff/token`, X-CSRF header, `no-store`; the same short-lived token the popup sign-in gives, the refresh token stays on the server) and hands it to the frame by `postMessage`, only to the widgets' origin and never in an address; again before it runs out and whenever the frame reloads. The frame takes it only with `session=1`, only from its parent and only from one of the app's own origins |
-| *External site* | as a foreign site sees it: no session, the chosen publishable key or none |
+| *As me* (default when signed in) | the component runs with the user's sign-in and shows what he may see. The app's backend serves the same frame page on the app's own origin (`GET /bff/widgets/frame`, forwarded to `/widgets/frame?bff=1` without the session), and the component calls the API through the backend's forwarders with the session cookie and the `X-CSRF` header, as the app itself does: no token reaches a script, the backend's rules (CSRF check, sign-out after a 401, impersonation) apply unchanged, and the loader's popup sign-in is off. The runtime files still come from the widgets' address. The user is the backend's (`/bff/user`) |
+| *External site* | as a foreign site sees it: the frame on the widgets' address, no session, the chosen publishable key or none |
 
 *Open externally in a new tab* opens the external frame on its own, without the portal around it.
 
@@ -365,7 +365,7 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | Endpoint | |
 |---|---|
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | the loader and the components with their attributes, events and CSS parts (any origin) |
-| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&session=1` | the preview page of one component; only the app's own pages may frame it; `session=1` waits for the token of the portal's *As me* |
+| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&bff=1` | the preview page of one component; only the app's own pages may frame it; `bff=1` (served by the backend at `/bff/widgets/frame`) calls the API through the app's backend with its cookie, without key or token |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | the popup sign-in |
 | `GET /api/v1/widgets?columns=true` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission); with `columns=true` also each set's properties `$select` takes from the caller (`Columns`) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | theme and texts (`WidgetBootDto`), anonymous |

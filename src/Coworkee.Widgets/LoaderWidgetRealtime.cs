@@ -48,7 +48,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
         try
         {
             var first = !_topics.ContainsKey(topic);
-            if (Connection is null || Connection.State == HubConnectionState.Disconnected || _user != WidgetUser.Of(_session.AccessToken))
+            if (Connection is null || Connection.State == HubConnectionState.Disconnected || _user != _session.UserId)
                 await ConnectAsync(); // subscribes the topics there are
             // while reconnecting the topic is subscribed by Resubscribe
             if (first && Connection!.State == HubConnectionState.Connected) await Connection.InvokeAsync(RealtimeHubMethods.Subscribe, topic);
@@ -75,7 +75,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
         await _gate.WaitAsync();
         try
         {
-            var user = _session.IsSignedIn ? WidgetUser.Of(_session.AccessToken) : null;
+            var user = _session.UserId;
             if (user is null) _topics.Clear();
             if (Connection is null || user == _user) return;
             await CloseAsync();
@@ -96,7 +96,7 @@ internal sealed class LoaderWidgetRealtime : IWidgetRealtime, IAsyncDisposable
     {
         await CloseAsync();
         var connection = Build();
-        var user = WidgetUser.Of(_session.AccessToken);
+        var user = _session.UserId;
         try
         {
             await connection.StartAsync();

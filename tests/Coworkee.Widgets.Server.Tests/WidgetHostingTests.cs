@@ -85,7 +85,7 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
 
         (await GetAsync(fixture.Anonymous(), "/widgets/frame?tag=cw-nope")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await GetAsync(fixture.Anonymous(), "/widgets/frame")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await FrameAsync("tag=cw-test&hostile=1")).ShouldContain("""<link rel="stylesheet" href="hostile.css">""");
+        (await FrameAsync("tag=cw-test&hostile=1")).ShouldContain("""<link rel="stylesheet" href="http://localhost/widgets/hostile.css">""");
         (await GetAsync(fixture.Anonymous(), "/widgets/hostile.css")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -106,10 +106,16 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         placeholder.ShouldContain("""<cw-test title="/*config*/null &lt;!--element--&gt; __nonce__"></cw-test>""");
         Regex.Count(placeholder, "\"tag\":\"cw-test\"").ShouldBe(1);
 
-        // the signed-in preview: only session=1 waits for the token the app page posts (never in the address)
-        (await FrameAsync("tag=cw-test&session=1")).ShouldContain("\"session\":true");
-        (await FrameAsync("tag=cw-test&session=" + Uri.EscapeDataString("1\"><script>"))).ShouldContain("\"session\":false");
-        (await FrameAsync("tag=cw-test")).ShouldContain("\"session\":false");
+        // "as me" (bff=1, served by the app's backend on the app's origin): the loader comes from the widgets' address, the calls go through the
+        // backend with its cookie, never with a key; the page holds no token
+        var bff = await FrameAsync("tag=cw-test&bff=1&key=pk_0a1b2c&hostile=1");
+        bff.ShouldContain("\"base\":\"http://localhost/widgets/\"");
+        bff.ShouldContain("\"bff\":true");
+        bff.ShouldContain("\"key\":null");
+        bff.ShouldContain("""<link rel="stylesheet" href="http://localhost/widgets/hostile.css">""");
+        bff.ShouldNotContain("access_token");
+        (await FrameAsync("tag=cw-test&bff=" + Uri.EscapeDataString("1\"><script>"))).ShouldContain("\"bff\":false");
+        (await FrameAsync("tag=cw-test")).ShouldContain("\"bff\":false");
 
         var key = await FrameAsync("tag=cw-test&key=pk_0a1b2c&culture=de-DE&theme=dark");
         key.ShouldContain("\"key\":\"pk_0a1b2c\",\"culture\":\"de-DE\",\"theme\":\"dark\"");

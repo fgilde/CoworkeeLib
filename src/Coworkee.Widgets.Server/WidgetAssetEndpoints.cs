@@ -40,10 +40,10 @@ internal static partial class WidgetAssetEndpoints
         return Results.Stream(Open(file), contentType);
     }
 
-    // The frame runs on the API's origin, so nothing of the query reaches the page unchecked: only registered tags, the widget's own attribute
+    // The frame runs on the API's origin (bff=1: on the app's, served by its backend at /bff/widgets/frame), so nothing of the query reaches the page unchecked: only registered tags, the widget's own attribute
     // and event names; values HTML-encoded in the markup and JSON-encoded (JsonSerializer escapes <, > and quotes) in the script.
     private static async Task<IResult> Frame(HttpContext context, WidgetManifestDto manifest, IOptions<WidgetServerOptions> options, IDispatcher dispatcher,
-        string? tag, string? attrs, string? key, string? theme, string? culture, string? hostile, string? events, string? session)
+        string? tag, string? attrs, string? key, string? theme, string? culture, string? hostile, string? events, string? bff)
     {
         if (manifest.Widgets.FirstOrDefault(w => string.Equals(w.Tag, tag, StringComparison.OrdinalIgnoreCase)) is not { } widget)
         {
@@ -103,20 +103,23 @@ internal static partial class WidgetAssetEndpoints
 
         element.Append("></").Append(widget.Tag).Append('>');
         var root = GetWidgetsInfoHandler.PublicRoot(options.Value, context.Request);
+        // absolute: served by the app's backend, the page is not next to the loader
+        var widgetsBase = root + options.Value.BasePath.TrimEnd('/') + "/";
         // the app's own pages (the developer portal) frame it and get its messages; nobody else
         var parents = options.Value.AppOrigins.Prepend(root).Select(WidgetOrigin.Normalize).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
         var config = JsonSerializer.Serialize(new
         {
             tag = widget.Tag,
             api = root + "/",
-            key,
+            @base = widgetsBase,
+            // "as me" in the developer portal: the widgets call the API through the app's backend with its session cookie, no token and no key
+            bff = bff == "1",
+            key = bff == "1" ? null : key,
             culture,
             theme,
             events = (events ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(e => widget.Events.Any(w => w.Name == e)).Distinct().ToArray(),
             parents,
-            // "as me": the frame takes the token the portal (one of the parents) posts; without it, it is a foreign site's page
-            session = session == "1",
         });
         // only the frame's own script runs, and what it loads: no inline handler, even if markup slipped through
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
@@ -125,7 +128,7 @@ internal static partial class WidgetAssetEndpoints
         // one pass over the template: a value is never searched for placeholders again
         var page = Placeholder().Replace(FrameTemplate.Value, m => m.Value switch
         {
-            "<!--hostile-->" => hostile == "1" ? """<link rel="stylesheet" href="hostile.css">""" : "",
+            "<!--hostile-->" => hostile == "1" ? $"""<link rel="stylesheet" href="{HtmlEncoder.Default.Encode(widgetsBase + "hostile.css")}">""" : "",
             "<!--element-->" => element.ToString(),
             "/*config*/null" => config,
             _ => nonce,

@@ -327,8 +327,8 @@ Die Vorschau läuft in einem von zwei Modi:
 
 | Modus | |
 |---|---|
-| *Als ich* (Standard, wenn angemeldet) | die Komponente läuft mit der Anmeldung des Nutzers und zeigt, was er sehen darf. Die Seite liest das Zugriffstoken der Sitzung vom BFF (`GET /bff/token`, X-CSRF-Header, `no-store`; dasselbe kurzlebige Token, das die Popup-Anmeldung liefert, das Refresh-Token bleibt auf dem Server) und gibt es per `postMessage` an den Frame, nur an die Herkunft der Web-Komponenten und nie in einer Adresse; erneut, bevor es abläuft, und bei jedem Neuladen des Frames. Der Frame nimmt es nur mit `session=1`, nur von seinem Elternfenster und nur von einer der eigenen Herkünfte der App |
-| *Fremde Seite* | wie eine fremde Seite sie sieht: ohne Sitzung, mit dem gewählten veröffentlichbaren Schlüssel oder ohne |
+| *Als ich* (Standard, wenn angemeldet) | die Komponente läuft mit der Anmeldung des Nutzers und zeigt, was er sehen darf. Das Backend der App liefert dieselbe Frame-Seite auf der eigenen Herkunft der App aus (`GET /bff/widgets/frame`, weitergeleitet an `/widgets/frame?bff=1` ohne die Sitzung), und die Komponente ruft die API über die Weiterleitungen des Backends mit dem Sitzungs-Cookie und dem `X-CSRF`-Header auf, wie die App selbst: Kein Token erreicht ein Skript, die Regeln des Backends (CSRF-Prüfung, Abmelden nach einem 401, Impersonation) gelten unverändert, und die Popup-Anmeldung des Loaders ist aus. Die Laufzeitdateien kommen weiter von der Adresse der Web-Komponenten. Der Nutzer ist der des Backends (`/bff/user`) |
+| *Fremde Seite* | wie eine fremde Seite sie sieht: der Frame auf der Adresse der Web-Komponenten, ohne Sitzung, mit dem gewählten veröffentlichbaren Schlüssel oder ohne |
 
 *Extern in neuem Tab öffnen* öffnet den externen Frame für sich, ohne das Portal drumherum.
 
@@ -365,7 +365,7 @@ Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen
 | Endpunkt | |
 |---|---|
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jede Herkunft) |
-| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&session=1` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten; `session=1` wartet auf das Token von *Als ich* im Portal |
+| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&bff=1` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten; `bff=1` (vom Backend unter `/bff/widgets/frame` ausgeliefert) ruft die API über das Backend der App mit dessen Cookie auf, ohne Schlüssel oder Token |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
 | `GET /api/v1/widgets?columns=true` | Basisadresse, Manifest und die OData-Sets, die der Aufrufer lesen darf, mit ihren Entitätstypen (`WidgetsInfoDto`; ein anonymer Aufrufer bekommt nur Sets ohne Berechtigung); mit `columns=true` auch die Eigenschaften jedes Sets, die `$select` vom Aufrufer annimmt (`Columns`) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | Theme und Texte (`WidgetBootDto`), anonym |

@@ -58,7 +58,7 @@ public partial class WebComponent
     private bool AsMe => _signedIn && _asMe;
 
     // the frame as a foreign site has it, opened on its own
-    private string ExternalAddress => WidgetPreviewFrame.Address(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme, _hostile, asMe: false);
+    private string ExternalAddress => WidgetPreviewFrame.Address(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme, _hostile);
 
     // the default theme needs no data-theme, like the attributes at their defaults
     private string Snippet => WidgetSnippet.Build(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme == DefaultTheme ? null : _theme);

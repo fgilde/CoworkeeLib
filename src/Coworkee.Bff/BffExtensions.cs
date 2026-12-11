@@ -179,31 +179,6 @@ public static class BffExtensions
         return Results.Redirect(options.Authority.TrimEnd('/') + page + QueryString.Create([.. parameters, new("returnUrl", login)]));
     }
 
-    /// <summary>
-    /// The session's access token for the app's own scripts, e.g. the web component preview of the developer portal that runs as the signed-in user:
-    /// the same short-lived token the forwarder sends (the refresh token stays here), as the widgets' popup sign-in hands it to a page. Only with the
-    /// <c>X-CSRF</c> header, which no other site can send (the preflight finds no CORS headers here), never cached.
-    /// </summary>
-    private static async Task<IResult> PreviewTokenAsync(HttpContext context)
-    {
-        context.Response.Headers.CacheControl = "no-store";
-        if (context.Request.Headers[CsrfHeader] != "1")
-        {
-            return Results.BadRequest();
-        }
-
-        if (context.User.Identity?.IsAuthenticated != true || await context.GetTokenAsync("access_token") is not { Length: > 0 } token)
-        {
-            return Results.Unauthorized();
-        }
-
-        var expiresIn = DateTimeOffset.TryParse(await context.GetTokenAsync("expires_at"), System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var expires)
-            ? Math.Max(0, (int)(expires - DateTimeOffset.UtcNow).TotalSeconds)
-            : 0;
-        return Results.Ok(new BffTokenDto(token, expiresIn, context.User.FindFirstValue("name") ?? context.User.FindFirstValue("email")));
-    }
-
     private static async Task<IResult> LogoutAsync(HttpContext context)
     {
         await context.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties { RedirectUri = "/" });
@@ -326,7 +301,21 @@ public static class BffExtensions
                 user.FindFirstValue("sid"))
             : BffUserDto.Anonymous with { Launcher = launcher });
 
-        app.MapGet("/bff/token", (Delegate)PreviewTokenAsync);
+        // the developer portal's "as me" preview: the widgets' frame page (bff=1) on this origin, so its web components call the API through the
+        // forwarders below with the session cookie and the CSRF header, as the app does: no token ever reaches a script. The page itself is asked
+        // for without the session. ponytail: the API's default widgets path (Coworkee:Widgets:BasePath /widgets); an option once an app moves it
+        app.MapForwarder("/bff/widgets/frame", options.ApiAddress, Yarp.ReverseProxy.Forwarder.ForwarderRequestConfig.Empty, transforms =>
+        {
+            transforms.UseDefaultForwarders = false;
+            transforms.AddXForwardedFor(action: ForwardedTransformActions.Append);
+            transforms.AddXForwardedHost();
+            transforms.AddXForwardedProto();
+            transforms.AddPathSet("/widgets/frame");
+            transforms.AddQueryValue("bff", "1", append: false);
+            transforms.AddQueryRemoveKey("key");
+            transforms.AddRequestHeaderRemove("Cookie");
+            transforms.AddRequestHeaderRemove("Authorization");
+        });
 
         // the assistant may think and call tools for minutes before the first byte of its answer
         var longRequests = new Yarp.ReverseProxy.Forwarder.ForwarderRequestConfig { ActivityTimeout = TimeSpan.FromMinutes(10) };
