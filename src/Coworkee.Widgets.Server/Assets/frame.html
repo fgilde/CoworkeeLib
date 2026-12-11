@@ -10,11 +10,12 @@
 <body>
   <!--element-->
   <script nonce="__nonce__">
-    // the preview frame of the developer portal: the loader with the chosen key, culture and theme; the page's height and the widget's
+    // the preview frame of the developer portal: the loader with the chosen key, culture and theme (and, "as me", the portal user's token); the page's height and the widget's
     // events go to the parent, only when it is one of the app's own pages (the browser drops a message whose target is not the parent's origin)
     (() => {
       const config = /*config*/null;
       const loader = document.createElement('script');
+      const loaded = new Promise(resolve => loader.addEventListener('load', resolve));
       loader.src = 'cw.js';
       loader.dataset.api = config.api;
       if (config.key) loader.dataset.key = config.key;
@@ -23,6 +24,15 @@
       document.head.appendChild(loader);
 
       const post = message => config.parents.forEach(origin => parent.postMessage(message, origin));
+      // "as me": the portal hands over its signed-in user's token by message, never in the address; only a parent on the app's own pages counts
+      if (config.session) {
+        addEventListener('message', e => {
+          if (e.source !== parent || !config.parents.includes(e.origin) || e.data?.type !== 'cw-frame-token') return;
+          const data = e.data;
+          loaded.then(() => cw._signIn(data));
+        });
+        post({ type: 'cw-frame-ready' });
+      }
       new ResizeObserver(() => post({ type: 'cw-frame-height', height: document.documentElement.scrollHeight })).observe(document.body);
       const widget = document.querySelector(config.tag);
       for (const name of config.events) widget.addEventListener(name, e => post({ type: 'cw-frame-event', name, detail: e.detail }));

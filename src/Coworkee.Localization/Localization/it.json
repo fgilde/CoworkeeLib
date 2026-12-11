@@ -3241,5 +3241,13 @@
   "Self-hosted": "Ospitato in proprio",
   "Difficulty": "Difficoltà",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Ospitato in proprio: il browser risolve un piccolo calcolo; nessuna terza parte e nessuna chiave. Il server firma i calcoli con una chiave che genera da sé e non mostra mai.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Il numero più alto che il browser potrebbe dover provare; il valore predefinito richiede da mezzo secondo a un secondo su uno smartphone di fascia media. Un valore più alto rallenta allo stesso modo bot e visitatori."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Il numero più alto che il browser potrebbe dover provare; il valore predefinito richiede da mezzo secondo a un secondo su uno smartphone di fascia media. Un valore più alto rallenta allo stesso modo bot e visitatori.",
+  "There is no data set {0}.": "Non esiste alcun set di dati {0}.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "Il set di dati {0} non ha questa colonna, oppure il filtro o l'ordinamento non sono validi.",
+  "As me": "Come me",
+  "External site": "Sito esterno",
+  "As you: the web component runs with your sign-in and shows what you may see.": "Come te: il componente web funziona con il tuo accesso e mostra ciò che puoi vedere.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Come lo vede un sito esterno: senza il tuo accesso, con la chiave pubblicabile se ne è scelta una.",
+  "Open externally in a new tab": "Apri esternamente in una nuova scheda",
+  "Edit web component": "Modifica componente web"
 }

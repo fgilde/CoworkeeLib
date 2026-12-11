@@ -9,7 +9,8 @@ namespace Coworkee.Client.Blazor.Pages.Developer;
 
 /// <summary>
 /// A widget on a blank page of the API (<c>{BaseUrl}/frame</c>) with the real loader, like on a foreign site: the frame grows with its content and
-/// hands the widget's events to <see cref="Event"/>. Messages count only from the frame itself on the widgets' origin.
+/// hands the widget's events to <see cref="Event"/>. Messages count only from the frame itself on the widgets' origin. <see cref="AsMe"/> runs it as the
+/// signed-in user: the frame takes the session's access token (<c>/bff/token</c>) by message, see <c>widget-preview.js</c>.
 /// </summary>
 public partial class WidgetPreviewFrame : IAsyncDisposable
 {
@@ -22,10 +23,14 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
     private string? _source;
     private CancellationTokenSource? _pending;
     private bool _disposed;
+    // what the listener was last told; it starts without a session
+    private bool _session;
 
     [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
+
+    [Inject] private NavigationManager Navigation { get; set; } = null!;
 
     /// <summary>The widgets' address (<see cref="WidgetsInfoDto.BaseUrl"/>).</summary>
     [Parameter, EditorRequired] public string BaseUrl { get; set; } = string.Empty;
@@ -45,19 +50,31 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
     /// <summary>The page around the widget carries aggressive CSS, as some sites do.</summary>
     [Parameter] public bool Hostile { get; set; }
 
+    /// <summary>As the signed-in user (the BFF's session); false: as a foreign site sees it, with <see cref="Key"/> if one is set, else anonymous.</summary>
+    [Parameter] public bool AsMe { get; set; }
+
     /// <summary>An event of the widget: its name and its detail as JSON.</summary>
     [Parameter] public EventCallback<(string Name, string Detail)> Event { get; set; }
 
-    private string Source => $"{BaseUrl.TrimEnd('/')}/frame?" + string.Join('&', new (string Name, string? Value)[]
-    {
-        ("tag", Widget.Tag),
-        ("attrs", JsonSerializer.Serialize(WidgetSnippet.Attributes(Widget, Values))),
-        ("key", Key),
-        ("culture", Culture),
-        ("theme", Theme),
-        ("hostile", Hostile ? "1" : null),
-        ("events", string.Join(',', Widget.Events.Select(e => e.Name))),
-    }.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Name}={Uri.EscapeDataString(p.Value!)}"));
+    private string Source => Address(BaseUrl, Widget, Values, Key, Culture, Theme, Hostile, AsMe);
+
+    /// <summary>
+    /// The frame page with the widget and its attributes; <paramref name="asMe"/> lets it take the portal user's token. Without it, the address works on
+    /// its own too, in a tab of its own: the widget as a foreign site shows it.
+    /// </summary>
+    public static string Address(string baseUrl, WidgetDto widget, IReadOnlyDictionary<string, object?> values, string? key, string? culture, string? theme,
+        bool hostile, bool asMe) =>
+        $"{baseUrl.TrimEnd('/')}/frame?" + string.Join('&', new (string Name, string? Value)[]
+        {
+            ("tag", widget.Tag),
+            ("attrs", JsonSerializer.Serialize(WidgetSnippet.Attributes(widget, values))),
+            ("key", key),
+            ("culture", culture),
+            ("theme", theme),
+            ("hostile", hostile ? "1" : null),
+            ("events", string.Join(',', widget.Events.Select(e => e.Name))),
+            ("session", asMe ? "1" : null),
+        }.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Name}={Uri.EscapeDataString(p.Value!)}"));
 
     protected override void OnParametersSet()
     {
@@ -99,7 +116,13 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || !Uri.TryCreate(BaseUrl, UriKind.Absolute, out var url))
+        if (!firstRender)
+        {
+            await SessionAsync();
+            return;
+        }
+
+        if (!Uri.TryCreate(BaseUrl, UriKind.Absolute, out var url))
         {
             return;
         }
@@ -124,6 +147,25 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
         }
 
         _listener = listener;
+        await SessionAsync();
+    }
+
+    // the listener hands the token to the frame while "As me" holds; the frame itself only takes it with session=1 in its address
+    private async Task SessionAsync()
+    {
+        if (_listener is null || _disposed || _session == AsMe)
+        {
+            return;
+        }
+
+        _session = AsMe;
+        try
+        {
+            await _listener.InvokeVoidAsync("session", AsMe ? Navigation.ToAbsoluteUri("bff/token").AbsoluteUri : null);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
 
     /// <summary>An event the widget in the frame emitted.</summary>

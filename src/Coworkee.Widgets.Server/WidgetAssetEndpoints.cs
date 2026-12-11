@@ -43,7 +43,7 @@ internal static partial class WidgetAssetEndpoints
     // The frame runs on the API's origin, so nothing of the query reaches the page unchecked: only registered tags, the widget's own attribute
     // and event names; values HTML-encoded in the markup and JSON-encoded (JsonSerializer escapes <, > and quotes) in the script.
     private static async Task<IResult> Frame(HttpContext context, WidgetManifestDto manifest, IOptions<WidgetServerOptions> options, IDispatcher dispatcher,
-        string? tag, string? attrs, string? key, string? theme, string? culture, string? hostile, string? events)
+        string? tag, string? attrs, string? key, string? theme, string? culture, string? hostile, string? events, string? session)
     {
         if (manifest.Widgets.FirstOrDefault(w => string.Equals(w.Tag, tag, StringComparison.OrdinalIgnoreCase)) is not { } widget)
         {
@@ -115,6 +115,8 @@ internal static partial class WidgetAssetEndpoints
             events = (events ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(e => widget.Events.Any(w => w.Name == e)).Distinct().ToArray(),
             parents,
+            // "as me": the frame takes the token the portal (one of the parents) posts; without it, it is a foreign site's page
+            session = session == "1",
         });
         // only the frame's own script runs, and what it loads: no inline handler, even if markup slipped through
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));

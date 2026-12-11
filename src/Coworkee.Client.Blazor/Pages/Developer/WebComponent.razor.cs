@@ -11,8 +11,9 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Coworkee.Client.Blazor.Pages.Developer;
 
 /// <summary>
-/// A web component at <c>/developer/web-components/{Tag}</c>: its attributes in an editor, a live preview on a blank page of the API with theme,
-/// language, publishable key and hostile CSS to choose, the HTML to copy with exactly the attributes that differ from their defaults, its events with a
+/// A web component at <c>/developer/web-components/{Tag}</c>: its attributes in an editor (sets and columns picked from what the user may read), a live
+/// preview on a blank page of the API, as the signed-in user or as a foreign site sees it (also in a tab of its own), with theme, language, publishable
+/// key and hostile CSS to choose, the HTML to copy with exactly the attributes that differ from their defaults, its events with a
 /// live log and the CSS a page may use.
 /// </summary>
 public partial class WebComponent
@@ -34,6 +35,7 @@ public partial class WebComponent
     private string? _culture;
     private Guid? _keyId;
     private bool _hostile;
+    private bool _asMe = true;
     private string _userTopic = string.Empty;
 
     [Inject] private WidgetsInfoStore Widgets { get; set; } = null!;
@@ -51,6 +53,12 @@ public partial class WebComponent
     [Parameter] public string Tag { get; set; } = string.Empty;
 
     private ApiKeyDto? Key => _keys.FirstOrDefault(k => k.Id == _keyId);
+
+    // a visitor who is not signed in has no session to lend the preview
+    private bool AsMe => _signedIn && _asMe;
+
+    // the frame as a foreign site has it, opened on its own
+    private string ExternalAddress => WidgetPreviewFrame.Address(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme, _hostile, asMe: false);
 
     // the default theme needs no data-theme, like the attributes at their defaults
     private string Snippet => WidgetSnippet.Build(_info!.BaseUrl, _widget!, _values, Key?.PublishableKey, _culture, _theme == DefaultTheme ? null : _theme);

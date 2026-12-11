@@ -3241,5 +3241,13 @@
   "Self-hosted": "استضافة ذاتية",
   "Difficulty": "الصعوبة",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "استضافة ذاتية: يحل المتصفح مسألة حسابية صغيرة؛ دون طرف ثالث ودون مفاتيح. يوقّع الخادم المسائل بمفتاح يولّده بنفسه ولا يعرضه أبداً.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "أكبر رقم قد يضطر المتصفح إلى تجربته؛ تستغرق القيمة الافتراضية نحو نصف ثانية إلى ثانية على هاتف متوسط الفئة. القيمة الأعلى تُبطئ الروبوتات والزوار بالقدر نفسه."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "أكبر رقم قد يضطر المتصفح إلى تجربته؛ تستغرق القيمة الافتراضية نحو نصف ثانية إلى ثانية على هاتف متوسط الفئة. القيمة الأعلى تُبطئ الروبوتات والزوار بالقدر نفسه.",
+  "There is no data set {0}.": "لا توجد مجموعة بيانات {0}.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "لا تحتوي مجموعة البيانات {0} على هذا العمود، أو أن عامل التصفية أو الترتيب غير صالح.",
+  "As me": "بصفتي",
+  "External site": "موقع خارجي",
+  "As you: the web component runs with your sign-in and shows what you may see.": "بصفتك: يعمل مكوّن الويب بتسجيل دخولك ويعرض ما يحق لك رؤيته.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "كما يراه موقع خارجي: بدون تسجيل دخولك، ومع المفتاح القابل للنشر إن تم اختياره.",
+  "Open externally in a new tab": "فتح خارجيًا في علامة تبويب جديدة",
+  "Edit web component": "تحرير مكوّن الويب"
 }

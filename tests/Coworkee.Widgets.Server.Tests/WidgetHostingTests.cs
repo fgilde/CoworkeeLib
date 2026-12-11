@@ -106,6 +106,11 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         placeholder.ShouldContain("""<cw-test title="/*config*/null &lt;!--element--&gt; __nonce__"></cw-test>""");
         Regex.Count(placeholder, "\"tag\":\"cw-test\"").ShouldBe(1);
 
+        // the signed-in preview: only session=1 waits for the token the app page posts (never in the address)
+        (await FrameAsync("tag=cw-test&session=1")).ShouldContain("\"session\":true");
+        (await FrameAsync("tag=cw-test&session=" + Uri.EscapeDataString("1\"><script>"))).ShouldContain("\"session\":false");
+        (await FrameAsync("tag=cw-test")).ShouldContain("\"session\":false");
+
         var key = await FrameAsync("tag=cw-test&key=pk_0a1b2c&culture=de-DE&theme=dark");
         key.ShouldContain("\"key\":\"pk_0a1b2c\",\"culture\":\"de-DE\",\"theme\":\"dark\"");
 
@@ -161,6 +166,30 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
 
         await using var app = await fixture.StartAsync(new Dictionary<string, string?> { ["Coworkee:Widgets:PublicUrl"] = "https://api.example/" });
         (await app.GetTestClient().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets", Ct))!.BaseUrl.ShouldBe("https://api.example/widgets");
+    }
+
+    // the editors pick the set and its columns: what $select takes from the caller, only on request (the widgets never ask for them)
+    [Fact]
+    public async Task Info_lists_the_columns_of_the_readable_sets_on_request()
+    {
+        var setup = await fixture.SetupAsync();
+        (await fixture.Anonymous().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets", Ct))!.Columns.ShouldBeNull();
+
+        var anonymous = (await fixture.Anonymous().GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets?columns=true", Ct))!.Columns!;
+        anonymous.Keys.ShouldBe(["TestNotes"]);
+        anonymous["TestNotes"].ShouldContain("Id");
+        anonymous["TestNotes"].ShouldContain("Title");
+        anonymous["TestNotes"].ShouldNotContain("Internal"); // protected: denied to this caller
+
+        var admin = (await fixture.As(setup.AdminUserId, setup.TenantId).GetFromJsonAsync<WidgetsInfoDto>("/api/v1/widgets?columns=true", Ct))!.Columns!;
+        admin.Keys.ShouldContain("TestSecrets");
+        admin["Users"].ShouldNotContain("PasswordHash"); // hidden: not in the model
+        admin["TestNotes"].ShouldContain("Internal");
+        admin["TestSecrets"].ShouldContain("Title");
+
+        // every listed column reads: $select takes them all
+        using var reader = fixture.As(setup.AdminUserId, setup.TenantId);
+        (await reader.GetAsync("/odata/TestNotes?$select=" + string.Join(',', admin["TestNotes"]) + "&$top=1&$count=true", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

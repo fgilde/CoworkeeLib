@@ -31,6 +31,13 @@
   const signedIn = () => token !== null && expires - Date.now() > 30000;
   const changed = () => session?.invokeMethodAsync('OnSignInChanged', signedIn() ? userName : null).catch(e => console.error(e));
   const signOut = () => { clearTimeout(expiry); token = userName = null; expires = 0; changed(); };
+  // a token of the login page, or of the developer portal's preview frame (as the signed-in user): {access_token, expires_in, name}
+  const accept = data => {
+    token = data.access_token; userName = data.name || null;
+    expires = Date.now() + (Number(data.expires_in) || 300) * 1000;
+    clearTimeout(expiry); expiry = setTimeout(changed, Math.max(0, expires - Date.now() - 30000)); // the widgets show signed out in time
+    changed();
+  };
 
   const cw = window.cw = {
     base,
@@ -66,10 +73,7 @@
           if (e.origin !== loginOrigin || e.source !== popup || e.data?.type !== 'cw-login') return;
           finish();
           if (e.data.error || !e.data.access_token) return reject(new Error(e.data.error || 'sign-in failed'));
-          token = e.data.access_token; userName = e.data.name || null;
-          expires = Date.now() + (Number(e.data.expires_in) || 300) * 1000;
-          clearTimeout(expiry); expiry = setTimeout(changed, Math.max(0, expires - Date.now() - 30000)); // the widgets show signed out in time
-          changed();
+          accept(e.data);
           resolve({ name: userName });
         };
         addEventListener('message', receive);
@@ -89,6 +93,8 @@
     _token: () => signedIn() ? token : null,
     _login: silent => cw.login({ silent }).then(() => true, () => false),
     _logout: () => cw.logout(),
+    // the preview frame hands over the portal user's token (frame.html, only from the app's own pages)
+    _signIn: data => { if (typeof data?.access_token === 'string' && data.access_token) accept(data); },
     _session(ref) { session = ref; return signedIn() ? userName : null; },
     _emit(el, name, group, detail) {
       el?.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));

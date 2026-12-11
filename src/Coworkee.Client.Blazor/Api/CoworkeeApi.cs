@@ -376,7 +376,7 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
     {
         try
         {
-            return await GetAsync<Contracts.Widgets.WidgetsInfoDto>("api/v1/widgets", cancellationToken);
+            return await GetAsync<Contracts.Widgets.WidgetsInfoDto>("api/v1/widgets?columns=true", cancellationToken);
         }
         catch (ApiException e) when (e.Status == 404)
         {

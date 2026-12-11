@@ -291,7 +291,8 @@ public sealed class E2EHost : DatabaseFixture
     }
 
     // host.html (?workers=none: with a policy against workers), shop.html (a styled page with an anonymous form, ?workers=none too), and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
-    // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js
+    // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js; portal-session.html the same as the
+    // signed-in administrator, with /token for the BFF's /bff/token (the X-CSRF header required as there)
     private async Task HostPageAsync(HttpContext context)
     {
         var name = context.Request.Path.Value?.TrimStart('/');
@@ -304,7 +305,20 @@ public sealed class E2EHost : DatabaseFixture
             return;
         }
 
-        if (name == "portal.html")
+        if (name == "token")
+        {
+            if (context.Request.Headers["X-CSRF"] != "1")
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            context.Response.Headers.CacheControl = "no-store";
+            await context.Response.WriteAsJsonAsync(new BffTokenDto(Token(AdminId, AdminName), 900, AdminName));
+            return;
+        }
+
+        if (name is "portal.html" or "portal-session.html")
         {
             context.Response.ContentType = "text/html; charset=utf-8";
             context.Response.Headers.ContentSecurityPolicy =

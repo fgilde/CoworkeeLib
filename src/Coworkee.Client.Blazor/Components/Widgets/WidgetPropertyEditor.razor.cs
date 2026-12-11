@@ -12,13 +12,15 @@ using MudBlazor.Extensions.Components.ObjectEdit;
 using MudBlazor.Extensions.Components.ObjectEdit.Options;
 using Nextended.Core.Helper;
 
+
 namespace Coworkee.Client.Blazor.Components.Widgets;
 
 /// <summary>
 /// The attributes of a widget (its manifest parameters) in a MudExObjectEdit: a type built at runtime with a property per parameter, edited as text,
 /// number, switch, select of the choices or JSON editor, labelled with the parameter's name and described by its description. <see cref="Values"/> are
 /// keyed by the parameters' names and hold string, double?, bool, the choice's name or a <see cref="JsonElement"/>; <see cref="WidgetSnippet"/> writes
-/// them as HTML.
+/// them as HTML. With <see cref="Sets"/> a parameter of format <see cref="WidgetFormats.ODataSet"/> picks one of them and one of format
+/// <see cref="WidgetFormats.ODataColumns"/> picks properties of the chosen set, in the order they are picked.
 /// </summary>
 public partial class WidgetPropertyEditor
 {
@@ -37,6 +39,9 @@ public partial class WidgetPropertyEditor
 
     /// <summary>The values by parameter name; a parameter without a value starts at its default.</summary>
     [Parameter] public IReadOnlyDictionary<string, object?> Values { get; set; } = new Dictionary<string, object?>();
+
+    /// <summary>The OData sets the user may read with their properties (<see cref="WidgetsInfoDto.Columns"/>); null: sets and columns are typed.</summary>
+    [Parameter] public IReadOnlyDictionary<string, IReadOnlyList<string>>? Sets { get; set; }
 
     /// <summary>Every edit, with the values of all parameters.</summary>
     [Parameter] public EventCallback<IReadOnlyDictionary<string, object?>> ValuesChanged { get; set; }
@@ -121,11 +126,16 @@ public partial class WidgetPropertyEditor
 
         _widget = Widget;
         _shown = Values;
+        Build();
+    }
+
+    private void Build()
+    {
         var type = Types.GetOrAdd(string.Join('|', Widget.Parameters.Select(p => $"{p.Name}:{p.Type}")), _ => BuildType(Widget.Parameters));
         _model = Activator.CreateInstance(type)!;
         foreach (var parameter in Widget.Parameters)
         {
-            Property(parameter).SetValue(_model, ToModel(parameter, Values.TryGetValue(parameter.Name, out var value) ? value : DefaultOf(parameter)));
+            Property(parameter).SetValue(_model, ToModel(parameter, _shown!.TryGetValue(parameter.Name, out var value) ? value : DefaultOf(parameter)));
         }
 
         _meta = _model.ObjectEditMeta(Configure);
@@ -144,6 +154,11 @@ public partial class WidgetPropertyEditor
             if (parameter.Description is { Length: > 0 } description)
             {
                 property.WithDescription(description);
+            }
+
+            if (Sets is { } sets && parameter.Type == "string" && DataSource(parameter, property, sets))
+            {
+                continue;
             }
 
             switch (parameter.Type)
@@ -175,7 +190,51 @@ public partial class WidgetPropertyEditor
             }
         }
     }
+
+    // a set from those the user may read, columns from the chosen set's properties; a value no longer offered stays chosen, so nothing is lost unseen
+    private bool DataSource(WidgetParameterDto parameter, ObjectEditPropertyMeta property, IReadOnlyDictionary<string, IReadOnlyList<string>> sets)
+    {
+        if (parameter.Format == WidgetFormats.ODataSet)
+        {
+            var current = Property(parameter).GetValue(_model) as string;
+            property.RenderWith<MudExSelect<string>, string?>(s => s.Value, s =>
+            {
+                s.ItemCollection = [.. sets.Keys.Append(current).OfType<string>().Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+                s.Clearable = parameter.Nullable;
+            });
+            return true;
+        }
+
+        if (WidgetFormats.ColumnsOf(parameter.Format) is not { } setAttribute)
+        {
+            return false;
+        }
+
+        var set = Widget.Parameters.FirstOrDefault(p => string.Equals(p.Attribute, setAttribute, StringComparison.OrdinalIgnoreCase)) is { } setParameter
+            ? Property(setParameter).GetValue(_model) as string
+            : null;
+        var chosen = Names(Property(parameter).GetValue(_model) as string);
+        var offered = set is not null && sets.TryGetValue(set, out var columns) ? columns : [];
+        property.RenderWith<MudExSelect<string>, string?, IEnumerable<string>?>(s => s.SelectedValues, s =>
+        {
+            s.MultiSelection = true;
+            s.ValuePresenter = MudBlazor.Extensions.Options.ValuePresenter.Chip;
+            s.ItemCollection = [.. offered.Concat(chosen).Distinct(StringComparer.Ordinal)];
+            s.Disabled = string.IsNullOrEmpty(set);
+        }, toFieldTypeConverter: text => Names(text), toPropertyTypeConverter: picked => Ordered(Property(parameter).GetValue(_model) as string, picked));
+        return true;
+    }
 #pragma warning restore BL0005
+
+    private static string[] Names(string? list) => list?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
+
+    /// <summary>The picked columns as the attribute's list: those picked before keep their place, new ones go to the end; none gives null (every column).</summary>
+    internal static string? Ordered(string? before, IEnumerable<string>? picked)
+    {
+        var now = (picked ?? []).ToList();
+        var order = Names(before).Where(now.Contains).Concat(now.Where(n => !Names(before).Contains(n))).Distinct().ToList();
+        return order.Count == 0 ? null : string.Join(',', order);
+    }
 
     private async Task ChangedAsync()
     {
@@ -192,7 +251,25 @@ public partial class WidgetPropertyEditor
             };
         }
 
+        // another set: its columns are others, the chosen ones go and the pickers show the new set's
+        var setChanged = Sets is not null && Widget.Parameters.Any(p => p.Format == WidgetFormats.ODataSet
+            && !Equals(values[p.Name], _shown?.GetValueOrDefault(p.Name) ?? DefaultOf(p)));
+        if (setChanged)
+        {
+            foreach (var columns in Widget.Parameters.Where(p => WidgetFormats.ColumnsOf(p.Format) is { } set
+                && Widget.Parameters.Any(s => s.Format == WidgetFormats.ODataSet && string.Equals(s.Attribute, set, StringComparison.OrdinalIgnoreCase)
+                    && !Equals(values[s.Name], _shown?.GetValueOrDefault(s.Name) ?? DefaultOf(s)))))
+            {
+                values[columns.Name] = null;
+            }
+        }
+
         _shown = values;
+        if (setChanged)
+        {
+            Build();
+        }
+
         await ValuesChanged.InvokeAsync(values);
     }
 

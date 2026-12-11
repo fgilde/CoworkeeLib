@@ -50,6 +50,26 @@ public sealed class WidgetPreviewFrameTests : ClientTestBase
         _listener.ReceivedCalls().Select(c => c.GetArguments().FirstOrDefault()).ShouldContain("dispose");
     }
 
+    // "As me": the listener gets the BFF's token address once, and null when the preview turns external
+    [Fact]
+    public async Task As_me_hands_the_listener_the_token_address()
+    {
+        _listen.SetResult(_listener);
+        var frame = Render<WidgetPreviewFrame>(p => p.Add(c => c.BaseUrl, "https://api.example.com/widgets").Add(c => c.Widget, Test).Add(c => c.AsMe, true));
+        await WaitUntilAsync(() => Sessions().Count == 1);
+        Sessions().ShouldBe(["http://localhost/bff/token"]);
+        frame.Find("iframe").GetAttribute("src")!.ShouldContain("session=1");
+
+        frame.Render(p => p.Add(c => c.AsMe, true));
+        frame.Render(p => p.Add(c => c.AsMe, false));
+        await WaitUntilAsync(() => Sessions().Count == 2);
+
+        Sessions().ShouldBe(["http://localhost/bff/token", null]);
+        frame.WaitForAssertion(() => frame.Find("iframe").GetAttribute("src")!.ShouldNotContain("session="), TimeSpan.FromSeconds(5)); // after the quiet moment
+    }
+
+    private List<object?> Sessions() => [.. _listener.ReceivedCalls().Select(c => c.GetArguments()).Where(a => Equals(a[0], "session")).Select(a => ((object?[])a[1]!)[0])];
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)

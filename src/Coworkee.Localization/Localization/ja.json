@@ -3241,5 +3241,13 @@
   "Self-hosted": "セルフホスト",
   "Difficulty": "難易度",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "セルフホスト: ブラウザーが小さな計算問題を解きます。第三者もキーも不要です。サーバーは自ら生成し、決して表示しないキーで問題に署名します。",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "ブラウザーが試す可能性のある最大の数です。既定値はミドルレンジのスマートフォンで約0.5〜1秒かかります。高くするとボットも訪問者も同じように遅くなります。"
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "ブラウザーが試す可能性のある最大の数です。既定値はミドルレンジのスマートフォンで約0.5〜1秒かかります。高くするとボットも訪問者も同じように遅くなります。",
+  "There is no data set {0}.": "データセット {0} は存在しません。",
+  "The data set {0} has no such column, or the filter or order is not valid.": "データセット {0} にそのような列がないか、フィルターまたは並べ替えが無効です。",
+  "As me": "自分として",
+  "External site": "外部サイト",
+  "As you: the web component runs with your sign-in and shows what you may see.": "あなたとして: Web コンポーネントはあなたのサインインで動作し、あなたが閲覧できる内容を表示します。",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "外部サイトから見た状態: サインインなし、公開可能キーが選択されていればそれを使用します。",
+  "Open externally in a new tab": "新しいタブで外部として開く",
+  "Edit web component": "Web コンポーネントを編集"
 }

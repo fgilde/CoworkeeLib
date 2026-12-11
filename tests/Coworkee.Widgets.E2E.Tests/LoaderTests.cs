@@ -297,6 +297,42 @@ public sealed class LoaderTests(E2EHost fixture)
         host.Errors.ShouldBeEmpty();
     }
 
+    // "As me": the portal hands the signed-in user's token to the frame by message (never in its address), the table reads as him
+    [Fact]
+    public async Task The_portal_preview_runs_as_the_signed_in_user()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(fixture.Portal("portal-session.html"));
+        var frame = host.Page.FrameLocator("iframe");
+
+        await Expect(frame.Locator("tr.cw-data-table__row").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        (await frame.Locator("tr.cw-data-table__row").CountAsync()).ShouldBeGreaterThanOrEqualTo(4);
+        (await host.Page.Locator("iframe").GetAttributeAsync("src"))!.ShouldNotContain("eyJ"); // no token in the address
+        host.Errors.ShouldBeEmpty();
+    }
+
+    // a frame without session=1 (the external preview, or a page that frames it on its own) ignores a posted token
+    [Fact]
+    public async Task The_frame_ignores_a_token_without_session()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(fixture.Portal("portal-session.html?session=0"));
+        var frame = host.Page.FrameLocator("iframe");
+
+        await Expect(frame.Locator(".cw-access-error")).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        (await frame.Locator("tr.cw-data-table__row").CountAsync()).ShouldBe(0);
+    }
+
+    // the error the preview showed for a set typed by hand: the API's 404 now names the set
+    [Fact]
+    public async Task An_unknown_set_is_named()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(fixture.Portal("portal-session.html?set=Note"));
+
+        await Expect(host.Page.FrameLocator("iframe").Locator(".mud-alert")).ToContainTextAsync("There is no data set Note.", new() { Timeout = 60_000 });
+    }
+
     [Fact]
     public async Task Without_its_frame_src_entry_the_portal_cannot_frame_the_preview()
     {

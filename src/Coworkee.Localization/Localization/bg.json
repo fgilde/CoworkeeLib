@@ -3241,5 +3241,13 @@
   "Self-hosted": "Собствен хостинг",
   "Difficulty": "Трудност",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Собствен хостинг: браузърът решава малка изчислителна задача; без трети страни и без ключове. Сървърът подписва задачите с ключ, който сам генерира и никога не показва.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Най-голямото число, което браузърът може да трябва да опита; стойността по подразбиране отнема около половин до една секунда на телефон от среден клас. По-висока забавя еднакво ботовете и посетителите."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Най-голямото число, което браузърът може да трябва да опита; стойността по подразбиране отнема около половин до една секунда на телефон от среден клас. По-висока забавя еднакво ботовете и посетителите.",
+  "There is no data set {0}.": "Няма набор от данни {0}.",
+  "The data set {0} has no such column, or the filter or order is not valid.": "Наборът от данни {0} няма такава колона или филтърът или подредбата са невалидни.",
+  "As me": "Като мен",
+  "External site": "Външен сайт",
+  "As you: the web component runs with your sign-in and shows what you may see.": "Като вас: уеб компонентът работи с вашия вход и показва това, което имате право да виждате.",
+  "As a foreign site sees it: without your sign-in, with the publishable key if one is chosen.": "Както го вижда външен сайт: без вашия вход, с публикуемия ключ, ако е избран такъв.",
+  "Open externally in a new tab": "Отваряне външно в нов раздел",
+  "Edit web component": "Редактиране на уеб компонент"
 }
