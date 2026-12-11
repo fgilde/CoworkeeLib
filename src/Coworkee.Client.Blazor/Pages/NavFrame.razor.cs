@@ -82,6 +82,12 @@ public partial class NavFrame : IAsyncDisposable
             return;
         }
 
+        // the hint was about the frame of the entry before: another one starts without it
+        if (entry?.Href != _entry?.Href)
+        {
+            _blocked = false;
+        }
+
         _entry = entry;
         _loaded = true;
     }
@@ -123,6 +129,12 @@ public partial class NavFrame : IAsyncDisposable
     [JSInvokable]
     public Task OnBlocked(string reason) => InvokeAsync(() =>
     {
+        // a late answer of the watch of the entry before: its frame is gone
+        if (_entry?.Href != _watched)
+        {
+            return;
+        }
+
         _blocked = true;
         StateHasChanged();
     });

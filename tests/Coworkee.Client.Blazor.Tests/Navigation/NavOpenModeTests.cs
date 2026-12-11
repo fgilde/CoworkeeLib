@@ -121,6 +121,28 @@ public sealed class NavOpenModeTests : ClientTestBase
         nav.History.First().Options.ForceLoad.ShouldBeTrue();
     }
 
+    // the hint is about the frame it was raised for: the next entry starts without it, and a late answer for the frame before is ignored
+    [Fact]
+    public async Task The_blocked_hint_goes_when_another_entry_opens()
+    {
+        await SetSettingAsync(
+            new NavItemSetting("link:1", "Admin", "Grafana", Href: "https://grafana.example.com/d", OpenMode: NavOpenMode.InLayout),
+            new NavItemSetting("link:2", "Admin", "Status", Href: "https://status.example.com", OpenMode: NavOpenMode.InLayout));
+        var page = RenderFrame("link:1");
+        page.WaitForAssertion(() => JSInterop.Invocations["watch"].Single().Arguments[1].ShouldBe("https://grafana.example.com"));
+        await page.InvokeAsync(() => page.Instance.OnBlocked("policy"));
+        page.Find("[data-testid='nav-frame-blocked']");
+
+        await page.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo(NavigationItems.FrameHref("link:2")));
+        page.Render();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='nav-frame']").GetAttribute("src").ShouldBe("https://status.example.com"));
+        page.FindAll("[data-testid='nav-frame-blocked']").ShouldBeEmpty();
+        page.WaitForAssertion(() => JSInterop.Invocations["watch"].Count.ShouldBe(2));
+        await page.InvokeAsync(() => page.Instance.OnBlocked("timeout"));
+        page.Find("[data-testid='nav-frame-blocked']");
+    }
+
     [Fact]
     public async Task An_entry_the_user_may_not_see_an_unknown_key_or_one_for_a_new_tab_shows_nothing()
     {
