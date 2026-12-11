@@ -4,6 +4,7 @@
 
 ## Unveröffentlicht
 
+- **Sicherheit:** Veröffentlichbare Schlüssel werden bei jeder Anfrage gegen die Regeln für veröffentlichbare Schlüssel geprüft (`PublishableDeniedGroups`, `PublishableScopes`, nur Leserechte), nicht nur beim Anlegen. Ein Scope, den ein Schlüssel gespeichert hat, als er erlaubt war, und den die Regeln jetzt ablehnen (eine Berechtigung in eine verbotene Gruppe verschoben, eine Gruppe zur Verbotsliste hinzugefügt), zählt in keiner Berechtigungsprüfung mehr. Persönliche Schlüssel bleiben unberührt. Früher angelegte Schlüssel brauchen keine Maßnahme; sie verlieren solche Scopes einfach. Siehe [API-Schlüssel](../security/api-keys.md#veroffentlichbare-schlussel).
 - Web-Komponenten: `cw-record` hat `hide-empty-values` (lässt Felder ohne Wert weg, Beschriftung und Wert), `layout` (`List` wie bisher, `Grid`, `Groups` als Aufklappfelder, `Tabs`) und `groups` (`Gruppe A:Name,Price;Gruppe B:Notes`; die übrigen Felder folgen als *Sonstige*, ohne `groups` eine Gruppe *Details*). Das Entwicklerportal und der CMS-Dialog bearbeiten `groups` mit einem Builder (je Gruppe Name und Spalten der Menge): ein Parameter deklariert es mit `[WidgetFormat(WidgetFormats.ODataGroups + "set")]` (`WidgetFormats.ParseGroups`, `FormatGroups`). Neue CSS-Teile `cw-record__grid`, `__groups`, `__group`, `__tabs`, `__tab`. Neue Texte in allen 22 Sprachdateien. Siehe [Web-Komponenten](../web/web-components.md#layouts-von-datensätzen).
 
 ## 0.1.52 (2026-12-11)
