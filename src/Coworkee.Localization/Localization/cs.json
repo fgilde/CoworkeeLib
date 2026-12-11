@@ -2011,7 +2011,7 @@
   "Left edge": "Vlevo",
   "Built-in themes keep their name.": "Vestavěné motivy si ponechávají svůj název.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Barvy, písma, zaoblení, stíny, hustota, navigace a logo. Uživatelé vybírají z motivů, které jsou pro ně zapnuté. Změny vestavěného motivu platí pro tohoto tenanta a lze je vrátit.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Přetáhněte položky mezi oblastmi a do pořadí, nebo použijte nabídku položky. Na telefonech se jazyk, motiv, směr, barevný režim a O aplikaci přesunou do nabídky Další.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Přetáhněte položky mezi oblastmi a do pořadí, nebo použijte nabídku položky; Ctrl a šipky přesunou položku s fokusem. Na telefonech se jazyk, motiv, směr, barevný režim a O aplikaci přesunou do nabídky Další.",
   "Items": "Položky",
   "More menu of the app bar": "Nabídka Další v liště aplikace",
   "More menu of the second bar": "Nabídka Další druhé lišty",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Které odkazy navigace zobrazuje, v jakých oddílech a pořadí, s jakými názvy a ikonami a pro koho; vaše vlastní sestavy a odkazy.",
   "Links": "Odkazy",
   "Add section": "Přidat oddíl",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Přetáhněte odkazy mezi oddíly a do jejich pořadí, nebo použijte nabídku odkazu či oddílu. Domovská stránka je vždy první.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Oddíl bez odkazů, které uživatel smí vidět, se tomuto uživateli nezobrazí. Skrytí odkazu jej pouze odstraní z navigace; jeho stránka si ponechává vlastní oprávnění.",
-  "In {0}": "V {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Přetáhněte odkazy a oddíly do jejich pořadí, do oddílu nebo z něj, nebo použijte nabídku odkazu či oddílu; Ctrl a šipky přesunou položku s fokusem. Domovská stránka je vždy první, odkazy oddílu před jeho pododdíly.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Oddíl bez odkazů, které uživatel smí vidět, se tomuto uživateli nezobrazí. Skrytí odkazu jej pouze odstraní z navigace; jeho stránka si ponechává vlastní oprávnění. Nové odkazy a oddíly se přidají do vybraného oddílu.",
   "Move to the top level": "Přesunout na nejvyšší úroveň",
   "Into {0}": "Do {0}",
-  "Delete (only when empty)": "Smazat (jen když je prázdný)",
   "Not offered to you: the target is gone, or you cannot see it.": "Vám nenabízeno: cíl již neexistuje, nebo jej nemůžete vidět.",
   "Needs permission {0}": "Vyžaduje oprávnění {0}",
   "Needs feature {0}": "Vyžaduje funkci {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Jiný web se v rámu zobrazí jen tehdy, když to povoluje (X-Frame-Options, frame-ancestors v jeho Content-Security-Policy); jinak ho otevřete na nové kartě.",
   "Open in a new tab without layout": "Otevřít na nové kartě bez rozložení",
   "Opened {0} in a new tab": "{0} otevřeno na nové kartě",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Prohlížeč tuto stránku zde nezobrazil. Pokud se navigace od načtení aplikace změnila, načtěte aplikaci znovu; web, který nepovoluje rámce, potřebuje novou kartu."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Prohlížeč tuto stránku zde nezobrazil. Pokud se navigace od načtení aplikace změnila, načtěte aplikaci znovu; web, který nepovoluje rámce, potřebuje novou kartu.",
+  "Indent": "Odsadit",
+  "Outdent": "Zrušit odsazení"
 }

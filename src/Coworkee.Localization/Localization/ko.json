@@ -2011,7 +2011,7 @@
   "Left edge": "왼쪽",
   "Built-in themes keep their name.": "기본 제공 테마는 이름을 유지합니다.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "색상, 글꼴, 모서리, 그림자, 밀도, 탐색 및 로고. 사용자는 사용 설정된 테마 중에서 선택합니다. 기본 제공 테마의 변경 사항은 이 테넌트에 적용되며 초기화할 수 있습니다.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "항목을 영역 사이와 원하는 순서로 끌거나 항목의 메뉴를 사용하세요. 휴대폰에서는 언어, 테마, 방향, 색상 모드, 정보가 더보기 메뉴로 이동합니다.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "항목을 영역 사이와 원하는 순서로 끌거나 항목의 메뉴를 사용하세요. Ctrl과 화살표 키로 포커스된 항목을 옮길 수 있습니다. 휴대폰에서는 언어, 테마, 방향, 색상 모드, 정보가 더보기 메뉴로 이동합니다.",
   "Items": "항목",
   "More menu of the app bar": "앱 바의 더보기 메뉴",
   "More menu of the second bar": "두 번째 바의 더보기 메뉴",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "탐색에 표시할 링크, 그 섹션과 순서, 제목과 아이콘, 표시 대상; 직접 추가한 보고서와 링크.",
   "Links": "링크",
   "Add section": "섹션 추가",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "링크를 섹션 사이와 원하는 순서로 끌어 놓거나 링크 또는 섹션의 메뉴를 사용하세요. 홈은 항상 맨 앞에 있습니다.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "사용자가 볼 수 있는 링크가 없는 섹션은 그 사용자에게 표시되지 않습니다. 링크를 숨기면 탐색에서만 제거되며, 해당 페이지는 자체 권한을 유지합니다.",
-  "In {0}": "{0} 안",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "링크와 섹션을 원하는 순서로, 섹션 안이나 밖으로 끌어 놓거나 링크 또는 섹션의 메뉴를 사용하세요. Ctrl과 화살표 키로 포커스된 항목을 옮길 수 있습니다. 홈은 항상 맨 앞에 있고, 섹션의 링크는 하위 섹션보다 앞에 있습니다.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "사용자가 볼 수 있는 링크가 없는 섹션은 그 사용자에게 표시되지 않습니다. 링크를 숨기면 탐색에서만 제거되며, 해당 페이지는 자체 권한을 유지합니다. 새 링크와 섹션은 선택한 섹션에 추가됩니다.",
   "Move to the top level": "최상위로 이동",
   "Into {0}": "{0} 안으로",
-  "Delete (only when empty)": "삭제(비어 있을 때만)",
   "Not offered to you: the target is gone, or you cannot see it.": "제공되지 않음: 대상이 더 이상 없거나 볼 수 없습니다.",
   "Needs permission {0}": "{0} 권한 필요",
   "Needs feature {0}": "{0} 기능 필요",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "다른 사이트는 허용하는 경우에만 프레임에 표시됩니다(X-Frame-Options, Content-Security-Policy의 frame-ancestors). 그렇지 않으면 새 탭에서 여세요.",
   "Open in a new tab without layout": "레이아웃 없이 새 탭에서 열기",
   "Opened {0} in a new tab": "{0}을(를) 새 탭에서 열었습니다",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "브라우저가 이 페이지를 여기에 표시하지 않았습니다. 앱을 불러온 후 탐색이 변경되었다면 앱을 다시 불러오세요. 프레임을 허용하지 않는 사이트는 새 탭이 필요합니다."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "브라우저가 이 페이지를 여기에 표시하지 않았습니다. 앱을 불러온 후 탐색이 변경되었다면 앱을 다시 불러오세요. 프레임을 허용하지 않는 사이트는 새 탭이 필요합니다.",
+  "Indent": "들여쓰기",
+  "Outdent": "내어쓰기"
 }

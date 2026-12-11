@@ -2011,7 +2011,7 @@
   "Left edge": "Слева",
   "Built-in themes keep their name.": "Встроенные темы сохраняют своё имя.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Цвета, шрифты, скругление, тени, плотность, навигация и логотип. Пользователи выбирают из включённых для них тем. Изменения встроенной темы действуют для этого тенанта и могут быть сброшены.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Перетаскивайте элементы между областями и в нужном порядке или используйте меню элемента. На телефонах язык, тема, направление, цветовой режим и «О программе» переходят в меню «Ещё».",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Перетаскивайте элементы между областями и в нужном порядке или используйте меню элемента; Ctrl и стрелки перемещают элемент в фокусе. На телефонах язык, тема, направление, цветовой режим и «О программе» переходят в меню «Ещё».",
   "Items": "Элементы",
   "More menu of the app bar": "Меню «Ещё» панели приложения",
   "More menu of the second bar": "Меню «Ещё» второй панели",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Какие ссылки показывает навигация, в каких разделах и в каком порядке, с какими заголовками и значками и для кого; ваши собственные отчёты и ссылки.",
   "Links": "Ссылки",
   "Add section": "Добавить раздел",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Перетаскивайте ссылки между разделами и в нужном порядке или используйте меню ссылки или раздела. Главная страница всегда первая.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Раздел без ссылок, которые пользователь может видеть, этому пользователю не показывается. Скрытие ссылки только убирает её из навигации; её страница сохраняет собственные разрешения.",
-  "In {0}": "В {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Перетаскивайте ссылки и разделы в нужном порядке, в раздел или из него, или используйте меню ссылки или раздела; Ctrl и стрелки перемещают элемент в фокусе. Главная страница всегда первая, ссылки раздела — перед его подразделами.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Раздел без ссылок, которые пользователь может видеть, этому пользователю не показывается. Скрытие ссылки только убирает её из навигации; её страница сохраняет собственные разрешения. Новые ссылки и разделы добавляются в выбранный раздел.",
   "Move to the top level": "Переместить на верхний уровень",
   "Into {0}": "В {0}",
-  "Delete (only when empty)": "Удалить (только если пуст)",
   "Not offered to you: the target is gone, or you cannot see it.": "Вам не предлагается: цели больше нет, или вы не можете её видеть.",
   "Needs permission {0}": "Требуется разрешение {0}",
   "Needs feature {0}": "Требуется функция {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Другой сайт показывается во фрейме, только если он это разрешает (X-Frame-Options, frame-ancestors в его Content-Security-Policy); иначе откройте его в новой вкладке.",
   "Open in a new tab without layout": "Открыть в новой вкладке без макета",
   "Opened {0} in a new tab": "{0} открыто в новой вкладке",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Браузер не показал здесь эту страницу. Если навигация изменилась после загрузки приложения, перезагрузите приложение; сайту, который не разрешает фреймы, нужна новая вкладка."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Браузер не показал здесь эту страницу. Если навигация изменилась после загрузки приложения, перезагрузите приложение; сайту, который не разрешает фреймы, нужна новая вкладка.",
+  "Indent": "Увеличить отступ",
+  "Outdent": "Уменьшить отступ"
 }

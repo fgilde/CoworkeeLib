@@ -2011,7 +2011,7 @@
   "Left edge": "Kiri",
   "Built-in themes keep their name.": "Tema bawaan tetap memakai namanya.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Warna, font, radius, bayangan, kepadatan, navigasi, dan logo. Pengguna memilih di antara tema yang diaktifkan untuk mereka. Perubahan pada tema bawaan berlaku untuk tenant ini dan dapat diatur ulang.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Seret item di antara area dan ke urutannya, atau gunakan menu item. Di ponsel, bahasa, tema, arah, mode warna, dan tentang pindah ke menu Lainnya.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Seret item di antara area dan ke urutannya, atau gunakan menu item; Ctrl dan tombol panah memindahkan item yang sedang difokuskan. Di ponsel, bahasa, tema, arah, mode warna, dan tentang pindah ke menu Lainnya.",
   "Items": "Item",
   "More menu of the app bar": "Menu Lainnya di bilah aplikasi",
   "More menu of the second bar": "Menu Lainnya di bilah kedua",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Tautan mana yang ditampilkan navigasi, di bagian mana dan dalam urutan apa, dengan judul dan ikon apa dan untuk siapa; laporan dan tautan Anda sendiri.",
   "Links": "Tautan",
   "Add section": "Tambah bagian",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Seret tautan di antara bagian dan ke urutannya, atau gunakan menu tautan atau bagian. Beranda selalu berada di urutan pertama.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Bagian tanpa tautan yang boleh dilihat pengguna tidak ditampilkan untuk pengguna tersebut. Menyembunyikan tautan hanya menghapusnya dari navigasi; halamannya tetap memiliki izinnya sendiri.",
-  "In {0}": "Di {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Seret tautan dan bagian ke urutannya, ke dalam bagian atau keluar darinya, atau gunakan menu tautan atau bagian; Ctrl dan tombol panah memindahkan yang sedang difokuskan. Beranda selalu pertama, tautan suatu bagian sebelum subbagiannya.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Bagian tanpa tautan yang boleh dilihat pengguna tidak ditampilkan untuk pengguna tersebut. Menyembunyikan tautan hanya menghapusnya dari navigasi; halamannya tetap memiliki izinnya sendiri. Tautan dan bagian baru masuk ke bagian yang dipilih.",
   "Move to the top level": "Pindahkan ke tingkat teratas",
   "Into {0}": "Ke dalam {0}",
-  "Delete (only when empty)": "Hapus (hanya jika kosong)",
   "Not offered to you: the target is gone, or you cannot see it.": "Tidak ditawarkan kepada Anda: targetnya sudah tidak ada, atau Anda tidak dapat melihatnya.",
   "Needs permission {0}": "Memerlukan izin {0}",
   "Needs feature {0}": "Memerlukan fitur {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Situs lain hanya tampil di bingkai jika mengizinkannya (X-Frame-Options, frame-ancestors pada Content-Security-Policy-nya); jika tidak, buka di tab baru.",
   "Open in a new tab without layout": "Buka di tab baru tanpa tata letak",
   "Opened {0} in a new tab": "{0} dibuka di tab baru",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Peramban tidak menampilkan halaman ini di sini. Jika navigasi berubah sejak aplikasi dimuat, muat ulang aplikasi; situs yang tidak mengizinkan bingkai memerlukan tab baru."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Peramban tidak menampilkan halaman ini di sini. Jika navigasi berubah sejak aplikasi dimuat, muat ulang aplikasi; situs yang tidak mengizinkan bingkai memerlukan tab baru.",
+  "Indent": "Menjorokkan",
+  "Outdent": "Kurangi jorokan"
 }

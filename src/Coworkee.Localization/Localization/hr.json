@@ -2011,7 +2011,7 @@
   "Left edge": "Lijevo",
   "Built-in themes keep their name.": "Ugrađene teme zadržavaju svoje ime.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Boje, fontovi, radijus, sjene, gustoća, navigacija i logotip. Korisnici biraju među temama koje su im uključene. Promjene ugrađene teme vrijede za ovu zakupca i mogu se poništiti.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Povucite stavke između područja i u njihov redoslijed ili upotrijebite izbornik stavke. Na telefonima jezik, tema, smjer, način boja i O aplikaciji prelaze u izbornik Više.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Povucite stavke između područja i u njihov redoslijed ili upotrijebite izbornik stavke; Ctrl i strelice pomiču stavku u fokusu. Na telefonima jezik, tema, smjer, način boja i O aplikaciji prelaze u izbornik Više.",
   "Items": "Stavke",
   "More menu of the app bar": "Izbornik Više trake aplikacije",
   "More menu of the second bar": "Izbornik Više druge trake",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Koje poveznice navigacija prikazuje, u kojim odjeljcima i kojim redoslijedom, s kojim naslovima i ikonama i za koga; vaša vlastita izvješća i poveznice.",
   "Links": "Poveznice",
   "Add section": "Dodaj odjeljak",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Povucite poveznice između odjeljaka i u njihov redoslijed ili upotrijebite izbornik poveznice ili odjeljka. Početna stranica uvijek je prva.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Odjeljak bez poveznica koje korisnik smije vidjeti ne prikazuje se tom korisniku. Skrivanje poveznice samo je uklanja iz navigacije; njezina stranica zadržava vlastita dopuštenja.",
-  "In {0}": "U {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Povucite poveznice i odjeljke u njihov redoslijed, u odjeljak ili iz njega, ili upotrijebite izbornik poveznice ili odjeljka; Ctrl i strelice pomiču stavku u fokusu. Početna stranica uvijek je prva, poveznice odjeljka prije njegovih pododjeljaka.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Odjeljak bez poveznica koje korisnik smije vidjeti ne prikazuje se tom korisniku. Skrivanje poveznice samo je uklanja iz navigacije; njezina stranica zadržava vlastita dopuštenja. Nove poveznice i odjeljci dodaju se u odabrani odjeljak.",
   "Move to the top level": "Premjesti na najvišu razinu",
   "Into {0}": "U {0}",
-  "Delete (only when empty)": "Izbriši (samo kad je prazan)",
   "Not offered to you: the target is gone, or you cannot see it.": "Nije vam ponuđeno: cilj više ne postoji ili ga ne možete vidjeti.",
   "Needs permission {0}": "Zahtijeva dopuštenje {0}",
   "Needs feature {0}": "Zahtijeva značajku {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Druga web-stranica prikazuje se u okviru samo ako to dopušta (X-Frame-Options, frame-ancestors njezine Content-Security-Policy); inače je otvorite u novoj kartici.",
   "Open in a new tab without layout": "Otvori u novoj kartici bez izgleda",
   "Opened {0} in a new tab": "{0} otvoreno u novoj kartici",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Preglednik ovdje nije prikazao ovu stranicu. Ako se navigacija promijenila otkad je aplikacija učitana, ponovno učitajte aplikaciju; web-mjesto koje ne dopušta okvire treba novu karticu."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Preglednik ovdje nije prikazao ovu stranicu. Ako se navigacija promijenila otkad je aplikacija učitana, ponovno učitajte aplikaciju; web-mjesto koje ne dopušta okvire treba novu karticu.",
+  "Indent": "Uvuci",
+  "Outdent": "Izvuci"
 }

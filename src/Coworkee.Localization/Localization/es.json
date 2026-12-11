@@ -2011,7 +2011,7 @@
   "Left edge": "Izquierda",
   "Built-in themes keep their name.": "Los temas integrados conservan su nombre.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Colores, fuentes, radio, sombras, densidad, navegación y logotipo. Los usuarios eligen entre los temas activados para ellos. Los cambios en un tema integrado se aplican a este inquilino y se pueden restablecer.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Arrastra los elementos entre las áreas y a su orden, o usa el menú de un elemento. En los teléfonos el idioma, el tema, la dirección, el modo de color y Acerca de pasan al menú Más.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Arrastra los elementos entre las áreas y a su orden, o usa el menú de un elemento; Ctrl y las flechas mueven el elemento con el foco. En los teléfonos el idioma, el tema, la dirección, el modo de color y Acerca de pasan al menú Más.",
   "Items": "Elementos",
   "More menu of the app bar": "Menú Más de la barra",
   "More menu of the second bar": "Menú Más de la segunda barra",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Qué enlaces muestra la navegación, en qué secciones y orden, con qué títulos e iconos y para quién; tus propios informes y enlaces.",
   "Links": "Enlaces",
   "Add section": "Añadir sección",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Arrastra los enlaces entre las secciones y a su orden, o usa el menú de un enlace o de una sección. Inicio siempre va primero.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Una sección sin enlaces que un usuario pueda ver no se muestra a ese usuario. Ocultar un enlace solo lo quita de la navegación; su página conserva sus propios permisos.",
-  "In {0}": "En {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Arrastra los enlaces y las secciones a su orden, dentro de una sección o fuera de ella, o usa el menú de un enlace o de una sección; Ctrl y las flechas mueven el elemento con el foco. Inicio siempre va primero, y los enlaces de una sección antes que sus subsecciones.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Una sección sin enlaces que un usuario pueda ver no se muestra a ese usuario. Ocultar un enlace solo lo quita de la navegación; su página conserva sus propios permisos. Los enlaces y las secciones nuevos van a la sección seleccionada.",
   "Move to the top level": "Mover al nivel superior",
   "Into {0}": "Dentro de {0}",
-  "Delete (only when empty)": "Eliminar (solo si está vacía)",
   "Not offered to you: the target is gone, or you cannot see it.": "No se te ofrece: el destino ya no existe o no puedes verlo.",
   "Needs permission {0}": "Requiere el permiso {0}",
   "Needs feature {0}": "Requiere la función {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Otro sitio solo se muestra en el marco si lo permite (X-Frame-Options, frame-ancestors de su Content-Security-Policy); si no, ábrelo en una pestaña nueva.",
   "Open in a new tab without layout": "Abrir en una pestaña nueva sin diseño",
   "Opened {0} in a new tab": "{0} abierto en una pestaña nueva",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "El navegador no mostró esta página aquí. Si la navegación cambió desde que se cargó la aplicación, recarga la aplicación; un sitio que no permite marcos necesita una pestaña nueva."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "El navegador no mostró esta página aquí. Si la navegación cambió desde que se cargó la aplicación, recarga la aplicación; un sitio que no permite marcos necesita una pestaña nueva.",
+  "Indent": "Aumentar sangría",
+  "Outdent": "Reducir sangría"
 }

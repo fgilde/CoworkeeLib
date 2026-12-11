@@ -2011,7 +2011,7 @@
   "Left edge": "يسار",
   "Built-in themes keep their name.": "تحتفظ السمات المضمّنة باسمها.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "الألوان والخطوط ونصف القطر والظلال والكثافة والتنقل والشعار. يختار المستخدمون من بين السمات المفعّلة لهم. تسري التغييرات على سمة مضمّنة على هذا المستأجر ويمكن إعادة تعيينها.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "اسحب العناصر بين المناطق وإلى ترتيبها، أو استخدم قائمة العنصر. على الهواتف تنتقل اللغة والسمة والاتجاه ووضع الألوان وحول إلى قائمة المزيد.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "اسحب العناصر بين المناطق وإلى ترتيبها، أو استخدم قائمة العنصر؛ تنقل Ctrl ومفاتيح الأسهم العنصر المحدد. على الهواتف تنتقل اللغة والسمة والاتجاه ووضع الألوان وحول إلى قائمة المزيد.",
   "Items": "العناصر",
   "More menu of the app bar": "قائمة المزيد في شريط التطبيق",
   "More menu of the second bar": "قائمة المزيد في الشريط الثاني",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "الروابط التي يعرضها التنقل، في أي أقسام وبأي ترتيب، وبأي عناوين وأيقونات ولمن؛ تقاريرك وروابطك الخاصة.",
   "Links": "الروابط",
   "Add section": "إضافة قسم",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "اسحب الروابط بين الأقسام وإلى ترتيبها، أو استخدم قائمة الرابط أو القسم. الصفحة الرئيسية تأتي دائمًا أولًا.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "لا يظهر القسم الذي لا يحتوي على روابط يُسمح للمستخدم برؤيتها لذلك المستخدم. إخفاء الرابط يزيله من التنقل فقط؛ وتحتفظ صفحته بصلاحياتها الخاصة.",
-  "In {0}": "في {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "اسحب الروابط والأقسام إلى ترتيبها، أو إلى داخل قسم أو خارجه، أو استخدم قائمة الرابط أو القسم؛ تنقل Ctrl ومفاتيح الأسهم العنصر المحدد. الصفحة الرئيسية تأتي دائمًا أولًا، وروابط القسم قبل أقسامه الفرعية.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "لا يظهر القسم الذي لا يحتوي على روابط يُسمح للمستخدم برؤيتها لذلك المستخدم. إخفاء الرابط يزيله من التنقل فقط؛ وتحتفظ صفحته بصلاحياتها الخاصة. تُضاف الروابط والأقسام الجديدة إلى القسم المحدد.",
   "Move to the top level": "نقل إلى المستوى الأعلى",
   "Into {0}": "إلى {0}",
-  "Delete (only when empty)": "حذف (فقط عندما يكون فارغًا)",
   "Not offered to you: the target is gone, or you cannot see it.": "غير معروض لك: الهدف لم يعد موجودًا، أو لا يمكنك رؤيته.",
   "Needs permission {0}": "يتطلب الصلاحية {0}",
   "Needs feature {0}": "يتطلب الميزة {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "لا يظهر موقع آخر في الإطار إلا إذا سمح بذلك (X-Frame-Options وframe-ancestors في Content-Security-Policy الخاص به)؛ وإلا فافتحه في علامة تبويب جديدة.",
   "Open in a new tab without layout": "فتح في علامة تبويب جديدة بدون التخطيط",
   "Opened {0} in a new tab": "تم فتح {0} في علامة تبويب جديدة",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "لم يعرض المتصفح هذه الصفحة هنا. إذا تغيّر التنقل منذ تحميل التطبيق، فأعد تحميل التطبيق؛ والموقع الذي لا يسمح بالإطارات يحتاج إلى علامة تبويب جديدة."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "لم يعرض المتصفح هذه الصفحة هنا. إذا تغيّر التنقل منذ تحميل التطبيق، فأعد تحميل التطبيق؛ والموقع الذي لا يسمح بالإطارات يحتاج إلى علامة تبويب جديدة.",
+  "Indent": "إزاحة للداخل",
+  "Outdent": "إزاحة للخارج"
 }

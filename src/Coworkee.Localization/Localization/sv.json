@@ -2011,7 +2011,7 @@
   "Left edge": "Vänster",
   "Built-in themes keep their name.": "Inbyggda teman behåller sitt namn.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Färger, typsnitt, radie, skuggor, täthet, navigering och logotyp. Användarna väljer bland de teman som är påslagna för dem. Ändringar av ett inbyggt tema gäller för den här hyresgästen och kan återställas.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Dra objekten mellan områdena och i ordning, eller använd objektets meny. På telefoner flyttas språk, tema, riktning, färgläge och om till menyn Mer.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Dra objekten mellan områdena och i ordning, eller använd objektets meny; Ctrl och piltangenterna flyttar det objekt som har fokus. På telefoner flyttas språk, tema, riktning, färgläge och om till menyn Mer.",
   "Items": "Objekt",
   "More menu of the app bar": "Mer-menyn i appfältet",
   "More menu of the second bar": "Mer-menyn i det andra fältet",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Vilka länkar navigeringen visar, i vilka avsnitt och i vilken ordning, med vilka titlar och ikoner och för vem; dina egna rapporter och länkar.",
   "Links": "Länkar",
   "Add section": "Lägg till avsnitt",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Dra länkarna mellan avsnitten och till sin ordning, eller använd menyn för en länk eller ett avsnitt. Startsidan kommer alltid först.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Ett avsnitt utan länkar som en användare får se visas inte för den användaren. Att dölja en länk tar bara bort den från navigeringen; dess sida behåller sina egna behörigheter.",
-  "In {0}": "I {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Dra länkarna och avsnitten till sin ordning, in i ett avsnitt eller ut ur det, eller använd menyn för en länk eller ett avsnitt; Ctrl och piltangenterna flyttar det som har fokus. Startsidan kommer alltid först, ett avsnitts länkar före dess underavsnitt.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Ett avsnitt utan länkar som en användare får se visas inte för den användaren. Att dölja en länk tar bara bort den från navigeringen; dess sida behåller sina egna behörigheter. Nya länkar och avsnitt hamnar i det markerade avsnittet.",
   "Move to the top level": "Flytta till översta nivån",
   "Into {0}": "In i {0}",
-  "Delete (only when empty)": "Ta bort (endast när det är tomt)",
   "Not offered to you: the target is gone, or you cannot see it.": "Inte erbjudet dig: målet finns inte längre, eller så kan du inte se det.",
   "Needs permission {0}": "Kräver behörigheten {0}",
   "Needs feature {0}": "Kräver funktionen {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "En annan webbplats visas bara i ramen om den tillåter det (X-Frame-Options, frame-ancestors i dess Content-Security-Policy); öppna den annars i en ny flik.",
   "Open in a new tab without layout": "Öppna i en ny flik utan layout",
   "Opened {0} in a new tab": "{0} öppnades i en ny flik",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Webbläsaren visade inte den här sidan här. Om navigeringen har ändrats sedan appen lästes in, läs in appen igen; en webbplats som inte tillåter ramar behöver en ny flik."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Webbläsaren visade inte den här sidan här. Om navigeringen har ändrats sedan appen lästes in, läs in appen igen; en webbplats som inte tillåter ramar behöver en ny flik.",
+  "Indent": "Öka indrag",
+  "Outdent": "Minska indrag"
 }

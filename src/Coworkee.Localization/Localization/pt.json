@@ -2011,7 +2011,7 @@
   "Left edge": "À esquerda",
   "Built-in themes keep their name.": "Os temas integrados mantêm o nome.",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "Cores, fontes, raio, sombras, densidade, navegação e logotipo. Os usuários escolhem entre os temas ativados para eles. As alterações em um tema integrado valem para este inquilino e podem ser redefinidas.",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Arraste os itens entre as áreas e para a ordem desejada, ou use o menu de um item. Nos telefones, idioma, tema, direção, modo de cor e sobre vão para o menu Mais.",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "Arraste os itens entre as áreas e para a ordem desejada, ou use o menu de um item; Ctrl e as setas movem o item em foco. Nos telefones, idioma, tema, direção, modo de cor e sobre vão para o menu Mais.",
   "Items": "Itens",
   "More menu of the app bar": "Menu Mais da barra",
   "More menu of the second bar": "Menu Mais da segunda barra",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "Quais links a navegação mostra, em quais seções e ordem, com quais títulos e ícones e para quem; seus próprios relatórios e links.",
   "Links": "Links",
   "Add section": "Adicionar seção",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "Arraste os links entre as seções e para a sua ordem, ou use o menu de um link ou de uma seção. O início vem sempre primeiro.",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "Uma seção sem links que um usuário possa ver não aparece para esse usuário. Ocultar um link apenas o remove da navegação; a página dele mantém as próprias permissões.",
-  "In {0}": "Em {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Arraste os links e as seções para a sua ordem, para dentro de uma seção ou para fora dela, ou use o menu de um link ou de uma seção; Ctrl e as setas movem o item em foco. O início vem sempre primeiro, e os links de uma seção antes das suas subseções.",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Uma seção sem links que um usuário possa ver não aparece para esse usuário. Ocultar um link apenas o remove da navegação; a página dele mantém as próprias permissões. Novos links e seções vão para a seção selecionada.",
   "Move to the top level": "Mover para o nível superior",
   "Into {0}": "Para dentro de {0}",
-  "Delete (only when empty)": "Excluir (somente quando vazia)",
   "Not offered to you: the target is gone, or you cannot see it.": "Não oferecido a você: o destino não existe mais, ou você não pode vê-lo.",
   "Needs permission {0}": "Requer a permissão {0}",
   "Needs feature {0}": "Requer o recurso {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Outro site só aparece no quadro se o permitir (X-Frame-Options, frame-ancestors da sua Content-Security-Policy); caso contrário, abra-o num novo separador.",
   "Open in a new tab without layout": "Abrir num novo separador sem layout",
   "Opened {0} in a new tab": "{0} aberto num novo separador",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "O navegador não mostrou esta página aqui. Se a navegação mudou desde que a aplicação foi carregada, recarregue a aplicação; um site que não permite molduras precisa de um novo separador."
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "O navegador não mostrou esta página aqui. Se a navegação mudou desde que a aplicação foi carregada, recarregue a aplicação; um site que não permite molduras precisa de um novo separador.",
+  "Indent": "Aumentar recuo",
+  "Outdent": "Diminuir recuo"
 }

@@ -2011,7 +2011,7 @@
   "Left edge": "ខាងឆ្វេង",
   "Built-in themes keep their name.": "ស្បែកដែលភ្ជាប់មកស្រាប់រក្សាឈ្មោះរបស់វា។",
   "Colors, fonts, radius, shadows, density, navigation and logo. Users choose among the themes switched on for them. Changes to a built-in theme apply to this tenant and can be reset.": "ពណ៌ ពុម្ពអក្សរ កាំ ស្រមោល ដង់ស៊ីតេ ការរុករក និងស្លាកសញ្ញា។ អ្នកប្រើជ្រើសរើសក្នុងចំណោមស្បែកដែលបានបើកសម្រាប់ពួកគេ។ ការផ្លាស់ប្ដូរស្បែកដែលភ្ជាប់មកស្រាប់អនុវត្តចំពោះអ្នកជួលនេះ ហើយអាចកំណត់ឡើងវិញបាន។",
-  "Drag the items between the areas and into their order, or use the menu of an item. On phones language, theme, direction, colour mode and about move into the overflow menu.": "អូសធាតុនានារវាងតំបន់ និងទៅតាមលំដាប់ ឬប្រើម៉ឺនុយរបស់ធាតុ។ នៅលើទូរស័ព្ទ ភាសា ស្បែក ទិសដៅ របៀបពណ៌ និងអំពី ផ្លាស់ទៅម៉ឺនុយបន្ថែម។",
+  "Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu.": "អូសធាតុនានារវាងតំបន់ និងទៅតាមលំដាប់ ឬប្រើម៉ឺនុយរបស់ធាតុ; Ctrl និងគ្រាប់ចុចព្រួញផ្លាស់ទីធាតុដែលកំពុងផ្ដោត។ នៅលើទូរស័ព្ទ ភាសា ស្បែក ទិសដៅ របៀបពណ៌ និងអំពី ផ្លាស់ទៅម៉ឺនុយបន្ថែម។",
   "Items": "ធាតុ",
   "More menu of the app bar": "ម៉ឺនុយបន្ថែមនៃរបារកម្មវិធី",
   "More menu of the second bar": "ម៉ឺនុយបន្ថែមនៃរបារទីពីរ",
@@ -2470,12 +2470,10 @@
   "Which links the navigation shows, in which sections and order, under which titles and icons and for whom; your own reports and links.": "តំណណាខ្លះដែលការរុករកបង្ហាញ នៅក្នុងផ្នែកណា និងតាមលំដាប់ណា ជាមួយចំណងជើង និងរូបតំណាងណា ហើយសម្រាប់នរណា; របាយការណ៍ និងតំណផ្ទាល់ខ្លួនរបស់អ្នក។",
   "Links": "តំណ",
   "Add section": "បន្ថែមផ្នែក",
-  "Drag the links between the sections and into their order, or use the menu of a link or a section. Home always comes first.": "អូសតំណរវាងផ្នែក និងទៅក្នុងលំដាប់របស់វា ឬប្រើម៉ឺនុយរបស់តំណ ឬផ្នែក។ ទំព័រដើមតែងតែនៅមុនគេ។",
-  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions.": "ផ្នែកដែលគ្មានតំណដែលអ្នកប្រើអាចមើលឃើញ នឹងមិនបង្ហាញសម្រាប់អ្នកប្រើនោះទេ។ ការលាក់តំណគ្រាន់តែដកវាចេញពីការរុករក; ទំព័ររបស់វានៅតែរក្សាសិទ្ធិផ្ទាល់ខ្លួន។",
-  "In {0}": "នៅក្នុង {0}",
+  "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "អូសតំណ និងផ្នែកទៅក្នុងលំដាប់របស់វា ចូលក្នុងផ្នែក ឬចេញពីវា ឬប្រើម៉ឺនុយរបស់តំណ ឬផ្នែក; Ctrl និងគ្រាប់ចុចព្រួញផ្លាស់ទីធាតុដែលកំពុងផ្ដោត។ ទំព័រដើមតែងតែនៅមុនគេ ហើយតំណនៃផ្នែកនៅមុនផ្នែករងរបស់វា។",
+  "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "ផ្នែកដែលគ្មានតំណដែលអ្នកប្រើអាចមើលឃើញ នឹងមិនបង្ហាញសម្រាប់អ្នកប្រើនោះទេ។ ការលាក់តំណគ្រាន់តែដកវាចេញពីការរុករក; ទំព័ររបស់វានៅតែរក្សាសិទ្ធិផ្ទាល់ខ្លួន។ តំណ និងផ្នែកថ្មីៗ ចូលទៅក្នុងផ្នែកដែលបានជ្រើស។",
   "Move to the top level": "ផ្លាស់ទីទៅកម្រិតកំពូល",
   "Into {0}": "ទៅក្នុង {0}",
-  "Delete (only when empty)": "លុប (តែពេលទទេប៉ុណ្ណោះ)",
   "Not offered to you: the target is gone, or you cannot see it.": "មិនបានផ្តល់ជូនអ្នក៖ គោលដៅលែងមាន ឬអ្នកមិនអាចមើលឃើញវា។",
   "Needs permission {0}": "ត្រូវការសិទ្ធិ {0}",
   "Needs feature {0}": "ត្រូវការមុខងារ {0}",
@@ -3274,5 +3272,7 @@
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "គេហទំព័រផ្សេងបង្ហាញក្នុងស៊ុមបានតែនៅពេលវាអនុញ្ញាតប៉ុណ្ណោះ (X-Frame-Options, frame-ancestors នៃ Content-Security-Policy របស់វា); បើមិនដូច្នោះទេ សូមបើកវាក្នុងផ្ទាំងថ្មី។",
   "Open in a new tab without layout": "បើកក្នុងផ្ទាំងថ្មីដោយគ្មានប្លង់",
   "Opened {0} in a new tab": "បានបើក {0} ក្នុងផ្ទាំងថ្មី",
-  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "កម្មវិធីរុករកមិនបានបង្ហាញទំព័រនេះនៅទីនេះទេ។ ប្រសិនបើការរុករកបានផ្លាស់ប្តូរតាំងពីកម្មវិធីត្រូវបានផ្ទុក សូមផ្ទុកកម្មវិធីឡើងវិញ។ គេហទំព័រដែលមិនអនុញ្ញាតស៊ុមត្រូវការផ្ទាំងថ្មី។"
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "កម្មវិធីរុករកមិនបានបង្ហាញទំព័រនេះនៅទីនេះទេ។ ប្រសិនបើការរុករកបានផ្លាស់ប្តូរតាំងពីកម្មវិធីត្រូវបានផ្ទុក សូមផ្ទុកកម្មវិធីឡើងវិញ។ គេហទំព័រដែលមិនអនុញ្ញាតស៊ុមត្រូវការផ្ទាំងថ្មី។",
+  "Indent": "ចូលបន្ទាត់",
+  "Outdent": "ដកការចូលបន្ទាត់"
 }

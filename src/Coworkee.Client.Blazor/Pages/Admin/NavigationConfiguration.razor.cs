@@ -7,30 +7,32 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MudBlazor;
+using MudBlazor.Extensions.Components;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
 /// <summary>
-/// The navigation of the installation (<see cref="NavigationSettings.Items"/>): every contributed link in its section and order, renamed, re-iconed, hidden or
-/// limited ("Visible for"), the sections themselves, and own entries (reports, links). Saved as a system wide setting; the code defaults are saved as none.
+/// The navigation of the installation (<see cref="NavigationSettings.Items"/>) as a tree: sections are groups (their place in the tree is their path "A/B"),
+/// links are leaves, every contributed link in its section and order, renamed, re-iconed, hidden or limited ("Visible for"), and own entries (reports, links).
+/// Saved as a system wide setting; the code defaults are saved as none. Reloads when another administrator saves while this page holds no changes.
 /// </summary>
 public partial class NavigationConfiguration
 {
-    private const string TopZone = "top";
-    private const string HiddenZone = "hidden";
-    private const string SectionPrefix = "section:";
-
-    // sections depth first (a section's sub-sections right after it); entries grouped by zone, so the list order is the order within each zone
-    private List<NavSection>? _sections;
-    private List<NavEntry>? _entries;
+    private List<NavNode>? _root;
+    // depth first, as the tree shows them; recomputed after every change of the tree
+    private List<NavSection> _sections = [];
+    private NavNode? _selected;
+    private MudExTreeEdit<NavNode>? _tree;
+    private bool _expand;
     private readonly Dictionary<string, VisibleFor> _access = new(StringComparer.Ordinal);
     // the rules opened in this session: only they lose groups gone or out of reach on save
     private readonly HashSet<string> _edited = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<Guid, string> _groupNames = new Dictionary<Guid, string>();
-    private MudDropContainer<NavEntry>? _drop;
-    private bool _reorder;
     private bool _busy;
     private IReadOnlyList<(INavigationTargetProvider Provider, IReadOnlyList<NavigationTarget> Targets)> _pickable = [];
+    // the setting as stored and the rows the page showed for it: a realtime reload waits while the page differs from them
+    private string? _stored;
+    private string? _loaded;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -52,31 +54,27 @@ public partial class NavigationConfiguration
 
     private NavigationMenuOptions Options => MenuOptions.Value;
 
+    private IEnumerable<NavEntry> Entries => Nodes(_root).Select(n => n.Entry).OfType<NavEntry>();
+
+    private string Current => NavigationItems.Serialize(Rows(_sections, Entries, _access));
+
     // every link of the code, not only those the administrator may open: the navigation is arranged for everyone
     private (IReadOnlyList<NavSection> Sections, IReadOnlyList<NavEntry> Entries) Arrange(IReadOnlyList<NavItemSetting> configured) =>
         NavigationItems.Arrange(NavigationAccess.Linked(Contributors.SelectMany(c => c.Items), Pages, Options), Options, configured);
 
-    private IEnumerable<(string Zone, string Label, string Icon)> Zones
-    {
-        get
-        {
-            yield return (TopZone, L["Top level"], Icons.Material.Outlined.VerticalAlignTop);
-            foreach (var section in _sections!)
-            {
-                yield return (SectionPrefix + section.Path, L[section.Title], section.Icon);
-            }
-
-            yield return (HiddenZone, L["Hidden"], Icons.Material.Outlined.VisibilityOff);
-        }
-    }
-
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private Task LoadAsync() => Snackbar.RunAsync(async () =>
+    private Task LoadAsync(bool onlyWhenChanged = false) => Snackbar.RunAsync(async () =>
     {
         var values = (await Api.GetSettingsAsync(SettingScope.Global)).ToDictionary(v => v.Name, v => v.Value, StringComparer.Ordinal);
+        var stored = values.GetValueOrDefault(NavigationSettings.Items);
+        if (onlyWhenChanged && stored == _stored)
+        {
+            return;
+        }
+
         _pickable = await NavigationTargets.PickableAsync(Providers, Logger);
-        var (sections, entries) = Arrange(NavigationItems.Parse(values.GetValueOrDefault(NavigationSettings.Items)));
+        var (sections, entries) = Arrange(NavigationItems.Parse(stored));
         _access.Clear();
         _edited.Clear();
         foreach (var entry in entries.Where(e => e.Rule is not null))
@@ -87,7 +85,18 @@ public partial class NavigationConfiguration
         _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
 
         Show(sections, entries);
+        _stored = stored;
+        _loaded = Current;
     });
+
+    // another administrator saved: show it, unless this page holds changes of its own
+    private async Task SettingsChangedAsync()
+    {
+        if (!_busy && _root is not null && Current == _loaded)
+        {
+            await LoadAsync(onlyWhenChanged: true);
+        }
+    }
 
     private void Reset()
     {
@@ -96,152 +105,238 @@ public partial class NavigationConfiguration
         Show(sections, entries);
     }
 
-    private void Show(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries)
+    private void Show(IReadOnlyList<NavSection> sections, IReadOnlyList<NavEntry> entries)
     {
-        (_sections, var ordered) = Normalized(sections, entries);
-        Show(ordered);
-    }
-
-    private void Show(IEnumerable<NavEntry> entries)
-    {
-        _entries = [.. entries.OrderBy(e => ZoneIndex(_sections!, e))];
-        _reorder = true;
+        _root = Tree(sections, entries);
+        _selected = null;
+        _sections = Normalize(_root);
+        _expand = true;
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        // the zones remember the order they saw first; once the container has the new list they forget it and follow the list
-        if (_reorder && _drop is not null)
+        // a new tree starts open, as the first one does
+        if (_expand && _tree is not null)
         {
-            _reorder = false;
-            _drop.Refresh();
+            _expand = false;
+            _tree.ExpandAll();
         }
     }
 
-    // the order the editor shows and saves: sections depth first, entries zone by zone (top level, the sections, hidden ones last)
-    private static (List<NavSection> Sections, List<NavEntry> Entries) Normalized(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries)
+    // the sections in their order with their links first, as the menu shows them
+    private static List<NavNode> Tree(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries)
     {
-        var ordered = new List<NavSection>();
-        void Add(string? parent)
+        var root = new List<NavNode>();
+        var groups = sections.ToDictionary(s => s.Path, NavNode.Of, StringComparer.Ordinal);
+        List<NavNode> ListOf(string? path) => path is not null && groups.TryGetValue(path, out var group) ? group.Children! : root;
+        foreach (var entry in entries)
         {
-            foreach (var section in sections.Where(s => Parent(s.Path) == parent))
+            ListOf(entry.Section).Add(NavNode.Of(entry));
+        }
+
+        foreach (var section in sections)
+        {
+            ListOf(Parent(section.Path)).Add(groups[section.Path]);
+        }
+
+        return root;
+    }
+
+    // the place in the tree is the truth: links before sub-sections (the menu's order), a section's path from its parents, a link's section from its parent
+    private static List<NavSection> Normalize(List<NavNode> root)
+    {
+        var sections = new List<NavSection>();
+        void Walk(List<NavNode> list, string? path)
+        {
+            var ordered = list.Where(n => n.Children is null).Concat(list.Where(n => n.Children is not null)).ToList();
+            list.Clear();
+            list.AddRange(ordered);
+            foreach (var node in list)
             {
-                ordered.Add(section);
-                Add(section.Path);
+                if (node.Entry is { } entry)
+                {
+                    node.Entry = entry with { Section = path };
+                    continue;
+                }
+
+                var name = Name(node.Section!.Path);
+                node.Section = node.Section with { Path = path is null ? name : path + NavigationEntry.GroupSeparator + name };
+                sections.Add(node.Section);
+                Walk(node.Children!, node.Section.Path);
             }
         }
 
-        Add(null);
-        return (ordered, [.. entries.OrderBy(e => ZoneIndex(ordered, e))]);
+        Walk(root, null);
+        return sections;
     }
 
-    private static int ZoneIndex(List<NavSection> sections, NavEntry entry) =>
-        entry.Hidden ? int.MaxValue : entry.Section is null ? -1 : sections.FindIndex(s => s.Path == entry.Section);
+    private static IEnumerable<NavNode> Nodes(IEnumerable<NavNode>? list) =>
+        (list ?? []).SelectMany(n => n.Children is null ? new[] { n } : Nodes(n.Children).Prepend(n));
+
+    private List<NavNode> ListOf(NavNode? parent) => parent is null ? _root! : parent.Children!;
+
+    private string Text(NavNode node) => node.Entry is { } entry ? entry.Contributed is null ? entry.Title : L[entry.Title] : L[node.Section!.Title];
+
+    // contributed links are hidden, not deleted; a section goes only without sub-sections and links that show (hidden ones move to its parent)
+    private bool CanChange(MudExTreeEditChange<NavNode> change) => change.Kind switch
+    {
+        MudExTreeEditChangeKind.Removed => change.Node.Entry is { } entry ? entry.Contributed is null : change.Node.Children!.All(n => n.Entry is { Hidden: true }),
+        MudExTreeEditChangeKind.Moved or MudExTreeEditChangeKind.Added => Fits(change),
+        _ => false,
+    };
+
+    private bool Fits(MudExTreeEditChange<NavNode> change)
+    {
+        var target = ListOf(change.NewParent);
+        // a section's name is part of its path: two of one name side by side would be one
+        if (change.Node.Section is { } section && target.Exists(n => n != change.Node && n.Section is { } other && Name(other.Path) == Name(section.Path)))
+        {
+            return false;
+        }
+
+        if (change.Kind != MudExTreeEditChangeKind.Moved || change.OldParent != change.NewParent)
+        {
+            // into another list it lands among its kind (Normalize)
+            return true;
+        }
+
+        // within its list links stay before sub-sections
+        var list = target.ToList();
+        list.RemoveAt(change.OldIndex);
+        list.Insert(change.NewIndex, change.Node);
+        return list.SkipWhile(n => n.Children is null).All(n => n.Children is not null);
+    }
+
+    private void Changed(MudExTreeEditChange<NavNode> change)
+    {
+        if (change.Kind == MudExTreeEditChangeKind.Removed)
+        {
+            if (change.Node.Entry is { } entry)
+            {
+                _access.Remove(entry.Key);
+            }
+            else
+            {
+                var hidden = change.Node.Children!.ToList();
+                change.Node.Children!.Clear();
+                ListOf(change.OldParent).InsertRange(change.OldIndex, hidden);
+            }
+        }
+
+        _sections = Normalize(_root!);
+        _tree?.Refresh();
+    }
+
+    // the sections a node can move into by its menu: not where it is, not into itself, not beside a section of its name
+    private IEnumerable<NavNode> Targets(NavNode node)
+    {
+        var parent = _tree?.ParentOf(node);
+        HashSet<NavNode> below = node.Children is null ? [] : Nodes(node.Children).Prepend(node).ToHashSet();
+        return Nodes(_root).Where(n => n.Section is not null && n != parent && !below.Contains(n)
+                                       && !(node.Section is { } section && n.Children!.Exists(c => c.Section is { } other && Name(other.Path) == Name(section.Path))));
+    }
+
+    private async Task MoveIntoAsync(NavNode node, NavNode? section) =>
+        await _tree!.MoveAsync(node, section!, node.Entry is null ? int.MaxValue : ListOf(section).Count(n => n.Children is null));
 
     private static string? Parent(string path) => path.LastIndexOf(NavigationEntry.GroupSeparator) is var cut and >= 0 ? path[..cut] : null;
 
     private static string Name(string path) => path[(path.LastIndexOf(NavigationEntry.GroupSeparator) + 1)..];
 
-    private static string Zone(NavEntry entry) => entry.Hidden ? HiddenZone : entry.Section is null ? TopZone : SectionPrefix + entry.Section;
-
-    private NavSection? SectionOf(string zone) => zone.StartsWith(SectionPrefix, StringComparison.Ordinal) ? _sections!.Find(s => s.Path == zone[SectionPrefix.Length..]) : null;
-
     // "Administration / Identity", the titles as the navigation shows them
     private string SectionLabel(string path) =>
-        string.Join(" / ", _sections!.Where(s => path == s.Path || path.StartsWith(s.Path + NavigationEntry.GroupSeparator, StringComparison.Ordinal)).Select(s => L[s.Title]));
-
-    // hidden ones keep their section: shown again, they go back there
-    private static NavEntry InZone(NavEntry entry, string zone) => zone switch
-    {
-        HiddenZone => entry with { Hidden = true },
-        TopZone => entry with { Hidden = false, Section = null },
-        _ => entry with { Hidden = false, Section = zone[SectionPrefix.Length..] },
-    };
-
-    // an own entry is removed instead of hidden
-    private static bool CanPlace(NavEntry entry, string zone) => !(entry.Contributed is null && zone == HiddenZone);
+        string.Join(" / ", _sections.Where(s => path == s.Path || path.StartsWith(s.Path + NavigationEntry.GroupSeparator, StringComparison.Ordinal)).Select(s => L[s.Title]));
 
     // the providers offer the administrator only what they may open: gone, or not shared with them; it stays as it is, only its own sharing is unknown here
     private bool NotOffered(NavEntry entry) => entry.Target is { } target && NavigationTargets.Find(_pickable, target) is null;
 
-    // the menus act by key and path: an open menu may outlive the place its entry or section had when it rendered
-    private int EntryAt(string key) => _entries!.FindIndex(e => e.Key == key);
-
-    private bool CanMove(string key, int by)
+    // a menu closes only after its item's click finished: a dialog opened from it runs on its own, or the menu would stay open behind the dialog
+    private void Detached(Func<Task> dialog) => _ = InvokeAsync(async () =>
     {
-        var index = EntryAt(key);
-        return index >= 0 && index + by >= 0 && index + by < _entries!.Count && Zone(_entries[index + by]) == Zone(_entries[index]);
-    }
+        await Snackbar.RunAsync(dialog);
+        StateHasChanged();
+    });
 
-    private void Move(string key, int by)
+    private void ToggleHidden(NavNode node)
     {
-        if (!CanMove(key, by))
+        if (node.Entry is { Contributed: not null } entry)
         {
-            return;
+            node.Entry = entry with { Hidden = !entry.Hidden };
         }
-
-        var index = EntryAt(key);
-        (_entries![index], _entries[index + by]) = (_entries[index + by], _entries[index]);
-        Show(_entries);
-    }
-
-    private void Place(string key, string zone)
-    {
-        if (EntryAt(key) is >= 0 and var index)
-        {
-            _entries![index] = InZone(_entries[index], zone);
-            Show(_entries);
-        }
-    }
-
-    private void Dropped(MudItemDropInfo<NavEntry> drop)
-    {
-        if (drop.Item is not { } item || !CanPlace(item, drop.DropzoneIdentifier))
-        {
-            Show(_entries!);
-            return;
-        }
-
-        var placed = InZone(item, drop.DropzoneIdentifier);
-        var at = ZoneIndex(_sections!, placed);
-        var rest = _entries!.Where(e => e.Key != item.Key).ToList();
-        rest.Insert(rest.Count(e => ZoneIndex(_sections!, e) < at) + Math.Clamp(drop.IndexInZone, 0, rest.Count(e => ZoneIndex(_sections!, e) == at)), placed);
-        Show(rest);
-    }
-
-    private void Remove(string key)
-    {
-        _access.Remove(key);
-        _entries!.RemoveAll(e => e.Key == key);
-        Show(_entries);
-    }
-
-    private void Replace(NavEntry entry)
-    {
-        _entries![_entries.FindIndex(e => e.Key == entry.Key)] = entry;
-        Show(_entries);
     }
 
     // the code's title as shown (left or typed back) stays the code's, so it keeps following the translations
     private string Kept(string shown, string original) => shown == L[original] ? original : shown;
 
-    private async Task EditAsync(NavEntry entry)
+    private async Task EditAsync(NavNode node)
     {
+        if (node.Section is not null)
+        {
+            await EditSectionAsync(node);
+            return;
+        }
+
+        var entry = node.Entry!;
         var link = entry.Contributed is null && entry.Target is null;
-        var title = entry.Contributed is null ? entry.Title : L[entry.Title];
+        var title = Text(node);
         if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, entry.Href ?? string.Empty, entry.Icon, entry.OpenMode), withAddress: link,
                 openMode: DefaultOpenMode(entry)) is not { } input)
         {
             return;
         }
 
-        Replace(entry with
+        node.Entry = node.Entry! with
         {
             Title = entry.Contributed is { } code ? Kept(input.Title, code.Title) : input.Title,
             Icon = input.Icon ?? entry.Icon,
             Href = link ? input.Href : entry.Href,
             OpenMode = input.OpenMode,
-        });
+        };
+    }
+
+    private async Task EditSectionAsync(NavNode node)
+    {
+        var section = node.Section!;
+        var title = L[section.Title];
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon), withAddress: false) is not { } input)
+        {
+            return;
+        }
+
+        // only the title changes, not the path: the saved links of the section stay in it
+        node.Section = node.Section! with { Title = Kept(input.Title, Name(section.Path)), Icon = input.Icon ?? section.Icon };
+        _sections = Normalize(_root!);
+    }
+
+    // where new entries go: the selected section, or the section of the selected link
+    private NavNode? Into => _selected is { Section: not null } ? _selected : _selected is null ? null : _tree?.ParentOf(_selected);
+
+    private async Task AddSectionAsync()
+    {
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add section"], new NavLinkInput(string.Empty, string.Empty, Icons.Material.Outlined.Folder), withAddress: false) is not { } input)
+        {
+            return;
+        }
+
+        var name = input.Title.Replace(NavigationEntry.GroupSeparator, ' ').Trim();
+        if (name.Length == 0)
+        {
+            Snackbar.Add(L["A section needs a name."], Severity.Warning);
+            return;
+        }
+
+        var into = Into;
+        var unique = name;
+        for (var n = 2; ListOf(into).Exists(s => s.Section is { } other && Name(other.Path) == unique); n++)
+        {
+            unique = $"{name} {n}";
+        }
+
+        var node = NavNode.Of(new NavSection(unique, input.Title, input.Icon ?? Icons.Material.Outlined.Folder));
+        if (await _tree!.InsertAsync(node, into!))
+        {
+            await _tree.SelectAsync(node);
+        }
     }
 
     private async Task AddLinkAsync()
@@ -251,24 +346,28 @@ public partial class NavigationConfiguration
             return;
         }
 
-        var key = NavigationItems.NewLinkKey(_entries!.Select(e => e.Key));
-        AddOwn(new NavEntry(key, input.Title, input.Icon ?? Icons.Material.Outlined.Link, null, input.Href, false, input.OpenMode, null, null, null));
+        var key = NavigationItems.NewLinkKey(Entries.Select(e => e.Key));
+        await AddOwnAsync(new NavEntry(key, input.Title, input.Icon ?? Icons.Material.Outlined.Link, null, input.Href, false, input.OpenMode, null, null, null));
     }
 
-    private void AddReport(INavigationTargetProvider provider, NavigationTarget target)
+    private async Task AddReportAsync(INavigationTargetProvider provider, NavigationTarget target)
     {
         var key = $"{provider.Kind}:{target.Id}";
-        if (!_entries!.Exists(e => e.Key == key))
+        if (!Entries.Any(e => e.Key == key))
         {
-            AddOwn(new NavEntry(key, target.Title, provider.Icon, null, null, false, NavOpenMode.Default, null, null, key));
+            await AddOwnAsync(new NavEntry(key, target.Title, provider.Icon, null, null, false, NavOpenMode.Default, null, null, key));
         }
     }
 
-    // a new own entry ends the top level
-    private void AddOwn(NavEntry entry)
+    // a new own entry ends the links of the section it goes into
+    private async Task AddOwnAsync(NavEntry entry)
     {
-        _entries!.Insert(_entries.Count(e => Zone(e) == TopZone), entry);
-        Show(_entries);
+        var into = Into;
+        var node = NavNode.Of(entry);
+        if (await _tree!.InsertAsync(node, into!, ListOf(into).Count(n => n.Children is null)))
+        {
+            await _tree.SelectAsync(node);
+        }
     }
 
     // how the entry opens without the administrator's choice: as the code, the target's provider or the address says
@@ -311,10 +410,10 @@ public partial class NavigationConfiguration
         return needs.Count == 0 ? null : string.Join(", ", needs);
     }
 
-    private async Task EditAccessAsync(NavEntry entry)
+    private async Task EditAccessAsync(NavNode node)
     {
-        var title = entry.Contributed is null ? entry.Title : L[entry.Title];
-        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", title], Access(entry.Key), InheritedAccess(entry), _groupNames) is not { } chosen)
+        var entry = node.Entry!;
+        if (await VisibleForDialog.EditAsync(Dialogs, L["Visible for {0}", Text(node)], Access(entry.Key), InheritedAccess(entry), _groupNames) is not { } chosen)
         {
             return;
         }
@@ -322,149 +421,6 @@ public partial class NavigationConfiguration
         VisibleFor.Apply(_access, entry.Key, chosen);
         _edited.Add(entry.Key);
         _groupNames = await VisibleFor.GroupNamesAsync(Api, _access.Values, _groupNames);
-        // the drop zones render their items once; refreshing them shows the lock at once
-        Show(_entries!);
-    }
-
-    private int SectionAt(string path) => _sections!.FindIndex(s => s.Path == path);
-
-    // a section with its sub-sections: in depth first order they follow it
-    private int SubtreeCount(int index)
-    {
-        var path = _sections![index].Path + NavigationEntry.GroupSeparator;
-        var count = 1;
-        while (index + count < _sections.Count && _sections[index + count].Path.StartsWith(path, StringComparison.Ordinal))
-        {
-            count++;
-        }
-
-        return count;
-    }
-
-    // the index of the section before or after it under the same parent; -1 when there is none
-    private int Sibling(string path, int by)
-    {
-        var index = SectionAt(path);
-        if (index < 0)
-        {
-            return -1;
-        }
-
-        var parent = Parent(path);
-        var siblings = Enumerable.Range(0, _sections!.Count).Where(i => Parent(_sections[i].Path) == parent).ToList();
-        var at = siblings.IndexOf(index) + by;
-        return at >= 0 && at < siblings.Count ? siblings[at] : -1;
-    }
-
-    private void MoveSection(string path, int by)
-    {
-        if (Sibling(path, by) is not (>= 0 and var other))
-        {
-            return;
-        }
-
-        // siblings in depth first order are neighbouring blocks: swap the blocks
-        var index = SectionAt(path);
-        var (first, second) = by < 0 ? (other, index) : (index, other);
-        var firstBlock = _sections!.GetRange(first, SubtreeCount(first));
-        var secondBlock = _sections.GetRange(second, SubtreeCount(second));
-        _sections.RemoveRange(first, firstBlock.Count + secondBlock.Count);
-        _sections.InsertRange(first, [.. secondBlock, .. firstBlock]);
-        Show(_entries!);
-    }
-
-    private static string NestedPath(string path, string? parent) => parent is null ? Name(path) : parent + NavigationEntry.GroupSeparator + Name(path);
-
-    // not where it is, not into itself or below it, not onto a section of the same name
-    private bool CanNest(string path, string? parent) =>
-        SectionAt(path) >= 0
-        && parent != Parent(path)
-        && (parent is null || (parent != path && !parent.StartsWith(path + NavigationEntry.GroupSeparator, StringComparison.Ordinal)))
-        && SectionAt(NestedPath(path, parent)) < 0;
-
-    // the path is the identity of a section: nesting moves the section, its sub-sections and their links to the new path
-    private void Nest(string from, string? parent)
-    {
-        if (!CanNest(from, parent))
-        {
-            return;
-        }
-
-        var index = SectionAt(from);
-        var to = NestedPath(from, parent);
-        string Moved(string path) => to + path[from.Length..];
-        bool Inside(string? path) => path is not null && (path == from || path.StartsWith(from + NavigationEntry.GroupSeparator, StringComparison.Ordinal));
-
-        var block = _sections!.GetRange(index, SubtreeCount(index)).Select(s => s with { Path = Moved(s.Path) }).ToList();
-        _sections.RemoveRange(index, block.Count);
-        var at = _sections.Count;
-        if (parent is not null)
-        {
-            at = SectionAt(parent);
-            at += SubtreeCount(at);
-        }
-
-        _sections.InsertRange(at, block);
-        Show(_entries!.Select(e => Inside(e.Section) ? e with { Section = Moved(e.Section!) } : e));
-    }
-
-    // hidden links do not keep a section from being deleted: they move to its parent
-    private bool CanDelete(string path) =>
-        SectionAt(path) is >= 0 and var index && SubtreeCount(index) == 1 && !_entries!.Exists(e => !e.Hidden && e.Section == path);
-
-    private void DeleteSection(string path)
-    {
-        if (!CanDelete(path))
-        {
-            return;
-        }
-
-        _sections!.RemoveAt(SectionAt(path));
-        Show(_entries!.Select(e => e.Section == path ? e with { Section = Parent(path) } : e));
-    }
-
-    private async Task EditSectionAsync(string path)
-    {
-        if (SectionAt(path) < 0)
-        {
-            return;
-        }
-
-        var section = _sections![SectionAt(path)];
-        var title = L[section.Title];
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon), withAddress: false) is not { } input
-            || SectionAt(path) is not (>= 0 and var index))
-        {
-            return;
-        }
-
-        // only the title changes, not the path: the saved links of the section stay in it
-        _sections[index] = section with { Title = Kept(input.Title, Name(path)), Icon = input.Icon ?? section.Icon };
-        Show(_entries!);
-    }
-
-    private async Task AddSectionAsync()
-    {
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Add section"], new NavLinkInput(string.Empty, string.Empty, Icons.Material.Outlined.Folder), withAddress: false) is not { } input)
-        {
-            return;
-        }
-
-        var name = input.Title.Replace(NavigationEntry.GroupSeparator, ' ').Trim();
-        if (name.Length == 0)
-        {
-            Snackbar.Add(L["A section needs a name."], Severity.Warning);
-            return;
-        }
-
-        var path = name;
-        for (var n = 2; _sections!.Exists(s => s.Path == path); n++)
-        {
-            path = $"{name} {n}";
-        }
-
-        _sections.Add(new NavSection(path, input.Title, input.Icon ?? Icons.Material.Outlined.Folder));
-        Show(_entries!);
     }
 
     // a row for every section (its place) and every link; titles and icons only where they differ from the code's
@@ -493,17 +449,45 @@ public partial class NavigationConfiguration
         {
             await VisibleFor.DropUnknownGroupsAsync(Api, _access, _edited);
             var (sections, entries) = Arrange([]);
-            var (defaultSections, defaultEntries) = Normalized(sections, entries);
-            var navigation = NavigationItems.Serialize(Rows(_sections!, _entries!, _access));
+            var defaults = Tree(sections, entries);
+            var defaultSections = Normalize(defaults);
+            var navigation = Current;
             // the default navigation is saved as none, so links added later keep finding their default place
-            var saved = navigation == NavigationItems.Serialize(Rows(defaultSections, defaultEntries, new Dictionary<string, VisibleFor>())) ? null : navigation;
-            await Snackbar.RunAsync(
-                () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal) { [NavigationSettings.Items] = saved }),
-                L["Saved"]);
+            var saved = navigation == NavigationItems.Serialize(Rows(defaultSections, Nodes(defaults).Select(n => n.Entry).OfType<NavEntry>(), new Dictionary<string, VisibleFor>()))
+                ? null
+                : navigation;
+            if (await Snackbar.RunAsync(
+                    () => Api.SetSettingsAsync(SettingScope.Global, new Dictionary<string, string?>(StringComparer.Ordinal) { [NavigationSettings.Items] = saved }),
+                    L["Saved"]))
+            {
+                _stored = saved;
+                _loaded = navigation;
+            }
         }
         finally
         {
             _busy = false;
         }
     }
+}
+
+/// <summary>A node of the navigation editor: a section (<see cref="Children"/> are its links, then its sub-sections) or a link (<see cref="Entry"/>).</summary>
+internal sealed class NavNode
+{
+    private NavNode()
+    {
+    }
+
+    public NavSection? Section { get; set; }
+
+    public NavEntry? Entry { get; set; }
+
+    /// <summary>The section's links and sub-sections; null for a link.</summary>
+    public List<NavNode>? Children { get; private init; }
+
+    public string Icon => Entry?.Icon ?? Section!.Icon;
+
+    public static NavNode Of(NavSection section) => new() { Section = section, Children = [] };
+
+    public static NavNode Of(NavEntry entry) => new() { Entry = entry };
 }
