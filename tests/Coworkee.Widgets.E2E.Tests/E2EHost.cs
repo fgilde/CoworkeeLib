@@ -6,6 +6,7 @@ using Coworkee.Application.Authorization;
 using Coworkee.AspNetCore;
 using Coworkee.AspNetCore.Authentication;
 using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Core.Modularity;
 using Coworkee.Core.Security;
 using Coworkee.Domain;
@@ -323,7 +324,9 @@ public sealed class E2EHost : DatabaseFixture
             return;
         }
 
-        if (context.Request.Path.StartsWithSegments("/bff") || context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/odata"))
+        // /_content and /test: the files of the app's packages (cw-bus.js, cw-captcha.js) and the API's test endpoint, for app.html
+        if (context.Request.Path.StartsWithSegments("/bff") || context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/odata")
+            || context.Request.Path.StartsWithSegments("/_content") || context.Request.Path.StartsWithSegments("/test"))
         {
             await BackendAsync(context);
             return;
@@ -335,6 +338,14 @@ public sealed class E2EHost : DatabaseFixture
             context.Response.Headers.ContentSecurityPolicy =
                 $"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self' data: blob:{(context.Request.Query["bare"] == "1" ? "" : " " + api)}";
             await context.Response.WriteAsync(Read(name).Replace("__API_ORIGIN__", api, StringComparison.Ordinal).Replace("__API__", Api, StringComparison.Ordinal));
+            return;
+        }
+
+        // the app's own page with widgets it renders itself: no loader, cw-bus.js as CmsHtml imports it, the API through the app's backend
+        if (name == "app.html")
+        {
+            context.Response.ContentType = "text/html; charset=utf-8";
+            await context.Response.WriteAsync(Read(name));
             return;
         }
 
@@ -397,6 +408,8 @@ public sealed class E2EHost : DatabaseFixture
         var target = frame ? $"{Api}widgets/frame{request.QueryString}&bff=1" : Api.TrimEnd('/') + request.Path + request.QueryString;
         using var forwarded = new HttpRequestMessage(new HttpMethod(request.Method), target);
         if (!frame && signedIn) forwarded.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(AdminId, AdminName));
+        // the widget captcha's token, as the backend forwards every header of a call
+        if (request.Headers[WidgetCaptchaDto.Header] is { Count: > 0 } captcha) forwarded.Headers.Add(WidgetCaptchaDto.Header, captcha.ToString());
         if (request.ContentLength > 0 || request.Headers.ContainsKey("Transfer-Encoding"))
         {
             forwarded.Content = new StreamContent(request.Body);

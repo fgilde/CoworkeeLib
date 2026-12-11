@@ -7,7 +7,9 @@ using Coworkee.Client.Blazor.Components;
 using Coworkee.Client.Blazor.Security;
 using Coworkee.Widgets;
 using Coworkee.Widgets.Library;
+using Coworkee.Contracts.Captcha;
 using Coworkee.Contracts.Cms;
+using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Microsoft.Extensions.DependencyInjection;
@@ -319,6 +321,51 @@ public sealed class CmsPageViewTests : CmsTestBase
 
         view.WaitForAssertion(() => widgets[1].Picked.ShouldBe(7));
         widgets[2].Picked.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_widget_inside_the_app_gets_its_captcha_from_the_bus_in_the_app_s_language()
+    {
+        WithWidgets();
+        var challenge = new WidgetCaptchaDto(CaptchaProviderType.ProofOfWork, "", "widget", "", new ProofOfWorkChallenge("SHA-256", "ab", 10, "s", "sig"));
+        string? csrf = null;
+        Services.AddHttpClient(CmsWidgetExtensions.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => new Answer(request =>
+        {
+            csrf = request.Headers.TryGetValues("X-CSRF", out var values) ? values.Single() : null;
+            return request.RequestUri!.AbsolutePath == "/api/v1/widgets/captcha"
+                ? JsonSerializer.Serialize(challenge, CoworkeeWidgetsJson.Default.WidgetCaptchaDto)
+                : null;
+        }));
+        JSInterop.Setup<string?>("cw._captcha", _ => true).SetResult("solved");
+        var view = OpenHtml("<cw-test></cw-test>");
+        var widget = view.WaitForComponent<TestWidget>().Instance;
+
+        (await view.InvokeAsync(widget.CaptchaAsync)).ShouldBe("solved");
+
+        var call = JSInterop.Invocations["cw._captcha"].ShouldHaveSingleItem();
+        ((JsonElement)call.Arguments[0]!).GetProperty("type").GetString().ShouldBe("ProofOfWork");
+        call.Arguments.Skip(1).ShouldBe(["Cancel", "Security check", "Verifying…", "Verified", "en"]);
+        csrf.ShouldBe("1");
+        // every function the widget called is one cw-bus.js has: inside the app there is no loader (cw.js) to answer the others
+        JSInterop.Invocations.Select(i => i.Identifier).Where(i => i.StartsWith("cw.", StringComparison.Ordinal)).Distinct()
+            .Select(i => i["cw.".Length..]).Except(BusFunctions()).ShouldBeEmpty();
+    }
+
+    // the functions of window.cw in cw-bus.js (the four-space indented members of its object)
+    private static IEnumerable<string> BusFunctions()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx"))) root = root.Parent!;
+        var bus = File.ReadAllText(Path.Combine(root.FullName, "src", "Coworkee.Widgets", "wwwroot", "cw-bus.js"));
+        return System.Text.RegularExpressions.Regex.Matches(bus, @"^ {4}(\w+)(\(|:)", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList();
+    }
+
+    private sealed class Answer(Func<HttpRequestMessage, string?> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(answer(request) is { } json
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") }
+                : new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
     }
 
     [Fact]

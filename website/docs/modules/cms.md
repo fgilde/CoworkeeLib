@@ -107,7 +107,7 @@ HTML pages keep the tags of the app's registered [web components](../web/web-com
 
 ![The page editor with a web component chip in the visual mode and the live preview of the components, dark](../assets/screenshots/web-components-cms-editor-dark.webp){ .shot loading=lazy }
 
-Inside the app the components use the app's sign-in (no popup, no publishable key) and its realtime connection, and read with the visitor's permissions; a signed-out visitor sees what anonymous components show and *Sign in* leads to the app's sign-in. The web client turns it on with a reference to `MyApp.Widgets.Components`:
+Inside the app the components use the app's sign-in (no popup, no publishable key) and its realtime connection, and read with the visitor's permissions; a signed-out visitor sees what anonymous components show and *Sign in* leads to the app's sign-in. A component that asks for the [captcha](../web/web-components.md#anonymous-use) gets the same dialog and proof-of-work solver as on other sites, in the app's texts, language and light or dark mode. The web client turns it on with a reference to `MyApp.Widgets.Components`:
 
 ```csharp
 builder.Services.AddCoworkeeCms(baseAddress);

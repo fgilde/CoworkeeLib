@@ -31,7 +31,7 @@ A web component derives from `CoworkeeWidget`:
 - `<CwAccessError Status="..." />`: the line for a refused key, 401 or 403 with a sign-in, as the library components show it.
 - `<cw-overlay>` loads theme and texts once and hosts popovers, dialogs and snackbars.
 - `WidgetManifestBuilder.Build(registry)` describes the web components for the loader and the developer portal.
-- `AddCoworkeeWidgetComponents` renders the same web components inside an app (CMS pages); `wwwroot/cw-bus.js` is their event bus there.
+- `AddCoworkeeWidgetComponents` renders the same web components inside an app (CMS pages); `wwwroot/cw-bus.js` is their event bus and captcha there (`wwwroot/cw-captcha.js`, the same dialog and solver the API inlines into `cw.js`).
 - Set `<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>` in the widgets app: the build writes `wwwroot/css/widgets.css` (MudBlazor and the
   `CoworkeeWidgetCss` items scoped under `.cw-root`). The sample's cold load is 2,887 KB brotli (budget 3,000 KB), with two size settings on by default:
   - `CoworkeeWidgetsLazySignalR` marks the assemblies SignalR needs as lazy: they download with the first realtime subscription of a signed-in

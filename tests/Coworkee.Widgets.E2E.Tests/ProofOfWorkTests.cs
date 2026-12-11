@@ -8,8 +8,8 @@ namespace Coworkee.Widgets.E2E.Tests;
 
 /// <summary>
 /// The self-hosted proof of work solved by a real browser: in the sign-in page of the auth server (its worker file, auth.js waiting with the
-/// submit) and in the overlay of a web component on a foreign site (cw.js's blob worker, and its fallback on the page when the site's policy
-/// forbids workers). No network needed: nothing comes from a third party.
+/// submit), in the overlay of a web component on a foreign site (cw.js's blob worker, and its fallback on the page when the site's policy
+/// forbids workers) and for a widget the app renders itself (cw-bus.js, the same cw-captcha.js). No network needed: nothing comes from a third party.
 /// </summary>
 public sealed class ProofOfWorkTests(E2EHost fixture)
 {
@@ -248,43 +248,81 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
     [InlineData(true)]
     public async Task A_web_component_solves_the_puzzle_and_the_anonymous_form_takes_the_token_once(bool noWorkers)
     {
+        await using var captcha = await WidgetCaptchaAsync();
+        // a styled customer page with an anonymous form; ?workers=none: its policy forbids workers
+        await using var host = await fixture.OpenAsync(fixture.Site(noWorkers ? "shop.html?workers=none" : "shop.html"));
+        await host.Page.WaitForFunctionAsync("() => !!window.cw?._captcha", null, new() { Timeout = 30_000 });
+
+        await host.Page.Locator("#quote button[type=submit]").ClickAsync();
+        // the overlay shows its progress, then the check
+        await host.Page.Locator("[role=dialog] [role=status]").Filter(new() { HasText = "Verified" }).WaitForAsync(new() { Timeout = 30_000 });
+        if (!noWorkers) await ShootAsync(host.Page, "captcha-pow-widget-light");
+        await host.Page.WaitForFunctionAsync("() => !!window.sent", null, new() { Timeout = 30_000 });
+
+        var r = await host.Page.EvaluateAsync<string[]>("() => window.sent");
+        (r[0], r[1], r[2]).ShouldBe(("ProofOfWork", "", "true"));
+        r[3].ShouldBe("200");
+        r[4].ShouldBe("400");
+        (await host.Page.Locator("[role=dialog]").CountAsync()).ShouldBe(0);
+        // no script of a third party, nothing but the API
+        host.FailedRequests.ShouldBeEmpty();
+        // without workers the browser reports the refused blob worker: proof that cw.js solved on the page; with them no such report
+        var refusedWorker = host.Errors.Where(e => e.Contains("worker-src", StringComparison.Ordinal)).ToList();
+        if (noWorkers) refusedWorker.ShouldNotBeEmpty();
+        else refusedWorker.ShouldBeEmpty();
+        // the replay's 400 is the browser's report of a failed request
+        host.Errors.Except(refusedWorker).Where(e => !e.Contains("400", StringComparison.Ordinal)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, "rgb(255, 255, 255)")]
+    [InlineData(true, "rgb(30, 30, 30)")]
+    public async Task A_widget_inside_the_app_solves_the_puzzle_in_a_worker_and_its_form_takes_the_token_once(bool dark, string dialog)
+    {
+        await using var captcha = await WidgetCaptchaAsync();
+        // the app's own page: no cw.js, cw-bus.js as the CMS imports it, the API through the app's backend
+        await using var host = await fixture.OpenAsync(fixture.Portal(dark ? "app.html?dark=1" : "app.html"));
+        await host.Page.WaitForFunctionAsync("() => !!window.cw?._captcha && !!window.send", null, new() { Timeout = 30_000 });
+        (await host.Page.EvaluateAsync<bool>("() => !document.querySelector('script[src*=\"cw.js\"]') && !cw.config")).ShouldBeTrue();
+
+        await host.Page.Locator("#send").ClickAsync();
+        // the loader's dialog in the app's texts and colors (dark: the app's dark background)
+        await host.Page.Locator("[role=dialog] [role=status]").Filter(new() { HasText = "Geprüft" }).WaitForAsync(new() { Timeout = 30_000 });
+        (await host.Page.Locator("[role=dialog]").GetAttributeAsync("aria-label")).ShouldBe("Sicherheitsprüfung");
+        (await host.Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('[role=dialog] > div')).backgroundColor")).ShouldBe(dialog);
+        await host.Page.WaitForFunctionAsync("() => !!window.sent", null, new() { Timeout = 30_000 });
+
+        (await host.Page.EvaluateAsync<string[]>("() => window.sent")).ShouldBe(["ProofOfWork", "true", "200", "400"]);
+        // the solver ran in its blob worker, and nothing else came from elsewhere
+        (await host.Page.EvaluateAsync<int>("() => window.workers")).ShouldBe(1);
+        (await host.Page.Locator("[role=dialog]").CountAsync()).ShouldBe(0);
+        host.FailedRequests.ShouldBeEmpty();
+        // the replay's 400 is the browser's report of a failed request
+        host.Errors.Where(e => !e.Contains("400", StringComparison.Ordinal)).ShouldBeEmpty();
+    }
+
+    // the self-hosted proof of work as the captcha of the web components, until disposed
+    private async Task<IAsyncDisposable> WidgetCaptchaAsync()
+    {
         fixture.RequireApp();
-        using var admin = fixture.Admin();
+        var admin = fixture.Admin();
         var created = await admin.PostAsJsonAsync("api/v1/captcha/providers", new CaptchaProviderRequest("Own", CaptchaProviderType.ProofOfWork, "", Difficulty: 50_000), Ct);
         created.EnsureSuccessStatusCode();
         var id = await created.Content.ReadFromJsonAsync<Guid>(Ct);
-        (await admin.PutAsJsonAsync("api/v1/settings/global", new SetSettingsRequest(new Dictionary<string, string?> { [CaptchaSettings.Widgets] = id.ToString() }), Ct))
+        await SetAsync(id.ToString());
+        return new Undo(async () =>
+        {
+            await SetAsync("");
+            admin.Dispose();
+        });
+
+        async Task SetAsync(string value) =>
+            (await admin.PutAsJsonAsync("api/v1/settings/global", new SetSettingsRequest(new Dictionary<string, string?> { [CaptchaSettings.Widgets] = value }), Ct))
             .EnsureSuccessStatusCode();
-        try
-        {
-            // a styled customer page with an anonymous form; ?workers=none: its policy forbids workers
-            await using var host = await fixture.OpenAsync(fixture.Site(noWorkers ? "shop.html?workers=none" : "shop.html"));
-            await host.Page.WaitForFunctionAsync("() => !!window.cw?._captcha", null, new() { Timeout = 30_000 });
+    }
 
-            await host.Page.Locator("#quote button[type=submit]").ClickAsync();
-            // the overlay shows its progress, then the check
-            await host.Page.Locator("[role=dialog] [role=status]").Filter(new() { HasText = "Verified" }).WaitForAsync(new() { Timeout = 30_000 });
-            if (!noWorkers) await ShootAsync(host.Page, "captcha-pow-widget-light");
-            await host.Page.WaitForFunctionAsync("() => !!window.sent", null, new() { Timeout = 30_000 });
-
-            var r = await host.Page.EvaluateAsync<string[]>("() => window.sent");
-            (r[0], r[1], r[2]).ShouldBe(("ProofOfWork", "", "true"));
-            r[3].ShouldBe("200");
-            r[4].ShouldBe("400");
-            (await host.Page.Locator("[role=dialog]").CountAsync()).ShouldBe(0);
-            // no script of a third party, nothing but the API
-            host.FailedRequests.ShouldBeEmpty();
-            // without workers the browser reports the refused blob worker: proof that cw.js solved on the page; with them no such report
-            var refusedWorker = host.Errors.Where(e => e.Contains("worker-src", StringComparison.Ordinal)).ToList();
-            if (noWorkers) refusedWorker.ShouldNotBeEmpty();
-            else refusedWorker.ShouldBeEmpty();
-            // the replay's 400 is the browser's report of a failed request
-            host.Errors.Except(refusedWorker).Where(e => !e.Contains("400", StringComparison.Ordinal)).ShouldBeEmpty();
-        }
-        finally
-        {
-            (await admin.PutAsJsonAsync("api/v1/settings/global", new SetSettingsRequest(new Dictionary<string, string?> { [CaptchaSettings.Widgets] = "" }), Ct))
-                .EnsureSuccessStatusCode();
-        }
+    private sealed class Undo(Func<Task> undo) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await undo();
     }
 }

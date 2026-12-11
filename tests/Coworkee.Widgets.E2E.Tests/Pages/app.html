@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>The app</title>
+  <script type="module">
+    // the app's own page with a widget it renders itself (a CMS page): no loader, the bus imported as CmsHtml does, the API through the app's
+    // backend on this origin. Its anonymous form asks for the widget captcha as CoworkeeWidget.CaptchaTokenAsync does. ?dark=1: the app in dark
+    // mode (MudBlazor paints the body). window.workers counts the workers the page starts
+    if (new URLSearchParams(location.search).has('dark')) document.body.classList.add('dark');
+    const PageWorker = Worker;
+    window.workers = 0;
+    window.Worker = class extends PageWorker { constructor(...a) { super(...a); window.workers++; } };
+    await import('/_content/Coworkee.Widgets/cw-bus.js');
+    window.sent = null;
+    window.send = async () => {
+      const c = await (await fetch('/api/v1/widgets/captcha')).json();
+      const token = await cw._captcha(c, 'Abbrechen', 'Sicherheitsprüfung', 'Wird geprüft…', 'Geprüft', 'de');
+      const post = () => fetch('/test/captcha', { method: 'POST', headers: { 'X-Captcha-Token': token, 'X-CSRF': '1' } }).then(r => String(r.status));
+      window.sent = [c.type, String(!!token), await post(), await post()];
+    };
+  </script>
+  <style>body { margin: 0; background: #fafafa; } body.dark { background: #121212; }</style>
+</head>
+<body><button id="send" onclick="send()">Senden</button></body>
+</html>

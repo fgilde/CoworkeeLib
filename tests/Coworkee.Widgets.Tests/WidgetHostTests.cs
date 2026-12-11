@@ -81,4 +81,30 @@ public sealed class WidgetHostTests
         session.OnSignInChanged(null);
         (changed, session.IsSignedIn, session.UserName).ShouldBe((2, false, null));
     }
+
+    // only the widgets app behind the loader uses these (AddCoworkeeWidgets); an app registers its own sign-in, languages and realtime
+    // (AddCoworkeeCmsWidgets: AppWidgetSession, AppWidgetLanguages, AppWidgetRealtime), reads no loader config and has no overlay
+    private static readonly string[] LoaderOnly = ["LoaderWidgetSession.cs", "LoaderWidgetLanguages.cs", "BffWidgetSession.cs", "WidgetHostExtensions.cs", "CwOverlay.razor"];
+
+    [Fact]
+    public void Every_loader_function_the_widgets_call_is_in_the_loader_and_those_of_widgets_inside_an_app_in_cw_bus()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx"))) root = root.Parent!;
+        var src = Path.Combine(root.FullName, "src");
+        // "cw.name" as the .NET side invokes it, in the widgets library and the app's host of them
+        var calls = new[] { Path.Combine(src, "Coworkee.Widgets"), Path.Combine(src, "Coworkee.Client.Blazor.Cms", "Widgets") }
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.*", SearchOption.AllDirectories))
+            .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"""cw\.(\w+)""").Select(m => (File: Path.GetFileName(f), Name: m.Groups[1].Value)))
+            .ToList();
+        static string[] Members(string file) => System.Text.RegularExpressions.Regex
+            .Matches(File.ReadAllText(file), @"^ {4}(\w+)(\(|:)", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToArray();
+
+        calls.Select(c => c.Name).ShouldContain("_captcha");
+        calls.Select(c => c.Name).Distinct().Except(Members(Path.Combine(src, "Coworkee.Widgets.Server", "Assets", "cw.js"))).ShouldBeEmpty("missing in cw.js");
+        calls.Where(c => !LoaderOnly.Contains(c.File)).Select(c => c.Name).Distinct()
+            .Except(Members(Path.Combine(src, "Coworkee.Widgets", "wwwroot", "cw-bus.js"))).ShouldBeEmpty("missing in cw-bus.js, the loader of widgets inside an app");
+    }
 }

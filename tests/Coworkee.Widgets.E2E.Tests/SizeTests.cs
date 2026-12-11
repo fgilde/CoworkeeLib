@@ -81,7 +81,8 @@ public sealed class SizeTests(E2EHost fixture)
             context.Response.Headers.AccessControlAllowOrigin = "*";
             return next(context);
         });
-        app.MapGet("/widgets/cw.js", () => Results.Stream(typeof(Server.WidgetCors).Assembly.GetManifestResourceStream("Coworkee.Widgets.Server.Assets.cw.js")!, "text/javascript"));
+        // as the API serves it: with the captcha (cw-captcha.js) inlined
+        app.MapGet("/widgets/cw.js", () => Results.Content(Server.WidgetAssetEndpoints.Loader.Value, "text/javascript; charset=utf-8"));
         app.MapGet("/widgets/manifest.json", () => Results.Json(manifest));
         app.MapGet("/host.html", (HttpContext context) =>
         {
