@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Seret tautan dan bagian ke urutannya, ke dalam bagian atau keluar darinya, atau gunakan menu tautan atau bagian; Ctrl dan tombol panah memindahkan yang sedang difokuskan. Beranda selalu pertama, tautan suatu bagian sebelum subbagiannya.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Bagian tanpa tautan yang boleh dilihat pengguna tidak ditampilkan untuk pengguna tersebut. Menyembunyikan tautan hanya menghapusnya dari navigasi; halamannya tetap memiliki izinnya sendiri. Tautan dan bagian baru masuk ke bagian yang dipilih.",
   "Move to the top level": "Pindahkan ke tingkat teratas",
-  "Into {0}": "Ke dalam {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Tidak ditawarkan kepada Anda: targetnya sudah tidak ada, atau Anda tidak dapat melihatnya.",
   "Needs permission {0}": "Memerlukan izin {0}",
   "Needs feature {0}": "Memerlukan fitur {0}",

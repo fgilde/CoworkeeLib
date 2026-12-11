@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "将链接和分区拖动到所需顺序、拖入或拖出某个分区，或使用链接或分区的菜单；Ctrl 和方向键可移动获得焦点的项。首页始终排在最前，分区的链接排在其子分区之前。",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "没有用户可见链接的分区不会向该用户显示。隐藏链接只会将其从导航中移除；其页面仍保留自己的权限。新的链接和分区会加入所选分区。",
   "Move to the top level": "移到顶层",
-  "Into {0}": "移入 {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "未向你提供：目标已不存在，或你无法查看它。",
   "Needs permission {0}": "需要权限 {0}",
   "Needs feature {0}": "需要功能 {0}",

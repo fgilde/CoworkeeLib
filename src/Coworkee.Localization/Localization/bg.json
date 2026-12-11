@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Плъзнете връзките и секциите в техния ред, в секция или извън нея, или използвайте менюто на връзка или секция; Ctrl и стрелките преместват избрания елемент. Началната страница винаги е първа, връзките на секция са преди подсекциите ѝ.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Секция без връзки, които потребителят може да вижда, не се показва на този потребител. Скриването на връзка само я премахва от навигацията; страницата ѝ запазва собствените си права. Новите връзки и секции се добавят в избраната секция.",
   "Move to the top level": "Преместване на най-горно ниво",
-  "Into {0}": "В {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Не ви се предлага: целта вече не съществува или не можете да я виждате.",
   "Needs permission {0}": "Изисква правото {0}",
   "Needs feature {0}": "Изисква функцията {0}",

@@ -63,7 +63,7 @@ else
                     }
                     else
                     {
-                        var count = context.Children!.Count(n => n.Entry is { Hidden: false });
+                        var count = Links(context);
                         <div class="d-flex align-center gap-2" data-nav-section="@context.Section!.Path">
                             <MudText Typo="Typo.subtitle2" Class="flex-grow-1 text-truncate">@Text(context)</MudText>
                             <MudText Typo="Typo.caption" Class="mud-text-secondary" aria-hidden="true">@count</MudText>
@@ -88,9 +88,15 @@ else
                     {
                         <MudMenuItem Icon="@Icons.Material.Outlined.VerticalAlignTop" OnClick="() => MoveIntoAsync(node, null)" data-testid="nav-move-top">@L["Move to the top level"]</MudMenuItem>
                     }
-                    @foreach (var target in Targets(node))
+                    @* one entry per section would make the menu as long as the navigation: they sit in a submenu *@
+                    @if (Targets(node).ToList() is { Count: > 0 } targets)
                     {
-                        <MudMenuItem Icon="@target.Icon" OnClick="() => MoveIntoAsync(node, target)" data-testid="@($"nav-move-{target.Section!.Path}")">@L["Into {0}", SectionLabel(target.Section!.Path)]</MudMenuItem>
+                        <MudMenu Label="@L["Move into"]" StartIcon="@Icons.Material.Outlined.DriveFileMove" Dense="true" data-testid="nav-move-into">
+                            @foreach (var target in targets)
+                            {
+                                <MudMenuItem Icon="@target.Icon" OnClick="() => MoveIntoAsync(node, target)" data-testid="@($"nav-move-{target.Section!.Path}")">@SectionLabel(target.Section!.Path)</MudMenuItem>
+                            }
+                        </MudMenu>
                     }
                 </NodeActions>
             </MudExTreeEdit>

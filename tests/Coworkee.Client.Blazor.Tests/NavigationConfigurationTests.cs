@@ -86,8 +86,20 @@ public sealed class NavigationConfigurationTests : ClientTestBase
     private async Task ActAsync(IRenderedComponent<NavigationConfiguration> page, string key, string action)
     {
         await OpenMenuAsync(page, key);
+        if (action.StartsWith("nav-move-", StringComparison.Ordinal) && action != "nav-move-top")
+        {
+            await OpenMoveIntoAsync();
+        }
+
         _popovers.WaitForElement($"[data-testid='{action}']");
         await _popovers.InvokeAsync(() => _popovers.Find($"[data-testid='{action}']").ClickAsync(new()));
+    }
+
+    // the sections to move into sit in a submenu of the node's menu
+    private async Task OpenMoveIntoAsync()
+    {
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='nav-move-into']").PointerEnterAsync(new()));
+        _popovers.WaitForElement("[data-testid^='nav-move-']:not([data-testid='nav-move-into']):not([data-testid='nav-move-top'])");
     }
 
     // the editor's own menu entries (Delete, Move up, ...) by their text
@@ -222,6 +234,7 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         page.WaitForAssertion(() => Structure(page).ShouldBe("Billing[/billing/invoices],Shop[/shop/orders,/shop/products,/docs]"));
         // not offered where it is
         await OpenMenuAsync(page, "/docs");
+        await OpenMoveIntoAsync();
         _popovers.FindAll("[data-testid='nav-move-Shop']").ShouldBeEmpty();
         await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='nav-move-top']").ClickAsync(new()));
 
@@ -253,8 +266,21 @@ public sealed class NavigationConfigurationTests : ClientTestBase
 
         (await page.InvokeAsync(() => Tree(page).MoveAsync(NodeOf(page, "Billing"), NodeOf(page, "Shop"), int.MaxValue))).ShouldBeFalse();
         await OpenMenuAsync(page, "Billing");
+        await OpenMoveIntoAsync();
         _popovers.FindAll("[data-testid='nav-move-Shop']").ShouldBeEmpty();
         _popovers.Find("[data-testid='nav-move-Shop/Billing']");
+    }
+
+    // the number beside a section is what it shows, its sub-sections included: a parent of sections only does not read as empty
+    [Fact]
+    public void A_section_counts_the_links_it_shows_with_those_of_its_sub_sections()
+    {
+        Setting(NavigationItems.Serialize([new NavItemSetting("/billing/invoices", "Shop/Billing"), new NavItemSetting("/shop/orders", "Shop/Billing", Hidden: true)]));
+        var page = RenderPage();
+        Structure(page).ShouldBe("/docs,Shop[/shop/products,Shop/Billing[/billing/invoices,/shop/orders(hidden)]]");
+
+        page.Find("[data-nav-section='Shop']").TextContent.ShouldContain("2 links");
+        page.Find("[data-nav-section='Shop/Billing']").TextContent.ShouldContain("1 links");
     }
 
     [Fact]

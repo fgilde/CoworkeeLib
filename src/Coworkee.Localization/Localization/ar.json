@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "اسحب الروابط والأقسام إلى ترتيبها، أو إلى داخل قسم أو خارجه، أو استخدم قائمة الرابط أو القسم؛ تنقل Ctrl ومفاتيح الأسهم العنصر المحدد. الصفحة الرئيسية تأتي دائمًا أولًا، وروابط القسم قبل أقسامه الفرعية.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "لا يظهر القسم الذي لا يحتوي على روابط يُسمح للمستخدم برؤيتها لذلك المستخدم. إخفاء الرابط يزيله من التنقل فقط؛ وتحتفظ صفحته بصلاحياتها الخاصة. تُضاف الروابط والأقسام الجديدة إلى القسم المحدد.",
   "Move to the top level": "نقل إلى المستوى الأعلى",
-  "Into {0}": "إلى {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "غير معروض لك: الهدف لم يعد موجودًا، أو لا يمكنك رؤيته.",
   "Needs permission {0}": "يتطلب الصلاحية {0}",
   "Needs feature {0}": "يتطلب الميزة {0}",

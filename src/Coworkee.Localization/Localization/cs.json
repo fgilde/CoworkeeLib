@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Přetáhněte odkazy a oddíly do jejich pořadí, do oddílu nebo z něj, nebo použijte nabídku odkazu či oddílu; Ctrl a šipky přesunou položku s fokusem. Domovská stránka je vždy první, odkazy oddílu před jeho pododdíly.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Oddíl bez odkazů, které uživatel smí vidět, se tomuto uživateli nezobrazí. Skrytí odkazu jej pouze odstraní z navigace; jeho stránka si ponechává vlastní oprávnění. Nové odkazy a oddíly se přidají do vybraného oddílu.",
   "Move to the top level": "Přesunout na nejvyšší úroveň",
-  "Into {0}": "Do {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Vám nenabízeno: cíl již neexistuje, nebo jej nemůžete vidět.",
   "Needs permission {0}": "Vyžaduje oprávnění {0}",
   "Needs feature {0}": "Vyžaduje funkci {0}",

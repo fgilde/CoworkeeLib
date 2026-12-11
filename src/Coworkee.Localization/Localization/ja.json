@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "リンクとセクションをドラッグして並べ替えたり、セクションの中や外へ移動したりするか、リンクまたはセクションのメニューを使用します。Ctrl と矢印キーでフォーカスのある項目を移動できます。ホームは常に先頭で、セクションのリンクはサブセクションより前に並びます。",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "ユーザーが表示できるリンクのないセクションは、そのユーザーには表示されません。リンクを非表示にしてもナビゲーションから外れるだけで、ページ自体の権限はそのままです。新しいリンクとセクションは選択中のセクションに追加されます。",
   "Move to the top level": "最上位に移動",
-  "Into {0}": "{0} の中へ",
   "Not offered to you: the target is gone, or you cannot see it.": "あなたには提供されていません: 対象が存在しないか、表示する権限がありません。",
   "Needs permission {0}": "権限 {0} が必要",
   "Needs feature {0}": "機能 {0} が必要",

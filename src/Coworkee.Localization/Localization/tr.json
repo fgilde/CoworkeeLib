@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Bağlantıları ve bölümleri sıralarına, bir bölümün içine veya dışına sürükleyin ya da bir bağlantının veya bölümün menüsünü kullanın; Ctrl ve ok tuşları odaktaki öğeyi taşır. Ana sayfa her zaman ilk sıradadır, bir bölümün bağlantıları alt bölümlerinden öncedir.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Bir kullanıcının görebileceği bağlantı içermeyen bölüm o kullanıcıya gösterilmez. Bir bağlantıyı gizlemek onu yalnızca gezintiden kaldırır; sayfası kendi izinlerini korur. Yeni bağlantılar ve bölümler seçili bölüme eklenir.",
   "Move to the top level": "En üst düzeye taşı",
-  "Into {0}": "{0} içine",
   "Not offered to you: the target is gone, or you cannot see it.": "Size sunulmuyor: hedef artık yok veya onu göremiyorsunuz.",
   "Needs permission {0}": "{0} iznini gerektirir",
   "Needs feature {0}": "{0} özelliğini gerektirir",

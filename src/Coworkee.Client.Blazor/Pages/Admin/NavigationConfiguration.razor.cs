@@ -175,6 +175,9 @@ public partial class NavigationConfiguration
 
     private List<NavNode> ListOf(NavNode? parent) => parent is null ? _root! : parent.Children!;
 
+    // the links a section shows, its sub-sections' included: a section without any does not show
+    private static int Links(NavNode section) => section.Children!.Sum(n => n.Entry is { } entry ? entry.Hidden ? 0 : 1 : Links(n));
+
     private string Text(NavNode node) => node.Entry is { } entry ? entry.Contributed is null ? entry.Title : L[entry.Title] : L[node.Section!.Title];
 
     // contributed links are hidden, not deleted; a section goes only without sub-sections and links that show (hidden ones move to its parent)

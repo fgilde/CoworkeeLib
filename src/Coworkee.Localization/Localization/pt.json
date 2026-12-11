@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Arraste os links e as seções para a sua ordem, para dentro de uma seção ou para fora dela, ou use o menu de um link ou de uma seção; Ctrl e as setas movem o item em foco. O início vem sempre primeiro, e os links de uma seção antes das suas subseções.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Uma seção sem links que um usuário possa ver não aparece para esse usuário. Ocultar um link apenas o remove da navegação; a página dele mantém as próprias permissões. Novos links e seções vão para a seção selecionada.",
   "Move to the top level": "Mover para o nível superior",
-  "Into {0}": "Para dentro de {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Não oferecido a você: o destino não existe mais, ou você não pode vê-lo.",
   "Needs permission {0}": "Requer a permissão {0}",
   "Needs feature {0}": "Requer o recurso {0}",

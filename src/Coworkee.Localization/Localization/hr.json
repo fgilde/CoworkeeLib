@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Povucite poveznice i odjeljke u njihov redoslijed, u odjeljak ili iz njega, ili upotrijebite izbornik poveznice ili odjeljka; Ctrl i strelice pomiču stavku u fokusu. Početna stranica uvijek je prva, poveznice odjeljka prije njegovih pododjeljaka.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Odjeljak bez poveznica koje korisnik smije vidjeti ne prikazuje se tom korisniku. Skrivanje poveznice samo je uklanja iz navigacije; njezina stranica zadržava vlastita dopuštenja. Nove poveznice i odjeljci dodaju se u odabrani odjeljak.",
   "Move to the top level": "Premjesti na najvišu razinu",
-  "Into {0}": "U {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Nije vam ponuđeno: cilj više ne postoji ili ga ne možete vidjeti.",
   "Needs permission {0}": "Zahtijeva dopuštenje {0}",
   "Needs feature {0}": "Zahtijeva značajku {0}",

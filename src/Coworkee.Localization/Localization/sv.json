@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Dra länkarna och avsnitten till sin ordning, in i ett avsnitt eller ut ur det, eller använd menyn för en länk eller ett avsnitt; Ctrl och piltangenterna flyttar det som har fokus. Startsidan kommer alltid först, ett avsnitts länkar före dess underavsnitt.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Ett avsnitt utan länkar som en användare får se visas inte för den användaren. Att dölja en länk tar bara bort den från navigeringen; dess sida behåller sina egna behörigheter. Nya länkar och avsnitt hamnar i det markerade avsnittet.",
   "Move to the top level": "Flytta till översta nivån",
-  "Into {0}": "In i {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Inte erbjudet dig: målet finns inte längre, eller så kan du inte se det.",
   "Needs permission {0}": "Kräver behörigheten {0}",
   "Needs feature {0}": "Kräver funktionen {0}",

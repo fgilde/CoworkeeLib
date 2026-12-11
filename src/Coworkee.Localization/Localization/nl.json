@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Sleep de links en secties in hun volgorde, in een sectie of eruit, of gebruik het menu van een link of sectie; Ctrl en de pijltjestoetsen verplaatsen het item met de focus. Home staat altijd bovenaan, de links van een sectie vóór haar subsecties.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Een sectie zonder links die een gebruiker mag zien, wordt voor die gebruiker niet getoond. Een link verbergen haalt hem alleen uit de navigatie; zijn pagina houdt haar eigen rechten. Nieuwe links en secties komen in de geselecteerde sectie.",
   "Move to the top level": "Naar het hoogste niveau verplaatsen",
-  "Into {0}": "In {0} plaatsen",
   "Not offered to you: the target is gone, or you cannot see it.": "Niet aan jou aangeboden: het doel bestaat niet meer, of je kunt het niet zien.",
   "Needs permission {0}": "Vereist het recht {0}",
   "Needs feature {0}": "Vereist de functie {0}",

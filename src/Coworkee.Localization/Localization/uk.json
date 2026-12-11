@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Перетягуйте посилання та розділи в потрібному порядку, у розділ або з нього, або скористайтеся меню посилання чи розділу; Ctrl і стрілки переміщують елемент у фокусі. Головна сторінка завжди перша, посилання розділу — перед його підрозділами.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Розділ без посилань, які користувач може бачити, цьому користувачеві не показується. Приховування посилання лише прибирає його з навігації; його сторінка зберігає власні дозволи. Нові посилання й розділи додаються до вибраного розділу.",
   "Move to the top level": "Перемістити на верхній рівень",
-  "Into {0}": "До {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Вам не пропонується: цілі більше немає, або ви не можете її бачити.",
   "Needs permission {0}": "Потрібен дозвіл {0}",
   "Needs feature {0}": "Потрібна функція {0}",

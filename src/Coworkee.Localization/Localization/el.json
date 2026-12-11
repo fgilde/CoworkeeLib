@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "Σύρετε τους συνδέσμους και τις ενότητες στη σειρά τους, μέσα σε μια ενότητα ή έξω από αυτήν, ή χρησιμοποιήστε το μενού ενός συνδέσμου ή μιας ενότητας· το Ctrl και τα βέλη μετακινούν το εστιασμένο στοιχείο. Η αρχική σελίδα είναι πάντα πρώτη, οι σύνδεσμοι μιας ενότητας πριν από τις υποενότητές της.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "Μια ενότητα χωρίς συνδέσμους που μπορεί να δει ένας χρήστης δεν εμφανίζεται σε αυτόν τον χρήστη. Η απόκρυψη ενός συνδέσμου τον αφαιρεί μόνο από την πλοήγηση· η σελίδα του διατηρεί τα δικά της δικαιώματα. Οι νέοι σύνδεσμοι και οι νέες ενότητες μπαίνουν στην επιλεγμένη ενότητα.",
   "Move to the top level": "Μετακίνηση στο ανώτατο επίπεδο",
-  "Into {0}": "Μέσα σε {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "Δεν σας προσφέρεται: ο προορισμός δεν υπάρχει πια ή δεν μπορείτε να τον δείτε.",
   "Needs permission {0}": "Απαιτεί το δικαίωμα {0}",
   "Needs feature {0}": "Απαιτεί τη λειτουργία {0}",

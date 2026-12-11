@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "링크와 섹션을 원하는 순서로, 섹션 안이나 밖으로 끌어 놓거나 링크 또는 섹션의 메뉴를 사용하세요. Ctrl과 화살표 키로 포커스된 항목을 옮길 수 있습니다. 홈은 항상 맨 앞에 있고, 섹션의 링크는 하위 섹션보다 앞에 있습니다.",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "사용자가 볼 수 있는 링크가 없는 섹션은 그 사용자에게 표시되지 않습니다. 링크를 숨기면 탐색에서만 제거되며, 해당 페이지는 자체 권한을 유지합니다. 새 링크와 섹션은 선택한 섹션에 추가됩니다.",
   "Move to the top level": "최상위로 이동",
-  "Into {0}": "{0} 안으로",
   "Not offered to you: the target is gone, or you cannot see it.": "제공되지 않음: 대상이 더 이상 없거나 볼 수 없습니다.",
   "Needs permission {0}": "{0} 권한 필요",
   "Needs feature {0}": "{0} 기능 필요",

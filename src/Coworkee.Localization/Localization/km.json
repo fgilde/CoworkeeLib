@@ -2473,7 +2473,6 @@
   "Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections.": "អូសតំណ និងផ្នែកទៅក្នុងលំដាប់របស់វា ចូលក្នុងផ្នែក ឬចេញពីវា ឬប្រើម៉ឺនុយរបស់តំណ ឬផ្នែក; Ctrl និងគ្រាប់ចុចព្រួញផ្លាស់ទីធាតុដែលកំពុងផ្ដោត។ ទំព័រដើមតែងតែនៅមុនគេ ហើយតំណនៃផ្នែកនៅមុនផ្នែករងរបស់វា។",
   "A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section.": "ផ្នែកដែលគ្មានតំណដែលអ្នកប្រើអាចមើលឃើញ នឹងមិនបង្ហាញសម្រាប់អ្នកប្រើនោះទេ។ ការលាក់តំណគ្រាន់តែដកវាចេញពីការរុករក; ទំព័ររបស់វានៅតែរក្សាសិទ្ធិផ្ទាល់ខ្លួន។ តំណ និងផ្នែកថ្មីៗ ចូលទៅក្នុងផ្នែកដែលបានជ្រើស។",
   "Move to the top level": "ផ្លាស់ទីទៅកម្រិតកំពូល",
-  "Into {0}": "ទៅក្នុង {0}",
   "Not offered to you: the target is gone, or you cannot see it.": "មិនបានផ្តល់ជូនអ្នក៖ គោលដៅលែងមាន ឬអ្នកមិនអាចមើលឃើញវា។",
   "Needs permission {0}": "ត្រូវការសិទ្ធិ {0}",
   "Needs feature {0}": "ត្រូវការមុខងារ {0}",
