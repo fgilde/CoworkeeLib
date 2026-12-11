@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "ពេលបើកនេះ ការចូល ការចុះឈ្មោះ និងទម្រង់នៃសមាសធាតុវេបអនាមិក ឆ្លងកាត់ដោយគ្មាន captcha នៅពេលអ្នកផ្តល់សេវាមិនអាចពិនិត្យបាន ហើយបូតក៏ឆ្លងកាត់ជាមួយដែរ។ បើកតែដើម្បីឆ្លងកាត់ការដាច់សេវាប៉ុណ្ណោះ។",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "គ្មាននរណាអាចចូលបានដោយសារ captcha ខូចមែនទេ? កំណត់ Coworkee:Captcha:Disabled ទៅ true ក្នុងការកំណត់រចនាសម្ព័ន្ធ (អថេរបរិស្ថាន Coworkee__Captcha__Disabled) ហើយចាប់ផ្តើមឡើងវិញ៖ captcha ទាំងអស់នៅតែបិទ រហូតដល់តម្លៃនោះត្រូវបានលុប។",
   "Providers": "អ្នកផ្តល់សេវា",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ឬ Friendly Captcha ជាមួយសោនៃគណនីរបស់អ្នក។ សោសម្ងាត់ត្រូវបានរក្សាទុកដោយអ៊ិនគ្រីប ហើយមិនបង្ហាញម្តងទៀតទេ។",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ឬ Friendly Captcha ជាមួយសោនៃគណនីរបស់អ្នក ឬភស្តុតាងនៃការងារដែលបង្ហោះដោយខ្លួនឯងដោយគ្មានសោ។ សោសម្ងាត់ត្រូវបានរក្សាទុកដោយអ៊ិនគ្រីប ហើយមិនបង្ហាញម្តងទៀតទេ។",
   "Add provider": "បន្ថែមអ្នកផ្តល់សេវា",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "មិនទាន់មានអ្នកផ្តល់សេវានៅឡើយ។ បន្ថែមមួយជាមួយសោគេហទំព័រ និងសោសម្ងាត់ពីផ្ទាំងគ្រប់គ្រងរបស់អ្នកផ្តល់សេវា។",
   "Site key": "សោគេហទំព័រ",
@@ -3234,5 +3234,12 @@
   "Record": "កំណត់ត្រា",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "ជួរដេករបស់សំណុំ OData ជាមួយការបែងចែកទំព័រ និងការតម្រៀប៖ ការចុចលើជួរដេកមួយនឹងជ្រើសរើសវា។",
   "One record of an OData set; follows the row selected in a data table of its group.": "កំណត់ត្រាមួយនៃសំណុំ OData៖ តាមដានជួរដេកដែលបានជ្រើសនៅក្នុងតារាងទិន្នន័យនៃក្រុមរបស់វា។",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "ចូលគណនីឱ្យអ្នកទស្សនាតាមរយៈផ្ទាំងលេចឡើង បន្ទាប់មកបង្ហាញអ្នកដែលបានចូល និងការចាកចេញ។"
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "ចូលគណនីឱ្យអ្នកទស្សនាតាមរយៈផ្ទាំងលេចឡើង បន្ទាប់មកបង្ហាញអ្នកដែលបានចូល និងការចាកចេញ។",
+  "Verifying…": "កំពុងត្រួតពិនិត្យ…",
+  "Verified": "បានត្រួតពិនិត្យ",
+  "Proof of work": "ភស្តុតាងនៃការងារ",
+  "Self-hosted": "បង្ហោះដោយខ្លួនឯង",
+  "Difficulty": "កម្រិតលំបាក",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "បង្ហោះដោយខ្លួនឯង៖ កម្មវិធីរុករកដោះស្រាយលំហាត់គណនាតូចមួយ គ្មានភាគីទីបី និងគ្មានសោ។ ម៉ាស៊ីនមេចុះហត្ថលេខាលើលំហាត់ដោយសោដែលវាបង្កើតដោយខ្លួនឯង ហើយមិនដែលបង្ហាញ។",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "លេខធំបំផុតដែលកម្មវិធីរុករកអាចត្រូវសាកល្បង តម្លៃលំនាំដើមចំណាយពេលប្រហែលកន្លះវិនាទីទៅមួយវិនាទីនៅលើទូរស័ព្ទកម្រិតមធ្យម។ តម្លៃខ្ពស់ជាងធ្វើឱ្យបូត និងអ្នកទស្សនាយឺតដូចគ្នា។"
 }

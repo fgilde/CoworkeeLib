@@ -23,6 +23,7 @@ public partial class CaptchaProviderDialog : IAsyncDisposable
     private string? _secret;
     private bool _secretRemoved;
     private double? _threshold;
+    private int? _difficulty;
     private bool _enabled = true;
 
     private bool _testing;
@@ -61,6 +62,8 @@ public partial class CaptchaProviderDialog : IAsyncDisposable
         return await dialog.Result is { Canceled: false };
     }
 
+    private bool NeedsKeys => CaptchaProviderInfo.For(_type).NeedsKeys;
+
     // the stored secret applies: nothing typed, not removed, same provider type (a secret belongs to one provider account)
     private bool KeepsSecret => Provider is { HasSecret: true } stored && !_secretRemoved && string.IsNullOrWhiteSpace(_secret) && _type == stored.Type;
 
@@ -68,11 +71,16 @@ public partial class CaptchaProviderDialog : IAsyncDisposable
         ? L["Another provider type needs its own secret key."]
         : KeepsSecret ? L["Stored encrypted; it is never shown again."] : L["From the provider's admin console; stored encrypted and never shown again."];
 
-    private bool CanSave => Changed && !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_siteKey) && (KeepsSecret || !string.IsNullOrWhiteSpace(_secret));
+    // the proof of work takes no keys: the server generates the one it signs with
+    private bool CanSave => Changed && !string.IsNullOrWhiteSpace(_name)
+        && (!NeedsKeys || (!string.IsNullOrWhiteSpace(_siteKey) && (KeepsSecret || !string.IsNullOrWhiteSpace(_secret))))
+        && _difficulty is null or (>= CaptchaSettings.MinDifficulty and <= CaptchaSettings.MaxDifficulty);
 
     private bool Changed => Provider is not { } stored
-        || _name.Trim() != stored.Name || _type != stored.Type || _siteKey.Trim() != stored.SiteKey || !KeepsSecret || _enabled != stored.Enabled
-        || (_type == CaptchaProviderType.ReCaptchaV3 && _threshold != stored.ScoreThreshold);
+        || _name.Trim() != stored.Name || _type != stored.Type || _enabled != stored.Enabled
+        || (NeedsKeys && (_siteKey.Trim() != stored.SiteKey || !KeepsSecret))
+        || (_type == CaptchaProviderType.ReCaptchaV3 && _threshold != stored.ScoreThreshold)
+        || (_type == CaptchaProviderType.ProofOfWork && _difficulty != stored.Difficulty);
 
     // the test verifies against the stored configuration, so it needs one without unsaved changes
     private bool CanTest => Provider is not null && !Changed;
@@ -85,13 +93,15 @@ public partial class CaptchaProviderDialog : IAsyncDisposable
         ("ui-culture", CultureInfo.CurrentUICulture.Name),
         ("origin", new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority)),
         ("attempt", _attempt.ToString(CultureInfo.InvariantCulture)),
-    }.Select(p => $"{p.Name}={Uri.EscapeDataString(p.Value)}"));
+        // the proof of work has no site key: the auth server signs a puzzle with the stored configuration's key
+        ("provider", Provider.Type == CaptchaProviderType.ProofOfWork ? Provider.Id.ToString() : string.Empty),
+    }.Where(p => p.Name != "provider" || p.Value.Length > 0).Select(p => $"{p.Name}={Uri.EscapeDataString(p.Value)}"));
 
     protected override void OnInitialized()
     {
         if (Provider is { } provider)
         {
-            (_name, _type, _siteKey, _threshold, _enabled) = (provider.Name, provider.Type, provider.SiteKey, provider.ScoreThreshold, provider.Enabled);
+            (_name, _type, _siteKey, _threshold, _difficulty, _enabled) = (provider.Name, provider.Type, provider.SiteKey, provider.ScoreThreshold, provider.Difficulty, provider.Enabled);
         }
 
         _testing = Test && CanTest;
@@ -170,7 +180,7 @@ public partial class CaptchaProviderDialog : IAsyncDisposable
     private async Task SaveAsync()
     {
         var request = new CaptchaProviderRequest(_name.Trim(), _type, _siteKey.Trim(), string.IsNullOrWhiteSpace(_secret) ? null : _secret.Trim(),
-            _type == CaptchaProviderType.ReCaptchaV3 ? _threshold : null, _enabled);
+            _type == CaptchaProviderType.ReCaptchaV3 ? _threshold : null, _enabled, _type == CaptchaProviderType.ProofOfWork ? _difficulty : null);
         if (await Snackbar.RunAsync(() => Captchas.SaveAsync(Provider?.Id, request), L["Saved"]))
         {
             Dialog.Close(DialogResult.Ok(true));

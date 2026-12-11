@@ -63,7 +63,18 @@ button[aria-busy=true]::after { content: ""; display: inline-block; width: 1em; 
 .notice { color: var(--ink); border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
 /* captcha widget (none for the invisible reCAPTCHA v3); reCAPTCHA v2, hCaptcha and Turnstile are fixed 300-304 px frames, narrow phones scale them to the column */
 .captcha > div { margin: 16px 0; }
-@media (max-width: 380px) { .captcha > div:not(.frc-captcha) { transform: scale(.86); transform-origin: 0 0; margin-bottom: 0; height: 68px; } }
+@media (max-width: 380px) { .captcha > div:not(.frc-captcha, .pow-captcha) { transform: scale(.86); transform-origin: 0 0; margin-bottom: 0; height: 68px; } }
+/* the self-hosted proof of work (auth.js): spinner while the worker solves, a check once solved, the column's width in every layout */
+.pow-captcha { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); font-size: 14px; color: var(--ink-2); }
+.pow-icon { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+.pow-captcha[data-state=verifying] .pow-icon { border: 2px solid var(--rule); border-top-color: var(--signal); animation: spin .8s linear infinite; }
+.pow-captcha[data-state=verified] { color: var(--ink); }
+.pow-captcha[data-state=verified] .pow-icon { background: var(--success); }
+.pow-captcha[data-state=verified] .pow-icon::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.pow-captcha[data-state=failed] { color: var(--error); border-color: var(--error); }
+.pow-captcha[data-state=failed] .pow-icon { background: var(--error); }
+.pow-captcha[data-state=failed] .pow-icon::after { content: "!"; color: #fff; font-weight: 700; font-size: 13px; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .pow-captcha[data-state=verifying] .pow-icon { animation-duration: 3s; } }
 .links { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin-top: 18px; font-size: 14px; }
 form.external button { background: transparent; color: var(--ink); border: 1px solid var(--rule); margin-bottom: 8px; position: relative; }
 form.external button:hover { border-color: var(--signal); }

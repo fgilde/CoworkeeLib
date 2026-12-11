@@ -17,7 +17,8 @@ public sealed partial class AccountPagesTests
     private const string CaptchaRefused = "Complete the security check and try again.";
     private const string CaptchaUnavailable = "The security check is not available right now. Try again later.";
 
-    public static TheoryData<CaptchaProviderType> CaptchaTypes => [.. Enum.GetValues<CaptchaProviderType>()];
+    // the providers with a script and keys; the self-hosted proof of work has its own tests (AccountPagesTests.ProofOfWork.cs)
+    public static TheoryData<CaptchaProviderType> CaptchaTypes => [.. Enum.GetValues<CaptchaProviderType>().Where(t => CaptchaProviderInfo.For(t).NeedsKeys)];
 
     [Fact]
     public async Task Without_a_captcha_the_sign_in_shows_no_widget_and_the_policy_names_no_provider()
@@ -277,6 +278,11 @@ internal static class Captchas
         await SetAsync(app, setting, saved.Value.ToString());
         return saved.Value;
     }
+
+    /// <summary>The proof-of-work puzzle the page carries in <c>data-challenge</c>.</summary>
+    public static ProofOfWorkChallenge ProofOfWork(string html) =>
+        System.Text.Json.JsonSerializer.Deserialize<ProofOfWorkChallenge>(WebUtility.HtmlDecode(
+            System.Text.RegularExpressions.Regex.Match(html, "data-challenge=\"([^\"]+)\"").Groups[1].Value))!;
 
     public static async Task SetAsync(AuthApp app, string setting, string value)
     {

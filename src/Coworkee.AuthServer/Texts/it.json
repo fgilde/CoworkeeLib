@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "Attiva JavaScript per completare il controllo di sicurezza.",
   "Complete the security check and try again.": "Completa il controllo di sicurezza e riprova.",
   "Solve the security check first.": "Completa prima il controllo di sicurezza.",
-  "The security check is not available right now. Try again later.": "Il controllo di sicurezza non è disponibile al momento. Riprova più tardi."
+  "The security check is not available right now. Try again later.": "Il controllo di sicurezza non è disponibile al momento. Riprova più tardi.",
+  "Verifying…": "Controllo in corso…",
+  "Verified": "Controllo superato",
+  "The security check failed.": "Il controllo di sicurezza non è riuscito."
 }

@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Zolang dit aan staat, komen aanmeldingen, registraties en de formulieren van anonieme webcomponenten zonder captcha door wanneer de aanbieder niet kan controleren, en bots ook. Zet het alleen aan om een storing te overbruggen.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Kan niemand zich aanmelden door een kapotte captcha? Zet Coworkee:Captcha:Disabled op true in de configuratie (omgevingsvariabele Coworkee__Captcha__Disabled) en start opnieuw: elke captcha blijft uit tot de waarde is verwijderd.",
   "Providers": "Aanbieders",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha of Friendly Captcha met de sleutels van uw account; geheime sleutels worden versleuteld opgeslagen en nooit meer getoond.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha of Friendly Captcha met de sleutels van uw account, of de zelf gehoste proof of work zonder sleutels; geheime sleutels worden versleuteld opgeslagen en nooit meer getoond.",
   "Add provider": "Aanbieder toevoegen",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Nog geen aanbieder. Voeg er een toe met de sitesleutel en geheime sleutel uit de beheeromgeving van de aanbieder.",
   "Site key": "Sitesleutel",
@@ -3234,5 +3234,12 @@
   "Record": "Record",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "De rijen van een OData-set met pagineren en sorteren; een klik op een rij selecteert die.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Eén record van een OData-set; volgt de rij die in een gegevenstabel van zijn groep is geselecteerd.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Logt de bezoeker in via een pop-up en toont daarna wie is ingelogd en een uitlogknop."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Logt de bezoeker in via een pop-up en toont daarna wie is ingelogd en een uitlogknop.",
+  "Verifying…": "Controleren…",
+  "Verified": "Gecontroleerd",
+  "Proof of work": "Proof of work",
+  "Self-hosted": "Zelf gehost",
+  "Difficulty": "Moeilijkheid",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Zelf gehost: de browser lost een kleine rekenpuzzel op; geen derde partij en geen sleutels. De server ondertekent de puzzels met een sleutel die hij zelf aanmaakt en nooit toont.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Het hoogste getal dat de browser mogelijk moet proberen; de standaardwaarde duurt op een middenklasse telefoon ongeveer een halve tot een hele seconde. Hoger remt bots en bezoekers evenveel af."
 }

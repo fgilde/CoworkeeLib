@@ -19,4 +19,10 @@ public enum CaptchaProviderType
 
     /// <summary>Friendly Captcha (v2 API).</summary>
     FriendlyCaptcha,
+
+    /// <summary>
+    /// Proof of work, self-hosted: the browser finds the number of a SHA-256 puzzle the server signed (the ALTCHA scheme); no third party, no keys from
+    /// outside, nothing loaded from elsewhere. The difficulty is <see cref="CaptchaProviderRequest.Difficulty"/>.
+    /// </summary>
+    ProofOfWork,
 }

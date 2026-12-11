@@ -10,7 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace Coworkee.Account.Captcha;
 
 /// <summary>A stored provider configuration, with its secret key: never send it to a client or into a log (ToString leaves the key out).</summary>
-internal sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProviderType Type, string SiteKey, string? SecretKey, double? ScoreThreshold, bool Enabled)
+internal sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProviderType Type, string SiteKey, string? SecretKey, double? ScoreThreshold, bool Enabled,
+    int? Difficulty = null)
 {
     [JsonIgnore]
     public CaptchaProviderInfo Info => CaptchaProviderInfo.For(Type);
@@ -18,11 +19,14 @@ internal sealed record CaptchaProviderConfig(Guid Id, string Name, CaptchaProvid
     [JsonIgnore]
     public double EffectiveThreshold => ScoreThreshold ?? CaptchaSettings.DefaultScoreThreshold;
 
-    public CaptchaProviderDto ToDto() => new(Id, Name, Type, SiteKey, !string.IsNullOrEmpty(SecretKey), ScoreThreshold, Enabled);
+    [JsonIgnore]
+    public int EffectiveDifficulty => Difficulty ?? CaptchaSettings.DefaultDifficulty;
+
+    public CaptchaProviderDto ToDto() => new(Id, Name, Type, SiteKey, !string.IsNullOrEmpty(SecretKey), ScoreThreshold, Enabled, Difficulty);
 
     private bool PrintMembers(StringBuilder builder)
     {
-        builder.Append($"Id = {Id}, Name = {Name}, Type = {Type}, SiteKey = {SiteKey}, ScoreThreshold = {ScoreThreshold}, Enabled = {Enabled}");
+        builder.Append($"Id = {Id}, Name = {Name}, Type = {Type}, SiteKey = {SiteKey}, ScoreThreshold = {ScoreThreshold}, Enabled = {Enabled}, Difficulty = {Difficulty}");
         return true;
     }
 }

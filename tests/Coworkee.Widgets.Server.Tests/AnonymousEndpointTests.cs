@@ -263,6 +263,51 @@ public sealed class AnonymousEndpointTests(WidgetsApp fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_self_hosted_proof_of_work_gives_a_fresh_puzzle_and_takes_its_solution_once()
+    {
+        var created = await Admin.PostAsJsonAsync("/api/v1/captcha/providers",
+            new CaptchaProviderRequest("Own", CaptchaProviderType.ProofOfWork, "", Difficulty: 2_000), Ct);
+        created.EnsureSuccessStatusCode();
+        await SetAsync(Admin, new() { [CaptchaSettings.Widgets] = (await created.Content.ReadFromJsonAsync<Guid>(Ct)).ToString() });
+
+        async Task<WidgetCaptchaDto> ChallengeAsync()
+        {
+            var response = await GetAsync(fixture.Anonymous(), "/api/v1/widgets/captcha", Any);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            return JsonSerializer.Deserialize<WidgetCaptchaDto>(await response.Content.ReadAsStringAsync(Ct), JsonSerializerOptions.Web)!;
+        }
+
+        async Task<HttpResponseMessage> PostAsync(string? token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/test/anon");
+            request.Headers.Add("Origin", Any);
+            if (token is not null)
+            {
+                request.Headers.Add(WidgetCaptchaFilter.Header, token);
+            }
+
+            return await fixture.Anonymous().SendAsync(request, Ct);
+        }
+
+        var calls = fixture.CaptchaHttp.Calls;
+        var dto = await ChallengeAsync();
+        dto.Type.ShouldBe(CaptchaProviderType.ProofOfWork);
+        (dto.SiteKey, dto.ScriptUrl, dto.Action).ShouldBe(("", "", CaptchaSettings.WidgetAction));
+        dto.ProofOfWork!.MaxNumber.ShouldBe(2_000);
+        dto.ProofOfWork.Salt.ShouldEndWith("&action=widget");
+        (await ChallengeAsync()).ProofOfWork!.Challenge.ShouldNotBe(dto.ProofOfWork.Challenge);
+        var token = ProofOfWorkSolver.Solve(dto.ProofOfWork);
+
+        (await PostAsync(null)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await PostAsync(ProofOfWorkSolver.Token(dto.ProofOfWork, ProofOfWorkSolver.Find(dto.ProofOfWork) + 1))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await PostAsync(token)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var replayed = await PostAsync(token);
+        replayed.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await replayed.Content.ReadAsStringAsync(Ct)).ShouldContain($"\"failure\":\"{CaptchaFailures.Rejected}\"");
+        fixture.CaptchaHttp.Calls.ShouldBe(calls);
+    }
+
+    [Fact]
     public async Task A_widget_captcha_choice_that_cannot_be_read_refuses_writes()
     {
         await SetAsync(Admin, new() { [CaptchaSettings.Widgets] = Guid.NewGuid().ToString() }); // a configuration that does not exist

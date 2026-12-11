@@ -10,6 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Coworkee.Widgets.Sample\Coworkee.Widgets.Sample.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Widgets.Server\Coworkee.Widgets.Server.csproj" />
+    <!-- the sign-in pages with the proof of work in a real browser (E2EAuth) -->
+    <ProjectReference Include="..\..\src\Coworkee.AuthServer\Coworkee.AuthServer.csproj" />
     <ProjectReference Include="..\..\src\Coworkee.Testing\Coworkee.Testing.csproj" />
     <PackageReference Include="Microsoft.Playwright" />
     <None Include="Pages\**" CopyToOutputDirectory="PreserveNewest" />

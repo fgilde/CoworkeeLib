@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Finché è attivo, accessi, registrazioni e moduli dei componenti web anonimi passano senza captcha quando il provider non può verificarlo, e con loro anche i bot. Attivalo solo per superare un'interruzione.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Nessuno riesce ad accedere per un captcha guasto? Imposta Coworkee:Captcha:Disabled su true nella configurazione (variabile d'ambiente Coworkee__Captcha__Disabled) e riavvia: ogni captcha resta disattivato finché il valore non viene rimosso.",
   "Providers": "Provider",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha o Friendly Captcha con le chiavi del tuo account; le chiavi segrete sono salvate cifrate e non vengono più mostrate.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha o Friendly Captcha con le chiavi del tuo account, oppure la prova di lavoro ospitata in proprio senza chiavi; le chiavi segrete sono salvate cifrate e non vengono più mostrate.",
   "Add provider": "Aggiungi provider",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Ancora nessun provider. Aggiungine uno con la chiave del sito e la chiave segreta dalla console del provider.",
   "Site key": "Chiave del sito",
@@ -3234,5 +3234,12 @@
   "Record": "Record",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Le righe di un insieme OData con paginazione e ordinamento; un clic su una riga la seleziona.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Un record di un insieme OData; segue la riga selezionata in una tabella dati del suo gruppo.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Fa accedere il visitatore tramite un popup, poi mostra chi ha effettuato l'accesso e un'uscita."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Fa accedere il visitatore tramite un popup, poi mostra chi ha effettuato l'accesso e un'uscita.",
+  "Verifying…": "Controllo in corso…",
+  "Verified": "Controllo superato",
+  "Proof of work": "Prova di lavoro",
+  "Self-hosted": "Ospitato in proprio",
+  "Difficulty": "Difficoltà",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Ospitato in proprio: il browser risolve un piccolo calcolo; nessuna terza parte e nessuna chiave. Il server firma i calcoli con una chiave che genera da sé e non mostra mai.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Il numero più alto che il browser potrebbe dover provare; il valore predefinito richiede da mezzo secondo a un secondo su uno smartphone di fascia media. Un valore più alto rallenta allo stesso modo bot e visitatori."
 }

@@ -56,6 +56,29 @@ public sealed class WidgetBaseTests
         challenge.GetProperty("scriptUrl").GetString().ShouldBe("https://js.hcaptcha.com/1/api.js?hl=en");
     }
 
+    [Fact]
+    public async Task The_proof_of_work_goes_to_the_overlay_with_its_puzzle_no_script_and_the_progress_texts()
+    {
+        const string answer = """{"type":"ProofOfWork","siteKey":"","action":"widget","scriptUrl":"","proofOfWork":{"algorithm":"SHA-256","challenge":"ab","maxnumber":2000,"salt":"s?expires=1&action=widget","signature":"cd"}}""";
+        var handler = new StubHandler(_ => new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new System.Net.Http.StringContent(answer) });
+        await using var ctx = new WidgetTestContext(Widgets) { Api = new System.Net.Http.HttpClient(handler) { BaseAddress = new Uri("http://localhost/") } };
+        ctx.JSInterop.Setup<string?>("cw._captcha", _ => true).SetResult("pow-token");
+        var cut = ctx.Render<CaptchaWidget>();
+
+        cut.Find("#send").Click();
+
+        cut.WaitForAssertion(() => cut.Find("#send").TextContent.ShouldBe("pow-token"));
+        var invocation = ctx.JSInterop.Invocations["cw._captcha"].Single();
+        var challenge = (JsonElement)invocation.Arguments[0]!;
+        challenge.GetProperty("type").GetString().ShouldBe("ProofOfWork");
+        // no script with a language: nothing is loaded
+        challenge.GetProperty("scriptUrl").GetString().ShouldBeEmpty();
+        var puzzle = challenge.GetProperty("proofOfWork");
+        (puzzle.GetProperty("challenge").GetString(), puzzle.GetProperty("maxnumber").GetInt64(), puzzle.GetProperty("salt").GetString(), puzzle.GetProperty("signature").GetString())
+            .ShouldBe(("ab", 2000L, "s?expires=1&action=widget", "cd"));
+        (invocation.Arguments[3], invocation.Arguments[4]).ShouldBe(("Verifying…", "Verified"));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(HttpStatusCode.TooManyRequests)]

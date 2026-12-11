@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "Zet JavaScript aan om de beveiligingscontrole te voltooien.",
   "Complete the security check and try again.": "Voltooi de beveiligingscontrole en probeer het opnieuw.",
   "Solve the security check first.": "Voltooi eerst de beveiligingscontrole.",
-  "The security check is not available right now. Try again later.": "De beveiligingscontrole is nu niet beschikbaar. Probeer het later opnieuw."
+  "The security check is not available right now. Try again later.": "De beveiligingscontrole is nu niet beschikbaar. Probeer het later opnieuw.",
+  "Verifying…": "Controleren…",
+  "Verified": "Gecontroleerd",
+  "The security check failed.": "De beveiligingscontrole is mislukt."
 }

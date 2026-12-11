@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "Aktifkan JavaScript untuk menyelesaikan pemeriksaan keamanan.",
   "Complete the security check and try again.": "Selesaikan pemeriksaan keamanan lalu coba lagi.",
   "Solve the security check first.": "Selesaikan pemeriksaan keamanan terlebih dahulu.",
-  "The security check is not available right now. Try again later.": "Pemeriksaan keamanan sedang tidak tersedia. Coba lagi nanti."
+  "The security check is not available right now. Try again later.": "Pemeriksaan keamanan sedang tidak tersedia. Coba lagi nanti.",
+  "Verifying…": "Memeriksa…",
+  "Verified": "Sudah diperiksa",
+  "The security check failed.": "Pemeriksaan keamanan gagal."
 }

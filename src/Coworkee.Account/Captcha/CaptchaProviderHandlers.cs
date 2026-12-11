@@ -40,14 +40,20 @@ internal sealed class CaptchaProviderHandlers(CaptchaProviders providers, Captch
             return NotFound;
         }
 
+        var stored = index >= 0 ? all[index] : null;
+        var selfHosted = request.Type == CaptchaProviderType.ProofOfWork;
         // a secret key belongs to one provider account: another type needs its own
-        if (index >= 0 && newSecret is null && all[index].Type != request.Type)
+        if (stored is not null && newSecret is null && stored.Type != request.Type && !selfHosted)
         {
             return Error.Validation("Provider.SecretKey", "Another provider type needs its own secret key.");
         }
 
-        var saved = new CaptchaProviderConfig(command.Id ?? Guid.CreateVersion7(), request.Name.Trim(), request.Type, request.SiteKey.Trim(),
-            newSecret ?? (index >= 0 ? all[index].SecretKey : null), request.Type == CaptchaProviderType.ReCaptchaV3 ? request.ScoreThreshold : null, request.Enabled);
+        // the proof of work has no keys from outside: the key it signs with is generated once and kept, never typed or shown
+        var secret = selfHosted
+            ? stored is { Type: CaptchaProviderType.ProofOfWork, SecretKey: { Length: > 0 } kept } ? kept : ProofOfWork.NewKey()
+            : newSecret ?? stored?.SecretKey;
+        var saved = new CaptchaProviderConfig(command.Id ?? Guid.CreateVersion7(), request.Name.Trim(), request.Type, selfHosted ? string.Empty : request.SiteKey.Trim(),
+            secret, request.Type == CaptchaProviderType.ReCaptchaV3 ? request.ScoreThreshold : null, request.Enabled, selfHosted ? request.Difficulty : null);
         if (index >= 0)
         {
             all[index] = saved;

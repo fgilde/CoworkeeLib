@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "សូមបើក JavaScript ដើម្បីបញ្ចប់ការត្រួតពិនិត្យសុវត្ថិភាព។",
   "Complete the security check and try again.": "សូមបញ្ចប់ការត្រួតពិនិត្យសុវត្ថិភាព ហើយព្យាយាមម្តងទៀត។",
   "Solve the security check first.": "សូមបញ្ចប់ការត្រួតពិនិត្យសុវត្ថិភាពជាមុនសិន។",
-  "The security check is not available right now. Try again later.": "ការត្រួតពិនិត្យសុវត្ថិភាពមិនអាចប្រើបានទេឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។"
+  "The security check is not available right now. Try again later.": "ការត្រួតពិនិត្យសុវត្ថិភាពមិនអាចប្រើបានទេឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។",
+  "Verifying…": "កំពុងត្រួតពិនិត្យ…",
+  "Verified": "បានត្រួតពិនិត្យ",
+  "The security check failed.": "ការត្រួតពិនិត្យសុវត្ថិភាពបានបរាជ័យ។"
 }

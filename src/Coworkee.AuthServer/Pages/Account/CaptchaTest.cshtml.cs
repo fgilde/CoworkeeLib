@@ -12,9 +12,10 @@ namespace Coworkee.AuthServer.Pages.Account;
 /// <c>/Account/CaptchaTest?type=&amp;siteKey=&amp;theme=&amp;origin=</c> (through /bff/captcha-test), and every solved token goes back to
 /// <c>origin</c> by postMessage; the app's API verifies it against the stored configuration. Only the public site key comes along, no secret and
 /// no stored configuration is read. Like the sign-in preview it answers only inside a frame of a registered client's origin (frame-ancestors), so the
-/// app's own content security policy never needs a provider's origins.
+/// app's own content security policy never needs a provider's origins. The self-hosted proof of work has no site key: the frame names the stored
+/// configuration (<c>type=ProofOfWork&amp;provider=&lt;id&gt;</c>) and the page signs a puzzle with its key and the test action, which no form accepts.
 /// </summary>
-public sealed class CaptchaTestModel(IOptions<AuthServerOptions> options) : PageModel
+public sealed class CaptchaTestModel(IOptions<AuthServerOptions> options, CaptchaVerifier verifier) : PageModel
 {
     public const string Path = "/Account/CaptchaTest";
 
@@ -25,10 +26,11 @@ public sealed class CaptchaTestModel(IOptions<AuthServerOptions> options) : Page
 
     public string Origin { get; private set; } = string.Empty;
 
-    public async Task<IActionResult> OnGetAsync(string? type, string? siteKey, string? theme, string? origin)
+    public async Task<IActionResult> OnGetAsync(string? type, string? siteKey, string? theme, string? origin, Guid? provider)
     {
+        var selfHosted = type == nameof(CaptchaProviderType.ProofOfWork);
         if (Request.Headers["Sec-Fetch-Dest"] != "iframe" || !Enum.GetNames<CaptchaProviderType>().Contains(type)
-            || siteKey is not { Length: > 0 and <= 500 } || siteKey.Any(char.IsControl)
+            || (selfHosted ? provider is null : siteKey is not { Length: > 0 and <= 500 } || siteKey.Any(char.IsControl))
             || !Uri.TryCreate(origin, UriKind.Absolute, out var parent) || parent.Scheme is not ("https" or "http"))
         {
             return NotFound();
@@ -43,8 +45,21 @@ public sealed class CaptchaTestModel(IOptions<AuthServerOptions> options) : Page
         }
 
         Theme = theme is "light" or "dark" ? theme : "system";
-        var provider = Enum.Parse<CaptchaProviderType>(type!);
-        Captcha = new CaptchaChallenge(provider, siteKey, CaptchaSettings.TestAction, CaptchaProviderInfo.For(provider));
+        if (selfHosted)
+        {
+            if (await verifier.GetTestChallengeAsync(provider!.Value, HttpContext.RequestAborted) is not { } challenge)
+            {
+                return NotFound();
+            }
+
+            Captcha = challenge;
+        }
+        else
+        {
+            var kind = Enum.Parse<CaptchaProviderType>(type!);
+            Captcha = new CaptchaChallenge(kind, siteKey!, CaptchaSettings.TestAction, CaptchaProviderInfo.For(kind));
+        }
+
         ViewData["CaptchaTheme"] = Theme;
         return Page();
     }

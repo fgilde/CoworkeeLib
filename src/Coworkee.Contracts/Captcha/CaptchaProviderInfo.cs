@@ -47,9 +47,15 @@ public sealed record CaptchaProviderInfo(
         // and https://developer.friendlycaptcha.com/docs/v2/guides/csp (frame-src *.frcapi.com; the widget talks to the same API)
         new(CaptchaProviderType.FriendlyCaptcha, "Friendly Captcha", "https://cdn.jsdelivr.net/npm/@friendlycaptcha/sdk@1.1.5/site.min.js", "frc-captcha",
             "frc-captcha-response", ["https://cdn.jsdelivr.net/npm/@friendlycaptcha/"], ["https://*.frcapi.com"], ["https://*.frcapi.com"], []),
+
+        // self-hosted: the library's own script solves it in a worker, nothing comes from elsewhere
+        new(CaptchaProviderType.ProofOfWork, "Proof of work", string.Empty, "pow-captcha", "pow-captcha-response", [], [], [], []),
     ];
 
     public static CaptchaProviderInfo For(CaptchaProviderType type) => All.Single(i => i.Type == type);
+
+    /// <summary>False for the self-hosted <see cref="CaptchaProviderType.ProofOfWork"/>: no site key and no secret key from a provider's console.</summary>
+    public bool NeedsKeys => Type != CaptchaProviderType.ProofOfWork;
 
     /// <summary>
     /// The script address for a site key: reCAPTCHA v3 names the key in the address, the others read it from the widget element. reCAPTCHA and hCaptcha
@@ -58,6 +64,11 @@ public sealed record CaptchaProviderInfo(
     /// </summary>
     public string ScriptFor(string siteKey, string? language = null)
     {
+        if (ScriptUrl.Length == 0)
+        {
+            return ScriptUrl;
+        }
+
         var parameters = new List<string>();
         if (Type == CaptchaProviderType.ReCaptchaV3)
         {

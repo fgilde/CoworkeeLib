@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Όσο αυτό είναι ενεργό, οι συνδέσεις, οι εγγραφές και οι φόρμες ανώνυμων στοιχείων ιστού περνούν χωρίς captcha όταν ο πάροχος δεν μπορεί να ελέγξει, και μαζί τους και τα bots. Ενεργοποιήστε το μόνο για να ξεπεραστεί μια διακοπή.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Κανείς δεν μπορεί να συνδεθεί εξαιτίας ενός χαλασμένου captcha; Ορίστε το Coworkee:Captcha:Disabled σε true στη ρύθμιση (μεταβλητή περιβάλλοντος Coworkee__Captcha__Disabled) και κάντε επανεκκίνηση: κάθε captcha μένει ανενεργό μέχρι να αφαιρεθεί η τιμή.",
   "Providers": "Πάροχοι",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ή Friendly Captcha με τα κλειδιά του λογαριασμού σας· τα μυστικά κλειδιά αποθηκεύονται κρυπτογραφημένα και δεν εμφανίζονται ποτέ ξανά.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ή Friendly Captcha με τα κλειδιά του λογαριασμού σας, ή η αυτοφιλοξενούμενη απόδειξη εργασίας χωρίς κλειδιά· τα μυστικά κλειδιά αποθηκεύονται κρυπτογραφημένα και δεν εμφανίζονται ποτέ ξανά.",
   "Add provider": "Προσθήκη παρόχου",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Δεν υπάρχει ακόμη πάροχος. Προσθέστε έναν με το κλειδί ιστότοπου και το μυστικό κλειδί από την κονσόλα διαχείρισης του παρόχου.",
   "Site key": "Κλειδί ιστότοπου",
@@ -3234,5 +3234,12 @@
   "Record": "Εγγραφή",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Οι γραμμές ενός συνόλου OData με σελιδοποίηση και ταξινόμηση· ένα κλικ σε μια γραμμή την επιλέγει.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Μία εγγραφή ενός συνόλου OData· ακολουθεί τη γραμμή που επιλέχθηκε σε πίνακα δεδομένων της ομάδας του.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Συνδέει τον επισκέπτη μέσω αναδυόμενου παραθύρου και μετά δείχνει ποιος είναι συνδεδεμένος και μια αποσύνδεση."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Συνδέει τον επισκέπτη μέσω αναδυόμενου παραθύρου και μετά δείχνει ποιος είναι συνδεδεμένος και μια αποσύνδεση.",
+  "Verifying…": "Έλεγχος…",
+  "Verified": "Ελέγχθηκε",
+  "Proof of work": "Απόδειξη εργασίας",
+  "Self-hosted": "Αυτοφιλοξενούμενο",
+  "Difficulty": "Δυσκολία",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Αυτοφιλοξενούμενο: το πρόγραμμα περιήγησης λύνει ένα μικρό υπολογιστικό πρόβλημα· χωρίς τρίτους και χωρίς κλειδιά. Ο διακομιστής υπογράφει τα προβλήματα με ένα κλειδί που δημιουργεί ο ίδιος και δεν εμφανίζει ποτέ.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Ο μεγαλύτερος αριθμός που ίσως χρειαστεί να δοκιμάσει το πρόγραμμα περιήγησης· η προεπιλογή διαρκεί περίπου μισό έως ένα δευτερόλεπτο σε ένα κινητό μεσαίας κατηγορίας. Μεγαλύτερη τιμή επιβραδύνει εξίσου τα bots και τους επισκέπτες."
 }

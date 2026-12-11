@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Dokud je to zapnuté, přihlášení, registrace a formuláře anonymních webových komponent projdou bez captchy, když ji poskytovatel nemůže ověřit, a s nimi i boti. Zapínejte jen pro překlenutí výpadku.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Kvůli rozbité captche se nikdo nemůže přihlásit? Nastavte v konfiguraci Coworkee:Captcha:Disabled na true (proměnná prostředí Coworkee__Captcha__Disabled) a restartujte: všechny captchy zůstanou vypnuté, dokud hodnotu neodstraníte.",
   "Providers": "Poskytovatelé",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha nebo Friendly Captcha s klíči vašeho účtu; tajné klíče se ukládají šifrovaně a už se nikdy nezobrazí.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha nebo Friendly Captcha s klíči vašeho účtu, nebo proof of work na vlastním hostingu bez klíčů; tajné klíče se ukládají šifrovaně a už se nikdy nezobrazí.",
   "Add provider": "Přidat poskytovatele",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Zatím žádný poskytovatel. Přidejte ho s klíčem webu a tajným klíčem z administrace poskytovatele.",
   "Site key": "Klíč webu",
@@ -3234,5 +3234,12 @@
   "Record": "Záznam",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Řádky sady OData se stránkováním a řazením; kliknutí na řádek ho vybere.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Jeden záznam sady OData; sleduje řádek vybraný v datové tabulce své skupiny.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Přihlásí návštěvníka přes vyskakovací okno, pak ukáže, kdo je přihlášen, a odhlášení."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Přihlásí návštěvníka přes vyskakovací okno, pak ukáže, kdo je přihlášen, a odhlášení.",
+  "Verifying…": "Probíhá kontrola…",
+  "Verified": "Zkontrolováno",
+  "Proof of work": "Proof of work",
+  "Self-hosted": "Vlastní hosting",
+  "Difficulty": "Obtížnost",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Vlastní hosting: prohlížeč vyřeší malou výpočetní úlohu; žádná třetí strana a žádné klíče. Server úlohy podepisuje klíčem, který sám vygeneruje a nikdy nezobrazí.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Nejvyšší číslo, které prohlížeč může muset vyzkoušet; výchozí hodnota trvá na telefonu střední třídy asi půl až jednu sekundu. Vyšší zpomalí boty i návštěvníky stejně."
 }

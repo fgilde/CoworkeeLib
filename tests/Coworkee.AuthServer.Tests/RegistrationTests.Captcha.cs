@@ -4,6 +4,8 @@ using Coworkee.Contracts.Captcha;
 using Coworkee.Contracts.Settings;
 using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Auditing;
+using Coworkee.Testing;
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +42,34 @@ public sealed partial class RegistrationTests
         (refused.Action, refused.Succeeded, refused.UserId).ShouldBe((SecurityActions.Registration, false, null));
         refused.Details!.ShouldContain("nia@acme.test");
         refused.Details!.ShouldContain(CaptchaFailures.MissingToken);
+    }
+
+    [Fact]
+    public async Task The_proof_of_work_on_the_last_step_creates_the_account_with_a_solved_puzzle_only()
+    {
+        var id = await Captchas.UseAsync(app, _setup, CaptchaSettings.Registration, CaptchaProviderType.ProofOfWork);
+        var browser = app.Browser();
+        var wizard = await new RegistrationWizard(browser).FillAsync("pia@acme.test");
+        var challenge = Captchas.ProofOfWork(wizard.Html);
+        wizard.Html.ShouldContain("data-refresh=\"/Account/Register?handler=Challenge\"");
+        challenge.Salt.ShouldEndWith("&action=register");
+
+        // a puzzle of the sign-in (the same configuration) is refused here
+        await Captchas.SetAsync(app, CaptchaSettings.SignIn, id.ToString());
+        var signIn = Captchas.ProofOfWork(await app.Browser().GetStringAsync("/Account/Login", Ct));
+        await wizard.SubmitAsync([("pow-captcha-response", ProofOfWorkSolver.Solve(signIn))], Passport);
+        wizard.Errors.ShouldBe(["Complete the security check and try again."]);
+        (await app.InDbAsync(db => db.Set<User>().AnyAsync(u => u.Email == "pia@acme.test", Ct))).ShouldBeFalse();
+
+        // the expired page's fresh puzzle, from the same handler auth.js asks
+        var fresh = await browser.GetFromJsonAsync<ProofOfWorkChallenge>("/Account/Register?handler=Challenge", Ct);
+        fresh!.Salt.ShouldEndWith("&action=register");
+        await wizard.SubmitAsync([("pow-captcha-response", ProofOfWorkSolver.Solve(fresh))], Passport);
+        wizard.Html.ShouldContain("Check your inbox to confirm your email address.");
+        (await app.InDbAsync(db => db.Set<User>().AnyAsync(u => u.Email == "pia@acme.test", Ct))).ShouldBeTrue();
+        app.CaptchaHttp.Requests.ShouldBeEmpty();
+        var refused = (await app.InDbAsync(db => db.Set<SecurityEvent>().Where(e => e.Reason == SecurityReasons.CaptchaFailed).ToListAsync(Ct))).ShouldHaveSingleItem();
+        refused.Details!.ShouldContain(CaptchaFailures.WrongAction);
     }
 
     [Fact]

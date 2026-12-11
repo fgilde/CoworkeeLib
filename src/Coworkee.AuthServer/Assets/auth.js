@@ -170,7 +170,7 @@
       failed();
     }
   };
-  for (const box of document.querySelectorAll('form [data-captcha]')) {
+  for (const box of document.querySelectorAll('form [data-captcha]:not([data-captcha=ProofOfWork])')) {
     const form = box.closest('form');
     const v3 = box.querySelector('input[data-sitekey]');
     const missing = box.querySelector('.captcha-missing');
@@ -201,6 +201,51 @@
         v3.dataset.failed = 'true';
         form.requestSubmit(submitter);
       });
+    });
+  }
+
+  // the self-hosted proof of work: pow-worker.js finds the number as soon as the page is there, the status tells it (role=status), the solved payload
+  // (ALTCHA's Base64 JSON) is the token. A form sent before it is solved, or after its puzzle expired (a new one comes from the page's handler), waits for
+  // the solve; when solving fails the form goes without a token and the server answers with its message. Registered before the busy marker below.
+  for (const pow of document.querySelectorAll('[data-captcha=ProofOfWork] .pow-captcha')) {
+    const field = pow.querySelector('input');
+    const status = pow.querySelector('.pow-status');
+    let challenge = JSON.parse(pow.dataset.challenge), solving = null;
+    const expires = () => Number(new URLSearchParams(challenge.salt.split('?')[1]).get('expires')) * 1000;
+    const show = state => {
+      pow.dataset.state = state;
+      status.textContent = pow.dataset[`text${state[0].toUpperCase()}${state.slice(1)}`];
+    };
+    const solve = () => solving ??= (async () => {
+      show('verifying');
+      field.value = '';
+      if (pow.dataset.refresh && Date.now() > expires() - 30000) {
+        const response = await fetch(pow.dataset.refresh, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`the new puzzle answered ${response.status}`);
+        challenge = await response.json();
+      }
+      const number = await new Promise((resolve, reject) => {
+        const worker = new Worker(pow.dataset.worker);
+        worker.onmessage = e => { worker.terminate(); resolve(e.data); };
+        worker.onerror = e => { worker.terminate(); reject(e); };
+        worker.postMessage(challenge);
+      });
+      if (number === null) throw new Error('the puzzle has no solution');
+      const { algorithm, signature, salt } = challenge;
+      field.value = btoa(JSON.stringify({ algorithm, challenge: challenge.challenge, number, salt, signature }));
+      show('verified');
+    })().catch(e => {
+      console.error('auth.js: the security check failed.', e);
+      show('failed');
+    }).finally(() => solving = null);
+    solve();
+
+    const form = pow.closest('form');
+    form?.addEventListener('submit', e => {
+      if (e.submitter?.formNoValidate || pow.dataset.state === 'failed' || (field.value && Date.now() < expires() - 5000)) return;
+      e.preventDefault();
+      const submitter = e.submitter;
+      solve().then(() => form.requestSubmit(submitter));
     });
   }
 
