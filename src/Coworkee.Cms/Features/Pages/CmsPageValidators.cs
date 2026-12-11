@@ -1,3 +1,4 @@
+using System.Globalization;
 using Coworkee.Cms.Domain;
 using Coworkee.Contracts.Cms;
 using Coworkee.Contracts.Navigation;
@@ -37,7 +38,38 @@ internal sealed class SaveCmsPageValidator : AbstractValidator<SaveCmsPageReques
             .WithMessage($"At most {SaveCmsPageRequest.MaxAllowedDomains} domains.");
         RuleForEach(p => p.AllowedDomains).Must(SaveCmsPageRequest.IsDomain)
             .WithMessage("Enter host names such as tracking.example.com, without https:// or a path, one per line.");
+
+        RuleFor(p => p.Translations).Must(t => t is null || t.Count <= SaveCmsPageRequest.MaxTranslations)
+            .WithMessage($"At most {SaveCmsPageRequest.MaxTranslations} translations.");
+        RuleFor(p => p.Translations).Must(t => t is null || t.Where(x => IsCulture(x?.Culture)).DistinctBy(x => CultureName(x.Culture)).Count() == t.Count(x => IsCulture(x?.Culture)))
+            .WithMessage("Each language can have one translation only.");
+        RuleForEach(p => p.Translations).NotNull().WithMessage("The content is missing.").ChildRules(translation =>
+        {
+            translation.RuleFor(t => t.Culture).Must(IsCulture).WithMessage("Choose a known language for each translation.");
+            translation.RuleFor(t => t.Title).MaximumLength(SaveCmsPageRequest.TitleLength).WithMessage("The title is too long.");
+            translation.RuleFor(t => t.Content).NotNull().WithMessage("The content is missing.").MaximumLength(SaveCmsPageRequest.ContentLength).WithMessage("The content is too long.");
+        });
     }
+
+    /// <summary>A culture .NET knows (<c>de</c>, <c>de-CH</c>), not the invariant one, of at most <see cref="CmsPageTranslationDto.CultureLength"/> characters.</summary>
+    internal static bool IsCulture(string? culture)
+    {
+        if (string.IsNullOrWhiteSpace(culture) || culture.Trim().Length > CmsPageTranslationDto.CultureLength)
+        {
+            return false;
+        }
+
+        try
+        {
+            return CultureInfo.GetCultureInfo(culture.Trim(), predefinedOnly: true).Name.Length > 0;
+        }
+        catch (CultureNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static string CultureName(string culture) => CultureInfo.GetCultureInfo(culture.Trim()).Name;
 
     internal const string SlugTaken = "Another page already uses this address.";
 

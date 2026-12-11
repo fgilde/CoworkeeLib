@@ -32,7 +32,7 @@ public sealed class CoworkeeCmsModule : CoworkeeModule, IWebModule
         services.AddScoped<CmsAccessService>();
         // the admin list (a data table: search, filters, sorting, export); the source and the access lists stay with the page API
         services.AddODataEntity<Domain.CmsPage>("CmsPages", CmsPermissions.Manage,
-            o => o.Hide(p => p.Content, p => p.RenderedHtml, p => p.RoleIds, p => p.GroupIds).DisplayName("CMS pages"));
+            o => o.Hide(p => p.Content, p => p.RenderedHtml, p => p.Translations, p => p.RoleIds, p => p.GroupIds).DisplayName("CMS pages"));
         services.TryAddSingleton(TimeProvider.System);
     }
 

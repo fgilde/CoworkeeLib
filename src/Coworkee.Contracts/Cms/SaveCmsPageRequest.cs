@@ -11,6 +11,8 @@ namespace Coworkee.Contracts.Cms;
 /// <param name="AllowedDomains">Only requests for these host names find the page (<c>tracking.example.com</c>, without scheme, port or path); empty is any
 /// host. Others get 404. Null keeps the page's domains on an update (none on a create).</param>
 /// <param name="ExpectedVersion">On an update: the version the editor started from; another save in between answers 409 Conflict. Null skips the check.</param>
+/// <param name="Translations">The page in other languages, one per culture (at most <see cref="MaxTranslations"/>); <see cref="Title"/> and
+/// <see cref="Content"/> are the page in every other language. Null keeps the page's translations on an update (none on a create); empty removes them.</param>
 public sealed record SaveCmsPageRequest(
     string Slug,
     string Title,
@@ -25,7 +27,8 @@ public sealed record SaveCmsPageRequest(
     int FooterOrder = 0,
     int? ExpectedVersion = null,
     IReadOnlyList<string>? AllowedIpRanges = null,
-    IReadOnlyList<string>? AllowedDomains = null)
+    IReadOnlyList<string>? AllowedDomains = null,
+    IReadOnlyList<CmsPageTranslationDto>? Translations = null)
 {
     public const int SlugLength = 200;
     public const int TitleLength = 200;
@@ -36,6 +39,7 @@ public sealed record SaveCmsPageRequest(
     public const int MaxGroups = 100;
     public const int MaxAllowedIpRanges = 50;
     public const int MaxAllowedDomains = 50;
+    public const int MaxTranslations = 50;
     /// <summary>The longest IP range (an IPv6 address with prefix) and host name (253 characters) fit.</summary>
     public const int AllowedEntryLength = 253;
 
