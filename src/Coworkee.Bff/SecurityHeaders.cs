@@ -45,12 +45,13 @@ public static class SecurityHeaders
         var ancestors = policy.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .FirstOrDefault(d => d.StartsWith("frame-ancestors", StringComparison.OrdinalIgnoreCase)) ?? "frame-ancestors 'self'";
         var referrer = options.SecurityHeaders.ReferrerPolicy;
+        var frames = app.Services.GetService<NavigationFrameSources>();
         ((IApplicationBuilder)app).Properties[Marker] = true;
         app.Use((context, next) =>
         {
             var headers = context.Response.Headers;
             // set when the answer starts, so headers the reverse proxy copies from the API do not show up twice
-            context.Response.OnStarting(() =>
+            context.Response.OnStarting(async () =>
             {
                 headers.XContentTypeOptions = "nosniff";
                 // only for answers without an own policy: files from the API keep their sandbox, the loading screen logo its own;
@@ -60,12 +61,12 @@ public static class SecurityHeaders
                 {
                     headers.ContentSecurityPolicy = framed;
                 }
-                else
+                else if (!headers.ContainsKey("Content-Security-Policy"))
                 {
-                    headers.TryAdd("Content-Security-Policy", policy);
+                    // the app's pages show the navigation's own links to other sites in a frame
+                    var page = frames is not null && context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true;
+                    headers.ContentSecurityPolicy = page ? WithFrameSources(policy, await frames!.GetAsync(context)) : policy;
                 }
-
-                return Task.CompletedTask;
             });
             return next(context);
         });
@@ -96,6 +97,21 @@ public static class SecurityHeaders
 
         static HashSet<string> Sources(string directive) =>
             new(directive.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The policy with <paramref name="sources"/> added to its <c>frame-src</c>; a policy without one (a replaced policy) stays as it is.</summary>
+    internal static string WithFrameSources(string policy, IReadOnlyList<string> sources)
+    {
+        var directives = policy.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        var at = directives.FindIndex(d => d.Equals("frame-src", StringComparison.OrdinalIgnoreCase) || d.StartsWith("frame-src ", StringComparison.OrdinalIgnoreCase));
+        if (at < 0 || sources.Count == 0)
+        {
+            return policy;
+        }
+
+        var own = directives[at].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        directives[at] = string.Join(' ', own.Concat(sources.Where(s => !own.Contains(s, StringComparer.OrdinalIgnoreCase))));
+        return string.Join("; ", directives);
     }
 
     internal static string ContentSecurityPolicy(BffOptions options, bool development)

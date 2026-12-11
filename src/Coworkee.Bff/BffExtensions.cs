@@ -50,6 +50,7 @@ public static class BffExtensions
         builder.Services.AddScoped<TokenRefresher>();
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<LoadingScreenSource>();
+        builder.Services.AddSingleton<NavigationFrameSources>();
         builder.Services.AddHttpClient(LoadingScreenSource.Client, client =>
             {
                 client.BaseAddress = Uri.TryCreate(options.ApiAddress.TrimEnd('/') + "/", UriKind.Absolute, out var api) ? api : null;
