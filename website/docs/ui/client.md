@@ -76,11 +76,11 @@ For pure UI cases an entry can decide itself: `Visible: sp => sp.GetRequiredServ
 
 ### Navigation editor
 
-Under *Administration → User interface → Navigation* (`/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. Every link the contributors provide is listed. Links are dragged (or moved with the buttons) within and between **sections** (the menu's groups; *Hidden* last), renamed, given another icon, hidden, and limited with *Visible for…* (permissions and identity groups, the same dialog as in the header). Sections can be created, renamed, re-iconed, nested below another section, moved and deleted when empty. *Add entry* hangs a report, a CMS page or another target of a module into the menu (each with who may open it under its title), *Add link* any address (new tab optional). *Reset to defaults* saves an empty setting. The editor says *section* for the menu's groups; *group* always means an identity group. Like the header page, the editor opens only for users of the system tenant (`HostOnly`): the setting is global.
+Under *Administration → User interface → Navigation* (`/admin/navigation`, same permission as the header page) an administrator arranges the menu without code. Every link the contributors provide is listed. Links are dragged (or moved with the buttons) within and between **sections** (the menu's groups; *Hidden* last), renamed, given another icon, hidden, and limited with *Visible for…* (permissions and identity groups, the same dialog as in the header). Sections can be created, renamed, re-iconed, nested below another section, moved and deleted when empty. *Add entry* hangs a report, a CMS page or another target of a module into the menu (each with who may open it under its title), *Add link* any address. Each entry's *Edit…* also chooses how it opens, see [How an entry opens](#how-an-entry-opens). *Reset to defaults* saves an empty setting. The editor says *section* for the menu's groups; *group* always means an identity group. Like the header page, the editor opens only for users of the system tenant (`HostOnly`): the setting is global.
 
 Visible for only narrows: a link keeps its permission, feature, `HostOnly` and `Visible` checks, a report entry shows only to users who can open the report, and an emptied section does not show. Hiding is cosmetic, pages and APIs keep their own checks. Home stays first and is not configurable. A saved navigation reaches every signed-in user at once. The groups of *Visible for* are groups of the tenant the setting is evaluated in: in an installation with several tenants a group limit hides the entry in every other tenant. The command palette and the assistant do not apply `Navigation.Items` yet: they still list the contributed links as the code declares them.
 
-The arrangement is the global setting `Navigation.Items`, a JSON list in menu order. A row without `key` is a section row (`section` is its path, `A/B` nests; `title` its display name), a row with `key` places a link: the `key` of a link is its `Href`, own entries use `link:<n>` (with `href`, `newTab`) or `kind:id` such as `report:7` (with `target`). The `href` of an own link is a relative address (`/docs`) or one starting with `http://` or `https://`; a row with any other address (`javascript:`, `data:`, `//host`) is ignored. A link row without `section` sits at the top level. A section row needs `section`, a link row `key`; everything else is optional. Icons (here, in the header and on CMS pages, `NavIcons.Safe`) are one of: a MudBlazor icon string (plain SVG shapes); the name of a Material icon, drawn as its SVG (`HelpOutline` in the library's outlined style, `Filled.Help`, `Rounded.Help`, `Sharp.Help`, `TwoTone.Help`, also `Icons.Material.Filled.Help`; case does not matter); or icon font classes with a hyphen or a space (`fas fa-home`, `bi-house`). A single word that names no Material icon gets the default icon, as does other markup:
+The arrangement is the global setting `Navigation.Items`, a JSON list in menu order. A row without `key` is a section row (`section` is its path, `A/B` nests; `title` its display name), a row with `key` places a link: the `key` of a link is its `Href`, own entries use `link:<n>` (with `href`) or `kind:id` such as `report:7` (with `target`). The `href` of an own link is a relative address (`/docs`) or one starting with `http://` or `https://`; a row with any other address (`javascript:`, `data:`, `//host`) is ignored. A link row without `section` sits at the top level. A section row needs `section`, a link row `key`; everything else is optional. Icons (here, in the header and on CMS pages, `NavIcons.Safe`) are one of: a MudBlazor icon string (plain SVG shapes); the name of a Material icon, drawn as its SVG (`HelpOutline` in the library's outlined style, `Filled.Help`, `Rounded.Help`, `Sharp.Help`, `TwoTone.Help`, also `Icons.Material.Filled.Help`; case does not matter); or icon font classes with a hyphen or a space (`fas fa-home`, `bi-house`). A single word that names no Material icon gets the default icon, as does other markup:
 
 ```json
 [
@@ -88,13 +88,15 @@ The arrangement is the global setting `Navigation.Items`, a JSON list in menu or
   {"key": "/shipments", "section": "Shipping", "title": "Shipments", "hidden": false,
    "permissions": ["Shipping.Shipments.View"], "match": "Any", "groups": ["<group id>"]},
   {"key": "report:7", "target": "report:7", "section": "Insights", "title": "Volumes 2026"},
-  {"key": "link:2", "href": "https://example.com", "newTab": true, "title": "Help"}
+  {"key": "link:2", "href": "https://example.com", "openMode": "InLayout", "title": "Help"}
 ]
 ```
 
+`openMode` (`Default`, `InLayout`, `Standalone`; left out: `Default`) is how a row's entry opens, for contributed links, targets and own links alike. Rows saved before it with `"newTab": true` read as `Standalone`; the next save writes `openMode` only.
+
 Links the list does not name keep their place from code and follow their default neighbour; names of links that are gone are ignored; contributed links on the same address are one entry (the first wins); an empty or invalid setting is the navigation from code. The code-level `NavigationMenuOptions` (`Place`, `Hide`, `OrderGroup`, `IconForGroup`) stay the defaults the setting starts from, so an app keeps declaring its menu in code and administrators only deviate from it.
 
-A module adds its own kinds of entries (the reporting client does it for `report`, the [CMS client](../modules/cms.md#navigation-header-and-footer) for `page`; each kind is registered once) with an `INavigationTargetProvider`: the kind, what the administrator may pick, which of given ids the current user may open, the address of an id, and an event when that changes (a report shared or deleted). Navigation and header both use all registered providers; `Access` is a read-only text of who may open a target, shown in *Visible for…*, and null means everyone who may use the module.
+A module adds its own kinds of entries (the reporting client does it for `report`, the [CMS client](../modules/cms.md#navigation-header-and-footer) for `page`; each kind is registered once) with an `INavigationTargetProvider`: the kind, what the administrator may pick, which of given ids the current user may open, the address of an id, and an event when that changes (a report shared or deleted). `OpenMode(id)` is how an entry of the target opens by default (a default interface method: in the layout); it is asked after `PickableAsync` or `OpenableAsync`, so a provider answers from what it loaded and raises `Changed` when it changes. Navigation and header both use all registered providers; `Access` is a read-only text of who may open a target, shown in *Visible for…*, and null means everyone who may use the module.
 
 ```csharp
 internal sealed class DocumentTargets(IDocumentsApi documents, RealtimeClient realtime) : INavigationTargetProvider
@@ -123,9 +125,30 @@ internal sealed class DocumentTargets(IDocumentsApi documents, RealtimeClient re
 services.AddScoped<INavigationTargetProvider, DocumentTargets>();
 ```
 
+#### How an entry opens
+
+Every entry has an open mode (`NavOpenMode`): *Default*, *In the layout* or *In a new tab*, chosen under *Opens* in the entry's edit dialog. *Default* shows what it resolves to, e.g. *Default (in the layout)*, and follows the target:
+
+| Entry | Default |
+|---|---|
+| a page of the app | in the layout |
+| a contributed link | in the layout, unless the code declares another one (`new CoworkeeNavItem(..., OpenMode: NavOpenMode.Standalone)`); the library's *Reference* (API) and *Workflow designer* open in a new tab |
+| a target of a module | as its provider says (`INavigationTargetProvider.OpenMode(id)`, in the layout unless the provider overrides it): a [CMS page without the app's layout](../modules/cms.md#without-layout) opens in a new tab and follows the page when it changes |
+| an own link | to another site (`https://…`) in a new tab, to a page of the app (`/docs`) in the layout |
+
+*In a new tab* opens the entry in a new tab (`noopener`), and the menu shows a small open-in-new sign at the end of the entry, in the tree, the mini strip and its section menus. A page of the app opens with `embed=1` (its other query parameters kept), so it shows [without app bar, navigation and footer](#embedded-pages); a page of the server (`ForceLoad`) and another site open as they are.
+
+*In the layout* goes to a page of the app as usual. A page of the server or another site shows in a frame inside the layout, on the page `/view?entry=<key>` (page key `view`), with the entry's icon and title and *Open in a new tab* at the top right. The page takes only the entry's key from the address and shows what that entry of the navigation the current user sees points to; an entry he may not see (*Visible for*, permissions, a target he may not open), an unknown key and an entry that does not open in the layout show *This entry of the navigation does not exist, or you may not open it.* No address from the query string is ever framed. Another site gets the sandbox of the embed widget (`allow-scripts allow-same-origin allow-popups allow-forms`, no referrer), a page of the app's own server none, so the API reference keeps working. The page follows the navigation: a changed or removed entry updates it at once. Like every page of the library it moves with `Pages.Replace("view", "/frame")`; with `Pages.Disable("view")` such entries open as they are, in the same tab.
+
+Another site shows in the frame only when it allows it (`X-Frame-Options`, `frame-ancestors` of its Content-Security-Policy); the edit dialog says so when such a link opens in the layout. The content security policy of the app's pages must allow it too: `UseCoworkeeSecurityHeaders` adds the origins of own links that open in the layout to `frame-src` of the app's pages for signed-in users (see [Security headers of the web app](../security/authentication.md#security-headers-of-the-web-app)).
+
+![The edit dialog of a navigation link with its open mode, and the open-in-new sign at the entries that open in a new tab](../assets/screenshots/nav-open-mode-light.webp){ .shot loading=lazy }
+
+![Another site in the layout on the frame page, with Open in a new tab](../assets/screenshots/nav-open-mode-frame-dark.webp){ .shot loading=lazy }
+
 ## App bar
 
-The app bar shows the search button of the [command palette](command-palette.md) (Ctrl+K), the theme menu, right to left switch, dark mode, notifications, user menu and the about dialog; on phones the secondary entries share one menu, see [Phones, installable app and push](phones-and-pwa.md). Add your own components:
+The app bar shows the search button of the [command palette](command-palette.md) (Ctrl+K), the theme menu, right to left switch, dark mode, notifications, user menu, *Open in a new tab without layout* (id `standalone`: the current page with `embed=1` in a new tab; a page without layout has no app bar, so it never shows there) and the about dialog; on phones the secondary entries share one menu, see [Phones, installable app and push](phones-and-pwa.md). Add your own components:
 
 ```csharp
 internal sealed class LanguageBar : IAppBarContributor

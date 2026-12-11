@@ -176,6 +176,8 @@ Der Inline-`onerror`-Fallback von `MudExFileDisplay` ist nicht erlaubt: Sein Skr
 
 In Development erlaubt `connect-src` zusätzlich `http://localhost:*`, `ws://localhost:*` und `wss://localhost:*` (Browser Link und Hot Reload). Antworten mit eigener Policy (hochgeladene Dateien, auch wenn der Web-Host sie von der API weiterleitet, und das Logo des Ladebildschirms) behalten sie und bekommen keine zweite.
 
+Seiten (HTML-Antworten) angemeldeter Benutzer erlauben in `frame-src` außerdem die Herkünfte der eigenen Links der Navigation, die [eine andere Website im Layout öffnen](../ui/client.md#wie-ein-eintrag-offnet): Der Web-Host liest sie mit dem Token des Besuchers aus den Client-Einstellungen der API und behält sie 30 Sekunden für alle, eine geänderte Navigation erreicht also danach geladene Seiten; eine vorher geladene Seite behält die frühere Liste bis zum Neuladen. Eine ersetzte Policy bekommt sie nur, wenn sie eine `frame-src`-Direktive hat.
+
 Weitere Quellen pro Direktive kommen aus `Coworkee:Bff:SecurityHeaders:Sources` oder dem Callback; `ContentSecurityPolicy` ersetzt die ganze Policy (frame-ancestors setzt du dann selbst), `ReferrerPolicy` die Referrer-Policy:
 
 ```csharp

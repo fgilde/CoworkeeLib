@@ -435,6 +435,16 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Fleet map entry: how it opens, with the framing hint](assets/screenshots/nav-open-mode-light.webp){ loading=lazy }
+<figcaption>Fleet map entry: how it opens, with the framing hint</figcaption>
+</figure>
+
+<figure markdown>
+![Another site in the layout, Fleet map on the frame page](assets/screenshots/nav-open-mode-frame-dark.webp){ loading=lazy }
+<figcaption>Another site in the layout, Fleet map on the frame page</figcaption>
+</figure>
+
+<figure markdown>
 ![A public page signed out, with the footer](assets/screenshots/cms-public-page-light.webp){ loading=lazy }
 <figcaption>A public page signed out, with the footer</figcaption>
 </figure>
