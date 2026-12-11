@@ -15,8 +15,10 @@
     (() => {
       const config = /*config*/null;
       const loader = document.createElement('script');
-      loader.src = 'cw.js';
-      loader.dataset.api = config.api;
+      loader.src = config.base + 'cw.js';
+      // bff: served by the app's backend on the app's origin (the developer portal's "as me"); the widgets call the API through it, with its cookie
+      loader.dataset.api = config.bff ? location.origin + '/' : config.api;
+      if (config.bff) loader.dataset.bff = '1';
       if (config.key) loader.dataset.key = config.key;
       if (config.culture) loader.dataset.culture = config.culture;
       if (config.theme) loader.dataset.theme = config.theme;

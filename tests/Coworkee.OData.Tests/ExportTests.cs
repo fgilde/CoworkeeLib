@@ -304,6 +304,24 @@ public sealed class ExportTests(ODataApp app) : IAsyncLifetime
             .ShouldBe(["SerialCode", "Drill", "Hammer", "Lamp"]);
     }
 
+    // the web component editor's column list: the route's names, a renamed protected property denied by its CLR name all the same
+    [Fact]
+    public async Task Readable_columns_use_the_routes_names_and_deny_by_clr_name()
+    {
+        var models = app.App.Services.GetRequiredService<ODataModels>();
+        await using var scope = app.App.Services.CreateAsyncScope(); // nobody signed in: the protected Category is denied
+
+        var aliased = await ODataEntityAccess.ReadableColumnsAsync(scope.ServiceProvider, typeof(Gadget), models.Of("alias/odata"), Ct);
+        aliased.ShouldContain("Name");
+        aliased.ShouldNotContain("Kind"); // Category under its alias
+        aliased.ShouldNotContain("Category");
+        aliased.ShouldNotContain("SerialCode"); // hidden
+
+        var camel = await ODataEntityAccess.ReadableColumnsAsync(scope.ServiceProvider, typeof(Gadget), models.Of("rt/odata"), Ct);
+        camel.ShouldContain("name");
+        camel.ShouldNotContain("category");
+    }
+
     [Fact]
     public async Task The_file_name_of_the_query_names_the_download_the_job_and_the_ready_line()
     {

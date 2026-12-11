@@ -1,4 +1,5 @@
 using Coworkee.Contracts.Widgets;
+using Coworkee.Widgets.Library;
 
 namespace Coworkee.Widgets.Tests;
 
@@ -43,6 +44,22 @@ public sealed class WidgetManifestTests
         var registry = new WidgetRegistry().Add<ListWidget>("cw-list", o => o.Emits<Counted>());
 
         WidgetManifestBuilder.Build(registry).Widgets.Single().Events.Single().Fields.Select(f => f.Type).ShouldBe(["number", "number", "number", "number"]);
+    }
+
+    // the editors offer the readable sets and the chosen set's properties for these; a key stays guid
+    [Fact]
+    public void The_library_tables_name_their_set_and_columns_by_format()
+    {
+        var widgets = WidgetManifestBuilder.Build(new WidgetRegistry().AddLibraryWidgets()).Widgets.ToDictionary(w => w.Tag);
+
+        var table = widgets["cw-data-table"];
+        (Parameter(table, "Set").Format, Parameter(table, "Columns").Format).ShouldBe((WidgetFormats.ODataSet, "odata-columns:set"));
+        WidgetFormats.ColumnsOf(Parameter(table, "Columns").Format).ShouldBe("set");
+        Parameter(table, "Filter").Format.ShouldBeNull();
+        var record = widgets["cw-record"];
+        (Parameter(record, "Set").Format, Parameter(record, "Fields").Format).ShouldBe((WidgetFormats.ODataSet, "odata-columns:set"));
+        WidgetFormats.ColumnsOf(WidgetFormats.ODataSet).ShouldBeNull();
+        WidgetFormats.ColumnsOf(WidgetFormats.ODataColumns).ShouldBeNull();
     }
 
     private sealed record Counted(uint A, ulong B, ushort C, sbyte D);

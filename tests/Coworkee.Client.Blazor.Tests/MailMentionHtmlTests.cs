@@ -42,6 +42,22 @@ public sealed class MailMentionHtmlTests
             .ShouldContain($"data-__type=\"{MailPlaceholder.MentionType}\"");
     }
 
+    // the visual editor's chip click: each protected chip with its place in the markup and its source, placeholders are no chips of that kind
+    [Fact]
+    public void Chips_lists_the_protected_markup_with_its_place()
+    {
+        const string body = "<p>{{ user.first_name }}</p><cw-test page-size=\"3\"></cw-test><p>x</p><cw-other></cw-other>";
+        var html = MailMentionHtml.ToMentions(body, Known);
+
+        var chips = MailMentionHtml.Chips(html);
+
+        chips.Select(c => c.Raw).ShouldBe(["<cw-test page-size=\"3\"></cw-test>", "<cw-other></cw-other>"]);
+        var first = chips[0];
+        var replaced = html[..first.Start] + MailMentionHtml.ToMentions("<cw-test></cw-test>", Known) + html[first.End..];
+        MailMentionHtml.ToScriban(replaced, Known).ShouldBe("<p>{{ user.first_name }}</p><cw-test></cw-test><p>x</p><cw-other></cw-other>");
+        MailMentionHtml.Chips("<p>plain</p>").ShouldBeEmpty();
+    }
+
     [Fact]
     public void Unknown_placeholders_stay_text()
     {

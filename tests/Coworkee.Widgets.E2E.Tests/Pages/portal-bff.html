@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The developer portal, as me</title>
+  <script type="module">
+    // the portal's "As me" preview: the backend (here the test host's stand-in) serves the widgets' frame page on this origin, and the widget calls
+    // the API through it with the session cookie; ?set= another set
+    import { listen } from './widget-preview.js';
+    const query = new URLSearchParams(location.search);
+    const frame = document.querySelector('iframe');
+    listen(frame, ['__API_ORIGIN__', location.origin], { invokeMethodAsync: () => {} });
+    const attrs = JSON.stringify({ set: query.get('set') || 'Notes', columns: 'Title' });
+    frame.src = '/bff/widgets/frame?tag=cw-data-table&attrs=' + encodeURIComponent(attrs);
+  </script>
+</head>
+<body>
+  <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" style="width:100%;height:320px;border:0"></iframe>
+</body>
+</html>

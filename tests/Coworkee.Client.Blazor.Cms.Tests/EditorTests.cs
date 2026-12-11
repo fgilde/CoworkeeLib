@@ -561,6 +561,67 @@ public sealed class EditorTests : CmsTestBase
         editor.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(i => i.Arguments.OfType<string>().Any(a => a.Contains("data-value=\"&lt;cw-test&gt;\""))));
     }
 
+    // a click on a web component's chip in the visual editor: the dialog with its attributes, Apply replaces just that tag
+    [Fact]
+    public async Task Clicking_a_web_component_chip_edits_its_attributes()
+    {
+        ServeWidgets();
+        var dialogs = Render<MudDialogProvider>();
+        var editor = Edit(HtmlPage("<p>A</p><cw-test page-size=\"3\"></cw-test><p>B</p><cw-other></cw-other>"));
+        editor.WaitForAssertion(() => JSInterop.Invocations.ShouldContain(i => i.Identifier == "chipClicks"));
+        var body = editor.FindComponent<MailBodyEditor>();
+
+        var editing = editor.InvokeAsync(() => body.Instance.OnChipClicked(0, "<cw-test page-size=\"3\"></cw-test>"));
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid=widget-insert-tag]").TextContent.ShouldBe("<cw-test page-size=\"3\"></cw-test>"));
+        dialogs.Markup.ShouldContain("Edit web component");
+        dialogs.FindComponents<MudSelect<WidgetDto>>().ShouldBeEmpty(); // editing a tag keeps its kind
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<WidgetPropertyEditor>().Instance.ValuesChanged.InvokeAsync(
+            new Dictionary<string, object?> { ["PageSize"] = 5d, ["Dense"] = true }));
+        dialogs.Find("[data-testid=widget-insert-ok]").TextContent.Trim().ShouldBe("Apply");
+        await dialogs.Find("[data-testid=widget-insert-ok]").ClickAsync(new());
+        await editing;
+
+        editor.WaitForAssertion(() => body.Instance.Value.ShouldBe("<p>A</p><cw-test page-size=\"5\" dense></cw-test><p>B</p><cw-other></cw-other>"));
+        editor.Find("[data-testid=cms-unsaved]").ShouldNotBeNull();
+
+        // cancelled: nothing changes
+        editing = editor.InvokeAsync(() => body.Instance.OnChipClicked(1, "<cw-other></cw-other>"));
+        dialogs.WaitForElement("[data-testid=widget-insert]");
+        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await editing;
+        body.Instance.Value.ShouldBe("<p>A</p><cw-test page-size=\"5\" dense></cw-test><p>B</p><cw-other></cw-other>");
+    }
+
+    // Apply rewrites the manifest's attributes only: group, class, data-* and the children stay
+    [Fact]
+    public async Task Editing_a_chip_keeps_what_the_dialog_does_not_know()
+    {
+        ServeWidgets();
+        var dialogs = Render<MudDialogProvider>();
+        const string element = "<cw-test group=\"a\" class=\"big\" data-x=\"1\" page-size=\"3\"><span>child</span></cw-test>";
+        var editor = Edit(HtmlPage("<p>A</p>" + element));
+        var body = editor.FindComponent<MailBodyEditor>();
+        var raw = Components.Mail.MailMentionHtml.Chips(Components.Mail.MailMentionHtml.ToMentions(body.Instance.Value, [])).Single().Raw;
+
+        var editing = editor.InvokeAsync(() => body.Instance.OnChipClicked(0, raw));
+        dialogs.WaitForElement("[data-testid=widget-insert-tag]");
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<WidgetPropertyEditor>().Instance.ValuesChanged.InvokeAsync(
+            new Dictionary<string, object?> { ["PageSize"] = 5d, ["Dense"] = true }));
+        await dialogs.Find("[data-testid=widget-insert-ok]").ClickAsync(new());
+        await editing;
+
+        editor.WaitForAssertion(() => body.Instance.Value.ShouldBe("<p>A</p><cw-test group=\"a\" class=\"big\" data-x=\"1\" page-size=\"5\" dense><span>child</span></cw-test>"));
+    }
+
+    [Fact]
+    public void The_back_button_leads_to_the_page_list()
+    {
+        var editor = Edit(Page());
+
+        editor.Find("[data-testid=cms-back]").GetAttribute("href").ShouldEndWith("/admin/pages");
+        editor.Find("[data-testid=cms-back]").TextContent.ShouldContain("Pages");
+    }
+
     [Fact]
     public void The_insert_button_is_hidden_for_markdown_and_without_web_components()
     {

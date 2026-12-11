@@ -87,6 +87,27 @@ public sealed class LibraryWidgetTests
         b.FindAll(".cw-record__field").ShouldBeEmpty();
     }
 
+    // the preview's "could not be loaded" for a set typed by hand (Shipments for the set Shipment): the API's 404 and 400 now say what is wrong
+    [Fact]
+    public async Task An_unknown_set_or_column_is_named_instead_of_a_failed_load()
+    {
+        var status = HttpStatusCode.NotFound;
+        await using var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(new StubHandler(_ => new HttpResponseMessage(status))) };
+
+        var table = ctx.Render<CwDataTable>(p => p.Add(w => w.Set, "Shipments"));
+        table.WaitForAssertion(() => table.Find(".mud-alert").TextContent.ShouldBe("There is no data set Shipments."));
+
+        status = HttpStatusCode.BadRequest;
+        table.Render(p => p.Add(w => w.Columns, "Nmae"));
+        table.WaitForAssertion(() => table.Find(".mud-alert").TextContent.ShouldBe("The data set Shipments has no such column, or the filter or order is not valid."));
+        var record = ctx.Render<CwRecord>(p => p.Add(w => w.Set, "Shipments").Add(w => w.Id, "7").Add(w => w.Fields, "Nmae"));
+        record.WaitForAssertion(() => record.Find(".mud-alert").TextContent.ShouldBe("The data set Shipments has no such column, or the filter or order is not valid."));
+
+        status = HttpStatusCode.InternalServerError;
+        table.Render(p => p.Add(w => w.Columns, "Name"));
+        table.WaitForAssertion(() => table.Find(".mud-alert").TextContent.ShouldBe("The data could not be loaded."));
+    }
+
     [Fact]
     public async Task A_401_shows_sign_in_again()
     {

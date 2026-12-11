@@ -59,6 +59,28 @@ public static partial class MailMentionHtml
         return Marker().Replace(unwrapped, m => int.TryParse(m.Groups[1].Value, out var index) && index < raws.Count ? raws[index] : m.Value);
     }
 
+    /// <summary>The protected chips of the visual editor's markup in order: where each one's span starts and ends, and the source it keeps.</summary>
+    public static IReadOnlyList<(int Start, int End, string Raw)> Chips(string html)
+    {
+        var chips = new List<(int, int, string)>();
+        var position = 0;
+        foreach (Match start in MentionStart().Matches(html))
+        {
+            if (start.Index < position)
+            {
+                continue;
+            }
+
+            position = EndOfSpan(html, start.Index + start.Length);
+            if (Raw(start.Value) is { } raw)
+            {
+                chips.Add((start.Index, position, raw));
+            }
+        }
+
+        return chips;
+    }
+
     public static string ToMentions(string body, IReadOnlyCollection<string> known, Func<string, string>? localize = null) =>
         Walk(body, known, localize ?? (key => key)).Html;
 

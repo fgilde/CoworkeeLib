@@ -12,6 +12,8 @@ using Coworkee.Contracts.Settings;
 using Coworkee.Contracts.Widgets;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
+using MudBlazor.Extensions.Components;
+using MudBlazor.Extensions.Components.ObjectEdit;
 using NSubstitute;
 
 namespace Coworkee.Client.Blazor.Tests;
@@ -164,6 +166,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key, personal]);
         var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']"));
+        // a key counts as a foreign site sees it
+        await page.InvokeAsync(() => page.FindComponent<MudToggleGroup<bool>>().Instance.ValueChanged.InvokeAsync(false));
 
         await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
         await page.InvokeAsync(() => page.FindComponents<MudSelect<string>>().First(s => s.Instance.Label == "Theme").Instance.ValueChanged.InvokeAsync("dark"));
@@ -187,8 +191,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldStartWith($"<script src=\"{BaseUrl}/cw.js\" data-key=\"pk_abc123\" data-culture=\"de-DE\" data-theme=\"dark\">");
         // only publishable keys are offered
         page.FindComponents<MudSelectItem<Guid?>>().Select(i => i.Instance.Value).ShouldBe([null, key.Id]);
-        // the frame's messages count only from the widgets' origin
-        JSInterop.Invocations.ShouldContain(i => i.Identifier == "listen" && Equals(i.Arguments[1], "https://api.example.com"));
+        // the frame's messages count only from the widgets' origin, or "as me" this one
+        JSInterop.Invocations.ShouldContain(i => i.Identifier == "listen" && ((string[])i.Arguments[1]!).SequenceEqual(new[] { "https://api.example.com", "http://localhost" }));
     }
 
     [Fact]
@@ -356,6 +360,115 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.Find("[data-testid='wc-snippet-code'] code").TextContent.ShouldContain("page-size=\"25\"");
         page.Find("iframe[data-testid='widget-preview']").GetAttribute("src").ShouldBe(first);
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain(Uri.EscapeDataString("""{"page-size":25}""")), TimeSpan.FromSeconds(5));
+    }
+
+    private static readonly WidgetDto Table = new("cw-table", "Table", null, null, "ApiKey, Login", "None",
+    [
+        Parameter("Set", "set", "string") with { Format = WidgetFormats.ODataSet },
+        Parameter("Columns", "columns", "string") with { Format = WidgetFormats.ODataColumns + "set" },
+        Parameter("Filter", "filter", "string"),
+    ], [], []);
+
+    private static readonly Dictionary<string, IReadOnlyList<string>> Readable = new()
+    {
+        ["Products"] = ["Id", "Name", "Price"],
+        ["Orders"] = ["Id", "Number"],
+    };
+
+    // the set from those the user may read, the columns from its properties in picked order; another set clears them; filter stays typed
+    [Fact]
+    public async Task Set_and_columns_are_picked_from_what_the_user_may_read()
+    {
+        IReadOnlyDictionary<string, object?> values = new Dictionary<string, object?>();
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Table).Add(e => e.Sets, Readable).Add(e => e.ValuesChanged, v => values = v));
+        MudExSelect<string> SetPicker() => editor.FindComponents<MudExSelect<string>>().Single(s => !s.Instance.MultiSelection).Instance;
+        MudExSelect<string> ColumnPicker() => editor.FindComponents<MudExSelect<string>>().Single(s => s.Instance.MultiSelection).Instance;
+
+        SetPicker().ItemCollection.ShouldBe(["Orders", "Products"]);
+        ColumnPicker().Disabled.ShouldBeTrue(); // no set, nothing to pick from
+        editor.FindComponents<MudExSelect<string>>().Count.ShouldBe(2); // the filter is free text
+
+        await editor.InvokeAsync(() => SetPicker().ValueChanged.InvokeAsync("Products"));
+        values["Set"].ShouldBe("Products");
+        editor.WaitForAssertion(() => ColumnPicker().ItemCollection.ShouldBe(["Id", "Name", "Price"]));
+        ColumnPicker().Disabled.ShouldBeFalse();
+
+        await editor.InvokeAsync(() => ColumnPicker().SelectedValuesChanged.InvokeAsync(new HashSet<string> { "Price" }));
+        await editor.InvokeAsync(() => ColumnPicker().SelectedValuesChanged.InvokeAsync(new HashSet<string> { "Name", "Price" }));
+        values["Columns"].ShouldBe("Price,Name"); // in picked order, not the list's
+        WidgetSnippet.Tag(Table, values).ShouldBe("""<cw-table set="Products" columns="Price,Name"></cw-table>""");
+
+        await editor.InvokeAsync(() => SetPicker().ValueChanged.InvokeAsync("Orders"));
+        values["Columns"].ShouldBeNull(); // the old set's columns would not read
+        editor.WaitForAssertion(() => ColumnPicker().ItemCollection.ShouldBe(["Id", "Number"]));
+    }
+
+    // an empty set attribute ("") is no set like none: typing the filter keeps the form (a rebuild would take the focus)
+    [Fact]
+    public async Task Typing_elsewhere_with_an_empty_set_rebuilds_nothing()
+    {
+        IReadOnlyDictionary<string, object?> values = new Dictionary<string, object?>();
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Table).Add(e => e.Sets, Readable)
+            .Add(e => e.Values, new Dictionary<string, object?> { ["Set"] = "", ["Columns"] = "" }).Add(e => e.ValuesChanged, v => values = v));
+        var form = editor.FindComponent<MudExObjectEdit<object>>().Instance;
+
+        await InputByLabel(editor.Find("div"), "Filter").ChangeAsync(new() { Value = "Price gt 5" });
+
+        editor.WaitForAssertion(() => values["Filter"].ShouldBe("Price gt 5"));
+        editor.FindComponent<MudExObjectEdit<object>>().Instance.ShouldBeSameAs(form);
+    }
+
+    [Fact]
+    public void A_value_no_longer_offered_stays_chosen_and_without_sets_both_are_typed()
+    {
+        var values = new Dictionary<string, object?> { ["Set"] = "Gone", ["Columns"] = "Name,Old" };
+        var editor = Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Table).Add(e => e.Sets, Readable).Add(e => e.Values, values));
+
+        editor.FindComponents<MudExSelect<string>>().Single(s => !s.Instance.MultiSelection).Instance.ItemCollection.ShouldBe(["Gone", "Orders", "Products"]);
+        editor.FindComponents<MudExSelect<string>>().Single(s => s.Instance.MultiSelection).Instance.ItemCollection.ShouldBe(["Name", "Old"]);
+
+        Render<WidgetPropertyEditor>(p => p.Add(e => e.Widget, Table)).FindComponents<MudExSelect<string>>().ShouldBeEmpty();
+
+        WidgetPropertyEditor.Ordered("Name,Price", ["Price", "Id", "Name"]).ShouldBe("Name,Price,Id");
+        WidgetPropertyEditor.Ordered("Name,Price", ["Price"]).ShouldBe("Price");
+        WidgetPropertyEditor.Ordered("Name", []).ShouldBeNull();
+        WidgetPropertyEditor.Ordered(null, null).ShouldBeNull();
+    }
+
+    // as me: the backend serves the frame on this origin and the widget calls the API through it with the cookie (no token, no key); external: the
+    // widgets' origin as a foreign site, also as a link
+    [Fact]
+    public async Task The_preview_runs_as_me_or_as_a_foreign_site()
+    {
+        _authorization.SetAuthorized("Ada");
+        var key = new ApiKeyDto(Guid.NewGuid(), Guid.NewGuid(), "Shop", null, "pk_abc", ["Products.View"], DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30),
+            null, null, null, ApiKeyKind.Publishable, ["https://shop.example.com"], null, "pk_abc123");
+        _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key]);
+        var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldStartWith("http://localhost/bff/widgets/frame?tag=cw-test"));
+        await page.InvokeAsync(() => page.FindComponents<MudSelect<Guid?>>().Single().Instance.ValueChanged.InvokeAsync(key.Id));
+        page.WaitForAssertion(() => page.Find("[data-testid='wc-open-external']").GetAttribute("href")!.ShouldContain("key=pk_abc123"));
+        page.Find("iframe").GetAttribute("src")!.ShouldNotContain("key="); // as me, never with a key
+        page.Find("[data-testid='wc-mode-hint']").TextContent.ShouldContain("runs with your sign-in");
+        var external = page.Find("[data-testid='wc-open-external']");
+        external.GetAttribute("target").ShouldBe("_blank");
+        external.GetAttribute("href")!.ShouldStartWith($"{BaseUrl}/frame?tag=cw-test");
+
+        await page.InvokeAsync(() => page.FindComponent<MudToggleGroup<bool>>().Instance.ValueChanged.InvokeAsync(false));
+
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldStartWith($"{BaseUrl}/frame?"), TimeSpan.FromSeconds(5));
+        page.Find("[data-testid='wc-mode-hint']").TextContent.ShouldContain("without your sign-in");
+        page.Find("[data-testid='wc-open-external']").GetAttribute("href").ShouldBe(page.Find("iframe").GetAttribute("src"));
+    }
+
+    [Fact]
+    public void Signed_out_the_preview_is_external_without_a_mode_switch()
+    {
+        var page = Render<WebComponent>(p => p.Add(c => c.Tag, "cw-test"));
+
+        page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldStartWith($"{BaseUrl}/frame?"));
+        page.FindAll("[data-testid='wc-mode']").ShouldBeEmpty();
+        page.Find("[data-testid='wc-mode-hint']").TextContent.ShouldContain("without your sign-in");
     }
 
     [Fact]

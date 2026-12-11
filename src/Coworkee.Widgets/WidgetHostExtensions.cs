@@ -20,7 +20,10 @@ public static class WidgetHostExtensions
         builder.RootComponents.RegisterForJavaScript<CwOverlay>("cw-overlay", "cwRegister");
 
         builder.Services.AddMudServices();
-        builder.Services.AddSingleton<IWidgetSession, LoaderWidgetSession>();
+        // the developer portal's "as me" frame signs in through the app's backend, every other page through the loader
+        builder.Services.AddSingleton<IWidgetSession>(sp => sp.GetRequiredService<WidgetConfig>().Bff
+            ? new BffWidgetSession(sp.GetRequiredService<IJSRuntime>())
+            : new LoaderWidgetSession(sp.GetRequiredService<IJSRuntime>()));
         builder.Services.AddSingleton<LoaderWidgetLanguages>();
         builder.Services.AddSingleton<IWidgetLanguages>(sp => sp.GetRequiredService<LoaderWidgetLanguages>());
         builder.Services.AddSingleton<IWidgetRealtime>(LazyWidgetRealtime.Create);

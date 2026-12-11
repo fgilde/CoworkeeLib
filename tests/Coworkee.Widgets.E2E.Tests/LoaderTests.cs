@@ -297,6 +297,66 @@ public sealed class LoaderTests(E2EHost fixture)
         host.Errors.ShouldBeEmpty();
     }
 
+    // "As me": the backend serves the frame page on the portal's origin; the widget calls the API through it with the cookie and the CSRF header,
+    // never with a token, and no token is in the page
+    [Fact]
+    public async Task The_portal_preview_runs_as_the_signed_in_user_through_the_backend()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        await host.Context.AddCookiesAsync([new Cookie { Name = E2EHost.SessionCookie, Value = "1", Url = fixture.Portal("") }]);
+        fixture.BackendRequests.Clear();
+        await host.Page.GotoAsync(fixture.Portal("portal-bff.html"));
+        var frame = host.Page.FrameLocator("iframe");
+
+        await Expect(frame.Locator("tr.cw-data-table__row").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        (await frame.Locator("tr.cw-data-table__row").CountAsync()).ShouldBeGreaterThanOrEqualTo(4);
+        var reads = fixture.BackendRequests.Where(r => r.Path.StartsWith("/odata/Notes", StringComparison.Ordinal)).ToList();
+        reads.ShouldNotBeEmpty();
+        reads.ShouldAllBe(r => r.Csrf == "1" && r.Authorization == null && r.Cookie != null && r.Cookie.Contains(E2EHost.SessionCookie));
+        var page = host.Page.Frames.Single(f => f.Url.Contains("/bff/widgets/frame", StringComparison.Ordinal));
+        (await page.EvaluateAsync<bool>("() => cw.config.bff")).ShouldBeTrue();
+        (await page.EvaluateAsync<string?>("() => cw._token()")).ShouldBeNull();
+        (await page.ContentAsync()).ShouldNotContain("eyJ"); // no token in the page
+    }
+
+    // Chromium sends the Fetch Metadata the backend asks for in the portal's frame, and not when the page is opened on its own (another site's
+    // link or popup)
+    [Fact]
+    public async Task The_backend_frame_opens_only_inside_a_frame_of_the_portal()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        await host.Context.AddCookiesAsync([new Cookie { Name = E2EHost.SessionCookie, Value = "1", Url = fixture.Portal("") }]);
+
+        var direct = await host.Page.GotoAsync(fixture.Portal("bff/widgets/frame?tag=cw-data-table"));
+
+        direct!.Status.ShouldBe(400);
+    }
+
+    // without the backend's session the frame shows the widget signed out, and nothing reaches the API with a token
+    [Fact]
+    public async Task The_backend_frame_without_a_session_is_signed_out()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync(fixture.Portal("portal-bff.html"));
+
+        await Expect(host.Page.FrameLocator("iframe").Locator(".cw-access-error")).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        (await host.Page.FrameLocator("iframe").Locator("tr.cw-data-table__row").CountAsync()).ShouldBe(0);
+    }
+
+    // the error the preview showed for a set typed by hand: the API's 404 now names the set
+    [Fact]
+    public async Task An_unknown_set_is_named()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        await host.Context.AddCookiesAsync([new Cookie { Name = E2EHost.SessionCookie, Value = "1", Url = fixture.Portal("") }]);
+        await host.Page.GotoAsync(fixture.Portal("portal-bff.html?set=Note"));
+
+        await Expect(host.Page.FrameLocator("iframe").Locator(".mud-alert")).ToContainTextAsync("There is no data set Note.", new() { Timeout = 60_000 });
+    }
+
     [Fact]
     public async Task Without_its_frame_src_entry_the_portal_cannot_frame_the_preview()
     {

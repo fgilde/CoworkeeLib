@@ -106,6 +106,57 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
     }
 
+    // the developer portal's "as me" preview: the widgets' frame page comes through here (bff=1) without the session; its widgets then call the
+    // forwarders with the cookie, so no token reaches a script
+    [Fact]
+    public async Task The_preview_frame_is_forwarded_without_the_session()
+    {
+        var api = new RecordingApi();
+        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""), api);
+
+        using var request = Frame("/bff/widgets/frame?tag=cw-data-table&key=pk_x&bff=0&attrs=%7B%7D", "iframe", "same-origin");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "forged");
+        await browser.SendAsync(request, TestContext.Current.CancellationToken);
+
+        var forwarded = api.Uris.ShouldHaveSingleItem();
+        forwarded.AbsolutePath.ShouldBe("/widgets/frame");
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(forwarded.Query);
+        ((string?)query["tag"], (string?)query["bff"], (string?)query["attrs"]).ShouldBe(("cw-data-table", "1", "{}"));
+        query.ContainsKey("key").ShouldBeFalse(); // as me, not with a key
+        api.Authorizations.ShouldBe([null]);
+        api.Headers[0].ShouldNotContain("cookie");
+        // the API's 401 for the page does not end the session
+        (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
+    }
+
+    // another site may not open the frame page top level, as a popup or in a frame of its own: its widgets would act with the session
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("iframe", null)]
+    [InlineData(null, "same-origin")]
+    [InlineData("document", "same-origin")]
+    [InlineData("iframe", "cross-site")]
+    [InlineData("iframe", "same-site")]
+    [InlineData("iframe", "none")]
+    public async Task The_preview_frame_answers_only_a_frame_of_this_origin(string? destination, string? site)
+    {
+        var api = new RecordingApi();
+        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""), api);
+
+        using var request = Frame("/bff/widgets/frame?tag=cw-data-table", destination, site);
+        (await browser.SendAsync(request, TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        api.Uris.ShouldBeEmpty();
+    }
+
+    private static HttpRequestMessage Frame(string url, string? destination, string? site)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (destination is not null) request.Headers.Add("Sec-Fetch-Dest", destination);
+        if (site is not null) request.Headers.Add("Sec-Fetch-Site", site);
+        return request;
+    }
+
     [Theory]
     [InlineData("/mcp", "/mcp", true)]
     [InlineData("/mcp/x", "/mcp/x?a=..", true)]
@@ -129,8 +180,11 @@ public sealed class TokenRefreshTests : IAsyncDisposable
 
         public List<string[]> Headers { get; } = [];
 
+        public List<Uri> Uris { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Uris.Add(request.RequestUri!);
             Authorizations.Add(request.Headers.Authorization?.ToString());
             Headers.Add([.. request.Headers.Concat(request.Content?.Headers ?? Enumerable.Empty<KeyValuePair<string, IEnumerable<string>>>()).Select(h => h.Key.ToLowerInvariant())]);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));

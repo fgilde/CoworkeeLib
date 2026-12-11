@@ -11,7 +11,7 @@ internal static class WidgetInfoEndpoints
     public static void Map(IEndpointRouteBuilder app)
     {
         var widgets = app.MapCoworkeeApi("/api/v1/widgets").WithTags("Widgets");
-        widgets.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWidgetsInfo(), ct).ToHttpResult()).AllowAnonymous();
+        widgets.MapGet("/", (bool? columns, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWidgetsInfo(columns == true), ct).ToHttpResult()).AllowAnonymous();
         widgets.MapGet("/boot", (string? culture, string? theme, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetWidgetBoot(culture, theme), ct).ToHttpResult())
             .AllowWidgetAnonymous();
         // no-store: the proof of work's puzzle is single use, no cache in between may hand it out twice

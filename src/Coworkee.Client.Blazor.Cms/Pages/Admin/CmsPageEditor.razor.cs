@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Cms.Api;
 using Coworkee.Client.Blazor.Cms.Widgets;
+using Coworkee.Client.Blazor.Components.Widgets;
 using Coworkee.Client.Blazor.Components.Mail;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
@@ -65,6 +66,7 @@ public partial class CmsPageEditor : IDisposable
 
     // the web components the API describes; null while it serves none
     private IReadOnlyList<WidgetDto>? _widgets;
+    private IReadOnlyDictionary<string, IReadOnlyList<string>>? _sets;
     private MailBodyEditor? _html;
 
     private IReadOnlyList<RoleDto> _roles = [];
@@ -134,7 +136,8 @@ public partial class CmsPageEditor : IDisposable
         StateHasChanged();
         _groupNames = await VisibleFor.GroupNamesAsync(Identity);
         StateHasChanged();
-        _widgets = (await WidgetsInfo.GetAsync())?.Manifest.Widgets;
+        var info = await WidgetsInfo.GetAsync();
+        (_widgets, _sets) = (info?.Manifest.Widgets, info?.Columns);
         StateHasChanged();
     }
 
@@ -407,11 +410,20 @@ public partial class CmsPageEditor : IDisposable
     // the plain tag at the cursor: the visual editor shows it as a chip, the preview as the web component
     private async Task InsertWidgetAsync()
     {
-        if (_widgets is { Count: > 0 } widgets && await WidgetInsertDialog.ShowAsync(Dialogs, L, widgets) is { } tag && _html is not null)
+        if (_widgets is { Count: > 0 } widgets && await WidgetInsertDialog.ShowAsync(Dialogs, L, widgets, _sets) is { } tag && _html is not null)
         {
             await _html.InsertHtmlAsync(tag);
         }
     }
+
+    // a web component's chip clicked in the visual editor: the dialog with its attributes; Apply rewrites only those in the element's start tag, its
+    // other attributes (class, id, style, data-*), its children and its end tag stay as written; other chips (tables, logic) stay
+    private async Task<string?> EditWidgetAsync(string raw) =>
+        _widgets is { Count: > 0 } widgets && CmsWidgetSegments.ReadTag(raw) is { } tag
+            && widgets.FirstOrDefault(w => string.Equals(w.Tag, tag.Name, StringComparison.OrdinalIgnoreCase)) is { } widget
+            && await WidgetInsertDialog.ShowAsync(Dialogs, L, widgets, _sets, widget, WidgetPropertyEditor.FromAttributes(widget, tag.Attributes)) is { } edited
+            ? CmsWidgetSegments.WithAttributes(raw, widget, edited)
+            : null;
 
     private async Task SaveAsync()
     {

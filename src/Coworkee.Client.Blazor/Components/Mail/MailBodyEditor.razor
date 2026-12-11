@@ -9,6 +9,7 @@
     .cw-mail-visual span.mention[data-__data-json^='{"raw"'] { border-style: dashed; border-radius: 4px;
         background: color-mix(in srgb, var(--mud-palette-secondary) 12%, transparent); border-color: color-mix(in srgb, var(--mud-palette-secondary) 45%, transparent); }
     .cw-mail-visual span.mention[data-__data-json^='{"raw"']::after { color: var(--mud-palette-secondary); }
+    .cw-mail-visual.cw-mail-chips-edit span.mention[data-__data-json^='{"raw"'] { cursor: pointer; }
 </style>
 <MudGrid Spacing="2">
     <MudItem xs="12" md="@(Placeholders ? 9 : 12)">
@@ -39,7 +40,7 @@
             </MudStack>
             @if (_mode == EditorMode.Visual)
             {
-                <div @ref="_visualHost" class="cw-mail-visual" data-testid="mail-visual" @onkeydown="Touch" @onmousedown="Touch" @onpaste="Touch" @ondrop="Touch">
+                <div @ref="_visualHost" class="@(EditChip is null ? "cw-mail-visual" : "cw-mail-visual cw-mail-chips-edit")" data-testid="mail-visual" @onkeydown="Touch" @onmousedown="Touch" @onpaste="Touch" @ondrop="Touch">
                     <RichTextEditor @ref="_visual" Value="@_html" ValueChanged="VisualChangedAsync" Modules="_modules" Tools="_tools" Height="@Height" />
                 </div>
             }

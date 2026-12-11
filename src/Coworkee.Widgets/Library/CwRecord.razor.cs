@@ -1,3 +1,4 @@
+using Coworkee.Contracts.Widgets;
 using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Json;
@@ -20,7 +21,7 @@ public partial class CwRecord
     private string? _lastId;
     private string? _query;
     private HttpStatusCode? _status;
-    private bool _failed;
+    private string? _failed; // the text of what went wrong, {0} the set
     private bool _missing;
     private bool _loading;
     private string? _user;
@@ -29,11 +30,11 @@ public partial class CwRecord
 
     [Inject] private IWidgetSession Session { get; set; } = default!;
 
-    [Parameter, EditorRequired, Description("The OData set, e.g. Products")] public string Set { get; set; } = "";
+    [Parameter, WidgetFormat(WidgetFormats.ODataSet), EditorRequired, Description("The OData set, e.g. Products")] public string Set { get; set; } = "";
 
     [Parameter, Description("The record's key; a row selected in a data table of the same group and set replaces it")] public string? Id { get; set; }
 
-    [Parameter, Description("Comma separated fields, e.g. Name,Price; empty: every field")] public string? Fields { get; set; }
+    [Parameter, WidgetFormat(WidgetFormats.ODataColumns + "set"), Description("Comma separated fields, e.g. Name,Price; empty: every field")] public string? Fields { get; set; }
 
     protected override void OnInitialized()
     {
@@ -83,7 +84,7 @@ public partial class CwRecord
 
     private async Task LoadAsync()
     {
-        (_status, _failed, _missing) = (null, false, false);
+        (_status, _failed, _missing) = (null, null, false);
         if (string.IsNullOrEmpty(_id) || string.IsNullOrEmpty(Set))
         {
             _row = null;
@@ -109,12 +110,18 @@ public partial class CwRecord
                 return;
             }
 
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+            {
+                (_failed, _row) = (LibraryWidgetData.Refusal(response.StatusCode), null);
+                return;
+            }
+
             response.EnsureSuccessStatusCode();
             _row = await response.Content.ReadFromJsonAsync(CoworkeeWidgetsJson.Default.JsonElement);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or NotSupportedException)
         {
-            (_failed, _row) = (true, null);
+            (_failed, _row) = (LibraryWidgetData.Failed, null);
         }
         finally
         {

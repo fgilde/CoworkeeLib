@@ -45,7 +45,7 @@ The editor has:
 - **Language** (shown when more than one language is switched on, or the page has translations): *Default* edits the page's own title and content, which every language without a translation shows; each other language edits its translation, see [Languages](#languages).
 - **Versions**: newest first with author and time; a click previews one with its translations, *Restore* saves its title, format, source and translations as a new version (access and placement stay). All versions stay.
 
-Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen; of two saves in the same instant the later one gets the same `409`. Every message of a refused save is a text of the library and shows in the user's language. Leaving with unsaved changes asks first, and restoring a version then says that they are lost. Deleting a page deletes its versions.
+Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen; of two saves in the same instant the later one gets the same `409`. Every message of a refused save is a text of the library and shows in the user's language. Leaving with unsaved changes asks first, also through *Pages* at the top left (back to the list), and restoring a version then says that they are lost. Deleting a page deletes its versions.
 
 ![The versions list with author and time and the preview of an older version](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
 
@@ -103,7 +103,7 @@ HTML pages keep the tags of the app's registered [web components](../web/web-com
 </div>
 ```
 
-*Insert web component* (shown when the API serves components) opens a dialog with the component picker, its description, the attribute form of the [developer portal](../web/web-components.md#the-developer-portal-page) and the resulting HTML, and inserts the plain tag at the cursor: in Source as text, in Visual as a protected chip. The preview of the editor renders the components live.
+*Insert web component* (shown when the API serves components) opens a dialog with the component picker, its description, the attribute form of the [developer portal](../web/web-components.md#the-developer-portal-page) and the resulting HTML, and inserts the plain tag at the cursor: in Source as text, in Visual as a protected chip. The set and columns of the data components are picked from the sets the user may read (see [the developer portal page](../web/web-components.md#the-developer-portal-page)). A click on a component's chip in Visual opens the same dialog with its attributes; *Apply* rewrites its attributes in that tag and keeps the others (class, id, style, data-*), its children and end tag (`MailBodyEditor.EditChip`). The preview of the editor renders the components live.
 
 ![The page editor with a web component chip in the visual mode and the live preview of the components, dark](../assets/screenshots/web-components-cms-editor-dark.webp){ .shot loading=lazy }
 
