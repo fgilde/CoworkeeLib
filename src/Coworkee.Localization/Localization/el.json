@@ -3272,5 +3272,7 @@
   "in the layout": "μέσα στη διάταξη",
   "in a new tab": "σε νέα καρτέλα",
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Ένας άλλος ιστότοπος εμφανίζεται στο πλαίσιο μόνο αν το επιτρέπει (X-Frame-Options, frame-ancestors της Content-Security-Policy του)· διαφορετικά ανοίξτε τον σε νέα καρτέλα.",
-  "Open in a new tab without layout": "Άνοιγμα σε νέα καρτέλα χωρίς διάταξη"
+  "Open in a new tab without layout": "Άνοιγμα σε νέα καρτέλα χωρίς διάταξη",
+  "Opened {0} in a new tab": "Το {0} άνοιξε σε νέα καρτέλα",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Το πρόγραμμα περιήγησης δεν εμφάνισε αυτή τη σελίδα εδώ. Αν η πλοήγηση άλλαξε από τη φόρτωση της εφαρμογής, φορτώστε ξανά την εφαρμογή· ένας ιστότοπος που δεν επιτρέπει πλαίσια χρειάζεται νέα καρτέλα."
 }

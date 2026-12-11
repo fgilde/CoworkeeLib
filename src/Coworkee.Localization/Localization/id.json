@@ -3272,5 +3272,7 @@
   "in the layout": "di dalam tata letak",
   "in a new tab": "di tab baru",
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Situs lain hanya tampil di bingkai jika mengizinkannya (X-Frame-Options, frame-ancestors pada Content-Security-Policy-nya); jika tidak, buka di tab baru.",
-  "Open in a new tab without layout": "Buka di tab baru tanpa tata letak"
+  "Open in a new tab without layout": "Buka di tab baru tanpa tata letak",
+  "Opened {0} in a new tab": "{0} dibuka di tab baru",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Peramban tidak menampilkan halaman ini di sini. Jika navigasi berubah sejak aplikasi dimuat, muat ulang aplikasi; situs yang tidak mengizinkan bingkai memerlukan tab baru."
 }

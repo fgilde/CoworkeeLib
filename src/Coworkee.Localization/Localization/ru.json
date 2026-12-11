@@ -3272,5 +3272,7 @@
   "in the layout": "в макете",
   "in a new tab": "в новой вкладке",
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Другой сайт показывается во фрейме, только если он это разрешает (X-Frame-Options, frame-ancestors в его Content-Security-Policy); иначе откройте его в новой вкладке.",
-  "Open in a new tab without layout": "Открыть в новой вкладке без макета"
+  "Open in a new tab without layout": "Открыть в новой вкладке без макета",
+  "Opened {0} in a new tab": "{0} открыто в новой вкладке",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Браузер не показал здесь эту страницу. Если навигация изменилась после загрузки приложения, перезагрузите приложение; сайту, который не разрешает фреймы, нужна новая вкладка."
 }

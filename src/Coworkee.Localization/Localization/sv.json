@@ -3272,5 +3272,7 @@
   "in the layout": "i layouten",
   "in a new tab": "i en ny flik",
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "En annan webbplats visas bara i ramen om den tillåter det (X-Frame-Options, frame-ancestors i dess Content-Security-Policy); öppna den annars i en ny flik.",
-  "Open in a new tab without layout": "Öppna i en ny flik utan layout"
+  "Open in a new tab without layout": "Öppna i en ny flik utan layout",
+  "Opened {0} in a new tab": "{0} öppnades i en ny flik",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Webbläsaren visade inte den här sidan här. Om navigeringen har ändrats sedan appen lästes in, läs in appen igen; en webbplats som inte tillåter ramar behöver en ny flik."
 }

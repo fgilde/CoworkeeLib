@@ -86,6 +86,30 @@ public sealed class AssistantUiTests : ClientTestBase
             Arg.Is<IReadOnlyDictionary<string, string?>>(d => d[ThemeSettings.Mode] == "dark"), Arg.Any<CancellationToken>());
     }
 
+    // an entry of the navigation opens as the menu opens it
+    [Fact]
+    public async Task Navigate_opens_an_entry_as_the_navigation_says()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        Api.GetClientSettingsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?>
+        {
+            [Contracts.Settings.NavigationSettings.Items] = NavigationItems.Serialize([new NavItemSetting("/catalog/products", "Catalog", OpenMode: Contracts.Settings.NavOpenMode.Standalone)]),
+        });
+        await Services.GetRequiredService<ThemeService>().LoadAsync();
+        var open = JSInterop.SetupVoid("open", "/catalog/products?embed=1", "_blank", "noopener,noreferrer");
+        open.SetVoidResult();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+
+        (await RunAsync("navigate", """{"href":"/catalog/products"}""")).ShouldBe(new AssistantActionResult(true, "Opened /catalog/products in a new tab"));
+
+        open.VerifyInvoke("open");
+        nav.Uri.ShouldBe(before);
+        // an address that is no entry of the navigation opens here, as before
+        (await RunAsync("navigate", """{"href":"/catalog/products/42"}""")).Succeeded.ShouldBeTrue();
+        nav.Uri.ShouldEndWith("/catalog/products/42");
+    }
+
     [Fact]
     public async Task Unknown_values_are_refused_with_a_note()
     {

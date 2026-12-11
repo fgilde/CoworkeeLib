@@ -198,12 +198,12 @@ public static partial class NavigationItems
     public static string FrameHref(string key) => $"/{FramePath}?entry={Uri.EscapeDataString(key)}";
 
     /// <summary>
-    /// How the entry opens when the administrator chose nothing: as its code says (contributed links, in the layout unless they declare otherwise), as its
+    /// How the entry opens when the administrator chose nothing: as its code says (contributed links; undeclared like an own link by their address), as its
     /// target's provider says (<paramref name="target"/>), an own link to another site in a new tab and one to a page of the app in the layout.
     /// </summary>
     public static NavOpenMode DefaultOpenMode(NavEntry entry, NavOpenMode target = NavOpenMode.InLayout) => entry switch
     {
-        { Contributed: { } code } => code.OpenMode == NavOpenMode.Default ? NavOpenMode.InLayout : code.OpenMode,
+        { Contributed: { } code } => code.OpenMode == NavOpenMode.Default ? LinkOpenMode(code.Href) : code.OpenMode,
         { Target: not null } => target == NavOpenMode.Default ? NavOpenMode.InLayout : target,
         _ => LinkOpenMode(entry.Href),
     };

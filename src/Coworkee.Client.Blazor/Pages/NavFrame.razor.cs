@@ -1,21 +1,32 @@
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
-using Coworkee.Contracts;
+using Coworkee.Contracts.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.JSInterop;
 
 namespace Coworkee.Client.Blazor.Pages;
 
 /// <summary>
-/// A page of the server or another site that an entry of the navigation opens in the layout (<c>/view?entry=key</c>), in a frame. Only the entry's key
-/// comes from the address: the page shows what that entry of the navigation the user sees points to, nothing else; an entry he may not see is not found.
-/// Follows changes of the navigation, the user's permissions and the targets.
+/// A page of the server or another site that an entry of the navigation or an own item of the app bar opens in the layout (<c>/view?entry=key</c>), in a
+/// frame. Only the entry's key comes from the address: the page shows what that entry the user sees points to (<see cref="VisibleNavigation.FramedAsync"/>),
+/// nothing else; an entry he may not see is not found. Follows changes of the navigation, the user's permissions and the targets; says so when the browser
+/// did not show the frame (<see cref="OnBlocked"/>).
 /// </summary>
-public partial class NavFrame : IDisposable
+public partial class NavFrame : IAsyncDisposable
 {
+    /// <summary>How long the frame may take to load before the page offers to reload or open it in a new tab.</summary>
+    internal static TimeSpan LoadTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
     private NavEntry? _entry;
     private bool _loaded;
     private int _version;
+    private ElementReference _frame;
+    private string? _watched;
+    private IJSObjectReference? _watch;
+    private DotNetObjectReference<NavFrame>? _self;
+    private bool _blocked;
+    private bool _disposed;
 
     [SupplyParameterFromQuery(Name = "entry")] public string? Entry { get; set; }
 
@@ -33,14 +44,19 @@ public partial class NavFrame : IDisposable
 
     [Inject] private NavigationManager Nav { get; set; } = null!;
 
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
     private string Title => _entry!.Contributed is null ? _entry.Title : L[_entry.Title];
 
-    private bool External => WebAddress.IsWeb(_entry?.Href) && new Uri(_entry!.Href!).Authority != new Uri(Nav.BaseUri).Authority;
+    // the framed page's origin; a relative address is this app's
+    private string? Origin => _entry?.Href is { } href ? NavigationSettings.Origin(new Uri(new Uri(Nav.BaseUri), href).AbsoluteUri) : null;
 
-    // as the embed widget: another site keeps its own origin; a page of this server gets no sandbox (scripts and its origin together would lift it anyway)
-    private string? Sandbox => External ? "allow-scripts allow-same-origin allow-popups allow-forms" : null;
+    private bool External => Origin is { } origin && !string.Equals(origin, NavigationSettings.Origin(Nav.BaseUri), StringComparison.OrdinalIgnoreCase);
+
+    // as the embed widget; only a contributed page of this app's own server (the API reference needs its scripts and origin) runs without it
+    private string? Sandbox => _entry?.Contributed is not null && !External ? null : "allow-scripts allow-same-origin allow-popups allow-forms";
 
     protected override void OnInitialized()
     {
@@ -59,14 +75,14 @@ public partial class NavFrame : IDisposable
     {
         var version = ++_version;
         var user = AuthenticationState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthenticationState).User;
-        var (_, entries) = await Navigation.BuildAsync(user);
+        // only an entry the frame is for: a page of the app opens as itself, one for a new tab there
+        var entry = await Navigation.FramedAsync(user, Entry);
         if (version != _version)
         {
             return;
         }
 
-        // only an entry the frame is for: a page of the app opens as itself, one for a new tab there
-        _entry = entries.FirstOrDefault(e => string.Equals(e.Key, Entry, StringComparison.OrdinalIgnoreCase) && NavigationItems.InFrame(e.OpenMode, e.Href, e.ForceLoad));
+        _entry = entry;
         _loaded = true;
     }
 
@@ -76,8 +92,68 @@ public partial class NavFrame : IDisposable
         StateHasChanged();
     });
 
-    public void Dispose()
+    // each framed address is watched once: a blocked frame offers a reload (the policy of the page is from its load) or a new tab
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        var href = _entry?.Href;
+        if (href == _watched || _disposed)
+        {
+            return;
+        }
+
+        _watched = href;
+        await StopAsync();
+        if (href is null || Origin is not { } origin)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/nav-frame.js");
+            _self ??= DotNetObjectReference.Create(this);
+            _watch = await module.InvokeAsync<IJSObjectReference>("watch", _frame, origin, (int)LoadTimeout.TotalMilliseconds, _self);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    /// <summary>The browser did not show the frame: its content security policy blocked it (<c>policy</c>) or it did not load in time (<c>timeout</c>).</summary>
+    [JSInvokable]
+    public Task OnBlocked(string reason) => InvokeAsync(() =>
+    {
+        _blocked = true;
+        StateHasChanged();
+    });
+
+    private void ReloadApp() => Nav.Refresh(forceReload: true);
+
+    private async Task StopAsync()
+    {
+        _blocked = false;
+        if (_watch is { } watch)
+        {
+            _watch = null;
+            try
+            {
+                await watch.InvokeVoidAsync("dispose");
+                await watch.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         Themes.Changed -= Reload;
         Permissions.Changed -= Reload;
         Lineage.Changed -= Reload;
@@ -85,5 +161,9 @@ public partial class NavFrame : IDisposable
         {
             provider.Changed -= Reload;
         }
+
+        await StopAsync();
+        _self?.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

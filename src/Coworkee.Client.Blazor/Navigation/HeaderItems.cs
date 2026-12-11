@@ -133,7 +133,12 @@ public static class HeaderItems
 
         try
         {
-            return JsonSerializer.Deserialize<List<HeaderItemSetting>>(json, Json)?.Where(s => !string.IsNullOrWhiteSpace(s?.Id)).ToList() ?? [];
+            // "newTab": true of links saved before the open mode is a new tab; the next save writes the open mode only
+            return JsonSerializer.Deserialize<List<HeaderItemSetting>>(json, Json)?.Where(s => !string.IsNullOrWhiteSpace(s?.Id))
+                .Select(s => s.Link is { LegacyNewTab: true } link
+                    ? s with { Link = link with { OpenMode = link.OpenMode == Contracts.Settings.NavOpenMode.Default ? Contracts.Settings.NavOpenMode.Standalone : link.OpenMode, LegacyNewTab = false } }
+                    : s)
+                .ToList() ?? [];
         }
         catch (JsonException)
         {
@@ -142,4 +147,24 @@ public static class HeaderItems
     }
 
     public static string Serialize(IEnumerable<HeaderItemSetting> items) => JsonSerializer.Serialize(items, Json);
+
+    /// <summary>The key of the frame page (<see cref="NavigationItems.FrameHref"/>) for the own item <paramref name="id"/> of the app bar.</summary>
+    public static string FrameKey(string id) => FrameKeyPrefix + id;
+
+    /// <summary>Keys of the frame page that name an own item of the app bar, not an entry of the navigation.</summary>
+    public const string FrameKeyPrefix = "header:";
+
+    /// <summary>
+    /// How an own item opens without the administrator's choice, by the same rules as the navigation's own entries: a target as its provider says, a
+    /// link to another site in a new tab, one to a page of the app in the layout.
+    /// </summary>
+    public static Contracts.Settings.NavOpenMode DefaultOpenMode(HeaderLink link, IEnumerable<INavigationTargetProvider> providers) =>
+        link.Target is { } target ? Resolved(NavigationTargets.OpenMode(providers, target)) : NavigationItems.LinkOpenMode(link.Href);
+
+    /// <summary>How an own item opens: the administrator's choice, else <see cref="DefaultOpenMode"/>; never <see cref="Contracts.Settings.NavOpenMode.Default"/>.</summary>
+    public static Contracts.Settings.NavOpenMode Opens(HeaderLink link, IEnumerable<INavigationTargetProvider> providers) =>
+        link.OpenMode == Contracts.Settings.NavOpenMode.Default ? DefaultOpenMode(link, providers) : link.OpenMode;
+
+    private static Contracts.Settings.NavOpenMode Resolved(Contracts.Settings.NavOpenMode mode) =>
+        mode == Contracts.Settings.NavOpenMode.Default ? Contracts.Settings.NavOpenMode.InLayout : mode;
 }

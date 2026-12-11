@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Coworkee.Bff;
 
 /// <summary>
-/// The origins of the navigation's own links that show another site in the layout (<see cref="NavigationSettings.FrameSources"/>), for the
+/// The origins of the entries of the navigation and the app bar that show another site in the layout (<see cref="NavigationSettings.FrameSources"/>), for the
 /// <c>frame-src</c> of the web app's pages. The navigation is the installation's and applies to signed-in users, so it is read with a signed-in
 /// visitor's token and cached for everyone; a change reaches pages loaded after <see cref="Fresh"/>.
 /// </summary>
@@ -29,14 +29,12 @@ public sealed partial class NavigationFrameSources(IHttpClientFactory http, IMem
             return [];
         }
 
-        if (cache.TryGetValue(Key, out IReadOnlyList<string>? cached))
+        return await cache.GetOrCreateAsync(Key, async entry =>
         {
-            return cached!;
-        }
-
-        var sources = await LoadAsync(context);
-        cache.Set(Key, sources ?? [], sources is null ? Retry : Fresh);
-        return sources ?? [];
+            var sources = await LoadAsync(context);
+            entry.AbsoluteExpirationRelativeToNow = sources is null ? Retry : Fresh;
+            return sources ?? [];
+        }) ?? [];
     }
 
     private async Task<IReadOnlyList<string>?> LoadAsync(HttpContext context)
@@ -53,7 +51,7 @@ public sealed partial class NavigationFrameSources(IHttpClientFactory http, IMem
             using var response = await http.CreateClient(LoadingScreenSource.Client).SendAsync(request, CancellationToken.None);
             return response.IsSuccessStatusCode
                 && await response.Content.ReadFromJsonAsync<Dictionary<string, string?>>(JsonSerializerOptions.Web, CancellationToken.None) is { } settings
-                ? NavigationSettings.FrameSources(settings.GetValueOrDefault(NavigationSettings.Items))
+                ? NavigationSettings.FrameSources(settings.GetValueOrDefault(NavigationSettings.Items), settings.GetValueOrDefault(HeaderSettings.Items))
                 : null;
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)

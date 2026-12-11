@@ -15,6 +15,8 @@ public sealed class NavigationFrameSourcesTests
 {
     private const string Navigation = """[{"key":"link:1","href":"https://grafana.test/d/1","openMode":"InLayout"},{"key":"link:2","href":"https://status.test"}]""";
 
+    private const string Header = """[{"id":"link:1","placement":"Bar","link":{"title":"Wiki","icon":"x","href":"https://wiki.test/a","openMode":"InLayout"}}]""";
+
     [Fact]
     public void Sources_join_the_frame_src_of_the_policy_once_and_a_policy_without_one_stays()
     {
@@ -27,12 +29,13 @@ public sealed class NavigationFrameSourcesTests
     [Fact]
     public async Task A_signed_in_visitor_reads_them_from_the_api_once_for_everyone_and_a_signed_out_one_gets_none()
     {
-        var api = new Answering(Navigation);
+        var api = new Answering(Navigation, Header);
         await using var app = await StartAsync(api);
         var sources = app.Services.GetRequiredService<NavigationFrameSources>();
 
-        (await sources.GetAsync(SignedIn(app))).ShouldBe(["https://grafana.test"]);
-        (await sources.GetAsync(SignedIn(app))).ShouldBe(["https://grafana.test"]);
+        // the navigation's and the app bar's
+        (await sources.GetAsync(SignedIn(app))).ShouldBe(["https://grafana.test", "https://wiki.test"]);
+        (await sources.GetAsync(SignedIn(app))).ShouldBe(["https://grafana.test", "https://wiki.test"]);
         (await sources.GetAsync(new DefaultHttpContext { RequestServices = app.Services })).ShouldBeEmpty();
 
         api.Requests.ShouldBe(["http://api.test/api/v1/settings/client"]);
@@ -82,7 +85,7 @@ public sealed class NavigationFrameSourcesTests
         return app;
     }
 
-    private sealed class Answering(string navigation) : HttpMessageHandler
+    private sealed class Answering(string navigation, string? header = null) : HttpMessageHandler
     {
         public List<string> Requests { get; } = [];
 
@@ -93,7 +96,7 @@ public sealed class NavigationFrameSourcesTests
                 Requests.Add(request.RequestUri!.ToString());
             }
 
-            var json = JsonSerializer.Serialize(new Dictionary<string, string?> { [NavigationSettings.Items] = navigation }, JsonSerializerOptions.Web);
+            var json = JsonSerializer.Serialize(new Dictionary<string, string?> { [NavigationSettings.Items] = navigation, [HeaderSettings.Items] = header }, JsonSerializerOptions.Web);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") });
         }
     }

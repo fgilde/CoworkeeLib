@@ -229,7 +229,7 @@ public partial class NavigationConfiguration
     {
         var link = entry.Contributed is null && entry.Target is null;
         var title = entry.Contributed is null ? entry.Title : L[entry.Title];
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, entry.Href ?? string.Empty, entry.Icon, false, entry.OpenMode), withAddress: link,
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, entry.Href ?? string.Empty, entry.Icon, entry.OpenMode), withAddress: link,
                 openMode: DefaultOpenMode(entry)) is not { } input)
         {
             return;
@@ -432,7 +432,7 @@ public partial class NavigationConfiguration
 
         var section = _sections![SectionAt(path)];
         var title = L[section.Title];
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon, false), withAddress: false) is not { } input
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon), withAddress: false) is not { } input
             || SectionAt(path) is not (>= 0 and var index))
         {
             return;
@@ -445,7 +445,7 @@ public partial class NavigationConfiguration
 
     private async Task AddSectionAsync()
     {
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Add section"], new NavLinkInput(string.Empty, string.Empty, Icons.Material.Outlined.Folder, false), withAddress: false) is not { } input)
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add section"], new NavLinkInput(string.Empty, string.Empty, Icons.Material.Outlined.Folder), withAddress: false) is not { } input)
         {
             return;
         }

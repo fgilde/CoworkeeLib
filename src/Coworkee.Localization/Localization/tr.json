@@ -3272,5 +3272,7 @@
   "in the layout": "düzen içinde",
   "in a new tab": "yeni sekmede",
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Başka bir site çerçevede yalnızca buna izin veriyorsa görünür (X-Frame-Options, Content-Security-Policy'sindeki frame-ancestors); aksi halde yeni sekmede açın.",
-  "Open in a new tab without layout": "Düzen olmadan yeni sekmede aç"
+  "Open in a new tab without layout": "Düzen olmadan yeni sekmede aç",
+  "Opened {0} in a new tab": "{0} yeni sekmede açıldı",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Tarayıcı bu sayfayı burada göstermedi. Uygulama yüklendiğinden beri gezinme değiştiyse uygulamayı yeniden yükleyin; çerçevelere izin vermeyen bir site yeni bir sekme gerektirir."
 }

@@ -3272,5 +3272,7 @@
   "in the layout": "ក្នុងប្លង់",
   "in a new tab": "ក្នុងផ្ទាំងថ្មី",
   "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "គេហទំព័រផ្សេងបង្ហាញក្នុងស៊ុមបានតែនៅពេលវាអនុញ្ញាតប៉ុណ្ណោះ (X-Frame-Options, frame-ancestors នៃ Content-Security-Policy របស់វា); បើមិនដូច្នោះទេ សូមបើកវាក្នុងផ្ទាំងថ្មី។",
-  "Open in a new tab without layout": "បើកក្នុងផ្ទាំងថ្មីដោយគ្មានប្លង់"
+  "Open in a new tab without layout": "បើកក្នុងផ្ទាំងថ្មីដោយគ្មានប្លង់",
+  "Opened {0} in a new tab": "បានបើក {0} ក្នុងផ្ទាំងថ្មី",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "កម្មវិធីរុករកមិនបានបង្ហាញទំព័រនេះនៅទីនេះទេ។ ប្រសិនបើការរុករកបានផ្លាស់ប្តូរតាំងពីកម្មវិធីត្រូវបានផ្ទុក សូមផ្ទុកកម្មវិធីឡើងវិញ។ គេហទំព័រដែលមិនអនុញ្ញាតស៊ុមត្រូវការផ្ទាំងថ្មី។"
 }

@@ -26,9 +26,12 @@ public sealed class NavOpenModeTests : ClientTestBase
         AddAuthorization().SetAuthorized("Ada");
     }
 
-    private async Task SetSettingAsync(params NavItemSetting[] rows)
+    private Task SetSettingAsync(params NavItemSetting[] rows) => SetSettingsAsync(null, rows);
+
+    private async Task SetSettingsAsync(string? header, params NavItemSetting[] rows)
     {
-        Api.GetClientSettingsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?> { [NavigationSettings.Items] = NavigationItems.Serialize(rows) });
+        Api.GetClientSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, string?> { [NavigationSettings.Items] = NavigationItems.Serialize(rows), [HeaderSettings.Items] = header });
         await Services.GetRequiredService<Theming.ThemeService>().LoadAsync();
     }
 
@@ -67,6 +70,57 @@ public sealed class NavOpenModeTests : ClientTestBase
         frame.HasAttribute("sandbox").ShouldBeFalse();
     }
 
+    // own links stay sandboxed even on this app's origin; only contributed pages of the app's server run without
+    [Fact]
+    public async Task An_own_link_to_a_server_page_of_the_app_keeps_the_sandbox()
+    {
+        await SetSettingAsync(new NavItemSetting("link:1", "Admin", "Jobs", Href: "http://localhost/hangfire", OpenMode: NavOpenMode.InLayout));
+
+        var frame = RenderFrame("link:1").Find("[data-testid='nav-frame']");
+
+        frame.GetAttribute("sandbox").ShouldBe("allow-scripts allow-same-origin allow-popups allow-forms");
+        // the same origin: no need to hide where it came from
+        frame.HasAttribute("referrerpolicy").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task An_own_item_of_the_app_bar_shows_in_the_frame_by_its_key_and_only_for_whom_it_is()
+    {
+        await SetSettingsAsync($$$"""
+            [{"id":"link:1","placement":"Bar","link":{"title":"Grafana","icon":"x","href":"https://grafana.example.com/d","openMode":"InLayout"}},
+             {"id":"link:2","placement":"Bar","groups":["{{{Team}}}"],"link":{"title":"Team","icon":"x","href":"https://team.example.com","openMode":"InLayout"}},
+             {"id":"link:3","placement":"Bar","link":{"title":"Status","icon":"x","href":"https://status.example.com"}}]
+            """);
+
+        var page = RenderFrame("header:link:1");
+        page.Find("[data-testid='nav-frame']").GetAttribute("src").ShouldBe("https://grafana.example.com/d");
+        page.Find("[data-testid='page-header']").TextContent.ShouldContain("Grafana");
+
+        // not in the user's groups, or opening in a new tab: nothing
+        foreach (var key in new[] { "header:link:2", "header:link:3", "header:link:9", "link:1" })
+        {
+            RenderFrame(key).Find("[data-testid='nav-frame-missing']");
+        }
+    }
+
+    // the policy of a page is fixed when the app loads: a frame it blocks (or one that never loads) offers a reload and a new tab
+    [Fact]
+    public async Task A_blocked_frame_offers_to_reload_the_app_or_open_it_in_a_new_tab()
+    {
+        await SetSettingAsync(new NavItemSetting("link:1", "Admin", "Grafana", Href: "https://grafana.example.com/d", OpenMode: NavOpenMode.InLayout));
+        var page = RenderFrame("link:1");
+        page.FindAll("[data-testid='nav-frame-blocked']").ShouldBeEmpty();
+        // watched by the origin of the framed page
+        page.WaitForAssertion(() => JSInterop.Invocations["watch"].Single().Arguments[1].ShouldBe("https://grafana.example.com"));
+
+        await page.InvokeAsync(() => page.Instance.OnBlocked("policy"));
+
+        page.Find("[data-testid='nav-frame-blocked-new-tab']").GetAttribute("href").ShouldBe("https://grafana.example.com/d");
+        var nav = Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>();
+        await page.Find("[data-testid='nav-frame-reload']").ClickAsync(new());
+        nav.History.First().Options.ForceLoad.ShouldBeTrue();
+    }
+
     [Fact]
     public async Task An_entry_the_user_may_not_see_an_unknown_key_or_one_for_a_new_tab_shows_nothing()
     {
@@ -103,6 +157,20 @@ public sealed class NavOpenModeTests : ClientTestBase
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("/admin/users?tab=2");
         var open = JSInterop.SetupVoid("open", "http://localhost/admin/users?tab=2&embed=1", "_blank", "noopener,noreferrer");
+        var layout = Render<CoworkeeLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "body"))));
+
+        layout.WaitForAssertion(() => layout.Find("[data-testid='standalone-button']"));
+        await layout.Find("[data-testid='standalone-button']").ClickAsync(new());
+        open.VerifyInvoke("open");
+    }
+
+    // on the frame page the framed page itself opens in the new tab, as it is
+    [Fact]
+    public async Task On_the_frame_page_the_app_bar_opens_the_framed_page()
+    {
+        await SetSettingAsync(new NavItemSetting("link:1", "Admin", "Grafana", Href: "https://grafana.example.com/d", OpenMode: NavOpenMode.InLayout));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(NavigationItems.FrameHref("link:1"));
+        var open = JSInterop.SetupVoid("open", "https://grafana.example.com/d", "_blank", "noopener,noreferrer");
         var layout = Render<CoworkeeLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "body"))));
 
         layout.WaitForAssertion(() => layout.Find("[data-testid='standalone-button']"));

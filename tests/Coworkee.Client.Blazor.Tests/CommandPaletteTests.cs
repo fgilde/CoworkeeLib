@@ -179,6 +179,37 @@ public sealed class CommandPaletteTests : ClientTestBase
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith(expected);
     }
 
+    // the navigation the user sees, opening as the menu opens it: in a new tab without layout, another site in the layout on the frame page
+    [Fact]
+    public async Task Pages_open_as_the_navigation_says()
+    {
+        Api.GetClientSettingsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?>
+        {
+            [Contracts.Settings.NavigationSettings.Items] = NavigationItems.Serialize(
+            [
+                new NavItemSetting("link:1", "Catalog", "Grafana", Href: "https://grafana.example.com", OpenMode: Contracts.Settings.NavOpenMode.InLayout),
+                new NavItemSetting("/catalog/products", "Catalog", OpenMode: Contracts.Settings.NavOpenMode.Standalone),
+            ]),
+        });
+        await Services.GetRequiredService<Theming.ThemeService>().LoadAsync();
+        var open = JSInterop.SetupVoid("open", "/catalog/products?embed=1", "_blank", "noopener,noreferrer");
+
+        var palette = Open();
+        palette.Find("[data-testid='palette-input']").Input("grafana");
+        palette.WaitForAssertion(() => Titles(palette).ShouldContain("Grafana"));
+        palette.WaitForAssertion(() => palette.Find("[data-testid='palette-streaming']"));
+        await palette.Find("[data-testid='palette-input']").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/view?entry=link%3A1");
+
+        palette.Find("[data-testid='palette-button']").Click();
+        palette.WaitForElement("[data-testid='palette-input']").Input("products");
+        palette.WaitForAssertion(() => Titles(palette).ShouldContain("Products"));
+        palette.WaitForAssertion(() => palette.Find("[data-testid='palette-streaming']"));
+        await palette.Find("[data-testid='palette-input']").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        open.VerifyInvoke("open");
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/view?entry=link%3A1");
+    }
+
     [Fact]
     public async Task Enter_runs_the_entry_chosen_with_the_mouse_and_cmd_enter_shows_all_results()
     {

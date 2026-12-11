@@ -51,4 +51,37 @@ public sealed class VisibleNavigation(
 
         return (sections, resolved);
     }
+
+    /// <summary>
+    /// What the frame page shows for <paramref name="key"/>: the entry of the navigation with this key, or (<see cref="HeaderItems.FrameKey"/>) the own item
+    /// of the app bar, as the user sees it; null when he does not see it or it does not open in a frame. Reads the client settings before its first await.
+    /// </summary>
+    public async Task<NavEntry?> FramedAsync(ClaimsPrincipal user, string? key)
+    {
+        if (string.IsNullOrEmpty(key))
+        {
+            return null;
+        }
+
+        if (!key.StartsWith(HeaderItems.FrameKeyPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var (_, entries) = await BuildAsync(user);
+            return entries.FirstOrDefault(e => string.Equals(e.Key, key, StringComparison.OrdinalIgnoreCase) && NavigationItems.InFrame(e.OpenMode, e.Href, e.ForceLoad));
+        }
+
+        var id = key[HeaderItems.FrameKeyPrefix.Length..];
+        var item = HeaderItems.Parse(themes.ClientSettings.GetValueOrDefault(HeaderSettings.Items))
+            .FirstOrDefault(s => s.Link is not null && string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (item?.Link is not { } link || item.Placement == HeaderPlacement.Hidden
+            || (!item.Rule.IsEmpty && !await VisibleFor.PassesAsync(item.Rule, permissions, lineage)))
+        {
+            return null;
+        }
+
+        var href = link.Target is { } target ? (await NavigationTargets.ResolveAsync(targets, [target], logger)).GetValueOrDefault(target) : link.Href;
+        var opens = HeaderItems.Opens(link, targets);
+        return Components.NavLinkDialog.IsAddress(href) && NavigationItems.InFrame(opens, href, false)
+            ? new NavEntry(key, link.Title, link.Icon, null, href, false, opens, null, null, link.Target)
+            : null;
+    }
 }

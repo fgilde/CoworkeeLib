@@ -8,19 +8,16 @@ using MudBlazor.Extensions;
 
 namespace Coworkee.Client.Blazor.Components;
 
-/// <summary>
-/// What the administrator typed for an own link of the navigation or the app bar; <see cref="NewTab"/> is the app bar's, <see cref="OpenMode"/> the navigation's.
-/// </summary>
-public sealed record NavLinkInput(string Title, string Href, string? Icon, bool NewTab, NavOpenMode OpenMode = NavOpenMode.Default);
+/// <summary>What the administrator typed for an entry of the navigation or an own item of the app bar.</summary>
+public sealed record NavLinkInput(string Title, string Href, string? Icon, NavOpenMode OpenMode = NavOpenMode.Default);
 
-/// <summary>Title, address, icon and new tab (app bar) or how it opens (navigation) of an own link; title, icon and how it opens of another entry.</summary>
+/// <summary>Title, address, icon and how it opens of an own link; title, icon and how it opens of another entry; title and icon of a section.</summary>
 public partial class NavLinkDialog
 {
     private MudForm _form = null!;
     private string? _title;
     private string? _href;
     private string? _icon;
-    private bool _newTab;
     private NavOpenMode _openMode;
 
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
@@ -32,7 +29,7 @@ public partial class NavLinkDialog
     /// <summary>Off, only title and icon are edited (a contributed link, a section); <see cref="NavLinkInput.Href"/> comes back as it was.</summary>
     [Parameter] public bool WithAddress { get; set; } = true;
 
-    /// <summary>How the entry opens (the navigation's choice) instead of the app bar's new tab switch.</summary>
+    /// <summary>How the entry opens (<see cref="NavLinkInput.OpenMode"/>); off for a section.</summary>
     [Parameter] public bool WithOpenMode { get; set; }
 
     /// <summary>How the entry opens without a choice; an own link's (<see cref="WithAddress"/>) follows its address (<see cref="NavigationItems.LinkOpenMode"/>).</summary>
@@ -55,7 +52,6 @@ public partial class NavLinkDialog
         _title = Current?.Title;
         _href = Current?.Href;
         _icon = Current?.Icon ?? Icons.Material.Outlined.Link;
-        _newTab = Current?.NewTab ?? false;
         _openMode = Current?.OpenMode ?? NavOpenMode.Default;
     }
 
@@ -72,13 +68,13 @@ public partial class NavLinkDialog
         await _form.ValidateAsync();
         if (_form.IsValid && !string.IsNullOrWhiteSpace(_title) && (!WithAddress || IsAddress(_href?.Trim())))
         {
-            Dialog.Close(DialogResult.Ok(new NavLinkInput(_title.Trim(), _href?.Trim() ?? string.Empty, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _newTab, _openMode)));
+            Dialog.Close(DialogResult.Ok(new NavLinkInput(_title.Trim(), _href?.Trim() ?? string.Empty, string.IsNullOrWhiteSpace(_icon) ? null : _icon, _openMode)));
         }
     }
 
     /// <summary>
-    /// The entered link, or null when cancelled; without <paramref name="withAddress"/> only its title and icon. With <paramref name="openMode"/> (the
-    /// navigation) how it opens too, <paramref name="openMode"/> being how it opens without a choice.
+    /// The entered link, or null when cancelled; without <paramref name="withAddress"/> only its title and icon. With <paramref name="openMode"/> how it
+    /// opens too, <paramref name="openMode"/> being how it opens without a choice (an own link's follows its address).
     /// </summary>
     public static async Task<NavLinkInput?> EditAsync(IDialogService dialogs, string title, NavLinkInput? current = null, bool withAddress = true, NavOpenMode? openMode = null)
     {

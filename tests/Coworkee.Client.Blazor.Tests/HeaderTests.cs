@@ -444,7 +444,7 @@ public sealed class HeaderTests : ClientTestBase
     }
 
     private static HeaderItemSetting Own(string id, HeaderPlacement placement, string? target = null) =>
-        new(id, placement, Link: new HeaderLink("Docs", "icon", target is null ? "/docs" : null, false, target));
+        new(id, placement, Link: new HeaderLink("Docs", "icon", target is null ? "/docs" : null, target));
 
     [Fact]
     public void Link_rows_survive_arrange_only_where_configured()
@@ -484,8 +484,58 @@ public sealed class HeaderTests : ClientTestBase
         link.GetAttribute("href").ShouldBe("https://e.com/d");
         link.GetAttribute("target").ShouldBe("_blank");
         link.GetAttribute("aria-label").ShouldBe("Docs");
-        layout.FindComponents<MudBlazor.MudTooltip>().Select(t => t.Instance.Text).ShouldContain("Docs");
+        // saved before the open mode: "newTab" is a new tab, with the sign and the note in the tooltip
+        layout.Find("[data-header-new-tab='link:1']");
+        layout.FindComponents<MudBlazor.MudTooltip>().Select(t => t.Instance.Text).ShouldContain("Docs (Opens in a new tab)");
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Links_of_the_app_bar_open_by_the_rules_of_the_navigation()
+    {
+        Configure("""
+            [{"id":"link:1","placement":"Bar","link":{"title":"Status","icon":"x","href":"https://status.example.com"}},
+             {"id":"link:2","placement":"Bar","link":{"title":"Docs","icon":"x","href":"/docs"}},
+             {"id":"link:3","placement":"Bar","link":{"title":"Grafana","icon":"x","href":"https://grafana.example.com/d","openMode":"InLayout"}},
+             {"id":"link:4","placement":"Overflow","link":{"title":"Users","icon":"x","href":"/admin/users?tab=2","openMode":"Standalone"}}]
+            """);
+
+        var layout = RenderLayout();
+
+        // another site by default in a new tab, a page of the app in the layout
+        layout.WaitForElement("a[data-link='link:1']").GetAttribute("target").ShouldBe("_blank");
+        layout.Find("a[data-link='link:2']").GetAttribute("href").ShouldBe("/docs");
+        layout.Find("a[data-link='link:2']").HasAttribute("target").ShouldBeFalse();
+        layout.FindAll("[data-header-new-tab='link:2']").ShouldBeEmpty();
+        // another site in the layout goes to the frame page by the item's key
+        layout.Find("a[data-link='link:3']").GetAttribute("href").ShouldBe("/view?entry=header%3Alink%3A3");
+        layout.Find("a[data-link='link:3']").HasAttribute("target").ShouldBeFalse();
+        layout.FindAll("[data-header-new-tab='link:3']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_page_of_the_app_in_a_new_tab_opens_without_layout_also_from_the_more_menu()
+    {
+        Configure("""[{"id":"link:4","placement":"Overflow","link":{"title":"Users","icon":"x","href":"/admin/users?tab=2","openMode":"Standalone"}}]""");
+        var layout = RenderLayout();
+
+        await layout.WaitForElement("[data-testid='app-bar-more'] button").ClickAsync(new());
+
+        var item = layout.WaitForElement("a[data-link='link:4']");
+        item.GetAttribute("href").ShouldBe("/admin/users?tab=2&embed=1");
+        item.GetAttribute("target").ShouldBe("_blank");
+        layout.Find("[data-header-new-tab='link:4']");
+    }
+
+    [Fact]
+    public void Legacy_new_tab_of_a_link_reads_as_a_new_tab_and_is_never_written()
+    {
+        var parsed = HeaderItems.Parse("""[{"id":"link:1","placement":"Bar","link":{"title":"D","icon":"x","href":"/d","newTab":true}},{"id":"link:2","placement":"Bar","link":{"title":"E","icon":"x","href":"/e","newTab":true,"openMode":"InLayout"}}]""");
+
+        parsed.Select(p => p.Link!.OpenMode).ShouldBe([Coworkee.Contracts.Settings.NavOpenMode.Standalone, Coworkee.Contracts.Settings.NavOpenMode.InLayout]);
+        var json = HeaderItems.Serialize(parsed);
+        json.ShouldNotContain("newTab");
+        json.ShouldContain("\"openMode\":\"Standalone\"");
     }
 
     [Fact]

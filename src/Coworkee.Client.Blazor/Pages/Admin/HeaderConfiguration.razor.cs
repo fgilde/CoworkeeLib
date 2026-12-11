@@ -191,14 +191,14 @@ public partial class HeaderConfiguration
 
     private async Task AddLinkAsync()
     {
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Add link"]) is not { } input)
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add link"], openMode: NavOpenMode.InLayout) is not { } input)
         {
             return;
         }
 
         var icon = input.Icon ?? Icons.Material.Outlined.Link;
         var key = NavigationItems.NewLinkKey(_items!.Select(i => i.Item.Id));
-        AddOwn(new HeaderItem(key, input.Title, icon, 0, Link: new HeaderLink(input.Title, icon, input.Href, input.NewTab)));
+        AddOwn(new HeaderItem(key, input.Title, icon, 0, Link: new HeaderLink(input.Title, icon, input.Href, OpenMode: input.OpenMode)));
     }
 
     private void AddReport(INavigationTargetProvider provider, NavigationTarget target)
@@ -209,6 +209,26 @@ public partial class HeaderConfiguration
             AddOwn(new HeaderItem(key, target.Title, provider.Icon, 0, Link: new HeaderLink(target.Title, provider.Icon, Target: key)));
         }
     }
+
+    // title, icon and how it opens; a link's address too
+    private async Task EditAsync(int index)
+    {
+        var (item, placement) = _items![index];
+        var link = item.Link!;
+        var own = link.Target is null;
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", link.Title], new NavLinkInput(link.Title, link.Href ?? string.Empty, link.Icon, link.OpenMode), withAddress: own,
+                openMode: HeaderItems.DefaultOpenMode(link, Providers)) is not { } input)
+        {
+            return;
+        }
+
+        var icon = input.Icon ?? link.Icon;
+        var edited = link with { Title = input.Title, Icon = icon, Href = own ? input.Href : link.Href, OpenMode = input.OpenMode };
+        _items[index] = (item with { Title = input.Title, Icon = icon, Link = edited }, placement);
+        Show(_items);
+    }
+
+    private bool OpensInNewTab(HeaderItem item) => item.Link is { } link && HeaderItems.Opens(link, Providers) == NavOpenMode.Standalone;
 
     // a new own item ends the first bar
     private void AddOwn(HeaderItem item)

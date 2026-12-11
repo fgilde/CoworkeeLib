@@ -289,7 +289,11 @@ public sealed class NavigationItemsTests
     [Fact]
     public void Default_open_mode_follows_the_target()
     {
-        CoworkeeNavItem[] items = [.. Sample, new("API", "/api", "a", ForceLoad: true), new("Ref", "/ref", "r", ForceLoad: true, OpenMode: NavOpenMode.Standalone)];
+        CoworkeeNavItem[] items =
+        [
+            .. Sample, new("API", "/api", "a", ForceLoad: true), new("Ref", "/ref", "r", ForceLoad: true, OpenMode: NavOpenMode.Standalone),
+            new("Status", "https://status.example.com", "s"), new("Board", "https://board.example.com", "b", OpenMode: NavOpenMode.InLayout),
+        ];
         var (_, entries) = NavigationItems.Arrange(items, new NavigationMenuOptions(),
         [
             new NavItemSetting("link:1", Title: "Site", Href: "https://example.com"),
@@ -303,6 +307,9 @@ public sealed class NavigationItemsTests
         Opens("/reports").ShouldBe(NavOpenMode.InLayout);
         Opens("/api").ShouldBe(NavOpenMode.InLayout);
         Opens("/ref").ShouldBe(NavOpenMode.Standalone);
+        // a contributed link to another site like an own one: in a new tab, unless its code says otherwise
+        Opens("https://status.example.com").ShouldBe(NavOpenMode.Standalone);
+        Opens("https://board.example.com").ShouldBe(NavOpenMode.InLayout);
         // own links: another site in a new tab, a page of the app in the layout
         Opens("link:1").ShouldBe(NavOpenMode.Standalone);
         Opens("link:2").ShouldBe(NavOpenMode.InLayout);
@@ -343,10 +350,32 @@ public sealed class NavigationItemsTests
             new NavItemSetting("link:4", Href: "https://default.example.com"),
             new NavItemSetting("link:5", Href: "/docs", OpenMode: NavOpenMode.InLayout),
             new NavItemSetting("/dash", OpenMode: NavOpenMode.InLayout),
+            // a contributed link to another site the administrator set in the layout: its key is its address
+            new NavItemSetting("https://status.example.com/page", OpenMode: NavOpenMode.InLayout),
+            new NavItemSetting("report:7", Target: "report:7", OpenMode: NavOpenMode.InLayout),
+        ]);
+        var header = HeaderItems.Serialize(
+        [
+            new HeaderItemSetting("link:1", HeaderPlacement.Bar, Link: new HeaderLink("Wiki", "i", "https://wiki.example.com:8443/x", OpenMode: NavOpenMode.InLayout)),
+            new HeaderItemSetting("link:2", HeaderPlacement.Bar, Link: new HeaderLink("Status", "i", "https://elsewhere.example.com")),
         ]);
 
-        NavigationSettings.FrameSources(json).ShouldBe(["https://grafana.example.com"]);
+        NavigationSettings.FrameSources(json).ShouldBe(["https://grafana.example.com", "https://status.example.com"]);
+        NavigationSettings.FrameSources(json, header).ShouldBe(["https://grafana.example.com", "https://status.example.com", "https://wiki.example.com:8443"]);
+        NavigationSettings.FrameSources(null, header).ShouldBe(["https://wiki.example.com:8443"]);
         NavigationSettings.FrameSources("not json").ShouldBeEmpty();
         NavigationSettings.FrameSources(null).ShouldBeEmpty();
     }
+
+    // a source of the policy is scheme, ASCII host and port only: nothing of an address can end it or add a directive
+    [Theory]
+    [InlineData("https://x;sandbox;@evil.example.com/a", "https://evil.example.com")]
+    [InlineData("https://user:pw@grafana.example.com:443/d?x=1#f", "https://grafana.example.com")]
+    [InlineData("http://grafana.example.com:8080/", "http://grafana.example.com:8080")]
+    [InlineData("https://bücher.example/", "https://xn--bcher-kva.example")]
+    [InlineData("https://GRAFANA.example.com", "https://grafana.example.com")]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("/docs", null)]
+    [InlineData(null, null)]
+    public void A_frame_source_is_the_bare_origin(string? address, string? expected) => NavigationSettings.Origin(address).ShouldBe(expected);
 }

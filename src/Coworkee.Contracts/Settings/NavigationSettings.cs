@@ -8,10 +8,27 @@ public static class NavigationSettings
     public const string Items = "Navigation.Items";
 
     /// <summary>
-    /// The origins (<c>https://host:port</c>) of the administrator's own links that open in the layout (<see cref="NavOpenMode.InLayout"/>, an external
-    /// site in a frame): the web app's content security policy allows them as <c>frame-src</c>. Unreadable JSON has none.
+    /// The origins (<c>https://host:port</c>) of the entries the administrator set to open another site in the layout (<see cref="NavOpenMode.InLayout"/>,
+    /// in a frame): rows of the navigation (<paramref name="navigation"/>, own links by their <c>href</c>, contributed links by their key, which is their
+    /// address) and own items of the app bar (<paramref name="header"/>, <see cref="HeaderSettings.Items"/>). The web app's content security policy allows
+    /// them as <c>frame-src</c>. Unreadable JSON has none.
     /// </summary>
-    public static IReadOnlyList<string> FrameSources(string? json)
+    public static IReadOnlyList<string> FrameSources(string? navigation, string? header = null) =>
+        [.. Rows<NavRow>(navigation).Where(r => r.OpenMode == NavOpenMode.InLayout).SelectMany(r => new[] { r.Href, r.Key })
+            .Concat(Rows<HeaderRow>(header).Where(r => r.Link?.OpenMode == NavOpenMode.InLayout).Select(r => r.Link!.Href))
+            .Select(Origin).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>
+    /// The origin of an http(s) address as a source of a content security policy: scheme, host in ASCII (IDN as punycode) and a port other than the
+    /// default; no user info, path or query, so nothing of the address can end the source or add a directive. Null for anything else.
+    /// </summary>
+    public static string? Origin(string? address) =>
+        WebAddress.IsWeb(address) && Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.IdnHost.Length > 0
+            ? $"{uri.Scheme}://{uri.IdnHost}{(uri.IsDefaultPort ? string.Empty : ":" + uri.Port)}"
+            : null;
+
+    private static IEnumerable<T> Rows<T>(string? json)
+        where T : class
     {
         if (string.IsNullOrWhiteSpace(json))
         {
@@ -20,11 +37,7 @@ public static class NavigationSettings
 
         try
         {
-            return (JsonSerializer.Deserialize<List<LinkRow?>>(json, CoworkeeJson.Web) ?? [])
-                .Where(r => r is { OpenMode: NavOpenMode.InLayout } && r.Key?.StartsWith("link:", StringComparison.Ordinal) == true && WebAddress.IsWeb(r.Href))
-                .Select(r => new Uri(r!.Href!).GetLeftPart(UriPartial.Authority))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            return (JsonSerializer.Deserialize<List<T?>>(json, CoworkeeJson.Web) ?? []).OfType<T>();
         }
         catch (JsonException)
         {
@@ -32,5 +45,9 @@ public static class NavigationSettings
         }
     }
 
-    private sealed record LinkRow(string? Key, string? Href, NavOpenMode OpenMode);
+    private sealed record NavRow(string? Key, string? Href, NavOpenMode OpenMode);
+
+    private sealed record HeaderRow(HeaderLinkRow? Link);
+
+    private sealed record HeaderLinkRow(string? Href, NavOpenMode OpenMode);
 }
