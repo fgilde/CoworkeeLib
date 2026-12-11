@@ -40,6 +40,21 @@ public sealed class CmsPageViewTests : CmsTestBase
     }
 
     [Fact]
+    public void Page_view_outputs_classes_role_and_aria_of_the_html()
+    {
+        Api.GetPageAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Page(html: "<section class=\"hero\" role=\"region\" aria-label=\"Intro\"><p>x</p></section>"));
+
+        var view = Open();
+
+        view.WaitForAssertion(() =>
+        {
+            var section = view.Find("[data-testid=cms-content] section.hero");
+            section.GetAttribute("role").ShouldBe("region");
+            section.GetAttribute("aria-label").ShouldBe("Intro");
+        });
+    }
+
+    [Fact]
     public void A_translated_page_names_its_language_and_the_default_one_none()
     {
         Api.GetPageAsync("impressum", Arg.Any<CancellationToken>()).Returns(Page("Impressum") with { Culture = "de" });
