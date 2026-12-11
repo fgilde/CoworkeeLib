@@ -63,11 +63,14 @@ public sealed class CmsNavigationTargetsTests : CmsTestBase
     public async Task Footer_lists_visible_footer_pages_in_order()
     {
         Api.GetVisiblePagesAsync(Arg.Any<CancellationToken>()).Returns(
-            [Visible("Privacy", "privacy", inFooter: true, footerOrder: 2), Visible("Help", "help"), Visible("Imprint", "imprint", inFooter: true, footerOrder: 1)]);
+            [Visible("Privacy", "privacy", inFooter: true, footerOrder: 2), Visible("Help", "help"), Visible("Imprint", "imprint", inFooter: true, footerOrder: 1),
+             Visible("Terms", "terms", inFooter: true, footerOrder: 3) with { WithLayout = false }]);
 
         var links = await Footer().LinksAsync(TestContext.Current.CancellationToken);
 
-        links.ShouldBe([new FooterLink("Imprint", "/pages/imprint", 1), new FooterLink("Privacy", "/pages/privacy", 2)]);
+        // a page without the app's layout opens in a new tab, as its navigation entry
+        links.ShouldBe([new FooterLink("Imprint", "/pages/imprint", 1, NavOpenMode.InLayout), new FooterLink("Privacy", "/pages/privacy", 2, NavOpenMode.InLayout),
+            new FooterLink("Terms", "/pages/terms", 3, NavOpenMode.Standalone)]);
     }
 
     [Theory]
