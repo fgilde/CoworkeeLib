@@ -445,13 +445,13 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
-![The navigation editor as a tree, the submenu Move into](assets/screenshots/nav-tree-editor-light.webp){ loading=lazy }
-<figcaption>The navigation editor as a tree, the submenu Move into</figcaption>
+![The navigation editor as a tree, the submenu Move into, the save bar stays in view](assets/screenshots/nav-tree-editor-light.webp){ loading=lazy }
+<figcaption>The navigation editor as a tree, the submenu Move into, the save bar stays in view</figcaption>
 </figure>
 
 <figure markdown>
-![The app bar editor with a second bar at the right, dark](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
-<figcaption>The app bar editor with a second bar at the right, dark</figcaption>
+![The app bar editor with a second bar at the right and the sticky save bar, dark](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
+<figcaption>The app bar editor with a second bar at the right and the sticky save bar, dark</figcaption>
 </figure>
 
 <figure markdown>

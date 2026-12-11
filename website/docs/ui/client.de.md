@@ -148,7 +148,7 @@ Eigene Elemente der App-Leiste folgen denselben Regeln (siehe [App-Leiste](#app-
 
 ![Eine andere Website im Layout auf der Rahmenseite, mit In neuem Tab öffnen](../assets/screenshots/nav-open-mode-frame-dark.webp){ .shot loading=lazy }
 
-![Der Navigationseditor als Baum: Bereiche mit ihren Links, ein ausgeblendeter Link, das Zeichen für einen neuen Tab und das Menü eines Links](../assets/screenshots/nav-tree-editor-light.webp){ .shot loading=lazy }
+![Der Navigationseditor als Baum: Bereiche mit ihren Links, das Menü eines Links mit Verschieben nach, die Speicherleiste am unteren Fensterrand](../assets/screenshots/nav-tree-editor-light.webp){ .shot loading=lazy }
 
 ![Links, deren Modul nicht Teil dieser App ist, als Nicht verfügbar markiert, und das Menü Eintrag hinzufügen mit einem Bericht und CMS-Seiten, jeweils mit dem Zugriff](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
 
@@ -169,7 +169,7 @@ App-Elemente stehen zwischen Suche und Sprachmenü, sortiert nach `Order`. `Id` 
 
 Unter *Administration → Benutzeroberfläche → Kopfzeile* (`/admin/header`, `Settings.Manage`, nur System-Mandant) wählt ein Administrator zuerst den Fensterrand der App-Leiste (oben, rechts, unten oder links; links und rechts sind schmale Spalten aus Symbolen) und auf Wunsch eine zweite App-Leiste an einem anderen Rand; ein kleines Bild des Fensters zeigt das Ergebnis. Dann kommt jedes Element der Leisten, die der Bibliothek wie die der Apps, in eine Leiste, deren Überlaufmenü (⋮) oder nirgends hin. Die Elemente sind ein Baum (`MudExTreeEdit`), dessen Ordner die festen Bereiche sind (*App-Leiste*, *Mehr-Menü der App-Leiste*, dasselbe für die zweite Leiste, *Ausgeblendet*): Ein Element wird innerhalb und zwischen ihnen gezogen, mit Strg und den Pfeiltasten verschoben oder mit seinem Menü (*Nach oben*, *Nach unten*, ein Bereich, *Bearbeiten…*, *Sichtbar für…*). Gelöscht werden nur Abstandhalter und eigene Elemente; die Bereiche bleiben an ihrem Platz. Menüs schließen, bevor ihre Dialoge öffnen, und das Speichern eines anderen Administrators zeigt sich sofort, außer die Seite hält ungespeicherte Änderungen (bei offenem Dialog, nachdem er schließt). Das Löschen eines eigenen Elements löscht auch sein *Sichtbar für*. Eigenschaften eines Elements, die eine neuere Version gespeichert hat (`HeaderItemSetting.Extra`), bleiben beim Speichern an ihm. *Sichtbar für…* öffnet ein Blatt von rechts, in dem das Element auf Benutzer mit Berechtigungen beschränkt wird: bei mehreren ist wahlweise eine oder sind alle nötig. Ohne Berechtigungen sieht es jeder; die Beschränkung kommt zu den eigenen Regeln eines Elements hinzu (Benachrichtigungen und Assistent brauchen weiterhin einen angemeldeten Benutzer) und folgt Änderungen der Berechtigungen des Benutzers sofort. Das Benutzermenü bleibt immer in der Leiste und für alle sichtbar. *Auf Standard zurücksetzen* stellt die eingebaute Reihenfolge wieder her; es sitzt mit *Änderungen verwerfen* und *Speichern* in einer Leiste am unteren Fensterrand, die beim Scrollen der Liste sichtbar bleibt.
 
-![Der Editor der App-Leiste: die Bereiche der Leisten als Baum, mit der Vorschau des Fensters](../assets/screenshots/header-tree-editor-dark.webp){ .shot loading=lazy }
+![Der Editor der App-Leiste: die Bereiche der Leisten als Baum, eine zweite Leiste rechts, die Speicherleiste am unteren Fensterrand](../assets/screenshots/header-tree-editor-dark.webp){ .shot loading=lazy }
 
 Die Wahl ist die globale Einstellung `Header.Items`, eine JSON-Liste in Leistenreihenfolge:
 

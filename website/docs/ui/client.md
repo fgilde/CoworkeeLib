@@ -148,7 +148,7 @@ Own items of the app bar follow the same rules (see [App bar](#app-bar)), and so
 
 ![Another site in the layout on the frame page, with Open in a new tab](../assets/screenshots/nav-open-mode-frame-dark.webp){ .shot loading=lazy }
 
-![The navigation editor as a tree: sections with their links, a hidden link, the open-in-new sign and the menu of a link](../assets/screenshots/nav-tree-editor-light.webp){ .shot loading=lazy }
+![The navigation editor as a tree: sections with their links, the menu of a link with Move into, the save bar at the bottom of the window](../assets/screenshots/nav-tree-editor-light.webp){ .shot loading=lazy }
 
 ![Links whose module is not part of this app marked Not available, and the Add entry menu with a report and CMS pages, each with who may open it](../assets/screenshots/cms-nav-add-entry-dark.webp){ .shot loading=lazy }
 
@@ -169,7 +169,7 @@ App items sit between the search and the language menu, ordered by `Order`. `Id`
 
 Under *Administration → User interface → Header* (`/admin/header`, `Settings.Manage`, system tenant only) an administrator first picks the edge of the window the app bar sits on (top, right, bottom or left; left and right are narrow columns of icons) and, if wanted, a second app bar at another edge; a small picture of the window shows the result. Then every item of the bars, the library's and the apps', goes to a bar, its overflow menu (⋮) or nowhere. The items are a tree (`MudExTreeEdit`) whose folders are the fixed areas (*App bar*, *More menu of the app bar*, the same for the second bar, *Hidden*): an item is dragged within or between them, moved with Ctrl and the arrow keys, or with its menu (*Move up*, *Move down*, an area, *Edit…*, *Visible for…*). Only spacers and own items are deleted; the areas stay in place. Menus close before their dialogs open, and another administrator's save shows at once unless the page holds unsaved changes (while a dialog is open, after it closes). Deleting an own item also deletes its *Visible for*. Properties of an item a newer version stored (`HeaderItemSetting.Extra`) stay with it through a save. *Visible for…* opens a sheet from the right that limits the item to users with permissions: with several, either any or all of them are needed. Without permissions everyone sees it; the restriction comes on top of an item's own rules (notifications and assistant still need a signed-in user), and it follows changes of the user's permissions at once. The account menu always stays in one of the bars and visible to everyone. *Reset to defaults* goes back to one bar at the top with the built-in order; it sits with *Discard changes* and *Save* in a bar at the bottom of the window that stays in view while the list scrolls.
 
-![The app bar editor: the areas of the bars as a tree, with the preview of the window](../assets/screenshots/header-tree-editor-dark.webp){ .shot loading=lazy }
+![The app bar editor: the areas of the bars as a tree, a second bar at the right, the save bar at the bottom of the window](../assets/screenshots/header-tree-editor-dark.webp){ .shot loading=lazy }
 
 The edges are the global settings `Header.Position` and `Header.SecondPosition` (`Top`, `Bottom`, `Left`, `Right`; no second position, no second bar); the items are the global setting `Header.Items`, a JSON list in bar order with the placements `Bar`, `Overflow`, `SecondBar`, `SecondOverflow` and `Hidden` (without a second bar its items stay in the first):
 

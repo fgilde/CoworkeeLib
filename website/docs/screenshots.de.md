@@ -445,13 +445,13 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
-![Der Navigationseditor als Baum, das Untermenü Verschieben nach](assets/screenshots/nav-tree-editor-light.webp){ loading=lazy }
-<figcaption>Der Navigationseditor als Baum, das Untermenü Verschieben nach</figcaption>
+![Der Navigationseditor als Baum, das Untermenü Verschieben nach, die Speicherleiste bleibt sichtbar](assets/screenshots/nav-tree-editor-light.webp){ loading=lazy }
+<figcaption>Der Navigationseditor als Baum, das Untermenü Verschieben nach, die Speicherleiste bleibt sichtbar</figcaption>
 </figure>
 
 <figure markdown>
-![Der Editor der App-Leiste mit einer zweiten Leiste rechts, dunkel](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
-<figcaption>Der Editor der App-Leiste mit einer zweiten Leiste rechts, dunkel</figcaption>
+![Der Editor der App-Leiste mit einer zweiten Leiste rechts und der klebenden Speicherleiste, dunkel](assets/screenshots/header-tree-editor-dark.webp){ loading=lazy }
+<figcaption>Der Editor der App-Leiste mit einer zweiten Leiste rechts und der klebenden Speicherleiste, dunkel</figcaption>
 </figure>
 
 <figure markdown>
