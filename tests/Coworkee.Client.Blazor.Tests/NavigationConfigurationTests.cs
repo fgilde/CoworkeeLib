@@ -102,6 +102,8 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         _popovers.WaitForElement("[data-testid^='nav-move-']:not([data-testid='nav-move-into']):not([data-testid='nav-move-top'])");
     }
 
+    private string[] BuiltInEntries() => _popovers.FindAll(".mud-menu-item").Select(i => i.TextContent.Split(" Ctrl")[0].Trim()).ToArray();
+
     // the editor's own menu entries (Delete, Move up, ...) by their text
     private IElement MenuItem(string text) => _popovers.FindAll(".mud-menu-item").First(i => i.TextContent.Contains(text, StringComparison.Ordinal));
 
@@ -336,7 +338,9 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         var page = RenderPage();
 
         await OpenMenuAsync(page, "/docs");
+        // what a node cannot do is disabled; the tree's own rename is not offered (Actions)
         MenuItem("Delete").ClassList.ShouldContain("mud-disabled");
+        BuiltInEntries().ShouldNotContain("Rename");
         await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='nav-hide']").ClickAsync(new()));
         page.WaitForAssertion(() => page.Find("[data-nav-item='/docs'] [data-testid='nav-hidden']"));
         // the Delete key does nothing on a contributed link
@@ -527,6 +531,7 @@ public sealed class NavigationConfigurationTests : ClientTestBase
 
         await OpenMenuAsync(page, "Shop/Insights");
         MenuItem("Delete").ClassList.ShouldContain("mud-disabled");
+        BuiltInEntries().ShouldContain("Outdent");
         await Row(page, "Shop/Insights").QuerySelector(".mud-ex-tree-edit-node-menu button")!.ClickAsync(new());
 
         await ActAsync(page, "/docs", "nav-hide");
