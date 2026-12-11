@@ -3241,5 +3241,12 @@
   "Self-hosted": "自托管",
   "Difficulty": "难度",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "自托管：浏览器解一道小的计算题；无需第三方，也无需密钥。服务器用自己生成且从不显示的密钥为题目签名。",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "浏览器可能需要尝试的最大数字；默认值在中端手机上大约需要半秒到一秒。数值越高，对机器人和访客的减速同样越大。"
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "浏览器可能需要尝试的最大数字；默认值在中端手机上大约需要半秒到一秒。数值越高，对机器人和访客的减速同样越大。",
+  "Language switch": "语言切换",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "让访客从应用中已启用的语言里选择页面 Web 组件的语言。",
+  "Languages without a translation show the default content.": "没有翻译的语言显示默认内容。",
+  "Remove translation": "删除翻译",
+  "At most 50 translations.": "最多 50 个翻译。",
+  "Each language can have one translation only.": "每种语言只能有一个翻译。",
+  "Choose a known language for each translation.": "请为每个翻译选择一种已知语言。"
 }

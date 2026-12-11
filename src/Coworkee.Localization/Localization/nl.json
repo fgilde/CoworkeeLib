@@ -3241,5 +3241,12 @@
   "Self-hosted": "Zelf gehost",
   "Difficulty": "Moeilijkheid",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Zelf gehost: de browser lost een kleine rekenpuzzel op; geen derde partij en geen sleutels. De server ondertekent de puzzels met een sleutel die hij zelf aanmaakt en nooit toont.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Het hoogste getal dat de browser mogelijk moet proberen; de standaardwaarde duurt op een middenklasse telefoon ongeveer een halve tot een hele seconde. Hoger remt bots en bezoekers evenveel af."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Het hoogste getal dat de browser mogelijk moet proberen; de standaardwaarde duurt op een middenklasse telefoon ongeveer een halve tot een hele seconde. Hoger remt bots en bezoekers evenveel af.",
+  "Language switch": "Taalkeuze",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Laat de bezoeker de taal van de webcomponenten van de pagina kiezen uit de talen die in de app zijn ingeschakeld.",
+  "Languages without a translation show the default content.": "Talen zonder vertaling tonen de standaardinhoud.",
+  "Remove translation": "Vertaling verwijderen",
+  "At most 50 translations.": "Maximaal 50 vertalingen.",
+  "Each language can have one translation only.": "Elke taal kan maar één vertaling hebben.",
+  "Choose a known language for each translation.": "Kies voor elke vertaling een bekende taal."
 }

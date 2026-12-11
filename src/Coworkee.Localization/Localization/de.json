@@ -3241,5 +3241,12 @@
   "Self-hosted": "Selbst gehostet",
   "Difficulty": "Schwierigkeit",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Selbst gehostet: Der Browser löst ein kleines Rätsel; kein Drittanbieter und keine Schlüssel. Der Server signiert die Rätsel mit einem Schlüssel, den er selbst erzeugt und nie anzeigt.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Die höchste Zahl, die der Browser ausprobieren muss; der Standardwert dauert auf einem Mittelklasse-Smartphone etwa eine halbe bis eine Sekunde. Höher bremst Bots und Besucher gleichermaßen."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Die höchste Zahl, die der Browser ausprobieren muss; der Standardwert dauert auf einem Mittelklasse-Smartphone etwa eine halbe bis eine Sekunde. Höher bremst Bots und Besucher gleichermaßen.",
+  "Language switch": "Sprachauswahl",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Lässt den Besucher die Sprache der Webkomponenten der Seite aus den in der App eingeschalteten Sprachen wählen.",
+  "Languages without a translation show the default content.": "Sprachen ohne Übersetzung zeigen den Standardinhalt.",
+  "Remove translation": "Übersetzung entfernen",
+  "At most 50 translations.": "Höchstens 50 Übersetzungen.",
+  "Each language can have one translation only.": "Jede Sprache kann nur eine Übersetzung haben.",
+  "Choose a known language for each translation.": "Wählen Sie für jede Übersetzung eine bekannte Sprache."
 }

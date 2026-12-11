@@ -3241,5 +3241,12 @@
   "Self-hosted": "Собствен хостинг",
   "Difficulty": "Трудност",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Собствен хостинг: браузърът решава малка изчислителна задача; без трети страни и без ключове. Сървърът подписва задачите с ключ, който сам генерира и никога не показва.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Най-голямото число, което браузърът може да трябва да опита; стойността по подразбиране отнема около половин до една секунда на телефон от среден клас. По-висока забавя еднакво ботовете и посетителите."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Най-голямото число, което браузърът може да трябва да опита; стойността по подразбиране отнема около половин до една секунда на телефон от среден клас. По-висока забавя еднакво ботовете и посетителите.",
+  "Language switch": "Превключвател на езика",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Позволява на посетителя да избере езика на уеб компонентите на страницата измежду включените в приложението езици.",
+  "Languages without a translation show the default content.": "Езиците без превод показват съдържанието по подразбиране.",
+  "Remove translation": "Премахване на превода",
+  "At most 50 translations.": "Най-много 50 превода.",
+  "Each language can have one translation only.": "Всеки език може да има само един превод.",
+  "Choose a known language for each translation.": "Изберете познат език за всеки превод."
 }

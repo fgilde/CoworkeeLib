@@ -3241,5 +3241,12 @@
   "Self-hosted": "استضافة ذاتية",
   "Difficulty": "الصعوبة",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "استضافة ذاتية: يحل المتصفح مسألة حسابية صغيرة؛ دون طرف ثالث ودون مفاتيح. يوقّع الخادم المسائل بمفتاح يولّده بنفسه ولا يعرضه أبداً.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "أكبر رقم قد يضطر المتصفح إلى تجربته؛ تستغرق القيمة الافتراضية نحو نصف ثانية إلى ثانية على هاتف متوسط الفئة. القيمة الأعلى تُبطئ الروبوتات والزوار بالقدر نفسه."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "أكبر رقم قد يضطر المتصفح إلى تجربته؛ تستغرق القيمة الافتراضية نحو نصف ثانية إلى ثانية على هاتف متوسط الفئة. القيمة الأعلى تُبطئ الروبوتات والزوار بالقدر نفسه.",
+  "Language switch": "مبدّل اللغة",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "يتيح للزائر اختيار لغة مكونات الويب في الصفحة من بين اللغات المفعّلة في التطبيق.",
+  "Languages without a translation show the default content.": "تعرض اللغات التي ليس لها ترجمة المحتوى الافتراضي.",
+  "Remove translation": "إزالة الترجمة",
+  "At most 50 translations.": "50 ترجمة على الأكثر.",
+  "Each language can have one translation only.": "يمكن أن يكون لكل لغة ترجمة واحدة فقط.",
+  "Choose a known language for each translation.": "اختر لغة معروفة لكل ترجمة."
 }

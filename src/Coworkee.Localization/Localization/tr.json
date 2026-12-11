@@ -3241,5 +3241,12 @@
   "Self-hosted": "Kendi sunucunuzda",
   "Difficulty": "Zorluk",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Kendi sunucunuzda: tarayıcı küçük bir hesaplama görevi çözer; üçüncü taraf ve anahtar yok. Sunucu görevleri kendi ürettiği ve hiç göstermediği bir anahtarla imzalar.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Tarayıcının denemesi gerekebilecek en büyük sayı; varsayılan değer orta sınıf bir telefonda yaklaşık yarım ile bir saniye sürer. Daha yüksek değer botları ve ziyaretçileri aynı ölçüde yavaşlatır."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Tarayıcının denemesi gerekebilecek en büyük sayı; varsayılan değer orta sınıf bir telefonda yaklaşık yarım ile bir saniye sürer. Daha yüksek değer botları ve ziyaretçileri aynı ölçüde yavaşlatır.",
+  "Language switch": "Dil seçici",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Ziyaretçinin sayfadaki web bileşenlerinin dilini uygulamada açık olan diller arasından seçmesini sağlar.",
+  "Languages without a translation show the default content.": "Çevirisi olmayan diller varsayılan içeriği gösterir.",
+  "Remove translation": "Çeviriyi kaldır",
+  "At most 50 translations.": "En fazla 50 çeviri.",
+  "Each language can have one translation only.": "Her dilin yalnızca bir çevirisi olabilir.",
+  "Choose a known language for each translation.": "Her çeviri için bilinen bir dil seçin."
 }

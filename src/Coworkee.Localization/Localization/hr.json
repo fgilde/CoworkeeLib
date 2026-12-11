@@ -3241,5 +3241,12 @@
   "Self-hosted": "Vlastito hostanje",
   "Difficulty": "Težina",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Vlastito hostanje: preglednik rješava mali računski zadatak; bez treće strane i bez ključeva. Poslužitelj potpisuje zadatke ključem koji sam generira i nikad ga ne prikazuje.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Najveći broj koji preglednik možda mora isprobati; zadana vrijednost traje oko pola sekunde do sekunde na telefonu srednje klase. Veća vrijednost jednako usporava botove i posjetitelje."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Najveći broj koji preglednik možda mora isprobati; zadana vrijednost traje oko pola sekunde do sekunde na telefonu srednje klase. Veća vrijednost jednako usporava botove i posjetitelje.",
+  "Language switch": "Odabir jezika",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Omogućuje posjetitelju odabir jezika web-komponenti stranice među jezicima uključenima u aplikaciji.",
+  "Languages without a translation show the default content.": "Jezici bez prijevoda prikazuju zadani sadržaj.",
+  "Remove translation": "Ukloni prijevod",
+  "At most 50 translations.": "Najviše 50 prijevoda.",
+  "Each language can have one translation only.": "Svaki jezik može imati samo jedan prijevod.",
+  "Choose a known language for each translation.": "Odaberite poznati jezik za svaki prijevod."
 }

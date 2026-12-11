@@ -3241,5 +3241,12 @@
   "Self-hosted": "Αυτοφιλοξενούμενο",
   "Difficulty": "Δυσκολία",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Αυτοφιλοξενούμενο: το πρόγραμμα περιήγησης λύνει ένα μικρό υπολογιστικό πρόβλημα· χωρίς τρίτους και χωρίς κλειδιά. Ο διακομιστής υπογράφει τα προβλήματα με ένα κλειδί που δημιουργεί ο ίδιος και δεν εμφανίζει ποτέ.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Ο μεγαλύτερος αριθμός που ίσως χρειαστεί να δοκιμάσει το πρόγραμμα περιήγησης· η προεπιλογή διαρκεί περίπου μισό έως ένα δευτερόλεπτο σε ένα κινητό μεσαίας κατηγορίας. Μεγαλύτερη τιμή επιβραδύνει εξίσου τα bots και τους επισκέπτες."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Ο μεγαλύτερος αριθμός που ίσως χρειαστεί να δοκιμάσει το πρόγραμμα περιήγησης· η προεπιλογή διαρκεί περίπου μισό έως ένα δευτερόλεπτο σε ένα κινητό μεσαίας κατηγορίας. Μεγαλύτερη τιμή επιβραδύνει εξίσου τα bots και τους επισκέπτες.",
+  "Language switch": "Επιλογή γλώσσας",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Επιτρέπει στον επισκέπτη να επιλέξει τη γλώσσα των στοιχείων web της σελίδας ανάμεσα στις γλώσσες που είναι ενεργές στην εφαρμογή.",
+  "Languages without a translation show the default content.": "Οι γλώσσες χωρίς μετάφραση εμφανίζουν το προεπιλεγμένο περιεχόμενο.",
+  "Remove translation": "Αφαίρεση μετάφρασης",
+  "At most 50 translations.": "Έως 50 μεταφράσεις.",
+  "Each language can have one translation only.": "Κάθε γλώσσα μπορεί να έχει μόνο μία μετάφραση.",
+  "Choose a known language for each translation.": "Επιλέξτε μια γνωστή γλώσσα για κάθε μετάφραση."
 }

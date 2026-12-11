@@ -3241,5 +3241,12 @@
   "Self-hosted": "Självhostad",
   "Difficulty": "Svårighetsgrad",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Självhostad: webbläsaren löser en liten räkneuppgift; ingen tredje part och inga nycklar. Servern signerar uppgifterna med en nyckel som den själv skapar och aldrig visar.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Det högsta tal som webbläsaren kan behöva pröva; standardvärdet tar ungefär en halv till en sekund på en mellanklasstelefon. Högre bromsar botar och besökare lika mycket."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Det högsta tal som webbläsaren kan behöva pröva; standardvärdet tar ungefär en halv till en sekund på en mellanklasstelefon. Högre bromsar botar och besökare lika mycket.",
+  "Language switch": "Språkväljare",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Låter besökaren välja språk för sidans webbkomponenter bland de språk som är påslagna i appen.",
+  "Languages without a translation show the default content.": "Språk utan översättning visar standardinnehållet.",
+  "Remove translation": "Ta bort översättning",
+  "At most 50 translations.": "Högst 50 översättningar.",
+  "Each language can have one translation only.": "Varje språk kan bara ha en översättning.",
+  "Choose a known language for each translation.": "Välj ett känt språk för varje översättning."
 }

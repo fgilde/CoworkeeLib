@@ -3241,5 +3241,12 @@
   "Self-hosted": "Di-hosting sendiri",
   "Difficulty": "Tingkat kesulitan",
   "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Di-hosting sendiri: browser menyelesaikan teka-teki hitung kecil; tanpa pihak ketiga dan tanpa kunci. Server menandatangani teka-teki dengan kunci yang dibuatnya sendiri dan tidak pernah ditampilkan.",
-  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Angka tertinggi yang mungkin harus dicoba browser; nilai bawaan butuh sekitar setengah hingga satu detik di ponsel kelas menengah. Nilai lebih tinggi memperlambat bot dan pengunjung secara sama."
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Angka tertinggi yang mungkin harus dicoba browser; nilai bawaan butuh sekitar setengah hingga satu detik di ponsel kelas menengah. Nilai lebih tinggi memperlambat bot dan pengunjung secara sama.",
+  "Language switch": "Pemilih bahasa",
+  "Lets the visitor choose the language of the page's web components from the languages switched on in the app.": "Memungkinkan pengunjung memilih bahasa komponen web halaman dari bahasa yang diaktifkan di aplikasi.",
+  "Languages without a translation show the default content.": "Bahasa tanpa terjemahan menampilkan konten bawaan.",
+  "Remove translation": "Hapus terjemahan",
+  "At most 50 translations.": "Paling banyak 50 terjemahan.",
+  "Each language can have one translation only.": "Setiap bahasa hanya dapat memiliki satu terjemahan.",
+  "Choose a known language for each translation.": "Pilih bahasa yang dikenal untuk setiap terjemahan."
 }
