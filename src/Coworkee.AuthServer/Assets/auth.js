@@ -170,7 +170,7 @@
       failed();
     }
   };
-  for (const box of document.querySelectorAll('form [data-captcha]')) {
+  for (const box of document.querySelectorAll('form [data-captcha]:not([data-captcha=ProofOfWork])')) {
     const form = box.closest('form');
     const v3 = box.querySelector('input[data-sitekey]');
     const missing = box.querySelector('.captcha-missing');
@@ -200,6 +200,70 @@
       }, () => {
         v3.dataset.failed = 'true';
         form.requestSubmit(submitter);
+      });
+    });
+  }
+
+  // the self-hosted proof of work: pow-worker.js finds the number as soon as the page is there, the status tells it (role=status), the solved payload
+  // (ALTCHA's Base64 JSON) is the token. A form sent before it is solved, or after its puzzle expired (a new one comes from the page's handler), waits for
+  // the solve; when solving fails the form goes without a token and the server answers with its message. Registered before the busy marker below.
+  for (const pow of document.querySelectorAll('[data-captcha=ProofOfWork] .pow-captcha')) {
+    const field = pow.querySelector('input');
+    const status = pow.querySelector('.pow-status'), alert = pow.querySelector('.pow-alert');
+    // the age of the puzzle by the time passed since it arrived, never the device clock against the server's expiry (a clock that is off would
+    // refresh and solve forever). Two local deltas, whichever says stale first: performance.now may stand still while the device sleeps, a
+    // Date delta does not. A minute before the server's lifetime it counts as stale
+    let challenge = JSON.parse(pow.dataset.challenge), received = [performance.now(), Date.now()], solving = null, resubmit = false;
+    const stale = () => Math.max(performance.now() - received[0], Date.now() - received[1]) > (Number(pow.dataset.lifetime) - 60) * 1000;
+    const show = state => {
+      pow.dataset.state = state;
+      // the progress waits its turn (status), a failure interrupts (the alert, empty until now)
+      const text = pow.dataset[`text${state[0].toUpperCase()}${state.slice(1)}`];
+      status.textContent = state === 'failed' ? '' : text;
+      alert.textContent = state === 'failed' ? text : '';
+    };
+    const solve = () => solving ??= (async () => {
+      show('verifying');
+      field.value = '';
+      if (pow.dataset.refresh && stale()) {
+        const response = await fetch(pow.dataset.refresh, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`the new puzzle answered ${response.status}`);
+        challenge = await response.json();
+        received = [performance.now(), Date.now()];
+      }
+      const number = await new Promise((resolve, reject) => {
+        const worker = new Worker(pow.dataset.worker);
+        worker.onmessage = e => { worker.terminate(); resolve(e.data); };
+        worker.onerror = e => { worker.terminate(); reject(e); };
+        worker.postMessage(challenge);
+      });
+      if (number === null) throw new Error('the puzzle has no solution');
+      const { algorithm, signature, salt } = challenge;
+      field.value = btoa(JSON.stringify({ algorithm, challenge: challenge.challenge, number, salt, signature }));
+      show('verified');
+    })().catch(e => {
+      console.error('auth.js: the security check failed.', e);
+      show('failed');
+    }).finally(() => solving = null);
+    solve();
+
+    const form = pow.closest('form');
+    form?.addEventListener('submit', e => {
+      // one solve per submit at most: after it the form goes in any case, and the server decides
+      if (resubmit || e.submitter?.formNoValidate || pow.dataset.state === 'failed' || (field.value && !stale())) {
+        resubmit = false;
+        return;
+      }
+      e.preventDefault();
+      const submitter = e.submitter;
+      solve().then(() => {
+        // requestSubmit raises submit synchronously, or nothing when the browser's validation stops it: disarmed either way afterwards
+        resubmit = true;
+        try {
+          form.requestSubmit(submitter);
+        } finally {
+          resubmit = false;
+        }
       });
     });
   }

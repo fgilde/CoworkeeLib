@@ -14,10 +14,21 @@
     body { display: flex; justify-content: center; font: 14px system-ui, sans-serif; }
     .captcha > div { margin: 4px; }
     .captcha p { margin: 8px; }
+    @* the proof of work without auth.css (its color-scheme would make the frame opaque): text in the admin page's mode *@
+    body[data-theme=dark] { color: #e8e8e8; }
+    @@media (prefers-color-scheme: dark) { body[data-theme=system] { color: #e8e8e8; } }
+    .pow-captcha { display: flex; align-items: center; gap: 12px; min-width: 260px; padding: 12px 14px; border: 1px solid #8886; border-radius: 6px; }
+    .pow-icon { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+    [data-state=verifying] .pow-icon { border: 2px solid #8886; border-top-color: currentColor; animation: spin .8s linear infinite; }
+    [data-state=verified] .pow-icon { background: #2e7d32; }
+    [data-state=verified] .pow-icon::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+    [data-state=failed] .pow-icon { background: #c62828; }
+    [data-state=failed] .pow-icon::after { content: "!"; color: #fff; font-weight: 700; font-size: 13px; line-height: 1; }
+    @@keyframes spin { to { transform: rotate(360deg); } }
   </style>
   <script src="@Coworkee.AuthServer.AuthAssets.Url("auth.js")" defer></script>
 </head>
-<body>
+<body data-theme="@Model.Theme">
   <main data-captcha-test data-origin="@Model.Origin">
     <partial name="_Captcha" model="Model.Captcha" view-data="ViewData" />
   </main>

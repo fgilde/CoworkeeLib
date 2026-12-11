@@ -5,17 +5,31 @@
         <MudStack Spacing="3" Class="pt-1">
             <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Required="true" MaxLength="100" Immediate="true"
                           HelperText="@L["Only for you, e.g. Production or Registration."]" data-testid="captcha-name" />
-            <MudSelect T="CaptchaProviderType" @bind-Value="_type" Label="@L["Provider"]" Variant="Variant.Outlined" ToStringFunc="@(t => CaptchaProviderInfo.For(t).DisplayName)"
+            <MudSelect T="CaptchaProviderType" @bind-Value="_type" Label="@L["Provider"]" Variant="Variant.Outlined" ToStringFunc="@(t => L.Stored(CaptchaProviderInfo.For(t).DisplayName))"
                        data-testid="captcha-type">
                 @foreach (var info in CaptchaProviderInfo.All)
                 {
-                    <MudSelectItem T="CaptchaProviderType" Value="info.Type">@info.DisplayName</MudSelectItem>
+                    <MudSelectItem T="CaptchaProviderType" Value="info.Type">@L.Stored(info.DisplayName)</MudSelectItem>
                 }
             </MudSelect>
-            <MudTextField T="string" @bind-Value="_siteKey" Label="@L["Site key"]" Variant="Variant.Outlined" Required="true" MaxLength="500" Immediate="true"
-                          HelperText="@L["Public; the page shows it to every visitor."]" Class="cw-captcha-key" data-testid="captcha-site-key" />
-            <SecretField @key="Provider" Label="@L["Secret key"]" Stored="KeepsSecret" @bind-Value="_secret" Removed="() => _secretRemoved = true" Required="true"
-                         Help="@SecretHelp" TestId="captcha-secret" />
+            @if (NeedsKeys)
+            {
+                <MudTextField T="string" @bind-Value="_siteKey" Label="@L["Site key"]" Variant="Variant.Outlined" Required="true" MaxLength="500" Immediate="true"
+                              HelperText="@L["Public; the page shows it to every visitor."]" Class="cw-captcha-key" data-testid="captcha-site-key" />
+                <SecretField @key="Provider" Label="@L["Secret key"]" Stored="KeepsSecret" @bind-Value="_secret" Removed="() => _secretRemoved = true" Required="true"
+                             Help="@SecretHelp" TestId="captcha-secret" />
+            }
+            else
+            {
+                @* self-hosted: no keys; the server generates the key it signs the puzzles with and never shows it *@
+                <MudAlert Severity="Severity.Info" Dense="true" data-testid="captcha-self-hosted">
+                    @L["Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows."]
+                </MudAlert>
+                <MudNumericField T="int?" @bind-Value="_difficulty" Label="@L["Difficulty"]" Variant="Variant.Outlined" Min="CaptchaSettings.MinDifficulty"
+                                 Max="CaptchaSettings.MaxDifficulty" Step="50000" Clearable="true" data-testid="captcha-difficulty"
+                                 Placeholder="@CaptchaSettings.DefaultDifficulty.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)"
+                                 HelperText="@L["The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike."]" />
+            }
             @if (_type == CaptchaProviderType.ReCaptchaV3)
             {
                 <MudNumericField T="double?" @bind-Value="_threshold" Label="@L["Minimum score"]" Variant="Variant.Outlined" Min="0" Max="1" Step="0.1" Clearable="true"

@@ -184,7 +184,7 @@ if (token is not null) request.Headers.Add(WidgetCaptchaDto.Header, token);
 using var response = await Api.SendAsync(request);
 ```
 
-The provider's widget shows in a dialog over the page. The captcha providers are external services, see [Captcha](../security/captcha.md).
+The provider's widget shows in a dialog over the page. The captcha providers are external services, see [Captcha](../security/captcha.md); the self-hosted [proof of work](../security/captcha.md#proof-of-work) is not: the browser solves a puzzle in the dialog, and nothing comes from a third party.
 
 ### Publishable keys
 
@@ -351,7 +351,7 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | `GET /widgets/login?origin=&key=&silent=&culture=` | the popup sign-in |
 | `GET /api/v1/widgets` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | theme and texts (`WidgetBootDto`), anonymous |
-| `GET /api/v1/widgets/captcha` | the captcha's provider and public site key, or nothing |
+| `GET /api/v1/widgets/captcha` | the captcha's provider and public site key (for the proof of work its puzzle in `proofOfWork`), or nothing |
 | `GET /api/v1/widgets/origins/check?origin=` | may the site sign in |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | the signed-in user's own consent for a site |
 

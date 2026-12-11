@@ -64,6 +64,18 @@ public sealed class RegisterModel(
         return Page();
     }
 
+    /// <summary>A fresh proof-of-work puzzle for the last step when its puzzle has expired (auth.js); 404 for another captcha or none.</summary>
+    public async Task<IActionResult> OnGetChallengeAsync()
+    {
+        if (!await LoadAsync() || Captcha?.ProofOfWork is not { } challenge)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return new JsonResult(challenge);
+    }
+
     /// <summary>The completion step of an external sign-up: takes the login over from the external cookie into the state.</summary>
     public async Task<IActionResult> OnGetExternalAsync(string? returnUrl)
     {

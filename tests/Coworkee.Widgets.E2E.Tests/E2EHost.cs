@@ -56,6 +56,7 @@ public sealed class E2EHost : DatabaseFixture
     private WebApplication? _app;
     private IPlaywright? _playwright;
     private int _portB;
+    private Task<E2EAuth>? _auth;
 
     public IBrowser Browser { get; private set; } = null!;
 
@@ -110,8 +111,27 @@ public sealed class E2EHost : DatabaseFixture
         await SeedAsync();
     }
 
+    /// <summary>The auth server, started with the first call (the other tests do without it).</summary>
+    public Task<E2EAuth> AuthAsync()
+    {
+        RequireApp();
+        lock (this) return _auth ??= E2EAuth.StartAsync(ConnectionString, Provider);
+    }
+
     public override async ValueTask DisposeAsync()
     {
+        // a start still running is awaited and then disposed; a failed start disposed its app itself
+        if (_auth is not null)
+        {
+            try
+            {
+                await (await _auth).DisposeAsync();
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+            }
+        }
+
         if (_app is not null) await _app.DisposeAsync();
         if (_playwright is not null)
         {
@@ -270,7 +290,7 @@ public sealed class E2EHost : DatabaseFixture
         }
     }
 
-    // host.html, and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
+    // host.html (?workers=none: with a policy against workers), shop.html (a styled page with an anonymous form, ?workers=none too), and hostile.html: host.html with the rules of Pages/hostile.html; the key and the API's address filled in. portal.html with the web
     // app's policy, which lets it frame the API (?bare=1: without that entry), and the portal's widget-preview.js
     private async Task HostPageAsync(HttpContext context)
     {
@@ -293,6 +313,14 @@ public sealed class E2EHost : DatabaseFixture
             return;
         }
 
+        if (name == "shop.html")
+        {
+            context.Response.ContentType = "text/html; charset=utf-8";
+            if (context.Request.Query["workers"] == "none") context.Response.Headers.ContentSecurityPolicy = "worker-src 'none'";
+            await context.Response.WriteAsync(Read(name).Replace("__API__", Api, StringComparison.Ordinal));
+            return;
+        }
+
         if (name is not ("host.html" or "hostile.html"))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -303,6 +331,8 @@ public sealed class E2EHost : DatabaseFixture
             .Replace("__API__", Api, StringComparison.Ordinal).Replace("__KEY__", Key, StringComparison.Ordinal);
         context.Response.ContentType = "text/html; charset=utf-8";
         context.Response.Headers.CacheControl = "no-store";
+        // ?workers=none: a site whose policy forbids workers (cw.js solves the proof of work on the page then)
+        if (context.Request.Query["workers"] == "none") context.Response.Headers.ContentSecurityPolicy = "worker-src 'none'";
         await context.Response.WriteAsync(page);
     }
 
@@ -403,8 +433,11 @@ public sealed class E2EDbContext(DbContextOptions<E2EDbContext> options, ICurren
     : CoworkeeDbContext(options, currentUser, contributors);
 
 [DependsOn(typeof(CoworkeeWidgetsServerModule), typeof(CoworkeeODataModule), typeof(CoworkeeRealtimeModule))]
-public sealed class E2EModule : CoworkeeModule
+public sealed class E2EModule : CoworkeeModule, IWebModule
 {
+    // an anonymous form of a web component that asks for the widget captcha when one is chosen
+    public void ConfigureApplication(WebApplication app) => app.MapPost("/test/captcha", () => "sent").AllowWidgetAnonymous(captcha: true);
+
     public override void ConfigureServices(ModuleServiceContext context)
     {
         context.Services.AddCoworkeeDbContext<E2EDbContext>((provider, options) => options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));

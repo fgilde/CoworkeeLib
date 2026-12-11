@@ -68,6 +68,18 @@ public sealed class LoginModel(
         }
     }
 
+    /// <summary>A fresh proof-of-work puzzle for a page whose puzzle has expired (auth.js); 404 for another captcha or none.</summary>
+    public async Task<IActionResult> OnGetChallengeAsync()
+    {
+        if ((await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted))?.ProofOfWork is not { } challenge)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return new JsonResult(challenge);
+    }
+
     public async Task<IActionResult> OnPostAsync(string? returnUrl)
     {
         if (!await PrepareAsync())

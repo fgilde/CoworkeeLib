@@ -50,6 +50,26 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Anmeldung mit dem selbst gehosteten Proof of Work, Card](assets/screenshots/captcha-pow-signin-card-light.webp){ loading=lazy }
+<figcaption>Anmeldung mit dem selbst gehosteten Proof of Work, Card</figcaption>
+</figure>
+
+<figure markdown>
+![Proof of Work, Split, dunkel](assets/screenshots/captcha-pow-signin-split-dark-de.webp){ loading=lazy }
+<figcaption>Proof of Work, Split, dunkel</figcaption>
+</figure>
+
+<figure markdown>
+![Ein Proof of Work im Anbieter-Dialog](assets/screenshots/captcha-pow-dialog-light.webp){ loading=lazy }
+<figcaption>Ein Proof of Work im Anbieter-Dialog</figcaption>
+</figure>
+
+<figure markdown>
+![Der Proof of Work in einer Web-Komponente](assets/screenshots/captcha-pow-widget-light.webp){ loading=lazy }
+<figcaption>Der Proof of Work in einer Web-Komponente</figcaption>
+</figure>
+
+<figure markdown>
 ![Ratenlimits: Regeln und Routen mit ihren Limits](assets/screenshots/rate-limits-light.webp){ loading=lazy }
 <figcaption>Ratenlimits: Regeln und Routen mit ihren Limits</figcaption>
 </figure>

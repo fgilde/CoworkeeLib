@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Поки це ввімкнено, входи, реєстрації й форми анонімних вебкомпонентів проходять без captcha, коли постачальник не може її перевірити, а разом із ними й боти. Вмикайте лише на час збою.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Ніхто не може увійти через зламану captcha? Установіть Coworkee:Captcha:Disabled у true в конфігурації (змінна середовища Coworkee__Captcha__Disabled) і перезапустіть: усі captcha залишаються вимкненими, доки значення не буде видалено.",
   "Providers": "Постачальники",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha або Friendly Captcha з ключами вашого облікового запису; секретні ключі зберігаються зашифрованими й більше ніколи не показуються.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha або Friendly Captcha з ключами вашого облікового запису чи доказ роботи на власному хостингу без ключів; секретні ключі зберігаються зашифрованими й більше ніколи не показуються.",
   "Add provider": "Додати постачальника",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Постачальників ще немає. Додайте постачальника з ключем сайту й секретним ключем із консолі адміністратора постачальника.",
   "Site key": "Ключ сайту",
@@ -3234,5 +3234,12 @@
   "Record": "Запис",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Рядки набору OData з посторінковим переглядом і сортуванням; клік по рядку вибирає його.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Один запис набору OData; стежить за рядком, вибраним у таблиці даних своєї групи.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Виконує вхід відвідувача через спливне вікно, потім показує, хто увійшов, і вихід."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Виконує вхід відвідувача через спливне вікно, потім показує, хто увійшов, і вихід.",
+  "Verifying…": "Перевірка…",
+  "Verified": "Перевірено",
+  "Proof of work": "Доказ роботи",
+  "Self-hosted": "Власний хостинг",
+  "Difficulty": "Складність",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Власний хостинг: браузер розв'язує невелике обчислювальне завдання; без третіх сторін і без ключів. Сервер підписує завдання ключем, який сам створює і ніколи не показує.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Найбільше число, яке браузеру, можливо, доведеться перебрати; типове значення займає від пів секунди до секунди на смартфоні середнього класу. Більше значення однаково сповільнює ботів і відвідувачів."
 }

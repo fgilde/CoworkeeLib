@@ -173,6 +173,59 @@ public sealed partial class SignInConfigurationTests
     }
 
     [Fact]
+    public async Task The_self_hosted_proof_of_work_asks_for_no_keys_only_the_difficulty()
+    {
+        CaptchaSetup();
+        Captchas.SaveAsync(null, Arg.Any<CaptchaProviderRequest>(), Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        var dialogs = Render<MudDialogProvider>();
+        var page = RenderPage();
+        page.WaitForAssertion(() => Tabs(page).ShouldContain("Captcha"));
+        Open(page, "Captcha");
+
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='captcha-add']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='captcha-provider-dialog']"));
+        Field(dialogs, "captcha-name").Input("Own");
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<MudSelect<CaptchaProviderType>>().Instance.ValueChanged.InvokeAsync(CaptchaProviderType.ProofOfWork));
+        dialogs.FindAll("[data-testid='captcha-site-key']").ShouldBeEmpty();
+        dialogs.FindAll("[data-testid='captcha-secret'], input[data-testid='captcha-secret']").ShouldBeEmpty();
+        dialogs.Find("[data-testid='captcha-self-hosted']").TextContent.ShouldContain("no third party and no keys");
+        Field(dialogs, "captcha-difficulty").GetAttribute("placeholder").ShouldBe(CaptchaSettings.DefaultDifficulty.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
+        // the default is enough to save
+        dialogs.Find("[data-testid='captcha-save']").HasAttribute("disabled").ShouldBeFalse();
+        Field(dialogs, "captcha-difficulty").Change("50000");
+        await dialogs.Find("[data-testid='captcha-save']").ClickAsync(new());
+        await adding;
+
+        await Captchas.Received(1).SaveAsync(null, Arg.Is<CaptchaProviderRequest>(r => r.Name == "Own" && r.Type == CaptchaProviderType.ProofOfWork
+            && r.SiteKey == "" && r.SecretKey == null && r.ScoreThreshold == null && r.Difficulty == 50_000 && r.Enabled), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_stored_proof_of_work_shows_as_self_hosted_and_its_test_names_the_configuration()
+    {
+        var own = new CaptchaProviderDto(Guid.Parse("0193a000-0000-7000-8000-000000000003"), "Own", CaptchaProviderType.ProofOfWork, "", true, null, true, 50_000);
+        CaptchaSetup();
+        Captchas.GetProvidersAsync(default).ReturnsForAnyArgs([own]);
+        Captchas.TestAsync(own.Id, "pow-token", Arg.Any<CancellationToken>()).Returns(new CaptchaTestResultDto(true, null, null));
+        var dialogs = Render<MudDialogProvider>();
+        var page = RenderPage();
+        page.WaitForAssertion(() => Tabs(page).ShouldContain("Captcha"));
+        Open(page, "Captcha");
+
+        var row = page.Find("[data-testid='captcha-providers'] tbody tr");
+        row.TextContent.ShouldContain("Proof of work");
+        row.TextContent.ShouldContain("Self-hosted");
+        _ = page.InvokeAsync(() => page.Find("[data-testid='captcha-provider-test']").ClickAsync(new()));
+        var src = dialogs.WaitForElement("[data-testid='captcha-test-frame']").GetAttribute("src")!;
+        src.ShouldStartWith("/bff/captcha-test?type=ProofOfWork&siteKey=&theme=system");
+        src.ShouldEndWith("&provider=0193a000-0000-7000-8000-000000000003");
+        dialogs.FindComponent<MudNumericField<int?>>().Instance.Value.ShouldBe(50_000);
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<CaptchaProviderDialog>().Instance.CaptchaAnswered("pow-token"));
+
+        dialogs.WaitForElement("[data-testid='captcha-test-result']").GetAttribute("data-result").ShouldBe("passed");
+    }
+
+    [Fact]
     public async Task Another_provider_type_needs_its_own_secret_key_and_a_kept_secret_is_never_sent()
     {
         CaptchaSetup();

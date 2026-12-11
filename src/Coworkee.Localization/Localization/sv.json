@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Så länge detta är på släpps inloggningar, registreringar och formulär från anonyma webbkomponenter igenom utan captcha när leverantören inte kan kontrollera, och bottar med dem. Slå bara på det för att klara ett avbrott.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Kan ingen logga in på grund av en trasig captcha? Sätt Coworkee:Captcha:Disabled till true i konfigurationen (miljövariabeln Coworkee__Captcha__Disabled) och starta om: alla captchas är av tills värdet tas bort.",
   "Providers": "Leverantörer",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha eller Friendly Captcha med nycklarna från ditt konto; hemliga nycklar lagras krypterade och visas aldrig igen.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha eller Friendly Captcha med nycklarna från ditt konto, eller det självhostade proof of work utan nycklar; hemliga nycklar lagras krypterade och visas aldrig igen.",
   "Add provider": "Lägg till leverantör",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Ingen leverantör ännu. Lägg till en med webbplatsnyckel och hemlig nyckel från leverantörens administrationskonsol.",
   "Site key": "Webbplatsnyckel",
@@ -3234,5 +3234,12 @@
   "Record": "Post",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Raderna i en OData-mängd med sidindelning och sortering; ett klick på en rad väljer den.",
   "One record of an OData set; follows the row selected in a data table of its group.": "En post i en OData-mängd; följer raden som valts i en datatabell i dess grupp.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Loggar in besökaren via ett popup-fönster och visar sedan vem som är inloggad och en utloggning."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Loggar in besökaren via ett popup-fönster och visar sedan vem som är inloggad och en utloggning.",
+  "Verifying…": "Kontrollerar…",
+  "Verified": "Kontrollerad",
+  "Proof of work": "Proof of work",
+  "Self-hosted": "Självhostad",
+  "Difficulty": "Svårighetsgrad",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Självhostad: webbläsaren löser en liten räkneuppgift; ingen tredje part och inga nycklar. Servern signerar uppgifterna med en nyckel som den själv skapar och aldrig visar.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Det högsta tal som webbläsaren kan behöva pröva; standardvärdet tar ungefär en halv till en sekund på en mellanklasstelefon. Högre bromsar botar och besökare lika mycket."
 }

@@ -103,8 +103,8 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
 
     /// <summary>
     /// The token of the widget captcha for an anonymous write, sent in the header <see cref="WidgetCaptchaDto.Header"/>; null when none is chosen, the
-    /// visitor closed it, or the captcha call failed (refused origin 403, rate limit 429, no network). Shows the provider's widget in the overlay:
-    /// call it right before the write, a token is good for one request.
+    /// visitor closed it, or the captcha call failed (refused origin 403, rate limit 429, no network). Shows the provider's widget in the overlay (the
+    /// self-hosted proof of work: its progress while the browser solves the puzzle): call it right before the write, a token is good for one request.
     /// </summary>
     protected async Task<string?> CaptchaTokenAsync()
     {
@@ -122,7 +122,8 @@ public abstract class CoworkeeWidget : ComponentBase, IAsyncDisposable, IHandleA
         // the address with the widget's language (reCAPTCHA, hCaptcha); cw._captcha sets it on the element for the others
         var script = CaptchaProviderInfo.For(challenge.Type).ScriptFor(challenge.SiteKey, Culture.TwoLetterISOLanguageName);
         return await JS.InvokeAsync<string?>("cw._captcha",
-            JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value, L["Security check"].Value);
+            JsonSerializer.SerializeToElement(challenge with { ScriptUrl = script }, CoworkeeWidgetsJson.Default.WidgetCaptchaDto), L["Cancel"].Value, L["Security check"].Value,
+            L["Verifying…"].Value, L["Verified"].Value);
     }
 
     // replaces ComponentBase's own after-render step, so the bus starts even when an override forgets to call the base

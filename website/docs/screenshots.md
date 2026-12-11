@@ -50,6 +50,26 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![Sign-in with the self-hosted proof of work, card](assets/screenshots/captcha-pow-signin-card-light.webp){ loading=lazy }
+<figcaption>Sign-in with the self-hosted proof of work, card</figcaption>
+</figure>
+
+<figure markdown>
+![Proof of work, split, dark](assets/screenshots/captcha-pow-signin-split-dark.webp){ loading=lazy }
+<figcaption>Proof of work, split, dark</figcaption>
+</figure>
+
+<figure markdown>
+![A proof of work in the provider dialog](assets/screenshots/captcha-pow-dialog-light.webp){ loading=lazy }
+<figcaption>A proof of work in the provider dialog</figcaption>
+</figure>
+
+<figure markdown>
+![The proof of work in a web component](assets/screenshots/captcha-pow-widget-light.webp){ loading=lazy }
+<figcaption>The proof of work in a web component</figcaption>
+</figure>
+
+<figure markdown>
 ![Rate limits: rules and routes with their limits](assets/screenshots/rate-limits-light.webp){ loading=lazy }
 <figcaption>Rate limits: rules and routes with their limits</figcaption>
 </figure>

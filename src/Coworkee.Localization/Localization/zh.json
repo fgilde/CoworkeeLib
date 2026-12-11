@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "开启期间，如果提供商无法验证，登录、注册和匿名 Web 组件的表单会在没有验证码的情况下通过，机器人也会一起通过。仅在应对故障时开启。",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "因为验证码故障而无人能登录？在配置中将 Coworkee:Captcha:Disabled 设为 true（环境变量 Coworkee__Captcha__Disabled）并重新启动：在删除该值之前，所有验证码都保持关闭。",
   "Providers": "提供商",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "使用你账户密钥的 Google reCAPTCHA, Cloudflare Turnstile, hCaptcha 或 Friendly Captcha；密钥以加密方式存储，不会再次显示。",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "使用你账户密钥的 Google reCAPTCHA, Cloudflare Turnstile, hCaptcha 或 Friendly Captcha，或无需密钥的自托管工作量证明；密钥以加密方式存储，不会再次显示。",
   "Add provider": "添加提供商",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "还没有提供商。请使用提供商管理控制台中的站点密钥和密钥添加一个。",
   "Site key": "站点密钥",
@@ -3234,5 +3234,12 @@
   "Record": "记录",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "OData 集合的行，支持分页和排序；单击一行即可选中。",
   "One record of an OData set; follows the row selected in a data table of its group.": "OData 集合中的一条记录；跟随其分组中数据表所选的行。",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "通过弹出窗口让访客登录，然后显示已登录的用户和退出按钮。"
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "通过弹出窗口让访客登录，然后显示已登录的用户和退出按钮。",
+  "Verifying…": "正在验证…",
+  "Verified": "已验证",
+  "Proof of work": "工作量证明",
+  "Self-hosted": "自托管",
+  "Difficulty": "难度",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "自托管：浏览器解一道小的计算题；无需第三方，也无需密钥。服务器用自己生成且从不显示的密钥为题目签名。",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "浏览器可能需要尝试的最大数字；默认值在中端手机上大约需要半秒到一秒。数值越高，对机器人和访客的减速同样越大。"
 }

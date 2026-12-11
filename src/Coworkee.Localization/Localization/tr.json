@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Bu açık olduğu sürece, sağlayıcı denetleyemediğinde oturum açmalar, kayıtlar ve anonim web bileşenlerinin formları captcha olmadan geçer, botlar da onlarla birlikte. Yalnızca bir kesintiyi atlatmak için açın.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Bozuk bir captcha yüzünden kimse oturum açamıyor mu? Yapılandırmada Coworkee:Captcha:Disabled değerini true yapın (ortam değişkeni Coworkee__Captcha__Disabled) ve yeniden başlatın: değer kaldırılana kadar tüm captcha'lar kapalı kalır.",
   "Providers": "Sağlayıcılar",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Hesabınızın anahtarlarıyla Google reCAPTCHA, Cloudflare Turnstile, hCaptcha veya Friendly Captcha; gizli anahtarlar şifreli saklanır ve bir daha gösterilmez.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Hesabınızın anahtarlarıyla Google reCAPTCHA, Cloudflare Turnstile, hCaptcha veya Friendly Captcha ya da anahtarsız, kendi sunucunuzda iş kanıtı; gizli anahtarlar şifreli saklanır ve bir daha gösterilmez.",
   "Add provider": "Sağlayıcı ekle",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Henüz sağlayıcı yok. Sağlayıcının yönetim konsolundaki site anahtarı ve gizli anahtarla bir tane ekleyin.",
   "Site key": "Site anahtarı",
@@ -3234,5 +3234,12 @@
   "Record": "Kayıt",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Sayfalama ve sıralama ile bir OData kümesinin satırları; bir satıra tıklamak onu seçer.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Bir OData kümesinin tek kaydı; kendi grubundaki bir veri tablosunda seçilen satırı izler.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Ziyaretçinin oturumunu bir açılır pencereyle açar, ardından kimin oturum açtığını ve oturum kapatmayı gösterir."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Ziyaretçinin oturumunu bir açılır pencereyle açar, ardından kimin oturum açtığını ve oturum kapatmayı gösterir.",
+  "Verifying…": "Denetleniyor…",
+  "Verified": "Denetlendi",
+  "Proof of work": "İş kanıtı",
+  "Self-hosted": "Kendi sunucunuzda",
+  "Difficulty": "Zorluk",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Kendi sunucunuzda: tarayıcı küçük bir hesaplama görevi çözer; üçüncü taraf ve anahtar yok. Sunucu görevleri kendi ürettiği ve hiç göstermediği bir anahtarla imzalar.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Tarayıcının denemesi gerekebilecek en büyük sayı; varsayılan değer orta sınıf bir telefonda yaklaşık yarım ile bir saniye sürer. Daha yüksek değer botları ve ziyaretçileri aynı ölçüde yavaşlatır."
 }

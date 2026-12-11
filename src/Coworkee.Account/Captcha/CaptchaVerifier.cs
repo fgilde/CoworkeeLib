@@ -3,6 +3,7 @@ using System.Text.Json;
 using Coworkee.Contracts.Captcha;
 using Coworkee.Contracts.Settings;
 using Coworkee.Settings;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
@@ -19,8 +20,11 @@ public enum CaptchaUse
     Widget,
 }
 
-/// <summary>What a page renders: the provider type, its public site key, the reCAPTCHA v3 action, the script and the form field (in <see cref="Info"/>).</summary>
-public sealed record CaptchaChallenge(CaptchaProviderType Type, string SiteKey, string Action, CaptchaProviderInfo Info)
+/// <summary>
+/// What a page renders: the provider type, its public site key, the reCAPTCHA v3 action, the script and the form field (in <see cref="Info"/>); for the
+/// self-hosted <see cref="CaptchaProviderType.ProofOfWork"/> a fresh puzzle instead of key and script.
+/// </summary>
+public sealed record CaptchaChallenge(CaptchaProviderType Type, string SiteKey, string Action, CaptchaProviderInfo Info, ProofOfWorkChallenge? ProofOfWork = null)
 {
     public string ScriptUrl => Info.ScriptFor(SiteKey);
 }
@@ -39,9 +43,12 @@ public sealed record CaptchaResult(bool Succeeded, string? Failure = null, doubl
 /// tenant and it chose one (empty inherits), else the global one; empty or a disabled configuration shows none. A chosen configuration that cannot be
 /// found or read, a provider that does not answer within <see cref="Timeout"/> and a provider that refuses the configuration (wrong secret or site key)
 /// refuse the token unless <see cref="CaptchaSettings.FailOpen"/> is on. The configuration value <see cref="DisabledKey"/> turns captchas off
-/// regardless of the settings: the way back in when no administrator can sign in.
+/// regardless of the settings: the way back in when no administrator can sign in. The self-hosted <see cref="CaptchaProviderType.ProofOfWork"/> asks no
+/// provider: the server checks its own signature, the expiry, the action and the solution, and takes each puzzle once (<see cref="HybridCache"/> as a
+/// <see cref="Realtime.CoworkeeRedis.Shared"/> entry: with Redis across instances, without Redis once per instance).
 /// </summary>
-public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider settings, IHttpClientFactory http, IConfiguration configuration, ILogger<CaptchaVerifier> logger)
+public sealed class CaptchaVerifier(
+    CaptchaProviders providers, ISettingProvider settings, IHttpClientFactory http, IConfiguration configuration, HybridCache cache, TimeProvider clock, ILogger<CaptchaVerifier> logger)
 {
     public const string HttpClientName = "Coworkee.Captcha";
 
@@ -68,9 +75,17 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
     }
 
     public async Task<CaptchaChallenge?> GetChallengeAsync(CaptchaUse use, CancellationToken cancellationToken = default) =>
-        !Disabled && await FindAsync(use, cancellationToken) is { Provider: { } provider }
-            ? new CaptchaChallenge(provider.Type, provider.SiteKey, Action(use), provider.Info)
-            : null;
+        !Disabled && await FindAsync(use, cancellationToken) is { Provider: { } provider } ? Challenge(provider, Action(use)) : null;
+
+    /// <summary>
+    /// The admin page's test of a stored <see cref="CaptchaProviderType.ProofOfWork"/> configuration: a puzzle with the action
+    /// <see cref="CaptchaSettings.TestAction"/>, which no form accepts; null for another type or an unknown id.
+    /// </summary>
+    public async Task<CaptchaChallenge?> GetTestChallengeAsync(Guid providerId, CancellationToken cancellationToken = default) =>
+        await providers.FindAsync(providerId, cancellationToken) is { Type: CaptchaProviderType.ProofOfWork } provider ? Challenge(provider, CaptchaSettings.TestAction) : null;
+
+    private CaptchaChallenge Challenge(CaptchaProviderConfig provider, string action) => new(provider.Type, provider.SiteKey, action, provider.Info,
+        provider.Type == CaptchaProviderType.ProofOfWork ? ProofOfWork.Create(provider.SecretKey ?? string.Empty, provider.EffectiveDifficulty, action, clock.GetUtcNow()) : null);
 
     /// <summary>Checks the token of a form; passes at once when the form has no captcha.</summary>
     public async Task<CaptchaResult> VerifyAsync(CaptchaUse use, string? token, string? remoteIp, CancellationToken cancellationToken = default)
@@ -99,6 +114,11 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
         if (token.Length > MaxTokenLength)
         {
             return new CaptchaResult(false, CaptchaFailures.Rejected);
+        }
+
+        if (provider.Type == CaptchaProviderType.ProofOfWork)
+        {
+            return await VerifyProofOfWorkAsync(provider, token, action, cancellationToken);
         }
 
         JsonElement answer;
@@ -161,6 +181,36 @@ public sealed class CaptchaVerifier(CaptchaProviders providers, ISettingProvider
         }
 
         return new CaptchaResult(true, null, score);
+    }
+
+    private async Task<CaptchaResult> VerifyProofOfWorkAsync(CaptchaProviderConfig provider, string token, string action, CancellationToken cancellationToken)
+    {
+        // the configuration's generated key; without one anybody could sign a puzzle (a damaged configuration): fail closed like a refused configuration
+        if (string.IsNullOrEmpty(provider.SecretKey))
+        {
+            logger.LogError("Captcha provider {Provider} ({Type}) has no key to sign with; save it again", provider.Name, provider.Type);
+            return await ProviderFailureAsync(CaptchaFailures.Misconfigured, cancellationToken);
+        }
+
+        var now = clock.GetUtcNow();
+        var (failure, challenge, expires) = ProofOfWork.Check(provider.SecretKey, token, action, now);
+        if (failure is not null)
+        {
+            return new CaptchaResult(false, failure);
+        }
+
+        // each puzzle once: the first caller creates the entry (HybridCache runs one factory per key at a time in an instance), every later one finds
+        // it. Shared: the entry goes to Redis too (AddCoworkeeRedis keeps entries local unless they ask), so other instances find it; without Redis
+        // each instance has its own memory and a solution passes once per instance.
+        // ponytail: HybridCache writes Redis in the background, so two instances checking the same token within that moment may both pass; a SET NX if that matters
+        var first = false;
+        var ttl = expires - now;
+        await cache.GetOrCreateAsync($"coworkee:captcha:pow:{challenge}", _ =>
+        {
+            first = true;
+            return ValueTask.FromResult(true);
+        }, new HybridCacheEntryOptions { Expiration = ttl, LocalCacheExpiration = ttl, Flags = Realtime.CoworkeeRedis.Shared }, cancellationToken: cancellationToken);
+        return first ? new CaptchaResult(true) : new CaptchaResult(false, CaptchaFailures.Rejected);
     }
 
     private bool Disabled => configuration.GetValue<bool>(DisabledKey);

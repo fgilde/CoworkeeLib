@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "请开启 JavaScript 以完成安全验证。",
   "Complete the security check and try again.": "请完成安全验证后重试。",
   "Solve the security check first.": "请先完成安全验证。",
-  "The security check is not available right now. Try again later.": "安全验证暂时不可用，请稍后重试。"
+  "The security check is not available right now. Try again later.": "安全验证暂时不可用，请稍后重试。",
+  "Verifying…": "正在验证…",
+  "Verified": "已验证",
+  "The security check failed. Reload the page to try again.": "安全验证失败。请重新加载页面后重试。"
 }

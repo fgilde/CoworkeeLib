@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Selama ini aktif, proses masuk, pendaftaran, dan formulir komponen web anonim lolos tanpa captcha saat penyedia tidak dapat memeriksanya, dan bot ikut lolos. Aktifkan hanya untuk melewati gangguan.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Tidak ada yang bisa masuk karena captcha rusak? Atur Coworkee:Captcha:Disabled ke true di konfigurasi (variabel lingkungan Coworkee__Captcha__Disabled) lalu mulai ulang: semua captcha tetap mati sampai nilainya dihapus.",
   "Providers": "Penyedia",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha atau Friendly Captcha dengan kunci akun Anda; kunci rahasia disimpan terenkripsi dan tidak pernah ditampilkan lagi.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha atau Friendly Captcha dengan kunci akun Anda, atau bukti kerja yang di-hosting sendiri tanpa kunci; kunci rahasia disimpan terenkripsi dan tidak pernah ditampilkan lagi.",
   "Add provider": "Tambah penyedia",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Belum ada penyedia. Tambahkan satu dengan kunci situs dan kunci rahasia dari konsol admin penyedia.",
   "Site key": "Kunci situs",
@@ -3234,5 +3234,12 @@
   "Record": "Rekaman",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Baris-baris set OData dengan halaman dan pengurutan; klik pada baris akan memilihnya.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Satu rekaman dari set OData; mengikuti baris yang dipilih di tabel data dalam grupnya.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Memasukkan pengunjung melalui popup, lalu menampilkan siapa yang masuk dan tombol keluar."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Memasukkan pengunjung melalui popup, lalu menampilkan siapa yang masuk dan tombol keluar.",
+  "Verifying…": "Memeriksa…",
+  "Verified": "Sudah diperiksa",
+  "Proof of work": "Bukti kerja",
+  "Self-hosted": "Di-hosting sendiri",
+  "Difficulty": "Tingkat kesulitan",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Di-hosting sendiri: browser menyelesaikan teka-teki hitung kecil; tanpa pihak ketiga dan tanpa kunci. Server menandatangani teka-teki dengan kunci yang dibuatnya sendiri dan tidak pernah ditampilkan.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Angka tertinggi yang mungkin harus dicoba browser; nilai bawaan butuh sekitar setengah hingga satu detik di ponsel kelas menengah. Nilai lebih tinggi memperlambat bot dan pengunjung secara sama."
 }

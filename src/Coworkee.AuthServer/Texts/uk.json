@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "Увімкніть JavaScript, щоб пройти перевірку безпеки.",
   "Complete the security check and try again.": "Пройдіть перевірку безпеки та спробуйте ще раз.",
   "Solve the security check first.": "Спершу пройдіть перевірку безпеки.",
-  "The security check is not available right now. Try again later.": "Перевірка безпеки зараз недоступна. Спробуйте пізніше."
+  "The security check is not available right now. Try again later.": "Перевірка безпеки зараз недоступна. Спробуйте пізніше.",
+  "Verifying…": "Перевірка…",
+  "Verified": "Перевірено",
+  "The security check failed. Reload the page to try again.": "Перевірку безпеки не пройдено. Перезавантажте сторінку, щоб спробувати ще раз."
 }

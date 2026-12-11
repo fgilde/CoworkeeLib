@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "これがオンの間、プロバイダーが確認できないときはサインイン、登録、匿名の Web コンポーネントのフォームが CAPTCHA なしで通り、ボットも通ります。障害を乗り切るときだけオンにしてください。",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "壊れた CAPTCHA のせいで誰もサインインできませんか? 構成で Coworkee:Captcha:Disabled を true に設定し (環境変数 Coworkee__Captcha__Disabled)、再起動してください。値を削除するまで、すべての CAPTCHA はオフのままです。",
   "Providers": "プロバイダー",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "アカウントのキーを使った Google reCAPTCHA, Cloudflare Turnstile, hCaptcha または Friendly Captcha。シークレットキーは暗号化して保存され、二度と表示されません。",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "アカウントのキーを使った Google reCAPTCHA, Cloudflare Turnstile, hCaptcha または Friendly Captcha、あるいはキー不要のセルフホストのプルーフ・オブ・ワーク。シークレットキーは暗号化して保存され、二度と表示されません。",
   "Add provider": "プロバイダーを追加",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "プロバイダーはまだありません。プロバイダーの管理コンソールのサイトキーとシークレットキーで追加してください。",
   "Site key": "サイトキー",
@@ -3234,5 +3234,12 @@
   "Record": "レコード",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "ページングと並べ替えのできる OData セットの行。行をクリックすると選択されます。",
   "One record of an OData set; follows the row selected in a data table of its group.": "OData セットの 1 件のレコード。同じグループのデータテーブルで選択された行に追従します。",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "ポップアップで訪問者をログインさせ、ログイン中のユーザーとログアウトを表示します。"
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "ポップアップで訪問者をログインさせ、ログイン中のユーザーとログアウトを表示します。",
+  "Verifying…": "確認中…",
+  "Verified": "確認済み",
+  "Proof of work": "プルーフ・オブ・ワーク",
+  "Self-hosted": "セルフホスト",
+  "Difficulty": "難易度",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "セルフホスト: ブラウザーが小さな計算問題を解きます。第三者もキーも不要です。サーバーは自ら生成し、決して表示しないキーで問題に署名します。",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "ブラウザーが試す可能性のある最大の数です。既定値はミドルレンジのスマートフォンで約0.5〜1秒かかります。高くするとボットも訪問者も同じように遅くなります。"
 }

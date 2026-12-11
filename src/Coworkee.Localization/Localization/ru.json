@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Пока это включено, входы, регистрации и формы анонимных веб-компонентов проходят без captcha, когда поставщик не может её проверить, а вместе с ними и боты. Включайте только на время сбоя.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Никто не может войти из-за сломанной captcha? Установите Coworkee:Captcha:Disabled в true в конфигурации (переменная среды Coworkee__Captcha__Disabled) и перезапустите: все captcha остаются выключенными, пока значение не будет удалено.",
   "Providers": "Поставщики",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha или Friendly Captcha с ключами вашей учётной записи; секретные ключи хранятся в зашифрованном виде и больше никогда не показываются.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha или Friendly Captcha с ключами вашей учётной записи либо доказательство работы на собственном хостинге без ключей; секретные ключи хранятся в зашифрованном виде и больше никогда не показываются.",
   "Add provider": "Добавить поставщика",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Поставщиков пока нет. Добавьте поставщика с ключом сайта и секретным ключом из консоли администратора поставщика.",
   "Site key": "Ключ сайта",
@@ -3234,5 +3234,12 @@
   "Record": "Запись",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Строки набора OData с постраничным просмотром и сортировкой; щелчок по строке выбирает её.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Одна запись набора OData; следует за строкой, выбранной в таблице данных своей группы.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Выполняет вход посетителя через всплывающее окно, затем показывает, кто вошёл, и выход."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Выполняет вход посетителя через всплывающее окно, затем показывает, кто вошёл, и выход.",
+  "Verifying…": "Проверка…",
+  "Verified": "Проверено",
+  "Proof of work": "Доказательство работы",
+  "Self-hosted": "Собственный хостинг",
+  "Difficulty": "Сложность",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Собственный хостинг: браузер решает небольшую вычислительную задачу; без третьих сторон и без ключей. Сервер подписывает задачи ключом, который сам создаёт и никогда не показывает.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Наибольшее число, которое браузеру, возможно, придётся перебрать; значение по умолчанию занимает от половины секунды до секунды на смартфоне среднего класса. Большее значение одинаково замедляет ботов и посетителей."
 }

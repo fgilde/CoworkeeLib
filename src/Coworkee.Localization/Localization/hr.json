@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Dok je ovo uključeno, prijave, registracije i obrasci anonimnih web komponenti prolaze bez captche kad je pružatelj ne može provjeriti, a s njima i botovi. Uključite samo za premošćivanje ispada.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Nitko se ne može prijaviti zbog pokvarene captche? Postavite Coworkee:Captcha:Disabled na true u konfiguraciji (varijabla okruženja Coworkee__Captcha__Disabled) i ponovno pokrenite: svaka captcha ostaje isključena dok se vrijednost ne ukloni.",
   "Providers": "Pružatelji",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ili Friendly Captcha s ključevima vašeg računa; tajni ključevi spremaju se šifrirano i više se nikad ne prikazuju.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha ili Friendly Captcha s ključevima vašeg računa, ili dokaz rada na vlastitom hostanju bez ključeva; tajni ključevi spremaju se šifrirano i više se nikad ne prikazuju.",
   "Add provider": "Dodaj pružatelja",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Još nema pružatelja. Dodajte jednog s ključem stranice i tajnim ključem iz administracijske konzole pružatelja.",
   "Site key": "Ključ stranice",
@@ -3234,5 +3234,12 @@
   "Record": "Zapis",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Retci OData skupa sa straničenjem i sortiranjem; klik na redak ga odabire.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Jedan zapis OData skupa; prati redak odabran u podatkovnoj tablici svoje grupe.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Prijavljuje posjetitelja kroz skočni prozor, zatim prikazuje tko je prijavljen i odjavu."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Prijavljuje posjetitelja kroz skočni prozor, zatim prikazuje tko je prijavljen i odjavu.",
+  "Verifying…": "Provjera…",
+  "Verified": "Provjereno",
+  "Proof of work": "Dokaz rada",
+  "Self-hosted": "Vlastito hostanje",
+  "Difficulty": "Težina",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Vlastito hostanje: preglednik rješava mali računski zadatak; bez treće strane i bez ključeva. Poslužitelj potpisuje zadatke ključem koji sam generira i nikad ga ne prikazuje.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Najveći broj koji preglednik možda mora isprobati; zadana vrijednost traje oko pola sekunde do sekunde na telefonu srednje klase. Veća vrijednost jednako usporava botove i posjetitelje."
 }

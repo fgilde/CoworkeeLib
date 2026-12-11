@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "ما دام هذا مفعّلًا، تمر عمليات تسجيل الدخول والتسجيل ونماذج مكونات الويب المجهولة دون captcha عندما يتعذر على المزوّد التحقق، وتمر الروبوتات معها. فعّله فقط لتجاوز انقطاع.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "لا يستطيع أحد تسجيل الدخول بسبب captcha معطّل؟ اضبط Coworkee:Captcha:Disabled على true في الإعدادات (متغير البيئة Coworkee__Captcha__Disabled) وأعد التشغيل: يبقى كل captcha معطّلًا حتى تُزال القيمة.",
   "Providers": "المزوّدون",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha أو Friendly Captcha بمفاتيح حسابك؛ تُخزَّن المفاتيح السرية مشفّرة ولا تُعرض مرة أخرى أبدًا.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha أو Friendly Captcha بمفاتيح حسابك، أو إثبات العمل باستضافة ذاتية دون مفاتيح؛ تُخزَّن المفاتيح السرية مشفّرة ولا تُعرض مرة أخرى أبدًا.",
   "Add provider": "إضافة مزوّد",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "لا يوجد مزوّد بعد. أضف واحدًا بمفتاح الموقع والمفتاح السري من لوحة إدارة المزوّد.",
   "Site key": "مفتاح الموقع",
@@ -3234,5 +3234,12 @@
   "Record": "سجل",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "صفوف مجموعة OData مع التصفح والفرز؛ النقر على صف يحدده.",
   "One record of an OData set; follows the row selected in a data table of its group.": "سجل واحد من مجموعة OData؛ يتبع الصف المحدد في جدول بيانات من مجموعته.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "يسجّل دخول الزائر عبر نافذة منبثقة، ثم يعرض من سجّل الدخول وزر تسجيل الخروج."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "يسجّل دخول الزائر عبر نافذة منبثقة، ثم يعرض من سجّل الدخول وزر تسجيل الخروج.",
+  "Verifying…": "جارٍ التحقق…",
+  "Verified": "تم التحقق",
+  "Proof of work": "إثبات العمل",
+  "Self-hosted": "استضافة ذاتية",
+  "Difficulty": "الصعوبة",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "استضافة ذاتية: يحل المتصفح مسألة حسابية صغيرة؛ دون طرف ثالث ودون مفاتيح. يوقّع الخادم المسائل بمفتاح يولّده بنفسه ولا يعرضه أبداً.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "أكبر رقم قد يضطر المتصفح إلى تجربته؛ تستغرق القيمة الافتراضية نحو نصف ثانية إلى ثانية على هاتف متوسط الفئة. القيمة الأعلى تُبطئ الروبوتات والزوار بالقدر نفسه."
 }

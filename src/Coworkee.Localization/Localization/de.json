@@ -2558,7 +2558,7 @@
   "While this is on, sign-ins, registrations and the forms of anonymous web components pass without a captcha whenever the provider cannot check it, and bots pass with them. Turn it on only to bridge an outage.": "Solange das an ist, kommen Anmeldungen, Registrierungen und die Formulare anonymer Web-Komponenten ohne Captcha durch, wenn der Anbieter nicht prüfen kann, und Bots mit ihnen. Nur einschalten, um einen Ausfall zu überbrücken.",
   "Nobody can sign in because of a broken captcha? Set Coworkee:Captcha:Disabled to true in the configuration (environment variable Coworkee__Captcha__Disabled) and restart: every captcha stays off until the value is removed.": "Wegen eines kaputten Captchas kann sich niemand anmelden? Setzen Sie Coworkee:Captcha:Disabled in der Konfiguration auf true (Umgebungsvariable Coworkee__Captcha__Disabled) und starten Sie neu: Jedes Captcha bleibt aus, bis der Wert entfernt ist.",
   "Providers": "Anbieter",
-  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha oder Friendly Captcha mit den Schlüsseln Ihres Kontos; geheime Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt.",
+  "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha with the keys of your account, or the self-hosted proof of work without keys; secret keys are stored encrypted and never shown again.": "Google reCAPTCHA, Cloudflare Turnstile, hCaptcha oder Friendly Captcha mit den Schlüsseln Ihres Kontos, oder der selbst gehostete Proof of Work ohne Schlüssel; geheime Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt.",
   "Add provider": "Anbieter hinzufügen",
   "No provider yet. Add one with the site key and secret key from the provider's admin console.": "Noch kein Anbieter. Fügen Sie einen mit Websiteschlüssel und geheimem Schlüssel aus der Verwaltung des Anbieters hinzu.",
   "Site key": "Websiteschlüssel",
@@ -3234,5 +3234,12 @@
   "Record": "Datensatz",
   "The rows of an OData set with paging and sorting; a click on a row selects it.": "Die Zeilen eines OData-Sets mit Blättern und Sortieren; ein Klick auf eine Zeile wählt sie aus.",
   "One record of an OData set; follows the row selected in a data table of its group.": "Ein Datensatz eines OData-Sets; folgt der Zeile, die in einer Datentabelle seiner Gruppe gewählt ist.",
-  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Meldet den Besucher über ein Popup an und zeigt dann, wer angemeldet ist, und eine Abmeldung."
+  "Signs the visitor in through a popup, then shows who is signed in and a sign-out.": "Meldet den Besucher über ein Popup an und zeigt dann, wer angemeldet ist, und eine Abmeldung.",
+  "Verifying…": "Wird geprüft…",
+  "Verified": "Geprüft",
+  "Proof of work": "Proof of Work",
+  "Self-hosted": "Selbst gehostet",
+  "Difficulty": "Schwierigkeit",
+  "Self-hosted: the browser solves a small puzzle; no third party and no keys. The server signs the puzzles with a key it generates and never shows.": "Selbst gehostet: Der Browser löst ein kleines Rätsel; kein Drittanbieter und keine Schlüssel. Der Server signiert die Rätsel mit einem Schlüssel, den er selbst erzeugt und nie anzeigt.",
+  "The highest number the browser may have to try; the default takes about half a second to a second on a mid-range phone. Higher slows bots and visitors alike.": "Die höchste Zahl, die der Browser ausprobieren muss; der Standardwert dauert auf einem Mittelklasse-Smartphone etwa eine halbe bis eine Sekunde. Höher bremst Bots und Besucher gleichermaßen."
 }

@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coworkee.Account.Tests;
 
 /// <summary>Provider configurations (system administrators only, secret keys never returned) and the server-side verification against each provider.</summary>
-public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
+public sealed partial class CaptchaTests(AccountApp app) : IAsyncLifetime
 {
     private const string Url = "/api/v1/captcha/providers";
     private const string Secret = "very-secret-key-123";
@@ -295,7 +295,8 @@ public sealed class CaptchaTests(AccountApp app) : IAsyncLifetime
         (await TestAsync(id)).ShouldBe(new CaptchaTestResultDto(false, CaptchaFailures.Misconfigured, null));
     }
 
-    public static TheoryData<CaptchaProviderType> Types => [.. Enum.GetValues<CaptchaProviderType>()];
+    // the providers asked over HTTP; the self-hosted proof of work asks nobody (CaptchaTests.ProofOfWork.cs)
+    public static TheoryData<CaptchaProviderType> Types => [.. Enum.GetValues<CaptchaProviderType>().Where(t => CaptchaProviderInfo.For(t).NeedsKeys)];
 
     [Theory]
     [MemberData(nameof(Types))]

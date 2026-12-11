@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Coworkee.Account;
 
@@ -30,6 +31,7 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         context.Services.AddSingleton<ISettingDefinitionContributor, Captcha.CaptchaSettingDefinitions>();
         context.Services.AddScoped<Captcha.CaptchaProviders>();
         context.Services.AddScoped<Captcha.CaptchaVerifier>();
+        context.Services.TryAddSingleton(TimeProvider.System);
         Captcha.CaptchaVerifier.AddHttpClient(context.Services);
         context.Services.AddSingleton<ISettingDefinitionContributor, ActiveRoleSettingDefinitions>();
         context.Services.AddSingleton<ISettingDefinitionContributor, LoginModeSettingDefinitions>();

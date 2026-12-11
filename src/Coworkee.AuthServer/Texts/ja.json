@@ -190,5 +190,8 @@
   "Turn on JavaScript to complete the security check.": "セキュリティチェックを完了するには JavaScript を有効にしてください。",
   "Complete the security check and try again.": "セキュリティチェックを完了してから、もう一度お試しください。",
   "Solve the security check first.": "先にセキュリティチェックを完了してください。",
-  "The security check is not available right now. Try again later.": "セキュリティチェックは現在利用できません。しばらくしてからもう一度お試しください。"
+  "The security check is not available right now. Try again later.": "セキュリティチェックは現在利用できません。しばらくしてからもう一度お試しください。",
+  "Verifying…": "確認中…",
+  "Verified": "確認済み",
+  "The security check failed. Reload the page to try again.": "セキュリティチェックに失敗しました。ページを再読み込みして、もう一度お試しください。"
 }

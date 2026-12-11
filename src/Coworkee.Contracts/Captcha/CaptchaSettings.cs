@@ -33,6 +33,19 @@ public static class CaptchaSettings
     public const string TestAction = "test";
 
     public const double DefaultScoreThreshold = 0.5;
+
+    /// <summary>
+    /// The proof of work's highest number when the configuration names none: the browser tries half of it on average, about half a second to a second on
+    /// a mid-range phone.
+    /// </summary>
+    public const int DefaultDifficulty = 200_000;
+
+    public const int MinDifficulty = 1_000;
+
+    public const int MaxDifficulty = 10_000_000;
+
+    /// <summary>How long a proof-of-work puzzle is good, in seconds; the page judges it by its own time since the puzzle arrived, never by its clock.</summary>
+    public const int ProofOfWorkLifetime = 600;
 }
 
 /// <summary>Why a captcha did not pass.</summary>
