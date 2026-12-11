@@ -23,9 +23,13 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
 
     public override string ToString() => Text;
 
-    /// <summary>The arranged navigation (Hrefs and open modes resolved, <see cref="VisibleNavigation"/>): links without a section first, then the sections in order; a section without links does not show.</summary>
-    public static HashSet<NavigationEntry> Build(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries, string? homeTitle)
+    /// <summary>
+    /// The arranged navigation (Hrefs and open modes resolved, <see cref="VisibleNavigation"/>): links without a section first, then the sections in order; a section without links does not show.
+    /// <paramref name="frameHref"/> gives the address of the frame page for an entry's key (<see cref="CoworkeePages.Href"/> of <see cref="NavigationItems.FrameHref"/>, null while the page is turned off: the entry then opens as it is).
+    /// </summary>
+    public static HashSet<NavigationEntry> Build(IReadOnlyList<NavSection> sections, IEnumerable<NavEntry> entries, string? homeTitle, Func<string, string?>? frameHref = null)
     {
+        frameHref ??= NavigationItems.FrameHref;
         var root = new NavigationEntry { Children = [] };
         if (homeTitle is not null)
         {
@@ -35,7 +39,7 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
         var list = entries.ToList();
         foreach (var entry in list.Where(e => e.Section is null))
         {
-            root.Children.Add(Link(entry, null));
+            root.Children.Add(Link(entry, null, frameHref));
         }
 
         var groups = new Dictionary<string, NavigationEntry>(StringComparer.Ordinal);
@@ -51,7 +55,7 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
         foreach (var entry in list.Where(e => e.Section is not null))
         {
             var parent = groups[entry.Section!];
-            parent.Children!.Add(Link(entry, parent));
+            parent.Children!.Add(Link(entry, parent, frameHref));
         }
 
         Prune(root);
@@ -59,12 +63,12 @@ public sealed class NavigationEntry : Hierarchical<NavigationEntry>
     }
 
     // a page of the server or another site in the layout goes to the frame page, which finds it again by its key
-    private static NavigationEntry Link(NavEntry e, NavigationEntry? parent)
+    private static NavigationEntry Link(NavEntry e, NavigationEntry? parent, Func<string, string?> frameHref)
     {
-        var framed = NavigationItems.InFrame(e.OpenMode, e.Href, e.ForceLoad);
+        var frame = NavigationItems.InFrame(e.OpenMode, e.Href, e.ForceLoad) ? frameHref(e.Key) : null;
         return new()
         {
-            Text = e.Title, Icon = e.Icon, Href = framed ? NavigationItems.FrameHref(e.Key) : e.Href, ForceLoad = !framed && e.ForceLoad, Key = e.Key, OpenMode = e.OpenMode,
+            Text = e.Title, Icon = e.Icon, Href = frame ?? e.Href, ForceLoad = frame is null && e.ForceLoad, Key = e.Key, OpenMode = e.OpenMode,
             Parent = parent!,
         };
     }

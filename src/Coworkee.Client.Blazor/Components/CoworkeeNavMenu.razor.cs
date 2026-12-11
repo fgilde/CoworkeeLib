@@ -25,6 +25,8 @@ public partial class CoworkeeNavMenu : IDisposable
 
     [Inject] private VisibleNavigation Visible { get; set; } = null!;
 
+    [Inject] private CoworkeePages Pages { get; set; } = null!;
+
     [Inject] private Features.FeatureStore Features { get; set; } = null!;
 
     [Inject] private LayoutPreferences Preferences { get; set; } = null!;
@@ -117,7 +119,7 @@ public partial class CoworkeeNavMenu : IDisposable
 
         _settings = settings;
         var options = MenuOptions.Value;
-        _entries = NavigationEntry.Build(sections, entries, options.ShowHome ? options.HomeTitle : null);
+        _entries = NavigationEntry.Build(sections, entries, options.ShowHome ? options.HomeTitle : null, key => Pages.Href(NavigationItems.FrameHref(key)));
         SelectCurrent();
     }
 

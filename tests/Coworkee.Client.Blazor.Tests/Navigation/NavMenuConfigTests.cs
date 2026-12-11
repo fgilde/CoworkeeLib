@@ -206,6 +206,28 @@ public sealed class NavMenuConfigTests : ClientTestBase
         mini.Find("button[data-nav='/docs']").ClassList.ShouldNotContain("mud-primary-text");
     }
 
+    [Theory]
+    [InlineData(null, "https://grafana.example.com")]
+    [InlineData("/frame", "/frame?entry=link%3A1")]
+    public async Task The_frame_link_follows_the_address_of_the_frame_page_and_without_it_the_entry_opens_as_it_is(string? href, string expected)
+    {
+        var options = new CoworkeeClientOptions();
+        if (href is null)
+        {
+            options.Pages.Disable("view");
+        }
+        else
+        {
+            options.Pages.Replace("view", href);
+        }
+
+        Services.AddSingleton(new CoworkeePages(LibraryPages.All, options));
+
+        var menu = await RenderMenuAsync([new("link:1", "Admin", "Grafana", Href: "https://grafana.example.com", OpenMode: NavOpenMode.InLayout)]);
+
+        Links(menu).ShouldContain(expected);
+    }
+
     [Fact]
     public async Task A_target_opens_as_its_provider_says_and_follows_it()
     {
