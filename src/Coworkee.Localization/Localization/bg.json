@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Всеки език може да има само един превод.",
   "Choose a known language for each translation.": "Изберете познат език за всеки превод.",
   "Full width": "Цяла ширина",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Вкл.: съдържанието използва цялата ширина на прозореца, напр. за карта или широка таблица."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Вкл.: съдържанието използва цялата ширина на прозореца, напр. за карта или широка таблица.",
+  "Add group": "Добавяне на група",
+  "Hide empty values": "Скриване на празните стойности",
+  "Grid": "Мрежа",
+  "Tabs": "Раздели"
 }

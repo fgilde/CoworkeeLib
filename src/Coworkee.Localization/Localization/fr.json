@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Chaque langue ne peut avoir qu'une seule traduction.",
   "Choose a known language for each translation.": "Choisissez une langue connue pour chaque traduction.",
   "Full width": "Pleine largeur",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Activé : le contenu utilise toute la largeur de la fenêtre, p. ex. pour une carte ou un tableau large."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Activé : le contenu utilise toute la largeur de la fenêtre, p. ex. pour une carte ou un tableau large.",
+  "Add group": "Ajouter un groupe",
+  "Hide empty values": "Masquer les valeurs vides",
+  "Grid": "Grille",
+  "Tabs": "Onglets"
 }

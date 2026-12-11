@@ -306,7 +306,7 @@ The widgets app ships ICU (`InvariantGlobalization` false), because components f
 | Tag | Attributes | Events | CSS parts |
 |---|---|---|---|
 | `cw-data-table` | `set` (required, an OData set), `columns` (comma separated; empty: every column), `filter` (`$filter`), `order-by` (`$orderby`), `page-size` (10), `dense`, `title` | `row-selected` (`set`, `id`, `row`) | `cw-data-table__title`, `__row`, `__pager` |
-| `cw-record` | `set` (required), `id`, `fields` (comma separated) | | `cw-record__field`, `__label`, `__value` |
+| `cw-record` | `set` (required), `id`, `fields` (comma separated), `hide-empty-values`, `layout` (`List`, `Grid`, `Groups`, `Tabs`), `groups` | | `cw-record__field`, `__label`, `__value`, `__grid`, `__groups`, `__group`, `__tabs`, `__tab` |
 | `cw-sign-in` (anonymous) | `text` (default *Sign in*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
 | `cw-language-switch` (anonymous) | `languages` (culture codes in their order, e.g. `de,en,fr`; empty: all), `outlined` | `culture-changed` (`culture`) | `cw-language-switch__button` |
 
@@ -321,6 +321,17 @@ The language switch is a menu of the languages switched on in the app (*Administ
 ![The language switch with its menu open on a foreign page, light](../assets/screenshots/web-components-language-switch-light.webp){ .shot loading=lazy }
 
 Inside the app (a [CMS page](#web-components-on-cms-pages)) the same tag switches the app's language as its language menu does: kept on the device, saved as the user's setting when signed in, and the page loads again in the new language, with its [translation](../modules/cms.md#languages) when it has one. A component of your own reads and switches the language through `IWidgetLanguages` (`Languages`, `Culture`, `UseAsync`, `Changed`); every `CoworkeeWidget` renders again after a switch.
+
+### Record layouts
+
+`cw-record` shows its fields one under the other (`layout="List"`, the default). `layout="Grid"` puts them in cards, two per row on a wide screen. `layout="Groups"` shows an expansion panel per group, `layout="Tabs"` a tab per group. The groups come from `groups`, written `Group A:Name,Price;Group B:Notes`: columns the record does not show are ignored, a column in two groups stays in the first, the other fields follow in a last group *Other*. Without `groups` there is one group *Details*. `fields` still chooses and orders the fields. `hide-empty-values` leaves out fields without a value (empty text, no entries) with label and value.
+
+```html
+<cw-record set="Products" id="7" layout="Tabs" hide-empty-values
+           groups="Basics:Name,Price;Logistics:Weight,Stock"></cw-record>
+```
+
+In the developer portal and the CMS dialog, `groups` is a small builder: a name and the set's columns per group, with add and remove.
 
 ## Web components on CMS pages
 

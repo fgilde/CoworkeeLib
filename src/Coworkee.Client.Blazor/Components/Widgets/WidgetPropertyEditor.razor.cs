@@ -222,6 +222,17 @@ public partial class WidgetPropertyEditor
             : null;
         var chosen = Names(Property(parameter).GetValue(_model) as string);
         var offered = set is not null && sets.TryGetValue(set, out var columns) ? columns : [];
+        if (parameter.Format!.StartsWith(WidgetFormats.ODataGroups, StringComparison.Ordinal))
+        {
+            // groups of columns: a builder (name and columns per group) writing "Group A:Name,Price;Group B:Notes"; columns written before stay offered
+            property.RenderWith<WidgetGroupsBuilder, string?>(b => b.Value, b =>
+            {
+                b.Offered = [.. offered.Concat(WidgetFormats.ParseGroups(Property(parameter).GetValue(_model) as string).SelectMany(g => g.Columns)).Distinct(StringComparer.Ordinal)];
+                b.Disabled = string.IsNullOrEmpty(set);
+            });
+            return true;
+        }
+
         property.RenderWith<MudExSelect<string>, string?, IEnumerable<string>?>(s => s.SelectedValues, s =>
         {
             s.MultiSelection = true;

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Bunit;
 using Coworkee.Contracts.Realtime;
+using Coworkee.Contracts.Widgets;
 using Coworkee.Widgets.Library;
 using Coworkee.Widgets.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,6 +86,81 @@ public sealed class LibraryWidgetTests
         a.FindAll(".cw-record__label").Select(l => l.TextContent).ShouldBe(["Name", "Price"]);
         Uri.UnescapeDataString(handler.Requests.Single().RequestUri!.PathAndQuery).ShouldBe("/odata/Products(7)?$select=Name,Price");
         b.FindAll(".cw-record__field").ShouldBeEmpty();
+    }
+
+    private const string Product = """{"Id":7,"Name":"Pen","Price":6.5,"Notes":"","Tags":[],"Stock":null,"Color":"blue"}""";
+
+    private async Task<(WidgetTestContext Ctx, IRenderedComponent<CwRecord> Record)> RecordAsync(Action<ComponentParameterCollectionBuilder<CwRecord>> parameters)
+    {
+        var ctx = new WidgetTestContext(Widgets) { Anonymous = false, Api = Client(Json(_ => Product)) };
+        var record = ctx.Render<CwRecord>(p => { p.Add(w => w.Set, "Products").Add(w => w.Id, "7"); parameters(p); });
+        record.WaitForAssertion(() => record.FindAll(".cw-record__field").Count.ShouldBeGreaterThan(0));
+        return (ctx, record);
+    }
+
+    private static string[] Labels(IRenderedComponent<CwRecord> record) => [.. record.FindAll(".cw-record__label").Select(l => l.TextContent)];
+
+    [Fact]
+    public async Task Hide_empty_values_leaves_out_null_empty_text_and_empty_lists()
+    {
+        var (all, shown) = await RecordAsync(_ => { });
+        await using var _a = all;
+        Labels(shown).ShouldBe(["Id", "Name", "Price", "Notes", "Tags", "Stock", "Color"]);
+
+        var (hidden, record) = await RecordAsync(p => p.Add(w => w.HideEmptyValues, true));
+        await using var _b = hidden;
+        Labels(record).ShouldBe(["Id", "Name", "Price", "Color"]);
+    }
+
+    [Fact]
+    public async Task Grid_lays_the_fields_out_as_cards_and_list_stays_the_default()
+    {
+        var (list, a) = await RecordAsync(_ => { });
+        await using var _a = list;
+        a.FindAll(".cw-record__grid").ShouldBeEmpty();
+
+        var (grid, b) = await RecordAsync(p => p.Add(w => w.Layout, RecordLayout.Grid).Add(w => w.Fields, "Name,Price"));
+        await using var _b = grid;
+        b.Find(".cw-record__grid").QuerySelectorAll(".cw-record__field").Length.ShouldBe(2);
+        Labels(b).ShouldBe(["Name", "Price"]);
+    }
+
+    [Fact]
+    public async Task Groups_and_tabs_show_a_group_each_with_the_rest_as_other()
+    {
+        var groups = " Main : name , PRICE ; Gone:Nope; Misc : Color ;;noColon; :Id";
+        var (g, panels) = await RecordAsync(p => p.Add(w => w.Layout, RecordLayout.Groups).Add(w => w.Groups, groups));
+        await using var _a = g;
+        panels.FindAll(".cw-record__group .mud-expand-panel-header").Select(h => h.TextContent.Trim()).ShouldBe(["Main", "Misc", "Other"]);
+        Labels(panels).ShouldBe(["Name", "Price", "Color", "Id", "Notes", "Tags", "Stock"]); // unknown columns dropped, no group Gone
+
+        var (t, tabs) = await RecordAsync(p => p.Add(w => w.Layout, RecordLayout.Tabs).Add(w => w.Groups, groups).Add(w => w.HideEmptyValues, true));
+        await using var _b = t;
+        tabs.FindAll(".mud-tab").Select(h => h.TextContent.Trim()).ShouldBe(["Main", "Misc", "Other"]);
+        Labels(tabs).ShouldBe(["Name", "Price"]); // only the active tab renders; empty values are hidden before grouping
+    }
+
+    [Fact]
+    public async Task Groups_without_a_groups_attribute_fall_back_to_one_group_and_respect_the_columns()
+    {
+        var (ctx, record) = await RecordAsync(p => p.Add(w => w.Layout, RecordLayout.Tabs).Add(w => w.Fields, "Price,Name"));
+        await using var _ = ctx;
+        record.FindAll(".mud-tab").Select(h => h.TextContent.Trim()).ShouldBe(["Details"]);
+        Labels(record).ShouldBe(["Price", "Name"]);
+    }
+
+    private static string[] Flat(List<(string Name, List<string> Fields)> groups) => [.. groups.Select(g => g.Name + "=" + string.Join('+', g.Fields))];
+
+    [Fact]
+    public void Groups_are_parsed_leniently_and_split_by_the_fields_shown()
+    {
+        WidgetFormats.ParseGroups(" A : x , y ;; B:z ; bad ; :q ;C:").Select(g => g.Name + "=" + string.Join('+', g.Columns)).ShouldBe(["A=x+y", "B=z", "C="]);
+        WidgetFormats.ParseGroups(null).ShouldBeEmpty();
+        Flat(RecordGroups.Split(["Name", "Price"], "A:price,Nope;B:Nope", "Details", "Other")).ShouldBe(["A=Price", "Other=Name"]);
+        Flat(RecordGroups.Split(["Name"], null, "Details", "Other")).ShouldBe(["Details=Name"]);
+        RecordGroups.Split([], "A:x", "Details", "Other").ShouldBeEmpty();
+        WidgetFormats.FormatGroups([("A:b;", ["x", "y"]), (" ", ["z"]), ("C", [])]).ShouldBe("A b,:x,y");
+        WidgetFormats.FormatGroups([]).ShouldBeNull();
     }
 
     // the preview's "could not be loaded" for a set typed by hand (Shipments for the set Shipment): the API's 404 and 400 now say what is wrong

@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Components;
 
 namespace Coworkee.Widgets.Library;
 
+/// <summary>How <c>cw-record</c> lays out its fields.</summary>
+public enum RecordLayout { List, Grid, Groups, Tabs }
+
 /// <summary>
 /// <c>cw-record</c>: one record of an OData set as label and value pairs. It shows <see cref="Id"/>, then every row a <c>cw-data-table</c> of the same
 /// group and set selects. Signed in, it reloads when records of the set change.
@@ -14,6 +17,11 @@ namespace Coworkee.Widgets.Library;
 [WidgetCssPart("cw-record__field")]
 [WidgetCssPart("cw-record__label")]
 [WidgetCssPart("cw-record__value")]
+[WidgetCssPart("cw-record__grid")]
+[WidgetCssPart("cw-record__groups")]
+[WidgetCssPart("cw-record__group")]
+[WidgetCssPart("cw-record__tabs")]
+[WidgetCssPart("cw-record__tab")]
 public partial class CwRecord
 {
     private JsonElement? _row;
@@ -35,6 +43,12 @@ public partial class CwRecord
     [Parameter, Description("The record's key; a row selected in a data table of the same group and set replaces it")] public string? Id { get; set; }
 
     [Parameter, WidgetFormat(WidgetFormats.ODataColumns + "set"), Description("Comma separated fields, e.g. Name,Price; empty: every field")] public string? Fields { get; set; }
+
+    [Parameter, Description("Leave out the fields without a value (empty text, no entries)")] public bool HideEmptyValues { get; set; }
+
+    [Parameter, Description("List (one under the other), Grid (two columns), Groups (a panel per group) or Tabs (a tab per group)")] public RecordLayout Layout { get; set; }
+
+    [Parameter, WidgetFormat(WidgetFormats.ODataGroups + "set"), Description("Fields in groups for Groups and Tabs: Group A:Name,Price;Group B:Notes; the others follow as Other")] public string? Groups { get; set; }
 
     protected override void OnInitialized()
     {
@@ -81,6 +95,9 @@ public partial class CwRecord
     private Task FollowAsync() => _realtime!.FollowAsync(Api, Session, Set, LoadAsync);
 
     private IEnumerable<string> FieldsOf(JsonElement row) => LibraryWidgetData.Names(Fields) is { Length: > 0 } fields ? fields : LibraryWidgetData.Properties(row);
+
+    private List<(string Name, List<string> Fields)> GroupsOf(JsonElement row) =>
+        RecordGroups.Split(FieldsOf(row).Where(f => !HideEmptyValues || !RecordGroups.IsEmpty(row, f)), Groups, L["Details"], L["Other"]);
 
     private async Task LoadAsync()
     {

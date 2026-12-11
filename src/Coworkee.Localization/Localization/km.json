@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "ភាសានីមួយៗអាចមានការបកប្រែតែមួយប៉ុណ្ណោះ។",
   "Choose a known language for each translation.": "សូមជ្រើសរើសភាសាដែលស្គាល់សម្រាប់ការបកប្រែនីមួយៗ។",
   "Full width": "ទទឹងពេញ",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "បើក៖ មាតិកាប្រើទទឹងពេញនៃបង្អួច ឧ. សម្រាប់ផែនទី ឬតារាងធំទូលាយ។"
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "បើក៖ មាតិកាប្រើទទឹងពេញនៃបង្អួច ឧ. សម្រាប់ផែនទី ឬតារាងធំទូលាយ។",
+  "Add group": "បន្ថែមក្រុម",
+  "Hide empty values": "លាក់តម្លៃទទេ",
+  "Grid": "ក្រឡា",
+  "Tabs": "ផ្ទាំង"
 }

@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Každý jazyk může mít jen jeden překlad.",
   "Choose a known language for each translation.": "Pro každý překlad zvolte známý jazyk.",
   "Full width": "Plná šířka",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Zapnuto: obsah využívá celou šířku okna, např. pro mapu nebo širokou tabulku."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Zapnuto: obsah využívá celou šířku okna, např. pro mapu nebo širokou tabulku.",
+  "Add group": "Přidat skupinu",
+  "Hide empty values": "Skrýt prázdné hodnoty",
+  "Grid": "Mřížka",
+  "Tabs": "Karty"
 }

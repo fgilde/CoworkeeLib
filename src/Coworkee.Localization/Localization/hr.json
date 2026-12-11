@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Svaki jezik može imati samo jedan prijevod.",
   "Choose a known language for each translation.": "Odaberite poznati jezik za svaki prijevod.",
   "Full width": "Puna širina",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Uključeno: sadržaj koristi cijelu širinu prozora, npr. za kartu ili široku tablicu."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Uključeno: sadržaj koristi cijelu širinu prozora, npr. za kartu ili široku tablicu.",
+  "Add group": "Dodaj grupu",
+  "Hide empty values": "Sakrij prazne vrijednosti",
+  "Grid": "Mreža",
+  "Tabs": "Kartice"
 }

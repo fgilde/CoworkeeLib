@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Κάθε γλώσσα μπορεί να έχει μόνο μία μετάφραση.",
   "Choose a known language for each translation.": "Επιλέξτε μια γνωστή γλώσσα για κάθε μετάφραση.",
   "Full width": "Πλήρες πλάτος",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Ενεργό: το περιεχόμενο χρησιμοποιεί όλο το πλάτος του παραθύρου, π.χ. για χάρτη ή φαρδύ πίνακα."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Ενεργό: το περιεχόμενο χρησιμοποιεί όλο το πλάτος του παραθύρου, π.χ. για χάρτη ή φαρδύ πίνακα.",
+  "Add group": "Προσθήκη ομάδας",
+  "Hide empty values": "Απόκρυψη κενών τιμών",
+  "Grid": "Πλέγμα",
+  "Tabs": "Καρτέλες"
 }

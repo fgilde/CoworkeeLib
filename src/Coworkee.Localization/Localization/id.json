@@ -3258,5 +3258,9 @@
   "Each language can have one translation only.": "Setiap bahasa hanya dapat memiliki satu terjemahan.",
   "Choose a known language for each translation.": "Pilih bahasa yang dikenal untuk setiap terjemahan.",
   "Full width": "Lebar penuh",
-  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Aktif: konten memakai seluruh lebar jendela, mis. untuk peta atau tabel lebar."
+  "On: the content uses the whole width of the window, e.g. for a map or a wide table.": "Aktif: konten memakai seluruh lebar jendela, mis. untuk peta atau tabel lebar.",
+  "Add group": "Tambah grup",
+  "Hide empty values": "Sembunyikan nilai kosong",
+  "Grid": "Kisi",
+  "Tabs": "Tab"
 }
