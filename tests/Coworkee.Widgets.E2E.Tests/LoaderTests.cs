@@ -320,6 +320,20 @@ public sealed class LoaderTests(E2EHost fixture)
         (await page.ContentAsync()).ShouldNotContain("eyJ"); // no token in the page
     }
 
+    // Chromium sends the Fetch Metadata the backend asks for in the portal's frame, and not when the page is opened on its own (another site's
+    // link or popup)
+    [Fact]
+    public async Task The_backend_frame_opens_only_inside_a_frame_of_the_portal()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        await host.Context.AddCookiesAsync([new Cookie { Name = E2EHost.SessionCookie, Value = "1", Url = fixture.Portal("") }]);
+
+        var direct = await host.Page.GotoAsync(fixture.Portal("bff/widgets/frame?tag=cw-data-table"));
+
+        direct!.Status.ShouldBe(400);
+    }
+
     // without the backend's session the frame shows the widget signed out, and nothing reaches the API with a token
     [Fact]
     public async Task The_backend_frame_without_a_session_is_signed_out()

@@ -38,8 +38,8 @@ namespace Coworkee.Widgets.E2E.Tests;
 /// <summary>
 /// One Kestrel app on two ports. Port A (<see cref="Api"/>, <c>localhost</c>) is the app's API with the widgets module and the sample widgets, on a
 /// database with a tenant, the set <c>Notes</c> and a publishable key for <see cref="SiteOrigin"/>. Port B serves the customer pages of <c>Pages/</c>
-/// under names the browser maps to the loopback address: <c>site.test</c> (the key's origin), <c>unlisted.test</c> (in no list) and <c>portal.test</c> (the
-/// app's own web app, <see cref="Portal"/>). The auth server
+/// under names the browser maps to the loopback address: <c>site.test</c> (the key's origin), <c>unlisted.test</c> (in no list) and <c>portal.localhost</c> (the
+/// app's own web app, <see cref="Portal"/>; a localhost name, as the browser sends Fetch Metadata only to secure origins). The auth server
 /// is <see cref="Authority"/>, which only exists in the tests' routes; the API accepts the tokens <see cref="Token"/> signs.
 /// </summary>
 public sealed class E2EHost : DatabaseFixture
@@ -81,7 +81,7 @@ public sealed class E2EHost : DatabaseFixture
     public string Unlisted(string page) => $"http://unlisted.test:{_portB}/{page}";
 
     /// <summary>A page of the app's own web app (an entry of <c>Coworkee:Widgets:AppOrigins</c>), like the developer portal that frames the preview.</summary>
-    public string Portal(string page) => $"http://portal.test:{_portB}/{page}";
+    public string Portal(string page) => $"http://portal.localhost:{_portB}/{page}";
 
     protected override string[] SchemasToExclude => ["hangfire"];
 
@@ -362,6 +362,13 @@ public sealed class E2EHost : DatabaseFixture
         }
 
         var frame = request.Path == "/bff/widgets/frame";
+        // as the backend: the frame page only inside a frame of this origin (the browser's Fetch Metadata)
+        if (frame && !(request.Headers["Sec-Fetch-Dest"] == "iframe" && request.Headers["Sec-Fetch-Site"] == "same-origin"))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
         if (!frame)
         {
             BackendRequests.Enqueue((request.Path + request.QueryString, request.Headers["X-CSRF"].FirstOrDefault(), request.Headers.Authorization.FirstOrDefault(),

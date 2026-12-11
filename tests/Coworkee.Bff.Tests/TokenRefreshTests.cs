@@ -114,7 +114,7 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         var api = new RecordingApi();
         var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""), api);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/bff/widgets/frame?tag=cw-data-table&key=pk_x&bff=0&attrs=%7B%7D");
+        using var request = Frame("/bff/widgets/frame?tag=cw-data-table&key=pk_x&bff=0&attrs=%7B%7D", "iframe", "same-origin");
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "forged");
         await browser.SendAsync(request, TestContext.Current.CancellationToken);
 
@@ -127,6 +127,34 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         api.Headers[0].ShouldNotContain("cookie");
         // the API's 401 for the page does not end the session
         (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
+    }
+
+    // another site may not open the frame page top level, as a popup or in a frame of its own: its widgets would act with the session
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("iframe", null)]
+    [InlineData(null, "same-origin")]
+    [InlineData("document", "same-origin")]
+    [InlineData("iframe", "cross-site")]
+    [InlineData("iframe", "same-site")]
+    [InlineData("iframe", "none")]
+    public async Task The_preview_frame_answers_only_a_frame_of_this_origin(string? destination, string? site)
+    {
+        var api = new RecordingApi();
+        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""), api);
+
+        using var request = Frame("/bff/widgets/frame?tag=cw-data-table", destination, site);
+        (await browser.SendAsync(request, TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        api.Uris.ShouldBeEmpty();
+    }
+
+    private static HttpRequestMessage Frame(string url, string? destination, string? site)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (destination is not null) request.Headers.Add("Sec-Fetch-Dest", destination);
+        if (site is not null) request.Headers.Add("Sec-Fetch-Site", site);
+        return request;
     }
 
     [Theory]

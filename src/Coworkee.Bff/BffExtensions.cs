@@ -26,6 +26,9 @@ public static class BffExtensions
 
     private const string CsrfHeader = "X-CSRF";
 
+    /// <summary>The developer portal's "as me" preview frame, served on this origin (see <c>MapCoworkeeBff</c>).</summary>
+    internal const string WidgetsFramePath = "/bff/widgets/frame";
+
     // the API docs: the API decides who may read them (signed in with the permission, or everyone); a visitor it refuses for want of a sign-in signs in
     private static readonly string[] ApiDocsPaths = ["/api-docs", "/swagger", "/scalar", "/redoc"];
 
@@ -259,6 +262,19 @@ public static class BffExtensions
 
             await next(context);
         });
+        // the "as me" frame page (below) only inside a frame of this origin's own pages: opened by another site top level or as a popup, its widgets
+        // would call this origin with the session cookie and the CSRF header. The Fetch Metadata headers are the browser's; no script sets them
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.Equals(WidgetsFramePath, StringComparison.OrdinalIgnoreCase)
+                && !(context.Request.Headers["Sec-Fetch-Dest"] == "iframe" && context.Request.Headers["Sec-Fetch-Site"] == "same-origin"))
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            await next(context);
+        });
         app.UseAuthentication();
         app.UseAuthorization();
 
@@ -304,7 +320,7 @@ public static class BffExtensions
         // the developer portal's "as me" preview: the widgets' frame page (bff=1) on this origin, so its web components call the API through the
         // forwarders below with the session cookie and the CSRF header, as the app does: no token ever reaches a script. The page itself is asked
         // for without the session. ponytail: the API's default widgets path (Coworkee:Widgets:BasePath /widgets); an option once an app moves it
-        app.MapForwarder("/bff/widgets/frame", options.ApiAddress, Yarp.ReverseProxy.Forwarder.ForwarderRequestConfig.Empty, transforms =>
+        app.MapForwarder(WidgetsFramePath, options.ApiAddress, Yarp.ReverseProxy.Forwarder.ForwarderRequestConfig.Empty, transforms =>
         {
             transforms.UseDefaultForwarders = false;
             transforms.AddXForwardedFor(action: ForwardedTransformActions.Append);
