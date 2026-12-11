@@ -1,6 +1,6 @@
 # CMS-Seiten
 
-`Coworkee.Cms` (Server) und `Coworkee.Client.Blazor.Cms` (Client) ergänzen Seiten, die Administratoren in Markdown oder HTML schreiben: ein Impressum, eine Datenschutzseite, Hilfe, eine Startseite. Jedes Speichern ist eine Version, der Zugriff steht allen, den Angemeldeten, Rollen oder Gruppen offen, eine Seite lässt sich auf Netze und Domains beschränken, sie zeigt sich mit oder ohne Layout der App, HTML-Seiten können die [Web-Komponenten](../web/web-components.md) der App enthalten, und Seiten werden zu Einträgen der Navigation, der Kopfzeile und einer Fußzeile. Der Server rendert und bereinigt; der Browser zeigt nur das Ergebnis.
+`Coworkee.Cms` (Server) und `Coworkee.Client.Blazor.Cms` (Client) ergänzen Seiten, die Administratoren in Markdown oder HTML schreiben: ein Impressum, eine Datenschutzseite, Hilfe, eine Startseite. Jedes Speichern ist eine Version, eine Seite kann je Sprache eine Übersetzung haben, der Zugriff steht allen, den Angemeldeten, Rollen oder Gruppen offen, eine Seite lässt sich auf Netze und Domains beschränken, sie zeigt sich mit oder ohne Layout der App, HTML-Seiten können die [Web-Komponenten](../web/web-components.md) der App enthalten, und Seiten werden zu Einträgen der Navigation, der Kopfzeile und einer Fußzeile. Der Server rendert und bereinigt; der Browser zeigt nur das Ergebnis.
 
 ## Einrichtung
 
@@ -42,11 +42,20 @@ Der Editor hat:
 - **Zugriff**, mit der Rollenliste und der Gruppenauswahl für *Ausgewählte Rollen* und *Ausgewählte Gruppen* (je höchstens 100; eine gewählte Rolle, die der Administrator nicht lesen kann, ohne `Roles.View` oder gelöscht, zeigt sich als *Unbekannte Rolle* und lässt sich trotzdem entfernen). Jedes Speichern sendet ihn mit (`SaveCmsPageRequest.Access`); eine Anfrage ohne ihn antwortet mit `400` (*Wählen Sie, wer die Seite öffnen darf.*), so macht eine Änderung, die ihn weglässt, eine eingeschränkte Seite nie offener.
 - **Nur von**: *Erlaubte IP-Bereiche* und *Erlaubte Domains*, einer pro Zeile; leere Felder beschränken nichts, siehe [unten](#erlaubte-ip-bereiche-und-domains).
 - **Platzierung**: ein Symbol für die Seitenliste aus der Symbolauswahl (gespeichert als sein SVG, bis 4.000 Zeichen) oder getippt: der Name eines Material-Symbols (`HelpOutline` für das umrandete, `Filled.Help` für einen anderen Stil), Klassen eines Schriftsymbols (`fas fa-circle-question`) oder einfache SVG-Formen, wie in der Navigation. Anderes Markup wird mit `400` abgelehnt; ein einzelnes Wort, das kein Material-Symbol benennt, zeigt statt einer Lücke das Standardsymbol, *Mit App-Leiste, Navigation und Fußzeile anzeigen*, *Link in der Fußzeile* und dessen *Position in der Fußzeile* (kleinere Zahlen zuerst).
-- **Versionen**: neueste zuerst mit Autor und Zeit; ein Klick zeigt eine in der Vorschau, *Wiederherstellen* speichert ihren Titel, ihr Format und ihren Quelltext als neue Version (Zugriff und Platzierung bleiben). Alle Versionen bleiben erhalten.
+- **Sprache** (sichtbar, wenn mehr als eine Sprache eingeschaltet ist oder die Seite Übersetzungen hat): *Standard* bearbeitet Titel und Inhalt der Seite selbst, die jede Sprache ohne Übersetzung zeigt; jede andere Sprache bearbeitet ihre Übersetzung, siehe [Sprachen](#sprachen).
+- **Versionen**: neueste zuerst mit Autor und Zeit; ein Klick zeigt eine mit ihren Übersetzungen in der Vorschau, *Wiederherstellen* speichert ihren Titel, ihr Format, ihren Quelltext und ihre Übersetzungen als neue Version (Zugriff und Platzierung bleiben). Alle Versionen bleiben erhalten.
 
 Jedes Speichern schreibt eine Version und das bereinigte HTML. Hat jemand anderes die Seite inzwischen gespeichert, sagt der Editor *Diese Seite wurde von jemand anderem geändert.* mit *Neueste laden*; das Speichern selbst antwortet mit `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so überschreibt niemand ungesehen eine neuere Version; von zwei Speichervorgängen im selben Augenblick bekommt der spätere dasselbe `409`. Jede Meldung eines abgelehnten Speicherns ist ein Text der Bibliothek und erscheint in der Sprache des Benutzers. Wer mit ungespeicherten Änderungen geht, wird vorher gefragt, und das Wiederherstellen einer Version sagt dann, dass sie verloren gehen. Das Löschen einer Seite löscht ihre Versionen mit.
 
 ![Die Versionsliste mit Autor und Zeit und der Vorschau einer älteren Version](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
+
+## Sprachen
+
+Eine Seite hat ihren eigenen Titel und Inhalt, den *Standard*, und optional je Sprache eine Übersetzung: Titel und Inhalt in dieser Sprache, im Format der Seite, gerendert und bereinigt wie die Seite (`SaveCmsPageRequest.Translations`, `CmsPageTranslationDto`, höchstens 50). Die Auswahl *Sprache* im Editor bietet die in der App eingeschalteten Sprachen (*Administration → Sprachen*) und die, für die die Seite schon eine Übersetzung hat; ein Haken markiert die übersetzten. Eine neue Übersetzung beginnt leer mit dem Standardtitel als Hinweis; eine Übersetzung ohne Titel zeigt den Standardtitel mit ihrem eigenen Inhalt. Titel und Inhalt leeren oder *Übersetzung entfernen* entfernt sie beim nächsten Speichern.
+
+Besucher bekommen die Seite in der Sprache der Anfrage (`Accept-Language`; die App sendet die Sprache, die der Nutzer gewählt hat): die Übersetzung dieser Kultur, sonst die ihrer neutralen Kultur (`de-AT`, dann `de`), sonst den Standardinhalt. Eine Übersetzung für `de-AT` ist kein Ersatz für `de`. `CmsPageViewDto.Culture` nennt die gezeigte Übersetzung (null: der Standard), und die Seitenansicht setzt sie als `lang` der Seite. Navigation, Kopfzeile und Fußzeile listen den Titel in derselben Sprache. Ein Sprachwechsel in der App (ihr Menü oder eine [`cw-language-switch`](../web/web-components.md#bibliothekskomponenten) auf einer Seite) lädt die offene Seite in der neuen Sprache neu, sodass eine öffentliche Seite mit Sprachauswahl immer nur eine Sprache zeigt.
+
+Übersetzungen liegen als JSON bei der Seite (`cw.CmsPages.Translations`) und bei jeder Version (`cw.CmsPageVersions.Translations`, ohne HTML); ein Update ohne `Translations` (`null`, ein älterer Client oder ein Werkzeug) behält sie, eine leere Liste entfernt sie. Ein Wechsel des Formats rendert die behaltenen Übersetzungen neu.
 
 ## Zugriffsregeln
 
@@ -142,17 +151,17 @@ Das Lesen von Seiten braucht keine Berechtigung: Die Zugriffsregel jeder Seite e
 
 | Endpunkt | |
 |---|---|
-| `GET /api/v1/cms/pages/by-slug/{slug}` | eine Seite, wie ein Besucher sie sieht (`CmsPageViewDto`: Id, Slug, Titel, bereinigtes HTML, `WithLayout`, Version); auch abgemeldet; `404`, wenn sie fehlt, nicht sichtbar ist oder außerhalb ihrer IP-Bereiche und Domains aufgerufen wird |
-| `GET /api/v1/cms/pages/visible` | die Seiten, die der Aufrufer von seiner Adresse und seinem Host aus öffnen darf (`CmsVisiblePageDto`), nach Position in der Fußzeile und Titel sortiert; auch abgemeldet |
+| `GET /api/v1/cms/pages/by-slug/{slug}` | eine Seite, wie ein Besucher sie sieht in der Sprache von `Accept-Language` (`CmsPageViewDto`: Id, Slug, Titel, bereinigtes HTML, `WithLayout`, Version, die Kultur der gezeigten Übersetzung); auch abgemeldet; `404`, wenn sie fehlt, nicht sichtbar ist oder außerhalb ihrer IP-Bereiche und Domains aufgerufen wird |
+| `GET /api/v1/cms/pages/visible` | die Seiten, die der Aufrufer von seiner Adresse und seinem Host aus öffnen darf (`CmsVisiblePageDto`, Titel in der Sprache von `Accept-Language`), nach Position in der Fußzeile und Titel sortiert; auch abgemeldet |
 | `GET /api/v1/cms/pages` | alle Seiten des Mandanten (`CmsPageSummaryDto`), nach Adresse |
 | `POST /api/v1/cms/pages`, `GET`, `PUT`, `DELETE /api/v1/cms/pages/{id}` | anlegen (Version 1), mit Quelltext lesen, als neue Version speichern (`409` bei veralteter `ExpectedVersion`), mit den Versionen löschen |
-| `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | die Versionen ohne Quelltext, eine Version mit Quelltext und HTML |
+| `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | die Versionen ohne Quelltext, eine Version mit Quelltext, HTML und Übersetzungen |
 | `POST /api/v1/cms/pages/{id}/versions/{number}/restore?expectedVersion=` | der Inhalt der Version als neue Version |
 | `POST /api/v1/cms/pages/preview` | `{ "format": "Markdown", "content": "..." }` → das bereinigte HTML, nichts wird gespeichert |
-| OData `CmsPages` | die Admin-Liste (`Cms.Manage`); Quelltext, HTML, Rollen und Gruppen gehören nicht dazu |
+| OData `CmsPages` | die Admin-Liste (`Cms.Manage`); Quelltext, HTML, Übersetzungen, Rollen und Gruppen gehören nicht dazu |
 
 Alle außer den beiden Lesezugriffen für Besucher brauchen `Cms.Manage`. Der Client kapselt sie in `ICmsApi`.
 
 ## Grenzen
 
-Keine Entwürfe oder Veröffentlichungstermine, keine Mediathek (Bilder per Adresse, zum Beispiel ein öffentlicher Link aus [Dateien](files.md)), keine Menüs in Seiten, kein Seitenbaukasten (der visuelle Modus bearbeitet Text, Layouts bleiben im Quelltext), keine Kommentare. HTML wird bei jedem Lesen bereinigt, ein Aufwand, der mit Seitengröße und Verkehr wächst. Abgemeldete Besucher bekommen keine Live-Updates.
+Keine Entwürfe oder Veröffentlichungstermine, keine Adresse je Sprache (ein Slug, der Inhalt folgt der Sprache), keine Mediathek (Bilder per Adresse, zum Beispiel ein öffentlicher Link aus [Dateien](files.md)), keine Menüs in Seiten, kein Seitenbaukasten (der visuelle Modus bearbeitet Text, Layouts bleiben im Quelltext), keine Kommentare. HTML wird bei jedem Lesen bereinigt, ein Aufwand, der mit Seitengröße und Verkehr wächst. Abgemeldete Besucher bekommen keine Live-Updates.

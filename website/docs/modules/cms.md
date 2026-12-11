@@ -1,6 +1,6 @@
 # CMS pages
 
-`Coworkee.Cms` (server) and `Coworkee.Client.Blazor.Cms` (client) add pages that administrators write in Markdown or HTML: an imprint, a privacy page, help, a landing page. Every save is a version, access is open to everyone, to signed-in users, to roles or to groups, a page can be limited to networks and domains, it shows with or without the app's layout, HTML pages can hold the app's [web components](../web/web-components.md), and pages become entries of the navigation, the header and a footer. The server renders and sanitizes; the browser only shows the result.
+`Coworkee.Cms` (server) and `Coworkee.Client.Blazor.Cms` (client) add pages that administrators write in Markdown or HTML: an imprint, a privacy page, help, a landing page. Every save is a version, a page can have a translation per language, access is open to everyone, to signed-in users, to roles or to groups, a page can be limited to networks and domains, it shows with or without the app's layout, HTML pages can hold the app's [web components](../web/web-components.md), and pages become entries of the navigation, the header and a footer. The server renders and sanitizes; the browser only shows the result.
 
 ## Setup
 
@@ -42,11 +42,20 @@ The editor has:
 - **Access**, with the role list and the group picker for *Selected roles* and *Selected groups* (at most 100 each; a chosen role the administrator cannot read, without `Roles.View` or deleted, shows as *Unknown role* and can still be taken away). Every save sends it (`SaveCmsPageRequest.Access`); a request without it answers `400` (*Choose who may open the page.*), so an update that leaves it out never widens a restricted page.
 - **Only from**: *Allowed IP ranges* and *Allowed domains*, one per line; empty fields restrict nothing, see [below](#allowed-ip-ranges-and-domains).
 - **Placement**: an icon for the page list from the icon picker (stored as its SVG, up to 4,000 characters), or typed: the name of a Material icon (`HelpOutline` for the outlined one, `Filled.Help` for another style), font icon classes (`fas fa-circle-question`) or plain SVG shapes, as in the navigation. Other markup is refused with `400`; a single word that names no Material icon shows the default icon instead of a blank, *Show with app bar, navigation and footer*, *Link in the footer* and its *Position in the footer* (lower numbers first).
-- **Versions**: newest first with author and time; a click previews one, *Restore* saves its title, format and source as a new version (access and placement stay). All versions stay.
+- **Language** (shown when more than one language is switched on, or the page has translations): *Default* edits the page's own title and content, which every language without a translation shows; each other language edits its translation, see [Languages](#languages).
+- **Versions**: newest first with author and time; a click previews one with its translations, *Restore* saves its title, format, source and translations as a new version (access and placement stay). All versions stay.
 
 Every save writes a version and the sanitized HTML. When someone else saved the page meanwhile, the editor says *This page was changed by someone else.* with *Load newest*; the save itself answers `409 Conflict` (`SaveCmsPageRequest.ExpectedVersion`, `RestoreCmsPageVersionCommand.ExpectedVersion`), so nobody overwrites a newer version unseen; of two saves in the same instant the later one gets the same `409`. Every message of a refused save is a text of the library and shows in the user's language. Leaving with unsaved changes asks first, and restoring a version then says that they are lost. Deleting a page deletes its versions.
 
 ![The versions list with author and time and the preview of an older version](../assets/screenshots/cms-versions-light.webp){ .shot loading=lazy }
+
+## Languages
+
+A page has its own title and content, the *default*, and optionally a translation per language: title and content in that language, in the page's format, rendered and sanitized like the page (`SaveCmsPageRequest.Translations`, `CmsPageTranslationDto`, at most 50). The editor's *Language* picker offers the languages switched on in the app (*Administration → Languages*) and those the page already has a translation for; a check marks the translated ones. A new translation starts empty with the default title as hint; a translation without a title shows the default title with its own content. Emptying title and content, or *Remove translation*, removes it on the next save.
+
+Visitors get the page in the language of the request (`Accept-Language`; the app sends the language the user chose): the translation of that culture, else that of its neutral culture (`de-AT`, then `de`), else the default content. A translation of `de-AT` is no fallback for `de`. `CmsPageViewDto.Culture` names the translation shown (null: the default), and the page view sets it as `lang` of the page. The navigation, the header and the footer list the title in the same language. Switching the language in the app (its menu, or a [`cw-language-switch`](../web/web-components.md#library-components) on a page) loads the open page again in the new language, so a public page with a language switch shows one language at a time.
+
+Translations are stored as JSON with the page (`cw.CmsPages.Translations`) and with every version (`cw.CmsPageVersions.Translations`, without HTML); an update that leaves `Translations` out (`null`, an older client or a tool) keeps them, an empty list removes them. A change of format renders the kept translations again.
 
 ## Access rules
 
@@ -142,17 +151,17 @@ Reading pages needs no permission: the access rule of each page decides. The req
 
 | Endpoint | |
 |---|---|
-| `GET /api/v1/cms/pages/by-slug/{slug}` | a page as a visitor sees it (`CmsPageViewDto`: id, slug, title, sanitized HTML, `WithLayout`, version); also signed out; `404` when missing, not visible or outside its IP ranges and domains |
-| `GET /api/v1/cms/pages/visible` | the pages the caller may open from his address and host (`CmsVisiblePageDto`), ordered by footer position and title; also signed out |
+| `GET /api/v1/cms/pages/by-slug/{slug}` | a page as a visitor sees it, in the language of `Accept-Language` (`CmsPageViewDto`: id, slug, title, sanitized HTML, `WithLayout`, version, the culture of the translation shown); also signed out; `404` when missing, not visible or outside its IP ranges and domains |
+| `GET /api/v1/cms/pages/visible` | the pages the caller may open from his address and host (`CmsVisiblePageDto`, titles in the language of `Accept-Language`), ordered by footer position and title; also signed out |
 | `GET /api/v1/cms/pages` | all pages of the tenant (`CmsPageSummaryDto`), by address |
 | `POST /api/v1/cms/pages`, `GET`, `PUT`, `DELETE /api/v1/cms/pages/{id}` | create (version 1), read with source, save as a new version (`409` with a stale `ExpectedVersion`), delete with the versions |
-| `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | the versions without source, one version with source and HTML |
+| `GET /api/v1/cms/pages/{id}/versions`, `GET /api/v1/cms/pages/{id}/versions/{number}` | the versions without source, one version with source, HTML and translations |
 | `POST /api/v1/cms/pages/{id}/versions/{number}/restore?expectedVersion=` | the version's content as a new version |
 | `POST /api/v1/cms/pages/preview` | `{ "format": "Markdown", "content": "..." }` → the sanitized HTML, nothing stored |
-| OData `CmsPages` | the admin list (`Cms.Manage`); source, HTML, roles and groups are not part of it |
+| OData `CmsPages` | the admin list (`Cms.Manage`); source, HTML, translations, roles and groups are not part of it |
 
 All but the two visitor reads need `Cms.Manage`. The client wraps them in `ICmsApi`.
 
 ## Limits
 
-No drafts or publishing schedule, no media library (images by address, for example a public link of [Files](files.md)), no menus inside pages, no page builder (the visual mode edits text, layouts stay in Source), no comments. HTML is sanitized on every read, a cost that grows with page size and traffic. Signed-out visitors get no live updates.
+No drafts or publishing schedule, no address per language (one slug, the content follows the language), no media library (images by address, for example a public link of [Files](files.md)), no menus inside pages, no page builder (the visual mode edits text, layouts stay in Source), no comments. HTML is sanitized on every read, a cost that grows with page size and traffic. Signed-out visitors get no live updates.

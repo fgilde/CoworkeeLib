@@ -128,7 +128,7 @@ The bus starts after the first render, before your `OnAfterRenderAsync`; an over
 | Script attribute | |
 |---|---|
 | `data-key` | a [publishable key](#publishable-keys); without one the components are anonymous until the visitor signs in |
-| `data-culture` | the language of texts, numbers and dates (`de`, `de-CH`); default the browser's |
+| `data-culture` | the language of texts, numbers and dates (`de`, `de-CH`); default the browser's. A language the visitor chose ([`cw-language-switch`](#library-components), `cw.setCulture`) wins: it is kept in the page's `localStorage` (`cw.culture`) |
 | `data-theme` | `light` (default), `dark`, `auto` (follows the device), or the name of a built-in theme (`Midnight`, `Ocean`), shown light; the modes use the app's current theme |
 | `data-api` | the API's address (http or https), default the script's origin |
 
@@ -158,6 +158,13 @@ off();
 `cw-rendered` fires on each element when its component rendered the first time. `cw.ready` resolves once the components started and rejects when the start fails, naming the file when one did not load (the manifest, `blazor.webassembly.js` or a script of the app): `cw.ready.catch(e => showFallback(e.message))`.
 
 **Sign-in from the page**: `cw.login()` (from a click: a popup needs the user's gesture) resolves with `{ name }` and rejects when the user closes the window, denies, or the site may not sign in; `cw.login({ silent: true })` renews without asking; `cw.logout()` signs out. The components follow both.
+
+**Language from the page**: `cw.setCulture('de')` switches every component of the page without a reload: they load the texts of the language and render again, numbers and dates in its format. The choice is kept in the page's `localStorage` and wins over `data-culture` on the next load; `cw-culture-changed` fires on the document with `{ culture }`, also when `cw-language-switch` switched:
+
+```js
+document.addEventListener('cw-culture-changed', e => document.documentElement.lang = e.detail.culture);
+languageButton.onclick = () => cw.setCulture('fr');   // resolves when the components show the new texts
+```
 
 ## Sign-in and access
 
@@ -281,19 +288,30 @@ A cold load of the sample (library components, a picker, a list with a popover) 
 | `CoworkeeWidgetsLazySignalR` | the SignalR assemblies download with the first realtime subscription, so a page whose visitors never sign in does not load them. Some are general assemblies (`System.Threading.Channels`, `System.Net.WebSockets`, `System.Net.WebSockets.Client`, `System.Net.ServerSentEvents`, `Microsoft.Extensions.Features`): a component that uses one of them before a sign-in fails with a missing assembly; set `false` and all of them load at start (about 145 KB more) |
 | `CoworkeeWidgetsTrimContracts` | trims `Coworkee.Contracts` to what the components use. A component that reaches its types through reflection instead of source-generated JSON sets `false` (about 270 KB more) |
 
-The widgets app ships ICU (`InvariantGlobalization` false), because components format dates, numbers and units in the page's language; the runtime loads the ICU shard of the browser's language (EFIGS for English, French, Italian, German and Spanish). An app whose components show no culture-dependent values may set `<InvariantGlobalization>true</InvariantGlobalization>`: about 600 KB less, every value then in the invariant format.
+The widgets app ships ICU (`InvariantGlobalization` false), because components format dates, numbers and units in the page's language; the runtime loads the ICU shard of the browser's language (EFIGS for English, French, Italian, German and Spanish). An app whose components show no culture-dependent values may set `<InvariantGlobalization>true</InvariantGlobalization>`: about 600 KB less, every value then in the invariant format. A switch of language at runtime (`cw.setCulture`) to a language of another shard (Japanese after English) shows its texts at once; numbers and dates follow from the next load.
 
 ## Library components
 
-`w.AddLibraryWidgets()` (namespace `Coworkee.Widgets.Library`) registers three:
+`w.AddLibraryWidgets()` (namespace `Coworkee.Widgets.Library`) registers four:
 
 | Tag | Attributes | Events | CSS parts |
 |---|---|---|---|
 | `cw-data-table` | `set` (required, an OData set), `columns` (comma separated; empty: every column), `filter` (`$filter`), `order-by` (`$orderby`), `page-size` (10), `dense`, `title` | `row-selected` (`set`, `id`, `row`) | `cw-data-table__title`, `__row`, `__pager` |
 | `cw-record` | `set` (required), `id`, `fields` (comma separated) | | `cw-record__field`, `__label`, `__value` |
 | `cw-sign-in` (anonymous) | `text` (default *Sign in*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
+| `cw-language-switch` (anonymous) | `languages` (culture codes in their order, e.g. `de,en,fr`; empty: all), `outlined` | `culture-changed` (`culture`) | `cw-language-switch__button` |
 
 The table reads a page at a time, sorts by a click on a header and emits `row-selected` with the row's `Id`, read even when it is not a column. The record shows one record and then the row a table of its group and set selects. Both need a publishable key or a sign-in, and reload live for signed-in users. A text key of digits only goes to OData as a number.
+
+The language switch is a menu of the languages switched on in the app (*Administration → Languages*; the boot call brings them), each in its own name, the current one checked. `languages` narrows and orders them: only codes switched on show, and a code finds another form of the same language (`de` finds `de-DE`). With fewer than two to choose from it renders nothing, as the app's own language menu. A choice emits `culture-changed`, then switches every component of the page through `cw.setCulture` (kept, no reload, `cw-culture-changed` on the document):
+
+```html
+<cw-language-switch languages="de,en,fr"></cw-language-switch>
+```
+
+![The language switch with its menu open on a foreign page, light](../assets/screenshots/web-components-language-switch-light.webp){ .shot loading=lazy }
+
+Inside the app (a [CMS page](#web-components-on-cms-pages)) the same tag switches the app's language as its language menu does: kept on the device, saved as the user's setting when signed in, and the page loads again in the new language, with its [translation](../modules/cms.md#languages) when it has one. A component of your own reads and switches the language through `IWidgetLanguages` (`Languages`, `Culture`, `UseAsync`, `Changed`); every `CoworkeeWidget` renders again after a switch.
 
 ## Web components on CMS pages
 
@@ -339,6 +357,7 @@ await ctx.PushAsync(RealtimeTopics.Type("Order"));
 | `PublishAsync(e, group)` | an event of the group to the components that listen |
 | `LoginRequests`, `CompleteLogin`, `RefuseLogin`, `LogoutRequests` | the sign-in without a popup |
 | `PushAsync(topic)`, `RealtimeSubscriptions` | realtime messages to signed-in components |
+| `Languages`, `CultureSwitches` | the languages switched on (default English and German) and the switches the components made, in order; each one renders them again |
 
 Dispose it with `await using`. The library's own end-to-end tests run the loader in Chromium on a foreign origin with a hostile stylesheet.
 
@@ -350,7 +369,7 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | the preview page of one component; only the app's own pages may frame it |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | the popup sign-in |
 | `GET /api/v1/widgets` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission) |
-| `GET /api/v1/widgets/boot?culture=&theme=` | theme and texts (`WidgetBootDto`), anonymous |
+| `GET /api/v1/widgets/boot?culture=&theme=` | theme, texts and the languages switched on (`WidgetBootDto`), anonymous; a switch of language reads it again |
 | `GET /api/v1/widgets/captcha` | the captcha's provider and public site key (for the proof of work its puzzle in `proofOfWork`), or nothing |
 | `GET /api/v1/widgets/origins/check?origin=` | may the site sign in |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | the signed-in user's own consent for a site |

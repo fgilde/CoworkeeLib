@@ -128,7 +128,7 @@ Der Bus startet nach dem ersten Rendern, vor Ihrem `OnAfterRenderAsync`; eine Ü
 | Script-Attribut | |
 |---|---|
 | `data-key` | ein [veröffentlichbarer Schlüssel](#veroffentlichbare-schlussel); ohne sind die Komponenten anonym, bis sich der Besucher anmeldet |
-| `data-culture` | die Sprache von Texten, Zahlen und Datumsangaben (`de`, `de-CH`); Standard die des Browsers |
+| `data-culture` | die Sprache von Texten, Zahlen und Datumsangaben (`de`, `de-CH`); Standard die des Browsers. Eine Sprache, die der Besucher gewählt hat ([`cw-language-switch`](#bibliothekskomponenten), `cw.setCulture`), hat Vorrang: Sie bleibt im `localStorage` der Seite (`cw.culture`) |
 | `data-theme` | `light` (Standard), `dark`, `auto` (folgt dem Gerät) oder der Name eines eingebauten Themes (`Midnight`, `Ocean`), hell gezeigt; die Modi nehmen das aktuelle Theme der App |
 | `data-api` | die Adresse der API (http oder https), Standard die Herkunft des Scripts |
 
@@ -158,6 +158,13 @@ off();
 `cw-rendered` feuert an jedem Element, wenn seine Komponente zum ersten Mal gerendert hat. `cw.ready` löst auf, sobald die Komponenten gestartet sind, und lehnt ab, wenn der Start scheitert, mit dem Namen der Datei, wenn eine nicht geladen wurde (das Manifest, `blazor.webassembly.js` oder ein Skript der App): `cw.ready.catch(e => showFallback(e.message))`.
 
 **Anmeldung von der Seite aus**: `cw.login()` (aus einem Klick: ein Popup braucht die Geste des Nutzers) löst mit `{ name }` auf und lehnt ab, wenn der Nutzer das Fenster schließt, ablehnt oder die Website sich nicht anmelden darf; `cw.login({ silent: true })` erneuert ohne Rückfrage; `cw.logout()` meldet ab. Die Komponenten folgen beidem.
+
+**Sprache von der Seite aus**: `cw.setCulture('de')` schaltet alle Komponenten der Seite ohne Neuladen um: Sie laden die Texte der Sprache und rendern neu, Zahlen und Datumsangaben in ihrem Format. Die Wahl bleibt im `localStorage` der Seite und hat beim nächsten Laden Vorrang vor `data-culture`; `cw-culture-changed` feuert am Dokument mit `{ culture }`, auch wenn `cw-language-switch` umgeschaltet hat:
+
+```js
+document.addEventListener('cw-culture-changed', e => document.documentElement.lang = e.detail.culture);
+languageButton.onclick = () => cw.setCulture('fr');   // löst auf, sobald die Komponenten die neuen Texte zeigen
+```
 
 ## Anmeldung und Zugriff
 
@@ -281,19 +288,30 @@ Ein Kaltstart des Beispiels (Bibliothekskomponenten, eine Auswahl, eine Liste mi
 | `CoworkeeWidgetsLazySignalR` | die SignalR-Assemblies kommen mit dem ersten Echtzeit-Abonnement, eine Seite, deren Besucher sich nie anmelden, lädt sie also nicht. Einige sind allgemeine Assemblies (`System.Threading.Channels`, `System.Net.WebSockets`, `System.Net.WebSockets.Client`, `System.Net.ServerSentEvents`, `Microsoft.Extensions.Features`): Eine Komponente, die eine davon vor einer Anmeldung nutzt, scheitert an einer fehlenden Assembly; mit `false` laden alle beim Start (etwa 145 KB mehr) |
 | `CoworkeeWidgetsTrimContracts` | trimmt `Coworkee.Contracts` auf das, was die Komponenten nutzen. Eine Komponente, die ihre Typen per Reflection statt über quellgeneriertes JSON erreicht, setzt `false` (etwa 270 KB mehr) |
 
-Die Widgets-App liefert ICU mit (`InvariantGlobalization` false), weil Komponenten Datum, Zahlen und Einheiten in der Sprache der Seite formatieren; die Runtime lädt den ICU-Teil der Browsersprache (EFIGS für Englisch, Französisch, Italienisch, Deutsch und Spanisch). Eine App, deren Komponenten keine kulturabhängigen Werte zeigen, kann `<InvariantGlobalization>true</InvariantGlobalization>` setzen: etwa 600 KB weniger, jeder Wert dann im invarianten Format.
+Die Widgets-App liefert ICU mit (`InvariantGlobalization` false), weil Komponenten Datum, Zahlen und Einheiten in der Sprache der Seite formatieren; die Runtime lädt den ICU-Teil der Browsersprache (EFIGS für Englisch, Französisch, Italienisch, Deutsch und Spanisch). Eine App, deren Komponenten keine kulturabhängigen Werte zeigen, kann `<InvariantGlobalization>true</InvariantGlobalization>` setzen: etwa 600 KB weniger, jeder Wert dann im invarianten Format. Ein Sprachwechsel zur Laufzeit (`cw.setCulture`) in eine Sprache eines anderen ICU-Teils (Japanisch nach Englisch) zeigt ihre Texte sofort; Zahlen und Datumsangaben folgen ab dem nächsten Laden.
 
 ## Bibliothekskomponenten
 
-`w.AddLibraryWidgets()` (Namespace `Coworkee.Widgets.Library`) registriert drei:
+`w.AddLibraryWidgets()` (Namespace `Coworkee.Widgets.Library`) registriert vier:
 
 | Tag | Attribute | Ereignisse | CSS-Teile |
 |---|---|---|---|
 | `cw-data-table` | `set` (Pflicht, ein OData-Set), `columns` (kommagetrennt; leer: jede Spalte), `filter` (`$filter`), `order-by` (`$orderby`), `page-size` (10), `dense`, `title` | `row-selected` (`set`, `id`, `row`) | `cw-data-table__title`, `__row`, `__pager` |
 | `cw-record` | `set` (Pflicht), `id`, `fields` (kommagetrennt) | | `cw-record__field`, `__label`, `__value` |
 | `cw-sign-in` (anonym) | `text` (Standard *Anmelden*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
+| `cw-language-switch` (anonym) | `languages` (Kulturcodes in ihrer Reihenfolge, z. B. `de,en,fr`; leer: alle), `outlined` | `culture-changed` (`culture`) | `cw-language-switch__button` |
 
 Die Tabelle liest seitenweise, sortiert per Klick auf einen Spaltenkopf und sendet `row-selected` mit der `Id` der Zeile, die auch gelesen wird, wenn sie keine Spalte ist. Der Datensatz zeigt einen Datensatz und danach die Zeile, die eine Tabelle seiner Gruppe und seines Sets auswählt. Beide brauchen einen veröffentlichbaren Schlüssel oder eine Anmeldung und laden für angemeldete Nutzer live nach. Ein Text-Schlüssel nur aus Ziffern geht als Zahl an OData.
+
+Die Sprachauswahl ist ein Menü der in der App eingeschalteten Sprachen (*Administration → Sprachen*; der Boot-Aufruf bringt sie mit), jede in ihrem eigenen Namen, die aktuelle mit Haken. `languages` schränkt sie ein und ordnet sie: Nur eingeschaltete Codes erscheinen, und ein Code findet eine andere Form derselben Sprache (`de` findet `de-DE`). Mit weniger als zwei Sprachen zur Wahl rendert sie nichts, wie das Sprachmenü der App. Eine Wahl sendet `culture-changed` und schaltet dann alle Komponenten der Seite über `cw.setCulture` um (gemerkt, ohne Neuladen, `cw-culture-changed` am Dokument):
+
+```html
+<cw-language-switch languages="de,en,fr"></cw-language-switch>
+```
+
+![Die Sprachauswahl mit geöffnetem Menü auf einer fremden Seite, hell](../assets/screenshots/web-components-language-switch-light.webp){ .shot loading=lazy }
+
+In der App (auf einer [CMS-Seite](#web-komponenten-auf-cms-seiten)) schaltet dasselbe Tag die Sprache der App um wie ihr Sprachmenü: auf dem Gerät gemerkt, angemeldet als Einstellung des Nutzers gespeichert, und die Seite lädt in der neuen Sprache neu, mit ihrer [Übersetzung](../modules/cms.md#sprachen), wenn sie eine hat. Eine eigene Komponente liest und wechselt die Sprache über `IWidgetLanguages` (`Languages`, `Culture`, `UseAsync`, `Changed`); jede `CoworkeeWidget` rendert nach einem Wechsel neu.
 
 ## Web-Komponenten auf CMS-Seiten
 
@@ -339,6 +357,7 @@ await ctx.PushAsync(RealtimeTopics.Type("Order"));
 | `PublishAsync(e, group)` | ein Ereignis der Gruppe an die Komponenten, die zuhören |
 | `LoginRequests`, `CompleteLogin`, `RefuseLogin`, `LogoutRequests` | die Anmeldung ohne Popup |
 | `PushAsync(topic)`, `RealtimeSubscriptions` | Echtzeitnachrichten an angemeldete Komponenten |
+| `Languages`, `CultureSwitches` | die eingeschalteten Sprachen (Standard Englisch und Deutsch) und die Sprachwechsel der Komponenten in Reihenfolge; jeder rendert sie neu |
 
 Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen den Loader in Chromium auf einer fremden Herkunft mit feindlichem Stylesheet aus.
 
@@ -350,7 +369,7 @@ Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
 | `GET /api/v1/widgets` | Basisadresse, Manifest und die OData-Sets, die der Aufrufer lesen darf, mit ihren Entitätstypen (`WidgetsInfoDto`; ein anonymer Aufrufer bekommt nur Sets ohne Berechtigung) |
-| `GET /api/v1/widgets/boot?culture=&theme=` | Theme und Texte (`WidgetBootDto`), anonym |
+| `GET /api/v1/widgets/boot?culture=&theme=` | Theme, Texte und die eingeschalteten Sprachen (`WidgetBootDto`), anonym; ein Sprachwechsel liest ihn erneut |
 | `GET /api/v1/widgets/captcha` | Anbieter und öffentlicher Site-Key des Captchas (beim Proof of Work sein Rätsel in `proofOfWork`), oder nichts |
 | `GET /api/v1/widgets/origins/check?origin=` | darf sich die Website anmelden |
 | `GET`, `PUT /api/v1/widgets/consents?origin=` | die eigene Zustimmung des angemeldeten Nutzers für eine Website |
