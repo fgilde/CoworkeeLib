@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.54 (2026-12-11)
 
 - MudBlazor.Extensions 9.14.6: the navigation and header editors (`MudExTreeEdit`) are a tree for screen readers in every view mode: `role="tree"`, nodes as `treeitem` with `aria-expanded` (the real open state), `aria-selected`, `aria-level` and their position; Right opens a section or moves to its first entry, Left closes it or moves to its parent. No action needed.
 - Web components inside the app (CMS pages, `AddCoworkeeCmsWidgets`): a component that asked for the captcha (`CaptchaTokenAsync`) failed with `JSException: The value 'cw._captcha' is not a function`, and the page showed *The web component <…> failed* instead of it. `cw-bus.js` had only the event bus of the loader. The captcha dialog and the proof-of-work solver now live in one file, `Coworkee.Widgets/wwwroot/cw-captcha.js`: `cw-bus.js` imports it on the first captcha (dark mode from the app's background, the language the component shows), and the API serves `cw.js` with it inlined, so foreign sites still load one classic script. `CaptchaTokenAsync` passes the component's language to `cw._captcha`. A test checks that every `cw.` function the widgets call exists in `cw.js` and, outside the loader-only classes, in `cw-bus.js`. No action needed; update the packages. See [CMS pages](../modules/cms.md).
