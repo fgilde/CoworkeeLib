@@ -97,6 +97,13 @@ await builder.Build().RunCoworkeeWidgetsAsync();
 
 `[WidgetEvent("picked")]` on an event record names the event; without it the kebab-cased type name is the name (`OrderSelected` → `order-selected`). `[WidgetCssPart("cw-order-list__row")]` on the component lists the classes a page may style.
 
+`[WidgetFormat(...)]` on a string parameter says where its value comes from, so the [developer portal](#the-developer-portal-page) and the CMS offer a picker instead of a text field: `WidgetFormats.ODataSet` (one of the OData sets the user may read) and `WidgetFormats.ODataColumns + "set"` (properties of the set the attribute `set` names, picked in order and written comma separated). The manifest carries it as `format`; `cw-data-table` and `cw-record` use both.
+
+```csharp
+[Parameter, WidgetFormat(WidgetFormats.ODataSet)] public string? Set { get; set; }
+[Parameter, WidgetFormat(WidgetFormats.ODataColumns + "set")] public string? Columns { get; set; }
+```
+
 ### What `CoworkeeWidget` offers
 
 | Member | |
@@ -293,7 +300,7 @@ The widgets app ships ICU (`InvariantGlobalization` false), because components f
 | `cw-record` | `set` (required), `id`, `fields` (comma separated) | | `cw-record__field`, `__label`, `__value` |
 | `cw-sign-in` (anonymous) | `text` (default *Sign in*), `outlined` | `signed-in` (`name`) | `cw-sign-in__button` |
 
-The table reads a page at a time, sorts by a click on a header and emits `row-selected` with the row's `Id`, read even when it is not a column. The record shows one record and then the row a table of its group and set selects. Both need a publishable key or a sign-in, and reload live for signed-in users. A text key of digits only goes to OData as a number.
+The table reads a page at a time, sorts by a click on a header and emits `row-selected` with the row's `Id`, read even when it is not a column. The record shows one record and then the row a table of its group and set selects. Both need a publishable key or a sign-in, and reload live for signed-in users. A text key of digits only goes to OData as a number. A set the API does not know (404) shows *There is no data set …*, a column, filter or order it refuses (400) *The data set … has no such column, or the filter or order is not valid*; other failures *The data could not be loaded*.
 
 ## Web components on CMS pages
 
@@ -313,6 +320,17 @@ The [developer portal](developer-portal.md) lists the components at `/developer/
 ![The list of web components in the developer portal, grouped, with their access chips, light](../assets/screenshots/web-components-list-light.webp){ .shot loading=lazy }
 
 The detail page (`/developer/web-components/{tag}`) edits the attributes in a form, shows the component live in a sandboxed frame with switches for theme, language, a publishable key of the user and *Hostile CSS* (an aggressive stylesheet that proves the isolation), writes the HTML snippet with only the changed attributes, logs the events the component sends and lists the CSS hooks. Page keys `web-components` and `web-component`.
+
+The set and the columns of `cw-data-table` and `cw-record` (every parameter with a [`WidgetFormat`](#register-a-component)) are picked: the set from those the user may read, the columns from that set's properties as `$select` takes them, without the properties hidden from the user; a value no longer offered stays chosen, another set clears the columns. `filter` and `order-by` stay text.
+
+The preview runs in one of two modes:
+
+| Mode | |
+|---|---|
+| *As me* (default when signed in) | the component runs with the user's sign-in and shows what he may see. The page reads the session's access token from the BFF (`GET /bff/token`, X-CSRF header, `no-store`; the same short-lived token the popup sign-in gives, the refresh token stays on the server) and hands it to the frame by `postMessage`, only to the widgets' origin and never in an address; again before it runs out and whenever the frame reloads. The frame takes it only with `session=1`, only from its parent and only from one of the app's own origins |
+| *External site* | as a foreign site sees it: no session, the chosen publishable key or none |
+
+*Open externally in a new tab* opens the external frame on its own, without the portal around it.
 
 ## Testing
 
@@ -347,9 +365,9 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | Endpoint | |
 |---|---|
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | the loader and the components with their attributes, events and CSS parts (any origin) |
-| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=` | the preview page of one component; only the app's own pages may frame it |
+| `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&session=1` | the preview page of one component; only the app's own pages may frame it; `session=1` waits for the token of the portal's *As me* |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | the popup sign-in |
-| `GET /api/v1/widgets` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission) |
+| `GET /api/v1/widgets?columns=true` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission); with `columns=true` also each set's properties `$select` takes from the caller (`Columns`) |
 | `GET /api/v1/widgets/boot?culture=&theme=` | theme and texts (`WidgetBootDto`), anonymous |
 | `GET /api/v1/widgets/captcha` | the captcha's provider and public site key (for the proof of work its puzzle in `proofOfWork`), or nothing |
 | `GET /api/v1/widgets/origins/check?origin=` | may the site sign in |
