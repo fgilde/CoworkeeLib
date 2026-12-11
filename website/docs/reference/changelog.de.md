@@ -2,6 +2,10 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
+## Unveröffentlicht
+
+- Captcha: der selbst gehostete Anbieter *Proof of Work* (`CaptchaProviderType.ProofOfWork`). Der Auth-Server signiert ein Rätsel (SHA-256, HMAC mit einem Schlüssel, den er selbst erzeugt und nie zeigt, 10 Minuten, an die Aktion des Formulars gebunden), der Browser löst es in einem Web Worker, und der Server nimmt jede Lösung nur einmal an. Kein Konto, keine Schlüssel, kein externes Skript, keine Origin in der Content Security Policy; die *Schwierigkeit* ist einstellbar (Standard 200.000, etwa eine halbe bis eine Sekunde auf einem Mittelklasse-Telefon). Funktioniert bei Anmeldung, Registrierung, Test in der Verwaltung und in Web-Komponenten (`CaptchaTokenAsync`, `GET /api/v1/widgets/captcha` antwortet mit dem Rätsel in `proofOfWork`). `ProofOfWorkSolver` in `Coworkee.Testing` löst ein Rätsel in Tests. Apps mit eigener `Login.cshtml` oder `Register.cshtml` rendern `_Captcha` wie bisher; sonst nichts zu tun.
+
 ## 0.1.49 (2026-12-10)
 
 - Web-Komponenten: Ein Start der Widgets übersteht eine fehlgeschlagene Anfrage. Die .NET-Laufzeit lädt eine Datei erneut, wenn ihre Anfrage scheitert (Blazor schaltet das ab); ein Netzwechsel (VPN, WLAN, unter Linux auch ein startender oder stoppender Container) lässt die Anfragen scheitern, die Chrome eingereiht hat, und ein Start lädt etwa 200 Dateien. Lädt eine Datei der Laufzeit gar nicht, lehnt `cw.ready` jetzt ab („the .NET runtime stopped while it started“; die Konsole nennt die Datei), statt nie fertig zu werden.
