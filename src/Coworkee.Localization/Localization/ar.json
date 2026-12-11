@@ -3262,5 +3262,17 @@
   "Add group": "إضافة مجموعة",
   "Hide empty values": "إخفاء القيم الفارغة",
   "Grid": "شبكة",
-  "Tabs": "علامات تبويب"
+  "Tabs": "علامات تبويب",
+  "Opens in a new tab": "يُفتح في علامة تبويب جديدة",
+  "This entry of the navigation does not exist, or you may not open it.": "هذا الإدخال في التنقل غير موجود، أو لا يُسمح لك بفتحه.",
+  "Opens": "يُفتح",
+  "In the layout": "داخل التخطيط",
+  "In a new tab": "في علامة تبويب جديدة",
+  "Default ({0})": "افتراضي ({0})",
+  "in the layout": "داخل التخطيط",
+  "in a new tab": "في علامة تبويب جديدة",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "لا يظهر موقع آخر في الإطار إلا إذا سمح بذلك (X-Frame-Options وframe-ancestors في Content-Security-Policy الخاص به)؛ وإلا فافتحه في علامة تبويب جديدة.",
+  "Open in a new tab without layout": "فتح في علامة تبويب جديدة بدون التخطيط",
+  "Opened {0} in a new tab": "تم فتح {0} في علامة تبويب جديدة",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "لم يعرض المتصفح هذه الصفحة هنا. إذا تغيّر التنقل منذ تحميل التطبيق، فأعد تحميل التطبيق؛ والموقع الذي لا يسمح بالإطارات يحتاج إلى علامة تبويب جديدة."
 }

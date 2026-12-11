@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
 using MudBlazor.Extensions;
+using Microsoft.JSInterop;
 
 namespace Coworkee.Client.Blazor.Components;
 
@@ -46,6 +47,14 @@ public partial class CoworkeeAppBar : IDisposable
     [Inject] private ILogger<CoworkeeAppBar> Logger { get; set; } = null!;
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
+
+    [Inject] private NavigationManager Nav { get; set; } = null!;
+
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+
+    [Inject] private VisibleNavigation Visible { get; set; } = null!;
+
+    [Inject] private Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider Authentication { get; set; } = null!;
 
     [Parameter] public bool Dark { get; set; }
 
@@ -125,6 +134,24 @@ public partial class CoworkeeAppBar : IDisposable
 
     // a link has its own address; an entry of a module only has one while the user may open it
     private string? HrefOf(HeaderItem item) => item.Link is { Target: { } target } ? _hrefs.GetValueOrDefault(target) : item.Link?.Href;
+
+    // as an entry of the navigation: in a new tab a page of the app without its layout, in the layout another site in the frame page
+    private (string? Href, bool NewTab) Open(HeaderItem item)
+    {
+        var href = HrefOf(item);
+        var opens = HeaderItems.Opens(item.Link!, Targets);
+        if (href is null)
+        {
+            return (null, false);
+        }
+
+        if (opens == NavOpenMode.Standalone)
+        {
+            return (NavigationItems.StandaloneHref(href, false), true);
+        }
+
+        return (NavigationItems.InFrame(opens, href, false) ? Links.Href(NavigationItems.FrameHref(HeaderItems.FrameKey(item.Id))) ?? href : href, false);
+    }
 
     protected override void OnInitialized()
     {
@@ -245,6 +272,23 @@ public partial class CoworkeeAppBar : IDisposable
     private void Refresh() => InvokeAsync(StateHasChanged);
 
     private Task OpenSearchAsync() => _palette?.OpenAsync() ?? Task.CompletedTask;
+
+    // the bars show only with the layout, so this page is never one without it already
+    // on the frame page the framed page itself, as it is; any other page of the app without its layout
+    private async Task OpenStandaloneAsync()
+    {
+        var address = NavigationItems.WithEmbed(Nav.Uri);
+        // the frame page where the app has it (Replace), not at all while it is turned off
+        var frame = Links.Href(NavigationItems.FrameHref(string.Empty))?.Split('?')[0];
+        if (frame is not null && string.Equals("/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0], frame, StringComparison.OrdinalIgnoreCase)
+            && System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)["entry"] is { } key
+            && await Visible.FramedAsync((await Authentication.GetAuthenticationStateAsync()).User, key) is { Href: { } framed })
+        {
+            address = framed;
+        }
+
+        await JS.InvokeVoidAsync("open", address, "_blank", "noopener,noreferrer");
+    }
 
     private Task ShowAboutAsync() => Dialogs.ShowExAsync<AboutDialog>(string.Empty, new DialogParameters(), Data.EditDialogExtensions.RightSheet());
 }

@@ -3262,5 +3262,17 @@
   "Add group": "Dodaj grupę",
   "Hide empty values": "Ukryj puste wartości",
   "Grid": "Siatka",
-  "Tabs": "Karty"
+  "Tabs": "Karty",
+  "Opens in a new tab": "Otwiera się w nowej karcie",
+  "This entry of the navigation does not exist, or you may not open it.": "Ten element nawigacji nie istnieje lub nie możesz go otworzyć.",
+  "Opens": "Otwiera się",
+  "In the layout": "W układzie",
+  "In a new tab": "W nowej karcie",
+  "Default ({0})": "Domyślnie ({0})",
+  "in the layout": "w układzie",
+  "in a new tab": "w nowej karcie",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Inna witryna pojawia się w ramce tylko wtedy, gdy na to pozwala (X-Frame-Options, frame-ancestors jej Content-Security-Policy); w przeciwnym razie otwórz ją w nowej karcie.",
+  "Open in a new tab without layout": "Otwórz w nowej karcie bez układu",
+  "Opened {0} in a new tab": "Otwarto {0} w nowej karcie",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Przeglądarka nie wyświetliła tutaj tej strony. Jeśli nawigacja zmieniła się od załadowania aplikacji, załaduj aplikację ponownie; witryna, która nie pozwala na ramki, wymaga nowej karty."
 }

@@ -229,7 +229,8 @@ public partial class NavigationConfiguration
     {
         var link = entry.Contributed is null && entry.Target is null;
         var title = entry.Contributed is null ? entry.Title : L[entry.Title];
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, entry.Href ?? string.Empty, entry.Icon, entry.NewTab), withAddress: link) is not { } input)
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, entry.Href ?? string.Empty, entry.Icon, entry.OpenMode), withAddress: link,
+                openMode: DefaultOpenMode(entry)) is not { } input)
         {
             return;
         }
@@ -239,19 +240,19 @@ public partial class NavigationConfiguration
             Title = entry.Contributed is { } code ? Kept(input.Title, code.Title) : input.Title,
             Icon = input.Icon ?? entry.Icon,
             Href = link ? input.Href : entry.Href,
-            NewTab = link ? input.NewTab : entry.NewTab,
+            OpenMode = input.OpenMode,
         });
     }
 
     private async Task AddLinkAsync()
     {
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Add link"]) is not { } input)
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add link"], openMode: NavOpenMode.InLayout) is not { } input)
         {
             return;
         }
 
         var key = NavigationItems.NewLinkKey(_entries!.Select(e => e.Key));
-        AddOwn(new NavEntry(key, input.Title, input.Icon ?? Icons.Material.Outlined.Link, null, input.Href, false, input.NewTab, null, null, null));
+        AddOwn(new NavEntry(key, input.Title, input.Icon ?? Icons.Material.Outlined.Link, null, input.Href, false, input.OpenMode, null, null, null));
     }
 
     private void AddReport(INavigationTargetProvider provider, NavigationTarget target)
@@ -259,7 +260,7 @@ public partial class NavigationConfiguration
         var key = $"{provider.Kind}:{target.Id}";
         if (!_entries!.Exists(e => e.Key == key))
         {
-            AddOwn(new NavEntry(key, target.Title, provider.Icon, null, null, false, false, null, null, key));
+            AddOwn(new NavEntry(key, target.Title, provider.Icon, null, null, false, NavOpenMode.Default, null, null, key));
         }
     }
 
@@ -269,6 +270,12 @@ public partial class NavigationConfiguration
         _entries!.Insert(_entries.Count(e => Zone(e) == TopZone), entry);
         Show(_entries);
     }
+
+    // how the entry opens without the administrator's choice: as the code, the target's provider or the address says
+    private NavOpenMode DefaultOpenMode(NavEntry entry) =>
+        NavigationItems.DefaultOpenMode(entry, entry.Target is { } target ? NavigationTargets.OpenMode(Providers, target) : NavOpenMode.InLayout);
+
+    private bool OpensInNewTab(NavEntry entry) => (entry.OpenMode == NavOpenMode.Default ? DefaultOpenMode(entry) : entry.OpenMode) == NavOpenMode.Standalone;
 
     private VisibleFor Access(string key) => _access.GetValueOrDefault(key) ?? new VisibleFor();
 
@@ -425,7 +432,7 @@ public partial class NavigationConfiguration
 
         var section = _sections![SectionAt(path)];
         var title = L[section.Title];
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon, false), withAddress: false) is not { } input
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Edit {0}", title], new NavLinkInput(title, string.Empty, section.Icon), withAddress: false) is not { } input
             || SectionAt(path) is not (>= 0 and var index))
         {
             return;
@@ -438,7 +445,7 @@ public partial class NavigationConfiguration
 
     private async Task AddSectionAsync()
     {
-        if (await NavLinkDialog.EditAsync(Dialogs, L["Add section"], new NavLinkInput(string.Empty, string.Empty, Icons.Material.Outlined.Folder, false), withAddress: false) is not { } input)
+        if (await NavLinkDialog.EditAsync(Dialogs, L["Add section"], new NavLinkInput(string.Empty, string.Empty, Icons.Material.Outlined.Folder), withAddress: false) is not { } input)
         {
             return;
         }
@@ -475,7 +482,7 @@ public partial class NavigationConfiguration
             var code = entry.Contributed;
             yield return new NavItemSetting(
                 entry.Key, entry.Section, code is null || entry.Title != code.Title ? entry.Title : null, code is null || entry.Icon != code.Icon ? entry.Icon : null,
-                entry.Hidden, rule.Permissions, rule.Match, rule.Groups, code is null ? entry.Href : null, entry.NewTab, entry.Target);
+                entry.Hidden, rule.Permissions, rule.Match, rule.Groups, code is null ? entry.Href : null, entry.Target, entry.OpenMode);
         }
     }
 

@@ -157,14 +157,100 @@ public sealed class NavMenuConfigTests : ClientTestBase
     }
 
     [Fact]
-    public async Task A_new_tab_link_opens_in_a_new_tab()
+    public async Task A_standalone_page_opens_in_a_new_tab_without_layout_and_shows_the_sign()
     {
-        var menu = await RenderMenuAsync([new("/admin/users", "Admin", NewTab: true)]);
-        var open = JSInterop.SetupVoid("open", "/admin/users", "_blank", "noopener,noreferrer");
+        var menu = await RenderMenuAsync([new("/admin/users", "Admin", OpenMode: NavOpenMode.Standalone)]);
+        var open = JSInterop.SetupVoid("open", "/admin/users?embed=1", "_blank", "noopener,noreferrer");
 
+        menu.FindAll("[data-nav-new-tab]").ShouldHaveSingleItem();
         await menu.Find("[data-nav='/admin/users']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
         open.VerifyInvoke("open");
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri.ShouldNotContain("/admin/users");
+    }
+
+    [Fact]
+    public async Task A_link_saved_with_new_tab_still_opens_in_a_new_tab_and_another_site_as_it_is()
+    {
+        await SetSettingAsync(null);
+        Api.GetClientSettingsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string?>
+        {
+            [NavigationSettings.Items] = """[{"key":"link:1","section":"Admin","title":"Status","href":"https://status.example.com","newTab":true}]""",
+        });
+        await Services.GetRequiredService<Theming.ThemeService>().LoadAsync();
+        var menu = Render<CoworkeeNavMenu>();
+        menu.WaitForAssertion(() => Links(menu).ShouldContain("https://status.example.com"));
+        var open = JSInterop.SetupVoid("open", "https://status.example.com", "_blank", "noopener,noreferrer");
+
+        await menu.Find("[data-nav='https://status.example.com']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        open.VerifyInvoke("open");
+    }
+
+    [Fact]
+    public async Task Another_site_in_the_layout_goes_to_the_frame_page_by_its_key_and_is_selected_there()
+    {
+        var menu = await RenderMenuAsync([new("link:1", "Admin", "Grafana", Href: "https://grafana.example.com", OpenMode: NavOpenMode.InLayout), new("link:2", "Admin", "Docs", Href: "/docs")]);
+
+        Links(menu).ShouldContain("/view?entry=link%3A1");
+        Links(menu).ShouldContain("/docs");
+        menu.FindAll("[data-nav-new-tab]").ShouldBeEmpty();
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+
+        await menu.Find("[data-nav='/view?entry=link%3A1']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        nav.Uri.ShouldEndWith("/view?entry=link%3A1");
+        // on the frame page the entry is the current one (by its query), not the first entry on /view
+        var mini = Render<CoworkeeNavMenu>(p => p.Add(m => m.Mini, true));
+        mini.WaitForAssertion(() => mini.Find("button[data-nav='/view?entry=link%3A1']").ClassList.ShouldContain("mud-primary-text"));
+        mini.Find("button[data-nav='/docs']").ClassList.ShouldNotContain("mud-primary-text");
+    }
+
+    [Theory]
+    [InlineData(null, "https://grafana.example.com")]
+    [InlineData("/frame", "/frame?entry=link%3A1")]
+    public async Task The_frame_link_follows_the_address_of_the_frame_page_and_without_it_the_entry_opens_as_it_is(string? href, string expected)
+    {
+        var options = new CoworkeeClientOptions();
+        if (href is null)
+        {
+            options.Pages.Disable("view");
+        }
+        else
+        {
+            options.Pages.Replace("view", href);
+        }
+
+        Services.AddSingleton(new CoworkeePages(LibraryPages.All, options));
+
+        var menu = await RenderMenuAsync([new("link:1", "Admin", "Grafana", Href: "https://grafana.example.com", OpenMode: NavOpenMode.InLayout)]);
+
+        Links(menu).ShouldContain(expected);
+    }
+
+    [Fact]
+    public async Task A_target_opens_as_its_provider_says_and_follows_it()
+    {
+        var id = Guid.CreateVersion7().ToString();
+        _reports.Openable.Add(id);
+        _reports.Standalone.Add(id);
+        var menu = await RenderMenuAsync([new($"report:{id}", "Admin", "Sales", Target: $"report:{id}")]);
+        menu.FindAll("[data-nav-new-tab]").ShouldHaveSingleItem();
+
+        // the target's own setting changes (a page gets the layout back)
+        _reports.Standalone.Clear();
+        _reports.Raise();
+
+        menu.WaitForAssertion(() => menu.FindAll("[data-nav-new-tab]").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public async Task The_mini_menu_shows_the_new_tab_sign_too()
+    {
+        await SetSettingAsync([new NavItemSetting("/admin/users", "Admin", OpenMode: NavOpenMode.Standalone)]);
+        var menu = Render<CoworkeeNavMenu>(p => p.Add(m => m.Mini, true));
+
+        menu.WaitForAssertion(() => menu.FindAll("[data-nav-new-tab]").ShouldNotBeEmpty());
     }
 
     [Fact]
@@ -202,6 +288,8 @@ public sealed class NavMenuConfigTests : ClientTestBase
         /// <summary>The next answer is taken at once but given only when this completes.</summary>
         public Task? Gate { get; set; }
         public HashSet<string> Openable { get; } = [];
+        public HashSet<string> Standalone { get; } = [];
+        public NavOpenMode OpenMode(string id) => Standalone.Contains(id) ? NavOpenMode.Standalone : NavOpenMode.InLayout;
         public bool Fail { get; set; }
         public string Kind => "report";
         public string Label => "Report";

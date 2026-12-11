@@ -1,3 +1,7 @@
+<style>
+    .cw-header-link { position: relative; display: inline-flex; }
+    .cw-header-new-tab { position: absolute; right: 2px; bottom: 2px; pointer-events: none; opacity: .85; }
+</style>
 @if (HeaderLayout.IsVertical(Position))
 {
     @* a narrow column of icons at the left or right edge; its overflow menu at the bottom *@
@@ -101,13 +105,26 @@ else
             case HeaderItems.Assistant:
                 <AuthorizeView><Authorized><AssistantLauncher InAppBar="true" /></Authorized></AuthorizeView>
                 break;
+            case HeaderItems.Standalone:
+                <MudTooltip Text="@L["Open in a new tab without layout"]" Placement="tooltip">
+                    <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Color="Color.Inherit" Size="Size.Small" OnClick="OpenStandaloneAsync"
+                                   aria-label="@L["Open in a new tab without layout"]" data-testid="standalone-button" />
+                </MudTooltip>
+                break;
             case HeaderItems.About:
                 <MudIconButton Icon="@Icons.Material.Outlined.Info" Color="Color.Inherit" Size="Size.Small" OnClick="ShowAboutAsync" aria-label="@L["About"]" data-testid="about-button" />
                 break;
             case var _ when item.Link is { } link:
-                <MudTooltip Text="@link.Title" Placement="tooltip">
-                    <MudIconButton Icon="@link.Icon" Color="Color.Inherit" Href="@HrefOf(item)" Target="@(link.NewTab ? "_blank" : null)"
-                                   rel="@(link.NewTab ? "noopener noreferrer" : null)" aria-label="@link.Title" data-link="@item.Id" />
+                var (href, newTab) = Open(item);
+                <MudTooltip Text="@(newTab ? $"{link.Title} ({L["Opens in a new tab"]})" : link.Title)" Placement="tooltip">
+                    <span class="cw-header-link">
+                        <MudIconButton Icon="@link.Icon" Color="Color.Inherit" Href="@href" Target="@(newTab ? "_blank" : null)"
+                                       rel="@(newTab ? "noopener noreferrer" : null)" aria-label="@link.Title" data-link="@item.Id" />
+                        @if (newTab)
+                        {
+                            <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Class="cw-header-new-tab" Style="font-size:11px" aria-hidden="true" data-header-new-tab="@item.Id" />
+                        }
+                    </span>
                 </MudTooltip>
                 break;
             default:
@@ -145,6 +162,9 @@ else
             case HeaderItems.Assistant:
                 <AuthorizeView><Authorized><AssistantLauncher InAppBar="true" Nested="true" /></Authorized></AuthorizeView>
                 break;
+            case HeaderItems.Standalone:
+                <MudMenuItem Icon="@Icons.Material.Outlined.OpenInNew" OnClick="OpenStandaloneAsync" data-testid="standalone-button">@L["Open in a new tab without layout"]</MudMenuItem>
+                break;
             case HeaderItems.About:
                 <MudMenuItem Icon="@Icons.Material.Outlined.Info" OnClick="ShowAboutAsync" data-testid="about-button">@L["About"]</MudMenuItem>
                 break;
@@ -152,7 +172,16 @@ else
                 <MudDivider Class="my-1" />
                 break;
             case var _ when item.Link is { } link:
-                <MudMenuItem Icon="@link.Icon" Href="@HrefOf(item)" Target="@(link.NewTab ? "_blank" : null)" data-link="@item.Id">@link.Title</MudMenuItem>
+                var (href, newTab) = Open(item);
+                <MudMenuItem Icon="@link.Icon" Href="@href" Target="@(newTab ? "_blank" : null)" data-link="@item.Id">
+                    <span class="d-flex align-center">
+                        @link.Title
+                        @if (newTab)
+                        {
+                            <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Class="ml-2 mud-text-secondary" Style="font-size:14px" Title="@L["Opens in a new tab"]" data-header-new-tab="@item.Id" />
+                        }
+                    </span>
+                </MudMenuItem>
                 break;
             default:
                 <DynamicComponent Type="item.App!.Component" Parameters="item.App.Parameters" />

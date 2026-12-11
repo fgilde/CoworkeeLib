@@ -3262,5 +3262,17 @@
   "Add group": "添加分组",
   "Hide empty values": "隐藏空值",
   "Grid": "网格",
-  "Tabs": "标签页"
+  "Tabs": "标签页",
+  "Opens in a new tab": "将在新标签页中打开",
+  "This entry of the navigation does not exist, or you may not open it.": "导航中的此条目不存在，或您无权打开它。",
+  "Opens": "打开方式",
+  "In the layout": "在布局中",
+  "In a new tab": "在新标签页中",
+  "Default ({0})": "默认（{0}）",
+  "in the layout": "在布局中",
+  "in a new tab": "在新标签页中",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "其他网站只有在允许时才会显示在框架中（X-Frame-Options、其 Content-Security-Policy 的 frame-ancestors）；否则请在新标签页中打开。",
+  "Open in a new tab without layout": "在新标签页中打开（不含布局）",
+  "Opened {0} in a new tab": "已在新标签页中打开 {0}",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "浏览器未在此处显示此页面。如果自应用加载以来导航已更改，请重新加载应用；不允许框架的网站需要在新标签页中打开。"
 }

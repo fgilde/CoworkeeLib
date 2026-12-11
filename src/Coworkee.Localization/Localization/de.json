@@ -3262,5 +3262,17 @@
   "Add group": "Gruppe hinzufügen",
   "Hide empty values": "Leere Werte ausblenden",
   "Grid": "Raster",
-  "Tabs": "Reiter"
+  "Tabs": "Reiter",
+  "Opens in a new tab": "Öffnet in neuem Tab",
+  "This entry of the navigation does not exist, or you may not open it.": "Diesen Eintrag der Navigation gibt es nicht, oder Sie dürfen ihn nicht öffnen.",
+  "Opens": "Öffnet",
+  "In the layout": "Im Layout",
+  "In a new tab": "In neuem Tab",
+  "Default ({0})": "Standard ({0})",
+  "in the layout": "im Layout",
+  "in a new tab": "in neuem Tab",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Eine andere Website erscheint im Rahmen nur, wenn sie das erlaubt (X-Frame-Options, frame-ancestors ihrer Content-Security-Policy); sonst öffnen Sie sie in einem neuen Tab.",
+  "Open in a new tab without layout": "In neuem Tab ohne Layout öffnen",
+  "Opened {0} in a new tab": "{0} in neuem Tab geöffnet",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "Der Browser hat diese Seite hier nicht angezeigt. Hat sich die Navigation seit dem Laden der App geändert, laden Sie die App neu; eine Website, die keine Rahmen erlaubt, braucht einen neuen Tab."
 }

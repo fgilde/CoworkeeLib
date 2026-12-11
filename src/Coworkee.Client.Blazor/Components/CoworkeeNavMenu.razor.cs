@@ -3,7 +3,6 @@ using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MudBlazor.Extensions.Core.Enums;
 using Microsoft.JSInterop;
@@ -22,11 +21,13 @@ public partial class CoworkeeNavMenu : IDisposable
     private TreeViewMode _viewMode = TreeViewMode.Default;
     private IReadOnlyDictionary<string, string?>? _settings;
 
-    [Inject] private IEnumerable<INavigationContributor> Contributors { get; set; } = null!;
+    [Inject] private IOptions<NavigationMenuOptions> MenuOptions { get; set; } = null!;
+
+    [Inject] private VisibleNavigation Visible { get; set; } = null!;
 
     [Inject] private CoworkeePages Pages { get; set; } = null!;
 
-    [Inject] private IOptions<NavigationMenuOptions> MenuOptions { get; set; } = null!;
+    [Inject] private Features.FeatureStore Features { get; set; } = null!;
 
     [Inject] private LayoutPreferences Preferences { get; set; } = null!;
 
@@ -36,23 +37,15 @@ public partial class CoworkeeNavMenu : IDisposable
 
     [Inject] private Groups.GroupLineage Lineage { get; set; } = null!;
 
-    [Inject] private ILogger<CoworkeeNavMenu> Logger { get; set; } = null!;
-
     [Inject] private IJSRuntime JS { get; set; } = null!;
 
     [Inject] private PermissionStore Permissions { get; set; } = null!;
 
     [Inject] private NavigationBadges Badges { get; set; } = null!;
 
-    [Inject] private Features.FeatureStore Features { get; set; } = null!;
-
-    [Inject] private Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization { get; set; } = null!;
-
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? AuthenticationState { get; set; }
 
     [Inject] private NavigationManager Nav { get; set; } = null!;
-
-    [Inject] private IServiceProvider Services { get; set; } = null!;
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
@@ -115,56 +108,37 @@ public partial class CoworkeeNavMenu : IDisposable
     {
         // a slower build that started earlier must not overwrite a newer one
         var version = ++_version;
-        var options = MenuOptions.Value;
+        // the settings the build reads (synchronously, before its first await)
         var settings = ThemeService.ClientSettings;
         var user = AuthenticationState is null ? new System.Security.Claims.ClaimsPrincipal() : (await AuthenticationState).User;
-        var allowed = NavigationAccess.Linked(await NavigationAccess.AllowedAsync(Contributors.SelectMany(c => c.Items), user, Authorization, Features, Services), Pages, options);
-        var (sections, arranged) = NavigationItems.Arrange(allowed, options, NavigationItems.Parse(settings.GetValueOrDefault(Contracts.Settings.NavigationSettings.Items)));
-
-        var shown = new List<NavEntry>();
-        foreach (var entry in arranged.Where(e => !e.Hidden))
-        {
-            if (await VisibleFor.PassesAsync(entry.Rule, Permissions, Lineage))
-            {
-                shown.Add(entry);
-            }
-        }
-
-        // own entries of a module (report:id): the provider's address, and only what the user may open
-        var hrefs = await NavigationTargets.ResolveAsync(Targets, shown.Where(e => e.Target is not null).Select(e => e.Target!), Logger);
-        var resolved = new List<NavEntry>();
-        foreach (var entry in shown)
-        {
-            if (entry.Target is null)
-            {
-                resolved.Add(entry);
-            }
-            else if (hrefs.TryGetValue(entry.Target, out var href))
-            {
-                resolved.Add(entry with { Href = href });
-            }
-        }
-
+        var (sections, entries) = await Visible.BuildAsync(user);
         if (version != _version)
         {
             return;
         }
 
         _settings = settings;
-        _entries = NavigationEntry.Build(sections, resolved, options.ShowHome ? options.HomeTitle : null);
+        var options = MenuOptions.Value;
+        _entries = NavigationEntry.Build(sections, entries, options.ShowHome ? options.HomeTitle : null, key => Pages.Href(NavigationItems.FrameHref(key)));
         SelectCurrent();
     }
 
+    // an address with a query (the frame page's /view?entry=...) is the current one only with that query
     private void SelectCurrent()
     {
-        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        var address = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0];
+        var path = address.Split('?')[0];
         _selected = _entries?.Recursive(e => e.Children ?? [])
-            .Where(e => e.Href is { Length: > 0 } href && (href == "/" ? path == "/" : path.StartsWith(href, StringComparison.OrdinalIgnoreCase)))
+            .Where(e => e.Href is { Length: > 0 } href && (href == "/" ? path == "/"
+                : href.Contains('?', StringComparison.Ordinal) ? address.Equals(href, StringComparison.OrdinalIgnoreCase) || address.StartsWith(href + "&", StringComparison.OrdinalIgnoreCase)
+                : path.StartsWith(href, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(e => e.Href!.Length)
             .FirstOrDefault();
     }
 
     private static bool HasLink(NavigationEntry? entry) => !string.IsNullOrWhiteSpace(entry?.Href);
+
+    private static bool Standalone(NavigationEntry? entry) => HasLink(entry) && entry!.OpenMode == Contracts.Settings.NavOpenMode.Standalone;
 
     private static bool Contains(NavigationEntry group, NavigationEntry? entry)
     {
@@ -184,9 +158,9 @@ public partial class CoworkeeNavMenu : IDisposable
     // the tree reports the entry SelectCurrent chose as a selection too; going there would drop the query or leave a detail page
     private Task SelectAsync(NavigationEntry? entry)
     {
-        if (HasLink(entry) && entry!.NewTab)
+        if (Standalone(entry))
         {
-            return JS.InvokeVoidAsync("open", entry.Href, "_blank", "noopener,noreferrer").AsTask();
+            return JS.InvokeVoidAsync("open", NavigationItems.StandaloneHref(entry!.Href!, entry.ForceLoad), "_blank", "noopener,noreferrer").AsTask();
         }
 
         if (HasLink(entry) && entry != _selected)

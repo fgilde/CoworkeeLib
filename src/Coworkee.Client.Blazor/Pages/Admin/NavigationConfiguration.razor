@@ -92,6 +92,12 @@ else
                                 <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Small" Color="Color.Warning" role="img" aria-label="@L["Not offered to you: the target is gone, or you cannot see it."]" data-testid="nav-missing" />
                             </MudTooltip>
                         }
+                        @if (OpensInNewTab(entry))
+                        {
+                            <MudTooltip Text="@L["Opens in a new tab"]">
+                                <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="mud-text-secondary" role="img" aria-label="@L["Opens in a new tab"]" data-testid="nav-new-tab" />
+                            </MudTooltip>
+                        }
                         <VisibleForSummary Rule="access" TestId="nav" Badge="true" />
                         @* everything the drag does, without a mouse *@
                         <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"

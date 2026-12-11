@@ -35,6 +35,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<People.UserCards>();
         Services.AddScoped<People.Presence>();
         Services.AddScoped<Navigation.NavigationBadges>();
+        Services.AddScoped<Navigation.VisibleNavigation>();
         Services.AddSingleton(ChatApi);
         ChatCallApi.GetStatusAsync(default).ReturnsForAnyArgs(new Contracts.Chat.ChatCallStatusDto(false));
         Services.AddSingleton(ChatCallApi);

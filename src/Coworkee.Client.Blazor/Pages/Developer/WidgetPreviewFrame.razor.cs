@@ -31,6 +31,8 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
 
     [Inject] private NavigationManager Navigation { get; set; } = null!;
 
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
     /// <summary>The widgets' address (<see cref="WidgetsInfoDto.BaseUrl"/>).</summary>
     [Parameter, EditorRequired] public string BaseUrl { get; set; } = string.Empty;
 
@@ -96,7 +98,7 @@ public partial class WidgetPreviewFrame : IAsyncDisposable
     {
         try
         {
-            await Task.Delay(Debounce, cancellationToken);
+            await Task.Delay(Debounce, Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System, cancellationToken);
         }
         catch (OperationCanceledException)
         {

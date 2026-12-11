@@ -129,6 +129,12 @@ else
                             }
                             <VisibleForSummary Rule="access" GroupNames="_groupNames" TestId="header" />
                         </div>
+                        @if (OpensInNewTab(item))
+                        {
+                            <MudTooltip Text="@L["Opens in a new tab"]">
+                                <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Class="mud-text-secondary" role="img" aria-label="@L["Opens in a new tab"]" data-testid="header-new-tab" />
+                            </MudTooltip>
+                        }
                         <VisibleForSummary Rule="access" TestId="header" Badge="true" />
                         @* everything the drag does, without a mouse *@
                         <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
@@ -139,6 +145,11 @@ else
                             @foreach (var (zone, label, icon) in Zones.Where(z => z.Zone != placement && CanPlace(item, z.Zone)))
                             {
                                 <MudMenuItem Icon="@icon" OnClick="() => Place(index, zone)" data-testid="@($"header-place-{zone}")">@L[label]</MudMenuItem>
+                            }
+                            @if (item.Link is not null)
+                            {
+                                <MudDivider />
+                                <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditAsync(index)" aria-haspopup="dialog" data-testid="header-edit">@L["Edit"]…</MudMenuItem>
                             }
                             @if (HeaderItems.IsSpacer(item.Id) || item.Link is not null)
                             {

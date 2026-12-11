@@ -435,6 +435,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Eintrag Flottenkarte: wie er öffnet, mit dem Hinweis zum Rahmen](assets/screenshots/nav-open-mode-light.webp){ loading=lazy }
+<figcaption>Eintrag Flottenkarte: wie er öffnet, mit dem Hinweis zum Rahmen</figcaption>
+</figure>
+
+<figure markdown>
+![Eine andere Website im Layout, die Flottenkarte auf der Rahmenseite](assets/screenshots/nav-open-mode-frame-dark.webp){ loading=lazy }
+<figcaption>Eine andere Website im Layout, die Flottenkarte auf der Rahmenseite</figcaption>
+</figure>
+
+<figure markdown>
 ![Eine öffentliche Seite abgemeldet, mit Fußzeile](assets/screenshots/cms-public-page-light.webp){ loading=lazy }
 <figcaption>Eine öffentliche Seite abgemeldet, mit Fußzeile</figcaption>
 </figure>

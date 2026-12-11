@@ -284,6 +284,82 @@ public sealed class HeaderConfigurationTests : ClientTestBase
             && HeaderItems.Parse(v[HeaderSettings.Items]).Single(i => i.Id == "link:1").Link!.Title == "Docs"), Arg.Any<CancellationToken>());
     }
 
+    private async Task ChooseOpenModeAsync(NavOpenMode mode)
+    {
+        var select = _dialogs.FindComponent<MudSelect<NavOpenMode>>();
+        await _dialogs.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(mode));
+    }
+
+    private IReadOnlyList<HeaderItemSetting> Saved() => HeaderItems.Parse(
+        ((IReadOnlyDictionary<string, string?>)Api.ReceivedCalls().Last(c => c.GetMethodInfo().Name == nameof(Api.SetSettingsAsync)).GetArguments()[1]!)[HeaderSettings.Items]);
+
+    // the same choice as in the navigation: another site by default in a new tab; in the layout it shows in the frame page if it allows it
+    [Fact]
+    public async Task A_link_chooses_how_it_opens_with_the_hint_for_another_site_in_the_layout()
+    {
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-testid='header-add-link']"));
+
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='header-add-link']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-title']");
+        _dialogs.FindAll("[data-testid='nav-link-new-tab']").ShouldBeEmpty();
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-title']").InputAsync(new() { Value = "Status" }));
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-href']").InputAsync(new() { Value = "https://status.example.com" }));
+        _dialogs.WaitForAssertion(() => _dialogs.FindComponent<MudSelect<NavOpenMode>>().Instance.ToStringFunc!(NavOpenMode.Default).ShouldBe("Default (in a new tab)"));
+        _dialogs.FindAll("[data-testid='nav-link-frame-hint']").ShouldBeEmpty();
+        await ChooseOpenModeAsync(NavOpenMode.InLayout);
+        _dialogs.WaitForElement("[data-testid='nav-link-frame-hint']");
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await adding;
+        page.WaitForAssertion(() => page.Find("[data-header-item='link:1']"));
+        page.FindAll("[data-header-item='link:1'] [data-testid='header-new-tab']").ShouldBeEmpty();
+
+        // edited back to the default: another site opens in a new tab, and the row says so
+        await page.Find("[data-header-item='link:1'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='header-edit']");
+        var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-edit']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-title']");
+        _dialogs.FindComponent<MudSelect<NavOpenMode>>().Instance.Value.ShouldBe(NavOpenMode.InLayout);
+        await _dialogs.InvokeAsync(() => _dialogs.Find("input[data-testid='nav-link-title']").InputAsync(new() { Value = "Status page" }));
+        await ChooseOpenModeAsync(NavOpenMode.Default);
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await editing;
+        page.WaitForAssertion(() => page.Find("[data-header-item='link:1'] [data-testid='header-new-tab']"));
+        page.Find("[data-header-item='link:1']").TextContent.ShouldContain("Status page");
+
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+        Saved().Single(i => i.Id == "link:1").Link.ShouldBe(new HeaderLink("Status page", Icons.Material.Outlined.Link, "https://status.example.com"));
+    }
+
+    // a target follows its provider; the choice is saved with the item
+    [Fact]
+    public async Task An_entry_of_a_module_opens_as_its_provider_says_unless_chosen()
+    {
+        _provider.PickableAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<NavigationTarget>)[new NavigationTarget("7", "Sales", null)]);
+        _provider.OpenMode("7").Returns(NavOpenMode.Standalone);
+        Api.GetSettingsAsync(SettingScope.Global, default).ReturnsForAnyArgs(
+        [
+            new SettingValueDto(HeaderSettings.Items, """[{"id":"report:7","placement":"Bar","link":{"title":"Sales","icon":"x","target":"report:7"}}]""", true),
+        ]);
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-header-item='report:7'] [data-testid='header-new-tab']"));
+
+        await page.Find("[data-header-item='report:7'] [data-testid='header-item-menu'] button").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='header-edit']");
+        var editing = _popovers.InvokeAsync(() => _popovers.Find("[data-testid='header-edit']").ClickAsync(new()));
+        _dialogs.WaitForElement("input[data-testid='nav-link-title']");
+        _dialogs.FindAll("input[data-testid='nav-link-href']").ShouldBeEmpty();
+        _dialogs.FindComponent<MudSelect<NavOpenMode>>().Instance.ToStringFunc!(NavOpenMode.Default).ShouldBe("Default (in a new tab)");
+        await ChooseOpenModeAsync(NavOpenMode.InLayout);
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='nav-link-apply']").ClickAsync(new()));
+        await editing;
+        page.WaitForAssertion(() => page.FindAll("[data-header-item='report:7'] [data-testid='header-new-tab']").ShouldBeEmpty());
+
+        await page.Find("[data-testid='header-save']").ClickAsync(new());
+        Saved().Single(i => i.Id == "report:7").Link.ShouldSatisfyAllConditions(
+            l => l!.Target.ShouldBe("report:7"), l => l!.Href.ShouldBeNull(), l => l!.OpenMode.ShouldBe(NavOpenMode.InLayout));
+    }
+
     [Fact]
     public async Task Saving_a_link_without_a_title_keeps_the_dialog_open_and_adds_nothing()
     {

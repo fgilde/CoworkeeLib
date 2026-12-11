@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Coworkee.Client.Blazor.Components;
+using Coworkee.Contracts;
+using Coworkee.Contracts.Settings;
 using MudBlazor;
 
 namespace Coworkee.Client.Blazor.Navigation;
@@ -11,9 +13,11 @@ public sealed record NavSection(string Path, string Title, string Icon);
 /// <summary>
 /// A link of the navigation as arranged: <see cref="Key"/> is the address of a contributed link (<see cref="Contributed"/>) or the key of an own entry
 /// (<c>link:n</c>, <c>kind:id</c> with a <see cref="Target"/>). <see cref="Hidden"/> ones are listed for the editor; the menu skips them.
+/// <see cref="OpenMode"/> is the administrator's choice (<see cref="NavOpenMode.Default"/>: none); <see cref="VisibleNavigation"/> answers how it opens.
 /// </summary>
 public sealed record NavEntry(
-    string Key, string Title, string Icon, string? Section, string? Href, bool ForceLoad, bool NewTab, VisibleFor? Rule, CoworkeeNavItem? Contributed, string? Target, bool Hidden = false);
+    string Key, string Title, string Icon, string? Section, string? Href, bool ForceLoad, NavOpenMode OpenMode, VisibleFor? Rule, CoworkeeNavItem? Contributed, string? Target,
+    bool Hidden = false);
 
 /// <summary>How the administrator's setting (<see cref="Contracts.Settings.NavigationSettings.Items"/>) arranges the contributed links.</summary>
 public static partial class NavigationItems
@@ -32,7 +36,7 @@ public static partial class NavigationItems
         var arrangedItems = contributed.Select(options.Arrange).Where(i => !options.IsHidden(i)).ToList();
         var defaultItems = NavigationTree.Ungrouped(arrangedItems, options).Concat(NavigationTree.Groups(arrangedItems, options).SelectMany(g => g.Items)).ToList();
         // two contributed links on one address are one entry (the first wins)
-        var defaults = defaultItems.Select(i => new NavEntry(i.Href, i.Title, i.Icon, i.Group, i.Href, i.ForceLoad, false, null, i, null)).DistinctBy(e => e.Key, StringComparer.OrdinalIgnoreCase).ToList();
+        var defaults = defaultItems.Select(i => new NavEntry(i.Href, i.Title, i.Icon, i.Group, i.Href, i.ForceLoad, NavOpenMode.Default, null, i, null)).DistinctBy(e => e.Key, StringComparer.OrdinalIgnoreCase).ToList();
         var byKey = defaults.ToDictionary(e => e.Key, StringComparer.OrdinalIgnoreCase);
 
         // a row saved under a link's former address applies to it; the editor's next save stores the current one
@@ -49,7 +53,7 @@ public static partial class NavigationItems
                 entries.Add(entry with
                 {
                     Title = row.Title ?? entry.Title, Icon = NavIcons.Safe(row.Icon, entry.Icon), Section = Path(row.Section),
-                    Rule = Rule(row), NewTab = row.NewTab, Hidden = row.Hidden,
+                    Rule = Rule(row), OpenMode = row.OpenMode, Hidden = row.Hidden,
                 });
             }
             else if (IsOwn(row.Key!))
@@ -62,7 +66,7 @@ public static partial class NavigationItems
                 }
 
                 entries.Add(new NavEntry(row.Key!, row.Title ?? row.Key!, NavIcons.Safe(row.Icon, link ? Icons.Material.Outlined.Link : Icons.Material.Outlined.Article), Path(row.Section),
-                    link ? row.Href : null, false, row.NewTab, Rule(row), null, link ? null : row.Target ?? row.Key, row.Hidden));
+                    link ? row.Href : null, false, row.OpenMode, Rule(row), null, link ? null : row.Target ?? row.Key, row.Hidden));
             }
         }
 
@@ -174,7 +178,10 @@ public static partial class NavigationItems
 
         try
         {
-            return JsonSerializer.Deserialize<List<NavItemSetting>>(json, Json)?.Where(s => s is not null).ToList() ?? [];
+            // "newTab": true of rows saved before the open mode is a new tab; the next save writes the open mode only
+            return JsonSerializer.Deserialize<List<NavItemSetting>>(json, Json)?.Where(s => s is not null)
+                .Select(s => s.LegacyNewTab ? s with { OpenMode = s.OpenMode == NavOpenMode.Default ? NavOpenMode.Standalone : s.OpenMode, LegacyNewTab = false } : s)
+                .ToList() ?? [];
         }
         catch (JsonException)
         {
@@ -183,4 +190,45 @@ public static partial class NavigationItems
     }
 
     public static string Serialize(IEnumerable<NavItemSetting> items) => JsonSerializer.Serialize(items, Json);
+
+    /// <summary>The page that shows a server page or an external site of an entry in a frame inside the layout; it takes the entry's key only.</summary>
+    public const string FramePath = "view";
+
+    /// <summary>The address of <see cref="FramePath"/> for the entry <paramref name="key"/>.</summary>
+    public static string FrameHref(string key) => $"/{FramePath}?entry={Uri.EscapeDataString(key)}";
+
+    /// <summary>
+    /// How the entry opens when the administrator chose nothing: as its code says (contributed links; undeclared like an own link by their address), as its
+    /// target's provider says (<paramref name="target"/>), an own link to another site in a new tab and one to a page of the app in the layout.
+    /// </summary>
+    public static NavOpenMode DefaultOpenMode(NavEntry entry, NavOpenMode target = NavOpenMode.InLayout) => entry switch
+    {
+        { Contributed: { } code } => code.OpenMode == NavOpenMode.Default ? LinkOpenMode(code.Href) : code.OpenMode,
+        { Target: not null } => target == NavOpenMode.Default ? NavOpenMode.InLayout : target,
+        _ => LinkOpenMode(entry.Href),
+    };
+
+    /// <summary>How an own link to <paramref name="href"/> opens by default: another site in a new tab, a page of the app in the layout.</summary>
+    public static NavOpenMode LinkOpenMode(string? href) => WebAddress.IsWeb(href) ? NavOpenMode.Standalone : NavOpenMode.InLayout;
+
+    /// <summary>How the entry opens: the administrator's choice, else <see cref="DefaultOpenMode"/>; never <see cref="NavOpenMode.Default"/>.</summary>
+    public static NavOpenMode Opens(NavEntry entry, NavOpenMode target = NavOpenMode.InLayout) =>
+        entry.OpenMode == NavOpenMode.Default ? DefaultOpenMode(entry, target) : entry.OpenMode;
+
+    /// <summary>In the layout, a page of the server or another site is no page of the app: it shows in a frame (<see cref="FramePath"/>).</summary>
+    public static bool InFrame(NavOpenMode opens, string? href, bool forceLoad) => opens == NavOpenMode.InLayout && (forceLoad || WebAddress.IsWeb(href));
+
+    /// <summary>The address a new tab opens: a page of the app without its layout (<c>embed=1</c>), a page of the server or another site as it is.</summary>
+    public static string StandaloneHref(string href, bool forceLoad) => forceLoad || WebAddress.IsWeb(href) ? href : WithEmbed(href);
+
+    /// <summary><paramref name="href"/> with <c>embed=1</c> in its query (other parameters and the fragment kept): the page without the app's layout.</summary>
+    public static string WithEmbed(string href)
+    {
+        var cut = href.IndexOf('#');
+        var (address, fragment) = cut < 0 ? (href, string.Empty) : (href[..cut], href[cut..]);
+        cut = address.IndexOf('?');
+        var (path, query) = cut < 0 ? (address, string.Empty) : (address[..cut], address[(cut + 1)..]);
+        var parameters = query.Split('&', StringSplitOptions.RemoveEmptyEntries).Where(p => p != "embed" && !p.StartsWith("embed=", StringComparison.Ordinal)).Append("embed=1");
+        return $"{path}?{string.Join('&', parameters)}{fragment}";
+    }
 }

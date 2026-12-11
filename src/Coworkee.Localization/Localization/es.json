@@ -3262,5 +3262,17 @@
   "Add group": "Añadir grupo",
   "Hide empty values": "Ocultar valores vacíos",
   "Grid": "Cuadrícula",
-  "Tabs": "Pestañas"
+  "Tabs": "Pestañas",
+  "Opens in a new tab": "Se abre en una pestaña nueva",
+  "This entry of the navigation does not exist, or you may not open it.": "Esta entrada de la navegación no existe o no puedes abrirla.",
+  "Opens": "Se abre",
+  "In the layout": "En el diseño",
+  "In a new tab": "En una pestaña nueva",
+  "Default ({0})": "Predeterminado ({0})",
+  "in the layout": "en el diseño",
+  "in a new tab": "en una pestaña nueva",
+  "Another site shows in the frame only when it allows it (X-Frame-Options, frame-ancestors of its Content-Security-Policy); otherwise open it in a new tab.": "Otro sitio solo se muestra en el marco si lo permite (X-Frame-Options, frame-ancestors de su Content-Security-Policy); si no, ábrelo en una pestaña nueva.",
+  "Open in a new tab without layout": "Abrir en una pestaña nueva sin diseño",
+  "Opened {0} in a new tab": "{0} abierto en una pestaña nueva",
+  "The browser did not show this page here. If the navigation changed since the app loaded, reload the app; a site that does not allow frames needs a new tab.": "El navegador no mostró esta página aquí. Si la navegación cambió desde que se cargó la aplicación, recarga la aplicación; un sitio que no permite marcos necesita una pestaña nueva."
 }

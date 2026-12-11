@@ -55,6 +55,7 @@ internal sealed class AdminNavigation : INavigationContributor
         new("Chat", "/chat", MudBlazor.Icons.Material.Outlined.Chat, Coworkee.Contracts.Chat.ChatPermissions.Use, Order: -9, Description: "Chat with colleagues in channels and direct messages."),
         new("Approvals", "/workflows/approvals", MudBlazor.Icons.Material.Outlined.FactCheck, Coworkee.Contracts.Workflows.WorkflowPermissions.View, Order: -7, Description: "Approval requests waiting for you."),
         new("Automated workflows", "/admin/workflows", MudBlazor.Icons.Material.Outlined.PlayCircleOutline, Coworkee.Contracts.Workflows.WorkflowPermissions.Elsa, Group: System, Order: 7, HostOnly: true, Description: "Switch automated workflows on and off; see their running and failed instances."),
-        new("Workflow designer", "/api/v1/workflows/elsa/studio", MudBlazor.Icons.Material.Outlined.AccountTree, Coworkee.Contracts.Workflows.WorkflowPermissions.Elsa, ForceLoad: true, Group: System, Order: 7, HostOnly: true, Description: "Design automated workflows."),
+        // a full-window designer of its own: a new tab by default, not a frame in the layout
+        new("Workflow designer", "/api/v1/workflows/elsa/studio", MudBlazor.Icons.Material.Outlined.AccountTree, Coworkee.Contracts.Workflows.WorkflowPermissions.Elsa, ForceLoad: true, Group: System, Order: 7, HostOnly: true, Description: "Design automated workflows.", OpenMode: Coworkee.Contracts.Settings.NavOpenMode.Standalone),
     ];
 }
