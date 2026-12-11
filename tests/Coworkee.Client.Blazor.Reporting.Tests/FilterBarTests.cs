@@ -26,7 +26,8 @@ public sealed class FilterBarTests : ReportingTestBase
         var bar = Render<ReportFilterBar>(p => p.Add(x => x.State, state));
 
         bar.WaitForElement("[data-facet='region'] [data-testid='facet-button']").Click();
-        await popovers.WaitForElement("[data-option=\"Region eq 'North'\"]").ClickAsync();
+        popovers.WaitForElement("[data-option=\"Region eq 'North'\"]");
+        await popovers.InvokeAsync(() => popovers.Find("[data-option=\"Region eq 'North'\"]").ClickAsync());
 
         state.FilterFor(Chart.Query!, "other").ShouldBe("Region eq 'North'");
         bar.WaitForElement("[data-testid='facet-chips']");
@@ -46,7 +47,8 @@ public sealed class FilterBarTests : ReportingTestBase
 
         bar.WaitForAssertion(() => bar.FindAll("[data-facet='region']").Count.ShouldBe(1));
         bar.Find("[data-facet='region'] [data-testid='facet-button']").Click();
-        await popovers.WaitForElement("[data-option=\"Region eq 'North'\"]").ClickAsync();
+        popovers.WaitForElement("[data-option=\"Region eq 'North'\"]");
+        await popovers.InvokeAsync(() => popovers.Find("[data-option=\"Region eq 'North'\"]").ClickAsync());
 
         state.Definition.Filters.ShouldHaveSingleItem().Field.ShouldBe("Region");
         state.FilterFor(costsWidget.Query!).ShouldBe("Region eq 'North'");
@@ -179,7 +181,8 @@ public sealed class FilterBarTests : ReportingTestBase
         var state = Shipping(new ReportDefinition { Widgets = [ShipmentChart], FacetFields = ["Region", "Carrier"] });
         var bar = Render<ReportFilterBar>(p => p.Add(x => x.State, state));
         bar.WaitForElement("[data-facet='Carrier'] [data-testid='facet-button']").Click();
-        await popovers.WaitForElement("[data-option=\"Carrier eq 'Maersk'\"]").ClickAsync();
+        popovers.WaitForElement("[data-option=\"Carrier eq 'Maersk'\"]");
+        await popovers.InvokeAsync(() => popovers.Find("[data-option=\"Carrier eq 'Maersk'\"]").ClickAsync());
 
         state.Definition.Filters.ShouldHaveSingleItem().Field.ShouldBe("Carrier");
         state.FilterFor(ShipmentChart.Query!).ShouldBe("Carrier eq 'Maersk'");

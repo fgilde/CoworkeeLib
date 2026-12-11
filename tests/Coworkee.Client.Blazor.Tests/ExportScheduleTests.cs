@@ -43,7 +43,7 @@ public sealed class ExportScheduleTests : ClientTestBase
         var showing = dialogs.InvokeAsync(() => ExportScheduleDialog.ShowAsync(Services.GetRequiredService<IDialogService>(), "Schedule export", "Gadgets", _schedule.Query, null, _schedule));
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='export-schedule-next']"));
 
-        await dialogs.Find("[data-testid='export-schedule-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='export-schedule-save']").ClickAsync(new()));
         var request = (await showing)!;
 
         request.Query.ShouldBe("?$filter=Category eq 'Tools'&format=csv");

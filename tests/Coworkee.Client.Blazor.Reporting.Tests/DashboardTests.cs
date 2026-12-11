@@ -90,7 +90,8 @@ public sealed class DashboardTests : ReportingTestBase
 
         list.WaitForAssertion(() => list.Find("[data-report='Sales'] [data-testid='report-is-dashboard']"));
         list.FindAll("[data-report='Stock'] .mud-menu button").Last().Click();
-        await popovers.WaitForElement("[data-testid='dashboard-mine']").ClickAsync();
+        popovers.WaitForElement("[data-testid='dashboard-mine']");
+        await popovers.InvokeAsync(() => popovers.Find("[data-testid='dashboard-mine']").ClickAsync());
 
         _ = Reports.Received().SetDashboardAsync(Stock, false, Arg.Any<CancellationToken>());
         list.WaitForAssertion(() => list.Find("[data-report='Stock'] [data-testid='report-is-dashboard']"));

@@ -103,7 +103,7 @@ public sealed class UserDetailTests : ClientTestBase
         // the click waits for the confirmation, which this test answers
         var clicked = page.Find("[data-testid='sign-out-everywhere']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("End all sessions of bob@acme.test"));
-        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Sign out").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Sign out").ClickAsync(new()));
         await clicked;
 
         await Api.Received(1).SignOutUserAsync(_user, Arg.Any<CancellationToken>());

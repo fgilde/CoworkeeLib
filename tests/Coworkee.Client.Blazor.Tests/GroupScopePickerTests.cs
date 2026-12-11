@@ -239,7 +239,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
         var picker = RenderPicker();
         await OpenAsync(picker);
 
-        await _popovers.Find("[data-testid='group-scope-deselect-all']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-scope-deselect-all']").ClickAsync(new()));
         await CloseAsync();
 
         picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>()));
@@ -255,7 +255,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
         // no "All my groups" button next to them: nothing checked is all of them
         _popovers.FindAll("[data-testid='group-scope-all']").ShouldBeEmpty();
 
-        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new()));
 
         // every group is the empty selection on the server: nothing stays checked
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-check] input, input[data-group-check]").ShouldAllBe(c => !c.HasAttribute("checked")));
@@ -280,7 +280,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
         await OpenAsync(picker);
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Count.ShouldBe(2));
 
-        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new()));
         await CloseAsync();
 
         picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 0), Arg.Any<CancellationToken>()));
@@ -295,7 +295,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
         _popovers.Find("input[data-testid='group-search'], [data-testid='group-search'] input").Input("Customer");
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Customer A"]));
 
-        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new()));
         await CloseAsync();
 
         picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 3 && ids.Contains(Customer.Id) && ids.Contains(Hamburg.Id) && ids.Contains(Bremen.Id)),
@@ -311,7 +311,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
         _popovers.Find("input[data-testid='group-search'], [data-testid='group-search'] input").Input("Ham");
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Customer A", "Hamburg"], ignoreOrder: false));
 
-        await _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='group-scope-select-all']").ClickAsync(new()));
         await CloseAsync();
 
         picker.WaitForAssertion(() => Api.Received(1).SelectGroupsAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2 && ids.Contains(Hamburg.Id) && ids.Contains(Supplier.Id)),
@@ -332,7 +332,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-row]").Count.ShouldBeInRange(1, 200));
 
         // a click on a row checks it as well
-        await _popovers.Find($"[data-group-row='{units[0].Id}']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find($"[data-group-row='{units[0].Id}']").ClickAsync(new()));
         _popovers.WaitForAssertion(() => Check(units[0]).HasAttribute("checked").ShouldBeTrue());
         await CloseAsync();
 
@@ -384,7 +384,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
 
         await OpenAsync(picker);
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Customer A", "Supplier"], ignoreOrder: false));
-        await _popovers.Find($"[data-group-expand='{Customer.Id}']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find($"[data-group-expand='{Customer.Id}']").ClickAsync(new()));
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Customer A", "Bremen", "Hamburg", "Supplier"], ignoreOrder: false));
         _popovers.Find("input[data-testid='group-search'], [data-testid='group-search'] input").Input("Ham");
         _popovers.WaitForAssertion(() => _popovers.FindAll("[data-group-node]").Select(n => n.TextContent).ShouldBe(["Customer A", "Hamburg"], ignoreOrder: false));
@@ -575,7 +575,7 @@ public sealed class GroupScopePickerTests : ClientTestBase
     }
 
     // a click outside the list (the overlay renders in the popover provider)
-    private Task CloseAsync() => _popovers.Find(".mud-overlay").ClickAsync(new());
+    private Task CloseAsync() => _popovers.InvokeAsync(() => _popovers.Find(".mud-overlay").ClickAsync(new()));
 
     private AngleSharp.Dom.IElement Check(GroupNodeDto node) => _popovers.Find($"[data-group-check='{node.Id}'] input, input[data-group-check='{node.Id}']");
 

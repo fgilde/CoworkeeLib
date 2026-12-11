@@ -189,7 +189,7 @@ public sealed class UserSelectionTests : ClientTestBase
         // the click waits for the confirmation: not awaited, the dialog is answered below
         var sending = page.Find("[data-testid='notification-send']").ClickAsync(new());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Send").ShouldBeTrue());
-        await _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Send").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Send").ClickAsync(new()));
         await sending;
 
         await Api.Received(1).SendNotificationAsync(Arg.Is<SendNotificationRequest>(r =>
@@ -252,7 +252,7 @@ public sealed class UserSelectionTests : ClientTestBase
         // 1. recipients
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='selection-count']").TextContent.ShouldBe("1 recipients"));
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='wizard-next']").HasAttribute("disabled").ShouldBeFalse());
-        await _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new()));
 
         // 2. only the values the template reads
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='mail-send-model']"));
@@ -261,17 +261,17 @@ public sealed class UserSelectionTests : ClientTestBase
         _dialogs.Find("[data-testid='mail-send-json'] input, input[data-testid='mail-send-json']").Change(true);
         _dialogs.WaitForAssertion(() => _dialogs.FindComponent<Components.Editors.CodeEditor>().Instance.Language.ShouldBe("json"));
         _dialogs.FindComponent<Components.Editors.CodeEditor>().Instance.Value.ShouldContain("login_url");
-        await _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new()));
 
         // 3. the mail of each recipient, then the send
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='mail-send-subject']").TextContent.ShouldBe("Welcome, Ada"));
         _dialogs.Find("[data-testid='mail-send-recipient']").TextContent.ShouldContain("ada@acme.test");
         _dialogs.Find("[data-testid='mail-send-position']").TextContent.ShouldBe("1 of 2");
-        await _dialogs.Find("[data-testid='mail-send-next']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='mail-send-next']").ClickAsync(new()));
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='mail-send-frame']").GetAttribute("srcdoc").ShouldBe("<p>Hello Bob</p>"));
         _dialogs.Find("[data-testid='mail-send-position']").TextContent.ShouldBe("2 of 2");
 
-        await _dialogs.Find("[data-testid='mail-send-send']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='mail-send-send']").ClickAsync(new()));
         await Api.Received(1).SendMailTemplateAsync("Identity.Welcome",
             Arg.Is<SendMailTemplateRequest>(r => r.Recipients.AllMatching && r.Model!.Contains("login_url") && !r.Model.Contains("first_name")), Arg.Any<CancellationToken>());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("[data-testid='mail-send']").ShouldBeEmpty());
@@ -285,7 +285,7 @@ public sealed class UserSelectionTests : ClientTestBase
         var shown = Render<MudExShowHost>(p => p.Add(h => h.Show, () => MailTemplateSendDialog.ShowAsync(Services.GetRequiredService<IDialogService>(), Services.GetRequiredService<Localization.CoworkeeLocalizer>(), template)));
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='wizard-next']").HasAttribute("disabled").ShouldBeFalse());
 
-        await _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='wizard-next']").ClickAsync(new()));
 
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='mail-send-no-values']"));
         _dialogs.FindAll("[data-testid='mail-send-model']").ShouldBeEmpty();

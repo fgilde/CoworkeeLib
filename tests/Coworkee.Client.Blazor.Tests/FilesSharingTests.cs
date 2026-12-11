@@ -57,7 +57,7 @@ public sealed class FilesSharingTests : ClientTestBase
 
         var toggling = page.InvokeAsync(() => page.Find("[data-testid='file-toggle-public']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Make public").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Make public").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Make public").ClickAsync(new()));
         await toggling;
 
         await _files.Received(1).SetPublicAsync(_photo.Id, true, Arg.Any<CancellationToken>());

@@ -120,7 +120,7 @@ public sealed class SignInDesignListTests : ClientTestBase
 
         var deleting = list.InvokeAsync(() => list.Find("[data-testid='sign-in-design-delete']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Night use this design and show the default design once it is deleted (after saving)."));
-        await dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         design.Designs.ShouldBeEmpty();

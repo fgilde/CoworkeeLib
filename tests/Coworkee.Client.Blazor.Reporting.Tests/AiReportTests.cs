@@ -46,7 +46,7 @@ public sealed class AiReportTests : ReportingTestBase
         examples.Count.ShouldBe(1);
         examples[0].TextContent.ShouldContain("Sales orders");
         await examples[0].ClickAsync();
-        dialogs.Find("[data-testid='report-ai-generate']").Click();
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='report-ai-generate']").Click());
 
         list.WaitForAssertion(() => Nav.Uri.ShouldEndWith("reports/new"));
         _ = Reports.Received().GenerateAsync(Arg.Is<GenerateReportRequest>(r => r.Prompt.Contains("Sales orders") && r.Current == null), Arg.Any<CancellationToken>());
@@ -84,7 +84,7 @@ public sealed class AiReportTests : ReportingTestBase
 
         page.WaitForElement("[data-testid='report-ai-change']").Click();
         await dialogs.WaitForElement("[data-testid='report-ai-prompt']").InputAsync("Two notes instead");
-        dialogs.Find("[data-testid='report-ai-generate']").Click();
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='report-ai-generate']").Click());
 
         page.WaitForAssertion(() => page.FindAll(".grid-stack-item").Count.ShouldBe(2));
         _ = Reports.Received().GenerateAsync(Arg.Is<GenerateReportRequest>(r => r.Current!.Widgets.Single().Id == "k"), Arg.Any<CancellationToken>());
@@ -104,7 +104,7 @@ public sealed class AiReportTests : ReportingTestBase
 
         list.WaitForElement("[data-testid='report-create-ai']").Click();
         await dialogs.WaitForElement("[data-testid='report-ai-prompt']").InputAsync("Something");
-        dialogs.Find("[data-testid='report-ai-generate']").Click();
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='report-ai-generate']").Click());
 
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='report-ai-error']").TextContent.ShouldContain("no field 'Nope'"));
         Nav.Uri.ShouldNotEndWith("reports/new");

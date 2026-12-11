@@ -69,9 +69,10 @@ public sealed class LoadingScreenAndPublicMediaTests : ClientTestBase
         await card.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(LoadingScreenBackground.SignInMedia));
 
         var choosing = card.InvokeAsync(() => card.Find("button[aria-label='Choose from files']").ClickAsync(new()));
-        await dialogs.WaitForElement($"[data-file-grid-key='{_video.Id}']").DoubleClickAsync(new());
+        dialogs.WaitForElement($"[data-file-grid-key='{_video.Id}']");
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-file-grid-key='{_video.Id}']").DoubleClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Make public").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Make public").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Make public").ClickAsync(new()));
         await choosing;
 
         // the page Sign-in saves the design it hands the card
@@ -91,9 +92,10 @@ public sealed class LoadingScreenAndPublicMediaTests : ClientTestBase
         await card.InvokeAsync(() => background.Instance.SetModeAsync(Components.Editors.FillMode.File));
 
         var choosing = card.InvokeAsync(() => card.Find("[data-testid='fill-editor'] button[aria-label='Choose from files']").ClickAsync(new()));
-        await dialogs.WaitForElement($"[data-file-grid-key='{_video.Id}']").DoubleClickAsync(new());
+        dialogs.WaitForElement($"[data-file-grid-key='{_video.Id}']");
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-file-grid-key='{_video.Id}']").DoubleClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Make public").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Make public").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Make public").ClickAsync(new()));
         await choosing;
         await card.InvokeAsync(() => card.FindComponent<MudSlider<int>>().Instance.ValueChanged.InvokeAsync(40));
 
@@ -160,7 +162,8 @@ public sealed class LoadingScreenAndPublicMediaTests : ClientTestBase
         _ = edit.Find("[data-testid='theme-logo-choose']").ClickAsync(new());
 
         _ = dialogs.InvokeAsync(() => dialogs.WaitForElement("[data-testid='logo-from-files']").ClickAsync(new()));
-        await dialogs.WaitForElement($"[data-file-grid-key='{_logo.Id}']").DoubleClickAsync(new());
+        dialogs.WaitForElement($"[data-file-grid-key='{_logo.Id}']");
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-file-grid-key='{_logo.Id}']").DoubleClickAsync(new()));
 
         edit.WaitForAssertion(() => value.ShouldBe("data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(Svg))));
         dialogs.Markup.ShouldNotContain("welcome.mp4");

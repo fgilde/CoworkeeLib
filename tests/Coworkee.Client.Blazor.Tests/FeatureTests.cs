@@ -99,7 +99,7 @@ public sealed class FeatureTests : ClientTestBase
         dialogs.WaitForAssertion(() => dialogs.Find("[data-feature='Reports.Enabled']"));
         var select = dialogs.FindComponent<MudSelect<string>>();
         await dialogs.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync("true"));
-        await dialogs.Find("[data-testid='save-features']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='save-features']").ClickAsync(new()));
         await editing;
 
         await FeaturesApi.Received(1).UpdateEditionAsync(pro.Id,

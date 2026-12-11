@@ -50,7 +50,7 @@ public sealed class DocumentDownloadTests : ClientTestBase
 
         await table.FindAll("[data-testid='document-download-button']")[0].ClickAsync(new());
         _popovers.WaitForAssertion(() => _popovers.FindAll(".mud-menu-item").Select(i => i.TextContent.Trim()).ShouldBe(["PDF", "Word", "HTML", "PDF", "Word", "HTML"]));
-        await _popovers.Find("[data-testid='document-Gadgets.Label-docx']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='document-Gadgets.Label-docx']").ClickAsync(new()));
         await _pdf.Received(1).DownloadDocumentAsync("Gadgets", Drill.ToString(), "Gadgets.Label", ExportFileFormat.Docx, Arg.Any<CancellationToken>());
         module.VerifyInvoke("download").Arguments[0].ShouldBe("Gadgets-1.docx");
 
@@ -58,7 +58,8 @@ public sealed class DocumentDownloadTests : ClientTestBase
         await table.InvokeAsync(() => grid.SelectedItemsChanged.InvokeAsync([.. grid.FilteredItems]));
         table.WaitForAssertion(() => table.Find("[data-testid='document-download-selected'] button").TextContent.ShouldContain("Download 2 as…"));
         await table.Find("[data-testid='document-download-selected'] button").ClickAsync(new());
-        await _popovers.WaitForElement("[data-testid='document-Data.Record-merged']").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='document-Data.Record-merged']");
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='document-Data.Record-merged']").ClickAsync(new()));
 
         await _pdf.Received(1).DownloadDocumentsAsync("Gadgets",
             Arg.Is<DocumentsRequest>(r => r.Keys.Count == 2 && r.Template == "Data.Record" && r.Format == ExportFileFormat.Pdf && r.Merge), Arg.Any<CancellationToken>());
@@ -97,7 +98,7 @@ public sealed class DocumentDownloadTests : ClientTestBase
         var popover = _popovers.Find(".mud-popover-open").ClassName!;
         popover.ShouldContain("mud-popover-top-right");
         popover.ShouldContain("mud-popover-anchor-bottom-right");
-        await _popovers.Find("[data-testid='document-Gadgets.Label-html']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='document-Gadgets.Label-html']").ClickAsync(new()));
 
         await _pdf.Received(1).DownloadDocumentAsync("Shipments", "42", "Gadgets.Label", ExportFileFormat.Html, Arg.Any<CancellationToken>());
         module.VerifyInvoke("download");
@@ -110,7 +111,8 @@ public sealed class DocumentDownloadTests : ClientTestBase
         var button = Render<DocumentDownloadButton>(p => p.Add(b => b.EntitySet, "Shipments").Add(b => b.Keys, ["1", "2"]));
 
         await button.WaitForElement("[data-testid='document-download-button']").ClickAsync(new());
-        await _popovers.WaitForElement("[data-testid='document-Data.Record-pdf']").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='document-Data.Record-pdf']");
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='document-Data.Record-pdf']").ClickAsync(new()));
 
         await _pdf.DidNotReceiveWithAnyArgs().DownloadDocumentsAsync(default!, default!, default);
     }

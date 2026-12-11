@@ -45,7 +45,7 @@ public sealed class DataTableColumnFilterTests : ClientTestBase
 
         await OpenFilterAsync(table, "Name");
         Input("filter-value").Input("Dri");
-        await _popovers.Find("[data-testid='filter-apply']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='filter-apply']").ClickAsync(new()));
 
         table.WaitForAssertion(() => _queries.Last().Filter.ShouldBe("contains(tolower(Name),'dri')"));
         table.Find("[data-filter-chip='Name']").TextContent.ShouldContain("Dri");
@@ -72,16 +72,16 @@ public sealed class DataTableColumnFilterTests : ClientTestBase
         var table = RenderTable();
 
         await OpenFilterAsync(table, "Price");
-        await _popovers.Find($"[data-operator='{DataTableFilters.Between}']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find($"[data-operator='{DataTableFilters.Between}']").ClickAsync(new()));
         Input("filter-value").Change("10");
         Input("filter-to").Change("20.5");
-        await _popovers.Find("[data-testid='filter-apply']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='filter-apply']").ClickAsync(new()));
         table.WaitForAssertion(() => _queries.Last().Filter.ShouldBe("(Price ge 10) and (Price le 20.5)"));
 
         await OpenFilterAsync(table, "Kind");
         await _popovers.Find("input[data-choice='Hand'], [data-choice='Hand'] input").ChangeAsync(new() { Value = true });
         await _popovers.Find("input[data-choice='Power'], [data-choice='Power'] input").ChangeAsync(new() { Value = true });
-        await _popovers.Find("[data-testid='filter-apply']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='filter-apply']").ClickAsync(new()));
 
         table.WaitForAssertion(() => _queries.Last().Filter.ShouldBe("(Price ge 10) and (Price le 20.5) and (Kind eq 'Hand' or Kind eq 'Power')"));
         table.Find("[data-filter-chip='Kind']").TextContent.ShouldContain("Hand, Power");
@@ -98,7 +98,7 @@ public sealed class DataTableColumnFilterTests : ClientTestBase
         var table = RenderTable();
 
         await OpenFilterAsync(table, "Price");
-        await _popovers.Find($"[data-operator='{DataTableFilters.Between}']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find($"[data-operator='{DataTableFilters.Between}']").ClickAsync(new()));
 
         _popovers.WaitForElement("[data-testid='filter-range-slider']");
         _queries.ShouldContain(q => q.OrderBy == "Price asc" && q.Top == 1 && q.Filter == "Price ne null");
@@ -111,7 +111,7 @@ public sealed class DataTableColumnFilterTests : ClientTestBase
         var table = RenderTable();
 
         await OpenFilterAsync(table, "Added");
-        await _popovers.Find($"[data-operator='{DataTableFilters.Between}']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find($"[data-operator='{DataTableFilters.Between}']").ClickAsync(new()));
 
         _popovers.WaitForElement("[data-testid='filter-date-slider']");
     }
@@ -184,20 +184,20 @@ public sealed class DataTableColumnFilterTests : ClientTestBase
     {
         var table = RenderTable();
         await OpenFilterAsync(table, "Added");
-        await _popovers.Find($"[data-operator='{FilterOperator.DateTime.After}']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find($"[data-operator='{FilterOperator.DateTime.After}']").ClickAsync(new()));
         Input("filter-value").Change(new DateTime(2026, 2, 1).ToShortDateString());
-        await _popovers.Find("[data-testid='filter-apply']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='filter-apply']").ClickAsync(new()));
         table.WaitForAssertion(() => _queries.Last().Filter.ShouldStartWith("Added ge 2026-02-02T00:00:00"));
         var saved = Table(table).CurrentState;
 
         await DataTableStateTests.OpenAsync(table, _popovers, "views", "[data-testid='save-view']");
         _popovers.Find("input[data-testid='view-name'], [data-testid='view-name'] input").Input("Recent");
-        await _popovers.Find("[data-testid='save-view']").ClickAsync(new());
-        await _popovers.Find("[data-testid='reset-view']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='save-view']").ClickAsync(new()));
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='reset-view']").ClickAsync(new()));
         table.WaitForAssertion(() => _queries.Last().Filter.ShouldBeNull());
         Header(table, "Added").QuerySelector(".filter-button.filtered").ShouldBeNull();
 
-        await _popovers.Find("[data-view='Recent']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-view='Recent']").ClickAsync(new()));
         table.WaitForAssertion(() => _queries.Last().Filter.ShouldStartWith("Added ge 2026-02-02T00:00:00"));
         Table(table).CurrentState.Encode().ShouldBe(saved.Encode());
 

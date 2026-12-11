@@ -63,7 +63,7 @@ public sealed class ImpersonationUiTests : ClientTestBase
         OpenMenu(page, "bob@acme.test");
         var starting = popovers.WaitForElement("[data-testid='impersonate-bob@acme.test']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("You see and do what bob@acme.test can"));
-        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Log in as").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Log in as").ClickAsync(new()));
         await starting;
 
         Services.GetRequiredService<NavigationManager>().Uri.ShouldBe("http://localhost/bff/impersonate?ticket=t%2B1&returnUrl=%2F");

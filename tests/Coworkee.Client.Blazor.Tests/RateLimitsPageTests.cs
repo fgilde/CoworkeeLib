@@ -116,17 +116,17 @@ public sealed class RateLimitsPageTests : ClientTestBase
 
         var adding = page.Find("[data-add-route='POST api/chat']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("20/min · per caller"));
-        await dialogs.Find("[data-preset='3600']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-preset='3600']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("20/h"));
         // an own window, starting from the preset it leaves (1 h): more than a day is refused
-        await dialogs.Find("[data-preset='custom']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-preset='custom']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-window'] input, input[data-testid='rate-limit-window']"));
         dialogs.Find("[data-testid='rate-limit-window'] input, input[data-testid='rate-limit-window']").Input("1500");
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-error']").TextContent.ShouldContain("whole number of seconds"));
         dialogs.Find("[data-testid='rate-limit-window'] input, input[data-testid='rate-limit-window']").Input("2");
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-testid='rate-limit-error']").ShouldBeEmpty());
 
-        await dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new()));
         await adding;
 
         await _api.Received(1).CreateAsync(Arg.Is<RateLimitRuleRequest>(r => r.Target == RateLimitTarget.Route && r.Route == "/api/chat" && r.Method == "POST"
@@ -145,7 +145,7 @@ public sealed class RateLimitsPageTests : ClientTestBase
         var resetting = page.Find($"[data-reset-rule='ai']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog").TextContent.ShouldContain("gets its library or configuration values back"));
         await _api.DidNotReceive().ResetBuiltInAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Reset").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Reset").ClickAsync(new()));
         await resetting;
         await _api.Received(1).ResetBuiltInAsync("ai", Arg.Any<CancellationToken>());
         page.FindAll("[data-reset-rule='upload']").ShouldBeEmpty("an unchanged built-in rule has nothing to reset");
@@ -157,14 +157,14 @@ public sealed class RateLimitsPageTests : ClientTestBase
         var editing = page.Find($"[data-edit-rule='{Chat.Name}']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-save']"));
         dialogs.Find("[data-testid='rate-limit-permits'] input, input[data-testid='rate-limit-permits']").Input("25");
-        await dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new()));
         await editing;
         await _api.Received(1).UpdateAsync(Chat.Id!.Value, Arg.Is<RateLimitRuleRequest>(r => r.PermitLimit == 25 && r.Route == "/api/chat"), Arg.Any<CancellationToken>());
 
         page.WaitForAssertion(() => page.Find($"[data-delete-rule='{ChatPartners.Name}']"));
         var deleting = page.Find($"[data-delete-rule='{ChatPartners.Name}']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete"));
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
         await _api.Received(1).DeleteAsync(ChatPartners.Id!.Value, Arg.Any<CancellationToken>());
     }
@@ -220,7 +220,7 @@ public sealed class RateLimitsPageTests : ClientTestBase
 
         var creating = page.Find("[data-testid='request-log-create-limit']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("120/min"));
-        await dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='rate-limit-save']").ClickAsync(new()));
         await creating;
         await _api.Received(1).CreateAsync(Arg.Is<RateLimitRuleRequest>(r => r.Route == "/api/v1/files" && r.Method == "POST" && r.PermitLimit == 120),
             Arg.Any<CancellationToken>());
@@ -258,8 +258,8 @@ public sealed class RateLimitsPageTests : ClientTestBase
         _ = page.Find("[data-add-route='POST api/chat']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("[data-preset='86400']"));
 
-        await dialogs.Find("[data-preset='86400']").ClickAsync(new());
-        await dialogs.Find("[data-preset='custom']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-preset='86400']").ClickAsync(new()));
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-preset='custom']").ClickAsync(new()));
 
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='rate-limit-summary']").TextContent.ShouldContain("20/d"));
     }

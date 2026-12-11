@@ -95,7 +95,7 @@ public sealed class DataTransferPageTests : ClientTestBase
 
         dialogs.Find("input[data-testid='export-column-LastName'], [data-testid='export-column-LastName'] input").Change(false);
         dialogs.Find("input[data-testid='export-set-file-name'], [data-testid='export-set-file-name'] input").Change("staff");
-        await dialogs.Find("[data-testid='export-set-start']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='export-set-start']").ClickAsync(new()));
         var choice = (await choosing)!;
 
         choice.Schedule.ShouldBeFalse();
@@ -106,7 +106,7 @@ public sealed class DataTransferPageTests : ClientTestBase
 
         var all = dialogs.InvokeAsync(() => ExportSetDialog.ShowAsync(Services.GetRequiredService<IDialogService>(), "Export Users", "Users", "Users", UsersSet.Fields));
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='export-set-start']"));
-        await dialogs.Find("[data-testid='export-set-start']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='export-set-start']").ClickAsync(new()));
         (await all)!.Query.ShouldNotContain("columns=");
     }
 

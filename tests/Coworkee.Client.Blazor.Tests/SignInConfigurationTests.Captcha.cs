@@ -137,7 +137,7 @@ public sealed partial class SignInConfigurationTests
 
         var deleting = page.InvokeAsync(() => page.Find("[data-testid='captcha-provider-delete']").ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
-        await dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new()));
         await deleting;
 
         await Captchas.Received(1).DeleteAsync(Main.Id, Arg.Any<CancellationToken>());
@@ -164,7 +164,7 @@ public sealed partial class SignInConfigurationTests
         Field(dialogs, "captcha-site-key").Input(" site-v3 ");
         dialogs.Find("input[data-testid='captcha-secret']").Input("secret-v3");
         Field(dialogs, "captcha-threshold").Change("0.7");
-        await dialogs.Find("[data-testid='captcha-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='captcha-save']").ClickAsync(new()));
         await adding;
 
         await Captchas.Received(1).SaveAsync(null, Arg.Is<CaptchaProviderRequest>(r => r.Name == "Registration" && r.Type == CaptchaProviderType.ReCaptchaV3
@@ -193,7 +193,7 @@ public sealed partial class SignInConfigurationTests
         // the default is enough to save
         dialogs.Find("[data-testid='captcha-save']").HasAttribute("disabled").ShouldBeFalse();
         Field(dialogs, "captcha-difficulty").Change("50000");
-        await dialogs.Find("[data-testid='captcha-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='captcha-save']").ClickAsync(new()));
         await adding;
 
         await Captchas.Received(1).SaveAsync(null, Arg.Is<CaptchaProviderRequest>(r => r.Name == "Own" && r.Type == CaptchaProviderType.ProofOfWork
@@ -243,7 +243,7 @@ public sealed partial class SignInConfigurationTests
 
         await dialogs.InvokeAsync(() => dialogs.FindComponent<MudSelect<CaptchaProviderType>>().Instance.ValueChanged.InvokeAsync(CaptchaProviderType.Turnstile));
         Field(dialogs, "captcha-name").Input("Main sign-in");
-        await dialogs.Find("[data-testid='captcha-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='captcha-save']").ClickAsync(new()));
         await editing;
 
         await Captchas.Received(1).SaveAsync(Main.Id, Arg.Is<CaptchaProviderRequest>(r => r.Name == "Main sign-in" && r.SecretKey == null && r.Type == CaptchaProviderType.Turnstile),

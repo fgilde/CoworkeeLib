@@ -187,7 +187,8 @@ public sealed class QueryBuilderTests : ClientTestBase
     private static async Task Menu(IRenderedComponent<MudPopoverProvider> popovers, IRenderedComponent<QueryBuilder> builder, string rowSelector, int row, string item)
     {
         await builder.FindAll(rowSelector)[row].QuerySelector("[data-testid='query-node-menu'] button, button[data-testid='query-node-menu']")!.ClickAsync(new());
-        await popovers.WaitForElement($"[data-testid='{item}']").ClickAsync(new());
+        popovers.WaitForElement($"[data-testid='{item}']");
+        await popovers.InvokeAsync(() => popovers.Find($"[data-testid='{item}']").ClickAsync(new()));
     }
 
     [Fact]

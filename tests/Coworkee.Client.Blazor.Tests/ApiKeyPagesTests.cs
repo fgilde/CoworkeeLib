@@ -44,7 +44,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         await dialogs.Find($"[data-permission='{AiPermissions.Chat}'] input").ChangeAsync(new() { Value = true });
         await dialogs.Find("[data-permission='Notes.Write'] input").ChangeAsync(new() { Value = true });
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Claude Desktop")]);
-        await dialogs.Find("[data-testid='api-key-create']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='api-key-create']").ClickAsync(new()));
         await creating;
 
         page.WaitForAssertion(() => page.Find("[data-testid='api-key-secret']").TextContent.ShouldBe("cwk_" + new string('a', 64)));
@@ -75,7 +75,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
 
         var creating = page.Find("[data-testid='api-key-new']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(2));
-        await dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new()));
 
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
         await _keys.Received(1).GetScopesAsync(ApiKeyKind.Publishable, Arg.Any<CancellationToken>());
@@ -91,7 +91,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         Type(dialogs, Origins, "https://Shop.Example.com/products\n");
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeFalse());
         dialogs.Markup.ShouldNotContain("is not a site address");
-        await dialogs.Find("[data-testid='api-key-create']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='api-key-create']").ClickAsync(new()));
         await creating;
 
         await _keys.Received(1).CreateAsync(Arg.Is<CreateApiKeyRequest>(r => r.Kind == ApiKeyKind.Publishable && r.Scopes.SequenceEqual(new[] { "Notes.View" })
@@ -114,7 +114,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         dialogs.FindAll("[data-testid='api-key-kind']").ShouldBeEmpty();
         dialogs.FindAll("[data-testid='api-key-origins']").ShouldBeEmpty();
         await _keys.DidNotReceive().GetScopesAsync(ApiKeyKind.Publishable, Arg.Any<CancellationToken>());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new()));
         await creating;
     }
 
@@ -143,7 +143,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         Type(dialogs, Ranges, "2001:DB8::/32");
         dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='api-key-create']").HasAttribute("disabled").ShouldBeFalse());
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([Key("Nightly import") with { AllowedIpRanges = ["2001:db8::/32"] }]);
-        await dialogs.Find("[data-testid='api-key-create']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='api-key-create']").ClickAsync(new()));
         await creating;
 
         // saved in canonical form
@@ -223,10 +223,10 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
 
         // personal again: its answer is still on the way when publishable answers
-        await dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
-        var back = dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[0].ClickAsync(new());
-        await dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new());
+        var back = dialogs.InvokeAsync(() => dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[0].ClickAsync(new()));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("[data-testid='api-key-kind'] .mud-toggle-item")[1].ClickAsync(new()));
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-permission]").Count.ShouldBe(1));
         personal.SetResult([Notes(new PermissionDto("Notes.View", "See notes", []), new PermissionDto("Notes.Write", "Write notes", []))]);
         await back;
@@ -234,7 +234,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         // the late personal answer does not replace the publishable permissions
         dialogs.FindAll("[data-permission='Notes.Write']").ShouldBeEmpty();
         dialogs.FindAll("[data-permission='Notes.View']").Count.ShouldBe(1);
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Cancel").ClickAsync(new()));
         await creating;
     }
 
@@ -262,7 +262,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([key with { RevokedAt = DateTimeOffset.UtcNow }]);
         var revoking = page.Find("[data-testid='api-key-revoke']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Revoke").ShouldBeTrue());
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Revoke").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Revoke").ClickAsync(new()));
         await revoking;
 
         await _keys.Received(1).RevokeAsync(key.Id, Arg.Any<CancellationToken>());
@@ -285,7 +285,7 @@ public sealed class ApiKeyPagesTests : ClientTestBase
         page.FindAll("[data-kind='Personal']").Count.ShouldBe(2);
         var revoking = page.Find("[data-testid='revoke-Nightly import']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Bob Builder"));
-        await dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Revoke").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == "Revoke").ClickAsync(new()));
         await revoking;
         await _keys.Received(1).RevokeAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }

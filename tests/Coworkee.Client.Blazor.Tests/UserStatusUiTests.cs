@@ -116,7 +116,7 @@ public sealed class UserStatusUiTests : ClientTestBase
         _ = menu.Find("[data-testid='status-edit']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find("input[data-testid='status-dialog-text']"));
         dialogs.Find("input[data-testid='status-dialog-text']").Change("Back at 2 pm");
-        await dialogs.Find("[data-testid='status-dialog-save']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='status-dialog-save']").ClickAsync(new()));
 
         await Api.Received(1).SetUserStatusAsync(Arg.Is<SetUserStatusRequest>(r => r.Status == "busy" && r.Text == "Back at 2 pm" && r.Until == null), Arg.Any<CancellationToken>());
         dialogs.WaitForAssertion(() => dialogs.FindAll("[data-testid='status-dialog']").ShouldBeEmpty());

@@ -68,7 +68,7 @@ public sealed class WorkflowColumnTests : ClientTestBase
         var table = RenderTable();
 
         await DataTableStateTests.OpenAsync(table, _popovers, "grouping", "[data-group='WorkflowState']");
-        await _popovers.Find("[data-group='WorkflowState']").ClickAsync(new());
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-group='WorkflowState']").ClickAsync(new()));
 
         table.WaitForAssertion(() => _queries.Last().OrderBy.ShouldBe("WorkflowState asc"));
         table.WaitForAssertion(() => table.FindAll("[data-group-key]").Select(g => g.TextContent).ShouldBe(["Review", "Open"]));

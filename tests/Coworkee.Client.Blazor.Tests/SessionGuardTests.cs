@@ -30,7 +30,7 @@ public sealed class SessionGuardTests : ClientTestBase
 
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("An administrator locked your account."));
         await Api.Received(1).LogoutAsync(Arg.Any<CancellationToken>());
-        await dialogs.FindAll("button").Last().ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last().ClickAsync(new()));
         dialogs.WaitForAssertion(() => Services.GetRequiredService<NavigationManager>().Uri.ShouldBe("https://auth.test/connect/endsession"));
     }
 

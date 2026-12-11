@@ -261,7 +261,7 @@ public sealed class PdfTemplatesTests : ClientTestBase
 
         var showing = _dialogs.InvokeAsync(() => ExportScheduleDialog.ShowAsync(Services.GetRequiredService<IDialogService>(), "Schedule export", "Gadgets", schedule.Query, null, schedule));
         _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='export-schedule-template']"));
-        await _dialogs.Find("[data-testid='export-schedule-save']").ClickAsync(new());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='export-schedule-save']").ClickAsync(new()));
 
         (await showing)!.Query.ShouldBe("?$filter=Category eq 'Tools'&format=pdf&template=Sales.Orders");
         ExportScheduleDialog.WithFormat("?format=pdf&template=Sales.Orders", ExportFileFormat.Csv).ShouldBe("?format=csv");

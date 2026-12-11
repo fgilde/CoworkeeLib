@@ -76,7 +76,7 @@ public sealed class ChatGroupsTests : ClientTestBase
         // the click waits for the dialog
         var picking = page.Find("[data-testid='chat-open-group']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Find($"[data-group='{SalesId}']"));
-        await dialogs.Find($"[data-group='{SalesId}']").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-group='{SalesId}']").ClickAsync(new()));
         await picking;
 
         page.WaitForAssertion(() => page.Find("[data-testid='chat-title']").TextContent.ShouldBe("Sales"));

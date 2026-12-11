@@ -115,12 +115,12 @@ public sealed class UserAdministrationTests : ClientTestBase
         panel.Markup.ShouldContain("Password set");
         var resetting = panel.Find("[data-testid='reset-two-factor']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Turn two-step verification of bob@acme.test off?"));
-        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Reset").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Reset").ClickAsync(new()));
         await resetting;
 
         var removing = panel.Find("[data-login='Google'] button").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Remove the sign-in with Google from bob@acme.test?"));
-        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Remove").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Remove").ClickAsync(new()));
         await removing;
 
         await Api.Received(1).ResetUserTwoFactorAsync(_bob, Arg.Any<CancellationToken>());
@@ -137,7 +137,7 @@ public sealed class UserAdministrationTests : ClientTestBase
         panel.Find("[data-testid='user-passkeys']").TextContent.ShouldContain("Passkeys: 2");
         var resetting = panel.Find("[data-testid='reset-passkeys']").ClickAsync(new());
         dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Remove every passkey of bob@acme.test?"));
-        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Remove all").ClickAsync(new());
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Remove all").ClickAsync(new()));
         await resetting;
 
         await Api.Received(1).ResetUserPasskeysAsync(_bob, Arg.Any<CancellationToken>());

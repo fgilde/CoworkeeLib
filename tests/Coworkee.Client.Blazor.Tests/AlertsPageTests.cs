@@ -99,7 +99,7 @@ public sealed class AlertsPageTests : ClientTestBase
 
         var deleting = page.Find("[data-testid='delete-Arrival overdue']").ClickAsync(new MouseEventArgs());
         _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").Any(b => b.TextContent.Trim() == "Delete").ShouldBeTrue());
-        await _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new MouseEventArgs());
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").Last(b => b.TextContent.Trim() == "Delete").ClickAsync(new MouseEventArgs()));
         await deleting;
         await _alerts.Received(1).DeleteAsync(RuleId, Arg.Any<CancellationToken>());
     }
@@ -140,7 +140,7 @@ public sealed class AlertsPageTests : ClientTestBase
         _dialogs.Markup.ShouldContain("and 11 more");
         await _alerts.Received().PreviewAsync(Arg.Is<AlertRuleRequest>(r => r.Condition == AlertCondition.Overdue && r.DateField == "Eta"), Arg.Any<CancellationToken>());
 
-        await _dialogs.Find("[data-testid='alert-save']").ClickAsync(new MouseEventArgs());
+        await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='alert-save']").ClickAsync(new MouseEventArgs()));
         await _alerts.Received(1).CreateAsync(Arg.Is<AlertRuleRequest>(r => r.Name == "ETA overdue" && r.EntitySet == "Shipments" && r.Condition == AlertCondition.Overdue
             && r.DateField == "Eta" && r.EmptyField == "Ata" && r.Period == TimeSpan.FromDays(2) && r.Amount == null), Arg.Any<CancellationToken>());
         await creating;
