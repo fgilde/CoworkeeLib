@@ -184,31 +184,33 @@ public sealed class ThemesPageTests : ClientTestBase
     }
 
     [Fact]
-    public void The_theme_editor_edits_the_custom_css_as_rules()
+    public async Task The_theme_editor_edits_the_custom_css_as_rules()
     {
         Api.GetThemesAsync(Arg.Any<CancellationToken>()).Returns([BuiltIn, Own with { CustomCss = ".brand { color: red; }" }]);
         var dialogs = Render<MudDialogProvider>();
         Render<MudPopoverProvider>();
         var page = Render<Themes>();
-        page.WaitForElement("[data-theme='Brand'] [data-testid='theme-edit']");
+        await page.WaitForElementAsync("[data-theme='Brand'] [data-testid='theme-edit']");
 
+        // the click opens the editor and waits for it to close: not awaited. Async waits: a blocking wait starves the thread pool on a busy runner
         _ = page.InvokeAsync(() => page.Find("[data-theme='Brand'] [data-testid='theme-edit']").ClickAsync(new()));
 
-        dialogs.WaitForAssertion(() => dialogs.Find("input[data-testid='css-selector']").GetAttribute("value").ShouldBe(".brand"), TimeSpan.FromSeconds(10));
+        await dialogs.WaitForAssertionAsync(() => dialogs.Find("input[data-testid='css-selector']").GetAttribute("value").ShouldBe(".brand"), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
-    public void The_theme_editor_chooses_the_sign_in_design_of_the_theme()
+    public async Task The_theme_editor_chooses_the_sign_in_design_of_the_theme()
     {
         Api.GetThemesAsync(Arg.Any<CancellationToken>()).Returns([BuiltIn, Own with { Options = JsonSerializer.SerializeToElement(new Dictionary<string, string> { [SignInDesign.ThemeOption] = "night" }) }]);
         var dialogs = Render<MudDialogProvider>();
         Render<MudPopoverProvider>();
         var page = Render<Themes>();
-        page.WaitForElement("[data-theme='Brand'] [data-testid='theme-edit']");
+        await page.WaitForElementAsync("[data-theme='Brand'] [data-testid='theme-edit']");
 
+        // the click opens the editor and waits for it to close: not awaited. Async waits: a blocking wait starves the thread pool on a busy runner
         _ = page.InvokeAsync(() => page.Find("[data-theme='Brand'] [data-testid='theme-edit']").ClickAsync(new()));
 
-        dialogs.WaitForAssertion(() => dialogs.FindComponent<SignInDesignSelect>().Instance.Value.ShouldBe("night"), TimeSpan.FromSeconds(10));
+        await dialogs.WaitForAssertionAsync(() => dialogs.FindComponent<SignInDesignSelect>().Instance.Value.ShouldBe("night"), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
