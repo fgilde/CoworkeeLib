@@ -125,6 +125,17 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         ((IReadOnlyDictionary<string, string?>)Api.ReceivedCalls().Last(c => c.GetMethodInfo().Name == nameof(Api.SetSettingsAsync)).GetArguments()[1]!)[NavigationSettings.Items];
 
     [Fact]
+    public void The_editor_is_a_tree_whose_sections_tell_screen_readers_whether_they_are_open()
+    {
+        var page = RenderPage();
+
+        page.Find("[role='tree']");
+        var section = page.Find("[data-nav-section='Shop']").Closest("[role='treeitem']");
+        section.ShouldNotBeNull();
+        section!.GetAttribute("aria-expanded").ShouldBeOneOf("true", "false");
+    }
+
+    [Fact]
     public void Save_discard_and_reset_stay_in_view_at_the_bottom_while_the_tree_scrolls()
     {
         var page = RenderPage();
