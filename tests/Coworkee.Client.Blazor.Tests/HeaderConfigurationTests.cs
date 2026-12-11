@@ -425,9 +425,9 @@ public sealed class HeaderConfigurationTests : ClientTestBase
 
         await Menu(page, HeaderItems.Search).ClickAsync(new());
         _popovers.WaitForElement(".mud-menu-item");
-        // Delete is disabled for a built-in item; Indent, Outdent and Rename do not exist in the flat list of an area (Actions)
-        MenuItem("Delete").ClassList.ShouldContain("mud-disabled");
+        // no Delete for a built-in item (HideDisallowedActions); Indent, Outdent and Rename do not exist in the flat list of an area (Actions)
         var entries = _popovers.FindAll(".mud-menu-item").Select(i => i.TextContent.Split(" Ctrl")[0].Trim()).ToArray();
+        entries.ShouldNotContain("Delete");
         entries.ShouldNotContain("Indent");
         entries.ShouldNotContain("Outdent");
         entries.ShouldNotContain("Rename");

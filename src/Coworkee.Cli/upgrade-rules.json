@@ -1594,7 +1594,7 @@
         "FooterLink is (Title, Href, Order, NavOpenMode OpenMode = Default) and opens by the rules of the navigation (FooterLink.Opens): another site in a new tab, a page of the app in place, Standalone in a new tab with embed=1. NewTab stays as an obsolete init-only property that sets Standalone; the named argument NewTab: true no longer compiles.",
         "NavigationSettings.FrameSources(navigation, header = null) returns the bare origins own links and app bar items that show another site in the layout (frame page /view) need in frame-src; UseCoworkeeSecurityHeaders adds them, apps with a hand-written content security policy call it themselves.",
         "The menu and the frame page share the scoped VisibleNavigation, registered by AddCoworkeeClient: bUnit tests and hosts that build the client services by hand register it (services.AddScoped<VisibleNavigation>()).",
-        "The navigation and app bar editors are trees (MudBlazor.Extensions 9.14.4, MudExTreeEdit): the stored Navigation.Items and Header.Items keep their format; apps change nothing."
+        "The navigation and app bar editors are trees (MudBlazor.Extensions 9.14.5, MudExTreeEdit): the stored Navigation.Items and Header.Items keep their format; apps change nothing."
       ],
       "renames": [
         {

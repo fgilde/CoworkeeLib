@@ -16,7 +16,7 @@ else
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Drag the links and sections into their order, into a section or out of it, or use the menu of a link or a section; Ctrl and the arrow keys move the focused one. Home always comes first, the links of a section before its sub-sections."]</MudText>
             <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">@L["A section without links a user may see does not show for that user. Hiding a link only removes it from the navigation; its page keeps its own permissions. New links and sections go into the selected section."]</MudText>
             <MudExTreeEdit @ref="_tree" T="NavNode" Items="_root" ChildrenSelector="@(n => n.Children)" TextFunc="Text" IconFunc="@(n => n.Icon)"
-                           CanChange="CanChange" Changed="Changed" @bind-SelectedNode="_selected" ConfirmDelete="false"
+                           CanChange="CanChange" Changed="Changed" @bind-SelectedNode="_selected" ConfirmDelete="false" HideDisallowedActions="true"
                            Actions="MudBlazor.Extensions.Components.MudExTreeEditActions.MoveUp | MudBlazor.Extensions.Components.MudExTreeEditActions.MoveDown | MudBlazor.Extensions.Components.MudExTreeEditActions.Indent | MudBlazor.Extensions.Components.MudExTreeEditActions.Outdent | MudBlazor.Extensions.Components.MudExTreeEditActions.Delete" InitiallyExpanded="true" Dense="true"
                            FilterMode="MudBlazor.Extensions.Components.ObjectEdit.PropertyFilterMode.Disabled" AriaLabel="Navigation" Class="cw-nav-tree">
                 <ToolBarContent>

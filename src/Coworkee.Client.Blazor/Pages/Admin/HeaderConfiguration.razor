@@ -86,7 +86,7 @@ else
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["Drag the items between the areas and into their order, or use the menu of an item; Ctrl and the arrow keys move the focused one. On phones language, theme, direction, colour mode and about move into the overflow menu."]</MudText>
             <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">@L["Without a spacer the items of a bar across the window sit at its end, those of a bar at the side at its top."]</MudText>
             <MudExTreeEdit @ref="_tree" T="HeaderNode" Items="_zones" ChildrenSelector="@(n => n.Children)" TextFunc="Text" IconFunc="@(n => n.Icon)"
-                           CanChange="CanChange" Changed="Changed" ConfirmDelete="false"
+                           CanChange="CanChange" Changed="Changed" ConfirmDelete="false" HideDisallowedActions="true"
                            Actions="MudBlazor.Extensions.Components.MudExTreeEditActions.MoveUp | MudBlazor.Extensions.Components.MudExTreeEditActions.MoveDown | MudBlazor.Extensions.Components.MudExTreeEditActions.Delete" InitiallyExpanded="true" Dense="true"
                            FilterMode="MudBlazor.Extensions.Components.ObjectEdit.PropertyFilterMode.Disabled" AriaLabel="Items" Class="cw-header-tree">
                 <ToolBarContent>

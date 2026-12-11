@@ -365,8 +365,8 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         var page = RenderPage();
 
         await OpenMenuAsync(page, "/docs");
-        // what a node cannot do is disabled; the tree's own rename is not offered (Actions)
-        MenuItem("Delete").ClassList.ShouldContain("mud-disabled");
+        // what a node cannot do is left out (HideDisallowedActions); the tree's own rename is not offered (Actions)
+        BuiltInEntries().ShouldNotContain("Delete");
         BuiltInEntries().ShouldNotContain("Rename");
         await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='nav-hide']").ClickAsync(new()));
         page.WaitForAssertion(() => page.Find("[data-nav-item='/docs'] [data-testid='nav-hidden']"));
@@ -557,7 +557,9 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         await MoveAsync(page, "/docs", "Shop/Insights", 0);
 
         await OpenMenuAsync(page, "Shop/Insights");
-        MenuItem("Delete").ClassList.ShouldContain("mud-disabled");
+        BuiltInEntries().ShouldNotContain("Delete");
+        // the last node cannot move down: left out, not an entry that does nothing
+        BuiltInEntries().ShouldNotContain("Move down");
         BuiltInEntries().ShouldContain("Outdent");
         await Row(page, "Shop/Insights").QuerySelector(".mud-ex-tree-edit-node-menu button")!.ClickAsync(new());
 
