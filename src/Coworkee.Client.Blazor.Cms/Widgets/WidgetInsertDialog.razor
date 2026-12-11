@@ -4,21 +4,29 @@
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial">
     <DialogContent>
         <MudStack Spacing="3" data-testid="widget-insert">
-            <MudSelect T="WidgetDto" Value="_widget" ValueChanged="Pick" Label="@L["Web component"]" Variant="Variant.Outlined" ToStringFunc="@(w => w is null ? string.Empty : $"{L[w.Title]} <{w.Tag}>")"
-                       AnchorOrigin="Origin.BottomLeft" data-testid="widget-insert-pick">
-                @foreach (var widget in Widgets.OrderBy(w => w.Group).ThenBy(w => L[w.Title]))
-                {
-                    <MudSelectItem T="WidgetDto" Value="widget" data-tag="@widget.Tag">
-                        <div class="d-flex flex-column">
-                            <span>@L[widget.Title] <code class="mud-text-secondary">&lt;@widget.Tag&gt;</code></span>
-                            @if (widget.Group is { Length: > 0 } group)
-                            {
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@L[group]</MudText>
-                            }
-                        </div>
-                    </MudSelectItem>
-                }
-            </MudSelect>
+            @* editing a tag keeps its kind: another web component would be a new tag *@
+            @if (Widget is { } editing)
+            {
+                <MudText Typo="Typo.subtitle1">@L[editing.Title] <code class="mud-text-secondary">&lt;@editing.Tag&gt;</code></MudText>
+            }
+            else
+            {
+                <MudSelect T="WidgetDto" Value="_widget" ValueChanged="Pick" Label="@L["Web component"]" Variant="Variant.Outlined" ToStringFunc="@(w => w is null ? string.Empty : $"{L[w.Title]} <{w.Tag}>")"
+                           AnchorOrigin="Origin.BottomLeft" data-testid="widget-insert-pick">
+                    @foreach (var widget in Widgets.OrderBy(w => w.Group).ThenBy(w => L[w.Title]))
+                    {
+                        <MudSelectItem T="WidgetDto" Value="widget" data-tag="@widget.Tag">
+                            <div class="d-flex flex-column">
+                                <span>@L[widget.Title] <code class="mud-text-secondary">&lt;@widget.Tag&gt;</code></span>
+                                @if (widget.Group is { Length: > 0 } group)
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L[group]</MudText>
+                                }
+                            </div>
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            }
             @if (_widget is { } chosen)
             {
                 @if (chosen.Description is { Length: > 0 } description)
@@ -26,7 +34,7 @@
                     <MudText Typo="Typo.body2" Class="mud-text-secondary">@L[description]</MudText>
                 }
                 <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
-                <WidgetPropertyEditor @key="chosen.Tag" Widget="chosen" @bind-Values="_values" />
+                <WidgetPropertyEditor @key="chosen.Tag" Widget="chosen" @bind-Values="_values" Sets="Sets" />
                 <MudText Typo="Typo.subtitle2">HTML</MudText>
                 <pre class="cw-widget-insert-tag" data-testid="widget-insert-tag">@Tag</pre>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">@L["The page shows the web component with the app's sign-in."]</MudText>
@@ -39,6 +47,6 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_widget is null" OnClick="Insert" data-testid="widget-insert-ok">@L["Insert"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_widget is null" OnClick="Insert" data-testid="widget-insert-ok">@(Widget is null ? L["Insert"] : L["Apply"])</MudButton>
     </DialogActions>
 </MudDialog>

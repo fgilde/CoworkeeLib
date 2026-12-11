@@ -210,6 +210,16 @@ public static partial class CmsWidgetSegments
         }
     }
 
+    /// <summary>
+    /// The element that starts <paramref name="html"/> (e.g. a web component's tag kept by the editor): its name and its attributes, decoded, a present one
+    /// without value as <c>""</c>; null when it does not start with a start tag.
+    /// </summary>
+    public static (string Name, IReadOnlyDictionary<string, string?> Attributes)? ReadTag(string html)
+    {
+        var tag = Tag().Match(html.TrimStart());
+        return tag is { Success: true, Index: 0 } && !tag.Groups["close"].Success ? (tag.Groups["name"].Value, Attributes(tag.Groups["attributes"].Value)) : null;
+    }
+
     private static Dictionary<string, string?> Attributes(string text)
     {
         var attributes = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);

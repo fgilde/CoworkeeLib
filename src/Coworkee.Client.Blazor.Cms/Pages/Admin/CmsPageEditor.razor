@@ -20,6 +20,11 @@
     .cw-cms-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
 </style>
 
+@* back to the list; the navigation lock above asks first when there are unsaved changes *@
+@if (Links.Href("/admin/pages") is { } list)
+{
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@list" Class="mb-2" data-testid="cms-back">@L["Pages"]</MudButton>
+}
 <PageHeader Title="@(Id is null ? "New page" : "Edit page")" Description="Write the page, choose who may open it and where it shows; every save keeps a version.">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
         @if (Dirty)
@@ -99,8 +104,10 @@ else
                 <div>
                     @if (_format == CmsFormat.Html)
                     {
-                        @* the mail editor's visual and source modes, the engine of the editor setting; markup the visual editor would change stays a protected chip *@
-                        <MailBodyEditor @ref="_html" Value="@_content" ValueChanged="ContentChanged" Placeholders="false" Label="@L["Source"]" Height="460px" />
+                        @* the mail editor's visual and source modes, the engine of the editor setting; markup the visual editor would change stays a protected chip,
+                           a web component's chip opens its attributes on a click *@
+                        <MailBodyEditor @ref="_html" Value="@_content" ValueChanged="ContentChanged" Placeholders="false" Label="@L["Source"]" Height="460px"
+                                        EditChip="@(_widgets is { Count: > 0 } ? EditWidgetAsync : null)" />
                     }
                     else
                     {

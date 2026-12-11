@@ -357,6 +357,34 @@ export function placeholderKeys(root) {
     }, true);
 }
 
+// the protected chips of the visual editor (MailBodyEditor.EditChip): a click on one hands its place among the chips and its source to .NET,
+// which may replace it
+export function chipClicks(root, dotnet) {
+    if (!root || root.__cwChipClicks) {
+        return;
+    }
+
+    root.__cwChipClicks = true;
+    const raw = chip => {
+        try {
+            const data = JSON.parse(chip.getAttribute('data-__data-json') || 'null');
+            return typeof data?.raw === 'string' ? data.raw : null;
+        } catch {
+            return null;
+        }
+    };
+    root.addEventListener('click', e => {
+        const chip = e.target instanceof Element ? e.target.closest('span.mention') : null;
+        const source = chip && root.contains(chip) ? raw(chip) : null;
+        if (source === null) {
+            return;
+        }
+
+        const chips = [...root.querySelectorAll('span.mention')].filter(c => raw(c) !== null);
+        dotnet.invokeMethodAsync('OnChipClicked', chips.indexOf(chip), source);
+    });
+}
+
 // the stop track of GradientEditor: a press on the track adds a stop there, a stop follows the pointer while dragged (one call per frame);
 // positions in whole percent of the track's width
 export function gradientTrack(track, dotnet) {

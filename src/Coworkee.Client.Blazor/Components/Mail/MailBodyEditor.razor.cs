@@ -42,6 +42,7 @@ public partial class MailBodyEditor : IAsyncDisposable
     private IJSObjectReference? _module;
     private QuillTool[] _tools = [];
     private bool _hooked;
+    private DotNetObjectReference<MailBodyEditor>? _self;
     private bool _touched;
 
     protected override void OnInitialized()
@@ -83,6 +84,11 @@ public partial class MailBodyEditor : IAsyncDisposable
     /// placeholder hints. Set once, at the first render.
     /// </summary>
     [Parameter] public bool Placeholders { get; set; } = true;
+
+    /// <summary>
+    /// A click on a protected chip of the visual editor (e.g. a web component's tag): gets the chip's source and returns what replaces it, null to keep it.
+    /// </summary>
+    [Parameter] public Func<string, Task<string?>>? EditChip { get; set; }
 
     /// <summary>The label of the source editor; "Body" when not set.</summary>
     [Parameter] public string? Label { get; set; }
@@ -221,7 +227,7 @@ public partial class MailBodyEditor : IAsyncDisposable
             return;
         }
 
-        if (_hooked || !Placeholders)
+        if (_hooked || (!Placeholders && EditChip is null))
         {
             return;
         }
@@ -230,6 +236,16 @@ public partial class MailBodyEditor : IAsyncDisposable
         try
         {
             _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Coworkee.Client.Blazor/coworkee.js");
+            if (EditChip is not null)
+            {
+                await _module.InvokeVoidAsync("chipClicks", _visualHost, _self ??= DotNetObjectReference.Create(this));
+            }
+
+            if (!Placeholders)
+            {
+                return;
+            }
+
             await _module.InvokeVoidAsync("placeholderKeys", _visualHost);
 
             // TipTap takes any character up to the next space; only Quill's mention list needs widening
@@ -243,8 +259,32 @@ public partial class MailBodyEditor : IAsyncDisposable
         }
     }
 
+    /// <summary>A protected chip was clicked: its place among the chips and its source; <see cref="EditChip"/> may replace it.</summary>
+    [JSInvokable]
+    public async Task OnChipClicked(int index, string? raw)
+    {
+        if (EditChip is null)
+        {
+            return;
+        }
+
+        // the place first; should the markup have moved on since, the first chip with that source
+        var chips = MailMentionHtml.Chips(_html);
+        var chip = index >= 0 && index < chips.Count && (raw is null || chips[index].Raw == raw) ? chips[index] : chips.FirstOrDefault(c => c.Raw == raw);
+        if (chip.Raw is null || await EditChip(chip.Raw) is not { Length: > 0 } replacement || replacement == chip.Raw)
+        {
+            return;
+        }
+
+        Touch();
+        _html = _html[..chip.Start] + MailMentionHtml.ToMentions(replacement, _known, Localize) + _html[chip.End..];
+        await EmitAsync(MailMentionHtml.ToScriban(_html, _known));
+        StateHasChanged();
+    }
+
     public async ValueTask DisposeAsync()
     {
+        _self?.Dispose();
         try
         {
             if (_module is not null)

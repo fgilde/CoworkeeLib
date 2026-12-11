@@ -112,4 +112,18 @@ public sealed class CmsWidgetSegmentsTests
 
         node.ShouldBeOfType<CmsWidgetTag>();
     }
+
+    // a chip's source back into the insert dialog
+    [Fact]
+    public void ReadTag_reads_the_leading_element()
+    {
+        var tag = CmsWidgetSegments.ReadTag(" <cw-test page-size=\"3\" title='A &amp; B' dense></cw-test>").ShouldNotBeNull();
+
+        tag.Name.ShouldBe("cw-test");
+        tag.Attributes["page-size"].ShouldBe("3");
+        tag.Attributes["title"].ShouldBe("A & B");
+        tag.Attributes["dense"].ShouldBe(string.Empty);
+        CmsWidgetSegments.ReadTag("</cw-test>").ShouldBeNull();
+        CmsWidgetSegments.ReadTag("text <cw-test></cw-test>").ShouldBeNull();
+    }
 }
