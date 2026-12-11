@@ -130,10 +130,11 @@ public sealed class EditorTranslationTests : CmsTestBase
         var editor = Edit(Page(new CmsPageTranslationDto("de", "Impressum", "Wer wir sind", "<p>Wer wir sind</p>")));
         await ShowAsync(editor, "de");
 
-        await editor.Find("[data-testid=cms-remove-translation]").ClickAsync(new());
-        await editor.Find("[data-testid=cms-save]").ClickAsync(new());
+        // find and click in one turn of the renderer, never on a tree that changed in between
+        await editor.InvokeAsync(() => editor.Find("[data-testid=cms-remove-translation]").Click());
+        await editor.InvokeAsync(() => editor.Find("[data-testid=cms-save]").Click());
 
-        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.Translations!.Count == 0 && r.Title == "Imprint"), Arg.Any<CancellationToken>());
+        editor.WaitForAssertion(() => Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.Translations!.Count == 0 && r.Title == "Imprint"), Arg.Any<CancellationToken>()));
     }
 
     [Fact]
