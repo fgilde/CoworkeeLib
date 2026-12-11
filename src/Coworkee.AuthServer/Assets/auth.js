@@ -209,16 +209,18 @@
   // the solve; when solving fails the form goes without a token and the server answers with its message. Registered before the busy marker below.
   for (const pow of document.querySelectorAll('[data-captcha=ProofOfWork] .pow-captcha')) {
     const field = pow.querySelector('input');
-    const status = pow.querySelector('.pow-status');
-    // the age of the puzzle by the page's own time since it arrived (performance.now), never the device clock against the server's expiry: a clock
-    // that is off would otherwise refresh and solve forever. A minute before the server's lifetime it counts as stale
-    let challenge = JSON.parse(pow.dataset.challenge), received = performance.now(), solving = null, resubmit = false;
-    const stale = () => performance.now() - received > (Number(pow.dataset.lifetime) - 60) * 1000;
+    const status = pow.querySelector('.pow-status'), alert = pow.querySelector('.pow-alert');
+    // the age of the puzzle by the time passed since it arrived, never the device clock against the server's expiry (a clock that is off would
+    // refresh and solve forever). Two local deltas, whichever says stale first: performance.now may stand still while the device sleeps, a
+    // Date delta does not. A minute before the server's lifetime it counts as stale
+    let challenge = JSON.parse(pow.dataset.challenge), received = [performance.now(), Date.now()], solving = null, resubmit = false;
+    const stale = () => Math.max(performance.now() - received[0], Date.now() - received[1]) > (Number(pow.dataset.lifetime) - 60) * 1000;
     const show = state => {
       pow.dataset.state = state;
-      // a failure interrupts (alert), the progress waits its turn (status)
-      status.setAttribute('role', state === 'failed' ? 'alert' : 'status');
-      status.textContent = pow.dataset[`text${state[0].toUpperCase()}${state.slice(1)}`];
+      // the progress waits its turn (status), a failure interrupts (the alert, empty until now)
+      const text = pow.dataset[`text${state[0].toUpperCase()}${state.slice(1)}`];
+      status.textContent = state === 'failed' ? '' : text;
+      alert.textContent = state === 'failed' ? text : '';
     };
     const solve = () => solving ??= (async () => {
       show('verifying');
@@ -227,7 +229,7 @@
         const response = await fetch(pow.dataset.refresh, { cache: 'no-store' });
         if (!response.ok) throw new Error(`the new puzzle answered ${response.status}`);
         challenge = await response.json();
-        received = performance.now();
+        received = [performance.now(), Date.now()];
       }
       const number = await new Promise((resolve, reject) => {
         const worker = new Worker(pow.dataset.worker);
@@ -255,8 +257,13 @@
       e.preventDefault();
       const submitter = e.submitter;
       solve().then(() => {
+        // requestSubmit raises submit synchronously, or nothing when the browser's validation stops it: disarmed either way afterwards
         resubmit = true;
-        form.requestSubmit(submitter);
+        try {
+          form.requestSubmit(submitter);
+        } finally {
+          resubmit = false;
+        }
       });
     });
   }

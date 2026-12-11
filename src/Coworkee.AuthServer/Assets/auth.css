@@ -72,6 +72,8 @@ button[aria-busy=true]::after { content: ""; display: inline-block; width: 1em; 
 .pow-captcha[data-state=verified] .pow-icon { background: var(--success); }
 .pow-captcha[data-state=verified] .pow-icon::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
 .pow-captcha[data-state=failed] { color: var(--error); border-color: var(--error); }
+.pow-captcha .pow-status:empty { display: none; }
+.pow-captcha .pow-alert:empty { margin-left: -12px; }
 .pow-captcha[data-state=failed] .pow-icon { background: var(--error); }
 .pow-captcha[data-state=failed] .pow-icon::after { content: "!"; color: #fff; font-weight: 700; font-size: 13px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .pow-captcha[data-state=verifying] .pow-icon { animation-duration: 3s; } }

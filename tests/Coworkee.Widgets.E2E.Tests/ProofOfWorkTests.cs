@@ -18,7 +18,7 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
     // CW_SCREENSHOTS names a folder: the sign-in tests leave the pictures of the docs there (website/docs/assets/screenshots)
     private static readonly string? Screenshots = Environment.GetEnvironmentVariable("CW_SCREENSHOTS");
 
-    // signed in = the browser left the sign-in page; the page it lands on need not finish loading
+    // signed in = the browser left the sign-in page; then the landing page's document (its scripts' errors count), not all of its requests
     private static readonly PageWaitForURLOptions SignedIn = new() { Timeout = 60_000, WaitUntil = WaitUntilState.Commit };
 
     [Theory]
@@ -46,8 +46,16 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
         await page.Locator("form button[type=submit]").First.ClickAsync();
 
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
-        host.Errors.ShouldBeEmpty();
+        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+        SignedInWithoutErrors(host);
     }
+
+    // Chromium's own rejection when it skips the decorative cross-document view transition (auth.css: @view-transition) into the page after the
+    // sign-in, /Account/Apps: raised in that page without any script of ours involved (none uses the View Transition API), the page works on.
+    // Seen now and then in the Poster sign-in whose form auth.js sends; every other error still fails the test
+    private const string SkippedViewTransition = "InvalidStateError: Transition was aborted because of invalid state. ViewTransition opt-in disabled";
+
+    private static void SignedInWithoutErrors(HostPage host) => host.Errors.Where(e => e != SkippedViewTransition).ShouldBeEmpty();
 
     // the size of the docs' other sign-in pictures; a virtual authenticator, so the passkey autofill of the page waits instead of failing headless
     private async Task<HostPage> SignInPageAsync(string mode)
@@ -91,22 +99,30 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
             await clicked.Task;
             await route.ContinueAsync();
         });
-        await page.GotoAsync(auth.Url + "/Account/Login?ui-culture=de");
-        (await page.Locator(".pow-captcha [role=status]").TextContentAsync()).ShouldBe("Wird geprüft…");
-        await page.Locator("input[name='Input.Email']").FillAsync(E2EAuth.Email);
-        await page.Locator("input[name='Input.Password']").FillAsync(E2EAuth.Password);
-        await ShootAsync(page, "captcha-pow-verifying-poster-light-de");
+        try
+        {
+            await page.GotoAsync(auth.Url + "/Account/Login?ui-culture=de");
+            (await page.Locator(".pow-captcha [role=status]").TextContentAsync()).ShouldBe("Wird geprüft…");
+            await page.Locator("input[name='Input.Email']").FillAsync(E2EAuth.Email);
+            await page.Locator("input[name='Input.Password']").FillAsync(E2EAuth.Password);
+            await ShootAsync(page, "captcha-pow-verifying-poster-light-de");
 
-        await page.Locator("form button[type=submit]").First.ClickAsync();
-        await page.WaitForTimeoutAsync(500);
-        page.Url.ShouldContain("/Account/Login");
-        (await page.Locator(".pow-captcha[data-state=verifying]").CountAsync()).ShouldBe(1);
-        workerAsked.ShouldBeTrue();
-        clicked.SetResult();
+            await page.Locator("form button[type=submit]").First.ClickAsync();
+            await page.WaitForTimeoutAsync(500);
+            page.Url.ShouldContain("/Account/Login");
+            (await page.Locator(".pow-captcha[data-state=verifying]").CountAsync()).ShouldBe(1);
+            workerAsked.ShouldBeTrue();
+        }
+        finally
+        {
+            // also when an assertion failed: the held request must not outlive the test
+            clicked.TrySetResult();
+        }
 
         // solved, then sent by itself
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
-        host.Errors.ShouldBeEmpty();
+        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+        SignedInWithoutErrors(host);
     }
 
     [Theory]
@@ -140,8 +156,9 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
         await page.Locator("form button[type=submit]").First.ClickAsync();
 
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
+        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
         refreshes.ShouldBe(0);
-        host.Errors.ShouldBeEmpty();
+        SignedInWithoutErrors(host);
     }
 
     [Fact]
@@ -165,8 +182,70 @@ public sealed class ProofOfWorkTests(E2EHost fixture)
         await page.Locator("form button[type=submit]").First.ClickAsync();
 
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase), SignedIn);
+        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
         refreshes.ShouldBe(1);
-        host.Errors.ShouldBeEmpty();
+        SignedInWithoutErrors(host);
+    }
+
+    [Fact]
+    public async Task A_check_that_fails_says_so_in_the_alert_with_the_next_step()
+    {
+        var auth = await fixture.AuthAsync();
+        await auth.UseCaptchaAsync(CaptchaSettings.SignIn, new CaptchaProviderRequest("Own", CaptchaProviderType.ProofOfWork, "", Difficulty: 50_000));
+        auth.UseLayout(SignInLayouts.Card);
+        await using var host = await SignInPageAsync("light");
+        var page = host.Page;
+        // no worker file: the check cannot run
+        await host.Context.RouteAsync("**/pow-worker.js*", route => route.FulfillAsync(new() { Status = 404 }));
+
+        await page.GotoAsync(auth.Url + "/Account/Login?ui-culture=en");
+
+        await page.Locator(".pow-captcha[data-state=failed]").WaitForAsync(new() { Timeout = 30_000 });
+        (await page.Locator(".pow-captcha [role=alert]").TextContentAsync()).ShouldBe("The security check failed. Reload the page to try again.");
+        (await page.Locator(".pow-captcha [role=status]").TextContentAsync()).ShouldBe("");
+        await ShootAsync(page, "captcha-pow-failed-card-light");
+        // what the test caused: the missing file and auth.js saying why the check failed
+        host.Errors.Where(e => !e.Contains("404", StringComparison.Ordinal) && !e.StartsWith("auth.js: the security check failed.", StringComparison.Ordinal)).ShouldBeEmpty();
+    }
+
+    // salt + number around the SHA-256 block boundaries (55/56 and 119/120 bytes switch to one more block, 63/64 fill one), numbers of one to four digits
+    public static TheoryData<int> SaltLengths => [55, 56, 63, 64, 119, 120];
+
+    [Theory]
+    [MemberData(nameof(SaltLengths))]
+    public async Task The_browser_solvers_find_what_the_server_solver_finds(int saltLength)
+    {
+        fixture.RequireApp();
+        var puzzles = new[] { 0L, 7L, 98L, 1_999L }.Select(number =>
+        {
+            var salt = new string('s', saltLength - 18) + "?expires=1&action="; // the tail is 18 characters
+            var challenge = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(salt + number)));
+            return new ProofOfWorkChallenge("SHA-256", challenge, 2_000, salt, "");
+        }).ToList();
+        // the server's solver, the oracle
+        var expected = puzzles.Select(Coworkee.Testing.ProofOfWorkSolver.Find).ToArray();
+        expected.ShouldBe([0L, 7L, 98L, 1_999L]);
+        var args = puzzles.Select(p => new { challenge = p.Challenge, maxnumber = p.MaxNumber, salt = p.Salt }).ToArray();
+        await using var worker = typeof(Coworkee.AuthServer.AuthAssets).Assembly.GetManifestResourceStream("Coworkee.AuthServer.Assets.pow-worker.js")!;
+        var workerSource = await new StreamReader(worker).ReadToEndAsync(Ct);
+
+        foreach (var page in new[] { "host.html", "host.html?workers=none" })
+        {
+            await using var host = await fixture.OpenAsync(fixture.Site(page));
+            await host.ReadyAsync();
+            // cw.js as the overlay runs it: its blob worker, on the page without workers in its own thread
+            (await host.Page.EvaluateAsync<long?[]>("ps => Promise.all(ps.map(p => cw._solve(p)))", args)).ShouldBe(expected.Cast<long?>().ToArray(), page);
+            if (page != "host.html") continue;
+            // the auth server's worker file, run as a worker as auth.js does
+            (await host.Page.EvaluateAsync<long?[]>("""
+                ([source, ps]) => Promise.all(ps.map(p => new Promise((resolve, reject) => {
+                  const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+                  worker.onmessage = e => { worker.terminate(); resolve(e.data); };
+                  worker.onerror = e => { worker.terminate(); reject(new Error(e.message)); };
+                  worker.postMessage(p);
+                })))
+                """, new object[] { workerSource, args })).ShouldBe(expected.Cast<long?>().ToArray(), "pow-worker.js");
+        }
     }
 
     [Theory]

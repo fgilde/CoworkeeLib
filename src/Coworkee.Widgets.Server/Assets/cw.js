@@ -97,6 +97,8 @@
     _on(ref, name, group) { const id = nextId++; byId.set(id, cw.on(name, d => ref.invokeMethodAsync('OnBusEvent', name, d), group)); return id; },
     _off(id) { byId.get(id)?.(); byId.delete(id); },
     _overlayReady: () => overlayReady(),
+    // the proof of work's solver as the overlay runs it (blob worker, else the page's own thread): the E2E tests compare it with the C# solver
+    _solve: c => solvePuzzle(c, () => {}),
     _rendered(el) {
       const host = el?.closest('[data-cw]');
       host?.querySelector(':scope > .cw-skeleton')?.remove();

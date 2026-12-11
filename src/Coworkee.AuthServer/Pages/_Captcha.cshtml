@@ -21,6 +21,8 @@
          data-text-verifying="@T("Verifying…")" data-text-verified="@T("Verified")" data-text-failed="@T("The security check failed. Reload the page to try again.")">
       <span class="pow-icon" aria-hidden="true"></span>
       <span class="pow-status" role="status">@T("Verifying…")</span>
+      @* empty until the check fails: an alert present from the start is announced when it gets its text, a role switched later is not *@
+      <span class="pow-alert" role="alert"></span>
       <input type="hidden" name="@Model.Info.ResponseField" />
     </div>
   }

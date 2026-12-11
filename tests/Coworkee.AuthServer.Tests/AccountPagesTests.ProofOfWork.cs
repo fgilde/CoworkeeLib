@@ -46,6 +46,8 @@ public sealed partial class AccountPagesTests
         // the failure says what to do next; the page measures the puzzle's age by the lifetime, not by the device clock
         WebUtility.HtmlDecode(html).ShouldContain("data-text-failed=\"Die Sicherheitsprüfung ist fehlgeschlagen. Laden Sie die Seite neu, um es erneut zu versuchen.\"");
         html.ShouldContain($"data-lifetime=\"{CaptchaSettings.ProofOfWorkLifetime}\"");
+        // the alert is there from the start and empty, so its text is announced when the check fails
+        html.ShouldContain("<span class=\"pow-alert\" role=\"alert\"></span>");
         html.ShouldNotContain("<script src=\"\"");
         html.ShouldNotContain(Captchas.Secret);
         var challenge = Captchas.ProofOfWork(html);
