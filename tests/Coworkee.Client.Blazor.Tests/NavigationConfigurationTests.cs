@@ -125,6 +125,15 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         ((IReadOnlyDictionary<string, string?>)Api.ReceivedCalls().Last(c => c.GetMethodInfo().Name == nameof(Api.SetSettingsAsync)).GetArguments()[1]!)[NavigationSettings.Items];
 
     [Fact]
+    public void Save_discard_and_reset_stay_in_view_at_the_bottom_while_the_tree_scrolls()
+    {
+        var page = RenderPage();
+
+        var bar = page.Find(".cw-sticky-actions[role='toolbar']");
+        bar.QuerySelectorAll("[data-testid]").Select(b => b.GetAttribute("data-testid")).ShouldBe(["nav-reset", "nav-discard", "nav-save"]);
+    }
+
+    [Fact]
     public void Lists_every_contributed_link_in_its_section()
     {
         var page = RenderPage();

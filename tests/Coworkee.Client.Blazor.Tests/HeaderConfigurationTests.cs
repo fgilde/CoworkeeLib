@@ -64,6 +64,15 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         page.FindAll($"[data-testid='{group}'] button").First(b => b.QuerySelector($"[data-position='{position}']") is not null);
 
     [Fact]
+    public void Save_discard_and_reset_stay_in_view_at_the_bottom()
+    {
+        var page = Render<HeaderConfiguration>();
+
+        page.WaitForAssertion(() => page.Find(".cw-sticky-actions[role='toolbar']").QuerySelectorAll("[data-testid]")
+            .Select(b => b.GetAttribute("data-testid")).ShouldBe(["header-reset", "header-discard", "header-save"]));
+    }
+
+    [Fact]
     public async Task The_administrator_orders_places_and_hides_the_items_and_picks_where_the_assistant_shows()
     {
         var page = Render<HeaderConfiguration>();

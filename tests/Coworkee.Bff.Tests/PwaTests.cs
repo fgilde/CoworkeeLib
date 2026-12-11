@@ -121,7 +121,7 @@ public sealed class PwaTests
         response.Headers.CacheControl!.NoCache.ShouldBeTrue();
         var script = await response.Content.ReadAsStringAsync(Ct);
         script.ShouldNotContain("__VERSION__");
-        script.ShouldContain("request.mode === 'navigate' && request.method === 'GET'");
+        script.ShouldContain("request.mode === 'navigate' && request.destination === 'document' && request.method === 'GET'");
         script.ShouldNotContain("cache.put");
         script.ShouldContain("event.data === 'skip-waiting'");
         System.Text.RegularExpressions.Regex.Count(script, "skipWaiting").ShouldBe(1);

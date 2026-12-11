@@ -36,10 +36,12 @@ internal static class PwaServiceWorker
             }
         });
 
-        // page loads only, and only when the network fails; API, BFF and file requests are left alone
+        // page loads only, and only when the network fails; API, BFF and file requests are left alone. Frames too: a fetch of the worker's own
+        // drops the frame's Fetch Metadata (Sec-Fetch-Dest iframe), which pages that only answer inside a frame check (the widget preview "as me")
         self.addEventListener('fetch', event => {
             const request = event.request;
-            if (request.mode === 'navigate' && request.method === 'GET' && new URL(request.url).origin === self.location.origin) {
+            if (request.mode === 'navigate' && request.destination === 'document' && request.method === 'GET'
+                && new URL(request.url).origin === self.location.origin) {
                 event.respondWith(fetch(request).catch(async () => (await caches.match(OFFLINE)) ?? Response.error()));
             }
         });
