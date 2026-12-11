@@ -93,11 +93,13 @@ public sealed class PageAdminTests(CmsApp app) : IAsyncLifetime
         page.FullWidth.ShouldBeTrue();
         (await Admin.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/about", Ct))!.FullWidth.ShouldBeTrue();
 
-        (await UpdateAsync(page.Id, Page(content: "two"))).FullWidth.ShouldBeFalse();
+        // left out it stays, as from an older client or the assistant
+        (await UpdateAsync(page.Id, Page(content: "kept"))).FullWidth.ShouldBeTrue();
+        (await UpdateAsync(page.Id, Page(content: "two") with { FullWidth = false })).FullWidth.ShouldBeFalse();
         (await Admin.GetFromJsonAsync<CmsPageViewDto>($"{Pages}/by-slug/about", Ct))!.FullWidth.ShouldBeFalse();
         // placement is not part of a version: a restore keeps the page's
         (await UpdateAsync(page.Id, Page(content: "three") with { FullWidth = true })).FullWidth.ShouldBeTrue();
-        var response = await Admin.PostAsync($"{Pages}/{page.Id}/versions/2/restore", null, Ct);
+        var response = await Admin.PostAsync($"{Pages}/{page.Id}/versions/3/restore", null, Ct);
         (await response.Content.ReadFromJsonAsync<CmsPageDto>(Ct))!.FullWidth.ShouldBeTrue();
     }
 

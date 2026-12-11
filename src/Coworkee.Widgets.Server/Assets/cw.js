@@ -143,12 +143,16 @@
       languages = ref;
       if (cultures?.length) enabled = cultures;
       if (enabled && unchecked !== null) {
-        const on = known(unchecked) ? switchedOn(unchecked) : null;
+        const on = known(unchecked) ? switchedOn(unchecked) : null, before = cw.config.culture;
         unchecked = null;
         storeCulture(on);
         cw.config.culture = on || pageCulture;
+        if (cw.config.culture !== before) document.dispatchEvent(new CustomEvent('cw-culture-changed', { detail: { culture: cw.config.culture } }));
+        // always: a switch forwarded before (to a language the app turned out not to offer) may still be loading, and the later one wins
+        forwardCulture(cw.config.culture);
+      } else if (current !== cw.config.culture) {
+        forwardCulture(cw.config.culture);
       }
-      if (current !== cw.config.culture) forwardCulture(cw.config.culture);
     },
     // bff: the backend's user ({name, id}), null when signed out
     _bffUser: () => bffUser,

@@ -105,4 +105,26 @@ public sealed class CultureSwitchTests(E2EHost fixture)
         host.Errors.ShouldBeEmpty();
         early.Errors.ShouldBeEmpty();
     }
+
+    // Swahili is a language the browser knows but the app does not offer: the early switch is undone once the app's languages are known
+    [Fact]
+    public async Task An_early_switch_to_a_language_the_app_does_not_offer_gives_way_to_the_pages()
+    {
+        fixture.RequireApp();
+        await using var host = await fixture.OpenAsync();
+        await host.Context.AddInitScriptAsync("""
+            window.cultures = [];
+            document.addEventListener('cw-culture-changed', e => cultures.push(e.detail.culture));
+            const t = setInterval(() => { if (window.cw?.setCulture) { clearInterval(t); cw.setCulture('sw'); } }, 1);
+            """);
+        await host.Page.GotoAsync(fixture.Site("host.html?culture=en"));
+        await host.ReadyAsync();
+
+        await Expect(host.Page.Locator("#list-g .cw-sample-list__title")).ToHaveTextAsync("All");
+        await host.Page.WaitForFunctionAsync("() => cultures.length === 2");
+        (await host.Page.EvaluateAsync<string[]>("() => cultures")).ShouldBe(["sw", "en"]);
+        (await host.Page.EvaluateAsync<string>("() => cw.config.culture")).ShouldBe("en");
+        (await host.Page.EvaluateAsync<string?>("() => localStorage.getItem('cw.culture')")).ShouldBeNull();
+        host.Errors.ShouldBeEmpty();
+    }
 }

@@ -155,7 +155,7 @@ public sealed class EditorTests : CmsTestBase
         editor.Find("[data-testid=cms-unsaved]").ShouldNotBeNull();
         await editor.Find("[data-testid=cms-save]").ClickAsync(new());
 
-        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => !r.FullWidth), Arg.Any<CancellationToken>());
+        await Api.Received(1).UpdatePageAsync(PageId, Arg.Is<SaveCmsPageRequest>(r => r.FullWidth == false), Arg.Any<CancellationToken>());
     }
 
     [Fact]

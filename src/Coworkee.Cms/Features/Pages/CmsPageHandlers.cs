@@ -165,7 +165,8 @@ internal sealed class CmsPageHandlers(CoworkeeDbContext db, ICurrentUser current
             .Select(t => Translation(t.Culture, t.Title, t.Content, page.Format)));
         page.Icon = string.IsNullOrWhiteSpace(request.Icon) ? null : request.Icon.Trim();
         page.WithLayout = request.WithLayout;
-        page.FullWidth = request.FullWidth;
+        // left out (an older client, the assistant's edit) it stays as it is
+        page.FullWidth = request.FullWidth ?? page.FullWidth;
         page.Access = request.Access!.Value; // required by the validator
         page.RoleIds = request.Access == CmsAccess.Roles ? [.. (request.RoleIds ?? []).Distinct()] : [];
         page.GroupIds = request.Access == CmsAccess.Groups ? [.. (request.GroupIds ?? []).Distinct()] : [];
