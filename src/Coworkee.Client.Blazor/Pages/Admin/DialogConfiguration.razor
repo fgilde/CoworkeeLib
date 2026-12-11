@@ -30,9 +30,9 @@ else
             }
         </MudTabs>
 
-        <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
+        <StickyActions Label="@L["Actions"]">
             <MudButton Variant="Variant.Text" OnClick="LoadAsync" Disabled="_busy" data-testid="dialogs-discard">@L["Discard changes"]</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="_busy" data-testid="dialogs-save">@L["Save"]</MudButton>
-        </MudStack>
+        </StickyActions>
     </MudStack>
 }

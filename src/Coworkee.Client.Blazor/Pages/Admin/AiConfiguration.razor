@@ -93,7 +93,7 @@ else
                 <AiTestResult Result="_test" />
             }
 
-            <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd" Class="mt-4">
+            <StickyActions Label="@L["Actions"]" Class="mt-4">
                 <MudButton Variant="Variant.Text" OnClick="LoadAsync" Disabled="_busy" data-testid="ai-discard">@L["Discard changes"]</MudButton>
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.NetworkCheck" OnClick="TestAsync"
                            Disabled="@(_busy || !_form.IsComplete)" data-testid="ai-test">
@@ -104,7 +104,7 @@ else
                     @L["Test connection"]
                 </MudButton>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="_busy" data-testid="ai-save">@L["Save"]</MudButton>
-            </MudStack>
+            </StickyActions>
         </MudPaper>
     </MudStack>
 }

@@ -43,6 +43,15 @@ public sealed class WebhookSettingsPanelTests : ClientTestBase
     }
 
     [Fact]
+    public void Discard_reset_and_save_stay_in_view_at_the_bottom()
+    {
+        var page = Render<WebhookSettingsPanel>();
+
+        page.WaitForAssertion(() => page.Find(".cw-sticky-actions[role='toolbar']").QuerySelectorAll("[data-testid]")
+            .Select(b => b.GetAttribute("data-testid")).ShouldBe(["webhook-settings-discard", "webhook-settings-reset", "webhook-settings-save"]));
+    }
+
+    [Fact]
     public void Weakened_network_protection_is_warned_about()
     {
         Api.GetSettingsAsync(SettingScope.Global, Arg.Any<CancellationToken>()).Returns(

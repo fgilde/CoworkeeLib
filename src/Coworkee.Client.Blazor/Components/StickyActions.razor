@@ -1,0 +1,22 @@
+@namespace Coworkee.Client.Blazor.Components
+
+@* the page's save, discard and reset buttons stay at the bottom of the screen while a long editor scrolls *@
+<div class="@($"cw-sticky-actions {Class}".TrimEnd())" role="toolbar" aria-label="@Label">@ChildContent</div>
+
+<style>
+    .cw-sticky-actions {
+        position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+        padding: 12px 16px; background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default);
+        border-radius: var(--mud-default-borderradius); box-shadow: 0 -4px 12px rgba(0, 0, 0, .08);
+    }
+</style>
+
+@code {
+    /// <summary>The toolbar's name for screen readers.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>More CSS classes, such as a margin.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -104,7 +104,7 @@ else
             </MudPaper>
         }
 
-        <MudStack Row="true" Spacing="2" Justify="Justify.FlexEnd">
+        <StickyActions Label="@L["Actions"]">
             <MudButton Variant="Variant.Text" OnClick="LoadAsync" Disabled="_busy" data-testid="mail-discard">@L["Discard changes"]</MudButton>
             @if (!_form.Tenant || _form.OwnServer)
             {
@@ -118,6 +118,6 @@ else
                 </MudButton>
             }
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="_busy" data-testid="mail-save">@L["Save"]</MudButton>
-        </MudStack>
+        </StickyActions>
     </MudStack>
 }
