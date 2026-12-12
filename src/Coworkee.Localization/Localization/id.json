@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Aplikasi kontainer tidak dapat dibaca. Periksa penetapan peran identitas API.",
   "Sign in again to see the environment.": "Masuk lagi untuk melihat lingkungan.",
   "The resource or the variable does not exist.": "Sumber daya atau variabel tidak ada.",
-  "The purpose is reveal or copy.": "Tujuannya reveal atau copy."
+  "The purpose is reveal or copy.": "Tujuannya reveal atau copy.",
+  "Open this page in the administration app.": "Buka halaman ini di aplikasi administrasi."
 }

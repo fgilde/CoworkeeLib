@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Containerapparna kunde inte läsas. Kontrollera rolltilldelningen för API:ets identitet.",
   "Sign in again to see the environment.": "Logga in igen för att se miljön.",
   "The resource or the variable does not exist.": "Resursen eller variabeln finns inte.",
-  "The purpose is reveal or copy.": "Syftet är reveal eller copy."
+  "The purpose is reveal or copy.": "Syftet är reveal eller copy.",
+  "Open this page in the administration app.": "Öppna den här sidan i administrationsappen."
 }

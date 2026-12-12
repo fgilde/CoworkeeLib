@@ -26,8 +26,18 @@ public sealed class StepUpSignInTests(AuthApp app) : IAsyncLifetime
 
         AuthTime(tokens, "access_token").ShouldBeInRange(before, before + 5);
         AuthTime(tokens, "id_token").ShouldBe(AuthTime(tokens, "access_token"));
-        // the api lets only the app's own web client into the environment view: the access token names it
-        new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString()).Claims.Single(c => c.Type == "client_id").Value.ShouldBe(AuthApp.ClientId);
+    }
+
+    // the api lets only the app's own web client into the environment view (Coworkee:EnvironmentView:Clients) and reads it from the access token's
+    // client_id: without the claim the owner would be locked out of the page
+    [Fact]
+    public async Task The_access_token_of_the_code_flow_names_the_web_client()
+    {
+        var tokens = await new OidcFlow(app).SignInAsync(Email, Password);
+
+        var access = new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString());
+        access.Claims.Single(c => c.Type == "client_id").Value.ShouldBe(AuthApp.ClientId);
+        access.Claims.Single(c => c.Type == "sub").Value.ShouldNotBe(AuthApp.ClientId);
     }
 
     [Fact]

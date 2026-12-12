@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Kontejnerske aplikacije nije moguće pročitati. Provjerite dodjelu uloge identitetu API-ja.",
   "Sign in again to see the environment.": "Ponovno se prijavite da biste vidjeli okruženje.",
   "The resource or the variable does not exist.": "Resurs ili varijabla ne postoji.",
-  "The purpose is reveal or copy.": "Svrha je reveal ili copy."
+  "The purpose is reveal or copy.": "Svrha je reveal ili copy.",
+  "Open this page in the administration app.": "Otvorite ovu stranicu u administracijskoj aplikaciji."
 }

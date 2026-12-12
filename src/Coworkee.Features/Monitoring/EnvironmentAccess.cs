@@ -18,6 +18,8 @@ internal sealed class EnvironmentAccess(ICurrentUser currentUser, IServiceProvid
 {
     public static readonly Error SystemAdminOnly = Error.Forbidden(EnvironmentErrorCodes.SystemAdminOnly, "Only the administrators of the system tenant see the environment.");
 
+    public static readonly Error WrongClient = Error.Forbidden(EnvironmentErrorCodes.WrongClient, "Open this page in the administration app.");
+
     public static readonly Error StepUpRequired = Error.Unauthorized(EnvironmentErrorCodes.StepUpRequired, "Sign in again to see the environment.");
 
     /// <summary>Seconds until the sign-in is too old; valid after <see cref="CheckAsync"/> passed.</summary>
@@ -26,10 +28,15 @@ internal sealed class EnvironmentAccess(ICurrentUser currentUser, IServiceProvid
     public async Task<Error?> CheckAsync(CancellationToken cancellationToken)
     {
         if (currentUser is not { UserId: { } userId, TenantId: { } tenantId } || currentUser.ApiKeyId is not null || currentUser.ClientId is not null
-            || currentUser.ImpersonatorId is not null || !FromOwnClient()
-            || !await SystemAdmins.IsSystemAdminAsync(services, userId, tenantId, cancellationToken))
+            || currentUser.ImpersonatorId is not null || !await SystemAdmins.IsSystemAdminAsync(services, userId, tenantId, cancellationToken))
         {
             return SystemAdminOnly;
+        }
+
+        // only after the admin check: others learn nothing about the clients
+        if (!FromOwnClient())
+        {
+            return WrongClient;
         }
 
         var left = currentUser.AuthenticatedAt is { } at ? StepUp.MaxAgeSeconds - (clock.GetUtcNow() - at).TotalSeconds : 0;

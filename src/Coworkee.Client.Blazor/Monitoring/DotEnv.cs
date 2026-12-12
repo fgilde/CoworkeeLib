@@ -7,7 +7,8 @@ public static class DotEnv
 {
     /// <summary>
     /// A Key Vault reference becomes a comment with its URL. A value with <c>$</c> is single-quoted, so neither dotenv nor Docker Compose expands it
-    /// (<c>'</c> as <c>\'</c>); one with whitespace, <c>#</c>, quotes or backslashes is double-quoted and escaped.
+    /// (<c>'</c> as <c>\'</c>, the form Docker Compose documents; the Node dotenv package keeps the backslash, and no form reads the same in both);
+    /// one with whitespace, <c>#</c>, quotes or backslashes is double-quoted and escaped.
     /// </summary>
     public static string Format(IEnumerable<(string Name, string? Value, string? KeyVaultUrl)> variables)
     {

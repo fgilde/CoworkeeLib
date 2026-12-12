@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "コンテナー アプリを読み取れませんでした。API の ID のロール割り当てを確認してください。",
   "Sign in again to see the environment.": "環境を表示するには再度サインインしてください。",
   "The resource or the variable does not exist.": "リソースまたは変数が存在しません。",
-  "The purpose is reveal or copy.": "目的は reveal または copy です。"
+  "The purpose is reveal or copy.": "目的は reveal または copy です。",
+  "Open this page in the administration app.": "このページは管理アプリで開いてください。"
 }

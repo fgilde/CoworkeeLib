@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "تعذرت قراءة تطبيقات الحاويات. تحقق من تعيين الدور لهوية API.",
   "Sign in again to see the environment.": "سجّل الدخول مجددًا لرؤية البيئة.",
   "The resource or the variable does not exist.": "المورد أو المتغير غير موجود.",
-  "The purpose is reveal or copy.": "الغرض هو reveal أو copy."
+  "The purpose is reveal or copy.": "الغرض هو reveal أو copy.",
+  "Open this page in the administration app.": "افتح هذه الصفحة في تطبيق الإدارة."
 }

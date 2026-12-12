@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Не вдалося прочитати контейнерні застосунки. Перевірте призначення ролі ідентичності API.",
   "Sign in again to see the environment.": "Увійдіть знову, щоб побачити середовище.",
   "The resource or the variable does not exist.": "Ресурс або змінна не існує.",
-  "The purpose is reveal or copy.": "Мета: reveal або copy."
+  "The purpose is reveal or copy.": "Мета: reveal або copy.",
+  "Open this page in the administration app.": "Відкрийте цю сторінку в застосунку адміністрування."
 }

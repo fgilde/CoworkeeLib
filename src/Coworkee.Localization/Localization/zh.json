@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "无法读取容器应用。请检查 API 标识的角色分配。",
   "Sign in again to see the environment.": "请重新登录以查看环境。",
   "The resource or the variable does not exist.": "资源或变量不存在。",
-  "The purpose is reveal or copy.": "用途为 reveal 或 copy。"
+  "The purpose is reveal or copy.": "用途为 reveal 或 copy。",
+  "Open this page in the administration app.": "请在管理应用中打开此页面。"
 }

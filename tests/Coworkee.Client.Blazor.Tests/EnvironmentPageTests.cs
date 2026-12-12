@@ -65,7 +65,18 @@ public sealed class EnvironmentPageTests : ClientTestBase
 
         var page = RenderPage();
 
-        page.Find("[data-testid='forbidden']").TextContent.ShouldBe("Only the administrators of the system tenant see the environment.");
+        page.Find("[data-testid='forbidden']").TextContent.Trim().ShouldBe("Only the administrators of the system tenant see the environment.");
+        page.FindAll("[data-testid='unlock']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void An_administrator_in_another_app_is_sent_to_the_administration_app()
+    {
+        _environment.GetAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new ApiException(403, EnvironmentErrorCodes.WrongClient, null));
+
+        var page = RenderPage();
+
+        page.Find("[data-testid='forbidden']").TextContent.Trim().ShouldBe("Open this page in the administration app.");
         page.FindAll("[data-testid='unlock']").ShouldBeEmpty();
     }
 

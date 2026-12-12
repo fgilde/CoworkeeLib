@@ -1660,7 +1660,7 @@
     {
       "version": "0.1.57",
       "breaking": [
-        "New endpoints GET /api/v1/admin/environment and POST /api/v1/admin/environment/{resource}/value: regenerate OpenAPI snapshots and SDKs. Only tokens of the clients in Coworkee:EnvironmentView:Clients open the environment view; the app host sets the client of AddWeb, apps without the app host set it themselves."
+        "New endpoints GET /api/v1/admin/environment and POST /api/v1/admin/environment/{resource}/value: regenerate OpenAPI snapshots and SDKs. Only tokens of the clients in Coworkee:EnvironmentView:Clients open the environment view; the app host sets the client of AddWeb, apps without the app host set it themselves. POST .../{resource}/value requires kind (Project, Container, Job); callers without it get 404 for containers and jobs."
       ],
       "needsMigration": false,
       "manual": []

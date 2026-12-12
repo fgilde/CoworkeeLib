@@ -16,7 +16,9 @@
 
 @if (_forbidden)
 {
-    <MudAlert Severity="Severity.Warning" Dense="Density.Dense" data-testid="forbidden">@L["Only the administrators of the system tenant see the environment."]</MudAlert>
+    <MudAlert Severity="Severity.Warning" Dense="Density.Dense" data-testid="forbidden">
+        @(_wrongClient ? L["Open this page in the administration app."] : L["Only the administrators of the system tenant see the environment."])
+    </MudAlert>
 }
 else if (_error is not null)
 {

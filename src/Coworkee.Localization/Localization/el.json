@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Δεν ήταν δυνατή η ανάγνωση των εφαρμογών κοντέινερ. Ελέγξτε την ανάθεση ρόλου της ταυτότητας του API.",
   "Sign in again to see the environment.": "Συνδεθείτε ξανά για να δείτε το περιβάλλον.",
   "The resource or the variable does not exist.": "Ο πόρος ή η μεταβλητή δεν υπάρχει.",
-  "The purpose is reveal or copy.": "Ο σκοπός είναι reveal ή copy."
+  "The purpose is reveal or copy.": "Ο σκοπός είναι reveal ή copy.",
+  "Open this page in the administration app.": "Ανοίξτε αυτή τη σελίδα στην εφαρμογή διαχείρισης."
 }

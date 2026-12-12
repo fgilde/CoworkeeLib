@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Kontejnerové aplikace se nepodařilo načíst. Zkontrolujte přiřazení role identitě API.",
   "Sign in again to see the environment.": "Pro zobrazení prostředí se znovu přihlaste.",
   "The resource or the variable does not exist.": "Prostředek nebo proměnná neexistuje.",
-  "The purpose is reveal or copy.": "Účel je reveal nebo copy."
+  "The purpose is reveal or copy.": "Účel je reveal nebo copy.",
+  "Open this page in the administration app.": "Otevřete tuto stránku v administrační aplikaci."
 }

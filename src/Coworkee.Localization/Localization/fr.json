@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Les applications conteneur n'ont pas pu être lues. Vérifiez l'attribution de rôle de l'identité de l'API.",
   "Sign in again to see the environment.": "Reconnectez-vous pour voir l'environnement.",
   "The resource or the variable does not exist.": "La ressource ou la variable n'existe pas.",
-  "The purpose is reveal or copy.": "L'objectif est reveal ou copy."
+  "The purpose is reveal or copy.": "L'objectif est reveal ou copy.",
+  "Open this page in the administration app.": "Ouvrez cette page dans l'application d'administration."
 }

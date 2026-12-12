@@ -75,15 +75,13 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
         await ShouldBeProblemAsync(response, HttpStatusCode.Forbidden, EnvironmentErrorCodes.SystemAdminOnly);
     }
 
-    // a token of another client (a partner's app, the MCP or developer portal client) is no way in, a fresh sign-in there neither
+    // an API key or a service client is no way in, with a fresh sign-in time neither
     [Fact]
-    public async Task Tokens_of_other_clients_API_keys_and_service_clients_are_refused()
+    public async Task API_keys_and_service_clients_are_refused()
     {
         var admin = _setup.AdminUserId.ToString();
         string[][] callers =
         [
-            [Fresh, "client_id=partner-app"],
-            [Fresh],
             [Fresh, Web, $"{ApiKeyDefaults.IdClaim}={Guid.NewGuid()}"],
             [Fresh, $"client_id={admin}"],
         ];
@@ -95,6 +93,25 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
             (await app.As(_setup.AdminUserId, _setup.TenantId, claims).PostAsJsonAsync($"{Url}/demo-api/value",
                 new EnvironmentValueRequest("ConnectionStrings__db", "reveal", EnvironmentResourceKind.Project), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, string.Join(';', claims));
         }
+    }
+
+    // the administrator in another app of the deployment (a frontend of AddBffClient, a partner's app) learns where the page works
+    [Fact]
+    public async Task The_administrator_with_a_token_of_another_client_is_sent_to_the_administration_app()
+    {
+        foreach (var claims in new[] { new[] { Fresh, "client_id=demo-portal" }, [Fresh] })
+        {
+            var client = app.As(_setup.AdminUserId, _setup.TenantId, claims);
+            await ShouldBeProblemAsync(await client.GetAsync(Url, Ct), HttpStatusCode.Forbidden, EnvironmentErrorCodes.WrongClient);
+            await ShouldBeProblemAsync(await client.PostAsJsonAsync($"{Url}/demo-api/value",
+                new EnvironmentValueRequest("ConnectionStrings__db", "reveal", EnvironmentResourceKind.Project), Ct), HttpStatusCode.Forbidden, EnvironmentErrorCodes.WrongClient);
+        }
+
+        (await EntriesAsync(SecurityActions.EnvironmentViewed)).ShouldAllBe(e => !e.Succeeded && e.Reason == "wrong_client");
+        // others still hear only that the page is for the administrators of the system tenant
+        var other = await app.CreateTenantAdminAsync();
+        await ShouldBeProblemAsync(await app.As(other.UserId, other.TenantId, Fresh, "client_id=demo-portal").GetAsync(Url, Ct), HttpStatusCode.Forbidden,
+            EnvironmentErrorCodes.SystemAdminOnly);
     }
 
     [Fact]

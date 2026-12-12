@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "មិនអាចអានកម្មវិធីកុងតឺន័របានទេ។ សូមពិនិត្យការកំណត់តួនាទីនៃអត្តសញ្ញាណ API។",
   "Sign in again to see the environment.": "សូមចូលម្តងទៀតដើម្បីមើលបរិស្ថាន។",
   "The resource or the variable does not exist.": "ធនធាន ឬអថេរមិនមានទេ។",
-  "The purpose is reveal or copy.": "គោលបំណងគឺ reveal ឬ copy។"
+  "The purpose is reveal or copy.": "គោលបំណងគឺ reveal ឬ copy។",
+  "Open this page in the administration app.": "សូមបើកទំព័រនេះនៅក្នុងកម្មវិធីគ្រប់គ្រង។"
 }

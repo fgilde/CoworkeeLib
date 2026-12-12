@@ -31,6 +31,7 @@ public partial class EnvironmentVariables
     private string? _error;
     private bool _locked;
     private bool _forbidden;
+    private bool _wrongClient;
     private bool _busy;
 
     // counts the locks: an answer that set out before the last one is dropped, it neither shows, nor reaches the clipboard, nor unlocks
@@ -151,6 +152,7 @@ public partial class EnvironmentVariables
             Lock();
             _locked = false;
             _forbidden = true;
+            _wrongClient = exception.Code == EnvironmentErrorCodes.WrongClient;
         }
         else
         {

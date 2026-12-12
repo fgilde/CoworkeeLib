@@ -66,9 +66,10 @@ internal sealed class EnvironmentHandlers(EnvironmentAccess access, EnvironmentS
     private async Task<Error?> CheckAsync(string action, object? details, CancellationToken cancellationToken)
     {
         var error = await access.CheckAsync(cancellationToken);
-        if (error == EnvironmentAccess.SystemAdminOnly)
+        if (error == EnvironmentAccess.SystemAdminOnly || error == EnvironmentAccess.WrongClient)
         {
-            await securityLog.WriteAsync(new SecurityLogEntry(action, Succeeded: false, Reason: "system_admin_only", Details: details), cancellationToken);
+            await securityLog.WriteAsync(new SecurityLogEntry(action, Succeeded: false, Reason: error == EnvironmentAccess.WrongClient ? "wrong_client" : "system_admin_only",
+                Details: details), cancellationToken);
         }
 
         return error;

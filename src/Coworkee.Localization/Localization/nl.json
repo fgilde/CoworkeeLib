@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "De container-apps konden niet worden gelezen. Controleer de roltoewijzing van de identiteit van de API.",
   "Sign in again to see the environment.": "Meld u opnieuw aan om de omgeving te zien.",
   "The resource or the variable does not exist.": "De resource of de variabele bestaat niet.",
-  "The purpose is reveal or copy.": "Het doel is reveal of copy."
+  "The purpose is reveal or copy.": "Het doel is reveal of copy.",
+  "Open this page in the administration app.": "Open deze pagina in de beheer-app."
 }

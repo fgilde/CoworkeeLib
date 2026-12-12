@@ -3313,5 +3313,6 @@
   "The container apps could not be read. Check the role assignment of the API's identity.": "Kapsayıcı uygulamaları okunamadı. API kimliğinin rol atamasını kontrol edin.",
   "Sign in again to see the environment.": "Ortamı görmek için yeniden oturum açın.",
   "The resource or the variable does not exist.": "Kaynak veya değişken yok.",
-  "The purpose is reveal or copy.": "Amaç reveal veya copy olmalıdır."
+  "The purpose is reveal or copy.": "Amaç reveal veya copy olmalıdır.",
+  "Open this page in the administration app.": "Bu sayfayı yönetim uygulamasında açın."
 }
