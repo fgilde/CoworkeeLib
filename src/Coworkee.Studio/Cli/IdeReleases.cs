@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace Coworkee.Studio.Cli;
 
 /// <summary>The newest IDE extension release: its version and the download of each asset.</summary>
-public sealed record IdeRelease(string Version, string VsixUrl, string JetBrainsZipUrl);
+/// <summary>The assets of a release; the digests (<c>sha256:&lt;hex&gt;</c>, from GitHub) check the downloads, null when GitHub lists none.</summary>
+public sealed record IdeRelease(string Version, string VsixUrl, string JetBrainsZipUrl, string? VsixDigest = null, string? ZipDigest = null);
 
 /// <summary>The newest <c>ide-v*</c> release of the Coworkee repository on GitHub (before and besides the marketplaces).</summary>
 public static class IdeReleases
@@ -40,9 +41,9 @@ public static class IdeReleases
 
             var vsix = Asset(assets, $"Coworkee.VisualStudio-{version}.vsix");
             var zip = Asset(assets, $"coworkee-ide-{version}.zip");
-            if (vsix is not null && zip is not null && (newestNumber is null || number > newestNumber))
+            if (vsix is { } v && zip is { } z && (newestNumber is null || number > newestNumber))
             {
-                (newest, newestNumber) = (new IdeRelease(version, vsix, zip), number);
+                (newest, newestNumber) = (new IdeRelease(version, v.Url, z.Url, v.Digest, z.Digest), number);
             }
         }
 
@@ -71,8 +72,25 @@ public static class IdeReleases
         }
     }
 
-    private static string? Asset(JsonElement assets, string name) => assets.EnumerateArray()
-        .Where(a => a.TryGetProperty("name", out var n) && n.GetString() == name && a.TryGetProperty("browser_download_url", out _))
-        .Select(a => a.GetProperty("browser_download_url").GetString())
+    private static (string Url, string? Digest)? Asset(JsonElement assets, string name) => assets.EnumerateArray()
+        .Where(a => a.TryGetProperty("name", out var n) && n.GetString() == name && a.TryGetProperty("browser_download_url", out var u) && u.GetString() is not null)
+        .Select(a => ((string Url, string? Digest)?)(a.GetProperty("browser_download_url").GetString()!,
+            a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null))
         .FirstOrDefault();
+
+    /// <summary>Throws when the file's SHA-256 is not the <paramref name="digest"/> (<c>sha256:&lt;hex&gt;</c>); no digest: nothing to check.</summary>
+    public static void Verify(string path, string? digest)
+    {
+        if (digest is null)
+        {
+            return;
+        }
+
+        using var file = File.OpenRead(path);
+        var actual = "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(file));
+        if (!string.Equals(actual, digest, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException($"{Path.GetFileName(path)} does not match the checksum of the release ({digest}).");
+        }
+    }
 }

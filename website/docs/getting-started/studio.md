@@ -198,7 +198,7 @@ The Azure CLI keeps its sign-in and settings in one folder, `~/.azure` unless th
 
 ## Extensions
 
-**Extensions** in the title bar lists every Visual Studio install and every Rider version on this machine, with the installed version of the [IDE extension](ide-extensions.md) and the newest one from the `ide-v*` releases on GitHub. **Install**, **Update** and **Remove** work per IDE: for Visual Studio through `VSIXInstaller`, for Rider through the plugin marketplace or the release zip. The IDE has to be closed; the card says so and continues once it is.
+**Extensions** in the title bar lists every Visual Studio install (2022 from 17.14 on) and every installed Rider version on this machine, with the installed version of the [IDE extension](ide-extensions.md) and the newest one from the `ide-v*` releases on GitHub. **Install**, **Update** and **Remove** work per IDE: for Visual Studio through `VSIXInstaller`, for Rider by unpacking the release zip into the plugins folder of that Rider version (downloads are checked against the release checksums). The IDE has to be closed; the card says so and continues once it is.
 
 ![Extensions](../assets/screenshots/studio-extensions-light.webp)
 

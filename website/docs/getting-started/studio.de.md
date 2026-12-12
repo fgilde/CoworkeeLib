@@ -198,7 +198,7 @@ Die Azure CLI hält ihre Anmeldung und Einstellungen in einem Ordner, `~/.azure`
 
 ## Erweiterungen
 
-**Erweiterungen** in der Titelleiste listet jede Visual-Studio-Installation und jede Rider-Version auf diesem Rechner, mit der installierten Version der [IDE-Erweiterung](ide-extensions.md) und der neuesten aus den `ide-v*`-Releases auf GitHub. **Installieren**, **Aktualisieren** und **Entfernen** gehen pro IDE: für Visual Studio über `VSIXInstaller`, für Rider über den Plugin-Marketplace oder das Release-Zip. Die IDE muss geschlossen sein; die Karte sagt das und macht weiter, sobald sie es ist.
+**Erweiterungen** in der Titelleiste listet jede Visual-Studio-Installation (2022 ab 17.14) und jede installierte Rider-Version auf diesem Rechner, mit der installierten Version der [IDE-Erweiterung](ide-extensions.md) und der neuesten aus den `ide-v*`-Releases auf GitHub. **Installieren**, **Aktualisieren** und **Entfernen** gehen pro IDE: für Visual Studio über `VSIXInstaller`, für Rider, indem das Release-Zip in den Plugin-Ordner genau dieser Rider-Version entpackt wird (Downloads werden gegen die Prüfsummen des Releases geprüft). Die IDE muss geschlossen sein; die Karte sagt das und macht weiter, sobald sie es ist.
 
 ![Erweiterungen](../assets/screenshots/studio-extensions-light-de.webp)
 

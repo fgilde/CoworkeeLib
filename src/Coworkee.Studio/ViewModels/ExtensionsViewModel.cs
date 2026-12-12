@@ -10,7 +10,7 @@ namespace Coworkee.Studio.ViewModels;
 
 /// <summary>
 /// The Coworkee extension for every Visual Studio and Rider of this machine: found through vswhere and the JetBrains folders,
-/// installed from the newest <c>ide-v*</c> release (Rider: from the marketplace when it lists the plugin).
+/// installed from the newest <c>ide-v*</c> release (Rider: its zip unpacked into the plugins folder of the card's version).
 /// </summary>
 public sealed partial class ExtensionsViewModel(
     MainViewModel main,
@@ -28,8 +28,8 @@ public sealed partial class ExtensionsViewModel(
 
     public ObservableCollection<ExtensionCardViewModel> Cards { get; } = [];
 
-    /// <summary>The download folder of the release assets.</summary>
-    public string DownloadFolder { get; init; } = Path.Combine(Path.GetTempPath(), "coworkee-ide");
+    /// <summary>The download folder of the release assets; null: a fresh private temp folder per download, deleted after the install.</summary>
+    public string? DownloadFolder { get; init; }
 
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(2);
 
@@ -91,11 +91,12 @@ public sealed partial class ExtensionsViewModel(
             return;
         }
 
+        var folder = DownloadFolder is null ? Directory.CreateTempSubdirectory("coworkee-ide-").FullName : Path.Combine(DownloadFolder, release.Version);
         try
         {
             if (card.IsVisualStudio)
             {
-                var vsix = await DownloadAsync(release.VsixUrl, $"Coworkee.VisualStudio-{release.Version}.vsix", cancellationToken);
+                var vsix = await DownloadAsync(release.VsixUrl, release.VsixDigest, Path.Combine(folder, $"Coworkee.VisualStudio-{release.Version}.vsix"), cancellationToken);
                 if (await RunAsync(card, IdeInstaller.VsixInstall(card.Install, vsix), cancellationToken))
                 {
                     Installed(card, release.Version);
@@ -104,18 +105,8 @@ public sealed partial class ExtensionsViewModel(
                 return;
             }
 
-            if (card.Install.Launcher is not null && await IdeInstaller.ListedInMarketplaceAsync(http, cancellationToken))
-            {
-                if (await RunAsync(card, IdeInstaller.RiderInstallPlugins(card.Install), cancellationToken))
-                {
-                    Installed(card, release.Version);
-                }
-
-                return;
-            }
-
-            var zip = await DownloadAsync(release.JetBrainsZipUrl, $"coworkee-ide-{release.Version}.zip", cancellationToken);
-            IdeInstaller.UnzipPlugin(zip, card.Install.ExtensionsFolder);
+            var zip = await DownloadAsync(release.JetBrainsZipUrl, release.ZipDigest, Path.Combine(folder, $"coworkee-ide-{release.Version}.zip"), cancellationToken);
+            await Task.Run(() => IdeInstaller.UnzipPlugin(zip, card.Install.ExtensionsFolder), cancellationToken);
             Installed(card, release.Version);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or Win32Exception)
@@ -124,6 +115,25 @@ public sealed partial class ExtensionsViewModel(
         }
         catch (OperationCanceledException)
         {
+        }
+        finally
+        {
+            if (DownloadFolder is null)
+            {
+                TryDelete(folder);
+            }
+        }
+    }
+
+    private static void TryDelete(string folder)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // the vsix installer may still hold the file; the temp folder is cleaned by the system
         }
     }
 
@@ -173,11 +183,11 @@ public sealed partial class ExtensionsViewModel(
         return false;
     }
 
-    private async Task<string> DownloadAsync(string url, string name, CancellationToken cancellationToken)
+    private async Task<string> DownloadAsync(string url, string? digest, string path, CancellationToken cancellationToken)
     {
-        var path = Path.Combine(DownloadFolder, Latest ?? "latest", name);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await (download ?? HttpDownload)(url, path, cancellationToken);
+        IdeReleases.Verify(path, digest);
         return path;
     }
 

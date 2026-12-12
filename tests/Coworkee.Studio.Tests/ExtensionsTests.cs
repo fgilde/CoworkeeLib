@@ -18,6 +18,10 @@ public sealed class ExtensionsTests
         [
           { "instanceId": "abc", "installationPath": "C:\\VS\\2022\\Community", "installationVersion": "17.14.36301.6", "displayName": "Visual Studio Community 2022",
             "productId": "Microsoft.VisualStudio.Product.Community", "catalog": { "productLineVersion": "2022" } },
+          { "instanceId": "vs2019", "installationPath": "C:\\VS\\2019\\Community", "installationVersion": "16.11.5", "displayName": "Visual Studio Community 2019",
+            "productId": "Microsoft.VisualStudio.Product.Community" },
+          { "instanceId": "old2022", "installationPath": "C:\\VS\\2022\\Pro", "installationVersion": "17.8.3", "displayName": "Visual Studio Professional 2022",
+            "productId": "Microsoft.VisualStudio.Product.Professional" },
           { "instanceId": "def", "installationPath": "C:\\VS\\18\\Enterprise", "installationVersion": "18.0.11205.157", "displayName": "Visual Studio Enterprise 2026",
             "productId": "Microsoft.VisualStudio.Product.Enterprise", "isPrerelease": true, "catalog": { "productLineVersion": "18" } }
         ]
@@ -45,7 +49,16 @@ public sealed class ExtensionsTests
     }
 
     internal static IdeFolders Folders(TempFolder folder, string? vswhere = null) =>
-        new(folder.File("local"), folder.File("roaming"), folder.File("home"), vswhere, [folder.File("toolbox/rider.cmd")]);
+        new(folder.File("local"), folder.File("roaming"), folder.File("home"), vswhere, [Path.Combine(folder.Path, "programs", "*Rider*", "product-info.json")]);
+
+    /// <summary>An installed Rider as Toolbox puts it: programs/Rider x/product-info.json naming its config folder.</summary>
+    internal static string RiderInstall(TempFolder folder, string dataDirectory, string productCode = "RD")
+    {
+        var install = Path.Combine(folder.Path, "programs", $"{(productCode == "RD" ? "Rider" : "IntelliJ IDEA")} {dataDirectory}");
+        Directory.CreateDirectory(install);
+        File.WriteAllText(Path.Combine(install, "product-info.json"), $$"""{ "name": "x", "version": "1", "productCode": "{{productCode}}", "dataDirectoryName": "{{dataDirectory}}" }""");
+        return install;
+    }
 
     [Fact]
     public void Visual_Studio_installs_come_from_vswhere_with_the_installed_extension_version()
@@ -75,15 +88,64 @@ public sealed class ExtensionsTests
         Directory.CreateDirectory(Path.Combine(root, "Rider2025.1"));
         Directory.CreateDirectory(Path.Combine(root, "Rider"));
         Directory.CreateDirectory(Path.Combine(root, "IntelliJIdea2025.1"));
+        // left behind by an uninstalled Rider: no card
+        Directory.CreateDirectory(Path.Combine(root, "Rider2023.3"));
         Jar(folders.RiderPlugins("Rider2024.3"), "0.2.0");
-        Directory.CreateDirectory(Path.GetDirectoryName(folder.File("toolbox/rider.cmd"))!);
-        File.WriteAllText(folder.File("toolbox/rider.cmd"), "");
+        var install = RiderInstall(folder, "Rider2024.3");
+        RiderInstall(folder, "Rider2025.1");
+        RiderInstall(folder, "IntelliJIdea2025.1", productCode: "IU");
 
         var installs = IdeDetection.Rider(folders);
 
         installs.Select(i => (i.Name, i.Version, i.InstalledVersion)).ShouldBe([("Rider 2024.3", "2024.3", "0.2.0"), ("Rider 2025.1", "2025.1", (string?)null)]);
         installs[0].ExtensionsFolder.ShouldBe(folders.RiderPlugins("Rider2024.3"));
-        installs[0].Launcher.ShouldBe(folder.File("toolbox/rider.cmd"));
+        installs[0].InstallPath.ShouldBe(install);
+        installs[0].Launcher.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_failing_plugin_swap_keeps_the_old_plugin()
+    {
+        using var folder = new TempFolder();
+        var plugins = folder.File("plugins");
+        Jar(plugins, "0.1.0");
+        var staging = folder.File("staging");
+        Jar(staging, "0.2.0");
+        ZipFile.CreateFromDirectory(staging, folder.File("new.zip"));
+
+        Should.Throw<IOException>(() => IdeInstaller.UnzipPlugin(folder.File("new.zip"), plugins, (_, _) => throw new IOException("locked")));
+
+        File.Exists(Path.Combine(plugins, "coworkee-ide", "lib", "coworkee-ide-0.1.0.jar")).ShouldBeTrue();
+        Directory.GetDirectories(plugins).ShouldBe([Path.Combine(plugins, "coworkee-ide")]);
+    }
+
+    [Fact]
+    public void Downloads_are_checked_against_the_digest_of_the_release()
+    {
+        using var folder = new TempFolder();
+        var file = folder.File("a.zip");
+        File.WriteAllText(file, "abc");
+        const string Sha = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+        IdeReleases.Verify(file, Sha);
+        IdeReleases.Verify(file, null);
+        Should.Throw<InvalidDataException>(() => IdeReleases.Verify(file, "sha256:" + new string('0', 64)));
+        IdeReleases.Parse("""[{ "tag_name": "ide-v0.2.0", "assets": [{ "name": "Coworkee.VisualStudio-0.2.0.vsix", "browser_download_url": "v", "digest": "sha256:aa" }, { "name": "coworkee-ide-0.2.0.zip", "browser_download_url": "z" }] }]""")
+            .ShouldBe(new IdeRelease("0.2.0", "v", "z", "sha256:aa", null));
+    }
+
+    [Fact]
+    public async Task A_download_that_does_not_match_its_digest_is_not_installed()
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder);
+        await machine.Page.RefreshAsync();
+        machine.Page.Show(machine.Page.Cards.Select(c => c.Install).ToList(), new IdeRelease("0.2.0", "https://x/v.vsix", "https://x/z.zip", "sha256:" + new string('0', 64)));
+
+        await machine.Card("abc").ActionCommand.ExecuteAsync(null);
+
+        machine.Started.ShouldBeEmpty();
+        machine.Card("abc").Message.ShouldStartWith("The extension could not be installed:");
     }
 
     [Fact]
@@ -109,18 +171,21 @@ public sealed class ExtensionsTests
     }
 
     [Fact]
-    public void Launcher_patterns_take_the_newest_matching_folder()
+    public void Patterns_match_every_folder_of_each_star()
     {
         using var folder = new TempFolder();
-        foreach (var version in new[] { "2024.3", "2025.1" })
+        foreach (var path in new[] { "apps/Rider/ch-0/243.1/product-info.json", "apps/Rider/ch-1/251.2/product-info.json", "apps/Rider/ch-1/251.3/other.json" })
         {
-            Directory.CreateDirectory(folder.File($"JetBrains/JetBrains Rider {version}/bin"));
-            File.WriteAllText(folder.File($"JetBrains/JetBrains Rider {version}/bin/rider64.exe"), "");
+            Directory.CreateDirectory(Path.GetDirectoryName(folder.File(path))!);
+            File.WriteAllText(folder.File(path), "{}");
         }
 
-        var folders = new IdeFolders("", "", "", null, [folder.File("missing.cmd"), Path.Combine(folder.Path, "JetBrains", "JetBrains Rider *", "bin", "rider64.exe")]);
-
-        folders.RiderLauncher().ShouldBe(Path.Combine(folder.Path, "JetBrains", "JetBrains Rider 2025.1", "bin", "rider64.exe"));
+        IdeFolders.Expand(Path.Combine(folder.Path, "apps", "Rider", "*", "*", "product-info.json")).ShouldBe(
+        [
+            Path.Combine(folder.Path, "apps", "Rider", "ch-0", "243.1", "product-info.json"),
+            Path.Combine(folder.Path, "apps", "Rider", "ch-1", "251.2", "product-info.json"),
+        ]);
+        IdeFolders.Expand(Path.Combine(folder.Path, "missing", "*", "product-info.json")).ShouldBeEmpty();
     }
 
     internal const string Releases = """
@@ -285,15 +350,16 @@ public sealed class ExtensionsTests
     }
 
     [Fact]
-    public async Task Rider_without_marketplace_listing_gets_the_release_zip_unpacked()
+    public async Task Rider_gets_the_release_zip_unpacked_into_the_plugins_folder_of_its_own_version()
     {
         using var folder = new TempFolder();
         using var machine = new Machine(folder);
         Directory.CreateDirectory(Path.Combine(machine.Folders.RiderConfigRoots[0], "Rider2025.1"));
+        Directory.CreateDirectory(Path.Combine(machine.Folders.RiderConfigRoots[0], "Rider2025.2"));
+        RiderInstall(folder, "Rider2025.1");
+        RiderInstall(folder, "Rider2025.2");
         var plugins = machine.Folders.RiderPlugins("Rider2025.1");
         Jar(plugins, "0.1.0");
-        Directory.CreateDirectory(Path.GetDirectoryName(folder.File("toolbox/rider.cmd"))!);
-        File.WriteAllText(folder.File("toolbox/rider.cmd"), "");
         await machine.Page.RefreshAsync();
         var card = machine.Card("Rider2025.1");
         card.StateText.ShouldBe("Update to 0.2.0");
@@ -304,7 +370,8 @@ public sealed class ExtensionsTests
         File.Exists(Path.Combine(plugins, "coworkee-ide", "lib", "coworkee-ide-0.2.0.jar")).ShouldBeTrue();
         File.Exists(Path.Combine(plugins, "coworkee-ide", "lib", "coworkee-ide-0.1.0.jar")).ShouldBeFalse();
         Directory.GetDirectories(plugins).ShouldBe([Path.Combine(plugins, "coworkee-ide")]);
-        IdeDetection.Rider(machine.Folders).Single().InstalledVersion.ShouldBe("0.2.0");
+        IdeDetection.Rider(machine.Folders).Select(i => i.InstalledVersion).ShouldBe(["0.2.0", null]);
+        Directory.Exists(machine.Folders.RiderPlugins("Rider2025.2")).ShouldBeFalse();
     }
 
     [Fact]
@@ -316,6 +383,7 @@ public sealed class ExtensionsTests
         Directory.CreateDirectory(extension);
         File.WriteAllText(Path.Combine(extension, "extension.vsixmanifest"), Manifest("Coworkee.VisualStudio", "0.2.0"));
         Directory.CreateDirectory(Path.Combine(machine.Folders.RiderConfigRoots[0], "Rider2025.1"));
+        RiderInstall(folder, "Rider2025.1");
         var plugins = machine.Folders.RiderPlugins("Rider2025.1");
         Jar(plugins, "0.2.0");
         await machine.Page.RefreshAsync();

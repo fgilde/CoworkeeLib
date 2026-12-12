@@ -15,6 +15,9 @@ public static partial class IdeDetection
     /// <summary>The folder the plugin zip unpacks to inside Rider's plugins folder.</summary>
     public const string PluginFolder = "coworkee-ide";
 
+    /// <summary>The oldest Visual Studio the VSIX installs into (InstallationTarget of source.extension.vsixmanifest).</summary>
+    public static readonly Version MinimumVisualStudio = new(17, 14);
+
     /// <summary>The installs of <c>vswhere -all -prerelease -format json</c>, with the extension version of each instance.</summary>
     public static IReadOnlyList<IdeInstall> VisualStudio(string vswhereJson, string localAppData)
     {
@@ -33,6 +36,12 @@ public static partial class IdeDetection
             }
 
             var version = Text(vs, "installationVersion") ?? string.Empty;
+            // the extension needs 17.14 (its SDK and System.Text.Json); VS 2019 and older 2022 builds get no card
+            if (!System.Version.TryParse(version, out var number) || number < MinimumVisualStudio)
+            {
+                continue;
+            }
+
             var major = version.Split('.')[0];
             var userExtensions = Path.Combine(localAppData, "Microsoft", "VisualStudio", $"{major}.0_{id}", "Extensions");
             var edition = Text(vs, "productId")?.Split('.')[^1] ?? string.Empty;
@@ -45,25 +54,25 @@ public static partial class IdeDetection
         return installs;
     }
 
-    /// <summary>One install per <c>Rider2024.3</c> folder of the config roots, with the plugin version of its jar.</summary>
+    /// <summary>One install per <c>Rider2024.3</c> folder of the config roots that an installed Rider uses, with the plugin version of its jar.</summary>
     public static IReadOnlyList<IdeInstall> Rider(IdeFolders folders)
     {
-        var launcher = folders.RiderLauncher();
+        var installed = folders.RiderInstalls();
         var installs = new List<IdeInstall>();
         foreach (var root in folders.RiderConfigRoots.Where(Directory.Exists))
         {
             foreach (var config in Directory.GetDirectories(root, "Rider*").Order(StringComparer.OrdinalIgnoreCase))
             {
                 var folderName = Path.GetFileName(config);
-                if (RiderFolder().Match(folderName) is not { Success: true } match)
+                if (RiderFolder().Match(folderName) is not { Success: true } match || !installed.TryGetValue(folderName, out var installPath))
                 {
                     continue;
                 }
 
                 var plugins = folders.RiderPlugins(folderName);
                 var jar = Path.Combine(plugins, PluginFolder, "lib");
-                var installed = Directory.Exists(jar) ? Directory.GetFiles(jar, $"{PluginFolder}-*.jar").Select(PluginVersion).FirstOrDefault(v => v is not null) : null;
-                installs.Add(new IdeInstall(IdeKind.Rider, folderName, $"Rider {match.Groups[1].Value}", string.Empty, match.Groups[1].Value, config, launcher, plugins, installed));
+                var plugin = Directory.Exists(jar) ? Directory.GetFiles(jar, $"{PluginFolder}-*.jar").Select(PluginVersion).FirstOrDefault(v => v is not null) : null;
+                installs.Add(new IdeInstall(IdeKind.Rider, folderName, $"Rider {match.Groups[1].Value}", string.Empty, match.Groups[1].Value, installPath, null, plugins, plugin));
             }
         }
 
