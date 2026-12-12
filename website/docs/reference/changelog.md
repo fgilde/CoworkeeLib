@@ -2,6 +2,10 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Web components: the files of the widgets app (`/widgets/_framework/…`, `/_content/…`, `MapStaticAssets` on the API) carry `Access-Control-Allow-Origin: *` on every answer, also to a request without `Origin`; CORS added it only when the request named an origin. The browser keeps a fingerprinted file for a year and hands its copy to every page of the same site. Where the web app and the API are sister domains of one site (Azure Container Apps), the developer portal's external preview loaded the runtime same-origin, without the header, and the *As me* preview (`/bff/widgets/frame`, the web app's origin) then got that copy and refused it: the runtime never started and the component kept its skeleton. No action needed; update the packages. A browser that cached the files before keeps its copies of the unchanged runtime files: clear the site's cached files once (DevTools: *Empty cache and hard reload*). See [Web components](../web/web-components.md#endpoints).
+
 ## 0.1.54 (2026-12-11)
 
 - MudBlazor.Extensions 9.14.6: the navigation and header editors (`MudExTreeEdit`) are a tree for screen readers in every view mode: `role="tree"`, nodes as `treeitem` with `aria-expanded` (the real open state), `aria-selected`, `aria-level` and their position; Right opens a section or moves to its first entry, Left closes it or moves to its parent. No action needed.

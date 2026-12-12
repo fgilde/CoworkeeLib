@@ -12,5 +12,6 @@
     <!-- the captcha of the in-app widgets (cw-bus.js imports it), inlined into cw.js when it is served: one source for both -->
     <EmbeddedResource Include="..\Coworkee.Widgets\wwwroot\cw-captcha.js" LogicalName="Coworkee.Widgets.Server.Assets.cw-captcha.js" />
     <InternalsVisibleTo Include="Coworkee.Widgets.E2E.Tests" />
+    <InternalsVisibleTo Include="Coworkee.Widgets.Server.Tests" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,7 @@
 using Coworkee.Application.Html;
 using Coworkee.Contracts.Widgets;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Widgets.Server;
@@ -39,12 +40,24 @@ public static class WidgetHostingExtensions
     }
 
     // MapStaticAssets throws at startup without the host's endpoints manifest (an API without a widgets app, test hosts)
-    internal static void MapWidgetsApp(WebApplication app)
+    internal static void MapWidgetsApp(WebApplication app, string? manifest = null)
     {
-        var manifest = Path.Combine(AppContext.BaseDirectory, $"{app.Environment.ApplicationName}.staticwebassets.endpoints.json");
+        manifest ??= Path.Combine(AppContext.BaseDirectory, $"{app.Environment.ApplicationName}.staticwebassets.endpoints.json");
         if (File.Exists(manifest))
         {
-            app.MapStaticAssets().RequireCors(WidgetCors.Assets);
+            app.MapStaticAssets(manifest).RequireCors(WidgetCors.Assets).Add(endpoint => endpoint.RequestDelegate = AnyOrigin(endpoint.RequestDelegate!));
         }
     }
+
+    /// <summary>
+    /// <c>Access-Control-Allow-Origin: *</c> on every answer, also without an <c>Origin</c> (CORS adds it only then). The browser keeps the fingerprinted
+    /// files for a year and hands its copy to every page of the same site: one loaded without the header (the frame on the API's origin, the external
+    /// preview) refused the files to a page of another origin of that site (the developer portal's "as me" frame, a sister domain): the runtime never
+    /// started and the widgets kept their skeleton.
+    /// </summary>
+    internal static RequestDelegate AnyOrigin(RequestDelegate next) => context =>
+    {
+        context.Response.Headers.AccessControlAllowOrigin = "*";
+        return next(context);
+    };
 }

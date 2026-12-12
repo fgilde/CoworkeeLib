@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Coworkee.AspNetCore.RateLimiting;
 using Coworkee.Contracts.Widgets;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.Widgets.Server.Tests;
@@ -48,6 +50,44 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
         var manifest = await GetAsync(app.GetTestClient(), "/widgets/manifest.json");
         manifest.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await manifest.Content.ReadFromJsonAsync<WidgetManifestDto>(Ct))!.Widgets.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_files_of_the_widgets_app_allow_any_origin_also_when_asked_without_one()
+    {
+        // the browser keeps a fingerprinted file for a year and hands its copy to every page of the same site: the frame on the API's origin asks
+        // without Origin, the "as me" frame of the web app (a sister domain) then gets that copy, and without the header it refuses it
+        var root = Directory.CreateTempSubdirectory("cw-assets-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "widgets", "_framework"));
+            await File.WriteAllTextAsync(Path.Combine(root, "widgets", "_framework", "App.abc123.wasm"), "wasm", Ct);
+            var manifest = Path.Combine(root, "endpoints.json");
+            await File.WriteAllTextAsync(manifest, """
+                {"Version":1,"ManifestType":"Publish","Endpoints":[{"Route":"widgets/_framework/App.abc123.wasm","AssetFile":"widgets/_framework/App.abc123.wasm",
+                "Selectors":[],"ResponseHeaders":[{"Name":"Cache-Control","Value":"max-age=31536000, immutable"},{"Name":"Content-Length","Value":"4"},
+                {"Name":"Content-Type","Value":"application/wasm"},{"Name":"ETag","Value":"\"x\""}],"EndpointProperties":[]}]}
+                """, Ct);
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = root, EnvironmentName = Environments.Production });
+            builder.WebHost.UseTestServer();
+            builder.Services.AddCors(cors => cors.AddPolicy(WidgetCors.Assets, policy => policy.AllowAnyOrigin().WithMethods("GET")));
+            await using var app = builder.Build();
+            app.UseCors();
+            WidgetHostingExtensions.MapWidgetsApp(app, manifest);
+            await app.StartAsync(Ct);
+
+            foreach (var origin in new[] { null, "https://web.example" })
+            {
+                var response = await GetAsync(app.GetTestClient(), "/widgets/_framework/App.abc123.wasm", origin);
+                response.StatusCode.ShouldBe(HttpStatusCode.OK);
+                response.Headers.CacheControl!.MaxAge.ShouldBe(TimeSpan.FromDays(365));
+                response.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["*"], $"Origin: {origin ?? "none"}");
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

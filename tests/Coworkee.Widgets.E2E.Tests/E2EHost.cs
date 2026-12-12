@@ -290,6 +290,7 @@ public sealed class E2EHost : DatabaseFixture
                 FileProvider = files,
                 RequestPath = path,
                 ServeUnknownFileTypes = true,
+                // as the API answers them (WidgetHostingExtensions.AnyOrigin): with the header also to a request without Origin
                 OnPrepareResponse = file => file.Context.Response.Headers.AccessControlAllowOrigin = "*",
             });
         }
