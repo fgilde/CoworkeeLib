@@ -59,7 +59,7 @@ public sealed record IdeTheme(bool Dark, string? Accent = null, string? Backgrou
         var typography = theme.Typography;
         foreach (var (text, scale, weight) in new (BaseTypography Text, double Scale, string? Weight)[]
         {
-            (typography.Default, 1, null), (typography.Body1, 1, null), (typography.Body2, 0.95, null), (typography.Button, 1, "500"),
+            (typography.Default, 1, null), (typography.Body1, 1, null), (typography.Body2, 0.95, null), (typography.Button, 0.93, "500"),
             (typography.Caption, 0.85, null), (typography.Overline, 0.8, null), (typography.Subtitle1, 1.05, "600"), (typography.Subtitle2, 1, "600"),
             (typography.H6, 1.3, "600"), (typography.H5, 1.5, "600"), (typography.H4, 1.75, "600"), (typography.H3, 2, "600"), (typography.H2, 2.4, "600"), (typography.H1, 2.8, "600"),
         })

@@ -1,0 +1,31 @@
+@* how an entity is generated: mirrored in the browser, Mapperly instead of a ToDto method, DTOs from Coworkee.CodeGen *@
+<div class="d-flex flex-wrap gap-4 mt-2">
+    <MudSwitch T="bool" Value="ClientEntity" ValueChanged="v => ClientEntityChanged.InvokeAsync(v)" Color="Color.Primary" Size="Size.Small"
+               Label="@L["Client entity (mirrored in the browser)"]" data-testid="option-client-entity" />
+    <MudSwitch T="bool" Value="Mapperly" ValueChanged="v => MapperlyChanged.InvokeAsync(v)" Color="Color.Primary" Size="Size.Small"
+               Label="@L["Mapperly mapping"]" data-testid="option-mapperly" />
+    <MudSwitch T="bool" Value="CodeGen" ValueChanged="v => CodeGenChanged.InvokeAsync(v)" Color="Color.Primary" Size="Size.Small"
+               Label="@L["DTOs generated on build (CodeGen)"]" data-testid="option-codegen" />
+</div>
+
+@code {
+    [Parameter] public bool ClientEntity { get; set; }
+
+    [Parameter] public EventCallback<bool> ClientEntityChanged { get; set; }
+
+    [Parameter] public bool Mapperly { get; set; }
+
+    [Parameter] public EventCallback<bool> MapperlyChanged { get; set; }
+
+    [Parameter] public bool CodeGen { get; set; }
+
+    [Parameter] public EventCallback<bool> CodeGenChanged { get; set; }
+
+    [Inject] private IdeLocalizer L { get; set; } = null!;
+
+    public static IEnumerable<string> Arguments(bool clientEntity, bool mapperly, bool codeGen) =>
+        (clientEntity ? new[] { "--client-entity" } : [])
+            // with CodeGen the CLI takes Mapperly unless told otherwise
+            .Concat(mapperly ? ["--mapping", "Mapperly"] : codeGen ? ["--mapping", "Manual"] : [])
+            .Concat(codeGen ? ["--codegen"] : []);
+}

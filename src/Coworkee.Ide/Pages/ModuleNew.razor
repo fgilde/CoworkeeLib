@@ -1,0 +1,37 @@
+@page "/modules/new"
+@inherits IdePage
+
+<PageTitle>@L["Add module"]</PageTitle>
+
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Add module"]</MudText>
+<MudText Typo="Typo.body2" Class="ide-muted mb-2">@L["A feature module with its first entity: table, permissions, OData set, endpoints, validation and a page."]</MudText>
+
+@if (_added is not null)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="module-added">
+        @L.Format("Module {0} added.", _added)
+        <MudLink Href="@($"migrations?name=Add{_added}")" Class="ml-2">@L["Add migration"]</MudLink>
+        <MudLink Href="modules" Class="ml-2">@L["Modules"]</MudLink>
+    </MudAlert>
+}
+
+<form @onsubmit="AddAsync" @onsubmit:preventDefault="true">
+    <div class="ide-form">
+        <MudTextField T="string" @bind-Value="_module" Immediate="true" Label="@L["Module"]" Placeholder="Sales" Margin="Margin.Dense" Variant="Variant.Outlined"
+                      Error="@(ModuleError is not null)" ErrorText="@(ModuleError is null ? null : L[ModuleError])" data-testid="module-name" />
+        <MudTextField T="string" @bind-Value="_entity" Immediate="true" Label="@L["First entity"]" Placeholder="@EntityName" HelperText="@(string.IsNullOrEmpty(_entity) && EntityName.Length > 0 ? L.Format("Default: {0}", EntityName) : null)"
+                      Margin="Margin.Dense" Variant="Variant.Outlined" Error="@(EntityError is not null)" ErrorText="@(EntityError is null ? null : L[EntityError])" data-testid="entity-name" />
+        <MudTextField T="string" @bind-Value="_plural" Immediate="true" Label="@L["Plural (optional)"]" Placeholder="@(EntityName.Length > 0 ? EntityName + "s" : null)" Margin="Margin.Dense" Variant="Variant.Outlined" data-testid="entity-plural" />
+    </div>
+
+    <MudText Typo="Typo.subtitle2" HtmlTag="h2" Class="mt-2">@L["Properties"]</MudText>
+    <PropertyGrid Properties="_properties" Entities="_entities" Enums="_enums" NewEnums="_newEnums" Changed="StateHasChanged" />
+
+    <EntityOptions @bind-ClientEntity="_clientEntity" @bind-Mapperly="_mapperly" @bind-CodeGen="_codeGen" />
+
+    <div class="ide-toolbar mt-3">
+        <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || !Valid)" data-testid="module-add">@L["Add module"]</MudButton>
+        <MudButton Href="modules" Size="Size.Small" Variant="Variant.Text">@L["Cancel"]</MudButton>
+    </div>
+    <div class="ide-command" title="@L["The command this runs"]" data-testid="command">coworkee @string.Join(' ', Command.Select(Quote))</div>
+</form>

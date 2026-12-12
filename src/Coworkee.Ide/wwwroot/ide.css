@@ -8,6 +8,7 @@ body { font-family: var(--mud-typography-default-family); font-size: var(--mud-t
 .ide-drawer { border-right: 1px solid var(--mud-palette-lines-default) !important; }
 .ide-drawer-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; min-height: 36px; white-space: nowrap; overflow: hidden; }
 .ide-app-name { overflow: hidden; text-overflow: ellipsis; }
+.mud-drawer--closed:not(:hover) .ide-app-name { display: none; }
 .ide-drawer .mud-nav-link { padding-top: 5px; padding-bottom: 5px; white-space: nowrap; }
 .ide-drawer .mud-nav-link .mud-nav-link-icon { font-size: 1.15rem; }
 
@@ -61,3 +62,10 @@ a:focus-visible, button:focus-visible, .mud-nav-link:focus-visible { outline: 1p
 #blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; padding: 8px 14px; background: var(--mud-palette-error); color: var(--mud-palette-error-text); }
 #blazor-error-ui .reload { color: inherit; margin-left: 8px; }
 .ide-plan-heading { font-weight: 600; margin-top: 4px; }
+.ide-property-grid th { font-weight: 600; white-space: nowrap; }
+.ide-property-grid td { vertical-align: top; }
+.ide-property-grid .ide-narrow { width: 1%; white-space: nowrap; text-align: center; }
+.ide-property-grid .mud-input-control { margin-top: 0 !important; }
+.ide-length { width: 72px; }
+.ide-command { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 0.88em; color: var(--mud-palette-text-secondary); word-break: break-all; }
+.ide-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-bottom: 8px; }

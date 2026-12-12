@@ -1,0 +1,81 @@
+@* the properties of an entity as rows: name, type (references and enums), required, length, unique; errors inline *@
+<MudSimpleTable Dense="true" Hover="true" Bordered="false" Class="ide-property-grid" data-testid="property-grid">
+    <thead>
+        <tr>
+            <th>@L["Name"]</th>
+            <th>@L["Type"]</th>
+            <th class="ide-narrow">@L["Required"]</th>
+            <th class="ide-narrow">@L["Max length"]</th>
+            <th class="ide-narrow">@L["Unique"]</th>
+            <th>@L["Details"]</th>
+            <th class="ide-narrow"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (var index = 0; index < Properties.Count; index++)
+        {
+            var property = Properties[index];
+            var error = Errors(Properties, Enums, NewEnums).GetValueOrDefault(index);
+            <tr data-testid="property-row">
+                <td>
+                    <MudTextField T="string" Value="property.Name" ValueChanged="v => Set(() => property.Name = v?.Trim() ?? string.Empty)" Immediate="true"
+                                  Margin="Margin.Dense" Variant="Variant.Text" Placeholder="@L["Name"]" Error="@(error is not null)" ErrorText="@(error is null ? null : L[error])"
+                                  aria-label="@L["Name"]" data-testid="property-name" />
+                </td>
+                <td>
+                    <MudSelect T="PropertyType" Value="property.Type" ValueChanged="v => Set(() => SetType(property, v))" Margin="Margin.Dense" Dense="true" Variant="Variant.Text"
+                               aria-label="@L["Type"]" data-testid="property-type">
+                        @foreach (var type in Enum.GetValues<PropertyType>())
+                        {
+                            <MudSelectItem Value="type">@TypeText(type)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </td>
+                <td class="ide-narrow">
+                    <MudCheckBox T="bool" Value="property.Required" ValueChanged="v => Set(() => property.Required = v)" Dense="true" Size="Size.Small" aria-label="@L["Required"]" data-testid="property-required" />
+                </td>
+                <td class="ide-narrow">
+                    @if (HasLength(property.Type))
+                    {
+                        <MudNumericField T="int?" Value="property.MaxLength" ValueChanged="v => Set(() => property.MaxLength = v)" Min="1" Margin="Margin.Dense" Variant="Variant.Text"
+                                         HideSpinButtons="true" aria-label="@L["Max length"]" Class="ide-length" data-testid="property-length" />
+                    }
+                </td>
+                <td class="ide-narrow">
+                    <MudCheckBox T="bool" Value="property.Unique" ValueChanged="v => Set(() => property.Unique = v)" Dense="true" Size="Size.Small" aria-label="@L["Unique"]" data-testid="property-unique" />
+                </td>
+                <td>
+                    @if (property.Type == PropertyType.Reference)
+                    {
+                        <MudSelect T="string" Value="property.Reference" ValueChanged="v => Set(() => property.Reference = v)" Margin="Margin.Dense" Dense="true" Variant="Variant.Text"
+                                   Placeholder="@L["Referenced entity"]" aria-label="@L["Referenced entity"]" data-testid="property-reference">
+                            @foreach (var entity in Entities)
+                            {
+                                <MudSelectItem Value="@($"{entity.Module}.{entity.Name}")">@entity.Module.@entity.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    else if (property.Type == PropertyType.Enum)
+                    {
+                        <div class="d-flex gap-2">
+                            <MudAutocomplete T="string" Value="property.Enum" ValueChanged="v => Set(() => property.Enum = v?.Trim())" SearchFunc="SearchEnums" CoerceValue="true"
+                                             Margin="Margin.Dense" Dense="true" Variant="Variant.Text" Placeholder="@L["Enum"]" aria-label="@L["Enum"]"
+                                             data-testid="property-enum" />
+                            @if (property.Enum is { Length: > 0 } name && !Enums.Contains(name, StringComparer.Ordinal))
+                            {
+                                <MudTextField T="string" Value="@NewEnums.GetValueOrDefault(name)" ValueChanged="v => Set(() => NewEnums[name] = v ?? string.Empty)" Immediate="true"
+                                              Margin="Margin.Dense" Variant="Variant.Text" Placeholder="@L["Values: Open,Paid,Shipped"]" aria-label="@L["Values of the new enum"]"
+                                              data-testid="property-enum-values" />
+                            }
+                        </div>
+                    }
+                </td>
+                <td class="ide-narrow">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Set(() => Properties.Remove(property))"
+                                   aria-label="@L.Format("Remove {0}", property.Name)" title="@L["Remove the property"]" data-testid="property-remove" />
+                </td>
+            </tr>
+        }
+    </tbody>
+</MudSimpleTable>
+<MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Add" Class="mt-1" data-testid="property-add">@L["Add property"]</MudButton>

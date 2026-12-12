@@ -82,9 +82,13 @@ public sealed class FoundationTests : IdeTest
         await Runner.RunAsync("Add module", ["coworkee", "module", "add", "Sales"], new OperationOptions(TrackChanges: true), Ct);
 
         panel.WaitForAssertion(() => panel.FindAll(".ide-file-link").Select(l => l.TextContent).ShouldBe(["src/Shop.Sales/Domain/Order.cs", "src/Shop.Sales/Shop.Sales.csproj"]));
-        Protocol.GetStringBuilder().Clear();
-        panel.FindAll(".ide-file-link")[0].Click();
-        Sent.ShouldBe([IdeMessages.Open(entity, null)]);
+        // a throttled render can still come and renew the handlers: click until it lands
+        panel.WaitForAssertion(() =>
+        {
+            Protocol.GetStringBuilder().Clear();
+            panel.FindAll(".ide-file-link")[0].Click();
+            Sent.ShouldBe([IdeMessages.Open(entity, null)]);
+        });
         project.ShouldNotBeNull();
     }
 
