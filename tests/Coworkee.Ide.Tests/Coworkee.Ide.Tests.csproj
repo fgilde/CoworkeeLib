@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Coworkee.Ide\Coworkee.Ide.csproj" />
   </ItemGroup>
 </Project>

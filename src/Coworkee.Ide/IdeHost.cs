@@ -13,7 +13,7 @@ namespace Coworkee.Ide;
 /// <summary>The web host of <c>coworkee ide</c>: Blazor Server on 127.0.0.1 behind the token, for one solution and one IDE.</summary>
 public static class IdeHost
 {
-    public static WebApplication Build(IdeOptions options, IIdeBackend backend, IdeChannel channel, string token)
+    public static WebApplication Build(IdeOptions options, IIdeBackend backend, IdeChannel channel, string token, ProcessLauncher? launcher = null)
     {
         // content root = the tool's folder, never the solution: the static files come with the tool
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory, EnvironmentName = Environments.Production });
@@ -35,6 +35,8 @@ public static class IdeHost
         builder.Services.AddSingleton(backend);
         builder.Services.AddSingleton(channel);
         builder.Services.AddSingleton(new IdeLocalizer(options));
+        builder.Services.AddSingleton(launcher ?? ProcessLaunchers.Default);
+        builder.Services.AddSingleton<OperationRunner>();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         builder.Services.AddMudServices();
 

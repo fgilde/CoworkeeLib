@@ -1,0 +1,21 @@
+<MudDialog Class="ide-confirm" DefaultFocus="DefaultFocus.LastChild">
+    <TitleContent>
+        <MudText Typo="Typo.subtitle1">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2">@Text</MudText>
+        @if (Lines.Count > 0)
+        {
+            <div class="ide-plan" data-testid="plan">
+                @foreach (var line in Lines)
+                {
+                    <div class="@OutputLine.Css(line)">@line</div>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="Cancel" data-testid="confirm-cancel">@CancelText</MudButton>
+        <MudButton Variant="Variant.Filled" Size="Size.Small" Color="@(Destructive ? Color.Error : Color.Primary)" OnClick="Confirm" data-testid="confirm-ok">@ConfirmText</MudButton>
+    </DialogActions>
+</MudDialog>

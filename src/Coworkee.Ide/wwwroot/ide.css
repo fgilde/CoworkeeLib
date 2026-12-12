@@ -1,0 +1,62 @@
+/* Coworkee in the IDE: compact, the IDE's colours (MudBlazor's CSS variables come from the IDE theme) */
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--mud-palette-background); color: var(--mud-palette-text-primary); }
+body { font-family: var(--mud-typography-default-family); font-size: var(--mud-typography-default-size); }
+
+/* scrollbars as thin as the IDE's */
+* { scrollbar-width: thin; scrollbar-color: var(--mud-palette-lines-inputs) transparent; }
+
+.ide-drawer { border-right: 1px solid var(--mud-palette-lines-default) !important; }
+.ide-drawer-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; min-height: 36px; white-space: nowrap; overflow: hidden; }
+.ide-app-name { overflow: hidden; text-overflow: ellipsis; }
+.ide-drawer .mud-nav-link { padding-top: 5px; padding-bottom: 5px; white-space: nowrap; }
+.ide-drawer .mud-nav-link .mud-nav-link-icon { font-size: 1.15rem; }
+
+.ide-main { height: 100vh; padding-top: 0 !important; }
+.ide-shell { display: flex; flex-direction: column; height: 100vh; }
+.ide-page { flex: 1 1 auto; overflow: auto; padding: 10px 14px 14px; }
+.ide-page h1 { margin: 0 0 8px; outline: none; }
+.ide-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.ide-section { border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); padding: 8px 10px; margin-bottom: 10px; }
+.ide-section > h2 { margin: 0 0 6px; }
+.ide-muted { color: var(--mud-palette-text-secondary); }
+.ide-mono, .ide-log, .ide-plan { font-family: Consolas, "Cascadia Mono", "JetBrains Mono", Menlo, monospace; font-size: 0.92em; }
+.ide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+
+/* output of the CLI */
+.ide-log-panel { flex: 0 0 auto; display: flex; flex-direction: column; max-height: 42vh; border-top: 1px solid var(--mud-palette-lines-default); background: var(--mud-palette-background-gray); }
+.ide-log-head { display: flex; align-items: center; gap: 6px; padding: 2px 8px; min-height: 30px; }
+.ide-log-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ide-spinner { width: 14px !important; height: 14px !important; }
+/* column-reverse keeps the view at the newest line while lines come in */
+.ide-log { display: flex; flex-direction: column-reverse; overflow: auto; padding: 2px 10px 8px; min-height: 60px; }
+.ide-log-line, .ide-plan > div { white-space: pre-wrap; word-break: break-word; line-height: 1.35; }
+.ide-log-step { color: var(--mud-palette-text-secondary); }
+.ide-changed { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 2px 10px 6px; align-items: baseline; }
+.ide-file-link { background: none; border: none; padding: 0; color: var(--mud-palette-primary); cursor: pointer; font: inherit; font-size: 0.92em; text-decoration: underline; }
+.ide-file-link:focus-visible { outline: 1px solid var(--mud-palette-primary); }
+.ide-file-deleted { text-decoration: line-through; color: var(--mud-palette-text-secondary); font-size: 0.92em; }
+.ide-plan { max-height: 50vh; overflow: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); padding: 6px 8px; background: var(--mud-palette-background-gray); }
+
+/* compact MudBlazor */
+.mud-table-dense .mud-table-cell, .mud-table-dense * .mud-table-cell { padding: 2px 8px !important; }
+.mud-button-root.mud-button { min-height: 26px; }
+.mud-chip.mud-chip-size-small { height: 20px; font-size: 0.85em; }
+.mud-input-control.ide-cell > .mud-input-control-input-container > .mud-input { font-size: inherit; }
+.mud-dialog .mud-dialog-content { padding-top: 4px; }
+
+/* keyboard focus always visible */
+a:focus-visible, button:focus-visible, .mud-nav-link:focus-visible { outline: 1px solid var(--mud-palette-primary); outline-offset: 1px; }
+
+/* reconnect and error states: never a blank pane */
+.ide-reconnect { border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); padding: 14px 18px; min-width: 260px; }
+.ide-reconnect::backdrop { background: rgba(0, 0, 0, 0.45); }
+.ide-reconnect p { margin: 0 0 10px; }
+.ide-reconnect-show, .ide-reconnect-failed { display: none; }
+.ide-reconnect:not([data-state="failed"]):not([data-state="resume-failed"]) .ide-reconnect-show { display: block; }
+.ide-reconnect[data-state="failed"] .ide-reconnect-failed, .ide-reconnect[data-state="resume-failed"] .ide-reconnect-failed { display: flex; }
+.ide-reconnect[data-state="failed"] p.ide-reconnect-failed, .ide-reconnect[data-state="resume-failed"] p.ide-reconnect-failed { display: block; }
+.ide-reconnect-actions { gap: 8px; justify-content: flex-end; }
+.ide-reconnect button { font: inherit; padding: 4px 12px; border-radius: 3px; border: 1px solid var(--mud-palette-lines-inputs); background: transparent; color: inherit; cursor: pointer; }
+.ide-reconnect button.ide-reconnect-primary { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); border-color: var(--mud-palette-primary); }
+#blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; padding: 8px 14px; background: var(--mud-palette-error); color: var(--mud-palette-error-text); }
+#blazor-error-ui .reload { color: inherit; margin-left: 8px; }

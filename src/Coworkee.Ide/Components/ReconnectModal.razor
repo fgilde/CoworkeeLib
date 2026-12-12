@@ -1,0 +1,14 @@
+@inject IdeLocalizer L
+
+@* Blazor's reconnect states (components-reconnect-*) in the IDE's colours; a stopped host offers Retry and Restart (the shell restarts it) instead of a blank pane *@
+<script type="module" src="_content/Coworkee.Ide/reconnect.js"></script>
+<dialog id="components-reconnect-modal" class="ide-reconnect" data-nosnippet>
+    <div class="ide-reconnect-box">
+        <p class="ide-reconnect-show">@L["Reconnecting…"]</p>
+        <p class="ide-reconnect-failed">@L["The Coworkee host stopped."]</p>
+        <div class="ide-reconnect-failed ide-reconnect-actions">
+            <button type="button" id="ide-reconnect-retry">@L["Retry"]</button>
+            <button type="button" id="ide-reconnect-restart" class="ide-reconnect-primary">@L["Restart"]</button>
+        </div>
+    </div>
+</dialog>

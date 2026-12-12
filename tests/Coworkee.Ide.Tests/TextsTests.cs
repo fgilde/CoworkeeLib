@@ -23,6 +23,24 @@ public sealed partial class TextsTests
         }
     }
 
+    [Fact]
+    public void The_navigation_texts_are_in_every_dictionary()
+    {
+        IReadOnlyDictionary<string, string>[] dictionaries = [German.Texts, French.Texts, Spanish.Texts, Italian.Texts, Dutch.Texts, Polish.Texts, Portuguese.Texts];
+
+        foreach (var (_, text, _) in Components.MainLayout.Pages)
+        {
+            dictionaries.ShouldAllBe(d => d.ContainsKey(text), text);
+        }
+    }
+
+    [Fact]
+    public void German_ide_texts_say_du() =>
+        German.Texts.Where(t => Formal().IsMatch(t.Value)).Select(t => t.Key).ShouldBeEmpty();
+
+    [GeneratedRegex(@"(Sie|Ihre?[nmrs]?|Ihnen)")]
+    private static partial Regex Formal();
+
     private static string Here([CallerFilePath] string path = "") => path;
 
     // L["..."] and L.Format("...")

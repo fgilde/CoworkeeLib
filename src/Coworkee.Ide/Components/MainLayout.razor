@@ -1,12 +1,39 @@
 @inherits LayoutComponentBase
 
-<MudThemeProvider Theme="@_theme.ToMudTheme()" IsDarkMode="@_theme.Dark" />
+<MudThemeProvider Theme="@_mudTheme" IsDarkMode="@_theme.Dark" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudMainContent Class="pa-4">
-        @Body
+    <MudDrawer @bind-Open="_open" Variant="DrawerVariant.Mini" OpenMiniOnHover="true" Elevation="0" Class="ide-drawer" data-testid="nav">
+        <div class="ide-drawer-head">
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Size="Size.Small" OnClick="() => _open = !_open"
+                           aria-label="@(_open ? L["Collapse the navigation"] : L["Expand the navigation"])" title="@(_open ? L["Collapse the navigation"] : L["Expand the navigation"])" />
+            <MudText Typo="Typo.subtitle2" Class="ide-app-name" title="@Backend.Root">@Backend.AppName</MudText>
+        </div>
+        <MudNavMenu Dense="true" Color="Color.Primary">
+            @foreach (var (href, text, icon) in Pages)
+            {
+                <MudNavLink Href="@href" Match="@(href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)" Icon="@icon" title="@L[text]">@L[text]</MudNavLink>
+            }
+        </MudNavMenu>
+    </MudDrawer>
+    <MudMainContent Class="ide-main">
+        <div class="ide-shell">
+            <div class="ide-page">
+                <ErrorBoundary @ref="_boundary">
+                    <ChildContent>@Body</ChildContent>
+                    <ErrorContent Context="error">
+                        <MudAlert Severity="Severity.Error" Dense="true" Variant="Variant.Outlined" data-testid="page-error">
+                            <MudText Typo="Typo.subtitle2">@L["This page failed."]</MudText>
+                            <MudText Typo="Typo.body2" Class="ide-mono">@error.Message</MudText>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-2" OnClick="() => _boundary?.Recover()">@L["Try again"]</MudButton>
+                        </MudAlert>
+                    </ErrorContent>
+                </ErrorBoundary>
+            </div>
+            <LogPanel Runner="Runner" />
+        </div>
     </MudMainContent>
 </MudLayout>
