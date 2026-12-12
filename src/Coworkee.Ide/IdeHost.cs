@@ -66,18 +66,25 @@ public static class IdeHost
         channel.Send(IdeMessages.Url($"{app.Urls.First()}/?token={token}"));
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        await Task.WhenAny(ReadAsync(input), ParentExitAsync(options.Parent, stop.Token), Task.Delay(Timeout.Infinite, stop.Token));
+        _ = SendVersionAsync(backend, channel, stop.Token);
+        var reading = Task.Run(() => channel.ReadAsync(input, stop.Token), CancellationToken.None);
+        await Task.WhenAny(reading, ParentExitAsync(options.Parent, stop.Token), Task.Delay(Timeout.Infinite, stop.Token));
         await stop.CancelAsync();
         await app.StopAsync(CancellationToken.None);
         return 0;
     }
 
-    private static Task ReadAsync(TextReader input) => Task.Run(async () =>
+    /// <summary>The status bar's "Coworkee 0.1.56 (0.1.57 available)", once after the start; the newest version comes from nuget.org.</summary>
+    private static async Task SendVersionAsync(IIdeBackend backend, IdeChannel channel, CancellationToken cancellationToken)
     {
-        while (await input.ReadLineAsync() is not null)
+        try
+        {
+            channel.Send(IdeMessages.Version(backend.CoworkeeVersion(), await backend.LatestCoworkeeVersionAsync(cancellationToken)));
+        }
+        catch (OperationCanceledException)
         {
         }
-    });
+    }
 
     private static async Task ParentExitAsync(int? parent, CancellationToken cancellationToken)
     {
