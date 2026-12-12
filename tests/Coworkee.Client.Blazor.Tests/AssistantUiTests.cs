@@ -30,7 +30,9 @@ public sealed class AssistantUiTests : ClientTestBase
         Services.AddSingleton(_api);
         Services.AddSingleton<INavigationContributor>(new LayoutCustomizationTests.StaticNavigation(
             new CoworkeeNavItem("Products", "/catalog/products", Icons.Material.Outlined.Inventory, ProductsView, Group: "Catalog", Description: "Products, prices and stock."),
-            new CoworkeeNavItem("Users", "/admin/users", Icons.Material.Outlined.Person, "Identity.Users.View", Group: "Administration")));
+            new CoworkeeNavItem("Users", "/admin/users", Icons.Material.Outlined.Person, "Identity.Users.View", Group: "Administration"),
+            new CoworkeeNavItem("Start", "/start", Icons.Material.Outlined.Start, Order: -9),
+            new CoworkeeNavItem("Themes", "/admin/themes", Icons.Material.Outlined.Palette, Group: "Administration/System")));
         Services.AddOptions<NavigationMenuOptions>();
         Api.GetThemesAsync(default).ReturnsForAnyArgs([Default, Ocean]);
         Api.GetMyPermissionsAsync(default).ReturnsForAnyArgs([ProductsView, AiPermissions.Chat]);
@@ -65,6 +67,22 @@ public sealed class AssistantUiTests : ClientTestBase
         ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language"], ignoreOrder: true);
         ui.Actions!.ShouldAllBe(a => a.Parameters!.Value.GetProperty("type").GetString() == "object");
         ui.LocalSets.ShouldBeNull("without client entities nothing answers locally");
+    }
+
+    [Fact]
+    public async Task The_ui_context_lists_pages_in_drawer_order_with_administration_last()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+
+        var ui = await Services.GetRequiredService<AssistantUiContext>().BuildAsync(Xunit.TestContext.Current.CancellationToken);
+
+        // ungrouped, then app groups, then Administration
+        var hrefs = ui.Pages!.Select(p => p.Href).ToList();
+        hrefs.IndexOf("/start").ShouldBeGreaterThanOrEqualTo(0);
+        hrefs.IndexOf("/start").ShouldBeLessThan(hrefs.IndexOf("/catalog/products"));
+        var themes = ui.Pages!.Single(p => p.Title == "Themes");
+        hrefs.IndexOf("/catalog/products").ShouldBeLessThan(hrefs.IndexOf(themes.Href), string.Join(", ", hrefs));
+        themes.Group.ShouldBe("Administration > System");
     }
 
     [Fact]

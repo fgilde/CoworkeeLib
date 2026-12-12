@@ -2,6 +2,10 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- Assistant: the page list it gets with every message follows the drawer (the administrator's arrangement and section titles, the administration last) and drops the page descriptions before it drops pages, so the pages of the app and *Chat* no longer fall off the end of the 4000-character budget for administrators. `AssistantUiContext` builds on `VisibleNavigation`; bUnit tests that build the client services by hand register it. No action needed otherwise.
+
 ## 0.1.56 (2026-12-12)
 
 - Postgres: every required list column (`text[]`, `uuid[]`, ...) of the library and of the app has the database default `'{}'`. A migration adding such a column to a table with rows failed with 23502 without it: the 0.1.45 migration adding `cw.ApiKeys.AllowedIpRanges` and `Origins` failed on every database that had API keys. Postgres apps add a migration (`coworkee migrations add ArrayDefaults`; it only sets the defaults, `coworkee update` lists it); SQL Server and SQLite apps change nothing. An app stuck on the 0.1.45 migration adds `defaultValueSql: "'{}'"` to both `AddColumn` calls of it (it was never applied where it failed) and runs the migrations again; the 0.1.56 upgrade rule points to it. The template's migration has the defaults. See [Persistence](../fundamentals/persistence.md).

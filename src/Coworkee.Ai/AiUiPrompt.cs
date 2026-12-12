@@ -69,20 +69,15 @@ internal static partial class AiUiPrompt
         if (ui.Pages is { Count: > 0 } pages)
         {
             text.Append("Pages the user can open (menu path > title (address): description):\n");
-            foreach (var page in pages)
+            // descriptions go before pages do; the client sends the pages in menu order, so a cut drops the last ones
+            var lines = PageLines(pages, descriptions: true);
+            if (text.Length + lines.Sum(l => l.Length + 1) > MaxLength)
             {
-                var line = new StringBuilder("- ");
-                if (page.Group is { Length: > 0 } group)
-                {
-                    line.Append(Clip(group, MaxText)).Append(" > ");
-                }
+                lines = PageLines(pages, descriptions: false);
+            }
 
-                line.Append(Clip(page.Title, MaxText)).Append(" (").Append(Clip(page.Href, MaxText)).Append(')');
-                if (page.Description is { Length: > 0 } description)
-                {
-                    line.Append(": ").Append(Clip(description, MaxDescription));
-                }
-
+            foreach (var line in lines)
+            {
                 if (text.Length + line.Length > MaxLength)
                 {
                     text.Append("- (more pages not listed)\n");
@@ -110,6 +105,24 @@ internal static partial class AiUiPrompt
             })
             .Take(MaxActions)];
     }
+
+    private static List<string> PageLines(IEnumerable<AiUiPage> pages, bool descriptions) =>
+        [.. pages.Select(page =>
+        {
+            var line = new StringBuilder("- ");
+            if (page.Group is { Length: > 0 } group)
+            {
+                line.Append(Clip(group, MaxText)).Append(" > ");
+            }
+
+            line.Append(Clip(page.Title, MaxText)).Append(" (").Append(Clip(page.Href, MaxText)).Append(')');
+            if (descriptions && page.Description is { Length: > 0 } description)
+            {
+                line.Append(": ").Append(Clip(description, MaxDescription));
+            }
+
+            return line.ToString();
+        })];
 
     private static string List(IEnumerable<string> items) => string.Join(", ", items.Take(MaxListed).Select(i => Clip(i, MaxText)));
 

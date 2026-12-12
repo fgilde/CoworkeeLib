@@ -69,6 +69,38 @@ public sealed class UiContextTests(AiApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Descriptions_drop_before_pages_do()
+    {
+        var pages = Enumerable.Range(0, 40).Select(i => new AiUiPage($"Page {i}", $"/pages/{i}", "Group", new string('d', 150))).ToList();
+        app.Claude.Text("ok");
+
+        await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("hi", new AiUiContext(pages)));
+
+        var system = SystemOf(app.Claude.Requests.Single());
+        for (var i = 0; i < 40; i++)
+        {
+            system.ShouldContain($"Group > Page {i} (/pages/{i})");
+        }
+
+        system.ShouldNotContain(new string('d', 50));
+        system.ShouldNotContain("more pages not listed");
+    }
+
+    [Fact]
+    public async Task The_cut_keeps_the_first_pages_the_client_sent()
+    {
+        var pages = Enumerable.Range(0, 300).Select(i => new AiUiPage($"Page {i}", $"/pages/{i}", "Group")).ToList();
+        app.Claude.Text("ok");
+
+        await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("hi", new AiUiContext(pages)));
+
+        var system = SystemOf(app.Claude.Requests.Single());
+        system.ShouldContain("(/pages/0)");
+        system.ShouldNotContain("(/pages/299)");
+        system.ShouldContain("- (more pages not listed)");
+    }
+
+    [Fact]
     public async Task Client_actions_are_offered_only_when_the_client_declares_them()
     {
         var session = await AiApp.NewSessionAsync(Admin);
