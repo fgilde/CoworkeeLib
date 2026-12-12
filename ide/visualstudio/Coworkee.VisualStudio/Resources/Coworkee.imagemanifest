@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImageManifest xmlns="http://schemas.microsoft.com/VisualStudio/ImageManifestSchema/2014">
+  <Symbols>
+    <String Name="Resources" Value="/Coworkee.VisualStudio;Component/Resources" />
+    <Guid Name="CoworkeeImages" Value="{3c5f9a1e-7b2d-4e8a-9c41-6d0f2b7e8a53}" />
+    <ID Name="CoworkeeIcon" Value="1" />
+  </Symbols>
+  <Images>
+    <Image Guid="$(CoworkeeImages)" ID="$(CoworkeeIcon)">
+      <Source Uri="$(Resources)/coworkee16.png">
+        <Size Value="16" />
+      </Source>
+      <Source Uri="$(Resources)/coworkee32.png">
+        <Size Value="32" />
+      </Source>
+    </Image>
+  </Images>
+</ImageManifest>

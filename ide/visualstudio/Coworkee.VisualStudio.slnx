@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Coworkee.VisualStudio.Core/Coworkee.VisualStudio.Core.csproj" />
+  <Project Path="Coworkee.VisualStudio.Core.Tests/Coworkee.VisualStudio.Core.Tests.csproj" />
+  <Project Path="Coworkee.VisualStudio/Coworkee.VisualStudio.csproj" Id="899d5092-10ae-49cc-968c-b63d4999a744" />
+</Solution>
