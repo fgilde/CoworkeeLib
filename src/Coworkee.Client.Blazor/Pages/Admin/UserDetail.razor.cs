@@ -46,6 +46,7 @@ public partial class UserDetail
     private List<UserDetailTab> _tabs = [];
     private MudTabs? _tabHost;
     private IDisposable? _assistant;
+    private IDisposable? _record;
 
     private UserDetailDto? _user;
     private UserForm _form = new();
@@ -55,6 +56,9 @@ public partial class UserDetail
     private bool _busy;
     private bool _mayImpersonate;
     private string? _error;
+
+    // read_page knows "this one"
+    protected override void OnInitialized() => _record = Surface.ShowRecord("Users", () => Id.ToString());
 
     protected override async Task OnParametersSetAsync()
     {
@@ -200,5 +204,9 @@ public partial class UserDetail
         }
     }
 
-    public void Dispose() => _assistant?.Dispose();
+    public void Dispose()
+    {
+        _assistant?.Dispose();
+        _record?.Dispose();
+    }
 }

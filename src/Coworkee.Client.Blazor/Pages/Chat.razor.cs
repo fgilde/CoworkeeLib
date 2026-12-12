@@ -103,6 +103,13 @@ public partial class Chat : IAsyncDisposable
 
     [Inject] private IServiceProvider Services { get; set; } = null!;
 
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
+    private IDisposable? _record;
+
+    // read_page knows "this one": the chat in front (an AI chat is a session of the assistant, no chat record)
+    protected override void OnInitialized() => _record = Surface.ShowRecord("Chats", () => AiChat(_active) is null ? _active?.ToString() : null);
+
     /// <summary>The chat to open, e.g. from a notification.</summary>
     [SupplyParameterFromQuery(Name = "c")]
     [System.ComponentModel.Description("Id of the conversation to open")]
@@ -289,6 +296,7 @@ public partial class Chat : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _record?.Dispose();
         _pending?.Cancel();
         Pwa.Changed -= Refresh;
         Calls.Changed -= Refresh;

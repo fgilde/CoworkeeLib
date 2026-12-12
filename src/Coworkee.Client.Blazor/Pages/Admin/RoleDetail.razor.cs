@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
-public partial class RoleDetail
+public partial class RoleDetail : IDisposable
 {
     [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
 
@@ -18,6 +18,10 @@ public partial class RoleDetail
 
     [Inject] private Security.PermissionStore Permissions { get; set; } = null!;
 
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
+    private IDisposable? _record;
+
     private RoleDto? _role;
     private bool _canManageDataFilters;
 
@@ -27,6 +31,11 @@ public partial class RoleDetail
     [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
 
     [Parameter] public Guid Id { get; set; }
+
+    // read_page knows "this one"
+    protected override void OnInitialized() => _record = Surface.ShowRecord("Roles", () => Id.ToString());
+
+    public void Dispose() => _record?.Dispose();
 
     protected override async Task OnInitializedAsync()
     {

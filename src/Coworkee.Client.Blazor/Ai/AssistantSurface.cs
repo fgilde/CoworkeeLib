@@ -25,13 +25,13 @@ public sealed record AssistantTabs(string Host, IReadOnlyList<AssistantTab> Tabs
 public sealed class AssistantSurface
 {
     private readonly List<IAssistantTable> _tables = [];
-    private readonly List<AssistantRecord> _records = [];
+    private readonly List<Func<AssistantRecord?>> _records = [];
     private readonly List<AssistantTabs> _tabs = [];
 
     public IReadOnlyList<IAssistantTable> Tables => [.. _tables];
 
     /// <summary>The record of the open detail page, if it declared one.</summary>
-    public AssistantRecord? Record => _records.LastOrDefault();
+    public AssistantRecord? Record => _records.Select(record => record()).LastOrDefault(record => record is not null);
 
     public IReadOnlyList<AssistantTabs> Tabs => [.. _tabs];
 
@@ -72,7 +72,18 @@ public sealed class AssistantSurface
     public IDisposable Register(IAssistantTable table) => Add(_tables, table);
 
     /// <summary>A detail page says which record it shows, e.g. <c>Surface.ShowRecord("Orders", id.ToString())</c> in OnParametersSet; dispose when it leaves.</summary>
-    public IDisposable ShowRecord(string entitySet, string id) => Add(_records, new AssistantRecord(entitySet, id));
+    public IDisposable ShowRecord(string entitySet, string id)
+    {
+        var record = new AssistantRecord(entitySet, id);
+        return Add(_records, () => record);
+    }
+
+    /// <summary>
+    /// The record a page shows, read when the assistant asks (null: none right now), e.g. <c>Surface.ShowRecord("Orders", () => Id.ToString())</c> once in
+    /// OnInitialized: it follows the page's parameters. Dispose when the page leaves.
+    /// </summary>
+    public IDisposable ShowRecord(string entitySet, Func<string?> id) =>
+        Add(_records, () => id() is { Length: > 0 } current ? new AssistantRecord(entitySet, current) : null);
 
     private static Removal<TItem> Add<TItem>(List<TItem> list, TItem item)
     {
