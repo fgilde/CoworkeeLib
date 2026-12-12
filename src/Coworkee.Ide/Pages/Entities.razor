@@ -1,0 +1,53 @@
+@page "/entities"
+@inherits IdePage
+
+<PageTitle>@L["Entities"]</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Entities"]</MudText>
+    <MudSpacer />
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FileDownload" Disabled="Busy" OnClick="() => ImportAsync(null)" data-testid="entity-import">@L["Import"]</MudButton>
+    <MudButton Href="entities/new" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@L["Add entity"]</MudButton>
+</div>
+
+@if (_done is not null)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="entities-done">
+        @_done.Value.Text
+        <MudLink Href="@($"migrations?name={_done.Value.Migration}")" Class="ml-2">@L["Add migration"]</MudLink>
+    </MudAlert>
+}
+
+@if (_modules.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="ide-muted">@L["No modules yet."]</MudText>
+}
+@foreach (var module in _modules)
+{
+    <section class="ide-section" id="@module.Key" data-testid="entity-module">
+        <div class="ide-toolbar mb-1">
+            <MudText Typo="Typo.subtitle1" HtmlTag="h2">@module.Key</MudText>
+            <MudSpacer />
+            <MudButton Href="@($"entities/new?module={module.Key}")" Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add">@L["Add entity"]</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.FileDownload" Disabled="Busy" OnClick="() => ImportAsync(module.Key)">@L["Import"]</MudButton>
+        </div>
+        <MudSimpleTable Dense="true" Hover="true" Elevation="0" Class="ide-entity-table">
+            <thead><tr><th>@L["Entity"]</th><th>@L["Plural"]</th><th>@L["Display property"]</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var entity in module.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    <tr data-testid="entity-row">
+                        <td><MudLink Href="@EditHref(entity)" Typo="Typo.body2"><b>@entity.Name</b></MudLink></td>
+                        <td>@entity.Plural</td>
+                        <td class="ide-muted">@entity.Display</td>
+                        <td class="text-right" style="white-space: nowrap">
+                            <MudButton Href="@EditHref(entity)" Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Edit" data-testid="entity-edit">@L["Edit"]</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" Disabled="Busy"
+                                       OnClick="() => RemoveAsync(entity.Module, entity.Name)" data-testid="entity-remove">@L["Remove"]</MudButton>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </section>
+}

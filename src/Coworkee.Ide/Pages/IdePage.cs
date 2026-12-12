@@ -55,6 +55,15 @@ public abstract class IdePage : ComponentBase, IDisposable
     protected Task<bool> ConfirmAsync(string title, string text, IReadOnlyList<string> lines, string confirm, bool destructive = false) =>
         Components.ConfirmDialog.AskAsync(Dialogs, title, text, lines, confirm, L["Cancel"], destructive);
 
+    /// <summary><c>entity remove</c>: the dry run, the question, then the removal; true when it was removed.</summary>
+    protected async Task<bool> RemoveEntityAsync(string module, string entity)
+    {
+        var title = L.Format("Remove {0}", entity);
+        return await DryRunAsync(title, Backend.Cli("entity", "remove", module, entity, "--dry-run")) is { } plan
+            && await ConfirmAsync(L.Format("Remove entity {0}?", entity), L["These files are deleted or changed. Code that still uses the entity is listed, not changed."], plan, L["Remove"], destructive: true)
+            && await RunAsync(title, Backend.Cli("entity", "remove", module, entity), new OperationOptions(TrackChanges: true)) == 0;
+    }
+
     private void OnRunnerUpdated()
     {
         if (Runner.IsRunning != _running)

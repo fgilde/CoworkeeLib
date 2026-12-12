@@ -57,7 +57,7 @@ public sealed class OperationRunner(ProcessLauncher launcher, IIdeBackend backen
         (Title, ExitCode, Cancelled, Tracked, Changed) = (title, null, false, options.TrackChanges, []);
         using var cancel = _cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Updated?.Invoke();
-        var before = options.TrackChanges ? ChangedFiles.Snapshot(backend.Root) : null;
+        var before = options.TrackChanges ? options.Since ?? ChangedFiles.Snapshot(backend.Root) : null;
         int exitCode;
         try
         {

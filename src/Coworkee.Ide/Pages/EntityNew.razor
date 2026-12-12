@@ -1,0 +1,51 @@
+@page "/entities/new"
+@inherits IdePage
+
+<PageTitle>@L["Add entity"]</PageTitle>
+
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Add entity"]</MudText>
+<MudText Typo="Typo.body2" Class="ide-muted mb-2">@L["An entity in a generated module: table, permissions, OData set, endpoints, validation and a page."]</MudText>
+
+@if (_added is not null)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="entity-added">
+        @L.Format("Entity {0} added.", _added)
+        <MudLink Href="@($"migrations?name=Add{_added}")" Class="ml-2">@L["Add migration"]</MudLink>
+        <MudLink Href="entities" Class="ml-2">@L["Entities"]</MudLink>
+    </MudAlert>
+}
+
+@if (_modules.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Dense="true">
+        @L["The app has no generated module yet."] <MudLink Href="modules/new">@L["Add module"]</MudLink>
+    </MudAlert>
+}
+else
+{
+    <form @onsubmit="AddAsync" @onsubmit:preventDefault="true">
+        <div class="ide-form">
+            <MudSelect T="string" @bind-Value="Module" Label="@L["Module"]" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true" data-testid="entity-module">
+                @foreach (var module in _modules)
+                {
+                    <MudSelectItem Value="module">@module</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" @bind-Value="_name" Immediate="true" Label="@L["Entity"]" Placeholder="Invoice" Margin="Margin.Dense" Variant="Variant.Outlined"
+                          Error="@(NameError is not null)" ErrorText="@(NameError is null ? null : L[NameError])" data-testid="entity-name" />
+            <MudTextField T="string" @bind-Value="_plural" Immediate="true" Label="@L["Plural (optional)"]" Placeholder="@(_name is { Length: > 0 } ? _name.Trim() + "s" : null)"
+                          Margin="Margin.Dense" Variant="Variant.Outlined" data-testid="entity-plural" />
+        </div>
+
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2" Class="mt-2">@L["Properties"]</MudText>
+        <PropertyGrid Properties="_properties" Entities="_entities" Enums="_enums" NewEnums="_newEnums" Changed="StateHasChanged" />
+
+        <EntityOptions @bind-ClientEntity="_clientEntity" @bind-Mapperly="_mapperly" @bind-CodeGen="_codeGen" />
+
+        <div class="ide-toolbar mt-3">
+            <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || !Valid)" data-testid="entity-add">@L["Add entity"]</MudButton>
+            <MudButton Href="entities" Size="Size.Small" Variant="Variant.Text">@L["Cancel"]</MudButton>
+        </div>
+        <div class="ide-command" title="@L["The command this runs"]" data-testid="command">coworkee @string.Join(' ', Command)</div>
+    </form>
+}
