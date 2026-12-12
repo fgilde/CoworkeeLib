@@ -174,9 +174,9 @@ What it does depends on how the user asks:
 
 `[AssistantPage(Hidden = true)]` keeps a page out (the setup wizard, frames). Route constraints (`int`, `guid`, ...) are checked, so `/orders/drill` is `not_found`.
 
-**Lists.** `read_page` reads the lists on the page and `set_table_state` changes them as the user would: "only air shipments of last week" sets the facets, the address follows, and the facet chip shows what changed. `list_facets` (a server tool) lists the facets of any data set with their counts, also of a page that is not open. Facet values are matched by their labels, so the model never builds an OData filter for the user's view.
+**Lists.** `read_page` reads the lists on the page and `set_table_state` changes them as the user would: "only the products of Werkbank" sets the facets, the address follows, and the facet chip shows what changed. `list_facets` (a server tool) lists the facets of any data set with their counts, also of a page that is not open. Facet values are matched by their labels, so the model never builds an OData filter for the user's view.
 
-![A list after "only air shipments", with the facet chip](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
+![The products list after "only the products of Werkbank", with the facet chip and a coach mark](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
 
 **Anchors.** What `highlight` can show carries a key: `nav:<href>` and `navgroup:<text>` for the menu, `appbar:<item>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<group>`, `row:<key>:<id>`, `tab:<host>:<tab>`, `setting:<tab>:<name>` and `action:<page>:new` on the library's *New* buttons. `find_anchor` lists those of the open page and the menu, `find_setting` finds a setting with its page and anchor, `open_tab` opens a tab. Mark places of your own with `GuideAnchor` (or the attributes `data-guide` and `data-guide-label`):
 

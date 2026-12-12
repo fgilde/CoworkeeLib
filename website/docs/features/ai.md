@@ -35,7 +35,7 @@ Answers stream in as Markdown with the sharp edges filed off: raw HTML shows as 
 
 ## It shows the way
 
-Ask "where do I change the colors?" and the assistant opens the menu and puts a coach mark on *Themes*, with a short explanation and *Got it*. "Only air shipments of last week" sets the facets of the open list. "Show me how to add a product" opens the create dialog prefilled, and you save it yourself; "add a product" creates it (after your confirmation) and opens the result. It finds every page you may open, also detail pages, and goes to another page only when you asked to go there, otherwise it offers a *Go there* button.
+Ask "where do I change the colors?" and the assistant opens the menu and puts a coach mark on *Themes*, with a short explanation and *Got it*. "Only the products of Werkbank" sets the facets of the open list. "Show me how to add a product" opens the create dialog prefilled, and you save it yourself; "add a product" creates it (after your confirmation) and opens the result. It finds every page you may open, also detail pages, and goes to another page only when you asked to go there, otherwise it offers a *Go there* button.
 
 ![Coach mark of the assistant on a menu entry](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
 

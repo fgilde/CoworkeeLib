@@ -35,7 +35,7 @@ Antworten kommen als Markdown, dem die scharfen Kanten fehlen: rohes HTML ersche
 
 ## Er zeigt den Weg
 
-Frag „Wo ändere ich die Farben?“, und der Assistent öffnet das Menü und setzt eine Markierung auf *Themes*, mit einer kurzen Erklärung und *Verstanden*. „Nur Luftfracht der letzten Woche“ setzt die Facetten der offenen Liste. „Zeig mir, wie ich ein Produkt anlege“ öffnet den Anlegen-Dialog vorausgefüllt, und du speicherst selbst; „Leg ein Produkt an“ legt es an (nach deiner Bestätigung) und öffnet das Ergebnis. Er findet jede Seite, die du öffnen darfst, auch Detailseiten, und wechselt nur auf eine andere Seite, wenn du dorthin wolltest; sonst bietet er einen Knopf *Dorthin* an.
+Frag „Wo ändere ich die Farben?“, und der Assistent öffnet das Menü und setzt eine Markierung auf *Themes*, mit einer kurzen Erklärung und *Verstanden*. „Nur die Produkte von Werkbank“ setzt die Facetten der offenen Liste. „Zeig mir, wie ich ein Produkt anlege“ öffnet den Anlegen-Dialog vorausgefüllt, und du speicherst selbst; „Leg ein Produkt an“ legt es an (nach deiner Bestätigung) und öffnet das Ergebnis. Er findet jede Seite, die du öffnen darfst, auch Detailseiten, und wechselt nur auf eine andere Seite, wenn du dorthin wolltest; sonst bietet er einen Knopf *Dorthin* an.
 
 ![Markierung des Assistenten auf einem Menüeintrag](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
 

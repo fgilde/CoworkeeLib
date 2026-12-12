@@ -174,9 +174,9 @@ Was er tut, hängt davon ab, wie der Benutzer fragt:
 
 `[AssistantPage(Hidden = true)]` nimmt eine Seite aus (der Einrichtungsassistent, Rahmenseiten). Routen-Einschränkungen (`int`, `guid`, ...) werden geprüft, `/orders/drill` ist also `not_found`.
 
-**Listen.** `read_page` liest die Listen der Seite, `set_table_state` ändert sie, wie der Benutzer es täte: „nur Luftfracht der letzten Woche“ setzt die Facetten, die Adresse folgt, und der Facetten-Chip zeigt, was sich geändert hat. `list_facets` (ein Server-Werkzeug) liefert die Facetten jeder Datenmenge mit ihren Anzahlen, auch einer Seite, die nicht offen ist. Facettenwerte werden über ihre Beschriftungen gefunden; das Modell baut nie einen OData-Filter für die Ansicht des Benutzers.
+**Listen.** `read_page` liest die Listen der Seite, `set_table_state` ändert sie, wie der Benutzer es täte: „nur die Produkte von Werkbank“ setzt die Facetten, die Adresse folgt, und der Facetten-Chip zeigt, was sich geändert hat. `list_facets` (ein Server-Werkzeug) liefert die Facetten jeder Datenmenge mit ihren Anzahlen, auch einer Seite, die nicht offen ist. Facettenwerte werden über ihre Beschriftungen gefunden; das Modell baut nie einen OData-Filter für die Ansicht des Benutzers.
 
-![Eine Liste nach „nur Luftfracht“, mit dem Facetten-Chip](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
+![Die Produktliste nach „nur die Produkte von Werkbank“, mit Facetten-Chip und Markierung](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
 
 **Anker.** Was `highlight` zeigen kann, trägt einen Schlüssel: `nav:<href>` und `navgroup:<text>` für das Menü, `appbar:<element>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<gruppe>`, `row:<key>:<id>`, `tab:<host>:<reiter>`, `setting:<reiter>:<name>` und `action:<seite>:new` an den *Neu*-Knöpfen der Bibliothek. `find_anchor` listet die der offenen Seite und des Menüs, `find_setting` findet eine Einstellung mit Seite und Anker, `open_tab` öffnet einen Reiter. Eigene Stellen markiert `GuideAnchor` (oder die Attribute `data-guide` und `data-guide-label`):
 
