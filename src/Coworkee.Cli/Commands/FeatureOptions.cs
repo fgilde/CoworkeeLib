@@ -23,6 +23,8 @@ internal static class FeatureOptions
         AllowMultipleArgumentsPerToken = true,
     };
 
+    public static readonly Option<bool> DryRun = new("--dry-run") { Description = "Print what would change, change nothing." };
+
     public static readonly Option<string?> Plural = new("--plural") { Description = "Plural of the entity for table, OData set, route and page (default: name + s)." };
     public static readonly Option<bool> ClientEntity = new("--client-entity") { Description = "Mirror the OData set in the browser (adds Coworkee.Client.Blazor.ClientEntities when missing)." };
     public static readonly Option<MappingStrategy> Mapping = new("--mapping")

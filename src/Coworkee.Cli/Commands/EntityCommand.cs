@@ -15,7 +15,7 @@ internal static class EntityCommand
         {
             Module, Name, FeatureOptions.Properties, FeatureOptions.Enums, FeatureOptions.Plural, FeatureOptions.ClientEntity, FeatureOptions.Mapping, FeatureOptions.CodeGen,
         }.Handle(AddAsync);
-        return new Command("entity", "Manage entities of feature modules.") { add, EntityImportCommand.Create() };
+        return new Command("entity", "Manage entities of feature modules.") { add, EntityImportCommand.Create(), EntityPropertyCommand.Create() };
     }
 
     /// <summary>Writes the entity; with <paramref name="codeGen"/> its DTO comes from Coworkee.CodeGen (build the module once afterwards: <see cref="CodeGenFiles.PrimeAsync"/>).</summary>
