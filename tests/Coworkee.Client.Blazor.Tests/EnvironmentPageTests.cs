@@ -23,7 +23,7 @@ public sealed class EnvironmentPageTests : ClientTestBase
     {
         Services.AddSingleton(_environment);
         Services.AddSingleton<TimeProvider>(_clock);
-        _environment.GetValueAsync("demo-api", "ConnectionStrings__db", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new EnvironmentValueDto(DbValue));
+        _environment.GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ConnectionStrings__db", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new EnvironmentValueDto(DbValue));
         AddAuthorization().SetAuthorized("Ada").SetRoles("admin");
         Render<MudPopoverProvider>();
         Services.GetRequiredService<NavigationManager>().NavigateTo("admin/environment");
@@ -82,13 +82,13 @@ public sealed class EnvironmentPageTests : ClientTestBase
         await Row(page, "ConnectionStrings__db").QuerySelector("[data-action='reveal']")!.ClickAsync(new MouseEventArgs());
         page.WaitForAssertion(() => Row(page, "ConnectionStrings__db").QuerySelector("[data-value]")!.TextContent.ShouldBe("••••••"));
         await Row(page, "ConnectionStrings__db").QuerySelector("[data-action='reveal']")!.ClickAsync(new MouseEventArgs());
-        await _environment.Received(1).GetValueAsync("demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Reveal, Arg.Any<CancellationToken>());
+        await _environment.Received(1).GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Reveal, Arg.Any<CancellationToken>());
 
         Row(page, "ASPNETCORE_ENVIRONMENT").QuerySelector("[data-action='reveal']").ShouldBeNull();
         await Row(page, "ASPNETCORE_ENVIRONMENT").QuerySelector("[data-action='copy']")!.ClickAsync(new MouseEventArgs());
 
         JSInterop.VerifyInvoke("navigator.clipboard.writeText").Arguments[0].ShouldBe("Production");
-        await _environment.DidNotReceive().GetValueAsync("demo-api", "ASPNETCORE_ENVIRONMENT", Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _environment.DidNotReceive().GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ASPNETCORE_ENVIRONMENT", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class EnvironmentPageTests : ClientTestBase
         await Row(page, "ConnectionStrings__db").QuerySelector("[data-action='copy']")!.ClickAsync(new MouseEventArgs());
         await Row(page, "ConnectionStrings__db").QuerySelector("[data-action='copy']")!.ClickAsync(new MouseEventArgs());
 
-        await _environment.Received(2).GetValueAsync("demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Copy, Arg.Any<CancellationToken>());
+        await _environment.Received(2).GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Copy, Arg.Any<CancellationToken>());
         JSInterop.VerifyInvoke("navigator.clipboard.writeText", 2).ShouldAllBe(i => (string)i.Arguments[0]! == DbValue);
         page.Markup.ShouldNotContain("fake-db-password");
     }
@@ -136,7 +136,7 @@ public sealed class EnvironmentPageTests : ClientTestBase
         await page.Find("[data-resource='demo-api'] [data-testid='copy-env']").ClickAsync(new MouseEventArgs());
 
         JSInterop.VerifyInvoke("navigator.clipboard.writeText").Arguments[0].ShouldBe($"ASPNETCORE_ENVIRONMENT=Production\nConnectionStrings__db={DbValue}\n");
-        await _environment.Received(1).GetValueAsync("demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Copy, Arg.Any<CancellationToken>());
+        await _environment.Received(1).GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Copy, Arg.Any<CancellationToken>());
     }
 
     [Fact]

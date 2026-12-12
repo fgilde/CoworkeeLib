@@ -19859,7 +19859,8 @@
       "EnvironmentValueRequest": {
         "required": [
           "name",
-          "purpose"
+          "purpose",
+          "kind"
         ],
         "type": "object",
         "properties": {
@@ -19868,6 +19869,9 @@
           },
           "purpose": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EnvironmentResourceKind"
           }
         }
       },

@@ -252,7 +252,7 @@ public partial class EnvironmentVariables
     {
         try
         {
-            return (await Api.GetValueAsync(resource.Name, variable.Name, purpose)).Value;
+            return (await Api.GetValueAsync(resource.Kind, resource.Name, variable.Name, purpose)).Value;
         }
         catch (ApiException exception)
         {

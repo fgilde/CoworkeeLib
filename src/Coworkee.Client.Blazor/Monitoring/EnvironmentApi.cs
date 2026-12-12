@@ -9,6 +9,6 @@ internal sealed class EnvironmentApi(HttpClient http) : ApiClientBase(http), IEn
 
     public Task<EnvironmentListingDto> GetAsync(CancellationToken ct = default) => GetAsync<EnvironmentListingDto>(Root, ct);
 
-    public Task<EnvironmentValueDto> GetValueAsync(string resource, string name, string purpose, CancellationToken ct = default) =>
-        SendAsync<EnvironmentValueDto>(HttpMethod.Post, $"{Root}/{Uri.EscapeDataString(resource)}/value", new EnvironmentValueRequest(name, purpose), ct);
+    public Task<EnvironmentValueDto> GetValueAsync(EnvironmentResourceKind kind, string resource, string name, string purpose, CancellationToken ct = default) =>
+        SendAsync<EnvironmentValueDto>(HttpMethod.Post, $"{Root}/{Uri.EscapeDataString(resource)}/value", new EnvironmentValueRequest(name, purpose, kind), ct);
 }

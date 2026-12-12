@@ -18396,6 +18396,7 @@ export interface components {
         EnvironmentValueRequest: {
             name: string;
             purpose: string;
+            kind: components["schemas"]["EnvironmentResourceKind"];
         };
         /** @enum {unknown} */
         EnvironmentValueSource: "Variable" | "Secret" | "KeyVault";

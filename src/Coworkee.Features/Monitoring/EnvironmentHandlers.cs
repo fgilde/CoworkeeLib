@@ -29,20 +29,21 @@ internal sealed class EnvironmentHandlers(EnvironmentAccess access, EnvironmentS
 
     public async Task<Result<EnvironmentValueDto>> HandleAsync(GetEnvironmentValue query, CancellationToken cancellationToken)
     {
-        var details = new { resource = query.Resource, name = query.Name, purpose = query.Purpose };
+        var details = new { resource = query.Resource, kind = query.Kind.ToString(), name = query.Name, purpose = query.Purpose };
         if (await CheckAsync(SecurityActions.EnvironmentValueRead, details, cancellationToken) is { } error)
         {
             return error;
         }
 
         var (source, resources, _) = await sources.LoadAsync(cancellationToken);
-        if (resources.FirstOrDefault(r => r.Name == query.Resource) is not { } resource
-            || resource.Variables.FirstOrDefault(v => v.Name == query.Name) is not { } variable)
+        // a secret the resource no longer has (listSecrets without it) is missing, not empty
+        if (resources.FirstOrDefault(r => r.Kind == query.Kind && r.Name == query.Resource) is not { } resource
+            || resource.Variables.FirstOrDefault(v => v.Name == query.Name) is not { } variable
+            || (variable.KeyVaultUrl ?? await source.ValueAsync(resource, variable, cancellationToken)) is not { } value)
         {
             return Error.NotFound(EnvironmentErrorCodes.NotFound, "The resource or the variable does not exist.");
         }
 
-        var value = variable.KeyVaultUrl ?? await source.ValueAsync(resource, variable, cancellationToken) ?? "";
         await securityLog.WriteAsync(new SecurityLogEntry(SecurityActions.EnvironmentValueRead, Details: details), cancellationToken);
         return new EnvironmentValueDto(value);
     }

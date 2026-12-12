@@ -27,6 +27,7 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
         app.AzureSource.Fail = false;
         app.AzureSource.ResourceName = "demo-api";
         app.ProcessSource.ResourceName = "demo-api";
+        app.ProcessSource.WithJob = false;
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -92,7 +93,7 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
             await ShouldBeProblemAsync(await app.As(_setup.AdminUserId, _setup.TenantId, claims).GetAsync(Url, Ct), HttpStatusCode.Forbidden,
                 EnvironmentErrorCodes.SystemAdminOnly);
             (await app.As(_setup.AdminUserId, _setup.TenantId, claims).PostAsJsonAsync($"{Url}/demo-api/value",
-                new EnvironmentValueRequest("ConnectionStrings__db", "reveal"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, string.Join(';', claims));
+                new EnvironmentValueRequest("ConnectionStrings__db", "reveal", EnvironmentResourceKind.Project), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, string.Join(';', claims));
         }
     }
 
@@ -108,7 +109,7 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
             response.Headers.CacheControl!.NoStore.ShouldBeTrue();
         }
 
-        (await Admin(Old).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "reveal"), Ct))
+        (await Admin(Old).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "reveal", EnvironmentResourceKind.Project), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
@@ -140,7 +141,7 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
     [Fact]
     public async Task A_value_is_returned_once_per_call_and_logged_without_it()
     {
-        var response = await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "reveal"), Ct);
+        var response = await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "reveal", EnvironmentResourceKind.Project), Ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.ShouldBeTrue();
@@ -153,14 +154,30 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
         app.Logs.Lines.ShouldNotContain(l => l.Contains(FakeEnvironmentSource.DbPassword));
     }
 
+    // an app and a job may share a name: the kind picks the one, and a secret the resource no longer has is missing, not empty
+    [Fact]
+    public async Task The_kind_picks_the_resource_and_a_missing_secret_is_not_found()
+    {
+        app.ProcessSource.WithJob = true;
+
+        async Task<HttpResponseMessage> ReadAsync(string name, EnvironmentResourceKind kind) =>
+            await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest(name, "copy", kind), Ct);
+
+        (await (await ReadAsync("ConnectionStrings__db", EnvironmentResourceKind.Job)).Content.ReadFromJsonAsync<EnvironmentValueDto>(Ct))!.Value.ShouldBe("Server=fake-job");
+        (await (await ReadAsync("ConnectionStrings__db", EnvironmentResourceKind.Project)).Content.ReadFromJsonAsync<EnvironmentValueDto>(Ct))!.Value
+            .ShouldBe($"Server=fake;Password={FakeEnvironmentSource.DbPassword}");
+        await ShouldBeProblemAsync(await ReadAsync("GONE_SECRET", EnvironmentResourceKind.Job), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
+        await ShouldBeProblemAsync(await ReadAsync("ConnectionStrings__db", EnvironmentResourceKind.Container), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
+    }
+
     [Fact]
     public async Task Unknown_variables_and_purposes_are_refused()
     {
         await ShouldBeProblemAsync(
-            await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("NOPE", "reveal"), Ct), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
+            await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("NOPE", "reveal", EnvironmentResourceKind.Project), Ct), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
         await ShouldBeProblemAsync(
-            await Admin(Fresh).PostAsJsonAsync($"{Url}/nope/value", new EnvironmentValueRequest("ASPNETCORE_ENVIRONMENT", "copy"), Ct), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
-        (await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "steal"), Ct))
+            await Admin(Fresh).PostAsJsonAsync($"{Url}/nope/value", new EnvironmentValueRequest("ASPNETCORE_ENVIRONMENT", "copy", EnvironmentResourceKind.Project), Ct), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
+        (await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "steal", EnvironmentResourceKind.Project), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await EntriesAsync(SecurityActions.EnvironmentValueRead)).ShouldBeEmpty();
     }

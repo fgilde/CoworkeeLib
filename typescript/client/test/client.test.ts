@@ -58,7 +58,7 @@ test('the OpenAPI document names the environment endpoints', async () => {
 
   const calls: Call[] = [];
   const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json({ value: 'fake' }), calls) });
-  const value = unwrap(await api.POST('/api/v1/admin/environment/{resource}/value', { params: { path: { resource: 'demo-api' } }, body: { name: 'Mail__Smtp__Password', purpose: 'copy' } }));
+  const value = unwrap(await api.POST('/api/v1/admin/environment/{resource}/value', { params: { path: { resource: 'demo-api' } }, body: { name: 'Mail__Smtp__Password', purpose: 'copy', kind: 'Project' } }));
 
   assert.equal(value.value, 'fake');
   assert.equal(calls[0].url, 'https://app.test/api/v1/admin/environment/demo-api/value');

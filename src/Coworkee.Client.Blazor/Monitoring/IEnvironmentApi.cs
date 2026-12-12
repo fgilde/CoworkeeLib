@@ -9,5 +9,5 @@ public interface IEnvironmentApi
     Task<EnvironmentListingDto> GetAsync(CancellationToken ct = default);
 
     /// <summary>One value; every call is written to the security log with <paramref name="purpose"/> (<see cref="EnvironmentValuePurposes"/>).</summary>
-    Task<EnvironmentValueDto> GetValueAsync(string resource, string name, string purpose, CancellationToken ct = default);
+    Task<EnvironmentValueDto> GetValueAsync(EnvironmentResourceKind kind, string resource, string name, string purpose, CancellationToken ct = default);
 }

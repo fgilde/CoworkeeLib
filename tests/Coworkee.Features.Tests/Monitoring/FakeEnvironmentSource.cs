@@ -15,6 +15,9 @@ public sealed class FakeEnvironmentSource(EnvironmentSourceState state) : IEnvir
 
     public string ResourceName { get; set; } = "demo-api";
 
+    /// <summary>A job of the same name next to the app, with a secret of its own and one that is gone from the app (listSecrets has no value).</summary>
+    public bool WithJob { get; set; }
+
     bool IEnvironmentSource.IsAvailable => Available;
 
     EnvironmentSourceState IEnvironmentSource.State => state;
@@ -30,8 +33,24 @@ public sealed class FakeEnvironmentSource(EnvironmentSourceState state) : IEnvir
                 new EnvironmentVariable("ConnectionStrings__db", null, "connectionstrings--db"),
                 new EnvironmentVariable("KV_SECRET", null, "kv", "https://fake.vault.azure.net/secrets/x"),
             ]),
+            .. WithJob
+                ? new[]
+                {
+                    new EnvironmentResource(ResourceName, EnvironmentResourceKind.Job, null,
+                    [
+                        new EnvironmentVariable("ConnectionStrings__db", null, "job-db"),
+                        new EnvironmentVariable("GONE_SECRET", null, "gone"),
+                    ]),
+                }
+                : [],
         ]);
 
     Task<string?> IEnvironmentSource.ValueAsync(EnvironmentResource resource, EnvironmentVariable variable, CancellationToken ct) =>
-        Task.FromResult(variable.SecretRef == "connectionstrings--db" ? $"Server=fake;Password={DbPassword}" : variable.Value);
+        Task.FromResult(variable.SecretRef switch
+        {
+            "connectionstrings--db" => $"Server=fake;Password={DbPassword}",
+            "job-db" => "Server=fake-job",
+            "gone" => null,
+            _ => variable.Value,
+        });
 }

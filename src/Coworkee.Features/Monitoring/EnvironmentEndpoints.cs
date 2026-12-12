@@ -35,6 +35,6 @@ internal static class EnvironmentEndpoints
         });
         environment.MapGet("/", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetEnvironment(), ct).ToHttpResult());
         environment.MapPost("/{resource}/value", (string resource, EnvironmentValueRequest body, IDispatcher d, CancellationToken ct) =>
-            d.SendAsync(new GetEnvironmentValue(resource, body.Name, body.Purpose), ct).ToHttpResult());
+            d.SendAsync(new GetEnvironmentValue(resource, body.Kind, body.Name, body.Purpose), ct).ToHttpResult());
     }
 }
