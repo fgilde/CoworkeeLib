@@ -39,7 +39,8 @@ object CliSetup {
         when (state) {
             CliState.OK -> {
                 CoworkeeNotifications.close(project, ID)
-                host.start()
+                // starting a process is a slow operation: not on the EDT
+                ApplicationManager.getApplication().executeOnPooledThread { host.start() }
             }
             CliState.NO_SDK -> fail(project, CoworkeeBundle.message("no.sdk"), CoworkeeBundle.message("download.sdk")) { BrowserUtil.browse(CliCheck.SDK_DOWNLOAD) }
             CliState.TOO_OLD -> fail(project, CoworkeeBundle.message("cli.tooOld", version ?: "?", CliCheck.MINIMUM), CoworkeeBundle.message("update")) { fix(project, state) }

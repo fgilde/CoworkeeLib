@@ -36,6 +36,30 @@ class CoworkeeHost(private val project: Project) : Disposable {
     var hasEnded = false
         private set
 
+    /** Whether the project is a Coworkee solution (read once). */
+    val isCoworkee: Boolean by lazy { CoworkeeSolution.isCoworkee(project.basePath?.let { java.nio.file.Path.of(it) }) }
+
+    /** The app's Coworkee version and the newest one, as the host reported them (status bar). */
+    @Volatile
+    var appVersion: String? = null
+        private set
+
+    @Volatile
+    var latestVersion: String? = null
+        private set
+
+    /** The tool window shows the host's page (navigate through the host), else the next load opens [pendingPage]. */
+    @Volatile
+    var pageShown = false
+
+    @Volatile
+    var pendingPage: String? = null
+
+    /** Shows an app page (`/texts`): through the host when the page is up, else the tool window's next load opens it. */
+    fun open(path: String) {
+        if (pageShown && isRunning) send(Protocol.navigate(path)) else pendingPage = path
+    }
+
     /** The last 50 lines of the host's stderr (or why it could not start). */
     val lastErrors: List<String> get() = synchronized(errors) { errors.toList() }
 
@@ -127,6 +151,10 @@ class CoworkeeHost(private val project: Project) : Disposable {
         for (line in complete.lines().map { it.trim() }.filter { it.isNotEmpty() }) {
             val message = Protocol.parse(line)
             if (message is HostMessage.Url) url = message.url
+            if (message is HostMessage.Version) {
+                appVersion = message.version
+                latestVersion = message.latest
+            }
             notify(message)
         }
     }

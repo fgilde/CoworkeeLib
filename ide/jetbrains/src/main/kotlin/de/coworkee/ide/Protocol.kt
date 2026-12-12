@@ -55,6 +55,18 @@ object Protocol {
         return o.toString()
     }
 
+    /**
+     * The host's first url opened at a page: `http://127.0.0.1:5000/?token=t` + `/texts?x=1` = `http://127.0.0.1:5000/texts?x=1&token=t`
+     * (the host keeps the page when it turns the token into its cookie).
+     */
+    fun pageUrl(url: String, path: String): String {
+        val start = java.net.URI(url)
+        val origin = "${start.scheme}://${start.authority}"
+        val page = if (path.startsWith("/")) path else "/$path"
+        val query = start.rawQuery ?: return origin + page
+        return origin + page + (if (page.contains('?')) "&" else "?") + query
+    }
+
     /** Shows a page of the UI (an app-relative path such as `/texts`). */
     fun navigate(path: String): String = JsonObject().apply { addProperty("navigate", path) }.toString()
 

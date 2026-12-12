@@ -2,6 +2,12 @@ package de.coworkee.ide
 
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationManager
+import org.cef.browser.CefBrowser
+import org.cef.browser.CefFrame
+import org.cef.handler.CefLifeSpanHandlerAdapter
+import org.cef.handler.CefRequestHandlerAdapter
+import org.cef.network.CefRequest
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
@@ -58,6 +64,7 @@ private class CoworkeePanel(private val project: Project) : JPanel(BorderLayout(
     private fun show(url: String) {
         if (shown == url) return
         shown = url
+        host.pageShown = false
         if (!JBCefApp.isSupported()) {
             note(CoworkeeBundle.message("jcef.missing"), null, restart = false)
             return
@@ -65,13 +72,45 @@ private class CoworkeePanel(private val project: Project) : JPanel(BorderLayout(
         val view = browser ?: JBCefBrowser().also {
             browser = it
             Disposer.register(this, it)
+            guard(it)
         }
-        view.loadURL(url)
+        val page = host.pendingPage
+        host.pendingPage = null
+        view.loadURL(if (page == null) url else Protocol.pageUrl(url, page))
+        host.pageShown = true
         replace(view.component)
+    }
+
+    /** Links away from the host open in the system browser, the page's "Restart" restarts the host; nothing else loads here. */
+    private fun guard(view: JBCefBrowser) {
+        view.jbCefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
+            override fun onBeforeBrowse(browser: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean): Boolean {
+                val target = request?.url ?: return false
+                val origin = host.url?.let { java.net.URI(it) }?.let { "${it.scheme}://${it.authority}" } ?: return false
+                return when {
+                    target.startsWith("coworkee-ide://restart") -> {
+                        ApplicationManager.getApplication().invokeLater { CliSetup.checkAndStart(project) }
+                        true
+                    }
+                    target.startsWith(origin) || target.startsWith("devtools:") || target.startsWith("about:") -> false
+                    else -> {
+                        if (target.startsWith("http://") || target.startsWith("https://")) BrowserUtil.browse(target)
+                        true
+                    }
+                }
+            }
+        }, view.cefBrowser)
+        view.jbCefClient.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
+            override fun onBeforePopup(browser: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?): Boolean {
+                targetUrl?.let { BrowserUtil.browse(it) }
+                return true
+            }
+        }, view.cefBrowser)
     }
 
     private fun note(text: String, details: String?, restart: Boolean) {
         shown = null
+        host.pageShown = false
         val box = JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
             border = JBUI.Borders.empty(16)
