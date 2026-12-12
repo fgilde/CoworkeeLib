@@ -17,6 +17,13 @@ public static class IdeHost
     {
         // content root = the tool's folder, never the solution: the static files come with the tool
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory, EnvironmentName = Environments.Production });
+
+        // a build output (not a packed tool) finds the static files through the runtime manifest next to the entry assembly
+        if (File.Exists(Manifest(builder.Environment.ApplicationName, "runtime")))
+        {
+            builder.WebHost.UseStaticWebAssets();
+        }
+
         builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         // stdout carries only protocol lines
@@ -34,9 +41,17 @@ public static class IdeHost
         var app = builder.Build();
         app.UseMiddleware<IdeTokenMiddleware>(token);
         app.UseAntiforgery();
+        if (File.Exists(Manifest(builder.Environment.ApplicationName, "endpoints")))
+        {
+            // blazor.web.js and MudBlazor's css/js; absent only in hosts without static files (tests)
+            app.MapStaticAssets();
+        }
+
         app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
         return app;
     }
+
+    private static string Manifest(string application, string kind) => Path.Combine(AppContext.BaseDirectory, $"{application}.staticwebassets.{kind}.json");
 
     /// <summary>
     /// Starts the host, writes the url line and runs until stdin ends, the IDE process exits or <paramref name="cancellationToken"/> fires.
