@@ -4,6 +4,7 @@ using Coworkee.Core;
 using Coworkee.Core.Security;
 using Coworkee.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Coworkee.Infrastructure.Persistence;
@@ -55,7 +56,18 @@ public abstract class CoworkeeDbContext(DbContextOptions options, ICurrentUser c
             }
         }
 
-        if (!Database.IsNpgsql())
+        if (Database.IsNpgsql())
+        {
+            // a migration adding a required array column to a table with rows fails without a default (23502, e.g. cw.ApiKeys.AllowedIpRanges);
+            // SQL Server and SQLite store the list as JSON text, where EF already fills existing rows with "[]"
+            foreach (var property in modelBuilder.Model.GetEntityTypes().Where(t => !t.IsMappedToJson()).SelectMany(t => t.GetDeclaredProperties())
+                         .Where(p => p.IsPrimitiveCollection && !p.IsNullable && p.GetColumnType() is not ("jsonb" or "json")
+                                     && p.FindAnnotation(RelationalAnnotationNames.DefaultValue) is null && p.GetDefaultValueSql() is null))
+            {
+                property.SetDefaultValueSql("'{}'");
+            }
+        }
+        else
         {
             foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()).Where(p => p.GetColumnType() == "jsonb"))
             {

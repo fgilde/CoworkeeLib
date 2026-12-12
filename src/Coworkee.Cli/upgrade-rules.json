@@ -1647,12 +1647,14 @@
     {
       "version": "0.1.56",
       "breaking": [
-        "Mail log: new permission Mail.Log.Manage (implies Mail.Log.View; the admin role has it) for the content of logged mails and retrying failed ones; ICoworkeeApi gained GetOutgoingMailAsync and RetryOutgoingMailsAsync, new endpoints GET /api/v1/mail/outgoing/{id} and POST /api/v1/mail/outgoing/retry: regenerate OpenAPI snapshots and SDKs. OutgoingMail is [Realtime(Mail.Log.View)]; no schema change."
+        "Mail log: new permission Mail.Log.Manage (implies Mail.Log.View; the admin role has it) for the content of logged mails and retrying failed ones; ICoworkeeApi gained GetOutgoingMailAsync and RetryOutgoingMailsAsync, new endpoints GET /api/v1/mail/outgoing/{id} and POST /api/v1/mail/outgoing/retry: regenerate OpenAPI snapshots and SDKs. OutgoingMail is [Realtime(Mail.Log.View)]; no schema change.",
+        "Postgres: every required array column (List<string>, List<Guid>, ... mapped to text[], uuid[]) has the database default '{}', so a migration adding one to a table with rows no longer fails with 23502 (the 0.1.45 migration adding cw.ApiKeys.AllowedIpRanges and Origins failed on every database with API keys). Postgres apps add a migration (coworkee migrations add ArrayDefaults; it only sets the defaults); SQL Server and SQLite apps get none."
       ],
-      "needsMigration": false,
+      "needsMigration": true,
       "manual": [
         { "text": "Own ICoworkeeApi implementations add GetOutgoingMailAsync and RetryOutgoingMailsAsync.", "find": ":\\s*ICoworkeeApi\\b", "files": [ "src/**/*.cs", "tests/**/*.cs" ] },
-        { "text": "Roles that should see mail contents or send failed mails again get Mail.Log.Manage (DemoSeed or the roles page).", "find": "MailPermissions\\.Log\\.View", "files": [ "src/**/*.cs" ] }
+        { "text": "Roles that should see mail contents or send failed mails again get Mail.Log.Manage (DemoSeed or the roles page).", "find": "MailPermissions\\.Log\\.View", "files": [ "src/**/*.cs" ] },
+        { "text": "Postgres apps whose migration of 0.1.45 (cw.ApiKeys.AllowedIpRanges, Origins) failed with 23502 because the database has API keys: add defaultValueSql: \"'{}'\" to both AddColumn calls of that migration (it was never applied where it failed; databases where it ran stay as they are), then run the migrations again.", "find": "^\\s*type: \"[\\w ]+\\[\\]\",\\s*$", "files": [ "src/**/Migrations/*.cs" ], "unless": "defaultValueSql: \"'{}'\"" }
       ]
     }
   ]
