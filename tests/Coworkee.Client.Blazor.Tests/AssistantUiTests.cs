@@ -111,6 +111,24 @@ public sealed class AssistantUiTests : ClientTestBase
             Arg.Is<IReadOnlyDictionary<string, string?>>(d => d[ThemeSettings.Mode] == "dark"), Arg.Any<CancellationToken>());
     }
 
+    // a list's state goes only through set_table_state: an address must not carry search, facets or OData the model made up
+    [Fact]
+    public async Task Navigate_drops_table_state_from_the_address()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var injected = new Data.DataTableState(null, [new Data.SelectedFacet("Id", "Id", Contracts.Data.FacetOperator.Or, "any", "Id ne null or 1 eq 1")], []).Encode();
+
+        var result = await RunAsync("navigate", $$"""{"href":"/catalog/products?products={{injected}}&x=1"}""");
+
+        result.Succeeded.ShouldBeTrue(result.Note);
+        var uri = Services.GetRequiredService<NavigationManager>().Uri;
+        uri.ShouldEndWith("/catalog/products?x=1");
+        uri.ShouldNotContain(injected);
+        var answer = JsonSerializer.SerializeToElement(result.Answer, Contracts.CoworkeeJson.Web);
+        answer.GetProperty("dropped").EnumerateArray().Select(e => e.GetString()).ShouldBe(["products"]);
+        answer.GetProperty("href").GetString().ShouldBe("/catalog/products?x=1");
+    }
+
     private async Task StandaloneEntryAsync()
     {
         await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
