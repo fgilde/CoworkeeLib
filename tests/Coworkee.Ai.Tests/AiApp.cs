@@ -339,6 +339,7 @@ public sealed class TestAiModule : CoworkeeModule
         context.Services.AddAiTool<FailNote>("fail_note", "Tries to add a note and fails.");
         context.Services.AddAiTool<ListNotes>("list_notes", "Lists the notes.");
         context.Services.AddAiTool<DeleteNote>("delete_note", "Deletes a note by title.");
+        context.Services.AddAiTool<OpenNoteCard>("open_note_card", "Opens a note card.");
     }
 }
 
@@ -383,7 +384,15 @@ internal sealed class NotePermissions : IPermissionDefinitionContributor
 
 /// <summary>A note to add.</summary>
 [RequiresPermission(NotePermissions.Write)]
+[EntityPage("/notes/by-title/{Title}")]
 public sealed record AddNote(string Title) : ICommand<Result<Guid>>;
+
+/// <summary>Opens a note card: its result type names its page.</summary>
+[RequiresPermission(NotePermissions.Write)]
+public sealed record OpenNoteCard(string Title) : ICommand<Result<NoteCardDto>>;
+
+[EntityPage("/notes/{Id}")]
+public sealed record NoteCardDto(Guid Id, string Title);
 
 [RequiresPermission(NotePermissions.Write)]
 public sealed record FailNote(string Title) : ICommand<Result<Guid>>;
@@ -406,7 +415,7 @@ internal sealed class TallyNotesHandler(IDispatcher dispatcher) : IHandler<Tally
 public sealed record DeleteNote(string Title) : ICommand<Result>;
 
 internal sealed class NoteHandlers(CoworkeeDbContext db, ICurrentUser currentUser)
-    : IHandler<AddNote, Result<Guid>>, IHandler<FailNote, Result<Guid>>, IHandler<ListNotes, Result<IReadOnlyList<string>>>, IHandler<DeleteNote, Result>
+    : IHandler<AddNote, Result<Guid>>, IHandler<FailNote, Result<Guid>>, IHandler<OpenNoteCard, Result<NoteCardDto>>, IHandler<ListNotes, Result<IReadOnlyList<string>>>, IHandler<DeleteNote, Result>
 {
     public async Task<Result> HandleAsync(DeleteNote command, CancellationToken cancellationToken)
     {
@@ -420,6 +429,9 @@ internal sealed class NoteHandlers(CoworkeeDbContext db, ICurrentUser currentUse
         db.Add(note);
         return Task.FromResult<Result<Guid>>(note.Id);
     }
+
+    public Task<Result<NoteCardDto>> HandleAsync(OpenNoteCard command, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<NoteCardDto>>(new NoteCardDto(Guid.NewGuid(), command.Title));
 
     public Task<Result<Guid>> HandleAsync(FailNote command, CancellationToken cancellationToken)
     {

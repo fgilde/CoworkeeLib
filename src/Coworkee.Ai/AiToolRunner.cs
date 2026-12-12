@@ -180,13 +180,13 @@ public sealed class AiToolRunner(
 
             if (!result.GetType().IsGenericType)
             {
-                return ("Done.", null);
+                return (AiResultLinks.With("Done.", null, request), null);
             }
 
             // the same shape as the API answers: response filters hide here what they hide there
             var value = result.GetType().GetProperty(nameof(Result<object>.Value))!.GetValue(result);
             var shaped = value is null ? null : await ResponseFilters.ResponseFilterApplier.ApplyAsync(scope.ServiceProvider, value, JsonOptions, cancellationToken);
-            return (JsonSerializer.Serialize(shaped, JsonOptions), null);
+            return (AiResultLinks.With(JsonSerializer.Serialize(shaped, JsonOptions), value, request), null);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
