@@ -8,7 +8,7 @@ Die Coworkee-Erweiterungen für **Visual Studio** und **Rider** bringen die [Kom
 
 | Wo | |
 |---|---|
-| Visual Studio 2022 und 2026 (Community, Professional, Enterprise) | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee), oder **Erweiterungen → Erweiterungen verwalten** und nach *Coworkee* suchen |
+| Visual Studio 2022 (17.14 oder neuer) und 2026 (Community, Professional, Enterprise) | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee), oder **Erweiterungen → Erweiterungen verwalten** und nach *Coworkee* suchen |
 | Rider 2024.3 und neuer | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/de.coworkee.ide), oder **Settings → Plugins → Marketplace** und nach *Coworkee* suchen |
 | Beide, aus dem Release | die `.vsix` und das Rider-`.zip` des neuesten [`ide-v*`-Releases auf GitHub](https://github.com/fgilde/CoworkeeLib/releases?q=ide-v); in Rider **Settings → Plugins → ⚙ → Install Plugin from Disk** |
 | Beide, aus Coworkee Studio | **Erweiterungen** in der Titelleiste, siehe [unten](#aus-coworkee-studio) |

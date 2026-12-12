@@ -20,7 +20,7 @@ Coworkee inside the IDE: for a Coworkee solution, a Coworkee tool window shows t
 
 ## Requirements
 
-- Visual Studio 2022 or 2026 (Community, Professional, Enterprise), or Rider 2024.3 or newer.
+- Visual Studio 2022 (17.14 or newer) or 2026 (Community, Professional, Enterprise), or Rider 2024.3 or newer.
 - The .NET SDK and the Coworkee CLI 0.1.57 or newer. The extension checks the CLI and installs or updates it for you (`dotnet tool install -g coworkee.cli`).
 
 Coworkee is a free .NET application framework: identity, permissions, multi-tenancy, a Blazor admin UI, reporting, AI and an Aspire app host as NuGet packages.

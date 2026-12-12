@@ -63,6 +63,8 @@ class CoworkeeHost(private val project: Project) : Disposable {
     /** The last 50 lines of the host's stderr (or why it could not start). */
     val lastErrors: List<String> get() = synchronized(errors) { errors.toList() }
 
+    /** Synchronized: two quick restarts on pooled threads would both pass [stop] and leave the first host running. */
+    @Synchronized
     fun start() {
         stop()
         synchronized(errors) { errors.clear() }
@@ -86,6 +88,8 @@ class CoworkeeHost(private val project: Project) : Disposable {
         }
         started.addProcessListener(object : ProcessListener {
             override fun onTextAvailable(event: ProcessEvent, outputType: Key<*>) {
+                // a host that was replaced meanwhile says nothing more (its url would overwrite the current one)
+                if (handler !== started) return
                 when {
                     outputType == ProcessOutputType.STDOUT -> lines(event.text)
                     ProcessOutputType.isStderr(outputType) -> event.text.lines().filter { it.isNotBlank() }.forEach(::error)
@@ -111,7 +115,11 @@ class CoworkeeHost(private val project: Project) : Disposable {
         }
     }
 
-    /** Closes the host's stdin (it ends itself); the platform kills it when it stays. */
+    /**
+     * Closes the host's stdin (it ends itself) and returns at once (dispose and fail run on the EDT); a host still there after 3 seconds
+     * is killed with its children (`coworkee run`, the app host).
+     */
+    @Synchronized
     fun stop() {
         val running = handler ?: return
         handler = null
@@ -120,10 +128,18 @@ class CoworkeeHost(private val project: Project) : Disposable {
         } catch (e: Exception) {
             thisLogger().debug("coworkee ide: close failed", e)
         }
-        if (!running.waitFor(3000)) running.destroyProcess()
+        ApplicationManager.getApplication().executeOnPooledThread {
+            if (!running.waitFor(3000)) {
+                running.process.toHandle().descendants().forEach { it.destroyForcibly() }
+                running.destroyProcess()
+            }
+        }
     }
 
-    override fun dispose() = stop()
+    override fun dispose() {
+        stop()
+        CoworkeeNotifications.forget(project)
+    }
 
     /** Not started (the CLI check failed): the tool window shows the reason. */
     fun fail(reason: String) {

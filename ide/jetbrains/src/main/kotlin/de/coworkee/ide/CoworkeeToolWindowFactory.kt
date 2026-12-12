@@ -86,15 +86,16 @@ private class CoworkeePanel(private val project: Project) : JPanel(BorderLayout(
         view.jbCefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
             override fun onBeforeBrowse(browser: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean): Boolean {
                 val target = request?.url ?: return false
-                val origin = host.url?.let { java.net.URI(it) }?.let { "${it.scheme}://${it.authority}" } ?: return false
+                val url = host.url
                 return when {
                     target.startsWith("coworkee-ide://restart") -> {
                         ApplicationManager.getApplication().invokeLater { CliSetup.checkAndStart(project) }
                         true
                     }
-                    target.startsWith(origin) || target.startsWith("devtools:") || target.startsWith("about:") -> false
+                    Protocol.sameOrigin(target, url) || target.startsWith("devtools:") || target.startsWith("about:") -> false
                     else -> {
-                        if (target.startsWith("http://") || target.startsWith("https://")) BrowserUtil.browse(target)
+                        // nothing loads while no host runs; links away from a running host open in the browser
+                        if (url != null && (target.startsWith("http://") || target.startsWith("https://"))) BrowserUtil.browse(target)
                         true
                     }
                 }

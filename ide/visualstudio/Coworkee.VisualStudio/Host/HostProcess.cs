@@ -79,6 +79,15 @@ namespace Coworkee.VisualStudio.Host
             {
                 if (_process == process)
                 {
+                    // Exited can come before the last stderr lines: the parameterless wait reads the output to its end
+                    try
+                    {
+                        process.WaitForExit();
+                    }
+                    catch (InvalidOperationException)
+                    {
+                    }
+
                     End();
                 }
             };
@@ -120,7 +129,10 @@ namespace Coworkee.VisualStudio.Host
             }
         }
 
-        /// <summary>Closes the host's stdin (it ends itself), kills it when it is still there after 3 seconds.</summary>
+        /// <summary>
+        /// Closes the host's stdin (it ends itself) and returns at once (the solution closes on the UI thread); a host still there after
+        /// 3 seconds is killed with its children (<c>coworkee run</c>, the app host).
+        /// </summary>
         public void Stop()
         {
             var process = _process;
@@ -143,23 +155,13 @@ namespace Coworkee.VisualStudio.Host
                 return;
             }
 
-            try
+            _ = System.Threading.Tasks.Task.Run(() =>
             {
-                if (!process.WaitForExit(3000))
+                using (process)
                 {
-                    process.Kill();
+                    ProcessTree.EndOrKill(process, 3000);
                 }
-            }
-            catch (InvalidOperationException)
-            {
-            }
-            catch (Win32Exception)
-            {
-            }
-            finally
-            {
-                process.Dispose();
-            }
+            });
         }
 
         public void Dispose() => Stop();

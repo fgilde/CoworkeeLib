@@ -93,6 +93,18 @@ namespace Coworkee.VisualStudio.Core
             return start.GetLeftPart(System.UriPartial.Authority) + page + (query.Length == 0 ? string.Empty : separator + query);
         }
 
+        /// <summary>
+        /// Whether <paramref name="target"/> is on the host of <paramref name="hostUrl"/>: scheme, host and port parsed, not compared as text
+        /// (<c>http://127.0.0.1:5123@evil.example/</c> and <c>http://127.0.0.1:51234</c> start like <c>http://127.0.0.1:5123</c>); no host: false.
+        /// </summary>
+        public static bool SameOrigin(string target, string? hostUrl) =>
+            hostUrl != null
+            && System.Uri.TryCreate(target, System.UriKind.Absolute, out var a) && System.Uri.TryCreate(hostUrl, System.UriKind.Absolute, out var b)
+            && a.UserInfo.Length == 0
+            && string.Equals(a.Scheme, b.Scheme, System.StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a.Host, b.Host, System.StringComparison.OrdinalIgnoreCase)
+            && a.Port == b.Port;
+
         private static string? Text(JsonElement root, string name) =>
             root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }

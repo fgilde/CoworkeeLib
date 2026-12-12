@@ -209,10 +209,14 @@ namespace Coworkee.VisualStudio.ToolWindow
                     return;
                 }
 
-                if (_shown != null && !e.Uri.StartsWith(new Uri(_shown).GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase))
+                // nothing loads here while no host page is shown (a stopped host's page reloading itself)
+                if (!Protocol.SameOrigin(e.Uri, _shown))
                 {
                     e.Cancel = true;
-                    OpenExternal(e.Uri);
+                    if (_shown != null)
+                    {
+                        OpenExternal(e.Uri);
+                    }
                 }
             };
             _webViewReady = true;

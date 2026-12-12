@@ -67,6 +67,23 @@ object Protocol {
         return origin + page + (if (page.contains('?')) "&" else "?") + query
     }
 
+    /**
+     * Whether [target] is on the host of [hostUrl]: scheme, host and port parsed, not compared as text
+     * (`http://127.0.0.1:5123@evil.example/` and `http://127.0.0.1:51234` start like `http://127.0.0.1:5123`); no host: false.
+     */
+    fun sameOrigin(target: String, hostUrl: String?): Boolean {
+        if (hostUrl == null) return false
+        return try {
+            val a = java.net.URI(target)
+            val b = java.net.URI(hostUrl)
+            a.rawUserInfo == null && a.host != null && a.scheme.equals(b.scheme, ignoreCase = true) && a.host.equals(b.host, ignoreCase = true) && port(a) == port(b)
+        } catch (e: java.net.URISyntaxException) {
+            false
+        }
+    }
+
+    private fun port(uri: java.net.URI): Int = if (uri.port >= 0) uri.port else if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
+
     /** Shows a page of the UI (an app-relative path such as `/texts`). */
     fun navigate(path: String): String = JsonObject().apply { addProperty("navigate", path) }.toString()
 

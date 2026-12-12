@@ -42,6 +42,20 @@ public sealed class ProtocolTests
         Protocol.Navigate("/entities/new?module=Sales").ShouldBe("""{"navigate":"/entities/new?module=Sales"}""");
     }
 
+    [Theory]
+    [InlineData("http://127.0.0.1:5123/texts?x=1", true)]
+    [InlineData("HTTP://127.0.0.1:5123/", true)]
+    [InlineData("http://127.0.0.1:51234/", false)]
+    [InlineData("http://127.0.0.1:5123@evil.example/", false)]
+    [InlineData("https://127.0.0.1:5123/", false)]
+    [InlineData("http://localhost:5123/", false)]
+    [InlineData("about:blank", false)]
+    public void Only_the_host_itself_is_the_same_origin(string target, bool same) =>
+        Protocol.SameOrigin(target, "http://127.0.0.1:5123/?token=t").ShouldBe(same);
+
+    [Fact]
+    public void Without_a_host_nothing_is_the_same_origin() => Protocol.SameOrigin("http://127.0.0.1:5123/", null).ShouldBeFalse();
+
     [Fact]
     public void Dark_backgrounds_are_told_apart_from_light_ones()
     {

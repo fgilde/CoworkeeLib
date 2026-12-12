@@ -20,6 +20,11 @@ object CoworkeeNotifications {
 
     fun close(project: Project, id: String) = synchronized(shown) { shown.remove(project to id)?.expire() }
 
+    /** The project closes: its balloons go and the map keeps no closed project. */
+    fun forget(project: Project) = synchronized(shown) {
+        shown.keys.filter { it.first == project }.forEach { shown.remove(it)?.expire() }
+    }
+
     /** A host message's level (info, warning, error) as a notification type. */
     fun type(level: String): NotificationType = when (level) {
         "error" -> NotificationType.ERROR
