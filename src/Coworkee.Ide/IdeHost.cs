@@ -42,6 +42,13 @@ public static class IdeHost
         builder.Services.AddMudServices();
 
         var app = builder.Build();
+        // the app and an operation end when stopping starts, not when the container is disposed: a shell that kills a slow host leaves no coworkee run behind
+        var (runner, operations) = (app.Services.GetRequiredService<AppRunner>(), app.Services.GetRequiredService<OperationRunner>());
+        app.Lifetime.ApplicationStopping.Register(() =>
+        {
+            runner.Stop();
+            operations.Cancel();
+        });
         app.UseMiddleware<IdeTokenMiddleware>(token);
         app.UseAntiforgery();
         if (File.Exists(Manifest(builder.Environment.ApplicationName, "endpoints")))

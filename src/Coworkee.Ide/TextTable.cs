@@ -19,7 +19,8 @@ public static partial class TextTable
     public static IReadOnlyList<TextRow> Load(string root, string app)
     {
         var languages = Languages(root, app);
-        var files = languages.ToDictionary(l => l, l => TextsFile.Read(Path.Combine(Folder(root, app), l + ".json")).Entries.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal));
+        var files = languages.ToDictionary(l => l, l => TextsFile.Read(Path.Combine(Folder(root, app), l + ".json")).Entries
+            .GroupBy(e => e.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.Ordinal)); // a hand-edited file may name a key twice: the last wins, as in JSON
         var keys = new HashSet<string>(files.Values.SelectMany(f => f.Keys), StringComparer.Ordinal);
         keys.UnionWith(Used(Path.Combine(root, "src", $"{app}.Web.Client")));
         return [.. keys.Order(StringComparer.OrdinalIgnoreCase).ThenBy(k => k, StringComparer.Ordinal).Select(k => new TextRow(k, languages.ToDictionary(l => l, l => files[l].GetValueOrDefault(k))))];

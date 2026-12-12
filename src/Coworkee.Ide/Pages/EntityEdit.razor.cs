@@ -33,7 +33,8 @@ public partial class EntityEdit
         IReadOnlyList<string> enums, IReadOnlyDictionary<string, string> newEnums)
     {
         var old = before.ToDictionary(p => p.Name, StringComparer.Ordinal);
-        var now = after.Where(p => p.Name.Length > 0).ToDictionary(p => p.Name, StringComparer.Ordinal);
+        // two rows of one name are an error of the grid (Save stays off), not a crash on the next keystroke
+        var now = after.Where(p => p.Name.Length > 0).DistinctBy(p => p.Name, StringComparer.Ordinal).ToDictionary(p => p.Name, StringComparer.Ordinal);
         return
         [
             .. after.Where(p => old.TryGetValue(p.Name, out var was) && PropertySyntax.Format(was) != PropertySyntax.Format(p))

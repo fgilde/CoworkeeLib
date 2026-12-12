@@ -94,6 +94,21 @@ public sealed class EntitiesTests : IdeTest
     }
 
     [Fact]
+    public void A_second_row_with_a_taken_name_is_an_error_not_a_crash()
+    {
+        Backend.PropertyMap["Orders.Order"] = [new() { Name = "Number" }];
+        NavigateTo("/entities/edit?module=Orders&entity=Order");
+        var page = RenderPage<EntityEdit>();
+        page.Find("[data-testid=property-add]").Click();
+
+        ModulesTests.Type(page, 1, "Number");
+
+        page.Markup.ShouldContain("Another property has that name.");
+        page.Find("[data-testid=entity-save]").HasAttribute("disabled").ShouldBeTrue();
+        page.FindAll("[data-testid=property-grid]").ShouldNotBeEmpty();
+    }
+
+    [Fact]
     public void A_hand_written_entity_has_no_designer()
     {
         NavigateTo("/entities/edit?module=Crm&entity=Customer");

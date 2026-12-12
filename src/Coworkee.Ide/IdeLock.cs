@@ -6,13 +6,15 @@ using System.Text.Json;
 namespace Coworkee.Ide;
 
 /// <summary>
-/// One lock file per solution and IDE process (<c>%TEMP%/coworkee-ide/&lt;hash&gt;-&lt;parent&gt;.lock</c>) with the host's pid and start time.
+/// One lock file per solution and IDE process (<c>&lt;local app data&gt;/coworkee/ide/&lt;hash&gt;-&lt;parent&gt;.lock</c>, per user) with the host's pid and start time.
 /// Starting a host ends a recorded one whose IDE is gone (an orphan) or that the same IDE started before; a host of another running IDE
-/// (the same solution open in VS and Rider) stays. A pid that now belongs to another process (start time differs) is never ended.
+/// (the same solution open in VS and Rider) stays. A pid that now belongs to another process (start time differs by more than a second) is never ended.
 /// </summary>
 public static class IdeLock
 {
-    public static string Folder => Path.Combine(Path.GetTempPath(), "coworkee-ide");
+    /// <summary>Per user: a shared /tmp folder would belong to the first user and refuse the others' lock files.</summary>
+    public static string Folder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } local ? local : Path.GetTempPath(), "coworkee", "ide");
 
     public static string Hash(string solutionRoot)
     {
@@ -110,7 +112,7 @@ public static class IdeLock
         try
         {
             var process = System.Diagnostics.Process.GetProcessById(pid);
-            if (!process.HasExited && (started is null || StartTime(process) == started))
+            if (!process.HasExited && (started is null || SameStart(StartTime(process), started)))
             {
                 return process;
             }
@@ -123,6 +125,16 @@ public static class IdeLock
 
         return null;
     }
+
+    /// <summary>
+    /// Linux derives a process's start time from boot time and jiffies, so two readers can see values a few milliseconds apart;
+    /// a reused pid starts later than that.
+    /// </summary>
+    public static bool SameStart(string? actual, string recorded) =>
+        actual is not null
+        && DateTime.TryParse(actual, null, System.Globalization.DateTimeStyles.RoundtripKind, out var a)
+        && DateTime.TryParse(recorded, null, System.Globalization.DateTimeStyles.RoundtripKind, out var r)
+        && (a - r).Duration() <= TimeSpan.FromSeconds(1);
 
     private static void TryDelete(string file)
     {

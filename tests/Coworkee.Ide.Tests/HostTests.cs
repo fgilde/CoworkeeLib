@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coworkee.Ide.Tests;
 
@@ -46,7 +47,7 @@ public sealed partial class HostTests
             redirect.StatusCode.ShouldBe(HttpStatusCode.Redirect);
             redirect.Headers.Location!.OriginalString.ShouldBe("/");
             var cookie = string.Join(";", redirect.Headers.GetValues("Set-Cookie"));
-            cookie.ShouldContain("coworkee-ide=");
+            cookie.ShouldContain($"coworkee-ide-{new Uri(host.Urls.First()).Port}=");
             cookie.ShouldContain("httponly", Case.Insensitive);
 
             var page = await client.GetAsync("/", Ct);
@@ -67,6 +68,63 @@ public sealed partial class HostTests
             redirect.StatusCode.ShouldBe(HttpStatusCode.Redirect);
             redirect.Headers.Location!.OriginalString.ShouldBe("/entities/new?module=Sales");
         }
+    }
+
+    [Fact]
+    public async Task Two_hosts_in_one_browser_keep_their_own_cookie()
+    {
+        using var app = new TempApp();
+        var (first, firstClient) = await StartAsync(app);
+        var second = IdeHost.Build(Options(app.Path), new FakeBackend(app.Path), new IdeChannel(TextWriter.Null, new IdeTheme(true)), "other-token-0123456789abcdefghijklmn");
+        await second.StartAsync(Ct);
+        await using (first)
+        await using (second)
+        using (firstClient)
+        {
+            // one cookie store for both, as in Rider's browser: cookies ignore the port
+            var jar = new CookieContainer();
+            using var browser = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = jar });
+            await browser.GetAsync($"{first.Urls.First()}/?token={Token}", Ct);
+            await browser.GetAsync($"{second.Urls.First()}/?token=other-token-0123456789abcdefghijklmn", Ct);
+
+            (await browser.GetAsync($"{first.Urls.First()}/", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await browser.GetAsync($"{second.Urls.First()}/", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
+    public async Task Stopping_the_host_ends_the_app_before_the_host_is_disposed()
+    {
+        using var app = new TempApp();
+        var ended = new TaskCompletionSource();
+        ProcessLauncher launcher = async (_, _, _, cancellationToken) =>
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith(_ => ended.TrySetResult(), TaskScheduler.Default);
+            return -1;
+        };
+        var host = IdeHost.Build(Options(app.Path), new FakeBackend(app.Path), new IdeChannel(TextWriter.Null, new IdeTheme(true)), Token, launcher);
+        await host.StartAsync(Ct);
+        _ = host.Services.GetRequiredService<AppRunner>().StartAsync();
+
+        await host.StopAsync(Ct);
+
+        // a shell kills a slow host before its container is disposed: the app has to end at the stop already
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+        await host.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData("2026-12-12T10:00:00.0000000Z", "2026-12-12T10:00:00.0040000Z", true)]
+    [InlineData("2026-12-12T10:00:00.9000000Z", "2026-12-12T10:00:00.0000000Z", true)]
+    [InlineData("2026-12-12T10:00:05.0000000Z", "2026-12-12T10:00:00.0000000Z", false)]
+    [InlineData(null, "2026-12-12T10:00:00.0000000Z", false)]
+    public void Start_times_a_few_milliseconds_apart_are_the_same_process(string? actual, string recorded, bool same) =>
+        IdeLock.SameStart(actual, recorded).ShouldBe(same);
+
+    [Fact]
+    public void The_lock_folder_is_per_user()
+    {
+        IdeLock.Folder.ShouldStartWith(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
     }
 
     [Fact]

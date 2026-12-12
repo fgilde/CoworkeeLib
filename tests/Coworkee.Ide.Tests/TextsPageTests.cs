@@ -81,6 +81,14 @@ public sealed class TextsPageTests : IdeTest
     }
 
     [Fact]
+    public void A_key_twice_in_a_hand_edited_file_still_opens_the_table()
+    {
+        Write("de.json", """{"A":"first","A":"second"}""");
+
+        TextTable.Load(App.Path, "Shop").ShouldHaveSingleItem().Values["de"].ShouldBe("second");
+    }
+
+    [Fact]
     public void Missing_only_filters_the_rows()
     {
         Write("de.json", """{"A":"a","B":"b"}""");
