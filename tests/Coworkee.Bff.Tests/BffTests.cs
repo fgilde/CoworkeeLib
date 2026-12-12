@@ -220,6 +220,29 @@ public sealed class BffTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Login_passes_a_fresh_sign_in_request_to_the_identity_provider()
+    {
+        var response = await _client.GetAsync("/bff/login?returnUrl=/admin/environment&prompt=login&max_age=0", TestContext.Current.CancellationToken);
+
+        response.Headers.Location!.Query.ShouldContain("prompt=login");
+        response.Headers.Location.Query.ShouldContain("max_age=0");
+    }
+
+    [Theory]
+    [InlineData("prompt=none")]
+    [InlineData("prompt=consent")]
+    [InlineData("max_age=-1")]
+    [InlineData("max_age=abc")]
+    [InlineData("max_age=86401")]
+    public async Task Login_drops_other_prompts_and_invalid_ages(string query)
+    {
+        var response = await _client.GetAsync("/bff/login?returnUrl=/admin&" + query, TestContext.Current.CancellationToken);
+
+        response.Headers.Location!.Query.ShouldNotContain("prompt=");
+        response.Headers.Location.Query.ShouldNotContain("max_age=");
+    }
+
+    [Fact]
     public async Task Login_names_the_theme_this_browser_used_last_so_the_sign_in_page_shows_its_design()
     {
         var theme = Guid.NewGuid();

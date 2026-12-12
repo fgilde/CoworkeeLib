@@ -71,6 +71,30 @@ public sealed class TokenRefreshTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Session_stays_when_the_api_asks_for_a_fresh_sign_in()
+    {
+        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""),
+            new StubTokenEndpoint(HttpStatusCode.Unauthorized, "{}", StepUp.Challenge));
+
+        var response = await browser.GetAsync("/api/v1/admin/environment", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Headers.WwwAuthenticate.ToString().ShouldContain(StepUp.Error);
+        (await browser.GetFromJsonAsync<BffUserDto>("/bff/user", TestContext.Current.CancellationToken))!.IsAuthenticated.ShouldBeTrue();
+    }
+
+    // the OpenID Connect callback of a step-up signs in once more over the running session: the new tokens replace the old ones
+    [Fact]
+    public async Task A_second_sign_in_replaces_the_session_and_its_tokens()
+    {
+        var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""));
+
+        (await browser.GetAsync("/test/signin?access=fresh-access", TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+
+        (await browser.GetStringAsync("/test/token", TestContext.Current.CancellationToken)).ShouldBe("t:fresh-access");
+    }
+
+    [Fact]
     public async Task Session_stays_when_the_api_answers()
     {
         var browser = await StartAsync(new StubTokenEndpoint(HttpStatusCode.OK, """{"access_token":"a","refresh_token":"r","expires_in":900}"""),
@@ -218,14 +242,15 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         }
         _app = builder.Build();
         _app.MapCoworkeeBff();
-        _app.MapGet("/test/signin", async (HttpContext context) =>
+        _app.MapGet("/test/signin", async (HttpContext context, string? access) =>
         {
             var properties = new AuthenticationProperties();
             properties.StoreTokens(
             [
-                new AuthenticationToken { Name = "access_token", Value = "old-access" },
+                new AuthenticationToken { Name = "access_token", Value = access ?? "old-access" },
                 new AuthenticationToken { Name = "refresh_token", Value = "old-refresh" },
-                new AuthenticationToken { Name = "expires_at", Value = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("o", CultureInfo.InvariantCulture) },
+                // without an access token of its own the session has expired tokens: the next request refreshes them
+                new AuthenticationToken { Name = "expires_at", Value = DateTimeOffset.UtcNow.AddMinutes(access is null ? -1 : 10).ToString("o", CultureInfo.InvariantCulture) },
             ]);
             await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
                 new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", Guid.CreateVersion7().ToString()), new Claim("name", "Ada"), new Claim("system_tenant", "false")], "test", "name", "role")), properties);
@@ -244,14 +269,20 @@ public sealed class TokenRefreshTests : IAsyncDisposable
         public HttpMessageInvoker CreateClient(Yarp.ReverseProxy.Forwarder.ForwarderHttpClientContext context) => new(handler, disposeHandler: false);
     }
 
-    private sealed class StubTokenEndpoint(HttpStatusCode status, string body) : HttpMessageHandler
+    private sealed class StubTokenEndpoint(HttpStatusCode status, string body, string? wwwAuthenticate = null) : HttpMessageHandler
     {
         public int Calls { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Calls++;
-            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") });
+            var response = new HttpResponseMessage(status) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+            if (wwwAuthenticate is not null)
+            {
+                response.Headers.TryAddWithoutValidation("WWW-Authenticate", wwwAuthenticate);
+            }
+
+            return Task.FromResult(response);
         }
     }
 }
