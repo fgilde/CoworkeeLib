@@ -6,6 +6,7 @@ namespace Coworkee.Ide.Pages;
 /// <summary>What every page of the UI has: the app, the texts, the one operation runner (buttons follow its state), dialogs and messages.</summary>
 public abstract class IdePage : ComponentBase, IDisposable
 {
+    private readonly CancellationTokenSource _closed = new();
     private bool _running;
 
     [Inject] protected IIdeBackend Backend { get; set; } = null!;
@@ -21,6 +22,9 @@ public abstract class IdePage : ComponentBase, IDisposable
     [Inject] protected ISnackbar Snackbar { get; set; } = null!;
 
     [Inject] protected NavigationManager Navigation { get; set; } = null!;
+
+    /// <summary>Cancelled when the page goes away: background reads stop with it.</summary>
+    protected CancellationToken PageClosed => _closed.Token;
 
     /// <summary>True while an operation runs: buttons that start one are disabled.</summary>
     protected bool Busy => Runner.IsRunning;
@@ -76,6 +80,8 @@ public abstract class IdePage : ComponentBase, IDisposable
     public void Dispose()
     {
         Runner.Updated -= OnRunnerUpdated;
+        _closed.Cancel();
+        _closed.Dispose();
         GC.SuppressFinalize(this);
     }
 }
