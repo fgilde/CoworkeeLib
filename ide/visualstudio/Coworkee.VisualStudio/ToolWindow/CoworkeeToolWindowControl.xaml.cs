@@ -5,6 +5,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Coworkee.VisualStudio.Core;
 using Coworkee.VisualStudio.Host;
+using Coworkee.VisualStudio.Shell;
+using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.Web.WebView2.Core;
 
@@ -16,6 +18,8 @@ namespace Coworkee.VisualStudio.ToolWindow
         private HostProcess? _host;
         private string? _shown;
         private bool _webViewReady;
+        private bool _pageShown;
+        private string? _pending;
 
         public CoworkeeToolWindowControl()
         {
@@ -25,6 +29,28 @@ namespace Coworkee.VisualStudio.ToolWindow
                 ThreadHelper.ThrowIfNotOnUIThread();
                 Attach();
             };
+            Browser.PreviewKeyDown += KeyForwarding.OnPreviewKeyDown;
+
+            // the page recolours through the host's theme message; the web view's own background (before and between pages) here
+            VSColorTheme.ThemeChanged += _ =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                Browser.DefaultBackgroundColor = ToDrawing(VsTheme.Background());
+            };
+        }
+
+        /// <summary>Shows an app page: through the host when the page is up, else the first load opens it.</summary>
+        internal void Open(string path)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (_pageShown && _host != null)
+            {
+                _host.Send(Protocol.Navigate(path));
+            }
+            else
+            {
+                _pending = path;
+            }
         }
 
         private CoworkeePackage? Package => CoworkeePackage.Instance;
@@ -39,7 +65,12 @@ namespace Coworkee.VisualStudio.ToolWindow
 
             Package.HostChanged -= Refresh;
             Package.HostChanged += Refresh;
-            Refresh();
+
+            // Loaded comes again on every tab switch: the page stays as it is
+            if (_host == null || _host != Package.Host)
+            {
+                Refresh();
+            }
         }
 
         private void Refresh()
@@ -53,6 +84,7 @@ namespace Coworkee.VisualStudio.ToolWindow
 
             _host = Package?.Host;
             _shown = null;
+            _pageShown = false;
             if (_host == null)
             {
                 ShowPanel(Text("NoSolution"), null, actions: false);
@@ -96,6 +128,7 @@ namespace Coworkee.VisualStudio.ToolWindow
                 if (host == _host)
                 {
                     _shown = null;
+                    _pageShown = false;
                     ShowPanel(Text("HostStopped"), string.Join(Environment.NewLine, host.Errors), actions: true);
                 }
 
@@ -118,7 +151,9 @@ namespace Coworkee.VisualStudio.ToolWindow
                     await InitializeWebViewAsync();
                 }
 
-                Browser.Source = new Uri(url);
+                Browser.Source = new Uri(_pending == null ? url : Protocol.PageUrl(url, _pending));
+                _pending = null;
+                _pageShown = true;
                 Browser.Visibility = Visibility.Visible;
                 Panel.Visibility = Visibility.Collapsed;
             }
@@ -155,6 +190,9 @@ namespace Coworkee.VisualStudio.ToolWindow
             await Browser.EnsureCoreWebView2Async(environment);
             Browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
 
+            // F5 and Ctrl+R would reload the page, Ctrl+P print it: those keys belong to VS (KeyForwarding)
+            Browser.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
+
             // links away from the host (docs, marketplace) open in the browser, never inside the tool window
             Browser.CoreWebView2.NewWindowRequested += (_, e) =>
             {
@@ -163,6 +201,14 @@ namespace Coworkee.VisualStudio.ToolWindow
             };
             Browser.CoreWebView2.NavigationStarting += (_, e) =>
             {
+                // the page's "Restart" when the host is gone (its reconnect dialog)
+                if (e.Uri.StartsWith("coworkee-ide://restart", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Cancel = true;
+                    OnRestart(this, new RoutedEventArgs());
+                    return;
+                }
+
                 if (_shown != null && !e.Uri.StartsWith(new Uri(_shown).GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase))
                 {
                     e.Cancel = true;

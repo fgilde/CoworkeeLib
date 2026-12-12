@@ -23,7 +23,9 @@ public sealed class IdeTokenMiddleware(RequestDelegate next, string token)
             }
 
             context.Response.Cookies.Append(Cookie, token, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/" });
-            context.Response.Redirect(context.Request.PathBase + context.Request.Path);
+            // the rest of the query stays (the IDE opens a page such as /entities/new?module=Sales with the token)
+            var rest = QueryString.Create(context.Request.Query.Where(q => q.Key != "token"));
+            context.Response.Redirect(context.Request.PathBase + context.Request.Path + rest);
             return Task.CompletedTask;
         }
 

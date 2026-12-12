@@ -4,6 +4,27 @@
   <Extern href="vsshlids.h" />
 
   <Commands package="guidCoworkeePackage">
+    <!-- Solution Explorer: a "Coworkee" submenu on the solution, projects, folders and files -->
+    <Menus>
+      <Menu guid="guidCoworkeeCmdSet" id="menuidContext" priority="0x0700" type="Menu">
+        <Parent guid="guidCoworkeeCmdSet" id="groupContextHost" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Coworkee</ButtonText>
+        </Strings>
+      </Menu>
+    </Menus>
+
+    <Groups>
+      <Group guid="guidCoworkeeCmdSet" id="groupContextHost" priority="0x0700">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_SOLNNODE" />
+      </Group>
+      <Group guid="guidCoworkeeCmdSet" id="groupContextItems" priority="0x0100">
+        <Parent guid="guidCoworkeeCmdSet" id="menuidContext" />
+      </Group>
+    </Groups>
+
     <Buttons>
       <!-- View > Other Windows > Coworkee, only in a Coworkee solution -->
       <Button guid="guidCoworkeeCmdSet" id="cmdidShowToolWindow" priority="0x0100" type="Button">
@@ -15,6 +36,38 @@
           <ButtonText>Coworkee</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidCoworkeeCmdSet" id="cmdidAddModule" priority="0x0100" type="Button">
+        <Parent guid="guidCoworkeeCmdSet" id="groupContextItems" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Add module…</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCoworkeeCmdSet" id="cmdidAddEntityHere" priority="0x0100" type="Button">
+        <Parent guid="guidCoworkeeCmdSet" id="groupContextItems" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Add entity here…</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCoworkeeCmdSet" id="cmdidTexts" priority="0x0100" type="Button">
+        <Parent guid="guidCoworkeeCmdSet" id="groupContextItems" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Texts</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidCoworkeeCmdSet" id="cmdidMigrations" priority="0x0100" type="Button">
+        <Parent guid="guidCoworkeeCmdSet" id="groupContextItems" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Migrations</ButtonText>
+        </Strings>
+      </Button>
     </Buttons>
 
     <Bitmaps>
@@ -22,14 +75,38 @@
     </Bitmaps>
   </Commands>
 
+  <CommandPlacements>
+    <CommandPlacement guid="guidCoworkeeCmdSet" id="groupContextHost" priority="0x0700">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_PROJNODE" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCoworkeeCmdSet" id="groupContextHost" priority="0x0700">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_FOLDERNODE" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCoworkeeCmdSet" id="groupContextHost" priority="0x0700">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ITEMNODE" />
+    </CommandPlacement>
+  </CommandPlacements>
+
   <VisibilityConstraints>
     <VisibilityItem guid="guidCoworkeeCmdSet" id="cmdidShowToolWindow" context="guidCoworkeeSolutionContext" />
+    <VisibilityItem guid="guidCoworkeeCmdSet" id="menuidContext" context="guidCoworkeeSolutionContext" />
+    <VisibilityItem guid="guidCoworkeeCmdSet" id="cmdidAddModule" context="guidCoworkeeSolutionContext" />
+    <VisibilityItem guid="guidCoworkeeCmdSet" id="cmdidAddEntityHere" context="guidCoworkeeSolutionContext" />
+    <VisibilityItem guid="guidCoworkeeCmdSet" id="cmdidTexts" context="guidCoworkeeSolutionContext" />
+    <VisibilityItem guid="guidCoworkeeCmdSet" id="cmdidMigrations" context="guidCoworkeeSolutionContext" />
   </VisibilityConstraints>
 
   <Symbols>
     <GuidSymbol name="guidCoworkeePackage" value="{fccc364b-11b5-4aa4-97c4-2f8f252eec90}" />
     <GuidSymbol name="guidCoworkeeCmdSet" value="{512eb3d5-e806-47fd-ae4f-6188c7f4884b}">
       <IDSymbol name="cmdidShowToolWindow" value="0x0100" />
+      <IDSymbol name="cmdidAddModule" value="0x0110" />
+      <IDSymbol name="cmdidAddEntityHere" value="0x0111" />
+      <IDSymbol name="cmdidTexts" value="0x0112" />
+      <IDSymbol name="cmdidMigrations" value="0x0113" />
+      <IDSymbol name="menuidContext" value="0x0200" />
+      <IDSymbol name="groupContextHost" value="0x0300" />
+      <IDSymbol name="groupContextItems" value="0x0301" />
     </GuidSymbol>
     <GuidSymbol name="guidCoworkeeSolutionContext" value="{a1af8a55-73ab-4b0c-b2ec-4b0e8c74d12b}" />
     <GuidSymbol name="guidCoworkeeIcons" value="{0d7c4b52-58f1-4f0e-8a3c-2b9e61d4f7a0}">

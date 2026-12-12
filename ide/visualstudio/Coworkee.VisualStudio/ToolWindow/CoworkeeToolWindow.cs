@@ -10,9 +10,12 @@ namespace Coworkee.VisualStudio.ToolWindow
         public CoworkeeToolWindow()
             : base(null)
         {
-            Caption = "Coworkee";
+            Caption = CaptionFor(CoworkeePackage.Instance?.AppVersion);
             BitmapImageMoniker = CoworkeeImages.Icon;
             Content = new CoworkeeToolWindowControl();
         }
+
+        /// <summary>"Coworkee 0.1.56" once the host told the app's version.</summary>
+        public static string CaptionFor(string? version) => string.IsNullOrEmpty(version) ? "Coworkee" : "Coworkee " + version;
     }
 }

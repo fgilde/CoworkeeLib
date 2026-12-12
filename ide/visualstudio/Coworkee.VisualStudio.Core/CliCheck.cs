@@ -57,6 +57,17 @@ namespace Coworkee.VisualStudio.Core
             return version < Version.Parse(MinimumVersion) ? CliState.TooOld : CliState.Ok;
         }
 
+        /// <summary>Whether <paramref name="latest"/> is a newer version than <paramref name="current"/> (as printed, suffixes ignored).</summary>
+        public static bool IsNewer(string? latest, string? current)
+        {
+            if (!(ParseVersion(latest ?? string.Empty) is Version newest))
+            {
+                return false;
+            }
+
+            return !(ParseVersion(current ?? string.Empty) is Version installed) || newest > installed;
+        }
+
         /// <summary>The <c>dotnet</c> arguments that fix the state; empty when there is nothing to run.</summary>
         public static string[] DotnetArgs(CliState state) => state switch
         {

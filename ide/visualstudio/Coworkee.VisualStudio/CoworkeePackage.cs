@@ -41,6 +41,9 @@ namespace Coworkee.VisualStudio
 
         internal InfoBars InfoBars { get; private set; } = null!;
 
+        /// <summary>The app's Coworkee version the host reported (tool window caption), null before.</summary>
+        internal string? AppVersion { get; private set; }
+
         private CliSetup _cli = null!;
 
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
@@ -55,6 +58,7 @@ namespace Coworkee.VisualStudio
                 var show = new OleMenuCommand((_, __) => ShowToolWindow(), new CommandID(CommandSet, ShowToolWindowCommandId));
                 show.BeforeQueryStatus += (_, __) => show.Visible = show.Enabled = Host != null;
                 commands.AddCommand(show);
+                ContextCommands.Register(this, commands);
             }
 
             SolutionEvents.OnAfterOpenSolution += (_, __) => OnSolutionOpened();
@@ -69,9 +73,21 @@ namespace Coworkee.VisualStudio
             OnSolutionOpened();
         }
 
-        internal void ShowToolWindow() => JoinableTaskFactory.RunAsync(async () =>
+        internal void ShowToolWindow()
         {
-            await ShowToolWindowAsync(typeof(CoworkeeToolWindow), 0, true, DisposalToken);
+            ThreadHelper.ThrowIfNotOnUIThread();
+            ShowPage(null);
+        }
+
+        /// <summary>Shows the tool window, at an app page (<c>/texts</c>) when given.</summary>
+        internal void ShowPage(string? path) => JoinableTaskFactory.RunAsync(async () =>
+        {
+            await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+            var pane = await ShowToolWindowAsync(typeof(CoworkeeToolWindow), 0, true, DisposalToken);
+            if (path != null && pane?.Content is CoworkeeToolWindowControl control)
+            {
+                control.Open(path);
+            }
         }).FileAndForget("coworkee/showtoolwindow");
 
         /// <summary>Checks the CLI again and starts the host (the tool window's "Restart").</summary>
@@ -92,6 +108,57 @@ namespace Coworkee.VisualStudio
             ThreadHelper.ThrowIfNotOnUIThread();
             Host?.Start(VsTheme.Current(), VsTheme.Language);
             HostChanged?.Invoke();
+        }
+
+        /// <summary>What the host asks of VS (background thread in, UI thread out).</summary>
+        private void OnHostMessage(HostProcess host, HostMessage message) => JoinableTaskFactory.RunAsync(async () =>
+        {
+            await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+            if (Host != host)
+            {
+                return;
+            }
+
+            switch (message)
+            {
+                case OpenMessage open:
+                    DocumentOpener.Open(this, open.Path, open.Line);
+                    break;
+                case NotifyMessage notify when notify.Level == "error":
+                    InfoBars.Error("notify", notify.Text);
+                    break;
+                case NotifyMessage notify when notify.Level == "warning":
+                    InfoBars.Warning("notify", notify.Text);
+                    break;
+                case NotifyMessage notify:
+                    StatusText(notify.Text);
+                    break;
+                case ReloadSolutionMessage reload:
+                    SolutionReloader.Reload(this, reload.Files);
+                    break;
+                case VersionMessage version:
+                    OnVersion(version);
+                    break;
+            }
+        }).FileAndForget("coworkee/hostmessage");
+
+        private void OnVersion(VersionMessage version)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            AppVersion = version.Version;
+            if (FindToolWindow(typeof(CoworkeeToolWindow), 0, false) is CoworkeeToolWindow window)
+            {
+                window.Caption = CoworkeeToolWindow.CaptionFor(AppVersion);
+            }
+
+            if (CliCheck.IsNewer(version.Latest, version.Version))
+            {
+                InfoBars.Info("update", ShellTexts.Format(VsTheme.Language, "UpdateAvailable", version.Latest!), (ShellTexts.Get(VsTheme.Language, "OpenUpdate"), () => ShowPage("/update")));
+            }
+            else
+            {
+                InfoBars.Close("update");
+            }
         }
 
         internal void RaiseHostChanged() => HostChanged?.Invoke();
@@ -117,6 +184,7 @@ namespace Coworkee.VisualStudio
 
             UIContext.FromUIContextGuid(SolutionContext).IsActive = true;
             var host = Host = new HostProcess(directory);
+            host.Message += message => OnHostMessage(host, message);
             HostChanged?.Invoke();
             JoinableTaskFactory.RunAsync(() => _cli.CheckAndStartAsync(host)).FileAndForget("coworkee/checkcli");
         }
@@ -127,6 +195,7 @@ namespace Coworkee.VisualStudio
             UIContext.FromUIContextGuid(SolutionContext).IsActive = false;
             var host = Host;
             Host = null;
+            AppVersion = null;
             InfoBars.CloseAll();
             HostChanged?.Invoke();
             host?.Dispose();

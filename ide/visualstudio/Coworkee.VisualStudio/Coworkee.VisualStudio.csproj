@@ -78,6 +78,10 @@
     <Compile Include="Host\HostProcess.cs" />
     <Compile Include="Host\VsTheme.cs" />
     <Compile Include="Shell\CliSetup.cs" />
+    <Compile Include="Shell\ContextCommands.cs" />
+    <Compile Include="Shell\DocumentOpener.cs" />
+    <Compile Include="Shell\KeyForwarding.cs" />
+    <Compile Include="Shell\SolutionReloader.cs" />
     <Compile Include="Shell\InfoBars.cs" />
     <Compile Include="ToolWindow\CoworkeeToolWindow.cs" />
     <Compile Include="ToolWindow\CoworkeeToolWindowControl.xaml.cs">

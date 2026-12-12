@@ -56,6 +56,20 @@ public sealed partial class HostTests
     }
 
     [Fact]
+    public async Task The_redirect_keeps_the_page_and_its_query_without_the_token()
+    {
+        using var app = new TempApp();
+        var (host, client) = await StartAsync(app);
+        await using (host)
+        using (client)
+        {
+            var redirect = await client.GetAsync($"/entities/new?module=Sales&token={Token}", Ct);
+            redirect.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+            redirect.Headers.Location!.OriginalString.ShouldBe("/entities/new?module=Sales");
+        }
+    }
+
+    [Fact]
     public async Task A_wrong_token_is_forbidden()
     {
         using var app = new TempApp();

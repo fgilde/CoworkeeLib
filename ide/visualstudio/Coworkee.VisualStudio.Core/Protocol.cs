@@ -80,6 +80,19 @@ namespace Coworkee.VisualStudio.Core
         /// <summary>Shows a page of the UI (an app-relative path such as <c>/texts</c>).</summary>
         public static string Navigate(string path) => JsonSerializer.Serialize(new Dictionary<string, string> { ["navigate"] = path }, Json);
 
+        /// <summary>
+        /// The host's first url opened at a page: <c>http://127.0.0.1:5000/?token=t</c> + <c>/texts?x=1</c> =
+        /// <c>http://127.0.0.1:5000/texts?x=1&amp;token=t</c> (the host keeps the page when it turns the token into its cookie).
+        /// </summary>
+        public static string PageUrl(string url, string path)
+        {
+            var start = new System.Uri(url);
+            var query = start.Query.TrimStart('?');
+            var page = path.StartsWith("/", System.StringComparison.Ordinal) ? path : "/" + path;
+            var separator = page.Contains("?") ? "&" : "?";
+            return start.GetLeftPart(System.UriPartial.Authority) + page + (query.Length == 0 ? string.Empty : separator + query);
+        }
+
         private static string? Text(JsonElement root, string name) =>
             root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
