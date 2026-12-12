@@ -21,7 +21,12 @@ public sealed partial class DialogSourceTests
     }
 
     /// <summary>Plain MudBlazor dialogs (opened with ShowAsync) that must not carry the class, with the reason; empty while every dialog opens through MudEx.</summary>
-    private static readonly Dictionary<string, string> PlainDialogs = [];
+    private static readonly Dictionary<string, string> PlainDialogs = new()
+    {
+        // the IDE pages (Coworkee.Ide) use MudBlazor without MudEx: their dialogs open with ShowAsync and have no initial class
+        ["ConfirmDialog"] = "Coworkee.Ide",
+        ["EntityImport"] = "Coworkee.Ide",
+    };
 
     [Fact]
     public void Every_dialog_starts_hidden_with_the_mudex_initial_class()
