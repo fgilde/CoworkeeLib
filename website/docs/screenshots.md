@@ -5,7 +5,7 @@ description: "Sign-in, data tables, administration, Grafana and Coworkee Studio 
 
 # Screenshots
 
-The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), web components on a site of its own, the tools of its app host and Coworkee Studio. Click a picture to see it large; the arrow keys move on, Esc closes.
+The demo app in the Ocean theme, template apps with CMS pages, rate limits, data filters, local copies, the API docs, the developer portal, webhooks, rule alerts, document extraction, workflows, backups and web components in further themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), web components on a site of its own, the tools of its app host, Coworkee Studio and the IDE extensions in Visual Studio and Rider. Click a picture to see it large; the arrow keys move on, Esc closes.
 
 <div class="cw-shots" markdown>
 
@@ -827,6 +827,26 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figure markdown>
 ![IDE extension: the texts of every language](assets/screenshots/ide-texts-dark.webp){ loading=lazy }
 <figcaption>IDE extension: the texts of every language</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio: the Coworkee tool window and its context menu](assets/screenshots/ide-visualstudio-dark.webp){ loading=lazy }
+<figcaption>Visual Studio: the Coworkee tool window and its context menu</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio: changing a generated entity](assets/screenshots/ide-visualstudio-entity-dark.webp){ loading=lazy }
+<figcaption>Visual Studio: changing a generated entity</figcaption>
+</figure>
+
+<figure markdown>
+![Rider: the Coworkee tool window and the status bar](assets/screenshots/ide-rider-light.webp){ loading=lazy }
+<figcaption>Rider: the Coworkee tool window and the status bar</figcaption>
+</figure>
+
+<figure markdown>
+![Rider: the texts of every language](assets/screenshots/ide-rider-texts-light.webp){ loading=lazy }
+<figcaption>Rider: the texts of every language</figcaption>
 </figure>
 
 </div>

@@ -2,7 +2,7 @@
 
 Coworkee inside the IDE: for a Coworkee solution, a Coworkee tool window shows the app and its Coworkee version and does what the Coworkee CLI and Studio do, next to your code: update, modules, entities, migrations, texts, options, permissions, database and run.
 
-![The Coworkee tool window](https://framework.coworkee.de/assets/screenshots/ide-overview-dark.webp)
+![The Coworkee tool window in Visual Studio](https://framework.coworkee.de/assets/screenshots/ide-visualstudio-dark.webp)
 
 ## What it does
 
@@ -14,9 +14,11 @@ Coworkee inside the IDE: for a Coworkee solution, a Coworkee tool window shows t
 - **Options**, **permissions** with their demo roles, the local **database** (seed, backup, restore, reset), **run** the app with links to it and the Aspire dashboard, and a search of the documentation.
 - **Feels native**: follows the IDE's theme, accent colour and font; IDE shortcuts keep working; a **Coworkee** context menu in the solution tree opens the right page (add module, add entity here, texts, migrations).
 
-![Changing a generated entity](https://framework.coworkee.de/assets/screenshots/ide-entities-edit-dark.webp)
+![Changing a generated entity in Visual Studio](https://framework.coworkee.de/assets/screenshots/ide-visualstudio-entity-dark.webp)
 
-![The texts of every language](https://framework.coworkee.de/assets/screenshots/ide-texts-dark.webp)
+![The Coworkee tool window in Rider](https://framework.coworkee.de/assets/screenshots/ide-rider-light.webp)
+
+![The texts of every language in Rider](https://framework.coworkee.de/assets/screenshots/ide-rider-texts-light.webp)
 
 ## Requirements
 

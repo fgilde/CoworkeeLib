@@ -113,6 +113,8 @@ The app's permission constants with group, display name, parent and the demo rol
 
 ## Visual Studio
 
+![Visual Studio: the Coworkee tool window next to Solution Explorer, with its Coworkee context menu](../assets/screenshots/ide-visualstudio-dark.webp)
+
 - The window: **View → Other Windows → Coworkee**. Its caption shows the app's Coworkee version.
 - An info bar says when the CLI is missing or old and when the app can be updated (**Show the update** opens the Update page).
 - Solution Explorer: the context menu of the solution, a project, a folder or a file has a **Coworkee** submenu with *Add module…*, *Add entity here…* (the module of the clicked project or folder is preselected), *Texts* and *Migrations*.
@@ -120,12 +122,18 @@ The app's permission constants with group, display name, parent and the demo rol
 - When the CLI changed the solution file (a new module), Visual Studio asks to reload the solution as usual; changed projects are reloaded.
 - The pages run in WebView2 with a profile under `%LOCALAPPDATA%\Coworkee\VisualStudio\WebView2`.
 
+![Visual Studio: changing a generated entity in the Coworkee tool window](../assets/screenshots/ide-visualstudio-entity-dark.webp)
+
 ## Rider
+
+![Rider: the Coworkee tool window next to the editor, the Coworkee version in the status bar](../assets/screenshots/ide-rider-light.webp)
 
 - The window: the **Coworkee** tool window on the right. The status bar shows `Coworkee 0.1.56`, and `· 0.1.57 available` when there is a newer version; a click opens the window.
 - Notifications for the CLI and the update; the context menu of the solution and of projects in the Explorer has the same **Coworkee** submenu as in Visual Studio.
 - Generated files open in the editor; Rider picks up the changed files and projects.
 - The pages run in the embedded browser (JCEF).
+
+![Rider: the texts of every language in the Coworkee tool window](../assets/screenshots/ide-rider-texts-light.webp)
 
 ## Troubleshooting
 

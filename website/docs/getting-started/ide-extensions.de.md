@@ -113,6 +113,8 @@ Die Berechtigungskonstanten der App mit Gruppe, Anzeigename, Eltern und den Demo
 
 ## Visual Studio
 
+![Visual Studio: das Coworkee-Toolfenster neben dem Projektmappen-Explorer, mit seinem Coworkee-Kontextmenü](../assets/screenshots/ide-visualstudio-dark.webp)
+
 - Das Fenster: **Ansicht → Weitere Fenster → Coworkee**. Seine Beschriftung zeigt die Coworkee-Version der App.
 - Eine Infoleiste meldet, wenn die CLI fehlt oder zu alt ist und wenn die App ein Update bekommen kann (**Update anzeigen** öffnet die Update-Seite).
 - Projektmappen-Explorer: Das Kontextmenü der Solution, eines Projekts, eines Ordners oder einer Datei hat ein Untermenü **Coworkee** mit *Add module…*, *Add entity here…* (das Modul des angeklickten Projekts oder Ordners ist vorausgewählt), *Texts* und *Migrations*.
@@ -120,12 +122,18 @@ Die Berechtigungskonstanten der App mit Gruppe, Anzeigename, Eltern und den Demo
 - Hat die CLI die Solution-Datei geändert (ein neues Modul), fragt Visual Studio wie gewohnt, ob es die Solution neu laden soll; geänderte Projekte werden neu geladen.
 - Die Seiten laufen in WebView2 mit einem Profil unter `%LOCALAPPDATA%\Coworkee\VisualStudio\WebView2`.
 
+![Visual Studio: eine erzeugte Entity im Coworkee-Toolfenster ändern](../assets/screenshots/ide-visualstudio-entity-dark.webp)
+
 ## Rider
+
+![Rider: das Coworkee-Toolfenster neben dem Editor, die Coworkee-Version in der Statusleiste](../assets/screenshots/ide-rider-light.webp)
 
 - Das Fenster: das Toolfenster **Coworkee** rechts. Die Statusleiste zeigt `Coworkee 0.1.56` und `· 0.1.57 available`, wenn es eine neuere Version gibt; ein Klick öffnet das Fenster.
 - Benachrichtigungen für die CLI und das Update; das Kontextmenü der Solution und der Projekte im Explorer hat dasselbe Untermenü **Coworkee** wie in Visual Studio.
 - Erzeugte Dateien öffnen sich im Editor; Rider übernimmt die geänderten Dateien und Projekte.
 - Die Seiten laufen im eingebetteten Browser (JCEF).
+
+![Rider: die Texte aller Sprachen im Coworkee-Toolfenster](../assets/screenshots/ide-rider-texts-light.webp)
 
 ## Fehlerbehebung
 
