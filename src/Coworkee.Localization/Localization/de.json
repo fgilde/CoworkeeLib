@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "{0} wurde auf der Seite nicht gefunden",
   "Looked for places: {0}": "Stellen gesucht: {0}",
   "There is no tab {0}": "Es gibt keinen Reiter {0}",
-  "Opened the tab {0}": "Reiter {0} geöffnet"
+  "Opened the tab {0}": "Reiter {0} geöffnet",
+  "Looked for settings: {0}": "Einstellungen gesucht: {0}"
 }

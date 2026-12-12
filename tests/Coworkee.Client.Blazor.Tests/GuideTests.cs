@@ -159,4 +159,56 @@ public sealed class GuideTests : ClientTestBase
 
         opened.ShouldBe(["settings"]);
     }
+
+    private void LibraryPages()
+    {
+        foreach (var page in Navigation.LibraryPages.All)
+        {
+            Services.AddSingleton(page);
+        }
+
+        Services.AddCoworkeeSettings<AppConfigurationEditorTests.SampleConfig>(section: "Sample", title: "Sample");
+        Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
+        [
+            new SettingGroupDto("Ai", "Assistant",
+            [
+                new SettingDefinitionDto("Ai.MaxToolRounds", "Max tool rounds", "How often the assistant may call tools for one answer.", SettingType.Int, "8", [SettingScope.Global], null),
+                new SettingDefinitionDto("Ai.Greeting", "Greeting", null, SettingType.String, null, [SettingScope.Tenant], null),
+            ]),
+        ]);
+    }
+
+    [Fact]
+    public async Task Find_setting_finds_app_sections_and_setting_definitions_with_their_anchor()
+    {
+        LibraryPages();
+
+        var rounds = await RunAsync("find_setting", """{"text":"max tool rounds"}""");
+        var sample = await RunAsync("find_setting", """{"text":"limit"}""");
+
+        Answer(rounds).ShouldStartWith("""{"settings":[{"label":"Max tool rounds","group":"Assistant","scope":"system","page":"/cw/admin/settings","anchor":"setting:system:Ai.MaxToolRounds"}""");
+        Answer(sample).ShouldContain("setting:Sample:Limit");
+    }
+
+    [Fact]
+    public async Task Find_setting_answers_nothing_without_the_settings_permission()
+    {
+        LibraryPages();
+        AddAuthorization().SetAuthorized("Bob");
+
+        var result = await RunAsync("find_setting", """{"text":"max tool rounds"}""");
+
+        Answer(result).ShouldBe("""{"settings":[]}""");
+    }
+
+    [Fact]
+    public async Task Find_setting_leaves_system_settings_to_the_system_organisation()
+    {
+        LibraryPages();
+        AddAuthorization().SetAuthorized("Eve").SetClaims(new Claim(Security.SystemTenant.ClaimType, "false")).SetPolicies("perm:" + SettingsPermissions.Manage);
+
+        var tenant = await RunAsync("find_setting", """{"text":"greeting rounds limit"}""");
+
+        Answer(tenant).ShouldBe("""{"settings":[{"label":"Greeting","group":"Assistant","scope":"tenant","page":"/cw/admin/settings","anchor":"setting:tenant:Ai.Greeting"}]}""");
+    }
 }

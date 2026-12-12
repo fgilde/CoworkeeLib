@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "تعذر العثور على {0} في الصفحة",
   "Looked for places: {0}": "بحث عن أماكن: {0}",
   "There is no tab {0}": "لا توجد علامة تبويب {0}",
-  "Opened the tab {0}": "تم فتح علامة التبويب {0}"
+  "Opened the tab {0}": "تم فتح علامة التبويب {0}",
+  "Looked for settings: {0}": "بحث عن إعدادات: {0}"
 }

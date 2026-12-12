@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "{0} не знайдено на сторінці",
   "Looked for places: {0}": "Пошук місць: {0}",
   "There is no tab {0}": "Вкладки {0} немає",
-  "Opened the tab {0}": "Відкрито вкладку {0}"
+  "Opened the tab {0}": "Відкрито вкладку {0}",
+  "Looked for settings: {0}": "Пошук налаштувань: {0}"
 }

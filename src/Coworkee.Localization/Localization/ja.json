@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "ページに {0} が見つかりません",
   "Looked for places: {0}": "場所を検索: {0}",
   "There is no tab {0}": "タブ {0} はありません",
-  "Opened the tab {0}": "タブ {0} を開きました"
+  "Opened the tab {0}": "タブ {0} を開きました",
+  "Looked for settings: {0}": "設定を検索: {0}"
 }

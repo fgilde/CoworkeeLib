@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "{0} sayfada bulunamadı",
   "Looked for places: {0}": "Aranan yerler: {0}",
   "There is no tab {0}": "{0} sekmesi yok",
-  "Opened the tab {0}": "{0} sekmesi açıldı"
+  "Opened the tab {0}": "{0} sekmesi açıldı",
+  "Looked for settings: {0}": "Aranan ayarlar: {0}"
 }

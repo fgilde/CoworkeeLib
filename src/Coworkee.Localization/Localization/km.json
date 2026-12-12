@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "រកមិនឃើញ {0} នៅលើទំព័រ",
   "Looked for places: {0}": "បានស្វែងរកកន្លែង៖ {0}",
   "There is no tab {0}": "គ្មានផ្ទាំង {0} ទេ",
-  "Opened the tab {0}": "បានបើកផ្ទាំង {0}"
+  "Opened the tab {0}": "បានបើកផ្ទាំង {0}",
+  "Looked for settings: {0}": "បានស្វែងរកការកំណត់៖ {0}"
 }

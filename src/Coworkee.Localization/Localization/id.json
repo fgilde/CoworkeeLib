@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "{0} tidak ditemukan di halaman",
   "Looked for places: {0}": "Mencari tempat: {0}",
   "There is no tab {0}": "Tidak ada tab {0}",
-  "Opened the tab {0}": "Tab {0} dibuka"
+  "Opened the tab {0}": "Tab {0} dibuka",
+  "Looked for settings: {0}": "Mencari pengaturan: {0}"
 }

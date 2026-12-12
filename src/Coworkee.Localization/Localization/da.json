@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "Kunne ikke finde {0} på siden",
   "Looked for places: {0}": "Søgte efter steder: {0}",
   "There is no tab {0}": "Der er ingen fane {0}",
-  "Opened the tab {0}": "Åbnede fanen {0}"
+  "Opened the tab {0}": "Åbnede fanen {0}",
+  "Looked for settings: {0}": "Søgte efter indstillinger: {0}"
 }

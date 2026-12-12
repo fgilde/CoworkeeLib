@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "Δεν βρέθηκε το {0} στη σελίδα",
   "Looked for places: {0}": "Αναζήτηση θέσεων: {0}",
   "There is no tab {0}": "Δεν υπάρχει καρτέλα {0}",
-  "Opened the tab {0}": "Άνοιξε η καρτέλα {0}"
+  "Opened the tab {0}": "Άνοιξε η καρτέλα {0}",
+  "Looked for settings: {0}": "Αναζήτηση ρυθμίσεων: {0}"
 }

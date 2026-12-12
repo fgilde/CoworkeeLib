@@ -57,6 +57,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantHighlightAction>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantFindAnchorAction>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantOpenTabAction>();
+        Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantFindSettingAction>();
         Services.AddScoped<Chat.ChatDock>();
         Services.AddScoped<Chat.ChatPresence>();
         Api.GetOnlineUsersAsync(default).ReturnsForAnyArgs([]);

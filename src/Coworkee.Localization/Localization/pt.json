@@ -3303,5 +3303,6 @@
   "Could not find {0} on the page": "{0} não encontrado na página",
   "Looked for places: {0}": "Locais procurados: {0}",
   "There is no tab {0}": "Não existe a aba {0}",
-  "Opened the tab {0}": "Aba {0} aberta"
+  "Opened the tab {0}": "Aba {0} aberta",
+  "Looked for settings: {0}": "Configurações procuradas: {0}"
 }

@@ -71,7 +71,7 @@ public sealed class AssistantUiTests : ClientTestBase
         ui.Languages.ShouldBe(["en", "de"]);
         ui.Language.ShouldBe("en");
         ui.RightToLeft.ShouldBeFalse();
-        ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language", "read_page", "set_table_state", "find_pages", "highlight", "find_anchor", "open_tab"], ignoreOrder: true);
+        ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language", "read_page", "set_table_state", "find_pages", "highlight", "find_anchor", "open_tab", "find_setting"], ignoreOrder: true);
         ui.Actions!.ShouldAllBe(a => a.Parameters!.Value.GetProperty("type").GetString() == "object");
         ui.LocalSets.ShouldBeNull("without client entities nothing answers locally");
     }
