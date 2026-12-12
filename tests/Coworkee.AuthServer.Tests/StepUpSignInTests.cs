@@ -105,6 +105,17 @@ public sealed class StepUpSignInTests(AuthApp app) : IAsyncLifetime
     public void A_fresh_sign_in_is_asked_of_the_external_provider_too(string? returnUrl, bool fresh) =>
         AuthSessions.AsksForFreshSignIn(returnUrl).ShouldBe(fresh);
 
+    [Fact]
+    public void External_providers_are_asked_with_max_age_zero_not_prompt_login()
+    {
+        var properties = new Microsoft.AspNetCore.Authentication.AuthenticationProperties();
+
+        Coworkee.AuthServer.Pages.Account.LoginModel.AskForFreshSignIn(properties);
+
+        properties.GetParameter<TimeSpan?>("max_age").ShouldBe(TimeSpan.Zero);
+        properties.Parameters.ShouldNotContainKey("prompt");
+    }
+
     private static long AuthTime(JsonElement tokens, string token) =>
         long.Parse(new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty(token).GetString()).Claims.Single(c => c.Type == "auth_time").Value,
             System.Globalization.CultureInfo.InvariantCulture);
