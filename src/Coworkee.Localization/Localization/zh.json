@@ -3296,5 +3296,6 @@
   "Read the page {0}": "已读取页面 {0}",
   "No list to change on this page": "此页面上没有可更改的列表",
   "Not found in the list: {0}": "列表中未找到：{0}",
-  "Changed the list: {0} rows": "已更改列表：{0} 行"
+  "Changed the list: {0} rows": "已更改列表：{0} 行",
+  "Looked for pages: {0}": "已查找页面：{0}"
 }

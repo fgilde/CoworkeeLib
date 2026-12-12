@@ -62,7 +62,8 @@ public sealed class AssistantUiTests : ClientTestBase
 
         var ui = await Services.GetRequiredService<AssistantUiContext>().BuildAsync(Xunit.TestContext.Current.CancellationToken);
 
-        ui.Pages!.ShouldContain(new AiUiPage("Products", "/catalog/products", "Catalog", "Products, prices and stock."));
+        // the menu only, without descriptions: other pages come through find_pages
+        ui.Pages!.ShouldContain(new AiUiPage("Products", "/catalog/products", "Catalog"));
         ui.Pages!.ShouldNotContain(p => p.Href == "/admin/users");
         ui.Current.ShouldBe(new AiUiPage("Products", "/catalog/products/42", "Catalog"));
         ui.Themes.ShouldBe(["Default", "Ocean"]);
@@ -70,7 +71,7 @@ public sealed class AssistantUiTests : ClientTestBase
         ui.Languages.ShouldBe(["en", "de"]);
         ui.Language.ShouldBe("en");
         ui.RightToLeft.ShouldBeFalse();
-        ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language", "read_page", "set_table_state"], ignoreOrder: true);
+        ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language", "read_page", "set_table_state", "find_pages"], ignoreOrder: true);
         ui.Actions!.ShouldAllBe(a => a.Parameters!.Value.GetProperty("type").GetString() == "object");
         ui.LocalSets.ShouldBeNull("without client entities nothing answers locally");
     }

@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Страница {0} прочитана",
   "No list to change on this page": "На этой странице нет списка для изменения",
   "Not found in the list: {0}": "Не найдено в списке: {0}",
-  "Changed the list: {0} rows": "Список изменён: {0} строк"
+  "Changed the list: {0} rows": "Список изменён: {0} строк",
+  "Looked for pages: {0}": "Поиск страниц: {0}"
 }

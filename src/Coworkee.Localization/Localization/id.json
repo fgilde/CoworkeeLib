@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Halaman {0} dibaca",
   "No list to change on this page": "Tidak ada daftar yang dapat diubah di halaman ini",
   "Not found in the list: {0}": "Tidak ditemukan di daftar: {0}",
-  "Changed the list: {0} rows": "Daftar diubah: {0} baris"
+  "Changed the list: {0} rows": "Daftar diubah: {0} baris",
+  "Looked for pages: {0}": "Halaman dicari: {0}"
 }

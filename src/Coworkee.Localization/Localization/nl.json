@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Pagina {0} gelezen",
   "No list to change on this page": "Geen lijst om te wijzigen op deze pagina",
   "Not found in the list: {0}": "Niet gevonden in de lijst: {0}",
-  "Changed the list: {0} rows": "Lijst gewijzigd: {0} rijen"
+  "Changed the list: {0} rows": "Lijst gewijzigd: {0} rijen",
+  "Looked for pages: {0}": "Pagina's gezocht: {0}"
 }

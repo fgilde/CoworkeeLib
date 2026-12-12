@@ -100,4 +100,43 @@ public sealed class AssistantPageCatalogTests : ClientTestBase
         (await ResolveAsync("/open/closed")).Status.ShouldBe(AssistantPageStatus.NotAllowed);
         (await ResolveAsync("/open/other")).Status.ShouldBe(AssistantPageStatus.Found);
     }
+
+    private async Task<JsonElement> FindAsync(string arguments)
+    {
+        _auth.SetPolicies([.. _granted.Select(Security.PermissionPolicy.For)]);
+        var result = await Services.GetServices<IAssistantClientAction>().Single(a => a.Name == "find_pages").RunAsync(JsonDocument.Parse(arguments).RootElement, Ct);
+        return JsonSerializer.SerializeToElement(result.Answer, Contracts.CoworkeeJson.Web).GetProperty("pages");
+    }
+
+    [Fact]
+    public async Task Find_pages_lists_library_and_app_pages_with_their_parameters()
+    {
+        var chat = (await FindAsync("""{"text":"chat"}""")).EnumerateArray().Single(p => p.GetProperty("template").GetString() == "/chat");
+        var c = chat.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "c");
+        (c.GetProperty("type").GetString(), c.GetProperty("inQuery").GetBoolean(), c.GetProperty("description").GetString())
+            .ShouldBe(("Guid", true, "Id of the conversation to open"));
+
+        var product = (await FindAsync("""{"text":"product test"}""")).EnumerateArray().First();
+        product.GetProperty("template").GetString().ShouldBe("/catalog/products/{Id:int}");
+        var id = product.GetProperty("parameters").EnumerateArray().Single();
+        (id.GetProperty("name").GetString(), id.GetProperty("type").GetString(), id.GetProperty("inQuery").GetBoolean()).ShouldBe(("Id", "int", false));
+
+        // a menu entry brings its title and menu path
+        var products = (await FindAsync("""{"group":"catalog"}""")).EnumerateArray().Single();
+        (products.GetProperty("title").GetString(), products.GetProperty("template").GetString()).ShouldBe(("Products", "/catalog/products"));
+    }
+
+    [Fact]
+    public async Task Find_pages_hides_pages_the_user_may_not_open_and_hidden_ones()
+    {
+        var templates = (await FindAsync("{}")).EnumerateArray().Select(p => p.GetProperty("template").GetString()).ToList();
+        var all = (await Services.GetRequiredService<AssistantPageCatalog>().PagesAsync(Ct)).Select(p => p.Template).ToList();
+
+        templates.Count.ShouldBe(Math.Min(20, all.Count));
+        all.ShouldContain("/open/{Slug?}");
+        all.ShouldNotContain("/secret");
+        all.ShouldNotContain("/hidden");
+        all.ShouldNotContain("/setup");
+        all.ShouldNotContain(t => t.StartsWith("/cw/admin/users", StringComparison.Ordinal));
+    }
 }

@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Сторінку {0} прочитано",
   "No list to change on this page": "На цій сторінці немає списку для зміни",
   "Not found in the list: {0}": "Не знайдено в списку: {0}",
-  "Changed the list: {0} rows": "Список змінено: {0} рядків"
+  "Changed the list: {0} rows": "Список змінено: {0} рядків",
+  "Looked for pages: {0}": "Пошук сторінок: {0}"
 }

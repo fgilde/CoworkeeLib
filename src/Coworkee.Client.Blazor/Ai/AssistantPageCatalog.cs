@@ -16,6 +16,12 @@ public enum AssistantPageStatus
     NotAllowed,
 }
 
+/// <summary>A parameter of a page: from its route (<c>{Id:int}</c>) or its query (<c>[SupplyParameterFromQuery]</c>), described by <see cref="System.ComponentModel.DescriptionAttribute"/>.</summary>
+public sealed record AssistantPageParameter(string Name, string Type, bool InQuery, string? Description);
+
+/// <summary>A page the user may open: its address template and parameters, title, menu path and description.</summary>
+public sealed record AssistantPageInfo(string Title, string Template, string? Group, string? Description, IReadOnlyList<AssistantPageParameter> Parameters);
+
 /// <summary>An address checked by <see cref="AssistantPageCatalog.ResolveAsync"/>: <see cref="Href"/> is the address to open (a library page at its current address, the query kept).</summary>
 public sealed record AssistantPageResolution(AssistantPageStatus Status, string Href, string? Title = null);
 
@@ -65,6 +71,82 @@ public sealed partial class AssistantPageCatalog(
 
         return new AssistantPageResolution(AssistantPageStatus.Found, current + query, entry is not null ? l[entry.Title] : l[page?.Title ?? Title(component)]);
     }
+
+    /// <summary>Every page the user may open: his navigation's entries, the library's pages and the app's own, without hidden and closed ones.</summary>
+    public async Task<IReadOnlyList<AssistantPageInfo>> PagesAsync(CancellationToken cancellationToken)
+    {
+        var user = (await authentication.GetAuthenticationStateAsync()).User;
+        var (sections, entries) = await navigation.BuildAsync(user);
+        var titles = sections.ToDictionary(s => s.Path, s => s.Title, StringComparer.Ordinal);
+        var found = new List<AssistantPageInfo>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var routed = pages.Served().Select(p => (Template: "/" + p.Template, p.Component)).Concat(AppRoutes().Select(r => (Template: "/" + r.Template, r.Component))).ToList();
+        foreach (var entry in entries.Where(e => e.Href is { Length: > 0 } && e.Href.StartsWith('/')))
+        {
+            var path = entry.Href!.Split('?', '#')[0];
+            var component = Component(path);
+            var page = component?.GetCustomAttribute<AssistantPageAttribute>();
+            if (page?.Hidden == true || (component is not null && !await MayOpenAsync(component, user)) || !seen.Add(path))
+            {
+                continue;
+            }
+
+            found.Add(new AssistantPageInfo(l[entry.Title], entry.Href!, Group(entry.Section, titles),
+                l.Stored(page?.Description ?? entry.Contributed?.Description), component is null ? [] : Parameters(component, path)));
+        }
+
+        foreach (var (template, component) in routed)
+        {
+            var page = component.GetCustomAttribute<AssistantPageAttribute>();
+            if (page?.Hidden == true || seen.Contains(template) || !await MayOpenAsync(component, user)
+                || (!template.Contains('{') && !await MenuAllowsAsync(template, user)) || !seen.Add(template))
+            {
+                continue;
+            }
+
+            found.Add(new AssistantPageInfo(l[page?.Title ?? Title(component)], template, null, l.Stored(page?.Description), Parameters(component, template)));
+        }
+
+        return found;
+    }
+
+    private string? Group(string? section, Dictionary<string, string> titles)
+    {
+        if (section is null)
+        {
+            return null;
+        }
+
+        var parts = section.Split(NavigationEntry.GroupSeparator);
+        return string.Join(" > ", parts.Select((p, i) => l[titles.GetValueOrDefault(string.Join(NavigationEntry.GroupSeparator, parts[..(i + 1)]), p)]));
+    }
+
+    // {Id:int} of the template, then the [SupplyParameterFromQuery] properties of the component
+    private static List<AssistantPageParameter> Parameters(Type component, string template)
+    {
+        var properties = component.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        string? Described(string name) => properties.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?.GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()?.Description;
+        var route = RouteParameter().Matches(template).Select(m =>
+            new AssistantPageParameter(m.Groups["name"].Value, m.Groups["type"].Success ? m.Groups["type"].Value : "string", false, Described(m.Groups["name"].Value)));
+        var query = properties.Select(p => (Property: p, Query: p.GetCustomAttribute<SupplyParameterFromQueryAttribute>())).Where(p => p.Query is not null)
+            .Select(p => new AssistantPageParameter(p.Query!.Name ?? p.Property.Name, TypeName(p.Property.PropertyType), true,
+                p.Property.GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()?.Description));
+        return [.. route, .. query];
+    }
+
+    private static string TypeName(Type type) => (Nullable.GetUnderlyingType(type) ?? type) switch
+    {
+        var t when t == typeof(Guid) => "Guid",
+        var t when t == typeof(int) || t == typeof(long) => "int",
+        var t when t == typeof(bool) => "bool",
+        var t when t == typeof(DateTime) || t == typeof(DateTimeOffset) => "date",
+        var t when t == typeof(double) || t == typeof(decimal) || t == typeof(float) => "number",
+        _ => "string",
+    };
+
+    [GeneratedRegex(@"\{\*?(?<name>\w+)(:(?<type>\w+))?\??\}")]
+    private static partial Regex RouteParameter();
 
     // the component behind an address: a library page (or the app's replacement), else an own @page of the app
     private Type? Component(string path)

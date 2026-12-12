@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Odczytano stronę {0}",
   "No list to change on this page": "Na tej stronie nie ma listy do zmiany",
   "Not found in the list: {0}": "Nie znaleziono na liście: {0}",
-  "Changed the list: {0} rows": "Zmieniono listę: {0} wierszy"
+  "Changed the list: {0} rows": "Zmieniono listę: {0} wierszy",
+  "Looked for pages: {0}": "Wyszukano strony: {0}"
 }

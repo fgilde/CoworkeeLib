@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Læste siden {0}",
   "No list to change on this page": "Ingen liste at ændre på denne side",
   "Not found in the list: {0}": "Ikke fundet i listen: {0}",
-  "Changed the list: {0} rows": "Listen er ændret: {0} rækker"
+  "Changed the list: {0} rows": "Listen er ændret: {0} rækker",
+  "Looked for pages: {0}": "Søgte efter sider: {0}"
 }

@@ -12,7 +12,7 @@ namespace Coworkee.Client.Blazor.Ai;
 
 /// <summary>
 /// What the user sees, sent with every message so the assistant can tell where things are and act in the UI: the pages of the navigation
-/// the user may open (placed, hidden and translated like in the menu, with their <see cref="CoworkeeNavItem.Description"/>), the current
+/// the user may open (placed, hidden and translated like in the menu; other pages the assistant finds with find_pages), the current
 /// page, the appearance choices, the <see cref="IAssistantClientAction"/>s and the data sets the browser answers locally (<see cref="Data.IClientDataCache.LocalSets"/>).
 /// </summary>
 public sealed class AssistantUiContext(
@@ -28,7 +28,7 @@ public sealed class AssistantUiContext(
         var titles = sections.ToDictionary(s => s.Path, s => s.Title, StringComparer.Ordinal);
         var pages = entries.Where(e => e.Href is not null)
             .OrderBy(e => e.Section?.Split(NavigationEntry.GroupSeparator)[0] == NavigationGroups.Administration ? 1 : 0)
-            .Select(e => new AiUiPage(l[e.Title], e.Href!, Group(e.Section, titles), l.Stored(e.Contributed?.Description)))
+            .Select(e => new AiUiPage(l[e.Title], e.Href!, Group(e.Section, titles)))
             .ToList();
         if (options.ShowHome)
         {

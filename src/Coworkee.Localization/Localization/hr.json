@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Pročitana stranica {0}",
   "No list to change on this page": "Na ovoj stranici nema popisa za promjenu",
   "Not found in the list: {0}": "Nije pronađeno na popisu: {0}",
-  "Changed the list: {0} rows": "Popis promijenjen: {0} redaka"
+  "Changed the list: {0} rows": "Popis promijenjen: {0} redaka",
+  "Looked for pages: {0}": "Tražene stranice: {0}"
 }

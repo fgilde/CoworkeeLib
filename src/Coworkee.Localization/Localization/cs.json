@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Stránka {0} přečtena",
   "No list to change on this page": "Na této stránce není seznam ke změně",
   "Not found in the list: {0}": "V seznamu nenalezeno: {0}",
-  "Changed the list: {0} rows": "Seznam změněn: {0} řádků"
+  "Changed the list: {0} rows": "Seznam změněn: {0} řádků",
+  "Looked for pages: {0}": "Hledání stránek: {0}"
 }

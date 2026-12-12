@@ -3296,5 +3296,6 @@
   "Read the page {0}": "ページ {0} を読み取りました",
   "No list to change on this page": "このページには変更できる一覧がありません",
   "Not found in the list: {0}": "一覧に見つかりません: {0}",
-  "Changed the list: {0} rows": "一覧を変更しました: {0} 行"
+  "Changed the list: {0} rows": "一覧を変更しました: {0} 行",
+  "Looked for pages: {0}": "ページを検索しました: {0}"
 }

@@ -3296,5 +3296,6 @@
   "Read the page {0}": "{0} sayfası okundu",
   "No list to change on this page": "Bu sayfada değiştirilecek liste yok",
   "Not found in the list: {0}": "Listede bulunamadı: {0}",
-  "Changed the list: {0} rows": "Liste değiştirildi: {0} satır"
+  "Changed the list: {0} rows": "Liste değiştirildi: {0} satır",
+  "Looked for pages: {0}": "Sayfalar arandı: {0}"
 }

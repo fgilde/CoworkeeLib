@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Страницата {0} е прочетена",
   "No list to change on this page": "На тази страница няма списък за промяна",
   "Not found in the list: {0}": "Не е намерено в списъка: {0}",
-  "Changed the list: {0} rows": "Списъкът е променен: {0} реда"
+  "Changed the list: {0} rows": "Списъкът е променен: {0} реда",
+  "Looked for pages: {0}": "Търсене на страници: {0}"
 }

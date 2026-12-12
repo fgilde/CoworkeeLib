@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Διαβάστηκε η σελίδα {0}",
   "No list to change on this page": "Δεν υπάρχει λίστα για αλλαγή σε αυτή τη σελίδα",
   "Not found in the list: {0}": "Δεν βρέθηκε στη λίστα: {0}",
-  "Changed the list: {0} rows": "Η λίστα άλλαξε: {0} γραμμές"
+  "Changed the list: {0} rows": "Η λίστα άλλαξε: {0} γραμμές",
+  "Looked for pages: {0}": "Αναζήτηση σελίδων: {0}"
 }

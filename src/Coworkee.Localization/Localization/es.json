@@ -3296,5 +3296,6 @@
   "Read the page {0}": "Página {0} leída",
   "No list to change on this page": "No hay ninguna lista que cambiar en esta página",
   "Not found in the list: {0}": "No encontrado en la lista: {0}",
-  "Changed the list: {0} rows": "Lista cambiada: {0} filas"
+  "Changed the list: {0} rows": "Lista cambiada: {0} filas",
+  "Looked for pages: {0}": "Páginas buscadas: {0}"
 }

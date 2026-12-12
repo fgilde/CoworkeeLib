@@ -47,7 +47,7 @@ public sealed class UiContextTests(AiApp app) : IAsyncLifetime
         await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("How do I change the colors?", Ui));
 
         var system = SystemOf(app.Claude.Requests.Single());
-        system.ShouldContain("Administration > System > Themes (/admin/themes): Colors, fonts and logo of the app.");
+        system.ShouldContain("Administration > System > Themes (/admin/themes)");
         system.ShouldContain("Administration > Identity > Users (/admin/users)");
         system.ShouldContain("Current page: Users (/admin/users)");
         system.ShouldContain("Ocean");
@@ -69,21 +69,19 @@ public sealed class UiContextTests(AiApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Descriptions_drop_before_pages_do()
+    public async Task The_prompt_lists_the_menu_without_descriptions_and_points_to_find_pages()
     {
-        var pages = Enumerable.Range(0, 40).Select(i => new AiUiPage($"Page {i}", $"/pages/{i}", "Group", new string('d', 150))).ToList();
         app.Claude.Text("ok");
 
-        await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("hi", new AiUiContext(pages)));
+        await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("hi", Ui));
 
         var system = SystemOf(app.Claude.Requests.Single());
-        for (var i = 0; i < 40; i++)
-        {
-            system.ShouldContain($"Group > Page {i} (/pages/{i})");
-        }
-
-        system.ShouldNotContain(new string('d', 50));
-        system.ShouldNotContain("more pages not listed");
+        system.ShouldNotContain("Colors, fonts and logo of the app.");
+        system.ShouldContain("find_pages");
+        system.ShouldContain("never build an");
+        system.ShouldContain("set_table_state");
+        system.ShouldContain("highlight");
+        system.ShouldContain("offer=true");
     }
 
     [Fact]
@@ -97,7 +95,7 @@ public sealed class UiContextTests(AiApp app) : IAsyncLifetime
         var system = SystemOf(app.Claude.Requests.Single());
         system.ShouldContain("(/pages/0)");
         system.ShouldNotContain("(/pages/299)");
-        system.ShouldContain("- (more pages not listed)");
+        system.ShouldContain("- (more pages: use find_pages)");
     }
 
     [Fact]
