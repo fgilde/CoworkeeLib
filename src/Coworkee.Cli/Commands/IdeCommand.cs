@@ -16,7 +16,22 @@ internal static class IdeCommand
     private static readonly Option<string?> Background = new("--background") { Description = "Background colour of the IDE (#rrggbb)." };
     private static readonly Option<string?> Foreground = new("--foreground") { Description = "Text colour of the IDE (#rrggbb)." };
     private static readonly Option<string?> Font = new("--font") { Description = "Font family of the IDE." };
-    private static readonly Option<double?> FontSize = new("--font-size") { Description = "Font size of the IDE in points." };
+    // invariant: Rider sends 9.8, which a German culture would read as 98
+    private static readonly Option<double?> FontSize = new("--font-size")
+    {
+        Description = "Font size of the IDE in points.",
+        CustomParser = arg =>
+        {
+            var token = arg.Tokens.Count > 0 ? arg.Tokens[0].Value : string.Empty;
+            if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var size))
+            {
+                return size;
+            }
+
+            arg.AddError($"Not a font size: {token}");
+            return null;
+        },
+    };
     private static readonly Option<string?> Language = new("--lang") { Description = "Language of the UI (en, de, fr, es, it, nl, pl, pt; default: the system's)." };
 
     public static Command Create()

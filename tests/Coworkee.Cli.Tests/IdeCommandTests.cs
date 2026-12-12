@@ -15,6 +15,22 @@ public sealed class IdeCommandTests
     }
 
     [Fact]
+    public void The_font_size_is_read_with_a_dot_in_every_culture()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            IdeCommand.Options(CliApp.Build().Parse(["ide", "--font-size", "9.8"])).Theme.FontSize.ShouldBe(9.8);
+            CliApp.Build().Parse(["ide", "--font-size", "big"]).Errors.ShouldNotBeEmpty();
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
     public void Ide_defaults_to_dark_and_rejects_other_modes()
     {
         IdeCommand.Options(CliApp.Build().Parse(["ide"])).Theme.Dark.ShouldBeTrue();
