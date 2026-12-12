@@ -94,6 +94,7 @@
     <Project Path="tests/Coworkee.Developer.Tests/Coworkee.Developer.Tests.csproj" />
     <Project Path="tests/Coworkee.Client.Blazor.Cms.Tests/Coworkee.Client.Blazor.Cms.Tests.csproj" />
     <Project Path="tests/Coworkee.Cli.Tests/Coworkee.Cli.Tests.csproj" />
+    <Project Path="tests/Coworkee.Ide.E2E.Tests/Coworkee.Ide.E2E.Tests.csproj" />
     <Project Path="tests/Coworkee.Ide.Tests/Coworkee.Ide.Tests.csproj" />
     <Project Path="tests/Coworkee.Client.Tests/Coworkee.Client.Tests.csproj" />
     <Project Path="tests/Coworkee.EventBus.RabbitMq.Tests/Coworkee.EventBus.RabbitMq.Tests.csproj" />

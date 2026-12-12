@@ -98,7 +98,9 @@ jobs:
         run: dotnet test --solution Coworkee.slnx -c Release --no-build -p:SkipBrowserTests=true
 
       - name: Browser tests
-        run: dotnet test --project tests/Coworkee.Widgets.E2E.Tests -c Release --no-build
+        run: |
+          dotnet test --project tests/Coworkee.Widgets.E2E.Tests -c Release --no-build
+          dotnet test --project tests/Coworkee.Ide.E2E.Tests -c Release --no-build
 
       - name: Pack
         shell: pwsh
