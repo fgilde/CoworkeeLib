@@ -5,24 +5,36 @@ on:
     tags: ['ide-v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  # the tag decides for every job: version x.y.z, ide-v0.1.* are prereleases (GitHub only, never a marketplace)
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - name: Version from tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#ide-v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Tag '$GITHUB_REF_NAME' has no version x.y.z"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == 0.1.* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
   visualstudio:
+    needs: validate
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Stamp version from tag
-        id: version
+      - name: Stamp version
         shell: pwsh
         run: |
-          $version = '${{ github.ref_name }}'.Substring('ide-v'.Length)
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag '${{ github.ref_name }}' has no version x.y.z" }
           $manifest = 'ide/visualstudio/Coworkee.VisualStudio/source.extension.vsixmanifest'
-          (Get-Content $manifest -Raw) -replace '(<Identity[^>]*Version=")[^"]+', "`${1}$version" | Set-Content $manifest -NoNewline
-          "version=$version" >> $env:GITHUB_OUTPUT
+          (Get-Content $manifest -Raw) -replace '(<Identity[^>]*Version=")[^"]+', "`${1}${{ needs.validate.outputs.version }}" | Set-Content $manifest -NoNewline
 
       - uses: microsoft/setup-msbuild@v2
 
@@ -38,13 +50,70 @@ jobs:
 
       - name: Name the VSIX
         shell: pwsh
-        run: Copy-Item ide/visualstudio/Coworkee.VisualStudio/bin/Release/Coworkee.VisualStudio.vsix "Coworkee.VisualStudio-${{ steps.version.outputs.version }}.vsix"
+        run: Copy-Item ide/visualstudio/Coworkee.VisualStudio/bin/Release/Coworkee.VisualStudio.vsix "Coworkee.VisualStudio-${{ needs.validate.outputs.version }}.vsix"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: Coworkee.VisualStudio-${{ needs.validate.outputs.version }}.vsix
+
+  jetbrains:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ide/jetbrains
+    steps:
+      - uses: actions/checkout@v4
+
+      # the committed gradle-wrapper.jar runs in this job: only a jar Gradle published
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build and verify the plugin
+        run: |
+          chmod +x gradlew
+          ./gradlew test buildPlugin verifyPlugin -PpluginVersion="${{ needs.validate.outputs.version }}" --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jetbrains
+          path: ide/jetbrains/build/distributions/coworkee-ide-${{ needs.validate.outputs.version }}.zip
+
+  # one release with both assets, created once both builds passed
+  release:
+    needs: [validate, visualstudio, jetbrains]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: Coworkee.VisualStudio-${{ steps.version.outputs.version }}.vsix
-          prerelease: ${{ startsWith(github.ref_name, 'ide-v0.1.') }}
+          files: assets/*
+          prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
           generate_release_notes: true
+
+  publish-visualstudio:
+    needs: [validate, release]
+    if: needs.validate.outputs.prerelease == 'false'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
 
       - name: Publish to the Visual Studio Marketplace
         shell: pwsh
@@ -54,11 +123,13 @@ jobs:
           if (-not $env:VS_MARKETPLACE_PAT) { Write-Host 'No VS_MARKETPLACE_PAT secret: marketplace publish skipped.'; exit 0 }
           $installation = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $publisher = Join-Path $installation 'VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe'
-          & $publisher publish -payload "Coworkee.VisualStudio-${{ steps.version.outputs.version }}.vsix" `
+          & $publisher publish -payload "Coworkee.VisualStudio-${{ needs.validate.outputs.version }}.vsix" `
             -publishManifest ide/visualstudio/publishManifest.json -personalAccessToken $env:VS_MARKETPLACE_PAT
           if ($LASTEXITCODE -ne 0) { throw "VsixPublisher failed with $LASTEXITCODE" }
 
-  jetbrains:
+  publish-jetbrains:
+    needs: [validate, release]
+    if: needs.validate.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -67,25 +138,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: gradle/actions/wrapper-validation@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Build and verify the plugin
-        run: |
-          version="${GITHUB_REF_NAME#ide-v}"
-          chmod +x gradlew
-          ./gradlew buildPlugin verifyPlugin -PpluginVersion="$version" --no-daemon
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: ide/jetbrains/build/distributions/coworkee-ide-*.zip
-          prerelease: ${{ startsWith(github.ref_name, 'ide-v0.1.') }}
 
       - name: Publish to the JetBrains Marketplace
         env:
           JETBRAINS_MARKETPLACE_TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN }}
         run: |
           if [ -z "$JETBRAINS_MARKETPLACE_TOKEN" ]; then echo 'No JETBRAINS_MARKETPLACE_TOKEN secret: marketplace publish skipped.'; exit 0; fi
-          ./gradlew publishPlugin -PpluginVersion="${GITHUB_REF_NAME#ide-v}" --no-daemon
+          chmod +x gradlew
+          ./gradlew publishPlugin -PpluginVersion="${{ needs.validate.outputs.version }}" --no-daemon

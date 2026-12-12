@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   release:
+    # a published ide-v* release (IDE extensions, ide-release.yml) is no library release; changelog and npm need this job and skip with it
+    if: startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
