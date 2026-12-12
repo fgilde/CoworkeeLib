@@ -106,6 +106,21 @@ public sealed class AssistantSurfaceTests : ClientTestBase
         table.Instance.CurrentState.Search.ShouldBe("dri");
     }
 
+    [Fact]
+    public async Task A_table_disposed_while_it_loads_never_joins_the_surface()
+    {
+        // the saved views answer only after the table left the page
+        var views = new TaskCompletionSource<IReadOnlyList<SavedTableView>>();
+        _views.GetAsync("Gadgets").Returns(views.Task);
+        Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, DataTableStateTests.Columns()));
+
+        await DisposeComponentsAsync();
+        views.SetResult([]);
+        await Task.Delay(200, Ct);
+
+        Services.GetRequiredService<AssistantSurface>().Tables.ShouldBeEmpty();
+    }
+
     private sealed class SlowCount(IODataClient inner) : IODataClient
     {
         public async Task<ODataPage<T>> QueryAsync<T>(string entitySet, ODataQuery query, CancellationToken cancellationToken = default)

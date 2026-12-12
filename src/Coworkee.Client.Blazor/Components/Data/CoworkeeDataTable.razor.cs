@@ -205,6 +205,12 @@ public partial class CoworkeeDataTable<T> : IDisposable
         }
 
         await NotifySearchAsync();
+        if (_disposed)
+        {
+            // left the page while the views loaded: subscribing now would keep it alive (and on the assistant's surface) for good
+            return;
+        }
+
         _selection.Changed += Reload;
         if (UrlState)
         {
@@ -375,8 +381,11 @@ public partial class CoworkeeDataTable<T> : IDisposable
         _ = InvokeAsync(() => ApplyStateAsync(CurrentState with { Search = state.Search, Facets = state.Facets, ColumnFilters = state.ColumnFilters, Advanced = state.Advanced }));
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
         Nav.LocationChanged -= FollowAddress;
         LeaveSurface();
         _selection.Changed -= Reload;
