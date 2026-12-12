@@ -80,7 +80,8 @@ public sealed partial class LiteralKeysTests
             .. Directory.EnumerateFiles(Source, "*", SearchOption.AllDirectories)
                 .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cshtml", StringComparison.Ordinal))
                 .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-                .Where(f => !IsFolder(f, "Coworkee.Cli"))
+                // the CLI and the IDE UI take their texts from the tool translations (Coworkee.Cli.Spec), checked in Coworkee.Ide.Tests
+                .Where(f => !IsFolder(f, "Coworkee.Cli") && !IsFolder(f, "Coworkee.Ide"))
                 .Where(files)
                 .SelectMany(f => Keys(File.ReadAllText(f)))
                 .Where(key => !known.Contains(key))
