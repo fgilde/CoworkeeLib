@@ -1,0 +1,91 @@
+name: IDE release
+
+on:
+  push:
+    tags: ['ide-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  visualstudio:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stamp version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.Substring('ide-v'.Length)
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag '${{ github.ref_name }}' has no version x.y.z" }
+          $manifest = 'ide/visualstudio/Coworkee.VisualStudio/source.extension.vsixmanifest'
+          (Get-Content $manifest -Raw) -replace '(<Identity[^>]*Version=")[^"]+', "`${1}$version" | Set-Content $manifest -NoNewline
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build VSIX
+        run: msbuild ide/visualstudio/Coworkee.VisualStudio/Coworkee.VisualStudio.csproj /restore /p:Configuration=Release /p:DeployExtension=false /v:m
+
+      - name: Test
+        run: dotnet test --project ide/visualstudio/Coworkee.VisualStudio.Core.Tests -c Release
+
+      - name: Name the VSIX
+        shell: pwsh
+        run: Copy-Item ide/visualstudio/Coworkee.VisualStudio/bin/Release/Coworkee.VisualStudio.vsix "Coworkee.VisualStudio-${{ steps.version.outputs.version }}.vsix"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: Coworkee.VisualStudio-${{ steps.version.outputs.version }}.vsix
+          prerelease: ${{ startsWith(github.ref_name, 'ide-v0.1.') }}
+          generate_release_notes: true
+
+      - name: Publish to the Visual Studio Marketplace
+        shell: pwsh
+        env:
+          VS_MARKETPLACE_PAT: ${{ secrets.VS_MARKETPLACE_PAT }}
+        run: |
+          if (-not $env:VS_MARKETPLACE_PAT) { Write-Host 'No VS_MARKETPLACE_PAT secret: marketplace publish skipped.'; exit 0 }
+          $installation = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $publisher = Join-Path $installation 'VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe'
+          & $publisher publish -payload "Coworkee.VisualStudio-${{ steps.version.outputs.version }}.vsix" `
+            -publishManifest ide/visualstudio/publishManifest.json -personalAccessToken $env:VS_MARKETPLACE_PAT
+          if ($LASTEXITCODE -ne 0) { throw "VsixPublisher failed with $LASTEXITCODE" }
+
+  jetbrains:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ide/jetbrains
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build and verify the plugin
+        run: |
+          version="${GITHUB_REF_NAME#ide-v}"
+          chmod +x gradlew
+          ./gradlew buildPlugin verifyPlugin -PpluginVersion="$version" --no-daemon
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ide/jetbrains/build/distributions/coworkee-ide-*.zip
+          prerelease: ${{ startsWith(github.ref_name, 'ide-v0.1.') }}
+
+      - name: Publish to the JetBrains Marketplace
+        env:
+          JETBRAINS_MARKETPLACE_TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN }}
+        run: |
+          if [ -z "$JETBRAINS_MARKETPLACE_TOKEN" ]; then echo 'No JETBRAINS_MARKETPLACE_TOKEN secret: marketplace publish skipped.'; exit 0; fi
+          ./gradlew publishPlugin -PpluginVersion="${GITHUB_REF_NAME#ide-v}" --no-daemon
