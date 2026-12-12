@@ -29,6 +29,20 @@ public sealed class HttpCurrentUserTests
     }
 
     [Fact]
+    public void The_time_of_the_sign_in_comes_from_the_token_and_not_into_an_ambient_user_scope()
+    {
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", Guid.CreateVersion7().ToString()), new Claim("auth_time", "1700000000")], "test")),
+        };
+        var user = new HttpCurrentUser(new HttpContextAccessor { HttpContext = context });
+
+        user.AuthenticatedAt.ShouldBe(DateTimeOffset.FromUnixTimeSeconds(1700000000));
+        using var ambient = CurrentUserScope.Begin(new ImpersonatedUser(Guid.CreateVersion7(), null));
+        user.AuthenticatedAt.ShouldBeNull();
+    }
+
+    [Fact]
     public void An_api_keys_limits_stay_inside_an_ambient_user_scope()
     {
         var userId = Guid.CreateVersion7();

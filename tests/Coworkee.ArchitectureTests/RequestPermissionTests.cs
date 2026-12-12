@@ -15,6 +15,7 @@ public sealed class RequestPermissionTests
     [
         (typeof(CreateApiKey).Assembly, "Coworkee.Identity.ApiKeys"),
         (typeof(CoworkeeWidgetsServerModule).Assembly, null),
+        (typeof(Coworkee.Features.Monitoring.GetEnvironment).Assembly, "Coworkee.Features.Monitoring"),
     ];
 
     /// <summary>A permission, or the marker with a reason (an empty one says nothing).</summary>

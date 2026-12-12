@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Wysłać test tego szablonu na Twój adres?",
   "Send a test of this template to {0}?": "Wysłać test tego szablonu na {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Zastąpić nawigację domyślną? Twój układ zniknie po zapisaniu.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Zastąpić nagłówek domyślnym? Twój układ zniknie po zapisaniu."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Zastąpić nagłówek domyślnym? Twój układ zniknie po zapisaniu.",
+  "EnvironmentViewed": "Wyświetlono środowisko",
+  "EnvironmentValueRead": "Odczytano wartość środowiska"
 }

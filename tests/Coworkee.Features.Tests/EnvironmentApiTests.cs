@@ -1,0 +1,185 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Coworkee.AspNetCore.Http;
+using Coworkee.Contracts;
+using Coworkee.Contracts.Auditing;
+using Coworkee.Contracts.Identity;
+using Coworkee.Contracts.Monitoring;
+using Coworkee.Infrastructure.Auditing;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Coworkee.Features.Tests;
+
+public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
+{
+    private const string Url = "/api/v1/admin/environment";
+    private SetupResultDto _setup = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _setup = await app.SetupAsync();
+        app.AzureSource.Available = false;
+        app.AzureSource.Fail = false;
+        app.AzureSource.ResourceName = "demo-api";
+        app.ProcessSource.ResourceName = "demo-api";
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static string Fresh => "auth_time=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+
+    private static string Old => "auth_time=" + DateTimeOffset.UtcNow.AddMinutes(-6).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+
+    private HttpClient Admin(params string[] claims) => app.As(_setup.AdminUserId, _setup.TenantId, claims);
+
+    [Fact]
+    public async Task A_tenant_admin_is_refused_even_with_a_fresh_sign_in()
+    {
+        var other = await app.CreateTenantAdminAsync();
+
+        var response = await app.As(other.UserId, other.TenantId, Fresh).GetAsync(Url, Ct);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Forbidden, EnvironmentErrorCodes.SystemAdminOnly);
+        var entry = (await EntriesAsync(SecurityActions.EnvironmentViewed)).ShouldHaveSingleItem();
+        entry.Succeeded.ShouldBeFalse();
+        entry.Reason.ShouldBe("system_admin_only");
+        entry.UserId.ShouldBe(other.UserId);
+    }
+
+    [Fact]
+    public async Task A_host_user_without_the_admin_role_is_refused()
+    {
+        var user = await app.CreateHostUserAsync(_setup.TenantId);
+
+        var response = await app.As(user, _setup.TenantId, Fresh).GetAsync(Url, Ct);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Forbidden, EnvironmentErrorCodes.SystemAdminOnly);
+    }
+
+    [Fact]
+    public async Task Someone_signed_in_as_the_admin_is_refused()
+    {
+        var response = await Admin(Fresh, $"impersonator={Guid.NewGuid()}").GetAsync(Url, Ct);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Forbidden, EnvironmentErrorCodes.SystemAdminOnly);
+    }
+
+    [Fact]
+    public async Task An_old_sign_in_asks_for_a_fresh_one()
+    {
+        foreach (var client in new[] { Admin(Old), Admin() })
+        {
+            var response = await client.GetAsync(Url, Ct);
+
+            await ShouldBeProblemAsync(response, HttpStatusCode.Unauthorized, EnvironmentErrorCodes.StepUpRequired);
+            response.Headers.WwwAuthenticate.ToString().ShouldContain(StepUp.Error);
+            response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        }
+
+        (await Admin(Old).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "reveal"), Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task A_fresh_sign_in_lists_the_resources_without_secret_values()
+    {
+        var response = await Admin(Fresh).GetAsync(Url, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        var text = await response.Content.ReadAsStringAsync(Ct);
+        text.ShouldContain("Production");
+        text.ShouldNotContain(FakeEnvironmentSource.MailPassword);
+        text.ShouldNotContain(FakeEnvironmentSource.DbPassword);
+        var listing = JsonSerializer.Deserialize<EnvironmentListingDto>(text, CoworkeeJson.Web)!;
+        listing.State.ShouldBe(EnvironmentSourceState.ProcessOnly);
+        listing.SecondsLeft.ShouldBeInRange(295, 300);
+        var variables = listing.Resources.ShouldHaveSingleItem().Variables;
+        variables.Select(v => v.Name).ShouldBe(["ASPNETCORE_ENVIRONMENT", "ConnectionStrings__db", "KV_SECRET", "Mail__Smtp__Password"]);
+        variables.Single(v => v.Name == "Mail__Smtp__Password").ShouldSatisfyAllConditions(v => v.Secret.ShouldBeTrue(), v => v.Value.ShouldBeNull());
+        variables.Single(v => v.Name == "ConnectionStrings__db").ShouldSatisfyAllConditions(
+            v => v.Source.ShouldBe(EnvironmentValueSource.Secret), v => v.Secret.ShouldBeTrue(), v => v.Value.ShouldBeNull());
+        variables.Single(v => v.Name == "KV_SECRET").ShouldSatisfyAllConditions(
+            v => v.Source.ShouldBe(EnvironmentValueSource.KeyVault), v => v.Value.ShouldBe("https://fake.vault.azure.net/secrets/x"));
+        variables.Single(v => v.Name == "ASPNETCORE_ENVIRONMENT").ShouldSatisfyAllConditions(v => v.Secret.ShouldBeFalse(), v => v.Value.ShouldBe("Production"));
+        (await EntriesAsync(SecurityActions.EnvironmentViewed)).ShouldHaveSingleItem().Succeeded.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_value_is_returned_once_per_call_and_logged_without_it()
+    {
+        var response = await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "reveal"), Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await response.Content.ReadFromJsonAsync<EnvironmentValueDto>(Ct))!.Value.ShouldBe($"Server=fake;Password={FakeEnvironmentSource.DbPassword}");
+        var details = (await EntriesAsync(SecurityActions.EnvironmentValueRead)).ShouldHaveSingleItem().Details!;
+        details.ShouldContain("demo-api");
+        details.ShouldContain("ConnectionStrings__db");
+        details.ShouldContain("reveal");
+        details.ShouldNotContain(FakeEnvironmentSource.DbPassword);
+        app.Logs.Lines.ShouldNotContain(l => l.Contains(FakeEnvironmentSource.DbPassword));
+    }
+
+    [Fact]
+    public async Task Unknown_variables_and_purposes_are_refused()
+    {
+        await ShouldBeProblemAsync(
+            await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("NOPE", "reveal"), Ct), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
+        await ShouldBeProblemAsync(
+            await Admin(Fresh).PostAsJsonAsync($"{Url}/nope/value", new EnvironmentValueRequest("ASPNETCORE_ENVIRONMENT", "copy"), Ct), HttpStatusCode.NotFound, EnvironmentErrorCodes.NotFound);
+        (await Admin(Fresh).PostAsJsonAsync($"{Url}/demo-api/value", new EnvironmentValueRequest("ConnectionStrings__db", "steal"), Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await EntriesAsync(SecurityActions.EnvironmentValueRead)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failing_source_falls_back_to_the_own_process_with_a_notice()
+    {
+        app.AzureSource.Available = true;
+        app.AzureSource.Fail = true;
+        app.ProcessSource.ResourceName = "own-process";
+
+        var listing = await Admin(Fresh).GetFromJsonAsync<EnvironmentListingDto>(Url, CoworkeeJson.Web, Ct);
+
+        listing!.State.ShouldBe(EnvironmentSourceState.AzureFailed);
+        listing.Resources.ShouldHaveSingleItem().Name.ShouldBe("own-process");
+    }
+
+    [Fact]
+    public async Task The_azure_source_answers_when_it_is_available()
+    {
+        app.AzureSource.Available = true;
+        app.AzureSource.ResourceName = "azure-app";
+
+        var listing = await Admin(Fresh).GetFromJsonAsync<EnvironmentListingDto>(Url, CoworkeeJson.Web, Ct);
+
+        listing!.State.ShouldBe(EnvironmentSourceState.Azure);
+        listing.Resources.ShouldHaveSingleItem().Name.ShouldBe("azure-app");
+    }
+
+    [Fact]
+    public void The_environment_endpoints_stay_out_of_the_request_log()
+    {
+        var endpoints = app.App.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText?.TrimStart('/').StartsWith("api/v1/admin/environment", StringComparison.Ordinal) == true).ToList();
+
+        endpoints.Count.ShouldBe(2);
+        endpoints.ShouldAllBe(e => e.Metadata.GetMetadata<SkipRequestLogAttribute>() != null);
+    }
+
+    private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        response.StatusCode.ShouldBe(status);
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString().ShouldBe(code);
+    }
+
+    private Task<List<SecurityEvent>> EntriesAsync(string action) =>
+        app.InDbAsync(db => db.Set<SecurityEvent>().IgnoreQueryFilters().Where(e => e.Action == action).ToListAsync());
+}

@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Een test van deze sjabloon naar je adres sturen?",
   "Send a test of this template to {0}?": "Een test van deze sjabloon naar {0} sturen?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "De navigatie vervangen door de standaard? Je indeling is weg zodra je opslaat.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "De koptekst vervangen door de standaard? Je indeling is weg zodra je opslaat."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "De koptekst vervangen door de standaard? Je indeling is weg zodra je opslaat.",
+  "EnvironmentViewed": "Omgeving bekeken",
+  "EnvironmentValueRead": "Omgevingswaarde gelezen"
 }

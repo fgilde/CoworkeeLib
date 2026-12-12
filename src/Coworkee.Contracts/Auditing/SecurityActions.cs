@@ -30,9 +30,16 @@ public static class SecurityActions
     /// </summary>
     public const string Registration = "Registration";
 
+    /// <summary>The environment view was opened (details: <c>state</c>, <c>resources</c>); refused for anyone but the administrators of the system tenant.</summary>
+    public const string EnvironmentViewed = "EnvironmentViewed";
+
+    /// <summary>A value of the environment view was read (details: <c>resource</c>, <c>name</c>, <c>purpose</c>; never the value).</summary>
+    public const string EnvironmentValueRead = "EnvironmentValueRead";
+
     public static readonly IReadOnlyList<string> All =
     [
         SignIn, SignOut, LockedOut, Unlocked, PasswordChanged, EmailChanged, TwoFactorEnabled, TwoFactorDisabled, PasskeyAdded, PasskeyRemoved,
         ImpersonationStarted, ImpersonationEnded, SessionEnded, ApiKeyCreated, ApiKeyRevoked, ApiKeyUsed, RoleAssigned, RoleRemoved, PermissionGranted, PermissionRevoked, Registration,
+        EnvironmentViewed, EnvironmentValueRead,
     ];
 }

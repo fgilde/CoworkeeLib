@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Bu şablonun testi adresinize gönderilsin mi?",
   "Send a test of this template to {0}?": "Bu şablonun testi {0} adresine gönderilsin mi?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Gezinme varsayılanla değiştirilsin mi? Kaydettiğinizde düzeniniz kaybolur.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Üst bilgi varsayılanla değiştirilsin mi? Kaydettiğinizde düzeniniz kaybolur."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Üst bilgi varsayılanla değiştirilsin mi? Kaydettiğinizde düzeniniz kaybolur.",
+  "EnvironmentViewed": "Ortam görüntülendi",
+  "EnvironmentValueRead": "Ortam değeri okundu"
 }

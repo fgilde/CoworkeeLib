@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Send en test af denne skabelon til din adresse?",
   "Send a test of this template to {0}?": "Send en test af denne skabelon til {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Erstat navigationen med standarden? Din opsætning forsvinder, når du gemmer.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Erstat sidehovedet med standarden? Din opsætning forsvinder, når du gemmer."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Erstat sidehovedet med standarden? Din opsætning forsvinder, når du gemmer.",
+  "EnvironmentViewed": "Miljø vist",
+  "EnvironmentValueRead": "Miljøværdi læst"
 }

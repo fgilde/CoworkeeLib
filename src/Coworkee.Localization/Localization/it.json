@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Inviare un test di questo modello al tuo indirizzo?",
   "Send a test of this template to {0}?": "Inviare un test di questo modello a {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Sostituire la navigazione con quella predefinita? La tua disposizione sparisce al salvataggio.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Sostituire l'intestazione con quella predefinita? La tua disposizione sparisce al salvataggio."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Sostituire l'intestazione con quella predefinita? La tua disposizione sparisce al salvataggio.",
+  "EnvironmentViewed": "Ambiente visualizzato",
+  "EnvironmentValueRead": "Valore dell'ambiente letto"
 }

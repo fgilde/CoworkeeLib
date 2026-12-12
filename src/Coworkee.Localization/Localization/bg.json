@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Да се изпрати ли тест на този шаблон до вашия адрес?",
   "Send a test of this template to {0}?": "Да се изпрати ли тест на този шаблон до {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Да се замени ли навигацията със стандартната? Подредбата ви изчезва, щом запазите.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Да се замени ли заглавната лента със стандартната? Подредбата ви изчезва, щом запазите."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Да се замени ли заглавната лента със стандартната? Подредбата ви изчезва, щом запазите.",
+  "EnvironmentViewed": "Средата е прегледана",
+  "EnvironmentValueRead": "Стойност от средата е прочетена"
 }

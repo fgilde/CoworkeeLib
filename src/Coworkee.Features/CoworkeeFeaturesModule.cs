@@ -33,6 +33,13 @@ public sealed class CoworkeeFeaturesModule : CoworkeeModule, IWebModule
         services.AddODataEntity<Tenant>("Tenants", FeaturePermissions.Tenants);
         services.AddScoped<IODataEntityFilter<Tenant>, TenantODataFilter>();
         services.AddHybridCache();
+
+        services.AddScoped<Monitoring.EnvironmentAccess>();
+        services.AddScoped<Monitoring.EnvironmentSources>();
+        // the first available source answers: Azure Container Apps when deployed with EnvironmentView.Azure, else the own process
+        services.AddHttpClient<Monitoring.AzureContainerAppsSource>();
+        services.AddScoped<Monitoring.IEnvironmentSource>(provider => provider.GetRequiredService<Monitoring.AzureContainerAppsSource>());
+        services.AddSingleton<Monitoring.IEnvironmentSource, Monitoring.ProcessEnvironmentSource>();
     }
 
     public void ConfigureApplication(WebApplication app)
@@ -53,5 +60,7 @@ public sealed class CoworkeeFeaturesModule : CoworkeeModule, IWebModule
         tenants.MapPost("/details", (IdListRequest body, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetTenantDetails(body.Ids), ct).ToHttpResult());
         tenants.MapPut("/{id:guid}/features", (Guid id, TenantFeaturesRequest body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new SetTenantFeatures(id, body), ct).ToHttpResult());
+
+        Monitoring.EnvironmentEndpoints.Map(app);
     }
 }

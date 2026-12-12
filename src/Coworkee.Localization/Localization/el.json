@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Αποστολή δοκιμής αυτού του προτύπου στη διεύθυνσή σας;",
   "Send a test of this template to {0}?": "Αποστολή δοκιμής αυτού του προτύπου στο {0};",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Αντικατάσταση της πλοήγησης με τις προεπιλογές; Η διάταξή σας χάνεται μόλις αποθηκεύσετε.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Αντικατάσταση της κεφαλίδας με τις προεπιλογές; Η διάταξή σας χάνεται μόλις αποθηκεύσετε."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Αντικατάσταση της κεφαλίδας με τις προεπιλογές; Η διάταξή σας χάνεται μόλις αποθηκεύσετε.",
+  "EnvironmentViewed": "Προβλήθηκε το περιβάλλον",
+  "EnvironmentValueRead": "Αναγνώστηκε τιμή περιβάλλοντος"
 }

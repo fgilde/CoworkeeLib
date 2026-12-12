@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Envoyer un test de ce modèle à votre adresse ?",
   "Send a test of this template to {0}?": "Envoyer un test de ce modèle à {0} ?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Remplacer la navigation par celle par défaut ? Votre disposition disparaît dès l'enregistrement.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Remplacer l'en-tête par celui par défaut ? Votre disposition disparaît dès l'enregistrement."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Remplacer l'en-tête par celui par défaut ? Votre disposition disparaît dès l'enregistrement.",
+  "EnvironmentViewed": "Environnement consulté",
+  "EnvironmentValueRead": "Valeur d'environnement lue"
 }

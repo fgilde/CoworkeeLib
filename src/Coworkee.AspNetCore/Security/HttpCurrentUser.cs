@@ -46,6 +46,11 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
 
     public Guid? ImpersonatorId => CurrentUserScope.Current is { } ambient ? ambient.ImpersonatorId : ParseGuid(Principal?.FindFirstValue(ImpersonationClaims.Impersonator));
 
+    // the request's own sign-in only: code acting as someone else inside an ambient scope has no sign-in time
+    public DateTimeOffset? AuthenticatedAt => CurrentUserScope.Current is null
+        && long.TryParse(Principal?.FindFirstValue("auth_time"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
+
     // tokens of the client credentials grant name the client as subject
     private string? ServiceClient => Principal?.FindFirstValue("client_id") is { } client && Principal.FindFirstValue("sub") == client ? client : null;
 

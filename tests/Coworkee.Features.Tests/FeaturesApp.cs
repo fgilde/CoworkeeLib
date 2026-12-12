@@ -19,6 +19,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: AssemblyFixture(typeof(Coworkee.Features.Tests.FeaturesApp))]
 [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
@@ -28,6 +30,13 @@ namespace Coworkee.Features.Tests;
 public sealed class FeaturesApp : DatabaseFixture
 {
     public WebApplication App { get; private set; } = null!;
+
+    public CapturedLogs Logs { get; } = new();
+
+    /// <summary>The environment view's sources: "Azure" (off unless a test turns it on), then the own process.</summary>
+    public FakeEnvironmentSource AzureSource { get; } = new(Contracts.Monitoring.EnvironmentSourceState.Azure) { Available = false };
+
+    public FakeEnvironmentSource ProcessSource { get; } = new(Contracts.Monitoring.EnvironmentSourceState.ProcessOnly);
 
     public override async ValueTask InitializeAsync()
     {
@@ -39,6 +48,10 @@ public sealed class FeaturesApp : DatabaseFixture
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
         builder.AddCoworkee<TestFeaturesModule>();
         builder.Services.AddTestAuthentication();
+        builder.Logging.AddProvider(Logs);
+        builder.Services.RemoveAll<Coworkee.Features.Monitoring.IEnvironmentSource>();
+        builder.Services.AddSingleton<Coworkee.Features.Monitoring.IEnvironmentSource>(AzureSource);
+        builder.Services.AddSingleton<Coworkee.Features.Monitoring.IEnvironmentSource>(ProcessSource);
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -66,6 +79,25 @@ public sealed class FeaturesApp : DatabaseFixture
     }
 
     public HttpClient As(Guid userId, Guid tenantId) => App.GetTestClient().AsUser(userId, tenantId);
+
+    /// <summary>Acts as the user with more claims of the token, e.g. <c>auth_time=...</c> or <c>impersonator=...</c>.</summary>
+    public HttpClient As(Guid userId, Guid tenantId, params string[] claims)
+    {
+        var client = App.GetTestClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            TestAuthHandler.SchemeName, string.Join(';', new[] { userId.ToString(), tenantId.ToString(), "" }.Concat(claims)));
+        return client;
+    }
+
+    /// <summary>A user of the system tenant without the admin role.</summary>
+    public Task<Guid> CreateHostUserAsync(Guid systemTenantId) => InDbAsync(async db =>
+    {
+        var email = $"user-{Guid.NewGuid():N}@host.test";
+        var user = new User { TenantId = systemTenantId, UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email, NormalizedEmail = email.ToUpperInvariant() };
+        db.Add(user);
+        await db.SaveChangesAsync();
+        return user.Id;
+    });
 
     public async Task<T> InDbAsync<T>(Func<FeaturesTestDbContext, Task<T>> action)
     {

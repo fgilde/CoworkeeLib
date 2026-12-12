@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "إرسال اختبار لهذا القالب إلى عنوانك؟",
   "Send a test of this template to {0}?": "إرسال اختبار لهذا القالب إلى {0}؟",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "استبدال التنقل بالإعدادات الافتراضية؟ يضيع ترتيبك بمجرد الحفظ.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "استبدال الترويسة بالإعدادات الافتراضية؟ يضيع ترتيبك بمجرد الحفظ."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "استبدال الترويسة بالإعدادات الافتراضية؟ يضيع ترتيبك بمجرد الحفظ.",
+  "EnvironmentViewed": "تم عرض البيئة",
+  "EnvironmentValueRead": "تمت قراءة قيمة البيئة"
 }

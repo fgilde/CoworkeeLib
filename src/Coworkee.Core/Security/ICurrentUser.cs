@@ -28,6 +28,9 @@ public interface ICurrentUser
     /// <summary>The user who signed in as this one ("Log in as"), otherwise null.</summary>
     Guid? ImpersonatorId => null;
 
+    /// <summary>When the user signed in interactively (the token's <c>auth_time</c>); null when unknown, e.g. inside an ambient user scope.</summary>
+    DateTimeOffset? AuthenticatedAt => null;
+
     /// <summary>A user's own sign-in in an app (no API key, no service client), as opposed to keys, clients and jobs: the group selection applies to it.</summary>
     bool IsInteractive => false;
 }

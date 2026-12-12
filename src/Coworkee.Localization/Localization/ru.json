@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Отправить тест этого шаблона на ваш адрес?",
   "Send a test of this template to {0}?": "Отправить тест этого шаблона на {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Заменить навигацию стандартной? Ваша раскладка исчезнет после сохранения.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Заменить шапку стандартной? Ваша раскладка исчезнет после сохранения."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Заменить шапку стандартной? Ваша раскладка исчезнет после сохранения.",
+  "EnvironmentViewed": "Окружение просмотрено",
+  "EnvironmentValueRead": "Значение окружения прочитано"
 }

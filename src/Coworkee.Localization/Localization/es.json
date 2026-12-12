@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "¿Enviar una prueba de esta plantilla a tu dirección?",
   "Send a test of this template to {0}?": "¿Enviar una prueba de esta plantilla a {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "¿Reemplazar la navegación por la predeterminada? Tu organización se pierde al guardar.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "¿Reemplazar el encabezado por el predeterminado? Tu organización se pierde al guardar."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "¿Reemplazar el encabezado por el predeterminado? Tu organización se pierde al guardar.",
+  "EnvironmentViewed": "Entorno consultado",
+  "EnvironmentValueRead": "Valor del entorno leído"
 }

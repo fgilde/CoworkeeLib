@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "Kirim uji templat ini ke alamat Anda?",
   "Send a test of this template to {0}?": "Kirim uji templat ini ke {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Ganti navigasi dengan bawaan? Susunan Anda hilang setelah Anda menyimpan.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Ganti header dengan bawaan? Susunan Anda hilang setelah Anda menyimpan."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Ganti header dengan bawaan? Susunan Anda hilang setelah Anda menyimpan.",
+  "EnvironmentViewed": "Lingkungan dilihat",
+  "EnvironmentValueRead": "Nilai lingkungan dibaca"
 }

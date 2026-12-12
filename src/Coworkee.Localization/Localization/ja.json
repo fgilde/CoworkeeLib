@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "このテンプレートのテストをあなたのアドレスに送信しますか？",
   "Send a test of this template to {0}?": "このテンプレートのテストを {0} に送信しますか？",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "ナビゲーションを既定に置き換えますか？保存すると現在の配置は失われます。",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "ヘッダーを既定に置き換えますか？保存すると現在の配置は失われます。"
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "ヘッダーを既定に置き換えますか？保存すると現在の配置は失われます。",
+  "EnvironmentViewed": "環境を表示",
+  "EnvironmentValueRead": "環境の値を読み取り"
 }

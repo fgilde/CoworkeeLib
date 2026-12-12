@@ -3289,5 +3289,7 @@
   "Send a test of this template to your address?": "ផ្ញើការសាកល្បងនៃគំរូនេះទៅអាសយដ្ឋានរបស់អ្នក?",
   "Send a test of this template to {0}?": "ផ្ញើការសាកល្បងនៃគំរូនេះទៅ {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "ជំនួសការរុករកដោយលំនាំដើម? ការរៀបចំរបស់អ្នកនឹងបាត់ពេលអ្នករក្សាទុក។",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "ជំនួសក្បាលទំព័រដោយលំនាំដើម? ការរៀបចំរបស់អ្នកនឹងបាត់ពេលអ្នករក្សាទុក។"
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "ជំនួសក្បាលទំព័រដោយលំនាំដើម? ការរៀបចំរបស់អ្នកនឹងបាត់ពេលអ្នករក្សាទុក។",
+  "EnvironmentViewed": "បានមើលបរិស្ថាន",
+  "EnvironmentValueRead": "បានអានតម្លៃបរិស្ថាន"
 }
