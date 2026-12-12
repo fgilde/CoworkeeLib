@@ -50,7 +50,14 @@ public sealed class LoginModel(
         }
 
         var callback = Url.Page("./ExternalLogin", "Callback", new { returnUrl });
-        return new ChallengeResult(provider, signIn.ConfigureExternalAuthenticationProperties(provider, callback));
+        var properties = signIn.ConfigureExternalAuthenticationProperties(provider, callback);
+        // the client asked for a fresh sign-in: OpenID Connect providers (Keycloak, Entra) ask for the password again; plain OAuth providers ignore it
+        if (AuthSessions.AsksForFreshSignIn(returnUrl))
+        {
+            properties.SetParameter(Microsoft.IdentityModel.Protocols.OpenIdConnect.OpenIdConnectParameterNames.Prompt, "login");
+        }
+
+        return new ChallengeResult(provider, properties);
     }
 
     public async Task OnGetAsync(string? returnUrl)
