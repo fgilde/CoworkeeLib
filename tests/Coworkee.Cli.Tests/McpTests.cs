@@ -43,7 +43,7 @@ public sealed class McpTests : IAsyncLifetime
         var tools = await _client.ListToolsAsync(cancellationToken: Ct);
 
         tools.Select(t => t.Name).ShouldBe(
-            ["list_options", "get_spec_schema", "get_spec_example", "validate_spec", "create_app", "add_module", "add_entity", "import_entities", "add_migration", "add_seed", "add_option", "run_doctor", "update_packages", "search_docs"],
+            ["list_options", "get_spec_schema", "get_spec_example", "validate_spec", "create_app", "add_module", "add_entity", "remove_module", "remove_entity", "add_property", "change_property", "remove_property", "import_entities", "add_migration", "add_seed", "add_option", "run_doctor", "update_packages", "search_docs"],
             ignoreOrder: true);
         tools.ShouldAllBe(t => !string.IsNullOrWhiteSpace(t.Description));
         // coworkee mcp --help names every tool, and list_options every group it may filter by
@@ -53,6 +53,10 @@ public sealed class McpTests : IAsyncLifetime
         tools.Single(t => t.Name == "create_app").JsonSchema.GetRawText().ShouldNotContain("templateSource");
         _client.ServerInfo.Name.ShouldBe("coworkee");
         _client.ServerInstructions!.ShouldContain("create_app");
+        _client.ServerInstructions!.ShouldContain("remove_property");
+        tools.Where(t => t.Name.StartsWith("remove_", StringComparison.Ordinal)).ShouldAllBe(t => t.ProtocolTool.Annotations!.DestructiveHint == true);
+        tools.Where(t => t.Name.EndsWith("_property", StringComparison.Ordinal) || t.Name.StartsWith("remove_", StringComparison.Ordinal))
+            .ShouldAllBe(t => t.Description!.Contains("dryRun") && t.Description.Contains("migration"));
     }
 
     [Fact]
@@ -106,6 +110,11 @@ public sealed class McpTests : IAsyncLifetime
         await CallAsync("add_option", new() { ["directory"] = "app", ["options"] = new[] { "chat" }, ["remove"] = true });
         await CallAsync("update_packages", new() { ["directory"] = "app", ["prerelease"] = true });
         await CallAsync("run_doctor", new() { ["directory"] = "app" });
+        await CallAsync("remove_module", new() { ["directory"] = "app", ["module"] = "Legacy", ["dryRun"] = true });
+        await CallAsync("remove_entity", new() { ["directory"] = "app", ["module"] = "Sales", ["entity"] = "Invoice" });
+        await CallAsync("add_property", new() { ["directory"] = "app", ["module"] = "Sales", ["entity"] = "Order", ["property"] = "Status:enum=OrderStatus", ["enums"] = new[] { "OrderStatus=Open,Paid" }, ["dryRun"] = true });
+        await CallAsync("change_property", new() { ["directory"] = "app", ["module"] = "Sales", ["entity"] = "Order", ["property"] = "Total:money:required" });
+        await CallAsync("remove_property", new() { ["directory"] = "app", ["module"] = "Sales", ["entity"] = "Order", ["name"] = "Total", ["dryRun"] = true });
 
         _runs.Select(r => r.Directory).ShouldAllBe(d => d == "app");
         _runs.Select(r => string.Join(' ', r.Args)).ShouldBe(
@@ -119,6 +128,11 @@ public sealed class McpTests : IAsyncLifetime
             "remove chat",
             "update --prerelease",
             "doctor",
+            "module remove Legacy --dry-run",
+            "entity remove Sales Invoice",
+            "entity property add Sales Order Status:enum=OrderStatus --enum OrderStatus=Open,Paid --dry-run",
+            "entity property change Sales Order Total:money:required",
+            "entity property remove Sales Order Total --dry-run",
         ]);
         _runs.Select(r => r.Args).ShouldAllBe(args => CliApp.Build().Parse(args).Errors.Count == 0);
     }

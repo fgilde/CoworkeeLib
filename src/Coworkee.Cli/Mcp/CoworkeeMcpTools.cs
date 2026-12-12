@@ -115,6 +115,62 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         CancellationToken cancellationToken = default) =>
         (await run(["entity", "add", module, entity, .. plural is null ? [] : new[] { "--plural", plural }, .. Feature(properties, clientEntity, mapping, enums, codegen)], directory, cancellationToken)).ToString();
 
+    private const string Strict = " Changes only code in the shape the CLI generates; what it does not find in that shape is listed as not changed, and nothing changes when a place is found more than once. Use dryRun first; add a migration afterwards (add_migration).";
+
+    [McpServerTool(Name = "remove_module", Destructive = true, Title = "Remove a feature module")]
+    [Description("Removes a module created with add_module: its project, contracts and pages, its lines in the solution, the database module and the web client, and its permissions in the demo roles. Refused while another project references it; code that still uses it is listed." + Strict)]
+    public async Task<string> RemoveModuleAsync(
+        [Description("A folder of the app.")] string directory,
+        [Description("The module, e.g. Sales.")] string module,
+        [Description("Only print what would change.")] bool dryRun = false,
+        CancellationToken cancellationToken = default) =>
+        (await run(["module", "remove", module, .. DryRun(dryRun)], directory, cancellationToken)).ToString();
+
+    [McpServerTool(Name = "remove_entity", Destructive = true, Title = "Remove an entity")]
+    [Description("Removes an entity created with add_module or add_entity: its files, its lines in the module class and the web client, and its permissions in the demo roles. Refused while another entity references it; code that still uses it is listed." + Strict)]
+    public async Task<string> RemoveEntityAsync(
+        [Description("A folder of the app.")] string directory,
+        [Description("The module, e.g. Sales.")] string module,
+        [Description("The entity, e.g. Invoice.")] string entity,
+        [Description("Only print what would change.")] bool dryRun = false,
+        CancellationToken cancellationToken = default) =>
+        (await run(["entity", "remove", module, entity, .. DryRun(dryRun)], directory, cancellationToken)).ToString();
+
+    [McpServerTool(Name = "add_property", Title = "Add a property to an entity")]
+    [Description("Adds a property to a generated entity in every file the CLI wrote for it (entity, table mapping, DTO, request, handler, validator, mapping, page, search)." + Strict)]
+    public async Task<string> AddPropertyAsync(
+        [Description("A folder of the app.")] string directory,
+        [Description("The module, e.g. Sales.")] string module,
+        [Description("The entity, e.g. Order.")] string entity,
+        [Description("The property as " + FeatureOptions.PropertySyntax + ".")] string property,
+        [Description("New enums the property uses, as Name=Value1,Value2.")] string[]? enums = null,
+        [Description("Only print what would change.")] bool dryRun = false,
+        CancellationToken cancellationToken = default) =>
+        (await run(["entity", "property", "add", module, entity, property, .. Enums(enums), .. DryRun(dryRun)], directory, cancellationToken)).ToString();
+
+    [McpServerTool(Name = "change_property", Title = "Change a property of an entity")]
+    [Description("Changes a property of a generated entity (type, required, length, unique, label, ...) in every file the CLI wrote for it; the property keeps its name and place." + Strict)]
+    public async Task<string> ChangePropertyAsync(
+        [Description("A folder of the app.")] string directory,
+        [Description("The module, e.g. Sales.")] string module,
+        [Description("The entity, e.g. Order.")] string entity,
+        [Description("The property as it should be, as " + FeatureOptions.PropertySyntax + ".")] string property,
+        [Description("New enums the property uses, as Name=Value1,Value2.")] string[]? enums = null,
+        [Description("Only print what would change.")] bool dryRun = false,
+        CancellationToken cancellationToken = default) =>
+        (await run(["entity", "property", "change", module, entity, property, .. Enums(enums), .. DryRun(dryRun)], directory, cancellationToken)).ToString();
+
+    [McpServerTool(Name = "remove_property", Destructive = true, Title = "Remove a property from an entity")]
+    [Description("Removes a property of a generated entity from every file the CLI wrote for it." + Strict)]
+    public async Task<string> RemovePropertyAsync(
+        [Description("A folder of the app.")] string directory,
+        [Description("The module, e.g. Sales.")] string module,
+        [Description("The entity, e.g. Order.")] string entity,
+        [Description("The property name, e.g. Total.")] string name,
+        [Description("Only print what would change.")] bool dryRun = false,
+        CancellationToken cancellationToken = default) =>
+        (await run(["entity", "property", "remove", module, entity, name, .. DryRun(dryRun)], directory, cancellationToken)).ToString();
+
     [McpServerTool(Name = "add_migration", Title = "Add a migration")]
     [Description("Adds an EF Core migration to the infrastructure project, e.g. after add_module or add_entity.")]
     public async Task<string> AddMigrationAsync([Description("A folder of the app.")] string directory, [Description("Migration name, e.g. AddSales.")] string name, CancellationToken cancellationToken = default) =>
@@ -191,6 +247,10 @@ internal sealed class CoworkeeMcpTools(CliRunner run, HttpClient http)
         DocsSearch.SearchAsync(query, http, cancellationToken);
 
     public static string[] CreateArgs(string specFile, string output) => ["new", "--spec", specFile, "-o", output];
+
+    private static string[] DryRun(bool dryRun) => dryRun ? ["--dry-run"] : [];
+
+    private static string[] Enums(string[]? enums) => [.. (enums ?? []).SelectMany(e => new[] { "--enum", e })];
 
     private static string[] Feature(string[]? properties, bool clientEntity, string? mapping, string[]? enums, bool codegen) =>
     [

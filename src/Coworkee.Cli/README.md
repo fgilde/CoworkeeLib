@@ -20,6 +20,8 @@ coworkee run
 | `coworkee migrations add <name>` | `dotnet ef migrations add` against the `*.Infrastructure` project |
 | `coworkee module add <name> [--entity <name>] [--property Name:type:required:max:key=value]... [--enum Name=A,B]` | Feature module with an entity (references, enums, money, dates, email, url, unique, facets): table, permissions, OData set, endpoints, validation, Blazor page and navigation |
 | `coworkee entity add <module> <name> [--property ...]` | Another entity in a generated module |
+| `coworkee entity property add\|change\|remove <module> <entity> <property> [--dry-run]` | Adds, changes or removes a property of a generated entity in every generated file; places not in the generated shape are listed as not changed |
+| `coworkee entity remove <module> <name> [--dry-run]`, `coworkee module remove <name> [--dry-run]` | Removes a generated entity or module with its wiring; code that still uses it is listed |
 | `coworkee texts export --lang <code> [--keys <glob>] [--out <file>]` | Copies the library texts of a language (23 ship) into `src/<App>.Contracts/Localization/<code>.json` so you can change them; merges, never overwrites existing texts |
 | `coworkee add <option> [value] [--dry-run]`, `coworkee remove <option>` | Turns options of an existing app on or off: the template's changes are merged into your files (conflicts as `.rej`), then a migration |
 | `coworkee db reset\|seed\|backup\|restore` | The local development database of the app host (volume or SQLite file) |

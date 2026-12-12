@@ -47,6 +47,9 @@ Andere Clients nehmen denselben Befehl: `coworkee` mit dem Argument `mcp`. `cowo
 | `create_app` | `coworkee new` aus einer Spezifikation oder aus Name und Optionen, in einem Ordner; `users` fügt Benutzer für die Entwicklung hinzu (`email[:rolle,rolle][:admin]`), die Antwort listet sie mit ihren Passwörtern |
 | `add_module` | `coworkee module add` mit Entity, Eigenschaften, Client-Entity und Mapping |
 | `add_entity` | `coworkee entity add` |
+| `remove_module` | `coworkee module remove`: ein mit `add_module` angelegtes Modul samt Verdrahtung; `dryRun` listet, was sich ändern würde |
+| `remove_entity` | `coworkee entity remove` |
+| `add_property`, `change_property`, `remove_property` | `coworkee entity property add`, `change`, `remove`: eine Eigenschaft einer erzeugten Entity in allen Dateien; Stellen, die nicht in der erzeugten Form sind, werden aufgelistet, nicht geändert |
 | `import_entities` | `coworkee entity import` (Datenbank, OpenAPI oder CSV) |
 | `add_migration` | `coworkee migrations add` |
 | `add_seed` | `coworkee seed add`: ein [Seed-Contributor](../fundamentals/persistence.md#seed-contributors) im Migrationsprojekt oder einem Modul; nur der Code, ausgeführt wird er von den Migrationen |
