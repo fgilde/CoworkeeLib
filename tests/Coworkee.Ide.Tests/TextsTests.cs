@@ -17,9 +17,14 @@ public sealed partial class TextsTests
             .Distinct().ToList();
 
         texts.ShouldNotBeEmpty();
+        // a text the same in both languages (Entities in German) counts when the dictionary has it
+        var dictionaries = new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            ["de"] = German.Texts, ["fr"] = French.Texts, ["es"] = Spanish.Texts, ["it"] = Italian.Texts, ["nl"] = Dutch.Texts, ["pl"] = Polish.Texts, ["pt"] = Portuguese.Texts,
+        };
         foreach (var (code, _) in Translations.Languages.Skip(1))
         {
-            texts.Where(t => Translations.Get(code, t) == t).ShouldBeEmpty($"texts without a {code} translation");
+            texts.Where(t => !dictionaries[code].ContainsKey(t)).ShouldBeEmpty($"texts without a {code} translation");
         }
     }
 

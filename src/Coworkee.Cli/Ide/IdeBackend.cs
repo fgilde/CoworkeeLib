@@ -29,6 +29,8 @@ internal sealed class IdeBackend(Solution solution) : IIdeBackend
 
     public IReadOnlyList<KnownEntity> Entities() => ExistingModel.Entities(solution);
 
+    public IReadOnlyList<string> Enums() => ExistingModel.Enums(solution);
+
     public IReadOnlyList<PropertySpec>? Properties(string module, string entity)
     {
         try

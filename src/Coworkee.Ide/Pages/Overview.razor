@@ -1,8 +1,88 @@
 @page "/"
+@inherits IdePage
 
 <PageTitle>@Backend.AppName</PageTitle>
 
-<MudStack Spacing="2">
-    <MudText Typo="Typo.h5">@Backend.AppName</MudText>
-    <MudText Typo="Typo.body1">@L["Coworkee version"]: @(_version ?? "-")</MudText>
-</MudStack>
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@Backend.AppName</MudText>
+<MudText Typo="Typo.caption" Class="ide-muted ide-mono d-block mb-3" data-testid="root">@Backend.Root</MudText>
+
+<div class="ide-grid">
+    <section class="ide-section" data-testid="version">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Coworkee version"]</MudText>
+        <div class="d-flex align-center gap-2 flex-wrap">
+            <MudText Typo="Typo.h6">@(_version ?? L["unknown"])</MudText>
+            @if (_latest is not null && _latest != _version)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Href="update" data-testid="latest">@L.Format("{0} available", _latest)</MudChip>
+            }
+            else if (_latest is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">@L["Up to date"]</MudChip>
+            }
+        </div>
+    </section>
+
+    <section class="ide-section" data-testid="modules">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Modules"]</MudText>
+        @if (_modules.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="ide-muted">@L["No modules yet."]</MudText>
+        }
+        @foreach (var (module, count) in _modules)
+        {
+            <div class="d-flex justify-space-between">
+                <MudLink Href="@($"entities#{module}")" Typo="Typo.body2">@module</MudLink>
+                <MudText Typo="Typo.body2" Class="ide-muted" title="@L["Entities"]">@count</MudText>
+            </div>
+        }
+        <MudButton Href="modules/new" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="mt-1">@L["Add module"]</MudButton>
+    </section>
+
+    <section class="ide-section" data-testid="migrations">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Migrations"]</MudText>
+        <MudText Typo="Typo.body2">@L.Format("{0} in total", _migrations.Count)</MudText>
+        @foreach (var id in _migrations.TakeLast(4).Reverse())
+        {
+            <MudText Typo="Typo.body2" Class="ide-mono" title="@id">@MigrationList.Short(id)</MudText>
+        }
+        <MudLink Href="migrations" Typo="Typo.caption">@L["Which ones are applied: Migrations"]</MudLink>
+    </section>
+
+    <section class="ide-section" data-testid="doctor">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Doctor"]</MudText>
+        <MudText Typo="Typo.body2" Class="ide-muted mb-1">@L["Checks the tools the app needs: .NET, Docker, the EF tool."]</MudText>
+        <div class="d-flex align-center gap-2">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="Busy" OnClick="DoctorAsync" data-testid="doctor-run">@L["Check the tools"]</MudButton>
+            @if (_doctor is 0)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">@L["All good"]</MudChip>
+            }
+            else if (_doctor is not null)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">@L["Problems found"]</MudChip>
+            }
+        </div>
+    </section>
+</div>
+
+<section class="ide-section" data-testid="options">
+    <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Options that differ from the defaults"]</MudText>
+    @if (_optionsError is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">@_optionsError</MudAlert>
+    }
+    else
+    {
+        @if (_inferred)
+        {
+            <MudText Typo="Typo.caption" Class="ide-muted d-block mb-1">@L["No .coworkee/app.json: the options were read from the app's files."]</MudText>
+        }
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var (id, value) in _options)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" title="@L[OptionCatalog.Find(id)?.Title ?? id]">@id@(value is "true" ? string.Empty : $": {value ?? "-"}")</MudChip>
+            }
+        </div>
+        <MudLink Href="options" Typo="Typo.caption">@L["All options"]</MudLink>
+    }
+</section>

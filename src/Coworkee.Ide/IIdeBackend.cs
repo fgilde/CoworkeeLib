@@ -18,6 +18,9 @@ public interface IIdeBackend
 
     IReadOnlyList<KnownEntity> Entities();
 
+    /// <summary>The enums of the contracts (src/App.Contracts/Enums), for enum properties.</summary>
+    IReadOnlyList<string> Enums();
+
     /// <summary>The properties of a generated entity, null when its code is not in the generated shape.</summary>
     IReadOnlyList<PropertySpec>? Properties(string module, string entity);
 

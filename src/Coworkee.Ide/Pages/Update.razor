@@ -1,0 +1,43 @@
+@page "/update"
+@inherits IdePage
+
+<PageTitle>@L["Update"]</PageTitle>
+
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Update"]</MudText>
+<div class="ide-toolbar">
+    <MudText Typo="Typo.body2">@L["Coworkee version"]: <b>@(_version ?? L["unknown"])</b></MudText>
+    @if (_latest is not null)
+    {
+        <MudText Typo="Typo.body2">→ <b>@_latest</b></MudText>
+    }
+    <MudSpacer />
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="Busy" OnClick="PreviewAsync" data-testid="update-preview">@L["Show the changes"]</MudButton>
+    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || _plan is null)" OnClick="UpdateAsync" data-testid="update-run">@L["Update"]</MudButton>
+</div>
+
+@if (_updated)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="update-done">
+        @L["The app is updated. Restore the packages and add a migration if the model changed."]
+        <MudLink Href="migrations?name=CoworkeeUpdate" Class="ml-2">@L["Add migration"]</MudLink>
+    </MudAlert>
+}
+
+@if (_plan is { Count: > 0 })
+{
+    <MudText Typo="Typo.subtitle2" HtmlTag="h2" Class="mb-1">@L["What the update changes"]</MudText>
+    <div class="ide-plan" data-testid="plan">
+        @foreach (var line in _plan)
+        {
+            <div class="@(IsHeading(line) ? "ide-plan-heading" : OutputLine.Css(line))">@line</div>
+        }
+    </div>
+}
+else if (_failed)
+{
+    <MudAlert Severity="Severity.Error" Dense="true">@L["The preview failed; the output shows why."]</MudAlert>
+}
+else if (Busy)
+{
+    <MudText Typo="Typo.body2" Class="ide-muted">@L["Reading what the update changes…"]</MudText>
+}
