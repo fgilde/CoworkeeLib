@@ -145,7 +145,7 @@ public sealed partial class SettingsModel
     }
 #pragma warning restore BL0005
 
-    private static string Label(SettingDefinitionDto setting, SettingScope scope) =>
+    internal static string Label(SettingDefinitionDto setting, SettingScope scope) =>
         setting.Type == SettingType.Language && scope == SettingScope.User ? "Language" : setting.DisplayName;
 
     private string? Description(SettingDefinitionDto setting, CoworkeeLocalizer l)

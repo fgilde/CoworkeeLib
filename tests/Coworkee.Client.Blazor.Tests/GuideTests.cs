@@ -191,6 +191,26 @@ public sealed class GuideTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Find_setting_finds_the_users_own_settings_on_the_profile()
+    {
+        LibraryPages();
+        // every signed-in user has his own settings, also without the permission for the settings page
+        AddAuthorization().SetAuthorized("Bob");
+        Api.GetSettingDefinitionsAsync(true, Arg.Any<CancellationToken>()).Returns(
+        [
+            new SettingGroupDto("Localization", "Localization",
+            [
+                new SettingDefinitionDto("Localization.Culture", "Default language", null, SettingType.Language, "en", [SettingScope.Tenant, SettingScope.User], null),
+                new SettingDefinitionDto(Contracts.Theming.ThemeSettings.Mode, "Color mode language", null, SettingType.String, null, [SettingScope.User], null),
+            ]),
+        ]);
+
+        var result = await RunAsync("find_setting", """{"text":"where do I change my language"}""");
+
+        Answer(result).ShouldBe("""{"settings":[{"label":"Language","group":"Localization","scope":"user","page":"/profile/settings","anchor":"setting:user:Localization.Culture"}]}""");
+    }
+
+    [Fact]
     public async Task Find_setting_answers_nothing_without_the_settings_permission()
     {
         LibraryPages();

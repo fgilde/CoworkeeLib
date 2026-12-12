@@ -11,8 +11,9 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace Coworkee.Client.Blazor.Ai;
 
 /// <summary>
-/// <c>find_setting</c>: where a setting is: the typed app sections (<see cref="ClientAppConfiguration"/>) and the setting definitions of the system and
-/// tenant, with their page and anchor (<c>setting:&lt;tab&gt;:&lt;name&gt;</c>) for navigate and highlight. Only settings on pages the user may open.
+/// <c>find_setting</c>: where a setting is: the typed app sections (<see cref="ClientAppConfiguration"/>), the setting definitions of the system and
+/// tenant and the user's own settings (the Settings tab of the profile), with their page and anchor (<c>setting:&lt;tab&gt;:&lt;name&gt;</c>) for navigate
+/// and highlight. Only settings on pages the user may open.
 /// </summary>
 internal sealed class AssistantFindSettingAction(
     IEnumerable<ClientAppConfiguration> sections, ICoworkeeApi api, AssistantPageCatalog catalog, CoworkeePages pages, AuthenticationStateProvider authentication, CoworkeeLocalizer l)
@@ -23,7 +24,7 @@ internal sealed class AssistantFindSettingAction(
     public string Name => "find_setting";
 
     public string Description =>
-        "Finds where a setting is: label, group, scope (system, tenant), the page it is on and its anchor. Open the page with navigate when the user asked to go "
+        "Finds where a setting is: label, group, scope (system, tenant, user: the user's own), the page it is on and its anchor. Open the page with navigate when the user asked to go "
         + "there, then highlight the anchor; to change the value use the setting's tool if there is one.";
 
     public bool Answers => true;
@@ -45,17 +46,7 @@ internal sealed class AssistantFindSettingAction(
                 (new SettingAnswer(p.Label, l[s.Title], "system", settingsPage, $"setting:{s.Section}:{p.Path}"), $"{p.Label} {p.Path} {l[s.Title]} {s.Section}"))));
         }
 
-        IReadOnlyList<SettingGroupDto> groups;
-        try
-        {
-            groups = await api.GetSettingDefinitionsAsync(false, cancellationToken);
-        }
-        catch (ApiException)
-        {
-            groups = [];
-        }
-
-        foreach (var group in groups)
+        foreach (var group in await DefinitionsAsync(false, cancellationToken))
         {
             var page = group.Page is { } own ? pages.Href(own) ?? own : settingsPage;
             foreach (var setting in group.Settings)
@@ -66,6 +57,18 @@ internal sealed class AssistantFindSettingAction(
                     found.Add((new SettingAnswer(l[setting.DisplayName], l[group.DisplayName], tab, page, $"setting:{tab}:{setting.Name}"),
                         $"{l[setting.DisplayName]} {(setting.Description is { } d ? l[d] : null)} {l[group.DisplayName]} {setting.Name}"));
                 }
+            }
+        }
+
+        // the user's own settings, as the Settings tab of the profile shows them
+        var mine = pages.Href("/profile/settings") ?? "/profile/settings";
+        foreach (var group in await DefinitionsAsync(true, cancellationToken))
+        {
+            foreach (var setting in group.Settings.Where(s => s.Scopes.Contains(SettingScope.User) && !Pages.UserSettings.Hidden.Contains(s.Name)))
+            {
+                var label = l[Components.SettingsModel.Label(setting, SettingScope.User)];
+                found.Add((new SettingAnswer(label, l[group.DisplayName], "user", mine, $"setting:user:{setting.Name}"),
+                    $"{label} {(setting.Description is { } d ? l[d] : null)} {l[group.DisplayName]} {setting.Name}"));
             }
         }
 
@@ -88,6 +91,18 @@ internal sealed class AssistantFindSettingAction(
         }
 
         return new AssistantActionResult(true, l["Looked for settings: {0}", settings.Count], Answer: new { settings });
+    }
+
+    private async Task<IReadOnlyList<SettingGroupDto>> DefinitionsAsync(bool userScope, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await api.GetSettingDefinitionsAsync(userScope, cancellationToken);
+        }
+        catch (ApiException)
+        {
+            return [];
+        }
     }
 
     // the editable leaves of a typed section with their property path, as the settings form names its fields
