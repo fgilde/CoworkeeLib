@@ -22,7 +22,7 @@ public sealed class IdeCommandTests
         {
             System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
             IdeCommand.Options(CliApp.Build().Parse(["ide", "--font-size", "9.8"])).Theme.FontSize.ShouldBe(9.8);
-            CliApp.Build().Parse(["ide", "--font-size", "big"]).Errors.ShouldNotBeEmpty();
+            IdeCommand.Points("big").ShouldBeNull();
         }
         finally
         {
