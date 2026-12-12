@@ -1,0 +1,8 @@
+@page "/"
+
+<PageTitle>@Backend.AppName</PageTitle>
+
+<MudStack Spacing="2">
+    <MudText Typo="Typo.h5">@Backend.AppName</MudText>
+    <MudText Typo="Typo.body1">@L["Coworkee version"]: @(_version ?? "-")</MudText>
+</MudStack>

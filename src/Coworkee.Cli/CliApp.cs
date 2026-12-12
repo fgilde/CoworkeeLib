@@ -42,6 +42,7 @@ internal static class CliApp
             DoctorCommand.Create(),
             UiCommand.Create(),
             McpCommand.Create(),
+            IdeCommand.Create(),
         };
         var help = root.Options.OfType<HelpOption>().Single();
         help.Action = new ExtendedHelp((SynchronousCommandLineAction)help.Action!);

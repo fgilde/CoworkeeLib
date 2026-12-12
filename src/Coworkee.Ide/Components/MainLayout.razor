@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+@inject IdeChannel Channel
+
+<MudThemeProvider Theme="@Channel.Theme.ToMudTheme()" IsDarkMode="@Channel.Theme.Dark" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudMainContent Class="pa-4">
+        @Body
+    </MudMainContent>
+</MudLayout>

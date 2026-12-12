@@ -1259,5 +1259,7 @@ public static class German
         ["Cards"] = "Karten",
         ["No option matches “{0}”."] = "Keine Option passt zu „{0}“.",
         ["Source control"] = "Versionsverwaltung",
+        // IDE extensions
+        ["Coworkee version"] = "Coworkee-Version",
     };
 }

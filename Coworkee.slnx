@@ -28,6 +28,7 @@
     <Project Path="src/Coworkee.Client.Blazor.Cms/Coworkee.Client.Blazor.Cms.csproj" />
     <Project Path="src/Coworkee.Cli.Spec/Coworkee.Cli.Spec.csproj" />
     <Project Path="src/Coworkee.Cli/Coworkee.Cli.csproj" />
+    <Project Path="src/Coworkee.Ide/Coworkee.Ide.csproj" />
     <Project Path="src/Coworkee.Client/Coworkee.Client.csproj" />
     <Project Path="src/Coworkee.EventBus.RabbitMq/Coworkee.EventBus.RabbitMq.csproj" />
     <Project Path="src/Coworkee.EventBus/Coworkee.EventBus.csproj" />
@@ -93,6 +94,7 @@
     <Project Path="tests/Coworkee.Developer.Tests/Coworkee.Developer.Tests.csproj" />
     <Project Path="tests/Coworkee.Client.Blazor.Cms.Tests/Coworkee.Client.Blazor.Cms.Tests.csproj" />
     <Project Path="tests/Coworkee.Cli.Tests/Coworkee.Cli.Tests.csproj" />
+    <Project Path="tests/Coworkee.Ide.Tests/Coworkee.Ide.Tests.csproj" />
     <Project Path="tests/Coworkee.Client.Tests/Coworkee.Client.Tests.csproj" />
     <Project Path="tests/Coworkee.EventBus.RabbitMq.Tests/Coworkee.EventBus.RabbitMq.Tests.csproj" />
     <Project Path="tests/Coworkee.EventBus.Tests/Coworkee.EventBus.Tests.csproj" />

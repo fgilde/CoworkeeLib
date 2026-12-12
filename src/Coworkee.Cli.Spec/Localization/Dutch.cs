@@ -1167,5 +1167,7 @@ public static class Dutch
         ["Cards"] = "Kaarten",
         ["No option matches “{0}”."] = "Geen optie past bij ‘{0}’.",
         ["Source control"] = "Versiebeheer",
+        // IDE extensions
+        ["Coworkee version"] = "Coworkee-versie",
     };
 }

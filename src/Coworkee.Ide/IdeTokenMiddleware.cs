@@ -1,0 +1,40 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+
+namespace Coworkee.Ide;
+
+/// <summary>
+/// Only the IDE that started the host drives it: the token of the url (once) becomes an HttpOnly cookie, every request without it gets 403.
+/// </summary>
+public sealed class IdeTokenMiddleware(RequestDelegate next, string token)
+{
+    public const string Cookie = "coworkee-ide";
+
+    private readonly byte[] _token = Encoding.UTF8.GetBytes(token);
+
+    public Task InvokeAsync(HttpContext context)
+    {
+        if (context.Request.Query.TryGetValue("token", out var query))
+        {
+            if (!Matches(query.ToString()))
+            {
+                return Forbidden(context);
+            }
+
+            context.Response.Cookies.Append(Cookie, token, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/" });
+            context.Response.Redirect(context.Request.PathBase + context.Request.Path);
+            return Task.CompletedTask;
+        }
+
+        return context.Request.Cookies.TryGetValue(Cookie, out var cookie) && Matches(cookie) ? next(context) : Forbidden(context);
+    }
+
+    private bool Matches(string? value) => value is not null && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(value), _token);
+
+    private static Task Forbidden(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    }
+}

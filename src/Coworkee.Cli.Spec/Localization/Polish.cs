@@ -1167,5 +1167,7 @@ public static class Polish
         ["Cards"] = "Karty",
         ["No option matches “{0}”."] = "Żadna opcja nie pasuje do „{0}”.",
         ["Source control"] = "Kontrola wersji",
+        // IDE extensions
+        ["Coworkee version"] = "Wersja Coworkee",
     };
 }

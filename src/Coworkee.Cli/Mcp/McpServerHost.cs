@@ -27,13 +27,8 @@ internal static class McpServerHost
     }
 
     /// <summary>Runs this CLI again as a child process and collects what it prints.</summary>
-    public static Task<CliRun> RunSelfAsync(IReadOnlyList<string> args, string workingDirectory, CancellationToken cancellationToken)
-    {
-        var self = Path.GetFileNameWithoutExtension(Environment.ProcessPath)!.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
-            ? [Environment.ProcessPath!, typeof(McpServerHost).Assembly.Location]
-            : new[] { Environment.ProcessPath! };
-        return RunAsync([.. self, .. args], workingDirectory, cancellationToken);
-    }
+    public static Task<CliRun> RunSelfAsync(IReadOnlyList<string> args, string workingDirectory, CancellationToken cancellationToken) =>
+        RunAsync([.. Shell.Self, .. args], workingDirectory, cancellationToken);
 
     /// <summary>
     /// Runs a process without input (its stdin is closed, so nothing waits for the MCP client's stream) and collects what it prints;

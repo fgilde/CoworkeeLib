@@ -1,0 +1,93 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using Coworkee.Ide.Components;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using MudBlazor.Services;
+
+namespace Coworkee.Ide;
+
+/// <summary>The web host of <c>coworkee ide</c>: Blazor Server on 127.0.0.1 behind the token, for one solution and one IDE.</summary>
+public static class IdeHost
+{
+    public static WebApplication Build(IdeOptions options, IIdeBackend backend, IdeChannel channel, string token)
+    {
+        // content root = the tool's folder, never the solution: the static files come with the tool
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory, EnvironmentName = Environments.Production });
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+
+        // stdout carries only protocol lines
+        builder.Logging.ClearProviders();
+        builder.Logging.AddConsole(console => console.LogToStandardErrorThreshold = LogLevel.Trace);
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton(backend);
+        builder.Services.AddSingleton(channel);
+        builder.Services.AddSingleton(new IdeLocalizer(options));
+        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+        builder.Services.AddMudServices();
+
+        var app = builder.Build();
+        app.UseMiddleware<IdeTokenMiddleware>(token);
+        app.UseAntiforgery();
+        app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+        return app;
+    }
+
+    /// <summary>
+    /// Starts the host, writes the url line and runs until stdin ends, the IDE process exits or <paramref name="cancellationToken"/> fires.
+    /// </summary>
+    public static async Task<int> RunAsync(IdeOptions options, IIdeBackend backend, TextReader input, TextWriter protocol, CancellationToken cancellationToken)
+    {
+        using var held = IdeLock.Acquire(options.Solution, options.Parent);
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var channel = new IdeChannel(protocol, options.Theme);
+        await using var app = Build(options, backend, channel, token);
+        await app.StartAsync(cancellationToken);
+        channel.Send(IdeMessages.Url($"{app.Urls.First()}/?token={token}"));
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await Task.WhenAny(ReadAsync(input), ParentExitAsync(options.Parent, stop.Token), Task.Delay(Timeout.Infinite, stop.Token));
+        await stop.CancelAsync();
+        await app.StopAsync(CancellationToken.None);
+        return 0;
+    }
+
+    private static Task ReadAsync(TextReader input) => Task.Run(async () =>
+    {
+        while (await input.ReadLineAsync() is not null)
+        {
+        }
+    });
+
+    private static async Task ParentExitAsync(int? parent, CancellationToken cancellationToken)
+    {
+        if (parent is not { } pid)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
+
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        do
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                if (process.HasExited)
+                {
+                    return;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return;
+            }
+        }
+        while (await timer.WaitForNextTickAsync(cancellationToken).AsTask().ContinueWith(t => t is { IsCompletedSuccessfully: true, Result: true }, TaskScheduler.Default));
+    }
+}

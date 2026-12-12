@@ -1162,5 +1162,7 @@ public static class French
         ["Cards"] = "Cartes",
         ["No option matches “{0}”."] = "Aucune option ne correspond à « {0} ».",
         ["Source control"] = "Gestion de versions",
+        // IDE extensions
+        ["Coworkee version"] = "Version de Coworkee",
     };
 }

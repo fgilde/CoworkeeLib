@@ -18,5 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Coworkee.Cli.Spec\Coworkee.Cli.Spec.csproj" />
+    <!-- coworkee ide: the UI of the IDE extensions -->
+    <ProjectReference Include="..\Coworkee.Ide\Coworkee.Ide.csproj" />
   </ItemGroup>
 </Project>
