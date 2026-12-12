@@ -617,7 +617,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         module.ShouldContain("AddCoworkeeWidgetsHost(WidgetCatalog.Register)");
         Read(on, "src/Shop.Widgets.Components/WidgetCatalog.cs").ShouldContain("\"shop-product\"");
         Read(on, "src/Shop.Widgets/Shop.Widgets.csproj").ShouldContain("<CoworkeeWidgetsApp>true</CoworkeeWidgetsApp>");
-        Read(on, ".gitignore").ShouldContain("src/Shop.Widgets/wwwroot/css/widgets.css");
+        Read(on, "src/Shop.Widgets/.gitignore").ShouldContain("wwwroot/css/widgets.css");
         Read(on, "README.md").ShouldContain("Shop.Widgets");
         File.Exists(Path.Combine(on, "tests", "Shop.Api.Tests", "WidgetTests.cs")).ShouldBeTrue();
         TemplateTests.ShouldHaveNoLeftovers(on);
