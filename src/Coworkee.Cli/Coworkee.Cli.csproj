@@ -12,6 +12,8 @@
     <PackageReference Include="System.CommandLine" />
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- entity property/remove verbs read and edit the generated files (syntax only) -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <!-- the library texts travel inside the tool for coworkee texts export; the tool must not reference the library -->

@@ -29,7 +29,17 @@ internal sealed class IdeBackend(Solution solution) : IIdeBackend
 
     public IReadOnlyList<KnownEntity> Entities() => ExistingModel.Entities(solution);
 
-    public IReadOnlyList<PropertySpec>? Properties(string module, string entity) => null;
+    public IReadOnlyList<PropertySpec>? Properties(string module, string entity)
+    {
+        try
+        {
+            return ExistingEntity.Read(solution, module, entity).Properties;
+        }
+        catch (CliException)
+        {
+            return null;
+        }
+    }
 
     public Task<IReadOnlyList<DocsHit>> SearchDocsAsync(string query, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocsHit>>([]);
 
