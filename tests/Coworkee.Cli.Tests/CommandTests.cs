@@ -201,4 +201,15 @@ public sealed class CommandTests
     [InlineData("0.0.1.26", "0.0.1.25", 4, 1)]
     public void Doctor_compares_versions(string a, string b, int parts, int expected) =>
         DoctorCommand.Compare(a, b, parts).ShouldBe(expected);
+
+    [Fact]
+    public void Version_prints_the_plain_version()
+    {
+        var writer = new StringWriter();
+
+        CliApp.Build().Parse("--version").Invoke(new System.CommandLine.InvocationConfiguration { Output = writer }).ShouldBe(0);
+
+        writer.ToString().Trim().ShouldBe(CliApp.Version);
+        writer.ToString().ShouldNotContain("+");
+    }
 }
