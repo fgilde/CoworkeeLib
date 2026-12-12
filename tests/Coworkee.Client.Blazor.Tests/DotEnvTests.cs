@@ -20,6 +20,8 @@ public sealed class DotEnvTests
             ("I", "Server=fake;Password=p", null),
             ("J", "it's", null),
             ("K", "l1\r\nl2", null),
+            ("L", "pa$$word", null),
+            ("M", "it's $HOME", null),
         ]);
 
         text.Split('\n').ShouldBe(
@@ -35,6 +37,8 @@ public sealed class DotEnvTests
             "I=Server=fake;Password=p",
             "J=\"it's\"",
             "K=\"l1\\r\\nl2\"",
+            "L='pa$$word'",
+            @"M='it\'s $HOME'",
             "",
         ]);
     }
