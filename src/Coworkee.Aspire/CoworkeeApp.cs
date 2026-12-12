@@ -144,6 +144,7 @@ public sealed partial class CoworkeeApp
         AddKeycloakSignInSettings(api);
         WithSignInDesign(api);
         auth.WithSetting(s => s.Coworkee.Auth.ApiScopes[ApiAudience], ApiAudience);
+        AddEnvironmentReader(api);
         _apis.Add(api);
         return Added<TProject>(api, suffix);
     }

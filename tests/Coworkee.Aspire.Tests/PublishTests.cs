@@ -368,6 +368,54 @@ public sealed class PublishTests
         Bicep(output, "demo-api").ShouldContain("value: 'amqp://guest:${uriComponent(rabbitmq_password_value)}@rabbitmq:5672'");
     }
 
+    [Fact]
+    public async Task On_azure_the_environment_view_gets_a_reader_role_limited_to_the_resource_group()
+    {
+        var output = await PublishFolderAsync("azure", o => o.EnvironmentView.Azure = true);
+
+        var role = File.ReadAllText(Directory.EnumerateFiles(output, "*environment-reader*.bicep", SearchOption.AllDirectories).Single());
+        foreach (var action in new[] { "containerApps/read", "containerApps/listSecrets/action", "jobs/read", "jobs/listSecrets/action" })
+        {
+            role.ShouldContain($"'Microsoft.App/{action}'");
+        }
+
+        Regex.Matches(role, @"'Microsoft\.App/[^']+'").Select(m => m.Value).Distinct().Count().ShouldBe(4);
+        role.ShouldMatch(@"assignableScopes:\s*\[\s*resourceGroup\(\)\.id\s*\]");
+        role.ShouldNotContain("/write'");
+        role.ShouldNotContain("/delete'");
+        role.ShouldNotContain("'*'");
+        role.ShouldContain("Coworkee environment reader (${resourceGroup().name})");
+        role.ShouldContain("Microsoft.Authorization/roleDefinitions");
+        role.ShouldContain("Microsoft.Authorization/roleAssignments");
+        role.ShouldMatch(@"name: guid\(resourceGroup\(\)\.id, 'coworkee-environment-reader'\)");
+        role.ShouldContain("principalType: 'ServicePrincipal'");
+        // main.bicep passes the location to every module
+        role.ShouldContain("param location string");
+        File.ReadAllText(Path.Combine(output, "main.bicep")).ShouldContain("principalId: demo_api_identity.outputs.principalId");
+        var api = Bicep(output, "demo-api");
+        api.ShouldContain("userAssignedIdentities");
+        api.ShouldContain("AZURE_CLIENT_ID");
+        api.ShouldContain("Coworkee__EnvironmentView__ResourceGroupId");
+    }
+
+    [Fact]
+    public async Task Without_the_option_azure_gets_no_reader_role()
+    {
+        var output = await PublishFolderAsync("azure", _ => { });
+
+        Directory.EnumerateFiles(output, "*environment-reader*.bicep", SearchOption.AllDirectories).ShouldBeEmpty();
+        Bicep(output, "demo-api").ShouldNotContain("Coworkee__EnvironmentView__ResourceGroupId");
+    }
+
+    [Fact]
+    public async Task Docker_compose_ignores_the_azure_source()
+    {
+        var (compose, env) = await PublishAsync("compose", o => o.EnvironmentView.Azure = true);
+
+        compose.ShouldNotContain("EnvironmentView");
+        env.ShouldNotContain("EnvironmentView");
+    }
+
     private static string Bicep(string output, string resource) =>
         File.ReadAllText(Directory.EnumerateFiles(output, $"{resource}.bicep", SearchOption.AllDirectories).Single());
 

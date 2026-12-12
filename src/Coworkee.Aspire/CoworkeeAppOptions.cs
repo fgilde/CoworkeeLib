@@ -18,6 +18,9 @@ public sealed partial class CoworkeeAppOptions
 
     public CoworkeeKeycloakOptions? Keycloak { get; private set; }
 
+    /// <summary>The environment view of the administrators: <see cref="CoworkeeEnvironmentViewOptions.Azure"/> lets it read the whole deployment on Azure.</summary>
+    public CoworkeeEnvironmentViewOptions EnvironmentView { get; } = new();
+
     /// <summary>True after <see cref="UsePush"/>.</summary>
     public bool Push { get; private set; }
 

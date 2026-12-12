@@ -36,6 +36,8 @@ public sealed class CoworkeeSection
 
     public WidgetsSection Widgets { get; } = new();
 
+    public EnvironmentViewOptions EnvironmentView { get; } = new();
+
     public string? SetupToken { get; set; }
 }
 
