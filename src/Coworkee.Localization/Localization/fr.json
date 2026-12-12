@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Remplacer l'en-tête par celui par défaut ? Votre disposition disparaît dès l'enregistrement.",
   "There is no page {0}": "La page {0} n'existe pas",
   "You may not open {0}": "Vous ne pouvez pas ouvrir {0}",
-  "Go there: {0}": "Y aller : {0}"
+  "Go there: {0}": "Y aller : {0}",
+  "Read the page {0}": "Page {0} lue",
+  "No list to change on this page": "Aucune liste à modifier sur cette page",
+  "Not found in the list: {0}": "Introuvable dans la liste : {0}",
+  "Changed the list: {0} rows": "Liste modifiée : {0} lignes"
 }

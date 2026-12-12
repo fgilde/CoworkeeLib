@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Да се замени ли заглавната лента със стандартната? Подредбата ви изчезва, щом запазите.",
   "There is no page {0}": "Няма страница {0}",
   "You may not open {0}": "Нямате право да отворите {0}",
-  "Go there: {0}": "Отидете там: {0}"
+  "Go there: {0}": "Отидете там: {0}",
+  "Read the page {0}": "Страницата {0} е прочетена",
+  "No list to change on this page": "На тази страница няма списък за промяна",
+  "Not found in the list: {0}": "Не е намерено в списъка: {0}",
+  "Changed the list: {0} rows": "Списъкът е променен: {0} реда"
 }

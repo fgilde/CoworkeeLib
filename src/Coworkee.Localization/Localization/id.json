@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Ganti header dengan bawaan? Susunan Anda hilang setelah Anda menyimpan.",
   "There is no page {0}": "Tidak ada halaman {0}",
   "You may not open {0}": "Anda tidak boleh membuka {0}",
-  "Go there: {0}": "Buka: {0}"
+  "Go there: {0}": "Buka: {0}",
+  "Read the page {0}": "Halaman {0} dibaca",
+  "No list to change on this page": "Tidak ada daftar yang dapat diubah di halaman ini",
+  "Not found in the list: {0}": "Tidak ditemukan di daftar: {0}",
+  "Changed the list: {0} rows": "Daftar diubah: {0} baris"
 }

@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Ersätta sidhuvudet med standarden? Din uppställning försvinner när du sparar.",
   "There is no page {0}": "Det finns ingen sida {0}",
   "You may not open {0}": "Du får inte öppna {0}",
-  "Go there: {0}": "Gå dit: {0}"
+  "Go there: {0}": "Gå dit: {0}",
+  "Read the page {0}": "Läste sidan {0}",
+  "No list to change on this page": "Ingen lista att ändra på den här sidan",
+  "Not found in the list: {0}": "Hittades inte i listan: {0}",
+  "Changed the list: {0} rows": "Listan ändrad: {0} rader"
 }

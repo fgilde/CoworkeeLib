@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Die Kopfzeile durch die Standardwerte ersetzen? Ihre Anordnung ist weg, sobald Sie speichern.",
   "There is no page {0}": "Es gibt keine Seite {0}",
   "You may not open {0}": "Sie dürfen {0} nicht öffnen",
-  "Go there: {0}": "Dorthin: {0}"
+  "Go there: {0}": "Dorthin: {0}",
+  "Read the page {0}": "Seite {0} gelesen",
+  "No list to change on this page": "Keine Liste auf dieser Seite, die sich ändern lässt",
+  "Not found in the list: {0}": "In der Liste nicht gefunden: {0}",
+  "Changed the list: {0} rows": "Liste geändert: {0} Zeilen"
 }

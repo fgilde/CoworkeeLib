@@ -49,6 +49,9 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantColorModeAction>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantRightToLeftAction>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantLanguageAction>();
+        Services.AddScoped<Ai.AssistantSurface>();
+        Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantReadPageAction>();
+        Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantSetTableStateAction>();
         Services.AddScoped<Chat.ChatDock>();
         Services.AddScoped<Chat.ChatPresence>();
         Api.GetOnlineUsersAsync(default).ReturnsForAnyArgs([]);

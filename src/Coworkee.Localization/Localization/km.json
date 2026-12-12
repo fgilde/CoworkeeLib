@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "ជំនួសក្បាលទំព័រដោយលំនាំដើម? ការរៀបចំរបស់អ្នកនឹងបាត់ពេលអ្នករក្សាទុក។",
   "There is no page {0}": "មិនមានទំព័រ {0} ទេ",
   "You may not open {0}": "អ្នកមិនអាចបើក {0} បានទេ",
-  "Go there: {0}": "ទៅកាន់: {0}"
+  "Go there: {0}": "ទៅកាន់: {0}",
+  "Read the page {0}": "បានអានទំព័រ {0}",
+  "No list to change on this page": "គ្មានបញ្ជីដើម្បីផ្លាស់ប្ដូរនៅលើទំព័រនេះទេ",
+  "Not found in the list: {0}": "រកមិនឃើញក្នុងបញ្ជី៖ {0}",
+  "Changed the list: {0} rows": "បានផ្លាស់ប្ដូរបញ្ជី៖ {0} ជួរ"
 }

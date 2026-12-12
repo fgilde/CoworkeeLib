@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "헤더를 기본값으로 바꾸시겠습니까? 저장하면 현재 배치가 사라집니다.",
   "There is no page {0}": "{0} 페이지가 없습니다",
   "You may not open {0}": "{0}을(를) 열 수 없습니다",
-  "Go there: {0}": "이동: {0}"
+  "Go there: {0}": "이동: {0}",
+  "Read the page {0}": "{0} 페이지를 읽었습니다",
+  "No list to change on this page": "이 페이지에는 변경할 목록이 없습니다",
+  "Not found in the list: {0}": "목록에서 찾을 수 없음: {0}",
+  "Changed the list: {0} rows": "목록을 변경했습니다: {0}행"
 }

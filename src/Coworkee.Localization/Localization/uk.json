@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Замінити заголовок стандартним? Ваше розташування зникне після збереження.",
   "There is no page {0}": "Сторінки {0} немає",
   "You may not open {0}": "Вам не можна відкрити {0}",
-  "Go there: {0}": "Перейти: {0}"
+  "Go there: {0}": "Перейти: {0}",
+  "Read the page {0}": "Сторінку {0} прочитано",
+  "No list to change on this page": "На цій сторінці немає списку для зміни",
+  "Not found in the list: {0}": "Не знайдено в списку: {0}",
+  "Changed the list: {0} rows": "Список змінено: {0} рядків"
 }

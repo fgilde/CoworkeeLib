@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Substituir o cabeçalho pelo predefinido? A sua organização desaparece ao guardar.",
   "There is no page {0}": "Não existe a página {0}",
   "You may not open {0}": "Não pode abrir {0}",
-  "Go there: {0}": "Ir para: {0}"
+  "Go there: {0}": "Ir para: {0}",
+  "Read the page {0}": "Página {0} lida",
+  "No list to change on this page": "Não há nenhuma lista para alterar nesta página",
+  "Not found in the list: {0}": "Não encontrado na lista: {0}",
+  "Changed the list: {0} rows": "Lista alterada: {0} linhas"
 }

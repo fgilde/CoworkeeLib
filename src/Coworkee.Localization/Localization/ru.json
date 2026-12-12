@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "Заменить шапку стандартной? Ваша раскладка исчезнет после сохранения.",
   "There is no page {0}": "Страницы {0} нет",
   "You may not open {0}": "Вам нельзя открыть {0}",
-  "Go there: {0}": "Перейти: {0}"
+  "Go there: {0}": "Перейти: {0}",
+  "Read the page {0}": "Страница {0} прочитана",
+  "No list to change on this page": "На этой странице нет списка для изменения",
+  "Not found in the list: {0}": "Не найдено в списке: {0}",
+  "Changed the list: {0} rows": "Список изменён: {0} строк"
 }

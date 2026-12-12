@@ -211,6 +211,8 @@ public partial class CoworkeeDataTable<T> : IDisposable
             Nav.LocationChanged += FollowAddress;
         }
 
+        JoinSurface();
+
         if (Themes is { } themes)
         {
             themes.Changed += FollowSettings;
@@ -376,6 +378,7 @@ public partial class CoworkeeDataTable<T> : IDisposable
     public void Dispose()
     {
         Nav.LocationChanged -= FollowAddress;
+        LeaveSurface();
         _selection.Changed -= Reload;
         DisposeCards();
         DisposeDocuments();

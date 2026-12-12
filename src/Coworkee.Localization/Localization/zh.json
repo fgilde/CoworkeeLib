@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "用默认值替换页眉？保存后你的排列将丢失。",
   "There is no page {0}": "没有页面 {0}",
   "You may not open {0}": "您无权打开 {0}",
-  "Go there: {0}": "前往：{0}"
+  "Go there: {0}": "前往：{0}",
+  "Read the page {0}": "已读取页面 {0}",
+  "No list to change on this page": "此页面上没有可更改的列表",
+  "Not found in the list: {0}": "列表中未找到：{0}",
+  "Changed the list: {0} rows": "已更改列表：{0} 行"
 }

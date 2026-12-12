@@ -93,6 +93,9 @@ public static class CoworkeeClientExtensions
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantColorModeAction>();
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantRightToLeftAction>();
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantLanguageAction>();
+        services.AddScoped<Ai.AssistantSurface>();
+        services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantReadPageAction>();
+        services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantSetTableStateAction>();
         services.AddScoped<Chat.ChatDock>();
         services.AddScoped<Chat.ChatPresence>();
         services.AddScoped<Chat.ChatCalls>();

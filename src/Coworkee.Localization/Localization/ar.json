@@ -3292,5 +3292,9 @@
   "Replace the header with the defaults? Your arrangement is gone once you save.": "استبدال الترويسة بالإعدادات الافتراضية؟ يضيع ترتيبك بمجرد الحفظ.",
   "There is no page {0}": "لا توجد صفحة {0}",
   "You may not open {0}": "لا يمكنك فتح {0}",
-  "Go there: {0}": "انتقل إلى: {0}"
+  "Go there: {0}": "انتقل إلى: {0}",
+  "Read the page {0}": "تمت قراءة الصفحة {0}",
+  "No list to change on this page": "لا توجد قائمة لتغييرها في هذه الصفحة",
+  "Not found in the list: {0}": "غير موجود في القائمة: {0}",
+  "Changed the list: {0} rows": "تم تغيير القائمة: {0} صفوف"
 }
