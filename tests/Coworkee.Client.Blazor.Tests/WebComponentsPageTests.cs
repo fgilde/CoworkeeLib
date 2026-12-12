@@ -54,7 +54,8 @@ public sealed class WebComponentsPageTests : ClientTestBase
             .Returns(new WidgetsInfoDto(BaseUrl, new WidgetManifestDto([], [], "cw-overlay", [Test, Map, SignIn]), new Dictionary<string, string>()));
         _keys.GetMineAsync(Arg.Any<CancellationToken>()).Returns([]);
         Services.AddSingleton(_keys);
-        Services.AddSingleton<TimeProvider>(_ => _clock);
+        // a clock that asks _clock each time: the first render (the popover provider above) may resolve the singleton before a test takes its own clock
+        Services.AddSingleton<TimeProvider>(new SwitchableClock(() => _clock));
         // the real pages, so links follow Replace and Disable
         Services.AddSingleton(sp => new Navigation.CoworkeePages(Navigation.LibraryPages.All, sp.GetRequiredService<CoworkeeClientOptions>()));
         Api.GetSettingDefinitionsAsync(false, Arg.Any<CancellationToken>()).Returns(
@@ -368,6 +369,19 @@ public sealed class WebComponentsPageTests : ClientTestBase
         page.Find("iframe[data-testid='widget-preview']").GetAttribute("src").ShouldBe(first);
         clock.Advance(TimeSpan.FromMilliseconds(1));
         page.WaitForAssertion(() => page.Find("iframe[data-testid='widget-preview']").GetAttribute("src")!.ShouldContain(Uri.EscapeDataString("""{"page-size":25}""")), TimeSpan.FromSeconds(5));
+    }
+
+    private sealed class SwitchableClock(Func<TimeProvider> current) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => current().GetUtcNow();
+
+        public override long GetTimestamp() => current().GetTimestamp();
+
+        public override long TimestampFrequency => current().TimestampFrequency;
+
+        public override TimeZoneInfo LocalTimeZone => current().LocalTimeZone;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) => current().CreateTimer(callback, state, dueTime, period);
     }
 
     private static readonly WidgetDto Table = new("cw-table", "Table", null, null, "ApiKey, Login", "None",
