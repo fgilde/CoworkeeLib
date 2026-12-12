@@ -10,12 +10,12 @@
 <MudAlert Severity="Severity.Info" Dense="Density.Dense" Class="mb-3" data-testid="languages-hint">
     @L["Each template has one variant per language. A language switched on later needs its own variant: add it with the translate button. Until then its mails use the default language, then English."]
 </MudAlert>
-<MudSimpleTable Dense="Density.Dense" Hover="true">
+<MudSimpleTable Dense="Density.Dense" Hover="true" data-guide-table="mail-templates">
     <thead><tr><th>@L["Template"]</th><th>@L["Name"]</th><th>@L["Languages"]</th><th></th></tr></thead>
     <tbody>
         @foreach (var template in _templates)
         {
-            <tr>
+            <tr class="@($"cw-guide-row-{Ai.GuideKeys.ClassPart(template.Name)}")">
                 <td>
                     @template.DisplayName
                     @if (template.IsCustom)

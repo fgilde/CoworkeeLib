@@ -13,7 +13,7 @@ using MudBlazor.Extensions.Components.ObjectEdit.Options;
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
 /// <summary>The document templates of the tenant: those of the app (default or changed) and own ones; live, a change in any session shows at once.</summary>
-public partial class PdfTemplates
+public partial class PdfTemplates : IDisposable
 {
     internal const string ListTemplate = "Data.List";
 
@@ -34,6 +34,16 @@ public partial class PdfTemplates
     [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
 
     [Inject] private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
+    private IDisposable? _assistant;
+
+    // the assistant's open_create fills the New template dialog ("show me how")
+    protected override void OnInitialized() =>
+        _assistant = Surface.Register(Ai.AssistantCreate.For<TemplateForm>("pdf-templates", L["Document templates"], form => InvokeAsync(() => CreateAsync(form))));
+
+    public void Dispose() => _assistant?.Dispose();
 
     protected override async Task OnInitializedAsync()
     {
@@ -63,9 +73,10 @@ public partial class PdfTemplates
     private static Color StateColor(PdfTemplateSummaryDto template) => !template.IsCode ? Color.Primary : template.IsOverridden ? Color.Secondary : Color.Default;
 
     // a new list starts as a copy of the default list, a document with a small skeleton
-    private async Task CreateAsync()
+    private Task CreateAsync() => CreateAsync(new TemplateForm());
+
+    private async Task CreateAsync(TemplateForm form)
     {
-        var form = new TemplateForm();
         if (await Dialogs.ShowEditAsync(L["New document template"], form, async f =>
             {
                 var request = f.Kind == PdfTemplateKind.List

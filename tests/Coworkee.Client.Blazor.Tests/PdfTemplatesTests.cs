@@ -92,6 +92,36 @@ public sealed class PdfTemplatesTests : ClientTestBase
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/admin/pdf/templates/Sales.Orders");
     }
 
+    // "show me how": the assistant opens the page's own create dialog prefilled; the user saves, nothing is written before
+    [Fact]
+    public async Task Open_create_fills_the_new_template_dialog_of_the_page()
+    {
+        var page = Render<PdfTemplates>();
+        page.WaitForAssertion(() => page.Find("[data-testid='pdf-template-Ops.Note']"));
+        var openCreate = Services.GetServices<Ai.IAssistantClientAction>().Single(a => a.Name == "open_create");
+
+        var result = await openCreate.RunAsync(System.Text.Json.JsonDocument.Parse("""{"values":{"key":"Ops.Receipt","displayName":"Receipt","Kind":"list","Body":"<x>"}}""").RootElement,
+            Xunit.TestContext.Current.CancellationToken);
+
+        result.Succeeded.ShouldBeTrue();
+        System.Text.Json.JsonSerializer.Serialize(result.Answer, Contracts.CoworkeeJson.Web).ShouldBe("""{"status":"opened"}""");
+        _dialogs.WaitForAssertion(() => InputByLabel(_dialogs.Find("form"), "Key").GetAttribute("value").ShouldBe("Ops.Receipt"));
+        InputByLabel(_dialogs.Find("form"), "Name").GetAttribute("value").ShouldBe("Receipt");
+        _dialogs.FindComponent<MudSelect<PdfTemplateKind>>().Instance.Value.ShouldBe(PdfTemplateKind.List);
+        await _pdf.DidNotReceiveWithAnyArgs().SaveTemplateAsync(default!, default!, default);
+    }
+
+    // the assistant can point at a template in the list and at the open template
+    [Fact]
+    public void Rows_and_the_detail_header_carry_guide_anchors()
+    {
+        var list = Render<PdfTemplates>();
+        list.WaitForAssertion(() => list.Find("[data-guide-table='pdf-templates'] tr.cw-guide-row-Ops-Note"));
+
+        var detail = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Ops.Note"));
+        detail.WaitForAssertion(() => detail.Find("[data-guide='record:pdf-templates:Ops.Note']"));
+    }
+
     [Fact]
     public async Task Without_a_renderer_both_pages_say_so_and_the_editor_previews_html()
     {

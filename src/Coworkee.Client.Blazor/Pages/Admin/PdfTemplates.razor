@@ -13,12 +13,12 @@
     </MudAlert>
 }
 <MudPaper Outlined="true">
-    <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="pdf-templates">
+    <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="pdf-templates" data-guide-table="pdf-templates">
         <thead><tr><th>@L["Template"]</th><th>@L["Key"]</th><th>@L["Kind"]</th><th>@L["Data set"]</th><th>@L["State"]</th><th>@L["Modified"]</th><th></th></tr></thead>
         <tbody>
             @foreach (var template in _templates)
             {
-                <tr data-testid="@($"pdf-template-{template.Key}")">
+                <tr data-testid="@($"pdf-template-{template.Key}")" class="@($"cw-guide-row-{Ai.GuideKeys.ClassPart(template.Key)}")">
                     <td>
                         <MudLink Href="@Edit(template.Key)" Class="d-flex align-center gap-2">
                             <MudIcon Icon="@(template.Kind == PdfTemplateKind.List ? Icons.Material.Outlined.TableRows : Icons.Material.Outlined.Description)" Size="Size.Small" Color="Color.Primary" />

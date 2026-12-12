@@ -19,6 +19,65 @@ public sealed record AssistantTabs(string Host, IReadOnlyList<AssistantTab> Tabs
 }
 
 /// <summary>
+/// A page's own create dialog, for a "New" button outside a <c>CoworkeeDataTable</c> (registered with <see cref="AssistantSurface.Register(AssistantCreate)"/>):
+/// the assistant's <c>open_create</c> opens it prefilled and the user saves. <see cref="OpenAsync"/> completes when the dialog closes; the assistant does not wait.
+/// </summary>
+public sealed record AssistantCreate(string Key, string Title, Func<IReadOnlyDictionary<string, string>, Task> OpenAsync)
+{
+    internal const int MaxValue = 500;
+
+    /// <summary>
+    /// A create dialog over a form of <typeparamref name="TForm"/>: the values fill its writable properties by name in any case (text, numbers, yes/no,
+    /// enum members by name; never <c>Id</c>, at most 500 characters), e.g.
+    /// <c>Surface.Register(AssistantCreate.For&lt;Form&gt;("orders", L["Orders"], form =&gt; InvokeAsync(() =&gt; CreateAsync(form))))</c>.
+    /// </summary>
+    public static AssistantCreate For<TForm>(string key, string title, Func<TForm, Task> open) where TForm : new() =>
+        new(key, title, values => open(Fill(new TForm(), values)));
+
+    internal static TForm Fill<TForm>(TForm form, IReadOnlyDictionary<string, string> values)
+    {
+        foreach (var (name, text) in values)
+        {
+            var property = typeof(TForm).GetProperty(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+            if (text.Length > MaxValue || property is not { CanWrite: true } || property.GetIndexParameters().Length > 0 || property.Name == "Id")
+            {
+                continue;
+            }
+
+            var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            if (Value(type, text) is { } value)
+            {
+                property.SetValue(form, value);
+            }
+        }
+
+        return form;
+    }
+
+    private static object? Value(Type type, string text)
+    {
+        if (type == typeof(string))
+        {
+            return text;
+        }
+
+        if (type.IsEnum)
+        {
+            return Enum.TryParse(type, text, ignoreCase: true, out var member) && Enum.IsDefined(type, member!) ? member : null;
+        }
+
+        try
+        {
+            return System.ComponentModel.TypeDescriptor.GetConverter(type).ConvertFromInvariantString(text);
+        }
+        catch (Exception exception) when (exception is NotSupportedException or FormatException or ArgumentException)
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>
 /// What the open page shows the assistant, registered by the components themselves: its lists (<see cref="IAssistantTable"/>, every
 /// <c>CoworkeeDataTable</c>) and the record a detail page declares. Scoped: one per user and tab.
 /// </summary>
@@ -27,6 +86,7 @@ public sealed class AssistantSurface
     private readonly List<IAssistantTable> _tables = [];
     private readonly List<Func<AssistantRecord?>> _records = [];
     private readonly List<AssistantTabs> _tabs = [];
+    private readonly List<AssistantCreate> _creates = [];
 
     public IReadOnlyList<IAssistantTable> Tables => [.. _tables];
 
@@ -34,6 +94,12 @@ public sealed class AssistantSurface
     public AssistantRecord? Record => _records.Select(record => record()).LastOrDefault(record => record is not null);
 
     public IReadOnlyList<AssistantTabs> Tabs => [.. _tabs];
+
+    /// <summary>The create dialogs of the page outside its lists.</summary>
+    public IReadOnlyList<AssistantCreate> Creates => [.. _creates];
+
+    /// <summary>Lists the page's own create dialog while it is open; dispose when it leaves.</summary>
+    public IDisposable Register(AssistantCreate create) => Add(_creates, create);
 
     /// <summary>
     /// Before the assistant shows a place (<c>highlight</c>): the layout opens the drawer for <c>nav:</c> and <c>navgroup:</c>, the menu

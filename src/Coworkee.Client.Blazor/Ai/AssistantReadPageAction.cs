@@ -54,11 +54,16 @@ internal sealed class AssistantReadPageAction(NavigationManager nav, AssistantSu
             anchors = [];
         }
 
-        return new AssistantActionResult(true, l["Read the page {0}", title ?? address], Answer: new PageAnswer(address, title, tables, record, tabs, anchors));
+        var creates = surface.Creates.Select(c => new CreateAnswer(c.Key, c.Title)).ToList();
+        return new AssistantActionResult(true, l["Read the page {0}", title ?? address], Answer: new PageAnswer(address, title, tables, record, tabs, anchors, creates));
     }
 
     private sealed record PageAnswer(
-        string Address, string? Title, IReadOnlyList<TableAnswer> Tables, RecordAnswer? Record, IReadOnlyList<TabsAnswer> Tabs, IReadOnlyList<GuideAnchorInfo> Anchors);
+        string Address, string? Title, IReadOnlyList<TableAnswer> Tables, RecordAnswer? Record, IReadOnlyList<TabsAnswer> Tabs, IReadOnlyList<GuideAnchorInfo> Anchors,
+        IReadOnlyList<CreateAnswer> Creates);
+
+    // the page's own create dialogs (open_create table=<key>)
+    private sealed record CreateAnswer(string Key, string Title);
 
     private sealed record TabsAnswer(string Host, string? Active, IReadOnlyList<AssistantTab> Tabs);
 

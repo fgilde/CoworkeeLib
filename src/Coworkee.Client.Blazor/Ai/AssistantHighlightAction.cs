@@ -12,14 +12,14 @@ internal sealed class AssistantHighlightAction(AssistantSurface surface, GuideSp
 {
     internal const int MaxText = 140;
 
-    private static readonly HashSet<string> Kinds = ["nav", "navgroup", "appbar", "action", "table", "facet", "row", "tab", "setting"];
+    private static readonly HashSet<string> Kinds = ["nav", "navgroup", "appbar", "action", "table", "facet", "row", "record", "tab", "setting"];
 
     public string Name => "highlight";
 
     public string Description =>
         "Shows the user where something is on the open page: dims the page around it and explains it in a short text with a Got it button; opens the drawer, "
         + "menu group or tab first. target is an anchor key from find_anchor, find_setting or read_page: nav:<href>, navgroup:<menu text>, appbar:<item>, "
-        + "action:<page>:new, table:<key>:search|new|export|views|columns, facet:<key>:<group>, row:<key>:<id>, tab:<host>:<tab>, setting:<tab>:<name>. "
+        + "action:<page>:new, table:<key>:search|new|export|views|columns, facet:<key>:<group>, row:<key>:<id>, record:<key>:<id> (the open record's header), tab:<host>:<tab>, setting:<tab>:<name>. "
         + "For a place on another page navigate first only when the user asked to go there; otherwise offer it.";
 
     public bool Answers => true;
