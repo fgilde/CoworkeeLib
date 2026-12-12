@@ -174,11 +174,11 @@ Was er tut, hängt davon ab, wie der Benutzer fragt:
 
 `[AssistantPage(Hidden = true)]` nimmt eine Seite aus (der Einrichtungsassistent, Rahmenseiten). Routen-Einschränkungen (`int`, `guid`, ...) werden geprüft, `/orders/drill` ist also `not_found`.
 
-**Listen.** `read_page` liest die Listen der Seite, `set_table_state` ändert sie, wie der Benutzer es täte: „nur die Produkte von Werkbank“ setzt die Facetten, die Adresse folgt, und der Facetten-Chip zeigt, was sich geändert hat. `list_facets` (ein Server-Werkzeug) liefert die Facetten jeder Datenmenge mit ihren Anzahlen, auch einer Seite, die nicht offen ist. Facettenwerte werden über ihre Beschriftungen gefunden; das Modell baut nie einen OData-Filter für die Ansicht des Benutzers.
+**Listen.** `read_page` liest die Listen der Seite, `set_table_state` ändert sie, wie der Benutzer es täte: „nur die Produkte von Werkbank“ setzt die Facetten, die Adresse folgt, und der Facetten-Chip zeigt, was sich geändert hat. Auf die Liste einer Seite, die der Assistent gerade geöffnet hat, wartet es bis zu drei Sekunden und antwortet sofort `applied`; die neue Gesamtzahl kommt mit, wenn sie binnen zwei Sekunden gezählt ist, sonst `null`. `navigate` lässt Query-Werte weg, die den Zustand einer Liste tragen; Filter kommen also nur über `set_table_state`. `list_facets` (ein Server-Werkzeug) liefert die Facetten jeder Datenmenge mit ihren Anzahlen, auch einer Seite, die nicht offen ist. Facettenwerte werden über ihre Beschriftungen gefunden; das Modell baut nie einen OData-Filter für die Ansicht des Benutzers.
 
 ![Die Produktliste nach „nur die Produkte von Werkbank“, mit Facetten-Chip und Markierung](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
 
-**Anker.** Was `highlight` zeigen kann, trägt einen Schlüssel: `nav:<href>` und `navgroup:<text>` für das Menü, `appbar:<element>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<gruppe>`, `row:<key>:<id>`, `tab:<host>:<reiter>`, `setting:<reiter>:<name>` und `action:<seite>:new` an den *Neu*-Knöpfen der Bibliothek. `find_anchor` listet die der offenen Seite und des Menüs, `find_setting` findet eine Einstellung mit Seite und Anker, `open_tab` öffnet einen Reiter. Eigene Stellen markiert `GuideAnchor` (oder die Attribute `data-guide` und `data-guide-label`):
+**Anker.** Was `highlight` zeigen kann, trägt einen Schlüssel: `nav:<href>` und `navgroup:<text>` für das Menü, `appbar:<element>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<gruppe>`, `row:<key>:<id>`, `record:<key>:<id>` am Kopf einer Detailseite, `tab:<host>:<reiter>`, `setting:<reiter>:<name>` (`setting:user:<name>` für die eigenen Einstellungen im Konto) und `action:<seite>:new` an den *Neu*-Knöpfen der Bibliothek. `find_anchor` listet die der offenen Seite und des Menüs, `find_setting` findet eine Einstellung mit Seite und Anker, `open_tab` öffnet einen Reiter. Eigene Stellen markiert `GuideAnchor` (oder die Attribute `data-guide` und `data-guide-label`):
 
 ```razor
 <GuideAnchor Key="action:orders:import" Label="@L["Import orders"]">
@@ -199,7 +199,7 @@ protected override void OnInitialized() =>
 public void Dispose() => _assistantTabs?.Dispose();
 ```
 
-Jedes `MudTabPanel` bekommt die Klasse `cw-guide-tab-<key>` innerhalb eines Elements mit `data-guide-tabs="<host>"`; MudBlazor setzt nur `Class` auf den Reiter-Knopf. Eine Detailseite sagt mit `Surface.ShowRecord("Orders", id.ToString())`, welchen Datensatz sie zeigt; „dieser hier“ meint dann ihn.
+Jedes `MudTabPanel` bekommt die Klasse `cw-guide-tab-<key>` innerhalb eines Elements mit `data-guide-tabs="<host>"`; MudBlazor setzt nur `Class` auf den Reiter-Knopf. Eine Detailseite sagt mit `Surface.ShowRecord("Orders", () => Id.ToString())` in `OnInitialized`, welchen Datensatz sie zeigt (die Funktion folgt den Parametern der Seite; das Ergebnis beim Verlassen freigeben); „dieser hier“ meint dann ihn. Die Seiten der Bibliothek für Benutzer, Rollen, Chats, Dokument- und Mail-Vorlagen tun das.
 
 **Ergebnisse.** `[EntityPage]` am Ergebnis-DTO, oder am Request, wenn das Ergebnis keinen Wert hat, gibt dem Werkzeug-Ergebnis die Seite des Datensatzes mit:
 
@@ -211,7 +211,7 @@ public sealed record OrderDto(Guid Id, string Number);
 public sealed record CreateOrder(OrderRequest Order) : ICommand<Result<Guid>>;
 ```
 
-Platzhalter nennen Eigenschaften des Ergebnisses, sonst des Requests; `{Result}` ist das Ergebnis selbst. Das Modell bekommt `{"result": ..., "link": "/orders/..."}` und öffnet ihn über `navigate`, das ihn wie jede andere Adresse prüft. Benutzer, Rollen, Mail- und PDF-Vorlagen der Bibliothek verlinken auf ihre Seiten.
+Platzhalter nennen Eigenschaften des Ergebnisses, wie das Modell es bekommt (nach den [Response-Filtern](../web/response-filters.md): eine verborgene Eigenschaft erreicht es nie über einen Link), sonst des Requests; `{Result}` ist das Ergebnis selbst. Das Modell bekommt `{"result": ..., "link": "/orders/..."}` und öffnet ihn über `navigate`, das ihn wie jede andere Adresse prüft. Benutzer, Rollen, Mail- und PDF-Vorlagen der Bibliothek verlinken auf ihre Seiten.
 
 **Anleiten.** `open_create` öffnet den Anlegen-Dialog einer Liste. Die Werte erreichen den Dialog nur über `OnCreateWith` der Tabelle; mit nur `OnCreate` öffnet er leer:
 
@@ -223,6 +223,14 @@ Platzhalter nennen Eigenschaften des Ergebnisses, sonst des Requests; `{Result}`
     private Task CreateAsync(IReadOnlyDictionary<string, string> values) =>
         OrderDialog.ShowAsync(Dialogs, new OrderForm { Customer = values.GetValueOrDefault("Customer") });
 }
+```
+
+Ein *Neu*-Knopf außerhalb einer Liste (so bei den Dokument- und Mail-Vorlagen der Bibliothek) meldet seinen Dialog bei der Seite an, und `read_page` listet ihn unter `creates`:
+
+```csharp
+// die Werte füllen beschreibbare Eigenschaften des Formulars über ihren Namen (Text, Zahlen, ja/nein, Enum-Werte; nie Id, höchstens 500 Zeichen)
+protected override void OnInitialized() =>
+    _assistantCreate = Surface.Register(AssistantCreate.For<OrderForm>("orders", L["Orders"], form => InvokeAsync(() => CreateAsync(form))));
 ```
 
 Nichts davon schreibt Daten: Markierungen, Listen, Reiter und Dialoge ändern nur die Ansicht, der Benutzer speichert selbst, und jedes Schreiben läuft weiter über einen bestätigten Befehl mit den Berechtigungen des Benutzers. In Tests spielt `FakeClaude` aus [Coworkee.Testing](../testing.md#der-assistent) das Modell.

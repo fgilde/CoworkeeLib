@@ -174,11 +174,11 @@ What it does depends on how the user asks:
 
 `[AssistantPage(Hidden = true)]` keeps a page out (the setup wizard, frames). Route constraints (`int`, `guid`, ...) are checked, so `/orders/drill` is `not_found`.
 
-**Lists.** `read_page` reads the lists on the page and `set_table_state` changes them as the user would: "only the products of Werkbank" sets the facets, the address follows, and the facet chip shows what changed. `list_facets` (a server tool) lists the facets of any data set with their counts, also of a page that is not open. Facet values are matched by their labels, so the model never builds an OData filter for the user's view.
+**Lists.** `read_page` reads the lists on the page and `set_table_state` changes them as the user would: "only the products of Werkbank" sets the facets, the address follows, and the facet chip shows what changed. It waits up to three seconds for the list of a page the assistant just opened, and answers `applied` at once; the new total comes along when it is counted within two seconds, else `null`. `navigate` drops query values that hold a list's state, so filters only ever come through `set_table_state`. `list_facets` (a server tool) lists the facets of any data set with their counts, also of a page that is not open. Facet values are matched by their labels, so the model never builds an OData filter for the user's view.
 
 ![The products list after "only the products of Werkbank", with the facet chip and a coach mark](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
 
-**Anchors.** What `highlight` can show carries a key: `nav:<href>` and `navgroup:<text>` for the menu, `appbar:<item>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<group>`, `row:<key>:<id>`, `tab:<host>:<tab>`, `setting:<tab>:<name>` and `action:<page>:new` on the library's *New* buttons. `find_anchor` lists those of the open page and the menu, `find_setting` finds a setting with its page and anchor, `open_tab` opens a tab. Mark places of your own with `GuideAnchor` (or the attributes `data-guide` and `data-guide-label`):
+**Anchors.** What `highlight` can show carries a key: `nav:<href>` and `navgroup:<text>` for the menu, `appbar:<item>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<group>`, `row:<key>:<id>`, `record:<key>:<id>` on the header of a detail page, `tab:<host>:<tab>`, `setting:<tab>:<name>` (`setting:user:<name>` for the user's own settings on the profile) and `action:<page>:new` on the library's *New* buttons. `find_anchor` lists those of the open page and the menu, `find_setting` finds a setting with its page and anchor, `open_tab` opens a tab. Mark places of your own with `GuideAnchor` (or the attributes `data-guide` and `data-guide-label`):
 
 ```razor
 <GuideAnchor Key="action:orders:import" Label="@L["Import orders"]">
@@ -199,7 +199,7 @@ protected override void OnInitialized() =>
 public void Dispose() => _assistantTabs?.Dispose();
 ```
 
-Give each `MudTabPanel` the class `cw-guide-tab-<key>` inside an element with `data-guide-tabs="<host>"`; MudBlazor puts only `Class` on the tab button. A detail page says which record it shows with `Surface.ShowRecord("Orders", id.ToString())`, so "this one" means it.
+Give each `MudTabPanel` the class `cw-guide-tab-<key>` inside an element with `data-guide-tabs="<host>"`; MudBlazor puts only `Class` on the tab button. A detail page says which record it shows with `Surface.ShowRecord("Orders", () => Id.ToString())` in `OnInitialized` (the function follows the page's parameters; dispose the result when the page leaves), so "this one" means it. The library's user, role, chat, document and mail template pages do.
 
 **Results.** `[EntityPage]` on a result DTO, or on the request when the result has no value, gives the tool result the page of the record:
 
@@ -211,7 +211,7 @@ public sealed record OrderDto(Guid Id, string Number);
 public sealed record CreateOrder(OrderRequest Order) : ICommand<Result<Guid>>;
 ```
 
-Placeholders name properties of the result, else of the request; `{Result}` is the result itself. The model gets `{"result": ..., "link": "/orders/..."}` and opens it through `navigate`, which checks it like any other address. The library's users, roles, mail and PDF templates link to their pages.
+Placeholders name properties of the result as the model gets it (after [response filters](../web/response-filters.md): a hidden property never reaches it through a link), else of the request; `{Result}` is the result itself. The model gets `{"result": ..., "link": "/orders/..."}` and opens it through `navigate`, which checks it like any other address. The library's users, roles, mail and PDF templates link to their pages.
 
 **Teaching.** `open_create` opens the create dialog of a list. The values reach the dialog only through `OnCreateWith` of the table; with only `OnCreate` the dialog opens empty:
 
@@ -223,6 +223,14 @@ Placeholders name properties of the result, else of the request; `{Result}` is t
     private Task CreateAsync(IReadOnlyDictionary<string, string> values) =>
         OrderDialog.ShowAsync(Dialogs, new OrderForm { Customer = values.GetValueOrDefault("Customer") });
 }
+```
+
+A *New* button outside a list (the library's document and mail templates do this) registers its dialog with the page, and `read_page` lists it under `creates`:
+
+```csharp
+// the values fill writable properties of the form by name (text, numbers, yes/no, enum members; never Id, at most 500 characters)
+protected override void OnInitialized() =>
+    _assistantCreate = Surface.Register(AssistantCreate.For<OrderForm>("orders", L["Orders"], form => InvokeAsync(() => CreateAsync(form))));
 ```
 
 Nothing of this writes data: highlights, lists, tabs and dialogs change only the view, the user saves himself, and every write still goes through a confirmed command with the user's permissions. In tests, `FakeClaude` of [Coworkee.Testing](../testing.md#the-assistant) plays the model.
