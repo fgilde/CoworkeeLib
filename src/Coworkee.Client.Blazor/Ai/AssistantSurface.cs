@@ -29,7 +29,7 @@ public sealed record AssistantCreate(string Key, string Title, Func<IReadOnlyDic
     /// <summary>
     /// A create dialog over a form of <typeparamref name="TForm"/>: the values fill its writable properties by name in any case (text, numbers, yes/no,
     /// enum members by name; never <c>Id</c>, at most 500 characters), e.g.
-    /// <c>Surface.Register(AssistantCreate.For&lt;Form&gt;("orders", L["Orders"], form =&gt; InvokeAsync(() =&gt; CreateAsync(form))))</c>.
+    /// <c>Surface.Register(AssistantCreate.For&lt;Form&gt;("orders", title, form =&gt; InvokeAsync(() =&gt; CreateAsync(form))))</c>.
     /// </summary>
     public static AssistantCreate For<TForm>(string key, string title, Func<TForm, Task> open) where TForm : new() =>
         new(key, title, values => open(Fill(new TForm(), values)));
