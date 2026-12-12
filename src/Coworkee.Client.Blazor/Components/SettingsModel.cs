@@ -74,7 +74,9 @@ public sealed partial class SettingsModel
 #pragma warning disable BL0005 // MudEx configures the rendered editors through these instances
     public void Configure(ObjectEditMeta<object> meta, CoworkeeLocalizer l, SettingScope scope)
     {
-        SettingsFormRules.Apply(meta);
+        var names = _settings.ToDictionary(s => PropertyName(s.Setting.Name), s => s.Setting.Name);
+        var tab = scope switch { SettingScope.Global => "system", SettingScope.Tenant => "tenant", _ => "user" };
+        SettingsFormRules.Apply(meta, p => names.TryGetValue(p.PropertyName, out var name) ? $"setting:{tab}:{name}" : null);
         foreach (var (group, setting) in _settings)
         {
             var property = meta.Property(PropertyName(setting.Name))!
@@ -143,7 +145,7 @@ public sealed partial class SettingsModel
     }
 #pragma warning restore BL0005
 
-    private static string Label(SettingDefinitionDto setting, SettingScope scope) =>
+    internal static string Label(SettingDefinitionDto setting, SettingScope scope) =>
         setting.Type == SettingType.Language && scope == SettingScope.User ? "Language" : setting.DisplayName;
 
     private string? Description(SettingDefinitionDto setting, CoworkeeLocalizer l)

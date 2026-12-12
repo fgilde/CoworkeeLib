@@ -4,7 +4,7 @@
 <RealtimeSubscription Topic="@Topic" OnEvent="ChangedAsync" />
 <PageHeader Title="Document templates" Description="Layouts of the documents the app creates as PDF, Word or HTML: list exports and documents of records. Change the templates of the app or add your own; every change shows live in the preview.">
     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Size="Size.Small" Disabled="_busy" Style="flex-shrink:0;white-space:nowrap"
-               OnClick="CreateAsync" data-testid="new-pdf-template">@L["New template"]</MudButton>
+               OnClick="CreateAsync" data-testid="new-pdf-template" data-guide="action:pdf-templates:new">@L["New template"]</MudButton>
 </PageHeader>
 @if (_status is { Available: false })
 {
@@ -13,12 +13,12 @@
     </MudAlert>
 }
 <MudPaper Outlined="true">
-    <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="pdf-templates">
+    <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="pdf-templates" data-guide-table="pdf-templates">
         <thead><tr><th>@L["Template"]</th><th>@L["Key"]</th><th>@L["Kind"]</th><th>@L["Data set"]</th><th>@L["State"]</th><th>@L["Modified"]</th><th></th></tr></thead>
         <tbody>
             @foreach (var template in _templates)
             {
-                <tr data-testid="@($"pdf-template-{template.Key}")">
+                <tr data-testid="@($"pdf-template-{template.Key}")" class="@($"cw-guide-row-{Ai.GuideKeys.ClassPart(template.Key)}")">
                     <td>
                         <MudLink Href="@Edit(template.Key)" Class="d-flex align-center gap-2">
                             <MudIcon Icon="@(template.Kind == PdfTemplateKind.List ? Icons.Material.Outlined.TableRows : Icons.Material.Outlined.Description)" Size="Size.Small" Color="Color.Primary" />

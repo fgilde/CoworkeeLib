@@ -17,6 +17,7 @@ public partial class CoworkeeNavMenu : IDisposable
     private CancellationTokenSource? _pending;
     private int _version;
     private HashSet<NavigationEntry>? _entries;
+    private MudBlazor.Extensions.Components.MudExTreeView<NavigationEntry>? _tree;
     private NavigationEntry? _selected;
     private TreeViewMode _viewMode = TreeViewMode.Default;
     private IReadOnlyDictionary<string, string?>? _settings;
@@ -49,6 +50,10 @@ public partial class CoworkeeNavMenu : IDisposable
 
     [Inject] private Localization.CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
+    private Coworkee.Client.Blazor.Ai.AssistantSurface? Surface => Services.GetService(typeof(Coworkee.Client.Blazor.Ai.AssistantSurface)) as Coworkee.Client.Blazor.Ai.AssistantSurface;
+
     /// <summary>The drawer shows icons only: the tree becomes a flat icon list and the tools hide.</summary>
     [Parameter] public bool Mini { get; set; }
 
@@ -76,6 +81,11 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed += Reload;
         Nav.LocationChanged += LocationChanged;
         Badges.Changed += Refresh;
+        if (Surface is { } surface)
+        {
+            surface.Revealing += RevealAsync;
+        }
+
         Lineage.Changed += Reload;
         foreach (var provider in Targets)
         {
@@ -95,6 +105,11 @@ public partial class CoworkeeNavMenu : IDisposable
         Features.Changed -= Reload;
         Nav.LocationChanged -= LocationChanged;
         Badges.Changed -= Refresh;
+        if (Surface is { } surface)
+        {
+            surface.Revealing -= RevealAsync;
+        }
+
         _pending?.Cancel();
         _pending?.Dispose();
         Lineage.Changed -= Reload;
@@ -187,6 +202,36 @@ public partial class CoworkeeNavMenu : IDisposable
     }
 
     private void Refresh() => InvokeAsync(StateHasChanged);
+
+    // the assistant shows a menu entry or group: the groups above it open, the outermost first (single expand closes their siblings)
+    // ponytail: the mini menu's group pop-ups stay closed; the spotlight then finds no visible entry and answers not_found
+    private Task RevealAsync(string anchor) => InvokeAsync(() =>
+    {
+        var all = _entries?.Recursive(e => e.Children ?? []).ToList() ?? [];
+        var entry = anchor.Split(':', 2) switch
+        {
+            ["nav", var href] => all.FirstOrDefault(e => e.Href == href),
+            ["navgroup", var text] => all.FirstOrDefault(e => e.HasChildren && e.Text == text),
+            _ => null,
+        };
+        if (entry is null || _tree is null)
+        {
+            return;
+        }
+
+        var parents = new List<NavigationEntry>();
+        for (var parent = entry.Parent; parent is not null; parent = parent.Parent)
+        {
+            parents.Insert(0, parent);
+        }
+
+        foreach (var parent in parents)
+        {
+            _tree.SetExpanded(parent, true);
+        }
+
+        StateHasChanged();
+    });
 
     // reloaded client settings can switch links on and off (Visible, e.g. the assistant's); a theme preview only repaints
     private void SettingsChanged()

@@ -326,6 +326,18 @@ Do not parse the `sub` claim yourself.
 <UserAvatar UserId="message.FromUserId" Size="Size.Small" ShowTooltip="true" />
 ```
 
+## Places the assistant can show
+
+The [assistant](../modules/ai.md#guiding-the-user) shows the user where things are with a coach mark (`highlight`). The layout marks its places: menu entries and groups (`data-nav`, `data-nav-group`; the drawer and the groups above an entry open first), app bar items (`appbar:<id>`), the tab hosts of settings, account and user detail (`data-guide-tabs`, tab buttons `cw-guide-tab-<tab>`), every settings field (`setting:<tab>:<name>`, the tab being the section of an app setting, `system`, `tenant` or `user`) and the *New* buttons of the admin pages (`action:<page>:new`). Mark your own with `GuideAnchor`; it renders `display: contents` and keeps the layout:
+
+```razor
+<GuideAnchor Key="action:orders:import" Label="@L["Import orders"]">
+    <MudButton OnClick="ImportAsync">@L["Import"]</MudButton>
+</GuideAnchor>
+```
+
+`SettingsFormRules.Apply(meta, anchorOf)` marks the fields of a settings form of your own.
+
 ## Account page
 
 `/profile` holds the tabs Profile (picture, name, phone, address), Security, Notifications, Settings and Privacy (keys `security`, `notifications`, `settings`, `privacy`); `/profile/{key}` opens one directly. Register a `ProfileTab` to add your own:

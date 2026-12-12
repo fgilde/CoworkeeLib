@@ -41,7 +41,12 @@ public partial class UserDetail
 
     [Inject] private IEnumerable<UserDetailTab> Tabs { get; set; } = null!;
 
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
     private List<UserDetailTab> _tabs = [];
+    private MudTabs? _tabHost;
+    private IDisposable? _assistant;
+    private IDisposable? _record;
 
     private UserDetailDto? _user;
     private UserForm _form = new();
@@ -51,6 +56,9 @@ public partial class UserDetail
     private bool _busy;
     private bool _mayImpersonate;
     private string? _error;
+
+    // read_page knows "this one"
+    protected override void OnInitialized() => _record = Surface.ShowRecord("Users", () => Id.ToString());
 
     protected override async Task OnParametersSetAsync()
     {
@@ -65,6 +73,18 @@ public partial class UserDetail
                 _tabs.Add(tab);
             }
         }
+
+        // the panels in their order (Sessions only with its permission, like the PermissionView around it), for the assistant
+        var sessions = (await Authorization.AuthorizeAsync(user, Security.PermissionPolicy.For(IdentityPermissions.Sessions.View))).Succeeded;
+        List<Ai.AssistantTab> keys = [new("general", L["General"]), new("roles", L["Roles"]), new("groups", L["Groups"]), new("permissions", L["Permissions"])];
+        if (sessions)
+        {
+            keys.Add(new("sessions", L["Sessions"]));
+        }
+
+        keys.AddRange(_tabs.Select(t => new Ai.AssistantTab(t.Component.Name, L[t.Title])));
+        _assistant?.Dispose();
+        _assistant = Surface.Register(Ai.AssistantTabs.Of("user", keys, () => _tabHost));
 
         try
         {
@@ -182,5 +202,11 @@ public partial class UserDetail
         {
             _busy = false;
         }
+    }
+
+    public void Dispose()
+    {
+        _assistant?.Dispose();
+        _record?.Dispose();
     }
 }

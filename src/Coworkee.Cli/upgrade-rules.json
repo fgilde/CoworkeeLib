@@ -1660,10 +1660,16 @@
     {
       "version": "0.1.57",
       "breaking": [
-        "New endpoints GET /api/v1/admin/environment and POST /api/v1/admin/environment/{resource}/value: regenerate OpenAPI snapshots and SDKs. Only tokens of the clients in Coworkee:EnvironmentView:Clients open the environment view; the app host sets the client of AddWeb, apps without the app host set it themselves. POST .../{resource}/value requires kind (Project, Container, Job); callers without it get 404 for containers and jobs."
+        "New endpoints GET /api/v1/admin/environment and POST /api/v1/admin/environment/{resource}/value: regenerate OpenAPI snapshots and SDKs. Only tokens of the clients in Coworkee:EnvironmentView:Clients open the environment view; the app host sets the client of AddWeb, apps without the app host set it themselves. POST .../{resource}/value requires kind (Project, Container, Job); callers without it get 404 for containers and jobs.",
+        "Assistant: IAssistantTable gained OpenCreateAsync (the assistant's open_create); IAssistantClientAction has Answers (default false) and AssistantActionResult an Answer. New client tools find_pages, read_page, set_table_state, highlight, find_anchor, open_tab, find_setting and open_create, server tool list_facets: tests that list the tools or client actions exactly add them."
       ],
       "needsMigration": false,
-      "manual": []
+      "manual": [
+        { "text": "Own IAssistantTable implementations add OpenCreateAsync (return AssistantCreateStatus.NoCreate when they create nothing) and return Task<long?> from ApplyAsync (null while the total is not counted).", "find": ":\\s*IAssistantTable\\b", "files": [ "src/**/*.cs", "tests/**/*.cs" ] },
+        { "text": "App pages with route or query parameters: [AssistantPage(Description = ...)] on the page and [Description] on [SupplyParameterFromQuery] properties tell the assistant what they take; [AssistantPage(Hidden = true)] keeps a page out.", "find": "\\[SupplyParameterFromQuery", "files": [ "src/**/*.razor", "src/**/*.razor.cs" ] },
+        { "text": "Detail pages: [EntityPage(\"/<plural>/{Id}\")] on the result DTO, or on the create request ({Result} for a returned id), so the assistant opens created records.", "find": "@page \"/[^\"]*/\\{Id", "files": [ "src/**/*.razor" ] },
+        { "text": "Pages outside the entry assembly of the client: add their assembly to CoworkeeClientOptions.PageAssemblies so the assistant finds and checks them.", "find": "AdditionalAssemblies", "files": [ "src/**/*.cs", "src/**/*.razor" ] }
+      ]
     }
   ]
 }

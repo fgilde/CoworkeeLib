@@ -13,7 +13,7 @@
 }
 else
 {
-    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1" Class="mb-3">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="1" Class="mb-3" data-guide="@($"record:pdf-templates:{Key}")" data-guide-label="@L[_template.DisplayName]">
         <MudIcon Icon="@(_template.Kind == PdfTemplateKind.List ? Icons.Material.Outlined.TableRows : Icons.Material.Outlined.Description)" Color="Color.Primary" />
         <MudText Typo="Typo.h5">@L[_template.DisplayName]</MudText>
         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[_template.Kind == PdfTemplateKind.List ? "List" : "Document"]</MudChip>

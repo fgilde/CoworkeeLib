@@ -16,8 +16,42 @@ namespace Coworkee.OData.Transfer;
 
 /// <summary>Runs an OData query the way the entity set's list does: permission, row filters and hidden properties apply.</summary>
 internal sealed class QueryDataHandler(IServiceProvider services, ODataEntityRegistry registry)
-    : IHandler<QueryDataQuery, Result<DataPage>>, IHandler<ListDataSetsQuery, Result<IReadOnlyList<DataSetInfo>>>
+    : IHandler<QueryDataQuery, Result<DataPage>>, IHandler<ListDataSetsQuery, Result<IReadOnlyList<DataSetInfo>>>, IHandler<ListFacetsQuery, Result<IReadOnlyList<FacetSummary>>>
 {
+    private const int MaxFacetOptions = 30;
+
+    /// <summary>The facets of the set as its list counts them for the user: the route's pipeline with his permission, row filters and hidden fields.</summary>
+    public async Task<Result<IReadOnlyList<FacetSummary>>> HandleAsync(ListFacetsQuery query, CancellationToken cancellationToken)
+    {
+        if (registry.Entities.FirstOrDefault(e => string.Equals(e.EntitySet, query.EntitySet, StringComparison.OrdinalIgnoreCase)) is not { } entity)
+        {
+            return Error.NotFound("data.unknown_set", $"There is no data set '{query.EntitySet}'. Known sets: {string.Join(", ", registry.Entities.Select(e => e.EntitySet))}.");
+        }
+
+        if (!await ODataEntityAccess.IsGrantedAsync(services, entity.EntityType, cancellationToken))
+        {
+            return Error.Forbidden("data.forbidden", $"You may not read {entity.EntitySet}.");
+        }
+
+        var odata = "$top=0" + (string.IsNullOrWhiteSpace(query.Filter) ? string.Empty : "&$filter=" + Uri.EscapeDataString(query.Filter));
+        return await (Task<Result<IReadOnlyList<FacetSummary>>>)typeof(QueryDataHandler).GetMethod(nameof(FacetsAsync), BindingFlags.NonPublic | BindingFlags.Instance)!
+            .MakeGenericMethod(entity.EntityType)
+            .Invoke(this, [entity.EntitySet, odata, cancellationToken])!;
+    }
+
+    private async Task<Result<IReadOnlyList<FacetSummary>>> FacetsAsync<TEntity>(string entitySet, string odata, CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var page = await services.GetRequiredService<IODataQueries>().QueryAsync<TEntity>(CoworkeeODataModule.RoutePrefix, entitySet, odata, facets: true, cancellationToken);
+        if (page.Error is { } error)
+        {
+            return error;
+        }
+
+        return Result<IReadOnlyList<FacetSummary>>.Success([.. (page.Value.Facets ?? []).Select(g => new FacetSummary(g.Key, g.Label,
+            [.. g.Options.OrderByDescending(o => o.Count).Take(MaxFacetOptions).Select(o => new FacetOptionSummary(o.Label, o.Count))]))]);
+    }
+
     public async Task<Result<IReadOnlyList<DataSetInfo>>> HandleAsync(ListDataSetsQuery query, CancellationToken cancellationToken)
     {
         var model = services.GetRequiredService<IEdmModel>();

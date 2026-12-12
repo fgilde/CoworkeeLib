@@ -224,6 +224,20 @@ public sealed class DataTableExtensionTests : ClientTestBase
         table.FindAll("[data-testid='table-cards']").ShouldBeEmpty();
     }
 
+    [Fact]
+    public void Toolbar_facets_and_rows_carry_guide_anchors()
+    {
+        var table = RenderTable(p => p.Add(t => t.SearchFields, ["Name"]).Add(t => t.OnCreate, () => { }).Add(t => t.Exportable, true));
+
+        table.Find("[data-guide='table:gadgets:search']");
+        table.Find("[data-guide='table:gadgets:new']").GetAttribute("data-guide-label").ShouldNotBeNullOrEmpty();
+        table.Find("[data-guide='table:gadgets:export']");
+        table.Find("[data-guide='table:gadgets:views']");
+        table.Find("[data-guide='table:gadgets:columns']");
+        table.Find("[data-guide='facet:gadgets:category']").GetAttribute("data-guide-label").ShouldBe("Category");
+        table.Find($"[data-guide-table='gadgets'] .cw-guide-row-{Rows[0].Id}").TextContent.ShouldContain("Drill");
+    }
+
     private IRenderedComponent<CoworkeeDataTable<Gadget>> RenderTable(Action<ComponentParameterCollectionBuilder<CoworkeeDataTable<Gadget>>>? parameters = null)
     {
         var table = Render<CoworkeeDataTable<Gadget>>(p =>

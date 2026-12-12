@@ -15,6 +15,10 @@ Or add the package to an existing one:
 dotnet add package Coworkee.Testing
 ```
 
+## A fake Claude for assistant tests
+
+`FakeClaude` stands in for the Claude API: queue what the model answers (`Text`, `ToolUse`, `Refuse`), hand it to the HTTP client of the Anthropic provider and read what your app sent (`Requests`, `FakeClaude.ToolResults(request)`). Tests of the assistant and of your tools run without a key and without network.
+
 ## Documentation
 
 - [Coworkee.Testing](https://framework.coworkee.de/testing/)

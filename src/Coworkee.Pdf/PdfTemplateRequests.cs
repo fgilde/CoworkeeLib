@@ -22,6 +22,7 @@ public sealed record GetPdfTemplateQuery(string Key) : IQuery<Result<PdfTemplate
 /// <summary>Creates the template, or the tenant's version of a code template with this key.</summary>
 [RequiresPermission(PdfPermissions.Templates.Manage)]
 [Description("Creates or replaces a PDF template (Scriban HTML body, optional header and footer, page settings, test data as a JSON object). A key of a code template overrides it for the tenant.")]
+[Coworkee.Contracts.EntityPage("/admin/pdf/templates/{Key}")]
 public sealed record SavePdfTemplateCommand(string Key, SavePdfTemplateRequest Template) : ICommand<Result>;
 
 /// <summary>Deletes a created template, or resets a code template to its default.</summary>

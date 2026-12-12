@@ -2,7 +2,7 @@
 
 <PageTitle>@Name</PageTitle>
 <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Links.Href("/admin/mail/templates")" Class="mb-2" data-testid="back">@L["Mail templates"]</MudButton>
-<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3" Spacing="1">
+<MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3" Spacing="1" data-guide="@($"record:mail-templates:{Name}")" data-guide-label="@(_summary?.DisplayName ?? Name)">
     <MudText Typo="Typo.h4">@(_summary?.DisplayName ?? Name)</MudText>
     <MudSpacer />
     @if (_summary is not null)

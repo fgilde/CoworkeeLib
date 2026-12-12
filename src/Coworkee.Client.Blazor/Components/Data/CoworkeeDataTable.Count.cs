@@ -81,6 +81,7 @@ public partial class CoworkeeDataTable<T>
         _counting?.Cancel();
         (_counting, _rowCount, _counted) = (null, total, true);
         Counted(total);
+        CountArrived();
     }
 
     private async Task CountInBackgroundAsync(string? filter)

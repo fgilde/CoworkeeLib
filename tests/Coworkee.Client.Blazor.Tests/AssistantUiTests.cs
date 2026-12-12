@@ -28,9 +28,12 @@ public sealed class AssistantUiTests : ClientTestBase
     public AssistantUiTests()
     {
         Services.AddSingleton(_api);
+        Services.AddSingleton(new CoworkeeClientOptions { PageAssemblies = { typeof(ProductTestPage).Assembly } });
         Services.AddSingleton<INavigationContributor>(new LayoutCustomizationTests.StaticNavigation(
             new CoworkeeNavItem("Products", "/catalog/products", Icons.Material.Outlined.Inventory, ProductsView, Group: "Catalog", Description: "Products, prices and stock."),
-            new CoworkeeNavItem("Users", "/admin/users", Icons.Material.Outlined.Person, "Identity.Users.View", Group: "Administration")));
+            new CoworkeeNavItem("Users", "/admin/users", Icons.Material.Outlined.Person, "Identity.Users.View", Group: "Administration"),
+            new CoworkeeNavItem("Start", "/start", Icons.Material.Outlined.Start, Order: -9),
+            new CoworkeeNavItem("Themes", "/admin/themes", Icons.Material.Outlined.Palette, Group: "Administration/System")));
         Services.AddOptions<NavigationMenuOptions>();
         Api.GetThemesAsync(default).ReturnsForAnyArgs([Default, Ocean]);
         Api.GetMyPermissionsAsync(default).ReturnsForAnyArgs([ProductsView, AiPermissions.Chat]);
@@ -43,6 +46,11 @@ public sealed class AssistantUiTests : ClientTestBase
 
     private IAssistantClientAction Action(string name) => Services.GetServices<IAssistantClientAction>().Single(a => a.Name == name);
 
+    // what the user sees of a result; the answer to the model is checked on its own
+    private static (bool, string, string?, bool) Shape(AssistantActionResult result) => (result.Succeeded, result.Note, result.Href, result.NewTab);
+
+    private static string Answer(AssistantActionResult result) => JsonSerializer.Serialize(result.Answer, Contracts.CoworkeeJson.Web);
+
     private Task<AssistantActionResult> RunAsync(string name, string arguments) =>
         Action(name).RunAsync(JsonDocument.Parse(arguments).RootElement, Xunit.TestContext.Current.CancellationToken);
 
@@ -54,7 +62,8 @@ public sealed class AssistantUiTests : ClientTestBase
 
         var ui = await Services.GetRequiredService<AssistantUiContext>().BuildAsync(Xunit.TestContext.Current.CancellationToken);
 
-        ui.Pages!.ShouldContain(new AiUiPage("Products", "/catalog/products", "Catalog", "Products, prices and stock."));
+        // the menu only, without descriptions: other pages come through find_pages
+        ui.Pages!.ShouldContain(new AiUiPage("Products", "/catalog/products", "Catalog"));
         ui.Pages!.ShouldNotContain(p => p.Href == "/admin/users");
         ui.Current.ShouldBe(new AiUiPage("Products", "/catalog/products/42", "Catalog"));
         ui.Themes.ShouldBe(["Default", "Ocean"]);
@@ -62,9 +71,25 @@ public sealed class AssistantUiTests : ClientTestBase
         ui.Languages.ShouldBe(["en", "de"]);
         ui.Language.ShouldBe("en");
         ui.RightToLeft.ShouldBeFalse();
-        ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language"], ignoreOrder: true);
+        ui.Actions!.Select(a => a.Name).ShouldBe(["navigate", "set_theme", "set_color_mode", "set_right_to_left", "set_language", "read_page", "set_table_state", "find_pages", "highlight", "find_anchor", "open_tab", "find_setting", "open_create"], ignoreOrder: true);
         ui.Actions!.ShouldAllBe(a => a.Parameters!.Value.GetProperty("type").GetString() == "object");
         ui.LocalSets.ShouldBeNull("without client entities nothing answers locally");
+    }
+
+    [Fact]
+    public async Task The_ui_context_lists_pages_in_drawer_order_with_administration_last()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+
+        var ui = await Services.GetRequiredService<AssistantUiContext>().BuildAsync(Xunit.TestContext.Current.CancellationToken);
+
+        // ungrouped, then app groups, then Administration
+        var hrefs = ui.Pages!.Select(p => p.Href).ToList();
+        hrefs.IndexOf("/start").ShouldBeGreaterThanOrEqualTo(0);
+        hrefs.IndexOf("/start").ShouldBeLessThan(hrefs.IndexOf("/catalog/products"));
+        var themes = ui.Pages!.Single(p => p.Title == "Themes");
+        hrefs.IndexOf("/catalog/products").ShouldBeLessThan(hrefs.IndexOf(themes.Href), string.Join(", ", hrefs));
+        themes.Group.ShouldBe("Administration > System");
     }
 
     [Fact]
@@ -84,6 +109,24 @@ public sealed class AssistantUiTests : ClientTestBase
         Services.GetRequiredService<Localization.CoworkeeLocalizer>().Culture.ShouldBe("de");
         await Api.Received().SetSettingsAsync(Contracts.Settings.SettingScope.User,
             Arg.Is<IReadOnlyDictionary<string, string?>>(d => d[ThemeSettings.Mode] == "dark"), Arg.Any<CancellationToken>());
+    }
+
+    // a list's state goes only through set_table_state: an address must not carry search, facets or OData the model made up
+    [Fact]
+    public async Task Navigate_drops_table_state_from_the_address()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var injected = new Data.DataTableState(null, [new Data.SelectedFacet("Id", "Id", Contracts.Data.FacetOperator.Or, "any", "Id ne null or 1 eq 1")], []).Encode();
+
+        var result = await RunAsync("navigate", $$"""{"href":"/catalog/products?products={{injected}}&x=1"}""");
+
+        result.Succeeded.ShouldBeTrue(result.Note);
+        var uri = Services.GetRequiredService<NavigationManager>().Uri;
+        uri.ShouldEndWith("/catalog/products?x=1");
+        uri.ShouldNotContain(injected);
+        var answer = JsonSerializer.SerializeToElement(result.Answer, Contracts.CoworkeeJson.Web);
+        answer.GetProperty("dropped").EnumerateArray().Select(e => e.GetString()).ShouldBe(["products"]);
+        answer.GetProperty("href").GetString().ShouldBe("/catalog/products?x=1");
     }
 
     private async Task StandaloneEntryAsync()
@@ -106,7 +149,7 @@ public sealed class AssistantUiTests : ClientTestBase
         var nav = Services.GetRequiredService<NavigationManager>();
         var before = nav.Uri;
 
-        (await RunAsync("navigate", """{"href":"/catalog/products"}""")).ShouldBe(new AssistantActionResult(true, "Opened /catalog/products in a new tab"));
+        Shape(await RunAsync("navigate", """{"href":"/catalog/products"}""")).ShouldBe(Shape(new AssistantActionResult(true, "Opened /catalog/products in a new tab")));
 
         open.VerifyInvoke("openTab");
         nav.Uri.ShouldBe(before);
@@ -126,7 +169,7 @@ public sealed class AssistantUiTests : ClientTestBase
 
         var result = await RunAsync("navigate", """{"href":"/catalog/products"}""");
 
-        result.ShouldBe(new AssistantActionResult(true, "Open /catalog/products in a new tab", "/catalog/products?embed=1"));
+        Shape(result).ShouldBe(Shape(new AssistantActionResult(true, "Open /catalog/products in a new tab", "/catalog/products?embed=1")));
         nav.Uri.ShouldBe(before);
         var message = Render<AssistantMessage>(p => p
             .Add(m => m.Message, new Contracts.Ai.AiMessageDto(Guid.NewGuid(), "assistant", "Here it is.", [], [], null, DateTimeOffset.Now))
@@ -135,6 +178,75 @@ public sealed class AssistantUiTests : ClientTestBase
         link.GetAttribute("href").ShouldBe("/catalog/products?embed=1");
         link.GetAttribute("target").ShouldBe("_blank");
         link.TextContent.ShouldContain("Open /catalog/products in a new tab");
+    }
+
+    [Fact]
+    public async Task Navigate_refuses_unknown_and_forbidden_pages_without_navigating()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+
+        Shape(await RunAsync("navigate", """{"href":"/nope"}""")).ShouldBe(Shape(new AssistantActionResult(false, "There is no page /nope")));
+        Shape(await RunAsync("navigate", """{"href":"/secret"}""")).ShouldBe(Shape(new AssistantActionResult(false, "You may not open /secret")));
+        nav.Uri.ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Navigate_with_offer_shows_a_go_there_button_and_stays()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        var result = await RunAsync("navigate", """{"href":"/catalog/products/42","offer":true}""");
+
+        // the title of a page without a menu entry comes from its type
+        Shape(result).ShouldBe(Shape(new AssistantActionResult(true, "Go there: Product Test", "/catalog/products/42", NewTab: false)));
+        nav.Uri.ShouldNotEndWith("/catalog/products/42");
+        var message = Render<AssistantMessage>(p => p
+            .Add(m => m.Message, new AiMessageDto(Guid.NewGuid(), "assistant", "There.", [], [], null, DateTimeOffset.Now))
+            .Add(m => m.Notes, [result]));
+        var link = message.Find("[data-testid='assistant-action-link']");
+        link.GetAttribute("href").ShouldBe("/catalog/products/42");
+        link.HasAttribute("target").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Navigate_answers_not_found_and_not_allowed_and_stays()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+        Action("navigate").Answers.ShouldBeTrue();
+
+        Answer(await RunAsync("navigate", """{"href":"/nope"}""")).ShouldBe("""{"status":"not_found","href":"/nope"}""");
+        // stands for the link of a created record the user may not open
+        Answer(await RunAsync("navigate", """{"href":"/secret"}""")).ShouldBe("""{"status":"not_allowed","href":"/secret"}""");
+        nav.Uri.ShouldBe(before);
+        Answer(await RunAsync("navigate", """{"href":"/catalog/products/42"}""")).ShouldBe("""{"status":"opened","href":"/catalog/products/42","title":"Product Test"}""");
+    }
+
+    [Fact]
+    public async Task The_window_sends_the_answer_of_answering_actions()
+    {
+        var session = new AiSessionDto(Guid.NewGuid(), "Go", DateTimeOffset.Now);
+        var answer = new AiMessageDto(Guid.NewGuid(), "assistant", "No such page.", [], [], null, DateTimeOffset.Now);
+        _api.CreateSessionAsync(default).ReturnsForAnyArgs(session);
+        _api.SendAsync(session.Id, "go", Arg.Any<AiUiContext?>(), Arg.Any<IReadOnlyList<AiFileDto>?>(), Arg.Any<CancellationToken>()).Returns(Stream(
+            new AiStreamEvent(AiStreamEvent.ClientAction, Action: new AiClientActionCall("n1", "navigate", """{"href":"/nope"}""")),
+            new AiStreamEvent(AiStreamEvent.ClientAction, Action: new AiClientActionCall("c1", "set_color_mode", """{"mode":"dark"}""")),
+            new AiStreamEvent(AiStreamEvent.Done, Message: answer)));
+        _api.GetSessionAsync(session.Id, default).ReturnsForAnyArgs(new AiSessionDetailDto(session.Id, "Go", DateTimeOffset.Now, [answer]));
+        var window = Render<AssistantWindow>();
+
+        window.Find("[data-testid='assistant-input']").Input("go");
+        await window.Find("[data-testid='assistant-send']").ClickAsync(new());
+
+        window.WaitForAssertion(() => window.FindAll("[data-testid='assistant-action']").Count.ShouldBe(2));
+        await _api.Received(1).SendClientResultAsync(session.Id, Arg.Is<AiClientResult>(r => r.CallId == "n1" && r.Output!.Contains("\"status\":\"not_found\"")), Arg.Any<CancellationToken>());
+        // an action that does not answer sends nothing
+        await _api.DidNotReceive().SendClientResultAsync(session.Id, Arg.Is<AiClientResult>(r => r.CallId == "c1"), Arg.Any<CancellationToken>());
+        _api.Received(1).SendAsync(session.Id, "go", Arg.Is<AiUiContext?>(u => u!.Actions!.Single(a => a.Name == "navigate").Answers), Arg.Any<IReadOnlyList<AiFileDto>?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

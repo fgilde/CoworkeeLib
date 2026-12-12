@@ -5,6 +5,7 @@ using Coworkee.Client.Blazor.Components.Data.Import;
 using Coworkee.Client.Blazor.Data;
 using Coworkee.Contracts.Data;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
@@ -19,6 +20,8 @@ public partial class CoworkeeDataTable<T> : IDisposable
     private HashSet<T> _selected = [];
     private string? _orderBy;
     private DataTableState? _pendingLayout;
+    // the values of our key this table navigated to and the address has not shown yet
+    private readonly List<string?> _written = [];
     private IReadOnlyList<string> _declaredOrder = [];
     private bool? _dense;
     private string? _activeView;
@@ -202,7 +205,20 @@ public partial class CoworkeeDataTable<T> : IDisposable
         }
 
         await NotifySearchAsync();
+        if (_disposed)
+        {
+            // left the page while the views loaded: subscribing now would keep it alive (and on the assistant's surface) for good
+            return;
+        }
+
         _selection.Changed += Reload;
+        if (UrlState)
+        {
+            Nav.LocationChanged += FollowAddress;
+        }
+
+        JoinSurface();
+
         if (Themes is { } themes)
         {
             themes.Changed += FollowSettings;
@@ -339,13 +355,39 @@ public partial class CoworkeeDataTable<T> : IDisposable
             // nothing of ours to change: a navigation built from a not yet settled address would undo the page's own query parameters
             if (HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query)[Key] != next)
             {
+                _written.Add(next);
                 Nav.NavigateTo(Nav.GetUriWithQueryParameter(Key, next), replace: true);
             }
         }
     }
 
+    // a link to the open page (the assistant's, a shared one) with other filters under our key: they apply, the layout stays
+    private void FollowAddress(object? sender, LocationChangedEventArgs e)
+    {
+        var value = HttpUtility.ParseQueryString(new Uri(e.Location).Query)[Key];
+        // our own writes settle later (WebAssembly): one of them arriving after a newer change must not bring the old filters back
+        var own = _written.IndexOf(value);
+        if (own >= 0)
+        {
+            _written.RemoveRange(0, own + 1);
+            return;
+        }
+
+        if (DataTableState.Decode(value) is not { } state || value == CurrentState.Filters().Encode())
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() => ApplyStateAsync(CurrentState with { Search = state.Search, Facets = state.Facets, ColumnFilters = state.ColumnFilters, Advanced = state.Advanced }));
+    }
+
+    private bool _disposed;
+
     public void Dispose()
     {
+        _disposed = true;
+        Nav.LocationChanged -= FollowAddress;
+        LeaveSurface();
         _selection.Changed -= Reload;
         DisposeCards();
         DisposeDocuments();
@@ -389,9 +431,19 @@ public partial class CoworkeeDataTable<T> : IDisposable
         await SelectedItemsChanged.InvokeAsync(selected);
     }
 
-    private async Task CreateAsync()
+    private async Task CreateAsync() => await CreateAsync(null);
+
+    private async Task CreateAsync(IReadOnlyDictionary<string, string>? values)
     {
-        await OnCreate.InvokeAsync();
+        if (OnCreateWith.HasDelegate && (values is not null || !OnCreate.HasDelegate))
+        {
+            await OnCreateWith.InvokeAsync(values ?? new Dictionary<string, string>());
+        }
+        else
+        {
+            await OnCreate.InvokeAsync();
+        }
+
         await ReloadAsync();
     }
 

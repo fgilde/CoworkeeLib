@@ -232,6 +232,18 @@ public partial class AssistantConversation : IAsyncDisposable
             return;
         }
 
+        // a coach mark of the last answer goes when the user asks the next question
+        if (Services.GetService<GuideSpotlight>() is { } spotlight)
+        {
+            try
+            {
+                await spotlight.DismissAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
         List<AiFileDto> files = [.. _files];
         var shown = files.Count == 0 ? text : $"{text}\n\n📎 {string.Join(", ", files.Select(f => f.Name))}".TrimStart();
         _input = null;
@@ -317,6 +329,21 @@ public partial class AssistantConversation : IAsyncDisposable
         }
     }
 
+    /// <summary>Tells the waiting server what an answering client action did; it goes on with "requested" when this does not arrive.</summary>
+    private async Task AnswerAsync(Guid session, AiClientActionCall call, AssistantActionResult done)
+    {
+        var answer = JsonSerializer.SerializeToNode(done.Answer ?? new { done.Succeeded, done.Note }, Contracts.CoworkeeJson.Web);
+        var output = answer is System.Text.Json.Nodes.JsonObject ? answer.ToJsonString() : new System.Text.Json.Nodes.JsonObject { ["result"] = answer }.ToJsonString();
+        try
+        {
+            await Api.SendClientResultAsync(session, new AiClientResult(call.CallId, output), _closed.Token);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // the server goes on with "requested" once it stops waiting
+        }
+    }
+
     private sealed record LocalQuery(string? EntitySet, string? Filter, string? OrderBy, int? Top, int? Skip, string? Select);
 
     private async Task SetBusyAsync(bool busy)
@@ -354,7 +381,13 @@ public partial class AssistantConversation : IAsyncDisposable
                         _streamCalls.Add(item.ToolCall);
                         break;
                     case AiStreamEvent.ClientAction when item.Action is not null:
-                        _streamNotes.Add(await RunActionAsync(item.Action));
+                        var done = await RunActionAsync(item.Action);
+                        _streamNotes.Add(done);
+                        if (Actions.FirstOrDefault(a => a.Name == item.Action.Name) is { Answers: true })
+                        {
+                            await AnswerAsync(id, item.Action, done);
+                        }
+
                         break;
                     case AiStreamEvent.ClientQuery when item.Action is not null:
                         await AnswerLocallyAsync(id, item.Action);

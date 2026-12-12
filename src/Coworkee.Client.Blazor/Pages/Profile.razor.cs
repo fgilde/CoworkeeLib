@@ -13,6 +13,7 @@ public partial class Profile
     private bool _ready;
     private bool _activated;
     private MudBlazor.MudTabs? _tabs;
+    private IDisposable? _assistant;
 
     [Parameter] public string? Tab { get; set; }
 
@@ -25,6 +26,8 @@ public partial class Profile
     [Inject] private NavigationManager Nav { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
+
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
@@ -44,7 +47,14 @@ public partial class Profile
         }
 
         _ready = true;
+        // the profile tab has the key "" in the address and "profile" for the assistant
+        string[] titles = ["Profile", "Security", "Notifications", "Settings", "Privacy"];
+        _assistant = Surface.Register(Ai.AssistantTabs.Of("profile",
+            [.. BuiltIn.Select((key, i) => new Ai.AssistantTab(key.Length == 0 ? "profile" : key, L[titles[i]])), .. _extra.Select(t => new Ai.AssistantTab(t.Key, L[t.Title]))],
+            () => _tabs));
     }
+
+    public void Dispose() => _assistant?.Dispose();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

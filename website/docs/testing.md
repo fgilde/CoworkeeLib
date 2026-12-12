@@ -70,6 +70,22 @@ var page = Render<Brands>();
 page.WaitForAssertion(() => page.Markup.ShouldContain("Acme"));
 ```
 
+## The assistant
+
+`FakeClaude` (in `Coworkee.Testing`) plays the Claude API: queue what the model answers, give it to the assistant's HTTP client, and read what your app sent. Tools, confirmations and links run as in production, without a key or network.
+
+```csharp
+public FakeClaude Claude { get; } = new();
+// in the test host
+builder.Services.AddHttpClient(AiChat.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Claude);
+
+app.Claude.ToolUse(("create_order", new JsonObject { ["order"] = new JsonObject { ["customer"] = "Acme" } }));
+app.Claude.Text("Done.");
+// ... send the message, confirm ...
+var result = FakeClaude.ToolResults(app.Claude.Requests.Last()).Single();
+result["content"]!.GetValue<string>().ShouldContain("/orders/");
+```
+
 ## Migrations
 
 `MyApp.Migrations.Tests` fails while the model has changes without a migration (`HasPendingModelChanges()`, the auth tables included) and checks that the migrations host exits with an error code when the database cannot be reached.

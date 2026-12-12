@@ -19,7 +19,7 @@ public static class AiSettings
     /// <summary>Reads of data sets the browser holds locally (client entities) are answered there first; off: always on the server.</summary>
     public const string LocalQueries = AiSettingNames.LocalQueries;
 
-    /// <summary>Seconds the assistant waits for the browser's local answer before it runs the read on the server, 1 to 30.</summary>
+    /// <summary>Seconds the assistant waits for the browser's local answer before it runs the read on the server, 1 to 30. Client actions that answer (<c>read_page</c>, <c>set_table_state</c>, ...) wait <c>AiChat.ClientActionTimeout</c> instead.</summary>
     public const string LocalQueryTimeout = AiSettingNames.LocalQueryTimeout;
     public const string DefaultModel = "claude-opus-5-5";
 

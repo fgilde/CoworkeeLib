@@ -14,7 +14,8 @@
     @foreach (var group in Groups.OrderBy(g => g.Order))
     {
         var count = Selection.Of(group.Key).Count();
-        <section class="@($"cw-facet-section {(IsOpen(group) ? "open" : string.Empty)}")" data-facet="@group.Key">
+        <section class="@($"cw-facet-section {(IsOpen(group) ? "open" : string.Empty)}")" data-facet="@group.Key"
+                 data-guide="@(GuideKey is null ? null : $"facet:{GuideKey}:{group.Key}")" data-guide-label="@(GuideKey is null ? null : L[group.Label])">
             <div class="cw-facet-section-head">
                 <button type="button" class="cw-facet-section-toggle" aria-expanded="@IsOpen(group)" @onclick="() => Toggle(group)">
                     <MudIcon Icon="@FacetBar.Icon(group)" Size="Size.Small" Class="cw-facet-pill-icon" />

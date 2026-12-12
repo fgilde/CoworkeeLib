@@ -22,9 +22,12 @@ public partial class CoworkeeDataTable<T>
     private bool HasRowActions => RowActions && (RowOpens || OnEdit.HasDelegate || OnDelete is not null || History || HasDocuments);
 
     private string? RowClass(T item, int index) =>
-        string.Join(' ', new[] { OnRowClick.HasDelegate || RowHref?.Invoke(item) is not null ? "cw-clickable" : null, RowClassFunc?.Invoke(item) }.OfType<string>()) is { Length: > 0 } classes
+        string.Join(' ', new[] { OnRowClick.HasDelegate || RowHref?.Invoke(item) is not null ? "cw-clickable" : null, GuideRow(item), RowClassFunc?.Invoke(item) }.OfType<string>()) is { Length: > 0 } classes
             ? classes
             : null;
+
+    // the row's anchor for the assistant (row:<key>:<id>): its id in a class, characters outside [A-Za-z0-9_-] as "-"
+    private string? GuideRow(T item) => DocumentKey(item) is { Length: > 0 } id ? "cw-guide-row-" + Coworkee.Client.Blazor.Ai.GuideKeys.ClassPart(id) : null;
 
     private Task RowClickedAsync(DataGridRowClickEventArgs<T> args) => OpenRowAsync(args.Item);
 
