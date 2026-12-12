@@ -36,6 +36,7 @@ Die providerspezifischen Teile liegen hinter kleinen Nahtstellen in `Coworkee.In
 | `IDistributedLock` | Advisory Lock | `sp_getapplock` | Dateisperre im Temp-Ordner (ein Rechner) |
 | Hintergrundjobs | Hangfire.PostgreSql | Hangfire.SqlServer | Hangfire.InMemory, jeder Prozess hat seinen eigenen Job-Server |
 | Textvergleich | Groß-/Kleinschreibung zählt | Groß-/Kleinschreibung zählt (`Latin1_General_100_CS_AS` auf jeder Textspalte) | Groß-/Kleinschreibung zählt (`=`) |
+| Pflicht-Listen (`List<string>`, `List<Guid>`) | Array-Spalte (`text[]`, `uuid[]`) mit dem Standard `'{}'` | JSON-Text, eine neue Spalte füllt vorhandene Zeilen mit `[]` | JSON-Text, wie SQL Server |
 
 Grenzen, die man kennen sollte:
 

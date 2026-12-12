@@ -36,6 +36,7 @@ The provider-specific parts sit behind small seams in `Coworkee.Infrastructure`,
 | `IDistributedLock` | advisory lock | `sp_getapplock` | file lock in the temp folder (one machine) |
 | Background jobs | Hangfire.PostgreSql | Hangfire.SqlServer | Hangfire.InMemory, every process runs its own job server |
 | Text comparison | case-sensitive | case-sensitive (`Latin1_General_100_CS_AS` on every text column) | case-sensitive (`=`) |
+| Required lists (`List<string>`, `List<Guid>`) | array column (`text[]`, `uuid[]`) with the default `'{}'` | JSON text, a new column fills existing rows with `[]` | JSON text, as SQL Server |
 
 Limits to know:
 
