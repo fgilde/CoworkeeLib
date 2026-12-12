@@ -72,6 +72,15 @@ public sealed class GuideTests : ClientTestBase
         _guide.Invocations["show"].Single().Arguments.ShouldBe(["nav:/admin/themes", "Your themes live here.", "Got it"]);
     }
 
+    // the anchors must not come between the sticky tabs and their MudTabs: their styles and script select it as a direct child
+    [Fact]
+    public void The_tab_anchor_keeps_the_sticky_tabs_structure()
+    {
+        var page = Render<Settings>();
+
+        page.WaitForAssertion(() => page.Find("[data-guide-tabs='settings'] .cw-tabs-stick-merge > .mud-tabs .cw-guide-tab-tenant"));
+    }
+
     [Fact]
     public async Task Highlight_switches_to_the_tab_of_a_setting()
     {

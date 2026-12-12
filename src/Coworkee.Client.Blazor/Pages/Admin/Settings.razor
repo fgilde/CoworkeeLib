@@ -2,8 +2,9 @@
 @implements IDisposable
 
 <PageHeader Title="Settings" />
+@* the tab host wraps the sticky tabs: their styles and script need .mud-tabs as their direct child *@
+<div data-guide-tabs="settings" style="display:contents">
 <StickyMergeTabs>
-    <div data-guide-tabs="settings" style="display:contents">
     <MudTabs @ref="_tabs" Elevation="0" Outlined="true">
         @if (_system)
         {
@@ -22,5 +23,5 @@
             <SettingsForm Scope="SettingScope.Tenant" />
         </MudTabPanel>
     </MudTabs>
-    </div>
 </StickyMergeTabs>
+</div>
