@@ -2,7 +2,7 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
-## Unreleased
+## 0.1.55 (2026-12-12)
 
 - Web components: the files of the widgets app (`/widgets/_framework/…`, `/_content/…`, `MapStaticAssets` on the API) carry `Access-Control-Allow-Origin: *` on every answer, also to a request without `Origin`; CORS added it only when the request named an origin. The browser keeps a fingerprinted file for a year and hands its copy to every page of the same site. Where the web app and the API are sister domains of one site (Azure Container Apps), the developer portal's external preview loaded the runtime same-origin, without the header, and the *As me* preview (`/bff/widgets/frame`, the web app's origin) then got that copy and refused it: the runtime never started and the component kept its skeleton. No action needed; update the packages. Browsers that cached the files before keep those copies for a year, so the *As me* frame (`cw.config.bff`) loads the runtime's files under addresses of their own (`?cw-cors=1`, through `loadBootResource`): nobody has to clear a cache. Foreign sites have caches of their own and keep the plain addresses. See [Web components](../web/web-components.md#endpoints).
 

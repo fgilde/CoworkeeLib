@@ -2,7 +2,7 @@
 
 Änderungen, die in Apps auf Basis von Coworkee Handlungsbedarf auslösen. Neueste zuerst.
 
-## Unveröffentlicht
+## 0.1.55 (2026-12-12)
 
 - Web-Komponenten: Die Dateien der Widgets-App (`/widgets/_framework/…`, `/_content/…`, `MapStaticAssets` an der API) tragen auf jeder Antwort `Access-Control-Allow-Origin: *`, auch auf eine Anfrage ohne `Origin`; CORS setzte es nur, wenn die Anfrage eine Herkunft nannte. Der Browser behält eine Datei mit Fingerabdruck ein Jahr und gibt seine Kopie jeder Seite derselben Site. Wo Web-App und API Schwester-Domains einer Site sind (Azure Container Apps), lud die externe Vorschau des Entwicklerportals die Laufzeit vom eigenen Ursprung, ohne den Header, und die Vorschau *Als ich* (`/bff/widgets/frame`, Ursprung der Web-App) bekam danach diese Kopie und verweigerte sie: die Laufzeit startete nie, und die Komponente behielt ihr Skelett. Keine Maßnahme nötig; die Pakete aktualisieren. Browser, die die Dateien vorher zwischengespeichert haben, behalten diese Kopien ein Jahr, daher lädt der Rahmen *Als ich* (`cw.config.bff`) die Dateien der Laufzeit unter eigenen Adressen (`?cw-cors=1`, über `loadBootResource`): niemand muss einen Cache leeren. Fremde Websites haben eigene Caches und behalten die normalen Adressen. Siehe [Web-Komponenten](../web/web-components.md#endpunkte).
 
