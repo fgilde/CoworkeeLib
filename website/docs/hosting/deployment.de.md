@@ -333,11 +333,11 @@ Die [Seite Umgebung](../features/blazor-ui.md#umgebung) zeigt überall die eigen
 var app = builder.AddCoworkeeApp("shop", options => options.EnvironmentView.Azure = true);
 ```
 
-Das veröffentlichte Bicep gibt der API dann eine benutzerzugewiesene verwaltete Identität (`shop-api-identity`) und ein Modul `shop-api-environment-reader` mit
+Das veröffentlichte Bicep gibt dann jeder API eine benutzerzugewiesene verwaltete Identität (`shop-api-identity`) und fügt ein Modul `shop-environment-reader` mit der Rolle und je API ein Modul `shop-api-environment-access` mit ihrer Zuweisung hinzu. Zusammen enthalten sie:
 
-- einer **benutzerdefinierten Rolle** *Coworkee environment reader (&lt;Ressourcengruppe&gt;)* mit genau vier Aktionen, `Microsoft.App/containerApps/read`, `Microsoft.App/containerApps/listSecrets/action`, `Microsoft.App/jobs/read` und `Microsoft.App/jobs/listSecrets/action`, keiner Schreibaktion und der Ressourcengruppe als einzigem zuweisbaren Bereich;
-- ihrer Zuweisung an die Identität der API auf dieser Ressourcengruppe;
-- der Id der Ressourcengruppe für die API (`Coworkee:EnvironmentView:ResourceGroupId`).
+- eine **benutzerdefinierte Rolle** *Coworkee environment reader (&lt;Abonnement-Id&gt;/&lt;Ressourcengruppe&gt;)* (Namen benutzerdefinierter Rollen sind im ganzen Entra-Mandanten eindeutig) mit genau vier Aktionen, `Microsoft.App/containerApps/read`, `Microsoft.App/containerApps/listSecrets/action`, `Microsoft.App/jobs/read` und `Microsoft.App/jobs/listSecrets/action`, keiner Schreibaktion und der Ressourcengruppe als einzigem zuweisbaren Bereich;
+- ihre Zuweisung an die Identität jeder API auf dieser Ressourcengruppe;
+- die Id der Ressourcengruppe für die API (`Coworkee:EnvironmentView:ResourceGroupId`).
 
 Die API liest die Container-Apps und Jobs dieser Gruppe mit der Identität über Azure Resource Manager, ihre Secret-Werte nur, wenn ein Administrator einen aufdeckt oder kopiert. Azure speichert Rollendefinitionen unter dem Abonnement (die Id ist `/subscriptions/.../roleDefinitions/<guid>`), eine mit der Ressourcengruppe als zuweisbarem Bereich ist aber nur darin verwendbar; nichts Bestehendes wird geändert. Das Konto, das deployt, braucht `Microsoft.Authorization/roleDefinitions/write` und `roleAssignments/write` auf der Ressourcengruppe, also *Besitzer* oder *Benutzerzugriffsadministrator*: Das Deployment eines *Mitwirkenden* schlägt fehl, ebenso das einer Identität, die nur *Administrator für rollenbasierte Zugriffssteuerung* mit der Bedingung aus der GitHub-Actions-Einrichtung unten hat. Fehlt die Rollenzuweisung oder lehnt ARM ab, fällt die Seite auf die eigenen Variablen der API zurück und sagt, dass man die Rollenzuweisung prüfen soll.
 
