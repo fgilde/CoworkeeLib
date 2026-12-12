@@ -1,0 +1,12 @@
+{
+  "DtoGeneration": {
+    "Namespace": "Shop.Sales",
+    "OutputPath": "../Shop.Contracts/Sales/Generated/",
+    "MappingOutputPath": "./Generated/",
+    "DeepProperties": true,
+    "PropertiesToIgnore": [ "TenantId", "CreatedAt", "CreatedBy", "ModifiedAt", "ModifiedBy", "IsDeleted", "DeletedAt", "DeletedBy" ],
+    "CreateFileHeaders": false,
+    "CreateRegions": false,
+    "DefaultMappingSettings": { "ToSourceMethodName": "ToEntity" }
+  }
+}

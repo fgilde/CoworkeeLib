@@ -16,6 +16,8 @@ internal sealed partial record EntityModel(string App, string Module, EntitySpec
 
     public string Plural => Spec.PluralName;
 
+    public EntityFiles Files => new(App, Module, Name, Plural);
+
     public string Words => Humanize(Name);
 
     public string PluralWords => Humanize(Plural);

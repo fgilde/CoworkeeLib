@@ -5,4 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Coworkee.Cli\Coworkee.Cli.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- generator output as text: Templates_are_unchanged_by_the_snippet_split compares against it -->
+    <Compile Remove="Golden\**" />
+  </ItemGroup>
 </Project>

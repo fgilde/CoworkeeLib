@@ -1,0 +1,6 @@
+        context.Services.AddSingleton<IModelContributor, TagModelContributor>();
+        context.Services.AddSingleton<IPermissionDefinitionContributor, TagPermissionDefinitions>();
+        context.Services.AddODataEntity<Tag>("Tags", SalesPermissions.Tags.View);
+        app.MapTagEndpoints();
+builder.Services.AddHttpClient<Shop.Web.Client.Api.ITagsApi, Shop.Web.Client.Api.TagsApi>(client => client.BaseAddress = baseAddress);
+builder.Services.AddSingleton<INavigationContributor, Shop.Web.Client.Navigation.TagsNavigation>();

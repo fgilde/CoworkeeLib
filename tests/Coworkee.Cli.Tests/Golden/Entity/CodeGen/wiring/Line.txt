@@ -1,0 +1,7 @@
+        context.Services.AddSingleton<IModelContributor, LineModelContributor>();
+        context.Services.AddSingleton<IPermissionDefinitionContributor, LinePermissionDefinitions>();
+        context.Services.AddODataEntity<Line>("Lines", SalesPermissions.Lines.View);
+        context.Services.AddGlobalSearch<Line>(s => s.Fields(e => e.Product).Page("/sales/lines"));
+        app.MapLineEndpoints();
+builder.Services.AddHttpClient<Shop.Web.Client.Api.ILinesApi, Shop.Web.Client.Api.LinesApi>(client => client.BaseAddress = baseAddress);
+builder.Services.AddSingleton<INavigationContributor, Shop.Web.Client.Navigation.LinesNavigation>();

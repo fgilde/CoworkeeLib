@@ -1,0 +1,14 @@
+@page "/sales/lines"
+@using Shop.Contracts.Sales
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + SalesPermissions.Lines.View)]
+
+<PageHeader Title="Lines" Description="Manage lines." />
+<RealtimeSubscription Topic="type:Line" OnEvent="_ => _table.ReloadAsync()" />
+<CoworkeeDataTable @ref="_table" T="LineDto" EntitySet="Lines" Expand="Order" SearchFields="SearchFields" MultiSelection="true" ExportFileName="lines" DescribeItem="e => e.Product"
+                   CreateText="New line" CreatePermission="@SalesPermissions.Lines.Create" EditPermission="@SalesPermissions.Lines.Edit" DeletePermission="@SalesPermissions.Lines.Delete"
+                   OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
+    <Columns>
+        <PropertyColumn Property="e => e.Product" Title="@L["Product"]" />
+        <PropertyColumn Property="e => e.Order!.Number" Title="@L["Order"]" />
+    </Columns>
+</CoworkeeDataTable>

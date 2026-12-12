@@ -7,10 +7,10 @@ internal static class ClientFiles
 {
     public static IEnumerable<GeneratedFile> Entity(EntityModel e)
     {
-        var client = $"src/{e.App}.Web.Client";
-        yield return new($"{client}/Pages/{e.Module}/{e.Plural}Page.razor", Page(e));
-        yield return new($"{client}/Pages/{e.Module}/{e.Plural}Page.razor.cs", CodeBehind(e));
-        yield return new($"{client}/Api/I{e.Plural}Api.cs", $$"""
+        var files = e.Files;
+        yield return new(files.Page, Page(e));
+        yield return new(files.PageCode, CodeBehind(e));
+        yield return new(files.ApiInterface, $$"""
             using {{e.App}}.Contracts.{{e.Module}};
 
             namespace {{e.App}}.Web.Client.Api;
@@ -23,7 +23,7 @@ internal static class ClientFiles
             }
 
             """);
-        yield return new($"{client}/Api/{e.Plural}Api.cs", $$"""
+        yield return new(files.Api, $$"""
             using Coworkee.Client.Blazor.Api;
             using {{e.App}}.Contracts;
             using {{e.App}}.Contracts.{{e.Module}};
@@ -42,7 +42,7 @@ internal static class ClientFiles
             }
 
             """);
-        yield return new($"{client}/Navigation/{e.Plural}Navigation.cs", $$"""
+        yield return new(files.Navigation, $$"""
             using Coworkee.Client.Blazor;
             using MudBlazor;
             using {{e.App}}.Contracts.{{e.Module}};
@@ -84,7 +84,7 @@ internal static class ClientFiles
             """;
     }
 
-    private static string Column(EntityModel e, PropertySpec p)
+    public static string Column(EntityModel e, PropertySpec p)
     {
         var column = $"        <PropertyColumn Property=\"e => e.{Shown(e, p)}\" Title=\"@L[\"{EntityModel.Label(p)}\"]\"{Format(p)}";
         return Cell(p) is { } cell ? $"{column}>\n            <CellTemplate>{cell}</CellTemplate>\n        </PropertyColumn>\n" : $"{column} />\n";
@@ -126,7 +126,7 @@ internal static class ClientFiles
 
         public partial class {{e.Plural}}Page
         {
-            private static readonly string[] SearchFields = [{{string.Join(", ", e.Searchable.Select(p => $"nameof({e.Name}Dto.{p.Name})"))}}];
+            private static readonly string[] SearchFields = [{{string.Join(", ", e.Searchable.Select(p => SearchField(e, p)))}}];
             private CoworkeeDataTable<{{e.Name}}Dto> _table = null!;
 
             [Inject] private CoworkeeLocalizer L { get; set; } = null!;
@@ -140,7 +140,7 @@ internal static class ClientFiles
             private Task CreateAsync() => EditAsync(null, new AddEdit{{e.Name}}Request());
 
             private Task EditAsync({{e.Name}}Dto item) =>
-                EditAsync(item.Id, new AddEdit{{e.Name}}Request { {{string.Join(", ", e.Editable.Select(p => $"{EntityModel.Field(p)} = item.{EntityModel.Field(p)}"))}} });
+                EditAsync(item.Id, new AddEdit{{e.Name}}Request { {{string.Join(", ", e.Editable.Select(EditField))}} });
 
             private async Task EditAsync(Guid? id, AddEdit{{e.Name}}Request model)
             {
@@ -153,13 +153,23 @@ internal static class ClientFiles
         #pragma warning disable BL0005 // MudEx configures the wrapping grid items through these instances
             private void Configure(ObjectEditMeta<AddEdit{{e.Name}}Request> meta)
             {
-        {{string.Concat(e.Editable.Select((p, i) => $"        meta.Property(p => p.{EntityModel.Field(p)}).WithLabel(L[\"{EntityModel.Label(p)}\"]).WithOrder({i}){Editor(e, p)};\n"))}}    }
+        {{string.Concat(e.Editable.Select((p, i) => ConfigureLine(e, p, i)))}}    }
         #pragma warning restore BL0005
 
             private Task DeleteAsync(IReadOnlyCollection<{{e.Name}}Dto> items) => Snackbar.RunAsync(() => Api.DeleteAsync([.. items.Select(i => i.Id)]));
         }
 
         """;
+
+    /// <summary>One entry of the page's SearchFields.</summary>
+    public static string SearchField(EntityModel e, PropertySpec p) => $"nameof({e.Name}Dto.{p.Name})";
+
+    /// <summary>One member of the request initializer in EditAsync(item).</summary>
+    public static string EditField(PropertySpec p) => $"{EntityModel.Field(p)} = item.{EntityModel.Field(p)}";
+
+    /// <summary>One statement of Configure: the form field of a property at its position.</summary>
+    public static string ConfigureLine(EntityModel e, PropertySpec p, int order) =>
+        $"        meta.Property(p => p.{EntityModel.Field(p)}).WithLabel(L[\"{EntityModel.Label(p)}\"]).WithOrder({order}){Editor(e, p)};\n";
 
     private static string Editor(EntityModel e, PropertySpec p) => p.Type switch
     {

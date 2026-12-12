@@ -1,0 +1,15 @@
+@page "/sales/tickets"
+@using Shop.Contracts.Sales
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + SalesPermissions.Tickets.View)]
+
+<PageHeader Title="Tickets" Description="Manage tickets." />
+<RealtimeSubscription Topic="type:Ticket" OnEvent="_ => _table.ReloadAsync()" />
+<CoworkeeDataTable @ref="_table" T="TicketDto" EntitySet="Tickets" SearchFields="SearchFields" MultiSelection="true" ExportFileName="tickets" DescribeItem="e => e.Title"
+                   CreateText="New ticket" CreatePermission="@SalesPermissions.Tickets.Create" EditPermission="@SalesPermissions.Tickets.Edit" DeletePermission="@SalesPermissions.Tickets.Delete"
+                   OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
+    <Columns>
+        <PropertyColumn Property="e => e.Title" Title="@L["Title"]" />
+        <PropertyColumn Property="e => e.Status" Title="@L["Status"]" />
+        <CoworkeeWorkflowColumn T="TicketDto" EntityType="Tickets" Title="@L["Status"]" />
+    </Columns>
+</CoworkeeDataTable>

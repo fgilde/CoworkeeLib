@@ -95,19 +95,19 @@ internal static class CommandFiles
 
             """;
 
-    private const string WebAddress = """
+    public const string WebAddress = """
 
             private static bool BeAWebAddress(string? value) =>
                 string.IsNullOrEmpty(value) || (Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
 
         """;
 
-    private static string Mapped(EntityModel e, PropertySpec p) => p.Type != PropertyType.Reference
+    public static string Mapped(EntityModel e, PropertySpec p) => p.Type != PropertyType.Reference
         ? $"entity.{p.Name}"
         : $"entity.{p.Name}Id, entity.{p.Name} is null ? null : new {e.Name}Dto.{p.Name}Reference(entity.{p.Name}.Id, entity.{p.Name}.{e.TargetDisplay(p)})";
 
     // the referenced row must exist in the tenant; it also fills the navigation for the DTO
-    private static string Lookup(EntityModel e, PropertySpec p)
+    public static string Lookup(EntityModel e, PropertySpec p)
     {
         var target = e.Target(p).Name;
         var found = $"referenced{p.Name}";
@@ -126,13 +126,13 @@ internal static class CommandFiles
             """;
     }
 
-    private static string Assignment(PropertySpec p) => p.Type == PropertyType.Reference
+    public static string Assignment(PropertySpec p) => p.Type == PropertyType.Reference
         ? $"        entity.{p.Name}Id = command.Request.{p.Name}Id;\n        entity.{p.Name} = referenced{p.Name};\n"
         : $"        entity.{p.Name} = command.Request.{p.Name}{Trim(p)};\n";
 
     private static string Trim(PropertySpec property) => !EntityModel.IsText(property) ? string.Empty : property.Required ? ".Trim()" : "?.Trim()";
 
-    private static string UniqueCheck(EntityModel e, PropertySpec p)
+    public static string UniqueCheck(EntityModel e, PropertySpec p)
     {
         var field = EntityModel.Field(p);
         var guard = p.Required ? string.Empty : $"entity.{field} is not null && ";
@@ -146,7 +146,7 @@ internal static class CommandFiles
             """;
     }
 
-    private static string Rule(PropertySpec p)
+    public static string Rule(PropertySpec p)
     {
         var rule = (p.Required && (EntityModel.IsText(p) || p.Type == PropertyType.Reference) ? ".NotEmpty()" : string.Empty)
             + (EntityModel.MaxLength(p) is { } max ? $".MaximumLength({max})" : string.Empty)
