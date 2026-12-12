@@ -37,9 +37,7 @@ internal static partial class AiResultLinks
 
     private static string? Link(object? value, object request)
     {
-        var (template, source) = value?.GetType().GetCustomAttribute<EntityPageAttribute>() is { } own ? (own.Template, value)
-            : request.GetType().GetCustomAttribute<EntityPageAttribute>() is { } asked ? (asked.Template, (object?)null)
-            : (null, null);
+        var template = value?.GetType().GetCustomAttribute<EntityPageAttribute>()?.Template ?? request.GetType().GetCustomAttribute<EntityPageAttribute>()?.Template;
         if (template is null)
         {
             return null;
@@ -49,7 +47,10 @@ internal static partial class AiResultLinks
         var link = Placeholder().Replace(template, match =>
         {
             var name = match.Groups[1].Value;
-            var found = Property(source, name) ?? Property(request, name);
+            // {Result} is the result itself (the id a create returns)
+            var found = string.Equals(name, "Result", StringComparison.OrdinalIgnoreCase) && value is not null && Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) is { Length: > 0 }
+                ? value
+                : Property(value, name) ?? Property(request, name);
             missing |= found is null;
             return Uri.EscapeDataString(Convert.ToString(found, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
         });

@@ -144,4 +144,9 @@ public sealed class PdfTemplateTests(PdfApp app) : IAsyncLifetime
 
         condition().ShouldBeTrue();
     }
+
+    // the assistant gets the template's page with the result of a save ([EntityPage]) and opens it
+    [Fact]
+    public void Saving_a_template_links_to_its_page() =>
+        System.Reflection.CustomAttributeExtensions.GetCustomAttribute<Coworkee.Contracts.EntityPageAttribute>(typeof(SavePdfTemplateCommand))!.Template.ShouldBe("/admin/pdf/templates/{Key}");
 }

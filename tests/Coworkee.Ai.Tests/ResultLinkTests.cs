@@ -64,4 +64,21 @@ public sealed class ResultLinkTests(AiApp app) : IAsyncLifetime
     [Fact]
     public void The_direct_chat_links_to_its_conversation() =>
         typeof(ChatConversationDto).GetCustomAttribute<EntityPageAttribute>()!.Template.ShouldBe("/chat?c={Id}");
+
+    [Theory]
+    [InlineData(typeof(Identity.Users.CreateUser), "/admin/users/{Id}")]
+    [InlineData(typeof(Identity.Users.UpdateUser), "/admin/users/{Id}")]
+    [InlineData(typeof(Identity.Roles.CreateRole), "/admin/roles/{Result}")]
+    [InlineData(typeof(Identity.Roles.UpdateRole), "/admin/roles/{Id}")]
+    public void Library_writes_link_to_their_page(Type type, string template) =>
+        type.GetCustomAttribute<EntityPageAttribute>()!.Template.ShouldBe(template);
+
+    [Fact]
+    public async Task Creating_a_role_through_the_assistant_answers_its_page()
+    {
+        var result = Content((await ConfirmedResultsAsync("add a role", ("create_role", new JsonObject { ["role"] = new JsonObject { ["name"] = "Planners" } })))[0]);
+
+        var id = Guid.Parse(result["result"]!.GetValue<string>());
+        result["link"]!.GetValue<string>().ShouldBe($"/admin/roles/{id}");
+    }
 }

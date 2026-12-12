@@ -180,4 +180,9 @@ public sealed class CustomMailTemplateTests(MailApp app) : IAsyncLifetime
         copied.ShouldBe(expected, ignoreOrder: true);
         (await Admin.GetFromJsonAsync<MailTemplateDto>("/api/v1/mail/templates/Copy.1/de", Ct))!.Body.ShouldContain("{{");
     }
+
+    // the assistant gets the template's page with the result of a save ([EntityPage]) and opens it
+    [Fact]
+    public void Saving_a_template_links_to_its_page() =>
+        System.Reflection.CustomAttributeExtensions.GetCustomAttribute<Coworkee.Contracts.EntityPageAttribute>(typeof(SaveMailTemplate))!.Template.ShouldBe("/admin/mail/templates/{Name}/{Culture}");
 }
