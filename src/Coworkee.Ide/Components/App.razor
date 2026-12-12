@@ -1,0 +1,25 @@
+@inject IdeOptions Options
+@inject IdeLocalizer L
+
+<!DOCTYPE html>
+<html lang="@Options.Language">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <base href="/" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link href="_content/Coworkee.Ide/ide.css" rel="stylesheet" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <div id="blazor-error-ui" data-nosnippet>
+        @L["Something went wrong in the Coworkee host."]
+        <a href="" class="reload">@L["Reload"]</a>
+    </div>
+    <script src="_framework/blazor.web.js"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+</body>
+</html>

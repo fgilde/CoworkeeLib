@@ -1,0 +1,64 @@
+@* entity import: what to read, from where, into which module; the page runs the dry run with these arguments first *@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.subtitle1">@L["Import entities"]</MudText></TitleContent>
+    <DialogContent>
+        <div class="d-flex flex-column gap-2">
+            <MudSelect T="string" @bind-Value="_from" Label="@L["Read from"]" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true" data-testid="import-from">
+                <MudSelectItem Value="@("db")">@L["Database (Postgres, SQL Server, SQLite)"]</MudSelectItem>
+                <MudSelectItem Value="@("openapi")">@L["OpenAPI document (JSON)"]</MudSelectItem>
+                <MudSelectItem Value="@("csv")">@L["CSV file with a header row"]</MudSelectItem>
+            </MudSelect>
+            <MudTextField T="string" @bind-Value="_source" Immediate="true" Label="@SourceLabel" Margin="Margin.Dense" Variant="Variant.Outlined" data-testid="import-source" />
+            <MudTextField T="string" @bind-Value="Module" Immediate="true" Label="@L["Module (optional)"]" HelperText="@L["Default: the database name, the API title or the file name."]"
+                          Margin="Margin.Dense" Variant="Variant.Outlined" data-testid="import-module" />
+            @if (_from == "db")
+            {
+                <MudTextField T="string" @bind-Value="_tables" Label="@L["Only these tables or schemas (optional)"]" Placeholder="orders,customers" Margin="Margin.Dense" Variant="Variant.Outlined" />
+                <MudSelect T="string" @bind-Value="_provider" Label="@L["Provider"]" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true">
+                    <MudSelectItem Value="@string.Empty">@L["Guess from the connection string"]</MudSelectItem>
+                    <MudSelectItem Value="@("postgres")">PostgreSQL</MudSelectItem>
+                    <MudSelectItem Value="@("sqlServer")">SQL Server</MudSelectItem>
+                    <MudSelectItem Value="@("sqlite")">SQLite</MudSelectItem>
+                </MudSelect>
+            }
+            <MudSwitch T="bool" @bind-Value="_codeGen" Color="Color.Primary" Size="Size.Small" Label="@L["DTOs generated on build (CodeGen)"]" />
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Size="Size.Small" OnClick="() => Dialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@string.IsNullOrWhiteSpace(_source)" OnClick="Submit" data-testid="import-ok">@L["Show the changes"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private string _from = "db";
+    private string? _source;
+    private string? _tables;
+    private string _provider = string.Empty;
+    private bool _codeGen;
+
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter] public string? Module { get; set; }
+
+    [Inject] private IdeLocalizer L { get; set; } = null!;
+
+    private string SourceLabel => _from switch
+    {
+        "db" => L["Connection string or SQLite file"],
+        "openapi" => L["File or http(s) address"],
+        _ => L["File"],
+    };
+
+    /// <summary>The arguments of <c>coworkee entity import</c>, without <c>--dry-run</c>.</summary>
+    public static IReadOnlyList<string> Arguments(string from, string source, string? module, string? tables, string? provider, bool codeGen) =>
+    [
+        "entity", "import", source.Trim(), "--from", from,
+        .. module is { Length: > 0 } ? new[] { "--module", module.Trim() } : [],
+        .. from == "db" && tables is { Length: > 0 } ? new[] { "--tables", tables.Trim() } : [],
+        .. from == "db" && provider is { Length: > 0 } ? new[] { "--provider", provider } : [],
+        .. codeGen ? new[] { "--codegen" } : [],
+    ];
+
+    private void Submit() => Dialog.Close(DialogResult.Ok(Arguments(_from, _source!, Module, _tables, _provider, _codeGen)));
+}

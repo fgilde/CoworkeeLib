@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   release:
+    # a published ide-v* release (IDE extensions, ide-release.yml) is no library release; changelog and npm need this job and skip with it
+    if: startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -43,7 +45,9 @@ jobs:
         run: dotnet test --solution Coworkee.slnx -c Release --no-build -p:SkipBrowserTests=true
 
       - name: Browser tests
-        run: dotnet test --project tests/Coworkee.Widgets.E2E.Tests -c Release --no-build
+        run: |
+          dotnet test --project tests/Coworkee.Widgets.E2E.Tests -c Release --no-build
+          dotnet test --project tests/Coworkee.Ide.E2E.Tests -c Release --no-build
 
       - name: Pack
         run: dotnet pack Coworkee.slnx -c Release --no-build -p:Version=$VERSION -o artifacts/release

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Coworkee.Cli.Spec;
+using Coworkee.Cli.Spec.Localization;
 using Coworkee.Studio.Localization;
 using Coworkee.Studio.Model;
 using Coworkee.Studio.ViewModels;
@@ -73,6 +74,15 @@ public sealed partial class LocalizationTests
         L.Language.ShouldBe("en");
         L.Use("en");
     });
+
+    [Fact]
+    public void Shared_translations_answer_for_studio_and_ide()
+    {
+        Translations.Get("de", "My apps").ShouldBe(German.Texts["My apps"]);
+        Translations.Get("xx", "My apps").ShouldBe("My apps");
+        Translations.Get("de", "No such text").ShouldBe("No such text");
+        Translations.Languages.Select(l => l.Code).ShouldBe(["en", "de", "fr", "es", "it", "nl", "pl", "pt"]);
+    }
 
     [Fact]
     public void German_texts_say_du() =>

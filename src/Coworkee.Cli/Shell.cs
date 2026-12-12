@@ -5,6 +5,12 @@ namespace Coworkee.Cli;
 
 internal static class Shell
 {
+    /// <summary>The command that runs this CLI again: <c>[dotnet, dll]</c> when it runs through dotnet, else <c>[exe]</c>.</summary>
+    internal static IReadOnlyList<string> Self { get; } =
+        Path.GetFileNameWithoutExtension(Environment.ProcessPath)!.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? [Environment.ProcessPath!, typeof(Shell).Assembly.Location]
+            : [Environment.ProcessPath!];
+
     /// <summary>Runs a command with the console's output; the environment is never printed (it may hold passwords).</summary>
     public static async Task<int> RunAsync(IReadOnlyList<string> args, string? workingDirectory = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? environment = null,
         Action<string>? onLine = null)

@@ -1,3 +1,4 @@
+using Coworkee.Cli.Spec;
 using System.Diagnostics;
 using Coworkee.Studio.Cli;
 using Coworkee.Studio.ViewModels;

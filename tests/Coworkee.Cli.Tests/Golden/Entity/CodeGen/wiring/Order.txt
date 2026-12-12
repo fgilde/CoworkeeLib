@@ -1,0 +1,7 @@
+        context.Services.AddSingleton<IModelContributor, OrderModelContributor>();
+        context.Services.AddSingleton<IPermissionDefinitionContributor, OrderPermissionDefinitions>();
+        context.Services.AddODataEntity<Order>("Orders", SalesPermissions.Orders.View);
+        context.Services.AddGlobalSearch<Order>(s => s.Fields(e => e.Number, e => e.Contact, e => e.Mail, e => e.Site, e => e.Note, e => e.Code, e => e.Tag).Page("/sales/orders"));
+        app.MapOrderEndpoints();
+builder.Services.AddHttpClient<Shop.Web.Client.Api.IOrdersApi, Shop.Web.Client.Api.OrdersApi>(client => client.BaseAddress = baseAddress);
+builder.Services.AddSingleton<INavigationContributor, Shop.Web.Client.Navigation.OrdersNavigation>();

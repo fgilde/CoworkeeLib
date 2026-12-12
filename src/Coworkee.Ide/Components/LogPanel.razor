@@ -1,0 +1,57 @@
+@if (Runner.Title is not null)
+{
+    <section class="ide-log-panel" aria-label="@L["Output"]" data-testid="log-panel">
+        <div class="ide-log-head">
+            <MudIconButton Icon="@(_collapsed ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small"
+                           OnClick="() => _collapsed = !_collapsed" aria-label="@(_collapsed ? L["Show the output"] : L["Hide the output"])" />
+            <MudText Typo="Typo.subtitle2" Class="ide-log-title">@Runner.Title</MudText>
+            @if (Runner.IsRunning)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ide-spinner" />
+                <MudText Typo="Typo.caption">@L["Running…"]</MudText>
+                <MudSpacer />
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" OnClick="Runner.Cancel" data-testid="log-cancel">@L["Cancel"]</MudButton>
+            }
+            else if (Runner.Cancelled)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">@L["Cancelled"]</MudChip>
+            }
+            else if (Runner.ExitCode == 0)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">@L["Done"]</MudChip>
+            }
+            else if (Runner.ExitCode is { } exitCode)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined" data-testid="log-failed">@L["Failed"] (@exitCode)</MudChip>
+            }
+        </div>
+        @if (!_collapsed)
+        {
+            @if (!Runner.IsRunning && Runner.Tracked && Runner.Changed.Count > 0)
+            {
+                <div class="ide-changed" data-testid="changed-files">
+                    <MudText Typo="Typo.caption">@L.Format("{0} files changed", Runner.Changed.Count)</MudText>
+                    @foreach (var file in Runner.Changed)
+                    {
+                        @if (File.Exists(file))
+                        {
+                            <button type="button" class="ide-file-link" title="@L["Open in the IDE"]" @onclick="() => Open(file)">@Relative(file)</button>
+                        }
+                        else
+                        {
+                            <span class="ide-file-deleted" title="@L["Deleted"]">@Relative(file)</span>
+                        }
+                    }
+                </div>
+            }
+            <div class="ide-log" role="log" aria-live="polite">
+                <div>
+                    @foreach (var line in Runner.Lines)
+                    {
+                        <div class="ide-log-line @OutputLine.Css(line)">@line</div>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+}

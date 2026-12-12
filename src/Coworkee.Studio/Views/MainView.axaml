@@ -96,6 +96,9 @@
         <Button Classes="icon" Command="{Binding ShowAppsCommand}" ToolTip.Tip="{l:L 'My apps'}" chrome:WindowDecorationProperties.ElementRole="User">
           <PathIcon Data="{StaticResource Icon.Apps}" />
         </Button>
+        <Button Classes="icon" Command="{Binding ShowExtensionsCommand}" ToolTip.Tip="{l:L 'Extensions for Visual Studio and Rider'}" chrome:WindowDecorationProperties.ElementRole="User">
+          <PathIcon Data="{StaticResource Icon.Extension}" />
+        </Button>
         <Button Classes="icon" Command="{Binding SaveSpecCommand}" ToolTip.Tip="{l:L 'Save the spec (Ctrl+S)'}" chrome:WindowDecorationProperties.ElementRole="User">
           <PathIcon Data="{StaticResource Icon.Save}" />
         </Button>

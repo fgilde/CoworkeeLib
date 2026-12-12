@@ -1,0 +1,77 @@
+@page "/migrations"
+@inherits IdePage
+
+<PageTitle>@L["Migrations"]</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Migrations"]</MudText>
+    <MudSpacer />
+    @if (_checking)
+    {
+        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ide-spinner" />
+        <MudText Typo="Typo.caption" Class="ide-muted">@L["Asking the database…"]</MudText>
+    }
+    <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Refresh" Disabled="_checking" OnClick="() => CheckAsync()" data-testid="migrations-refresh">@L["Refresh"]</MudButton>
+</div>
+
+@if (_pendingModel)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="model-changes">
+        @L["The model has changes without a migration."]
+        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Warning" OnClick="FocusName" Class="ml-2" data-testid="model-changes-add">@L["Add migration"]</MudButton>
+    </MudAlert>
+}
+
+<form @onsubmit="AddAsync" @onsubmit:preventDefault="true" class="ide-toolbar">
+    <div style="width: 320px">
+    <MudTextField T="string" @ref="_nameField" @bind-Value="Name" Immediate="true" Label="@L["New migration"]" Placeholder="AddOrders" Margin="Margin.Dense" Variant="Variant.Outlined"
+                  Error="@(NameError is not null)" ErrorText="@(NameError is null ? null : L[NameError])" data-testid="migration-name" />
+    </div>
+    <MudButton ButtonType="ButtonType.Submit" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || Name is not { Length: > 0 } || NameError is not null)" data-testid="migration-add">@L["Add migration"]</MudButton>
+</form>
+
+@if (_needsRestore)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-testid="migrations-restore">
+        @L["The packages are not restored yet, so the database can not be asked."]
+        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" Disabled="Busy" OnClick="RestoreAsync" Class="ml-2">@L["Restore packages"]</MudButton>
+    </MudAlert>
+}
+else if (_hint)
+{
+    <MudText Typo="Typo.caption" Class="ide-muted d-block mb-1" data-testid="migrations-hint">@L["Start the app to see which migrations are applied."]</MudText>
+}
+
+@if (_rows.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="ide-muted">@L["No migrations yet."]</MudText>
+}
+else
+{
+    <MudSimpleTable Dense="true" Hover="true" data-testid="migrations-table">
+        <thead><tr><th>@L["Name"]</th><th>@L["Created"]</th><th>@L["State"]</th></tr></thead>
+        <tbody>
+            @foreach (var row in _rows)
+            {
+                <tr data-testid="migration-row">
+                    <td class="ide-mono" title="@row.Id">@row.Name</td>
+                    <td class="ide-muted">@Created(row.Id)</td>
+                    <td>
+                        @switch (row.Applied)
+                        {
+                            case true:
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">@L["applied"]</MudChip>
+                                break;
+                            case false:
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">@L["pending"]</MudChip>
+                                break;
+                            default:
+                                <MudText Typo="Typo.caption" Class="ide-muted">–</MudText>
+                                break;
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}

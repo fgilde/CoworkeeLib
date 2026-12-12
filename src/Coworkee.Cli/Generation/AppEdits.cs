@@ -4,7 +4,7 @@ namespace Coworkee.Cli.Generation;
 internal static class AppEdits
 {
     private const string Build = "var host = builder.Build();";
-    private const string ConfigureApplication = "    }\n\n    public void ConfigureApplication(WebApplication app)\n    {\n";
+    public const string ConfigureApplication = "    }\n\n    public void ConfigureApplication(WebApplication app)\n    {\n";
 
     public static string AddToSolution(string slnx, string projectPath)
     {

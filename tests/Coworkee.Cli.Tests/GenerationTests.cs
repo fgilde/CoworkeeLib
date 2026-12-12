@@ -214,6 +214,96 @@ public sealed class GenerationTests
         Should.Throw<CliException>(() => FeatureOptions.Property("X:huge"));
     }
 
+    // every kind of property, a reference into another module, an inverse, a unique and a workflow; once written, once Mapperly, once CodeGen
+    private static readonly AppSpec Golden = new()
+    {
+        Name = "Shop",
+        Enums = [new EnumSpec { Name = "OrderStatus", Values = ["Open", "Paid"] }],
+        Modules =
+        [
+            new ModuleSpec { Name = "Crm", Entities = [new EntitySpec { Name = "Customer", Properties = [new PropertySpec { Name = "Name", Required = true, Display = true }] }] },
+            new ModuleSpec
+            {
+                Name = "Sales",
+                Entities =
+                [
+                    new EntitySpec
+                    {
+                        Name = "Order",
+                        ClientEntity = true,
+                        Properties =
+                        [
+                            new PropertySpec { Name = "Number", Required = true, MaxLength = 50, Unique = true },
+                            new PropertySpec { Name = "Customer", Type = PropertyType.Reference, Reference = "Crm.Customer", Required = true, Facet = true, OnDelete = DeleteBehavior.Cascade },
+                            new PropertySpec { Name = "Status", Type = PropertyType.Enum, Enum = "OrderStatus", Required = true, Default = "Open", Facet = true },
+                            new PropertySpec { Name = "Total", Type = PropertyType.Money, Required = true },
+                            new PropertySpec { Name = "Weight", Type = PropertyType.Decimal, Precision = 12, Scale = 3 },
+                            new PropertySpec { Name = "Count", Type = PropertyType.Int },
+                            new PropertySpec { Name = "Due", Type = PropertyType.DateOnly, Label = "Due date" },
+                            new PropertySpec { Name = "Pickup", Type = PropertyType.TimeOnly },
+                            new PropertySpec { Name = "ShippedAt", Type = PropertyType.DateTime },
+                            new PropertySpec { Name = "Contact", Type = PropertyType.Email, Required = true },
+                            new PropertySpec { Name = "Mail", Type = PropertyType.Email },
+                            new PropertySpec { Name = "Site", Type = PropertyType.Url },
+                            new PropertySpec { Name = "Note", Type = PropertyType.Text },
+                            new PropertySpec { Name = "Gift", Type = PropertyType.Bool, Required = true },
+                            new PropertySpec { Name = "Express", Type = PropertyType.Bool },
+                            new PropertySpec { Name = "Code", MaxLength = 10, Unique = true },
+                            new PropertySpec { Name = "Tag", Searchable = false },
+                        ],
+                    },
+                    new EntitySpec
+                    {
+                        Name = "Line",
+                        Properties =
+                        [
+                            new PropertySpec { Name = "Product", Required = true, MaxLength = 100 },
+                            new PropertySpec { Name = "Order", Type = PropertyType.Reference, Reference = "Order", Inverse = "Lines" },
+                        ],
+                    },
+                    new EntitySpec
+                    {
+                        Name = "Ticket",
+                        Properties = [new PropertySpec { Name = "Title", Required = true, MaxLength = 200 }, new PropertySpec { Name = "Status", MaxLength = 50 }],
+                        Workflow = new WorkflowSpec { Initial = "Open", MirrorTo = "Status", Transitions = [new WorkflowTransitionSpec { Name = "Close", From = ["Open"], To = "Closed" }] },
+                    },
+                    new EntitySpec { Name = "Tag", Properties = [new PropertySpec { Name = "Weight", Type = PropertyType.Int }] },
+                ],
+            },
+        ],
+    };
+
+    private static IEnumerable<GeneratedFile> GoldenFiles()
+    {
+        var index = new SpecIndex(Golden);
+        foreach (var (variant, mapping, codeGen) in new[] { ("Manual", MappingStrategy.Manual, false), ("Mapperly", MappingStrategy.Mapperly, false), ("CodeGen", MappingStrategy.Mapperly, true) })
+        {
+            var entities = Golden.Modules[1].Entities.Select(e => new EntityModel("Shop", "Sales", e, mapping, index, codeGen)).ToList();
+            var files = ServerFiles.Module("Shop", "Sales", entities).Concat(entities.SelectMany(FeatureWriter.Files))
+                .Concat(entities.Select(e => new GeneratedFile($"wiring/{e.Name}.txt", ServerFiles.Services(e) + ServerFiles.Endpoint(e) + ClientFiles.Registration(e))));
+            foreach (var file in files)
+            {
+                yield return new GeneratedFile($"{variant}/{file.Path}", file.Content);
+            }
+        }
+    }
+
+    private static string GoldenFolder => Path.Combine(Dotnet.RepositoryRoot(), "tests", "Coworkee.Cli.Tests", "Golden", "Entity");
+
+    [Fact]
+    public void Templates_are_unchanged_by_the_snippet_split()
+    {
+        var files = GoldenFiles().ToList();
+        foreach (var file in files)
+        {
+            var golden = Path.Combine(GoldenFolder, file.Path);
+            File.Exists(golden).ShouldBeTrue(file.Path);
+            file.Content.ShouldBe(File.ReadAllText(golden).ReplaceLineEndings("\n"), file.Path);
+        }
+
+        Directory.EnumerateFiles(GoldenFolder, "*", SearchOption.AllDirectories).Count().ShouldBe(files.Count);
+    }
+
     internal static TempFolder MinimalApp()
     {
         var app = new TempFolder();

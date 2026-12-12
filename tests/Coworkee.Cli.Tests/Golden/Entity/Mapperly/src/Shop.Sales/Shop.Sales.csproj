@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Shop.Contracts\Shop.Contracts.csproj" />
+    <ProjectReference Include="..\Shop.Application\Shop.Application.csproj" />
+    <ProjectReference Include="..\Shop.Crm\Shop.Crm.csproj" />
+    <CoworkeePackage Include="Coworkee.AspNetCore" />
+    <CoworkeePackage Include="Coworkee.Infrastructure" />
+    <CoworkeePackage Include="Coworkee.OData" />
+    <CoworkeePackage Include="Coworkee.Workflows" />
+    <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

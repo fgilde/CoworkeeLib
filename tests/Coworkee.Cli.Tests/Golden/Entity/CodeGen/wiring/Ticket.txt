@@ -1,0 +1,8 @@
+        context.Services.AddSingleton<IModelContributor, TicketModelContributor>();
+        context.Services.AddSingleton<IPermissionDefinitionContributor, TicketPermissionDefinitions>();
+        context.Services.AddODataEntity<Ticket>("Tickets", SalesPermissions.Tickets.View);
+        context.Services.AddGlobalSearch<Ticket>(s => s.Fields(e => e.Title, e => e.Status).Page("/sales/tickets"));
+        Features.Tickets.TicketWorkflow.AddTicketWorkflow(context.Services);
+        app.MapTicketEndpoints();
+builder.Services.AddHttpClient<Shop.Web.Client.Api.ITicketsApi, Shop.Web.Client.Api.TicketsApi>(client => client.BaseAddress = baseAddress);
+builder.Services.AddSingleton<INavigationContributor, Shop.Web.Client.Navigation.TicketsNavigation>();

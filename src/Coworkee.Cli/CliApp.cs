@@ -42,10 +42,22 @@ internal static class CliApp
             DoctorCommand.Create(),
             UiCommand.Create(),
             McpCommand.Create(),
+            IdeCommand.Create(),
         };
         var help = root.Options.OfType<HelpOption>().Single();
         help.Action = new ExtendedHelp((SynchronousCommandLineAction)help.Action!);
+        root.Options.OfType<VersionOption>().Single().Action = new PlainVersion();
         return root;
+    }
+
+    /// <summary>--version prints the version without the commit (+sha) the build adds: the IDE shells compare it.</summary>
+    private sealed class PlainVersion : SynchronousCommandLineAction
+    {
+        public override int Invoke(ParseResult parseResult)
+        {
+            parseResult.InvocationConfiguration.Output.WriteLine(Version);
+            return 0;
+        }
     }
 
     /// <summary>The help of coworkee mcp ends with how to register the server.</summary>

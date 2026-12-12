@@ -321,6 +321,23 @@ coworkee entity add Crm Contact -p Email:email:required -p Customer:ref=Customer
 - The generator writes its files while the module compiles, so the CLI builds the module once at the end (that build stops at the missing DTO by design). Commit the files of both `Generated` folders with the entity.
 - A generated DTO contains the generated DTO of a referenced entity, so references must point to entities of the same module whose DTO is generated too; the CLI refuses others. Inverse collections stay out of the DTO (`[IgnoreOnGeneration]`).
 
+### Changing generated entities
+
+Properties, entities and modules the CLI generated can be changed and removed later; the verbs find each place by its generated shape (Roslyn) and edit it there:
+
+```bash
+coworkee entity property add Sales Order Note:text --dry-run
+coworkee entity property change Sales Order Total:money:required
+coworkee entity property remove Sales Order Note
+coworkee entity remove Sales Invoice
+coworkee module remove Legacy --dry-run
+```
+
+- `property add` and `change` take the same syntax as `--property`; `change` keeps the name and the place of the property. They edit the entity, table mapping, DTO, request, handler, validator, mapping, page, search fields and the global search.
+- `entity remove` deletes the entity's files and its lines in the module class, `Program.cs` of the web client, the demo roles (`DemoUsers.cs`) and `.coworkee/app.json`; it refuses while another entity references it. `module remove` does the same for a module made with `module add`: project, contracts, pages, the `.slnx` line, the project reference and `[DependsOn]` of the database module; it refuses while another project references it.
+- Only code in the shape the CLI generates changes. A place that was edited by hand, is missing or is found more than once is listed as `not changed <file>: <place>: <reason>`, and nothing changes there; the property of the entity class itself must be found, else nothing changes at all. Code outside the generated files that still uses a removed entity or module is listed (`reference: still uses ...`), never changed. Usings and project references stay.
+- `--dry-run` lists what would change. All files are written together or not at all. Add a migration afterwards (the CLI prints its name).
+
 ## Seed contributors
 
 `coworkee seed add <Name>` writes a [seed contributor](../fundamentals/persistence.md#seed-contributors): data every database needs, checked and written by the migrations project on every run. It only generates the class; the migrations run it (`coworkee run`, `coworkee db seed`, a deployment).
@@ -410,6 +427,10 @@ coworkee ui --spec shop.json
 
 `coworkee ui` starts Coworkee Studio, a desktop wizard for name, title, logo, colors, modules, sign-in design, theme and entities; it creates the app with this CLI. The Studio is the global tool `Coworkee.Studio` (command `coworkee-ui`): `coworkee ui` installs it in the version of the CLI when it is missing and updates it when it is older. Other arguments go to the Studio, see [Coworkee Studio](studio.md). For local builds: `--prerelease`, `--add-source <folder>` and `--studio-version <version>`; an explicit version older than the installed one is installed as well. `--prerelease` takes the newest prerelease instead of the CLI's version and is ignored next to `--studio-version`.
 
+## IDE extensions
+
+`coworkee ide --solution <folder>` serves the pages of the [Visual Studio and Rider extensions](ide-extensions.md) for one solution on `127.0.0.1` and talks to the IDE over stdin and stdout. The extensions start it themselves; options and protocol are on [their page](ide-extensions.md#coworkee-ide). `coworkee --version` prints the plain version (`0.1.57`), which the extensions check against the version they need.
+
 ## Other commands
 
 | Command | What it does |
@@ -418,6 +439,8 @@ coworkee ui --spec shop.json
 | `coworkee migrations add <name>` | `dotnet ef migrations add <name>` with the `*.Infrastructure` project as project and startup project; restores the solution first when that project was never restored (a fresh clone or worktree) |
 | `coworkee module add <name>` | A feature module with its first entity, see above |
 | `coworkee entity add <module> <name>` | Another entity in a module, see above |
+| `coworkee entity property add\|change\|remove <module> <entity> <property> [--dry-run]` | A property of a generated entity in every file, see [Changing generated entities](#changing-generated-entities) |
+| `coworkee entity remove <module> <name> [--dry-run]`, `coworkee module remove <name> [--dry-run]` | A generated entity or module with its wiring, see above |
 | `coworkee entity import --from db\|openapi\|csv <source>` | Entities from a database, an OpenAPI document or a CSV file, see above |
 | `coworkee texts export --lang <code> [--keys <glob>] [--out <file>]` | Copies the library texts of a language into `src/<App>.Contracts/Localization/<code>.json` to change them, merging with what is there, see [Localization](../modules/localization.md#changing-library-texts) |
 | `coworkee options [--json]` | The options of `coworkee new` |
@@ -434,6 +457,7 @@ coworkee ui --spec shop.json
 | `coworkee doctor` | Checks the tools, see above |
 | `coworkee ui` | Coworkee Studio |
 | `coworkee mcp` | [MCP server](mcp.md) over stdio |
+| `coworkee ide --solution <folder>` | The pages of the [IDE extensions](ide-extensions.md), started by Visual Studio and Rider |
 
 `coworkee update` does more than set the version. The CLI ships the upgrade rules of every Coworkee version (`upgrade-rules.json`, taken from the [changelog](../reference/changelog.md)): for each version between the app's and the new one it prints the breaking changes, applies what can be done automatically (renames like `PostgresFixture` to `DatabaseFixture`, package and SDK versions that are older than the version needs, the loading screen line in `App.razor`, single lines inserted after the line they belong to with its indentation, like `builder.ConfigureContainer(new DefaultServiceProviderFactory());` in the migrations host) and lists the manual steps with every `file:line` they concern. It also raises the app's own Nextended pins in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) that are older than the Nextended version the new Coworkee packages depend on; a lower pin would fail the restore with NU1605. Newer pins stay. `--dry-run` shows all of it and changes nothing. Then run `dotnet restore`; the CLI says when the library's model changed and a migration is due (`coworkee migrations add CoworkeeUpdate`).
 

@@ -47,6 +47,9 @@ Other clients take the same command: `coworkee` with the argument `mcp`. `cowork
 | `create_app` | `coworkee new` from a spec, or from a name and options, in a folder; `users` adds development users (`email[:role,role][:admin]`), the answer lists them with their passwords |
 | `add_module` | `coworkee module add` with entity, properties, client entity and mapping |
 | `add_entity` | `coworkee entity add` |
+| `remove_module` | `coworkee module remove`: a module made with `add_module`, with its wiring; `dryRun` lists what would change |
+| `remove_entity` | `coworkee entity remove` |
+| `add_property`, `change_property`, `remove_property` | `coworkee entity property add`, `change`, `remove`: a property of a generated entity in every file; places not in the generated shape are listed, not changed |
 | `import_entities` | `coworkee entity import` (database, OpenAPI or CSV) |
 | `add_migration` | `coworkee migrations add` |
 | `add_seed` | `coworkee seed add`: a [seed contributor](../fundamentals/persistence.md#seed-contributors) in the migrations project or a module; only the code, the migrations run it |

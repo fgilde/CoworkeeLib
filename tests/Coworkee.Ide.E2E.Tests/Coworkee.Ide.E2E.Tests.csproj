@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- coworkee ide as the IDEs start it (the CLI's build output, a generated app) in Chromium through Playwright -->
+  <!-- -p:SkipBrowserTests=true leaves the project out of a solution run; the workflows run the browser tests in a step of their own -->
+  <PropertyGroup Condition="'$(SkipBrowserTests)' == 'true'">
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+    <ProjectReference Include="..\..\src\Coworkee.Ide\Coworkee.Ide.csproj" />
+    <!-- built first; the tests start its own output (dotnet Coworkee.Cli.dll ide), as the installed tool runs -->
+    <ProjectReference Include="..\..\src\Coworkee.Cli\Coworkee.Cli.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="..\Coworkee.Cli.Tests\TemplateFixture.cs" Link="TemplateFixture.cs" />
+    <Compile Include="..\Coworkee.Cli.Tests\Dotnet.cs" Link="Dotnet.cs" />
+    <Compile Include="..\Coworkee.Cli.Tests\TempFolder.cs" Link="TempFolder.cs" />
+  </ItemGroup>
+</Project>

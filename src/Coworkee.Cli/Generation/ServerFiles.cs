@@ -82,10 +82,13 @@ internal static class ServerFiles
     /// <summary>Ctrl+K and /search find the entity by its text properties; a hit opens its list searched for it.</summary>
     public static string GlobalSearch(EntityModel e)
     {
-        var fields = e.Properties.Where(EntityModel.IsText).Select(p => $"e => e.{p.Name}").ToList();
+        var fields = e.Properties.Where(EntityModel.IsText).Select(SearchField).ToList();
         return fields.Count == 0 ? string.Empty
             : $"        context.Services.AddGlobalSearch<{e.Name}>(s => s.Fields({string.Join(", ", fields)}).Page(\"{e.Route}\"));\n";
     }
+
+    /// <summary>One field of <see cref="GlobalSearch"/>.</summary>
+    public static string SearchField(PropertySpec p) => $"e => e.{p.Name}";
 
     public static string Endpoint(EntityModel e) => $"        app.Map{e.Name}Endpoints();\n";
 
@@ -104,16 +107,14 @@ internal static class ServerFiles
 
     public static IEnumerable<GeneratedFile> Entity(EntityModel e)
     {
-        var contracts = $"src/{e.App}.Contracts/{e.Module}";
-        var root = $"src/{e.App}.{e.Module}";
-        var features = $"{root}/Features/{e.Plural}";
-        yield return new($"{contracts}/{e.Module}Permissions.{e.Plural}.cs", Permissions(e));
+        var files = e.Files;
+        yield return new(files.Permissions, Permissions(e));
         if (!e.CodeGen)
         {
-            yield return new($"{contracts}/{e.Name}Dto.cs", Dto(e));
+            yield return new(files.Dto, Dto(e));
         }
 
-        yield return new($"{contracts}/AddEdit{e.Name}Request.cs", $$"""
+        yield return new(files.Request, $$"""
             namespace {{e.App}}.Contracts.{{e.Module}};
 
             public sealed class AddEdit{{e.Name}}Request
@@ -122,27 +123,27 @@ internal static class ServerFiles
             }
 
             """);
-        yield return new($"{root}/Domain/{e.Name}.cs", Domain(e));
-        yield return new($"{root}/Persistence/{e.Name}ModelContributor.cs", ModelContributor(e));
-        yield return new($"{root}/Permissions/{e.Name}PermissionDefinitions.cs", PermissionDefinitions(e));
-        yield return new($"{features}/AddEdit{e.Name}.cs", CommandFiles.AddEdit(e));
+        yield return new(files.Domain, Domain(e));
+        yield return new(files.ModelContributor, ModelContributor(e));
+        yield return new(files.PermissionDefinitions, PermissionDefinitions(e));
+        yield return new(files.AddEdit, CommandFiles.AddEdit(e));
         if (CommandFiles.Validator(e) is { } validator)
         {
-            yield return new($"{features}/AddEdit{e.Name}Validator.cs", validator);
+            yield return new(files.Validator, validator);
         }
 
-        yield return new($"{features}/Delete{e.Plural}.cs", Delete(e));
+        yield return new(files.Delete, Delete(e));
         if (!e.CodeGen)
         {
-            yield return new($"{features}/{e.Name}Mapping.cs", CommandFiles.Mapping(e));
+            yield return new(files.Mapping, CommandFiles.Mapping(e));
         }
 
         if (e.Spec.Workflow is { } workflow)
         {
-            yield return new($"{features}/{e.Name}Workflow.cs", WorkflowFiles.Declaration(e, workflow));
+            yield return new(files.Workflow, WorkflowFiles.Declaration(e, workflow));
         }
 
-        yield return new($"{root}/Endpoints/{e.Name}Endpoints.cs", Endpoints(e));
+        yield return new(files.Endpoints, Endpoints(e));
     }
 
     private static string Permissions(EntityModel e) => $$"""
@@ -164,11 +165,9 @@ internal static class ServerFiles
 
     private static string Dto(EntityModel e)
     {
-        var members = e.Properties.Select(p => p.Type == PropertyType.Reference
-            ? $", {EntityModel.Type(p)} {p.Name}Id, {e.Name}Dto.{p.Name}Reference? {p.Name}"
-            : $", {EntityModel.Type(p)} {p.Name}");
+        var members = e.Properties.Select(p => DtoMember(e, p));
         var body = e.References.Any()
-            ? "\n{\n" + string.Join("\n", e.References.Select(p => $"    public sealed record {p.Name}Reference(Guid Id, string? {e.TargetDisplay(p)});\n")) + "}"
+            ? "\n{\n" + string.Join("\n", e.References.Select(p => ReferenceRecord(e, p))) + "}"
             : ";";
         return $$"""
             namespace {{e.App}}.Contracts.{{e.Module}};
@@ -177,6 +176,14 @@ internal static class ServerFiles
 
             """;
     }
+
+    /// <summary>One parameter of the DTO record with its leading comma; a reference brings its id too.</summary>
+    public static string DtoMember(EntityModel e, PropertySpec p) => p.Type == PropertyType.Reference
+        ? $", {EntityModel.Type(p)} {p.Name}Id, {e.Name}Dto.{p.Name}Reference? {p.Name}"
+        : $", {EntityModel.Type(p)} {p.Name}";
+
+    /// <summary>The record a reference of the DTO carries: the id and the display text of the target.</summary>
+    public static string ReferenceRecord(EntityModel e, PropertySpec p) => $"    public sealed record {p.Name}Reference(Guid Id, string? {e.TargetDisplay(p)});\n";
 
     private static string Domain(EntityModel e)
     {
@@ -200,7 +207,8 @@ internal static class ServerFiles
             """;
     }
 
-    private static string DomainMember(EntityModel e, PropertySpec p)
+    /// <summary>A property of the domain class with its facet and, for a reference, its navigation; each ends with an empty line.</summary>
+    public static string DomainMember(EntityModel e, PropertySpec p)
     {
         var facet = !p.Facet ? string.Empty
             : p.Type == PropertyType.Reference
@@ -229,7 +237,8 @@ internal static class ServerFiles
 
         """;
 
-    private static IEnumerable<string> Configuration(PropertySpec p)
+    /// <summary>The statements of the model contributor for one property, without indentation.</summary>
+    public static IEnumerable<string> Configuration(PropertySpec p)
     {
         if (EntityModel.MaxLength(p) is { } max)
         {

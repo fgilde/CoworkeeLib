@@ -196,6 +196,12 @@ in the app's folder with its output live, as on *Create*. The CLI asks nothing (
 
 The Azure CLI keeps its sign-in and settings in one folder, `~/.azure` unless the environment variable `AZURE_CONFIG_DIR` points elsewhere. With **Own Azure sign-in for this app** switched on, the Studio uses a folder of the app under your user profile, `~/.coworkee/azure/<app folder name>-<hash of the app's path>`, and shows where it is. Every `az` call of the wizard and the `coworkee deploy` process get `AZURE_CONFIG_DIR` set to it, and through the CLI the app host and its Azure CLI credential too. **Sign in** then signs in to that folder only; the global sign-in of the Azure CLI stays as it is. The folder holds tokens: it is never inside the repository, and neither the Studio nor the CLI writes it to a log. The deployment record notes only that the app uses its own sign-in (`"ownAzureSignIn": true`), so an update, from the Studio or with `coworkee deploy azure --apply --name <name>`, uses the same folder again. Switching it off for an update passes `--own-azure-sign-in false`.
 
+## Extensions
+
+**Extensions** in the title bar lists every Visual Studio install (2022 from 17.14 on) and every installed Rider version on this machine, with the installed version of the [IDE extension](ide-extensions.md) and the newest one from the `ide-v*` releases on GitHub. **Install**, **Update** and **Remove** work per IDE: for Visual Studio through `VSIXInstaller`, for Rider by unpacking the release zip into the plugins folder of that Rider version (downloads are checked against the release checksums). The IDE has to be closed; the card says so and continues once it is.
+
+![Extensions](../assets/screenshots/studio-extensions-light.webp)
+
 ## Help and the MCP server
 
 The help (`F1` or the question mark) explains the wizard, the CLI commands and the [MCP server](mcp.md): what `coworkee mcp` is, its tools, and the registration for Claude Code, Claude Desktop and VS Code with copy buttons.

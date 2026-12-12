@@ -1,3 +1,4 @@
+using Coworkee.Cli.Spec;
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;

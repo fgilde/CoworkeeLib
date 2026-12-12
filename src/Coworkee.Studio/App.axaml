@@ -22,6 +22,7 @@
 
   <Application.DataTemplates>
     <DataTemplate DataType="vm:WelcomeStep"><v:WelcomeView /></DataTemplate>
+    <DataTemplate DataType="vm:ExtensionsViewModel"><v:ExtensionsView /></DataTemplate>
     <DataTemplate DataType="vm:BasicsStep"><v:BasicsView /></DataTemplate>
     <DataTemplate DataType="vm:BrandingStep"><v:BrandingView /></DataTemplate>
     <DataTemplate DataType="vm:SignInStep"><v:SignInView /></DataTemplate>

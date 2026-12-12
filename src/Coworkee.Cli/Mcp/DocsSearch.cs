@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Coworkee.Ide;
 
 namespace Coworkee.Cli.Mcp;
 
@@ -35,6 +37,7 @@ internal static partial class DocsSearch
         ("Your first feature", "getting-started/first-feature/"),
         ("Command line", "getting-started/cli/"),
         ("Coworkee Studio", "getting-started/studio/"),
+        ("IDE extensions", "getting-started/ide-extensions/"),
         ("Manual setup", "getting-started/manual-setup/"),
         ("Starter specs", "getting-started/gallery/"),
         ("MCP server of the CLI", "getting-started/mcp/"),
@@ -122,38 +125,66 @@ internal static partial class DocsSearch
 
     public static async Task<string> SearchAsync(string query, HttpClient http, CancellationToken cancellationToken)
     {
-        var terms = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var terms = Terms(query);
         if (terms.Length == 0)
         {
             return "Give words to search for.";
         }
 
-        query = string.Join(' ', terms);
+        var (hits, offline) = await FindAsync(terms, http, cancellationToken);
+        return offline
+            ? "The search index is not reachable; pages by title:\n" + string.Join("\n", hits.Select(h => $"{h.Title} - {h.Url}"))
+            : hits.Count > 0 ? string.Join("\n", hits.Select(h => $"{h.Title} - {h.Url}\n  {h.Snippet}")) : $"Nothing found for '{string.Join(' ', terms)}'.";
+    }
+
+    /// <summary>The best pages for <paramref name="query"/> with absolute addresses; offline the pages whose title matches, without snippet.</summary>
+    public static async Task<IReadOnlyList<DocsHit>> HitsAsync(string query, HttpClient http, CancellationToken cancellationToken) =>
+        Terms(query) is { Length: > 0 } terms ? (await FindAsync(terms, http, cancellationToken)).Hits : [];
+
+    public static string Offline(IReadOnlyList<string> terms) =>
+        "The search index is not reachable; pages by title:\n" + string.Join("\n", OfflineHits(terms).Select(h => $"{h.Title} - {h.Url}"));
+
+    private static string[] Terms(string query) => query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static async Task<(IReadOnlyList<DocsHit> Hits, bool Offline)> FindAsync(string[] terms, HttpClient http, CancellationToken cancellationToken)
+    {
+        var query = string.Join(' ', terms);
         try
         {
-            var index = await http.GetFromJsonAsync<SearchIndex>(Site + "search/search_index.json", cancellationToken);
-            var hits = index!.Docs
+            var index = await IndexAsync(http, cancellationToken);
+            return ([.. index.Docs
                 .Where(d => !d.Location.StartsWith("de/", StringComparison.Ordinal))
                 .Select(d => (Doc: d, Text: Tags().Replace(d.Text, string.Empty)))
                 .Select(d => (d.Doc, d.Text, Score: Score(d.Doc.Title, d.Text, query, terms)))
                 .Where(h => h.Score > 0)
                 .OrderByDescending(h => h.Score)
                 .Take(8)
-                .Select(h => $"{h.Doc.Title} - {Site}{h.Doc.Location}\n  {Snippet(h.Text, terms)}")
-                .ToList();
-            return hits.Count > 0 ? string.Join("\n", hits) : $"Nothing found for '{query}'.";
+                .Select(h => new DocsHit(h.Doc.Title, Site + h.Doc.Location, Snippet(h.Text, terms)))], false);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            return Offline(terms);
+            cancellationToken.ThrowIfCancellationRequested();
+            return (OfflineHits(terms), true);
         }
     }
 
-    public static string Offline(IReadOnlyList<string> terms)
+    // the IDE searches as you type: the index is fetched once per client and kept for ten minutes
+    private static async Task<SearchIndex> IndexAsync(HttpClient http, CancellationToken cancellationToken)
+    {
+        if (Indexes.TryGetValue(http, out var cached) && DateTime.UtcNow - cached.At < TimeSpan.FromMinutes(10))
+        {
+            return cached.Index;
+        }
+
+        var index = await http.GetFromJsonAsync<SearchIndex>(Site + "search/search_index.json", cancellationToken) ?? throw new System.Text.Json.JsonException("The search index is empty.");
+        Indexes.AddOrUpdate(http, new CachedIndex(index, DateTime.UtcNow));
+        return index;
+    }
+
+    private static IReadOnlyList<DocsHit> OfflineHits(IReadOnlyList<string> terms)
     {
         var pages = Pages.Where(p => terms.Count == 0 || terms.Any(t => p.Title.Contains(t, StringComparison.OrdinalIgnoreCase) || p.Path.Contains(t, StringComparison.OrdinalIgnoreCase))).ToList();
-        return "The search index is not reachable; pages by title:\n"
-            + string.Join("\n", (pages.Count > 0 ? pages : Pages).Select(p => $"{p.Title} - {Site}{p.Path}"));
+        return [.. (pages.Count > 0 ? pages : Pages).Select(p => new DocsHit(p.Title, Site + p.Path, string.Empty))];
     }
 
     // the whole query in a title counts most; counts per term are capped, so long pages do not win by length
@@ -183,6 +214,10 @@ internal static partial class DocsSearch
         var start = Math.Max(0, at - 60);
         return text.Substring(start, Math.Min(200, text.Length - start)).ReplaceLineEndings(" ");
     }
+
+    private static readonly ConditionalWeakTable<HttpClient, CachedIndex> Indexes = [];
+
+    private sealed record CachedIndex(SearchIndex Index, DateTime At);
 
     private sealed record SearchIndex([property: JsonPropertyName("docs")] IReadOnlyList<SearchDoc> Docs);
 

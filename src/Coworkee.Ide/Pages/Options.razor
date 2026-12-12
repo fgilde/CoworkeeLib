@@ -1,0 +1,75 @@
+@page "/options"
+@inherits IdePage
+
+<PageTitle>@L["Options"]</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Options"]</MudText>
+    <MudSpacer />
+    <div style="width: 260px">
+        <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="200" Placeholder="@L["Search options"]" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Dense" Variant="Variant.Outlined" Clearable="true" data-testid="options-search" />
+    </div>
+</div>
+
+@if (_inferred)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["The app has no .coworkee/app.json: the values were read from its files."]</MudAlert>
+}
+
+<MudExpansionPanels MultiExpansion="true" Dense="true" Gutters="false" Elevation="0" Outlined="true">
+    @foreach (var group in Groups)
+    {
+        <MudExpansionPanel Text="@L[group.Key]" Expanded="@(group.Key == OptionCatalog.General || !string.IsNullOrWhiteSpace(_search))" data-testid="options-group">
+            @foreach (var option in group)
+            {
+                var unmet = OptionCatalog.Unmet(option, id => _values.GetValueOrDefault(id));
+                <div class="ide-option" data-testid="option" id="@($"option-{option.Id}")">
+                    <div class="ide-option-text">
+                        <MudText Typo="Typo.body2"><b>@L[option.Title]</b> <span class="ide-muted ide-mono">@option.Id</span></MudText>
+                        <MudText Typo="Typo.caption" Class="d-block">@L[option.Description]</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block ide-muted">@L[option.WhenToUse]</MudText>
+                        @if (unmet is not null)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block mud-warning-text">@L.Format("Needs {0}", unmet.ToString())</MudText>
+                        }
+                    </div>
+                    <div class="ide-option-control" @key="@($"{option.Id}-{_version}")">
+                        @switch (option.Kind)
+                        {
+                            case OptionKind.Bool:
+                                <MudSwitch T="bool" Value="@(Value(option) == "true")" ValueChanged="v => SwitchAsync(option, v)" Color="Color.Primary" Size="Size.Small"
+                                           Disabled="@(Busy || unmet is not null)" aria-label="@L[option.Title]" data-testid="@($"option-{option.Id}")" />
+                                break;
+                            case OptionKind.Choice when option.Choices is not null:
+                                <MudSelect T="string" Value="@Value(option)" ValueChanged="v => ChooseAsync(option, v)" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true"
+                                           Disabled="@(Busy || unmet is not null)" aria-label="@L[option.Title]" data-testid="@($"option-{option.Id}")">
+                                    @foreach (var choice in option.Choices)
+                                    {
+                                        <MudSelectItem Value="choice.Value"><span title="@Describe(option, choice)">@choice.Value</span></MudSelectItem>
+                                    }
+                                </MudSelect>
+                                break;
+                            case OptionKind.Multi when option.Choices is not null:
+                                var selected = Selected(option);
+                                <div class="d-flex flex-wrap gap-1" data-testid="@($"option-{option.Id}")">
+                                    @foreach (var choice in option.Choices)
+                                    {
+                                        var on = selected.Contains(choice.Value, StringComparer.OrdinalIgnoreCase);
+                                        <MudChip T="string" Size="Size.Small" Color="@(on ? Color.Primary : Color.Default)" Variant="@(on ? Variant.Filled : Variant.Outlined)"
+                                                 Disabled="@(Busy || unmet is not null)" title="@Describe(option, choice)" OnClick="() => ToggleAsync(option, choice.Value, on)"
+                                                 data-testid="option-chip" data-value="@choice.Value" data-on="@(on ? "true" : "false")">@choice.Value</MudChip>
+                                    }
+                                </div>
+                                break;
+                            default:
+                                <MudTextField T="string" Value="@Value(option)" ValueChanged="v => SetAsync(option, v)" Margin="Margin.Dense" Variant="Variant.Outlined"
+                                              Placeholder="@(option.Default ?? L["empty"])" Disabled="@(Busy || unmet is not null)" aria-label="@L[option.Title]" data-testid="@($"option-{option.Id}")" />
+                                break;
+                        }
+                    </div>
+                </div>
+            }
+        </MudExpansionPanel>
+    }
+</MudExpansionPanels>

@@ -1,0 +1,7 @@
+<Project>
+  <!-- the IDE shells build on their own (MSBuild from a VS install, Gradle): none of the library's props, analyzers or central versions -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

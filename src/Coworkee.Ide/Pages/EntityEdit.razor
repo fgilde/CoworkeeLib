@@ -1,0 +1,33 @@
+@page "/entities/edit"
+@inherits IdePage
+
+<PageTitle>@Entity</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@Module.@Entity</MudText>
+    <MudSpacer />
+    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" Disabled="Busy" OnClick="RemoveAsync" data-testid="entity-remove">@L["Remove entity"]</MudButton>
+</div>
+
+@if (_saved)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="entity-saved">
+        @L.Format("{0} is changed.", Entity ?? string.Empty)
+        <MudLink Href="@($"migrations?name=Change{Entity}")" Class="ml-2">@L["Add migration"]</MudLink>
+    </MudAlert>
+}
+
+@if (_properties is null)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" data-testid="not-generated">@L["This entity is not in the generated shape; edit it in the code."]</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.body2" Class="ide-muted mb-2">@L["Add, change or remove properties; the changes are shown before anything is written."]</MudText>
+    <PropertyGrid Properties="_properties" Entities="_entities" Enums="_enums" NewEnums="_newEnums" Changed="StateHasChanged" />
+    <div class="ide-toolbar mt-3">
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Busy || !Valid || Steps.Count == 0)" OnClick="SaveAsync" data-testid="entity-save">@L["Save"]</MudButton>
+        <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@(Busy || Steps.Count == 0)" OnClick="Load">@L["Discard changes"]</MudButton>
+        <MudText Typo="Typo.caption" Class="ide-muted">@(Steps.Count == 0 ? L["No changes"] : L.Format("Changes: {0}", Steps.Count))</MudText>
+    </div>
+}

@@ -321,6 +321,23 @@ coworkee entity add Crm Contact -p Email:email:required -p Customer:ref=Customer
 - Der Generator schreibt seine Dateien, während das Modul kompiliert. Deshalb baut die CLI das Modul am Ende einmal (dieser Build bricht am noch fehlenden DTO ab, so gewollt). Die Dateien beider `Generated`-Ordner gehören mit der Entity ins Repository.
 - Ein generiertes DTO enthält das generierte DTO einer referenzierten Entity. Referenzen müssen deshalb auf Entities desselben Moduls zeigen, deren DTO ebenfalls generiert wird; andere lehnt die CLI ab. Inverse Collections bleiben aus dem DTO draußen (`[IgnoreOnGeneration]`).
 
+### Erzeugte Entities ändern
+
+Eigenschaften, Entities und Module, die die CLI erzeugt hat, lassen sich später ändern und entfernen; die Befehle finden jede Stelle an ihrer erzeugten Form (Roslyn) und ändern sie dort:
+
+```bash
+coworkee entity property add Sales Order Note:text --dry-run
+coworkee entity property change Sales Order Total:money:required
+coworkee entity property remove Sales Order Note
+coworkee entity remove Sales Invoice
+coworkee module remove Legacy --dry-run
+```
+
+- `property add` und `change` nehmen dieselbe Syntax wie `--property`; `change` behält Name und Platz der Eigenschaft. Sie ändern Entity, Tabellen-Mapping, DTO, Request, Handler, Validator, Mapping, Seite, Suchfelder und die globale Suche.
+- `entity remove` löscht die Dateien der Entity und ihre Zeilen in der Modulklasse, in `Program.cs` des Web-Clients, in den Demo-Rollen (`DemoUsers.cs`) und in `.coworkee/app.json`; solange eine andere Entity auf sie verweist, lehnt es ab. `module remove` tut dasselbe für ein mit `module add` angelegtes Modul: Projekt, Contracts, Seiten, die Zeile der `.slnx`, die Projektreferenz und `[DependsOn]` des Datenbankmoduls; solange ein anderes Projekt darauf verweist, lehnt es ab.
+- Geändert wird nur Code in der Form, die die CLI erzeugt. Eine Stelle, die von Hand geändert wurde, fehlt oder mehrfach vorkommt, steht als `not changed <datei>: <stelle>: <grund>` in der Ausgabe und bleibt, wie sie ist; die Eigenschaft der Entity-Klasse selbst muss gefunden werden, sonst ändert sich gar nichts. Code außerhalb der erzeugten Dateien, der eine entfernte Entity oder ein entferntes Modul noch nutzt, wird aufgelistet (`reference: still uses ...`), nie geändert. Usings und Projektreferenzen bleiben.
+- `--dry-run` listet, was sich ändern würde. Alle Dateien werden zusammen geschrieben oder gar nicht. Danach eine Migration anlegen (die CLI nennt ihren Namen).
+
 ## Seed-Contributors
 
 `coworkee seed add <Name>` schreibt einen [Seed-Contributor](../fundamentals/persistence.md#seed-contributors): Daten, die jede Datenbank braucht, bei jedem Lauf vom Migrationsprojekt geprüft und geschrieben. Es erzeugt nur die Klasse; ausgeführt wird sie von den Migrationen (`coworkee run`, `coworkee db seed`, ein Deployment).
@@ -410,6 +427,10 @@ coworkee ui --spec shop.json
 
 `coworkee ui` startet Coworkee Studio, einen Desktop-Assistenten für Name, Titel, Logo, Farben, Module, Anmeldedesign, Theme und Entities; er legt die App mit dieser CLI an. Das Studio ist das globale Tool `Coworkee.Studio` (Befehl `coworkee-ui`): `coworkee ui` installiert es in der Version der CLI, wenn es fehlt, und aktualisiert es, wenn es älter ist. Weitere Argumente gehen an das Studio, siehe [Coworkee Studio](studio.md). Für lokale Builds: `--prerelease`, `--add-source <ordner>` und `--studio-version <version>`; eine ausdrücklich genannte Version, die älter als die installierte ist, wird ebenfalls installiert. `--prerelease` nimmt die neueste Vorabversion statt der Version der CLI und entfällt neben `--studio-version`.
 
+## IDE-Erweiterungen
+
+`coworkee ide --solution <ordner>` liefert die Seiten der [Erweiterungen für Visual Studio und Rider](ide-extensions.md) für eine Solution auf `127.0.0.1` und spricht über stdin und stdout mit der IDE. Die Erweiterungen starten es selbst; Optionen und Protokoll stehen auf [ihrer Seite](ide-extensions.md#coworkee-ide). `coworkee --version` gibt nur die Version aus (`0.1.57`), die die Erweiterungen mit der nötigen Version vergleichen.
+
 ## Weitere Befehle
 
 | Befehl | Was er tut |
@@ -418,6 +439,8 @@ coworkee ui --spec shop.json
 | `coworkee migrations add <name>` | `dotnet ef migrations add <name>` mit dem `*.Infrastructure`-Projekt als Projekt und Startprojekt; stellt die Solution vorher wieder her, wenn dieses Projekt noch nie wiederhergestellt wurde (frischer Clone oder Worktree) |
 | `coworkee module add <name>` | Ein Feature-Modul mit seiner ersten Entity, siehe oben |
 | `coworkee entity add <modul> <name>` | Eine weitere Entity in einem Modul, siehe oben |
+| `coworkee entity property add\|change\|remove <modul> <entity> <eigenschaft> [--dry-run]` | Eine Eigenschaft einer erzeugten Entity in allen Dateien, siehe [Erzeugte Entities ändern](#erzeugte-entities-andern) |
+| `coworkee entity remove <modul> <name> [--dry-run]`, `coworkee module remove <name> [--dry-run]` | Eine erzeugte Entity oder ein erzeugtes Modul samt Verdrahtung, siehe oben |
 | `coworkee entity import --from db\|openapi\|csv <quelle>` | Entities aus einer Datenbank, einem OpenAPI-Dokument oder einer CSV-Datei, siehe oben |
 | `coworkee texts export --lang <code> [--keys <glob>] [--out <datei>]` | Kopiert die Bibliothekstexte einer Sprache zum Ändern nach `src/<App>.Contracts/Localization/<code>.json` und führt sie mit dem Vorhandenen zusammen, siehe [Lokalisierung](../modules/localization.md#bibliothekstexte-andern) |
 | `coworkee options [--json]` | Die Optionen von `coworkee new` |
@@ -434,6 +457,7 @@ coworkee ui --spec shop.json
 | `coworkee doctor` | Prüft die Werkzeuge, siehe oben |
 | `coworkee ui` | Coworkee Studio |
 | `coworkee mcp` | [MCP-Server](mcp.md) über stdio |
+| `coworkee ide --solution <ordner>` | Die Seiten der [IDE-Erweiterungen](ide-extensions.md), gestartet von Visual Studio und Rider |
 
 `coworkee update` setzt nicht nur die Version. Die CLI bringt die Upgrade-Regeln jeder Coworkee-Version mit (`upgrade-rules.json`, aus dem [Changelog](../reference/changelog.md)): Für jede Version zwischen der der App und der neuen zeigt sie die Breaking Changes, erledigt, was sich automatisch erledigen lässt (Umbenennungen wie `PostgresFixture` zu `DatabaseFixture`, Paket- und SDK-Versionen, die älter sind, als die Version braucht, die Zeile für den Ladebildschirm in `App.razor`, einzelne Zeilen, die nach der Zeile eingefügt werden, zu der sie gehören, mit deren Einrückung, etwa `builder.ConfigureContainer(new DefaultServiceProviderFactory());` im Migrations-Host), und listet die Handarbeit mit jeder betroffenen Stelle als `datei:zeile` auf. Außerdem hebt sie die eigenen Nextended-Pins der App in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) an, die älter sind als die Nextended-Version, von der die neuen Coworkee-Pakete abhängen; ein niedrigerer Pin ließe den Restore mit NU1605 scheitern. Neuere Pins bleiben. `--dry-run` zeigt all das und ändert nichts. Danach führst du `dotnet restore` aus; die CLI sagt dir, wenn sich das Modell der Bibliothek geändert hat und eine Migration fällig ist (`coworkee migrations add CoworkeeUpdate`).
 

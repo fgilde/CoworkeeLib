@@ -1,0 +1,13 @@
+@page "/sales/tags"
+@using Shop.Contracts.Sales
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + SalesPermissions.Tags.View)]
+
+<PageHeader Title="Tags" Description="Manage tags." />
+<RealtimeSubscription Topic="type:Tag" OnEvent="_ => _table.ReloadAsync()" />
+<CoworkeeDataTable @ref="_table" T="TagDto" EntitySet="Tags" SearchFields="SearchFields" MultiSelection="true" ExportFileName="tags" DescribeItem="e => e.Id.ToString()"
+                   CreateText="New tag" CreatePermission="@SalesPermissions.Tags.Create" EditPermission="@SalesPermissions.Tags.Edit" DeletePermission="@SalesPermissions.Tags.Delete"
+                   OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
+    <Columns>
+        <PropertyColumn Property="e => e.Weight" Title="@L["Weight"]" />
+    </Columns>
+</CoworkeeDataTable>

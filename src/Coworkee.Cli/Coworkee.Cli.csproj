@@ -1,22 +1,29 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>coworkee</ToolCommandName>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- coworkee ide: the Web SDK carries the UI's static files (MudBlazor, blazor.web.js) into the tool; the .razor files live in Coworkee.Ide -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
     <Description>Coworkee command line: create a Coworkee application from switches or a JSON spec with modules, branding and entities, run it, add migrations, modules and entities, update the packages; MCP server for AI agents and launcher of Coworkee Studio.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- entity property/remove verbs read and edit the generated files (syntax only) -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <!-- the library texts travel inside the tool for coworkee texts export; the tool must not reference the library -->
     <EmbeddedResource Include="upgrade-rules.json" LogicalName="upgrade-rules.json" />
+    <Content Remove="upgrade-rules.json" />
     <EmbeddedResource Include="..\Coworkee.Localization\Localization\*.json" LogicalName="Texts.Ui.%(Filename).json" Link="Texts\Ui\%(Filename).json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Coworkee.Cli.Spec\Coworkee.Cli.Spec.csproj" />
+    <!-- coworkee ide: the UI of the IDE extensions -->
+    <ProjectReference Include="..\Coworkee.Ide\Coworkee.Ide.csproj" />
   </ItemGroup>
 </Project>

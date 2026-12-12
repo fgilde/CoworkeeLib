@@ -1,0 +1,56 @@
+@page "/modules"
+@inherits IdePage
+
+<PageTitle>@L["Modules"]</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Modules"]</MudText>
+    <MudSpacer />
+    <MudButton Href="modules/new" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" data-testid="module-new">@L["Add module"]</MudButton>
+</div>
+
+@if (_removed is not null)
+{
+    <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2" data-testid="module-removed">
+        @L.Format("Module {0} removed.", _removed)
+        <MudLink Href="@($"migrations?name=Remove{_removed}")" Class="ml-2">@L["Add migration"]</MudLink>
+    </MudAlert>
+}
+
+@if (_modules.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="ide-muted">@L["No modules yet."]</MudText>
+}
+else
+{
+    <MudSimpleTable Dense="true" Hover="true" data-testid="modules-table">
+        <thead>
+            <tr><th>@L["Module"]</th><th>@L["Entities"]</th><th></th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var module in _modules)
+            {
+                <tr data-testid="module-row">
+                    <td><b>@module.Name</b></td>
+                    <td>
+                        @foreach (var entity in module.Entities)
+                        {
+                            <MudLink Href="@($"entities/edit?module={module.Name}&entity={entity}")" Typo="Typo.body2" Class="mr-2">@entity</MudLink>
+                        }
+                    </td>
+                    <td>
+                        @if (module.Generated)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info" title="@L["Made with coworkee module add: the IDE can change and remove it."]">@L["generated"]</MudChip>
+                        }
+                    </td>
+                    <td class="text-right" style="white-space: nowrap">
+                        <MudButton Href="@($"entities/new?module={module.Name}")" Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add">@L["Add entity"]</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" Disabled="Busy"
+                                   OnClick="() => RemoveAsync(module.Name)" data-testid="module-remove">@L["Remove"]</MudButton>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}

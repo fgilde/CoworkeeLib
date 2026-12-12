@@ -48,6 +48,9 @@
   "deploy_more": ("Deployment" if de else "Deployment"),
   "mcp": ("Für KI-Assistenten" if de else "For AI assistants"),
   "mcp_t": ("<code>coworkee mcp</code> startet einen MCP-Server: Claude, Copilot und andere Assistenten legen Apps, Module und Migrationen über dieselben Befehle an." if de else "<code>coworkee mcp</code> starts an MCP server: Claude, Copilot and other assistants create apps, modules and migrations through the same commands."),
+  "ide": ("In Visual Studio und Rider" if de else "In Visual Studio and Rider"),
+  "ide_t": ("Die Coworkee-Erweiterungen zeigen in Visual Studio und Rider die Version der App und öffnen Module, Entities, Migrationen, Texte, Optionen, Datenbank und Start in einem Toolfenster neben dem Code, im Theme der IDE." if de else "The Coworkee extensions show the app's Coworkee version in Visual Studio and Rider and open modules, entities, migrations, texts, options, database and run in a tool window next to your code, in the IDE's theme."),
+  "ide_doc": ("IDE-Erweiterungen" if de else "IDE extensions"),
   "tour": ("Ein Rundgang durch die Demo-App" if de else "A tour of the demo app"),
   "tour_lead": ("Alles auf diesen Bildern kommt aus den Paketen. Die Demo-App bringt nur Katalog, Dokumente und Aufträge mit. (Die Screenshots sind auf Englisch, die Oberfläche gibt es in 23 Sprachen.)" if de else "Everything in these pictures comes from the packages. The demo app only adds catalog, documents and orders."),
   "gallery": ("Galerie" if de else "Gallery"),
@@ -533,6 +536,8 @@
             <h3>{% include ".icons/material/console.svg" %}{{ t.mcp }}</h3>
             <p>{{ t.mcp_t }}</p>
             {{ code("coworkee mcp") }}
+            <h3>{% include ".icons/material/microsoft-visual-studio.svg" %}{{ t.ide }}</h3>
+            <p>{{ t.ide_t }} <a href="{{ (base ~ 'getting-started/ide-extensions/') | url }}">{{ t.ide_doc }} {% include ".icons/material/arrow-right.svg" %}</a></p>
           </div>
         </div>
       </div>

@@ -1,0 +1,38 @@
+@page "/sales/orders"
+@using Shop.Contracts.Sales
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + SalesPermissions.Orders.View)]
+
+<PageHeader Title="Orders" Description="Manage orders." />
+<RealtimeSubscription Topic="type:Order" OnEvent="_ => _table.ReloadAsync()" />
+<CoworkeeDataTable @ref="_table" T="OrderDto" EntitySet="Orders" Expand="Customer" SearchFields="SearchFields" MultiSelection="true" ExportFileName="orders" DescribeItem="e => e.Number"
+                   CreateText="New order" CreatePermission="@SalesPermissions.Orders.Create" EditPermission="@SalesPermissions.Orders.Edit" DeletePermission="@SalesPermissions.Orders.Delete"
+                   OnCreate="CreateAsync" OnEdit="EditAsync" OnDelete="DeleteAsync">
+    <Columns>
+        <PropertyColumn Property="e => e.Number" Title="@L["Number"]" />
+        <PropertyColumn Property="e => e.Customer!.Name" Title="@L["Customer"]" />
+        <PropertyColumn Property="e => e.Status" Title="@L["Status"]">
+            <CellTemplate>@L[Coworkee.Contracts.Data.EnumLabels.Of(context.Item.Status)]</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="e => e.Total" Title="@L["Total"]" Format="N2" />
+        <PropertyColumn Property="e => e.Weight" Title="@L["Weight"]" />
+        <PropertyColumn Property="e => e.Count" Title="@L["Count"]" />
+        <PropertyColumn Property="e => e.Due" Title="@L["Due date"]">
+            <CellTemplate>@(context.Item.Due?.ToString("d"))</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="e => e.Pickup" Title="@L["Pickup"]" />
+        <PropertyColumn Property="e => e.ShippedAt" Title="@L["Shipped at"]">
+            <CellTemplate>@(context.Item.ShippedAt?.ToLocalTime().ToString("g"))</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="e => e.Contact" Title="@L["Contact"]" />
+        <PropertyColumn Property="e => e.Mail" Title="@L["Mail"]" />
+        <PropertyColumn Property="e => e.Site" Title="@L["Site"]" />
+        <PropertyColumn Property="e => e.Gift" Title="@L["Gift"]">
+            <CellTemplate>@L[context.Item.Gift ? "Yes" : "No"]</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="e => e.Express" Title="@L["Express"]">
+            <CellTemplate>@(context.Item.Express is { } flag ? L[flag ? "Yes" : "No"] : null)</CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="e => e.Code" Title="@L["Code"]" />
+        <PropertyColumn Property="e => e.Tag" Title="@L["Tag"]" />
+    </Columns>
+</CoworkeeDataTable>

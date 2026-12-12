@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Coworkee.Studio.ViewModels"
              xmlns:cli="using:Coworkee.Studio.Cli"
+             xmlns:spec="using:Coworkee.Cli.Spec"
              xmlns:l="using:Coworkee.Studio.Localization"
              x:Class="Coworkee.Studio.Views.MyAppsView"
              x:DataType="vm:MyAppsViewModel">
@@ -113,7 +114,7 @@
                     </ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="cli:AppEndpoint">
+                    <DataTemplate x:DataType="spec:AppEndpoint">
                       <Button Classes="ghost" Command="{Binding $parent[ItemsControl].((vm:MyAppViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" ToolTip.Tip="{Binding Url}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                           <PathIcon Classes="small" Data="{StaticResource Icon.OpenInNew}" />

@@ -1,0 +1,36 @@
+@page "/docs"
+@inherits IdePage
+
+<PageTitle>@L["Docs"]</PageTitle>
+
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1" Class="mb-2">@L["Docs"]</MudText>
+<div style="max-width: 640px" class="mb-3">
+    <MudTextField T="string" Value="_query" ValueChanged="SearchAsync" Immediate="true" DebounceInterval="300" Placeholder="@L["Search the Coworkee documentation"]"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Dense" Variant="Variant.Outlined" Clearable="true"
+                  AutoFocus="true" data-testid="docs-search" />
+</div>
+
+@if (_searching)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+}
+else if (_hits is { Count: 0 })
+{
+    <MudText Typo="Typo.body2" Class="ide-muted" data-testid="docs-none">@L.Format("Nothing found for {0}.", _query ?? string.Empty)</MudText>
+}
+else if (_hits is null)
+{
+    <MudText Typo="Typo.body2" Class="ide-muted">@L["Type words to search; the results open on the documentation site."]</MudText>
+}
+
+@foreach (var hit in _hits ?? [])
+{
+    <div class="ide-doc-hit" data-testid="docs-hit">
+        <a href="@hit.Url" target="_blank" rel="noopener" class="ide-doc-title">@hit.Title</a>
+        <MudText Typo="Typo.caption" Class="ide-muted ide-mono d-block">@hit.Url</MudText>
+        @if (hit.Snippet.Length > 0)
+        {
+            <MudText Typo="Typo.body2">@hit.Snippet</MudText>
+        }
+    </div>
+}

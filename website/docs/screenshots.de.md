@@ -5,7 +5,7 @@ description: "Anmeldung, Datentabellen, Administration, Grafana und Coworkee Stu
 
 # Screenshots
 
-Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), Web-Komponenten auf einer eigenen Website, die Werkzeuge ihres AppHosts und Coworkee Studio. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
+Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfiltern, lokalen Kopien, der API-Doku, dem Entwicklerportal, Webhooks, Regelalarmen, Dokumentextraktion, Workflows, Backups und Web-Komponenten in weiteren Themes (Midnight, Forest, Aubergine, Ember, Slate, Code, Sunset, Vampire, Mint, Solar), Web-Komponenten auf einer eigenen Website, die Werkzeuge ihres AppHosts, Coworkee Studio und die IDE-Erweiterungen in Visual Studio und Rider. Ein Klick vergrößert ein Bild, die Pfeiltasten blättern weiter, Esc schließt. Die App-Screenshots sind auf Englisch, Coworkee Studio zeigt sich auf Deutsch.
 
 <div class="cw-shots" markdown>
 
@@ -807,6 +807,46 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figure markdown>
 ![Coworkee Studio: die App wird angelegt](assets/screenshots/studio-generate-light-de.webp){ loading=lazy }
 <figcaption>Coworkee Studio: die App wird angelegt</figcaption>
+</figure>
+
+<figure markdown>
+![Coworkee Studio: die IDE-Erweiterungen pro IDE](assets/screenshots/studio-extensions-light-de.webp){ loading=lazy }
+<figcaption>Coworkee Studio: die IDE-Erweiterungen pro IDE</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio und Rider: das Coworkee-Toolfenster](assets/screenshots/ide-overview-dark.webp){ loading=lazy }
+<figcaption>Visual Studio und Rider: das Coworkee-Toolfenster</figcaption>
+</figure>
+
+<figure markdown>
+![IDE-Erweiterung: eine erzeugte Entity ändern](assets/screenshots/ide-entities-edit-dark.webp){ loading=lazy }
+<figcaption>IDE-Erweiterung: eine erzeugte Entity ändern</figcaption>
+</figure>
+
+<figure markdown>
+![IDE-Erweiterung: die Texte aller Sprachen](assets/screenshots/ide-texts-dark.webp){ loading=lazy }
+<figcaption>IDE-Erweiterung: die Texte aller Sprachen</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio: das Coworkee-Toolfenster und sein Kontextmenü](assets/screenshots/ide-visualstudio-dark.webp){ loading=lazy }
+<figcaption>Visual Studio: das Coworkee-Toolfenster und sein Kontextmenü</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio: eine erzeugte Entity ändern](assets/screenshots/ide-visualstudio-entity-dark.webp){ loading=lazy }
+<figcaption>Visual Studio: eine erzeugte Entity ändern</figcaption>
+</figure>
+
+<figure markdown>
+![Rider: das Coworkee-Toolfenster und die Statusleiste](assets/screenshots/ide-rider-light.webp){ loading=lazy }
+<figcaption>Rider: das Coworkee-Toolfenster und die Statusleiste</figcaption>
+</figure>
+
+<figure markdown>
+![Rider: die Texte aller Sprachen](assets/screenshots/ide-rider-texts-light.webp){ loading=lazy }
+<figcaption>Rider: die Texte aller Sprachen</figcaption>
 </figure>
 
 </div>

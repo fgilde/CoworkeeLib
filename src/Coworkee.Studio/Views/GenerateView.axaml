@@ -221,7 +221,7 @@
                     </ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="cli:AppEndpoint">
+                    <DataTemplate x:DataType="spec:AppEndpoint">
                       <Button Classes="ghost" Command="{Binding $parent[UserControl].((vm:GenerateStep)DataContext).App.OpenCommand}" CommandParameter="{Binding Url}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                           <PathIcon Classes="small" Data="{StaticResource Icon.OpenInNew}" Foreground="{DynamicResource Primary}" />

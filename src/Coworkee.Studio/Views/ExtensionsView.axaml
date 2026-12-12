@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Coworkee.Studio.ViewModels"
+             xmlns:l="using:Coworkee.Studio.Localization"
+             x:Class="Coworkee.Studio.Views.ExtensionsView"
+             x:DataType="vm:ExtensionsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="44,26,44,40" Spacing="18" MaxWidth="980" HorizontalAlignment="Left">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Classes="icon" Command="{Binding Main.ClosePageCommand}" ToolTip.Tip="{l:L Back}" VerticalAlignment="Top">
+          <PathIcon Data="{StaticResource Icon.ChevronLeft}" />
+        </Button>
+        <StackPanel Grid.Column="1" Margin="8,0,16,0" Spacing="4">
+          <TextBlock Classes="h1" Text="{l:L 'Extensions'}" />
+          <TextBlock Classes="muted" FontSize="14" TextWrapping="Wrap"
+                     Text="{l:L 'The Coworkee pages inside Visual Studio and Rider: entities, texts and migrations next to your code. Install, update and remove the extension for every IDE on this machine.'}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Border Classes="chip teal" IsVisible="{Binding Latest, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center">
+            <TextBlock Text="{Binding LatestText}" />
+          </Border>
+          <Button Classes="ghost" Command="{Binding RefreshCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Classes="small" Data="{StaticResource Icon.Restart}" />
+              <TextBlock Text="{l:L 'Refresh'}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsLoading}">
+        <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+        <TextBlock Classes="caption" Text="{l:L 'Looking for Visual Studio and Rider…'}" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <Border Classes="soft" IsVisible="{Binding HasNoRelease}" Padding="16,12">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Classes="small" Data="{StaticResource Icon.Info}" Foreground="{DynamicResource Warning}" />
+          <TextBlock Classes="caption" TextWrapping="Wrap"
+                     Text="{l:L 'The newest release of the extensions could not be loaded; check the connection and refresh.'}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="soft" IsVisible="{Binding IsEmpty}" Padding="22">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h3" Text="{l:L 'No Visual Studio or Rider found'}" />
+          <TextBlock Classes="caption" TextWrapping="Wrap"
+                     Text="{l:L 'The Studio finds Visual Studio 2022 and newer through vswhere, and Rider 2024.3 and newer through the JetBrains settings folders.'}" />
+        </StackPanel>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Cards}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ExtensionCardViewModel">
+            <Border Classes="card" Padding="20,16">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Panel Width="44" Height="44" VerticalAlignment="Top">
+                    <Border CornerRadius="12" Background="#865FC5" IsVisible="{Binding IsVisualStudio}">
+                      <TextBlock Text="VS" Foreground="White" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Border CornerRadius="12" IsVisible="{Binding !IsVisualStudio}">
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                          <GradientStop Offset="0" Color="#DD1265" />
+                          <GradientStop Offset="0.6" Color="#FF5A1F" />
+                          <GradientStop Offset="1" Color="#FDB60D" />
+                        </LinearGradientBrush>
+                      </Border.Background>
+                      <TextBlock Text="RD" Foreground="White" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                  </Panel>
+                  <StackPanel Grid.Column="1" Margin="14,0" Spacing="2">
+                    <TextBlock Classes="h3" Text="{Binding Title}" />
+                    <TextBlock Classes="mono caption" Text="{Binding Details}" TextTrimming="LeadingCharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Details}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                      <PathIcon Classes="small" Data="{StaticResource Icon.CheckCircle}" Foreground="{DynamicResource Success}" IsVisible="{Binding IsCurrent}" />
+                      <PathIcon Classes="small" Data="{StaticResource Icon.AlertCircle}" Foreground="{DynamicResource Warning}" IsVisible="{Binding HasAction}" />
+                      <TextBlock Classes="body" Text="{Binding StateText}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
+                    <Button Classes="ghost" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" IsEnabled="{Binding IsIdle}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Classes="small" Data="{StaticResource Icon.Delete}" />
+                        <TextBlock Text="{l:L 'Remove'}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="primary" Command="{Binding ActionCommand}" IsVisible="{Binding HasAction}" IsEnabled="{Binding IsIdle}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Classes="small" Data="{StaticResource Icon.Extension}" />
+                        <TextBlock Text="{Binding ActionText}" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+
+                <Border Background="{DynamicResource WarningSoft}" CornerRadius="10" Padding="12,8" IsVisible="{Binding IsBlocked}">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <PathIcon Classes="small" Data="{StaticResource Icon.Alert}" Foreground="{DynamicResource Warning}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Margin="8,0" Text="{Binding BlockedText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                      <Button Classes="ghost" Content="{l:L 'Continue once it is closed'}" Command="{Binding WaitCommand}" IsVisible="{Binding !WaitCommand.IsRunning}" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding WaitCommand.IsRunning}">
+                        <ProgressBar IsIndeterminate="True" Width="60" VerticalAlignment="Center" />
+                        <TextBlock Classes="caption" Text="{l:L 'Waiting…'}" VerticalAlignment="Center" />
+                        <Button Classes="link" Content="{l:L 'Cancel'}" Command="{Binding WaitCancelCommand}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <Border Classes="code" CornerRadius="10" Padding="12,8" IsVisible="{Binding Output.Count}">
+                  <ItemsControl ItemsSource="{Binding Output}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource CodeText}" FontSize="12" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Border>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
