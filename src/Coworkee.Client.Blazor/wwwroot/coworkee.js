@@ -552,3 +552,10 @@ export function unwatchIdle() {
 export function scrollToSection(id) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+// the environment page locks once its tab stayed hidden for more than a minute: it hears when the tab is hidden or shown again
+export function watchHidden(dotnet) {
+    const changed = () => dotnet.invokeMethodAsync('HiddenChanged', document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', changed);
+    return { stop: () => document.removeEventListener('visibilitychange', changed) };
+}

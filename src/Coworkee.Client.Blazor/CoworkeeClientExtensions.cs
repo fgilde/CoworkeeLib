@@ -31,6 +31,7 @@ public static class CoworkeeClientExtensions
         });
         services.AddHttpClient<Localization.ILocalizationApi, Localization.LocalizationApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Realtime.IRealtimeWatchApi, Realtime.RealtimeWatchApi>(client => client.BaseAddress = baseAddress);
+        services.AddHttpClient<Monitoring.IEnvironmentApi, Monitoring.EnvironmentApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<ExtendedAttributes.IExtendedAttributesApi, ExtendedAttributes.ExtendedAttributesApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Chat.IChatApi, Chat.ChatApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<Chat.IChatCallApi, Chat.ChatCallApi>(client => client.BaseAddress = baseAddress);
