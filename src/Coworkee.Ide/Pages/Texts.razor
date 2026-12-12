@@ -1,0 +1,76 @@
+@page "/texts"
+@inherits IdePage
+
+<PageTitle>@L["Texts"]</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Texts"]</MudText>
+    <MudSpacer />
+    <div style="width: 260px">
+        <MudTextField T="string" @bind-Value="_search" Immediate="true" DebounceInterval="200" Placeholder="@L["Search texts"]" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Margin="Margin.Dense" Variant="Variant.Outlined" Clearable="true" data-testid="texts-search" />
+    </div>
+    <MudSwitch T="bool" @bind-Value="_missingOnly" Color="Color.Warning" Size="Size.Small" Label="@L["Missing only"]" data-testid="texts-missing" />
+</div>
+
+@if (_languages.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["The app has no language files yet: add a language below."]</MudAlert>
+}
+
+<details class="ide-section" data-testid="texts-languages">
+    <summary><MudText Typo="Typo.subtitle2" HtmlTag="span">@L["Languages and library texts"]</MudText></summary>
+    <div class="ide-toolbar mt-2">
+        <div style="width: 200px">
+            <MudSelect T="string" @bind-Value="_newLanguage" Label="@L["Language"]" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true" data-testid="texts-new-language">
+                @foreach (var choice in _available)
+                {
+                    <MudSelectItem Value="choice">@choice</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(Busy || _newLanguage is null)" OnClick="AddLanguageAsync" data-testid="texts-add-language">@L["Add language"]</MudButton>
+        <MudDivider Vertical="true" FlexItem="true" Class="mx-2" />
+        <div style="width: 160px">
+            <MudSelect T="string" @bind-Value="_exportLanguage" Label="@L["Language"]" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true" data-testid="texts-export-language">
+                @foreach (var choice in _languages)
+                {
+                    <MudSelectItem Value="choice">@choice</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <div style="width: 200px">
+            <MudTextField T="string" @bind-Value="_keys" Label="@L["Keys (optional)"]" Placeholder="Filter* or /^Sign/" Margin="Margin.Dense" Variant="Variant.Outlined" data-testid="texts-export-keys" />
+        </div>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(Busy || _exportLanguage is null)" OnClick="ExportAsync" data-testid="texts-export">@L["Export library texts"]</MudButton>
+    </div>
+    <MudText Typo="Typo.caption" Class="ide-muted">@L["Export copies the library's texts of a language into the app's file so you can change them; existing keys keep their text."]</MudText>
+</details>
+
+<MudDataGrid T="Row" Items="Visible" Dense="true" Hover="true" FixedHeader="true" Height="calc(100vh - 230px)" RowsPerPage="50" Filterable="false" SortMode="SortMode.None"
+             Class="ide-texts" data-testid="texts-grid">
+    <Columns>
+        <TemplateColumn T="Row" Title="@L["Key (English)"]" CellClass="ide-text-key">
+            <CellTemplate>
+                <span title="@context.Item.Key">@context.Item.Key</span>
+            </CellTemplate>
+        </TemplateColumn>
+        @foreach (var language in _languages)
+        {
+            <TemplateColumn T="Row" Title="@language">
+                <CellTemplate>
+                    <div class="@(context.Item.Values[language] is null ? "ide-missing" : null)" data-testid="@($"cell-{language}")">
+                        <MudTextField T="string" Value="@context.Item.Values[language]" ValueChanged="v => Save(context.Item, language, v)" Placeholder="@L["missing"]"
+                                      Margin="Margin.Dense" Variant="Variant.Text" Underline="false" Sizing="InputSizing.Auto" Lines="1" Class="ide-cell" aria-label="@($"{context.Item.Key} ({language})")" />
+                    </div>
+                </CellTemplate>
+            </TemplateColumn>
+        }
+    </Columns>
+    <NoRecordsContent>
+        <MudText Typo="Typo.body2" Class="ide-muted">@(_missingOnly ? L["No missing translations."] : L["No texts."])</MudText>
+    </NoRecordsContent>
+    <PagerContent>
+        <MudDataGridPager T="Row" PageSizeOptions="[25, 50, 100, 250]" />
+    </PagerContent>
+</MudDataGrid>

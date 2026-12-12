@@ -71,3 +71,9 @@ a:focus-visible, button:focus-visible, .mud-nav-link:focus-visible { outline: 1p
 .ide-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-bottom: 8px; }
 .ide-entity-table table { table-layout: fixed; }
 .ide-entity-table th:nth-child(1), .ide-entity-table th:nth-child(2), .ide-entity-table th:nth-child(3) { width: 22%; }
+.ide-texts .ide-text-key { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ide-texts .mud-table-cell { vertical-align: top; }
+.ide-missing { background: rgba(var(--mud-palette-warning-rgb), 0.14); border-radius: 2px; padding: 0 4px; }
+.ide-cell { margin-top: 0 !important; }
+.ide-cell textarea, .ide-cell input { font-size: inherit; padding: 2px 0 !important; }
+details.ide-section > summary { cursor: pointer; list-style-position: inside; }
