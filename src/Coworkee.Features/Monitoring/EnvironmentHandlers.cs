@@ -56,7 +56,7 @@ internal sealed class EnvironmentHandlers(EnvironmentAccess access, EnvironmentS
         var source = variable.KeyVaultUrl is not null ? EnvironmentValueSource.KeyVault
             : variable.SecretRef is not null ? EnvironmentValueSource.Secret
             : EnvironmentValueSource.Variable;
-        var secret = source == EnvironmentValueSource.Secret || (source == EnvironmentValueSource.Variable && SecretNames.LooksSecret(variable.Name));
+        var secret = source == EnvironmentValueSource.Secret || (source == EnvironmentValueSource.Variable && SecretNames.LooksSecret(variable.Name, variable.Value));
         var value = source == EnvironmentValueSource.KeyVault ? variable.KeyVaultUrl : secret ? null : variable.Value;
         return new EnvironmentVariableDto(variable.Name, value, secret, source, variable.SecretRef);
     }
