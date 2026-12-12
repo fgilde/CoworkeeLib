@@ -160,7 +160,8 @@ public sealed class PdfTemplatesTests : ClientTestBase
         var picker = editor.FindComponent<MudAutocomplete<DocumentRecordDto>>().Instance;
         (await picker.SearchFunc!("blue", CancellationToken.None)).Single().Text.ShouldBe("Blue box");
         await editor.InvokeAsync(() => picker.ValueChanged.InvokeAsync(new DocumentRecordDto("7", "Blue box")));
-        await _pdf.Received(1).PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.EntitySet == "Parcels"), "Parcels", "7", ExportFileFormat.Pdf, Arg.Any<CancellationToken>());
+        // at least once: on a slow machine the debounced preview of the set change may also run after the pick
+        await _pdf.Received().PreviewAsync(Arg.Is<SavePdfTemplateRequest>(r => r.EntitySet == "Parcels"), "Parcels", "7", ExportFileFormat.Pdf, Arg.Any<CancellationToken>());
 
         await editor.InvokeAsync(() => editor.Find("[data-testid='save-pdf-template']").ClickAsync(new()));
         await _pdf.Received(1).SaveTemplateAsync("Ops.Note",
