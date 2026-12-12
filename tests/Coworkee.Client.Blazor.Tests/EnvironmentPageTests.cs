@@ -92,6 +92,28 @@ public sealed class EnvironmentPageTests : ClientTestBase
     }
 
     [Fact]
+    public void The_origin_shows_one_chip_per_fact()
+    {
+        Listing(resources: Api with
+        {
+            Variables =
+            [
+                .. Api.Variables,
+                new("Mail__Smtp__Password", null, true, EnvironmentValueSource.Variable, null),
+                new("Signing__Key", "https://fake.vault.azure.net/secrets/signing-key", false, EnvironmentValueSource.KeyVault, "signing-key"),
+            ],
+        });
+        var page = RenderPage();
+        string[] Chips(string name) => [.. Row(page, name).QuerySelectorAll("[data-chip]").Select(c => c.TextContent.Trim())];
+
+        Chips("ASPNETCORE_ENVIRONMENT").ShouldBe(["Variable"]);
+        Chips("ConnectionStrings__db").ShouldBe(["Secret"]);
+        Chips("Mail__Smtp__Password").ShouldBe(["Secret", "Variable"]);
+        Chips("Signing__Key").ShouldBe(["Key Vault"]);
+        Row(page, "Signing__Key").QuerySelector("[data-value]")!.TextContent.ShouldBe("https://fake.vault.azure.net/secrets/signing-key");
+    }
+
+    [Fact]
     public async Task Every_copy_of_a_secret_reads_it_again()
     {
         Listing();

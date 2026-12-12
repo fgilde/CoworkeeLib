@@ -44,6 +44,7 @@ public sealed class FeaturesApp : DatabaseFixture
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration["Coworkee:SetupToken"] = "token";
+        builder.Configuration["Coworkee:OpenApi:Enabled"] = "true";
         builder.Configuration["ConnectionStrings:test"] = ConnectionString;
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
         builder.AddCoworkee<TestFeaturesModule>();

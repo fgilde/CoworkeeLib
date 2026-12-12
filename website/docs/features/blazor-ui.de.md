@@ -102,6 +102,22 @@ Eine eigene Karte setzt `Links` (`StatusLink(Title, Url, Icon, External)`, das I
 
 ![Karten Virenschutz und Nachrichtenbus](../assets/screenshots/system-status-antivirus-messagebus-dark.webp)
 
+## Umgebung
+
+*Administration → Überwachung → Umgebung* (`/cw/admin/environment`) listet jede Umgebungsvariable und jedes Secret der Bereitstellung: eine Karte je Ressource (Projekte, Container, Jobs) mit ihrem Image, einer Tabelle aus Name, Wert und Herkunft, einer Suche über Namen und Klartextwerte und einem Chip je Art. Sie ist nur für die Administratoren des System-Mandanten: Geprüft wird ihre Rolle `admin` im System-Mandanten, keine Berechtigung, die ein Administrator an andere vergeben könnte, und der Navigationseintrag erscheint sonst niemandem. Alle anderen bekommen 403 mit dem Code `environment.system_admin_only`.
+
+**Eine frische Anmeldung.** Die Seite öffnet gesperrt. *Entsperren* schickt den Browser über `/bff/login?returnUrl=...&prompt=login&max_age=0`: Der Benutzer meldet sich erneut an (Passwort, dann der zweite Faktor oder Passkey, falls eingerichtet; ein externer OpenID-Connect-Anbieter wird mit `prompt=login` gefragt). Der Auth-Server schreibt den Zeitpunkt dieser Anmeldung als `auth_time` in Access- und ID-Token (eine Erneuerung behält ihn), und die API antwortet nur, solange er höchstens 5 Minuten alt ist; sonst 401 mit dem Code `environment.step_up_required` und `WWW-Authenticate: Bearer error="insufficient_user_authentication", max_age="300"` (RFC 9470), das der BFF weiterreicht, ohne die Sitzung zu beenden. Ein Countdown zeigt die verbleibende Zeit; bei 0 oder wenn der Tab länger als eine Minute verborgen war, verwirft die Seite alle geladenen Werte aus dem Speicher und sperrt wieder. Eine stille Verlängerung gibt es nicht.
+
+**Maskierung.** Ein Secret einer Container-App (`secretRef`) und eine Variable, deren Name nach Secret aussieht (`PASSWORD`, `SECRET`, `TOKEN`, `PWD`, `KEY`, `KEYS`, `ConnectionStrings__...`), kommen ohne Wert: Die Liste trägt nie einen. Das Auge holt den Wert einmal (`POST /api/v1/admin/environment/{resource}/value` mit `purpose: "reveal"`) und behält ihn im Speicher, bis die Seite sperrt; Kopieren eines Secrets holt ihn jedes Mal (`purpose: "copy"`), Kopieren eines Klartextwerts ruft nichts auf. *Als .env kopieren* auf einer Karte kopiert ihre Variablen im `.env`-Format, eine Key-Vault-Referenz als Kommentar mit ihrer URL. Die Spalte Herkunft sagt, woher ein Wert kommt: *Variable*, *Secret* (ein Secret der Container-App) oder *Key Vault* (statt eines Werts steht seine URL da). Werte werden bei Bedarf gelesen: kein Echtzeit-Update, der Aktualisieren-Button lädt die Liste neu.
+
+**Sicherheitsprotokoll.** Das Öffnen der Seite schreibt `EnvironmentViewed` (die Quelle und die Zahl der Ressourcen), jeder geholte Wert `EnvironmentValueRead` (Ressource, Name und Zweck, nie den Wert); ein abgewiesener Administrator eines anderen Mandanten schreibt ein fehlgeschlagenes `EnvironmentViewed`. Die Endpunkte bleiben aus dem Anfrageprotokoll heraus und antworten mit `Cache-Control: no-store`.
+
+**Woher die Werte kommen.** Lokal der eigene Prozess der API; die übrigen Ressourcen stehen im Aspire-Dashboard, das die Seite verlinkt. In Azure Container Apps mit `options.EnvironmentView.Azure = true` im App-Host jede Container-App und jeder Job der Ressourcengruppe der App (siehe [Deployment: die Umgebungsansicht](../hosting/deployment.md#die-umgebungsansicht)); ohne das zeigt die Seite die eigenen Variablen der API und sagt, wie man die Azure-Quelle einschaltet.
+
+![Die Seite Umgebung vor der frischen Anmeldung](../assets/screenshots/environment-locked-light.webp)
+
+![Die Umgebung einer Bereitstellung mit einem aufgedeckten Connection String](../assets/screenshots/environment-dark.webp)
+
 **Stand:** Die Admin-Seiten der Bibliothek liegen unter `/cw/admin/...` (siehe [Seiten der Bibliothek](../ui/customizing.md#seiten-der-bibliothek)). Gruppierte Zeilen lassen sich nicht virtualisieren, eine gruppierte Tabelle fällt deshalb auf den Pager zurück.
 
 Referenz: [Client und Layout](../ui/client.md), [Datentabellen](../ui/data-table.md), [Smartphones, installierbare App und Push](../ui/phones-and-pwa.md), [Komponenten ersetzen](../ui/customizing.md), [Themes](../modules/theming.md), [Anmeldeseiten](../security/sign-in-pages.md).

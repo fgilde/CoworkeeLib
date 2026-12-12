@@ -2,6 +2,16 @@
 
 Changes that need action in apps built on Coworkee. Newest first.
 
+## Unreleased
+
+- New admin page *Environment* (*Administration → Monitoring*, `/cw/admin/environment`, page key `environment`): every environment variable and secret of the deployment, for the administrators of the system tenant only (their `admin` role, no permission), after a sign-in of the last 5 minutes. Secrets come masked and are fetched one by one (reveal, copy, *Copy as .env*); the page locks after 5 minutes or a minute in a hidden tab. New endpoints `GET /api/v1/admin/environment` and `POST /api/v1/admin/environment/{resource}/value`; the TypeScript client knows them. Regenerate your OpenAPI snapshots and SDKs. See [Environment](../features/blazor-ui.md#environment).
+- Auth server: access and ID tokens carry `auth_time`, the time of the last interactive sign-in (a refresh keeps it). `prompt=login` and `max_age` on `/connect/authorize` are honoured: the user signs in again, an external provider is asked with `prompt=login`. No action needed.
+- BFF: `/bff/login` passes `prompt=login` and `max_age` (0 to 86400) on to the auth server; a second sign-in replaces the session and its tokens. A 401 of the API with `WWW-Authenticate: ... error="insufficient_user_authentication"` (RFC 9470) keeps the session instead of ending it. No action needed.
+- `ICurrentUser.AuthenticatedAt` (the `auth_time` of the token) is a default member: own implementations change nothing.
+- Security log: new actions `EnvironmentViewed` and `EnvironmentValueRead` (never the value).
+- Aspire: `options.EnvironmentView.Azure = true` deploys, for Azure Container Apps, a managed identity for the API and a custom role that reads the container apps and jobs of the app's resource group and their secrets, assignable only in that group; the deploying account needs *Owner* or *User Access Administrator* on the group. Off by default; the page then shows the API's own variables. See [Deployment: the environment view](../hosting/deployment.md#the-environment-view).
+- New texts in all 22 language files.
+
 ## 0.1.56 (2026-12-12)
 
 - Postgres: every required list column (`text[]`, `uuid[]`, ...) of the library and of the app has the database default `'{}'`. A migration adding such a column to a table with rows failed with 23502 without it: the 0.1.45 migration adding `cw.ApiKeys.AllowedIpRanges` and `Origins` failed on every database that had API keys. Postgres apps add a migration (`coworkee migrations add ArrayDefaults`; it only sets the defaults, `coworkee update` lists it); SQL Server and SQLite apps change nothing. An app stuck on the 0.1.45 migration adds `defaultValueSql: "'{}'"` to both `AddColumn` calls of it (it was never applied where it failed) and runs the migrations again; the 0.1.56 upgrade rule points to it. The template's migration has the defaults. See [Persistence](../fundamentals/persistence.md).

@@ -9,6 +9,7 @@ using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Monitoring;
 using Coworkee.Infrastructure.Auditing;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -172,6 +173,18 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
 
         endpoints.Count.ShouldBe(2);
         endpoints.ShouldAllBe(e => e.Metadata.GetMetadata<SkipRequestLogAttribute>() != null);
+    }
+
+    // the TypeScript client and the SDKs are generated from this document
+    [Fact]
+    public async Task The_OpenAPI_document_describes_the_environment_endpoints()
+    {
+        var document = await app.App.GetTestClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json", Ct);
+
+        var paths = document.GetProperty("paths");
+        paths.GetProperty(Url).TryGetProperty("get", out _).ShouldBeTrue();
+        paths.GetProperty(Url + "/{resource}/value").TryGetProperty("post", out _).ShouldBeTrue();
+        document.GetProperty("components").GetProperty("schemas").TryGetProperty(nameof(EnvironmentListingDto), out _).ShouldBeTrue();
     }
 
     private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)

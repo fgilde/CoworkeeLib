@@ -118,11 +118,15 @@ else
                                         </div>
                                     </td>
                                     <td style="white-space:nowrap">
+                                        @* a secret of the container app is one chip; a variable whose name looks secret shows both *@
                                         @if (variable.Secret)
                                         {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Key">@L["Secret"]</MudChip>
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Key" data-chip="secret">@L["Secret"]</MudChip>
                                         }
-                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@L[SourceText(variable.Source)]</MudChip>
+                                        @if (variable.Source != EnvironmentValueSource.Secret)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" data-chip="source">@L[SourceText(variable.Source)]</MudChip>
+                                        }
                                     </td>
                                 </tr>
                             }

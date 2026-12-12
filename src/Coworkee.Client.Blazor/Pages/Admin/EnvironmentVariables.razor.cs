@@ -289,12 +289,7 @@ public partial class EnvironmentVariables
         _ => Icons.Material.Outlined.Inventory2,
     };
 
-    private static string SourceText(EnvironmentValueSource source) => source switch
-    {
-        EnvironmentValueSource.Secret => "Secret",
-        EnvironmentValueSource.KeyVault => "Key Vault",
-        _ => "Variable",
-    };
+    private static string SourceText(EnvironmentValueSource source) => source == EnvironmentValueSource.KeyVault ? "Key Vault" : "Variable";
 
     public async ValueTask DisposeAsync()
     {
