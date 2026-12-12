@@ -61,6 +61,21 @@ public sealed class ResultLinkTests(AiApp app) : IAsyncLifetime
         failed["content"]!.ToJsonString().ShouldNotContain("link");
     }
 
+    // the link is filled from what the model gets: a property a response filter removed never comes back through it
+    [Fact]
+    public void A_link_takes_its_values_from_the_filtered_result()
+    {
+        var shaped = """{"id":"7"}""";
+
+        AiResultLinks.With(shaped, typeof(SecretCard), new OpenNoteCard("Plan")).ShouldBe(shaped);
+        JsonNode.Parse(AiResultLinks.With("""{"id":"7","code":"X 1"}""", typeof(SecretCard), new OpenNoteCard("Plan")))!["link"]!.GetValue<string>().ShouldBe("/cards/X%201");
+        // a bare result is {Result}; the request fills what the result does not have
+        JsonNode.Parse(AiResultLinks.With("\"42\"", typeof(string), new AddNote("Big plan")))!["link"]!.GetValue<string>().ShouldBe("/notes/by-title/Big%20plan");
+    }
+
+    [EntityPage("/cards/{Code}")]
+    private sealed record SecretCard(string Id, string Code);
+
     [Fact]
     public void The_direct_chat_links_to_its_conversation() =>
         typeof(ChatConversationDto).GetCustomAttribute<EntityPageAttribute>()!.Template.ShouldBe("/chat?c={Id}");
