@@ -1,7 +1,7 @@
 @attribute [Authorize(Policy = PermissionPolicy.Prefix + MailPermissions.Campaigns.Send)]
 
 <PageHeader Title="Mail campaigns" Description="Send one of your mail templates to many users of this tenant, now or at a chosen time.">
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="CreateAsync" data-testid="new-campaign">@L["New campaign"]</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="CreateAsync" data-testid="new-campaign" data-guide="action:mail-campaigns:new">@L["New campaign"]</MudButton>
 </PageHeader>
 <MudSimpleTable Dense="Density.Dense" Hover="true">
     <thead><tr><th>@L["Name"]</th><th>@L["Template"]</th><th>@L["Status"]</th><th>@L["Sent"]</th><th>@L["Date"]</th><th></th></tr></thead>

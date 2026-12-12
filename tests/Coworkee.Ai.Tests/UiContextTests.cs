@@ -47,7 +47,7 @@ public sealed class UiContextTests(AiApp app) : IAsyncLifetime
         await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("How do I change the colors?", Ui));
 
         var system = SystemOf(app.Claude.Requests.Single());
-        system.ShouldContain("Administration > System > Themes (/admin/themes): Colors, fonts and logo of the app.");
+        system.ShouldContain("Administration > System > Themes (/admin/themes)");
         system.ShouldContain("Administration > Identity > Users (/admin/users)");
         system.ShouldContain("Current page: Users (/admin/users)");
         system.ShouldContain("Ocean");
@@ -66,6 +66,36 @@ public sealed class UiContextTests(AiApp app) : IAsyncLifetime
         system.Length.ShouldBeLessThan(7_000);
         system.ShouldContain("Group > Page 0 (/pages/0)");
         system.ShouldNotContain(new string('d', 300));
+    }
+
+    [Fact]
+    public async Task The_prompt_lists_the_menu_without_descriptions_and_points_to_find_pages()
+    {
+        app.Claude.Text("ok");
+
+        await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("hi", Ui));
+
+        var system = SystemOf(app.Claude.Requests.Single());
+        system.ShouldNotContain("Colors, fonts and logo of the app.");
+        system.ShouldContain("find_pages");
+        system.ShouldContain("never build an");
+        system.ShouldContain("set_table_state");
+        system.ShouldContain("highlight");
+        system.ShouldContain("offer=true");
+    }
+
+    [Fact]
+    public async Task The_cut_keeps_the_first_pages_the_client_sent()
+    {
+        var pages = Enumerable.Range(0, 300).Select(i => new AiUiPage($"Page {i}", $"/pages/{i}", "Group")).ToList();
+        app.Claude.Text("ok");
+
+        await AiApp.StreamAsync(Admin, await AiApp.NewSessionAsync(Admin), new AiSendRequest("hi", new AiUiContext(pages)));
+
+        var system = SystemOf(app.Claude.Requests.Single());
+        system.ShouldContain("(/pages/0)");
+        system.ShouldNotContain("(/pages/299)");
+        system.ShouldContain("- (more pages: use find_pages)");
     }
 
     [Fact]

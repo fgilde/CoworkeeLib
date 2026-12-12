@@ -9,7 +9,3 @@ artifacts/
 **/.coworkee/
 # local blob storage and SQLite files of the app host (Coworkee.Aspire BlobRoot)
 .data/
-#if (widgets)
-# the scoped stylesheet the build writes for the widgets app
-src/MyApp.Widgets/wwwroot/css/widgets.css
-#endif

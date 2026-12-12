@@ -35,6 +35,22 @@ public sealed class UserDetailTests : ClientTestBase
         page.Find("[data-testid='status-locked']").TextContent.ShouldContain("Locked");
     }
 
+    // "this one": read_page names the user the page shows, until the page leaves
+    [Fact]
+    public async Task The_assistant_knows_which_user_the_page_shows()
+    {
+        var page = Render<UserDetail>(p => p.Add(d => d.Id, _user));
+        page.WaitForAssertion(() => page.Find("[data-testid='user-name']"));
+        var readPage = Services.GetServices<Ai.IAssistantClientAction>().Single(a => a.Name == "read_page");
+
+        var answer = System.Text.Json.JsonSerializer.SerializeToElement((await readPage.RunAsync(default, Xunit.TestContext.Current.CancellationToken)).Answer, Contracts.CoworkeeJson.Web);
+
+        var record = answer.GetProperty("record");
+        (record.GetProperty("entitySet").GetString(), record.GetProperty("id").GetString()).ShouldBe(("Users", _user.ToString()));
+        await DisposeComponentsAsync();
+        Services.GetRequiredService<Ai.AssistantSurface>().Record.ShouldBeNull();
+    }
+
     [Fact]
     public void Groups_show_the_path_and_link_to_the_group()
     {

@@ -17,5 +17,11 @@ public interface IAssistantClientAction
     /// <summary>The JSON schema of the arguments, an object schema.</summary>
     JsonElement Parameters { get; }
 
+    /// <summary>
+    /// True: the model waits for what the action did (<see cref="AssistantActionResult.Answer"/>, else its success and note) instead of "requested",
+    /// e.g. whether a page exists. The server waits up to <c>AiChat.ClientActionTimeout</c> (15 s) and goes on with "requested" after that.
+    /// </summary>
+    bool Answers => false;
+
     Task<AssistantActionResult> RunAsync(JsonElement arguments, CancellationToken cancellationToken);
 }

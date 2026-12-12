@@ -239,6 +239,7 @@ public sealed class RegisterModel(
         await db.SaveChangesAsync(cancellationToken);
         if (login is not null && user.IsActive)
         {
+            AuthSessions.CredentialChecked(HttpContext);
             await signIn.SignInAsync(user, isPersistent: false, login.Provider);
             user.LastLoginAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(cancellationToken);

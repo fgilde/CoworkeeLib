@@ -21,7 +21,10 @@ internal sealed partial class OidcFlow(AuthApp app, string clientId = AuthApp.Cl
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public string AuthorizeUrl => QueryHelpers.AddQueryString("/connect/authorize", new Dictionary<string, string?>
+    /// <summary>More parameters of the authorization request (<c>prompt</c>, <c>max_age</c>); the same browser and PKCE verifier stay.</summary>
+    public Dictionary<string, string?> Extra { get; init; } = [];
+
+    public string AuthorizeUrl => QueryHelpers.AddQueryString("/connect/authorize", new Dictionary<string, string?>(Extra)
     {
         ["client_id"] = clientId,
         ["response_type"] = "code",

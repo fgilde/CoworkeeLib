@@ -45,6 +45,11 @@ public sealed class CoworkeePages
         return path;
     }
 
+    /// <summary>The enabled pages the library renders itself, at their current address templates (without the leading slash), with the component it renders.</summary>
+    public IEnumerable<(CoworkeePage Page, Type Component, string Template)> Served() =>
+        _routes.Where(r => IsEnabled(r.Page.Key) && !_options.Hrefs.ContainsKey(r.Page.Key))
+            .Select(r => (r.Page, _options.Components.GetValueOrDefault(r.Page.Key, r.Page.Component), Current(r.Page, r.Route)));
+
     /// <summary>What the host renders for <paramref name="path"/>; null when no enabled library page has this address.</summary>
     public PageMatch? Match(string path)
     {

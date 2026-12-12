@@ -14,7 +14,7 @@ using MudBlazor.Extensions.Components.ObjectEdit.Options;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
-public partial class MailTemplates
+public partial class MailTemplates : IDisposable
 {
     private IReadOnlyList<MailTemplateSummaryDto> _templates = [];
     private IReadOnlyList<LanguageDto> _languages = [];
@@ -36,6 +36,20 @@ public partial class MailTemplates
     [Inject] private NavigationManager Navigation { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
+    private IDisposable? _assistant;
+
+    // the assistant's open_create fills the New template dialog ("show me how"); a copy is made with Duplicate
+    protected override void OnInitialized() => _assistant = Surface.Register(Ai.AssistantCreate.For<TemplateForm>("mail-templates", L["Mail templates"],
+        form =>
+        {
+            (form.CopyFrom, form.Global) = (null, form.Global && _system);
+            return InvokeAsync(() => CreateAsync(form));
+        }));
+
+    public void Dispose() => _assistant?.Dispose();
 
     protected override async Task OnInitializedAsync()
     {

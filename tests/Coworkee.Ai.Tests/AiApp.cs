@@ -190,136 +190,6 @@ public sealed class FakeN8n : HttpMessageHandler
     }
 }
 
-/// <summary>Stands in for the Claude API: answers with queued messages and keeps the request bodies.</summary>
-public sealed class FakeClaude : HttpMessageHandler
-{
-    private readonly ConcurrentQueue<string> _responses = new();
-
-    public ConcurrentQueue<JsonObject> Requests { get; } = new();
-
-    /// <summary>Address and headers of every request, model lists included.</summary>
-    public ConcurrentQueue<(Uri Uri, Dictionary<string, string> Headers)> Calls { get; } = new();
-
-    /// <summary>The answer to GET requests (model lists).</summary>
-    public string Models { get; set; } = EmptyModels;
-
-    private const string EmptyModels = "{\"data\":[]}";
-
-    public void Reset()
-    {
-        _responses.Clear();
-        Requests.Clear();
-        Calls.Clear();
-        Models = EmptyModels;
-    }
-
-    public void Text(string text) => Enqueue("end_turn", new JsonObject { ["type"] = "text", ["text"] = text });
-
-    /// <summary>The next request is refused as the API refuses what the model cannot take (400 invalid_request_error).</summary>
-    public void Refuse(string message) => _responses.Enqueue(RefusedPrefix + message);
-
-    private const string RefusedPrefix = "!refused:";
-
-    public void ToolUse(params (string Name, JsonObject Input)[] uses) => ToolUseStopping("tool_use", uses);
-
-    public void ToolUseStopping(string stopReason, params (string Name, JsonObject Input)[] uses) =>
-        Enqueue(stopReason, [.. uses.Select((u, i) => new JsonObject
-        {
-            ["type"] = "tool_use",
-            ["id"] = $"toolu_{Guid.NewGuid():N}",
-            ["name"] = u.Name,
-            ["input"] = u.Input,
-            ["caller"] = new JsonObject { ["type"] = "direct" },
-        })]);
-
-    private void Enqueue(string stopReason, params JsonNode[] content) =>
-        _responses.Enqueue(new JsonObject
-        {
-            ["id"] = $"msg_{Guid.NewGuid():N}",
-            ["type"] = "message",
-            ["role"] = "assistant",
-            ["model"] = AiSettings.DefaultModel,
-            ["content"] = new JsonArray(content),
-            ["stop_reason"] = stopReason,
-            ["stop_sequence"] = null,
-            ["usage"] = new JsonObject { ["input_tokens"] = 1, ["output_tokens"] = 1 },
-        }.ToJsonString());
-
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        Calls.Enqueue((request.RequestUri!, request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value), StringComparer.OrdinalIgnoreCase)));
-        if (request.Method == HttpMethod.Get)
-        {
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Models, Encoding.UTF8, "application/json") };
-        }
-
-        var sent = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!.AsObject();
-        Requests.Enqueue(sent);
-        if (_responses.TryDequeue(out var refused) && refused.StartsWith(RefusedPrefix, StringComparison.Ordinal))
-        {
-            var error = new JsonObject { ["type"] = "error", ["error"] = new JsonObject { ["type"] = "invalid_request_error", ["message"] = refused[RefusedPrefix.Length..] } };
-            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(error.ToJsonString(), Encoding.UTF8, "application/json") };
-        }
-
-        var body = refused;
-        if (body is null)
-        {
-            return new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("""{"type":"error","error":{"type":"api_error","message":"no answer queued"}}""") };
-        }
-
-        return sent["stream"]?.GetValue<bool>() == true
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(ServerSentEvents(JsonNode.Parse(body)!.AsObject()), Encoding.UTF8, "text/event-stream") }
-            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-    }
-
-    // the message as the streaming Messages API sends it: text in two deltas, tool input as JSON deltas
-    private static string ServerSentEvents(JsonObject message)
-    {
-        var events = new StringBuilder();
-        void Event(string type, JsonObject data)
-        {
-            data["type"] = type;
-            events.Append("event: ").Append(type).Append("\ndata: ").Append(data.ToJsonString()).Append("\n\n");
-        }
-
-        var content = message["content"]!.AsArray().Select(c => c!.DeepClone().AsObject()).ToList();
-        var start = message.DeepClone().AsObject();
-        start["content"] = new JsonArray();
-        start["stop_reason"] = null;
-        Event("message_start", new JsonObject { ["message"] = start });
-        for (var index = 0; index < content.Count; index++)
-        {
-            var block = content[index];
-            if (block["type"]!.GetValue<string>() == "text")
-            {
-                var text = block["text"]!.GetValue<string>();
-                Event("content_block_start", new JsonObject { ["index"] = index, ["content_block"] = new JsonObject { ["type"] = "text", ["text"] = "" } });
-                foreach (var part in new[] { text[..(text.Length / 2)], text[(text.Length / 2)..] })
-                {
-                    Event("content_block_delta", new JsonObject { ["index"] = index, ["delta"] = new JsonObject { ["type"] = "text_delta", ["text"] = part } });
-                }
-            }
-            else
-            {
-                var input = block["input"]!.ToJsonString();
-                block["input"] = new JsonObject();
-                Event("content_block_start", new JsonObject { ["index"] = index, ["content_block"] = block });
-                Event("content_block_delta", new JsonObject { ["index"] = index, ["delta"] = new JsonObject { ["type"] = "input_json_delta", ["partial_json"] = input } });
-            }
-
-            Event("content_block_stop", new JsonObject { ["index"] = index });
-        }
-
-        Event("message_delta", new JsonObject
-        {
-            ["delta"] = new JsonObject { ["stop_reason"] = message["stop_reason"]!.DeepClone(), ["stop_sequence"] = null },
-            ["usage"] = new JsonObject { ["output_tokens"] = 1 },
-        });
-        Event("message_stop", []);
-        return events.ToString();
-    }
-}
-
 public sealed class AiTestDbContext(DbContextOptions<AiTestDbContext> options, ICurrentUser currentUser, IEnumerable<IModelContributor> contributors)
     : CoworkeeDbContext(options, currentUser, contributors);
 
@@ -339,6 +209,7 @@ public sealed class TestAiModule : CoworkeeModule
         context.Services.AddAiTool<FailNote>("fail_note", "Tries to add a note and fails.");
         context.Services.AddAiTool<ListNotes>("list_notes", "Lists the notes.");
         context.Services.AddAiTool<DeleteNote>("delete_note", "Deletes a note by title.");
+        context.Services.AddAiTool<OpenNoteCard>("open_note_card", "Opens a note card.");
     }
 }
 
@@ -383,7 +254,15 @@ internal sealed class NotePermissions : IPermissionDefinitionContributor
 
 /// <summary>A note to add.</summary>
 [RequiresPermission(NotePermissions.Write)]
+[EntityPage("/notes/by-title/{Title}")]
 public sealed record AddNote(string Title) : ICommand<Result<Guid>>;
+
+/// <summary>Opens a note card: its result type names its page.</summary>
+[RequiresPermission(NotePermissions.Write)]
+public sealed record OpenNoteCard(string Title) : ICommand<Result<NoteCardDto>>;
+
+[EntityPage("/notes/{Id}")]
+public sealed record NoteCardDto(Guid Id, string Title);
 
 [RequiresPermission(NotePermissions.Write)]
 public sealed record FailNote(string Title) : ICommand<Result<Guid>>;
@@ -406,7 +285,7 @@ internal sealed class TallyNotesHandler(IDispatcher dispatcher) : IHandler<Tally
 public sealed record DeleteNote(string Title) : ICommand<Result>;
 
 internal sealed class NoteHandlers(CoworkeeDbContext db, ICurrentUser currentUser)
-    : IHandler<AddNote, Result<Guid>>, IHandler<FailNote, Result<Guid>>, IHandler<ListNotes, Result<IReadOnlyList<string>>>, IHandler<DeleteNote, Result>
+    : IHandler<AddNote, Result<Guid>>, IHandler<FailNote, Result<Guid>>, IHandler<OpenNoteCard, Result<NoteCardDto>>, IHandler<ListNotes, Result<IReadOnlyList<string>>>, IHandler<DeleteNote, Result>
 {
     public async Task<Result> HandleAsync(DeleteNote command, CancellationToken cancellationToken)
     {
@@ -420,6 +299,9 @@ internal sealed class NoteHandlers(CoworkeeDbContext db, ICurrentUser currentUse
         db.Add(note);
         return Task.FromResult<Result<Guid>>(note.Id);
     }
+
+    public Task<Result<NoteCardDto>> HandleAsync(OpenNoteCard command, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<NoteCardDto>>(new NoteCardDto(Guid.NewGuid(), command.Title));
 
     public Task<Result<Guid>> HandleAsync(FailNote command, CancellationToken cancellationToken)
     {

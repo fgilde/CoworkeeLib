@@ -102,35 +102,138 @@ Ohne schwebenden Knopf öffnet das Fenster oben rechts unter der App-Leiste.
 
 ### Der Assistent kennt die Oberfläche
 
-Mit jeder Nachricht schickt das Fenster einen `AiUiContext` (`Ui` von `AiSendRequest` und `AiConfirmRequest`): die Seiten der Navigation, die der Benutzer sieht (Menüpfad, Titel, Adresse, Beschreibung; platziert, ausgeblendet und übersetzt wie im Menü), die aktuelle Seite, die Themes, den Farbmodus, die Sprachen, Rechts-nach-links und die Client-Aktionen. Der Server setzt das, gekürzt auf etwa 4.000 Zeichen, in den Systemprompt; „Wie ändere ich die Farben?“ bekommt so einen Klickpfad wie *Administration > System > Themes* mit den Titeln, die der Benutzer sieht, nie eine Seite, die er nicht öffnen kann, und das Angebot, dorthin zu gehen.
+Mit jeder Nachricht schickt das Fenster einen `AiUiContext` (`Ui` von `AiSendRequest` und `AiConfirmRequest`): das Menü, das der Benutzer sieht (Menüpfad, Titel, Adresse; platziert, ausgeblendet und übersetzt wie in der Navigation, die Administration zuletzt), die aktuelle Seite, die Themes, den Farbmodus, die Sprachen, Rechts-nach-links und die Client-Aktionen. Der Server setzt das, gekürzt auf etwa 4.000 Zeichen, in den Systemprompt; „Wie ändere ich die Farben?“ bekommt so einen Klickpfad wie *Administration > System > Themes* mit den Titeln, die der Benutzer sieht, nie eine Seite, die er nicht öffnen kann, und das Angebot, dorthin zu gehen. Seiten außerhalb des Menüs und Detailseiten findet das Modell stattdessen mit `find_pages`; so wächst der Prompt nicht mit der App.
 
-Wofür eine Seite da ist, sagt `Description` am Navigationseintrag (ein Satz, gern mit Stichwörtern; ein Übersetzungsschlüssel geht auch). Die Admin-Seiten der Bibliothek haben eine.
+Wofür eine Seite da ist, sagt `Description` am Navigationseintrag oder `[AssistantPage]` an der Seitenkomponente (ein Satz, gern mit Stichwörtern; ein Übersetzungsschlüssel geht auch). `find_pages` sucht darin. Die Admin-Seiten der Bibliothek haben eine.
 
 ```csharp
 new CoworkeeNavItem("Products", "/catalog/products", Icons.Material.Outlined.Inventory, CatalogPermissions.View,
     Description: "Products, prices and stock; import from Excel.");
 ```
 
-**Client-Aktionen** sind Werkzeuge, die der Browser ausführt, nicht der Server: `navigate` (eine Adresse in der App), `set_theme`, `set_color_mode` (`light`, `dark`, `system`), `set_right_to_left` und `set_language` (eine aktivierte Kultur). Das Modell bekommt nur die, die der Client angemeldet hat; der Server streamt ein `client_action`-Ereignis und meldet dem Modell, dass der Client gebeten wurde; auf dem Server läuft kein Request und nichts landet im Audit. Das Fenster führt die Aktion sofort aus, ohne Bestätigung (sie ändern nur Oberflächen-Einstellungen, die der Benutzer zurückstellen kann), prüft ihre Argumente und vermerkt das Ergebnis unter der Antwort („Switched to dark mode“ oder „Unknown theme: Neon“, übersetzt). Theme, Modus und Sprache werden wie in den Menüs als Benutzereinstellung gespeichert. Eigene kommen als `IAssistantClientAction` dazu:
+**Client-Aktionen** sind Werkzeuge, die der Browser ausführt, nicht der Server. Das Modell bekommt nur die, die der Client angemeldet hat; der Server streamt ein `client_action`-Ereignis, auf dem Server läuft kein Request und nichts landet im Audit. Das Fenster führt die Aktion sofort aus, ohne Bestätigung (sie ändern nur die Ansicht, die der Benutzer zurückstellen kann), prüft ihre Argumente und vermerkt das Ergebnis unter der Antwort („Switched to dark mode“ oder „Unknown theme: Neon“, übersetzt).
+
+| Aktion | |
+|---|---|
+| `navigate` | öffnet eine Seite der App, die der Benutzer öffnen darf, oder bietet sie als Knopf *Dorthin* an (`offer`) |
+| `set_theme`, `set_color_mode`, `set_right_to_left`, `set_language` | Darstellung, wie in den Menüs als Benutzereinstellung gespeichert |
+| `find_pages` | Seiten, die der Benutzer öffnen darf und die zu Wörtern passen, auch Detailseiten und Seiten außerhalb des Menüs, mit Adressvorlage und Parametern |
+| `read_page` | die offene Seite: ihre Listen (Zustand, Gesamtzahl, angehakte Zeilen, Facetten mit Anzahlen, Spalten), der Datensatz einer Detailseite, ihre Reiter und Anker |
+| `set_table_state` | Suche, Facetten, Sortierung, Spalten oder eine gespeicherte Ansicht einer Liste der Seite |
+| `highlight`, `find_anchor`, `open_tab`, `find_setting` | zeigen, wo etwas ist (siehe [Den Nutzer führen](#den-nutzer-fuhren)) |
+| `open_create` | der Anlegen-Dialog einer Liste, vorausgefüllt, zum Speichern durch den Benutzer |
+
+Eine Aktion mit `Answers` schickt ihr Ergebnis an das Modell zurück (`AssistantActionResult.Answer`, sonst `succeeded` und die Notiz), damit es damit weiterarbeitet: `navigate` antwortet `opened`, `offered`, `not_found` oder `not_allowed`, `read_page`, was die Seite zeigt. Der Server wartet darauf bis zu `Ai.LocalQueryTimeout` Sekunden; ohne Antwort erfährt das Modell, dass der Client gebeten wurde. Eigene kommen als `IAssistantClientAction` dazu:
 
 ```csharp
 builder.Services.AddScoped<IAssistantClientAction, OpenCartAction>();
 
-sealed class OpenCartAction(NavigationManager nav) : IAssistantClientAction
+sealed class OpenCartAction(NavigationManager nav, CartState cart) : IAssistantClientAction
 {
     public string Name => "open_cart";
-    public string Description => "Opens the shopping cart.";
+    public string Description => "Opens the shopping cart and answers how many items are in it.";
     public JsonElement Parameters { get; } = JsonDocument.Parse("""{"type":"object","properties":{}}""").RootElement;
+    public bool Answers => true;
 
     public Task<AssistantActionResult> RunAsync(JsonElement arguments, CancellationToken cancellationToken)
     {
         nav.NavigateTo("/cart");
-        return Task.FromResult(new AssistantActionResult(true, "Opened the cart"));
+        return Task.FromResult(new AssistantActionResult(true, "Opened the cart", Answer: new { items = cart.Count }));
     }
 }
 ```
 
-Namen bestehen aus Buchstaben, Ziffern, `_` und `-`; der Name eines Server-Werkzeugs meint immer das Server-Werkzeug. Client-Aktionen nur für umkehrbare Änderungen an der Oberfläche verwenden: sie laufen ohne Rückfrage.
+Namen bestehen aus Buchstaben, Ziffern, `_` und `-`; der Name eines Server-Werkzeugs meint immer das Server-Werkzeug. Client-Aktionen nur für Änderungen an der Ansicht verwenden: sie laufen ohne Rückfrage.
+
+### Den Nutzer führen
+
+Der Assistent antwortet nicht nur, er zeigt. Auf „Wo ändere ich die Farben?“ öffnet er die Navigation und die Gruppe *Administration > System* und setzt eine Markierung auf *Themes*: Die Seite drumherum wird abgedunkelt, ein kurzer Text erklärt die Stelle, *Verstanden* (oder ein Klick, Esc, das Verlassen der Seite, die nächste Nachricht) schließt sie.
+
+![Markierung des Assistenten auf einem Menüeintrag](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
+
+Was er tut, hängt davon ab, wie der Benutzer fragt:
+
+- **„Mach das“** (Standard): Er schreibt über das Werkzeug, wie immer nach der Bestätigung des Benutzers, und öffnet oder markiert dann das Ergebnis. Werkzeug-Ergebnisse bringen die Seite dessen mit, was sie angelegt oder geändert haben, als `link` (siehe unten).
+- **„Wie mache ich …“ / „Zeig mir“**: Er ändert nichts. Er öffnet die Seite, markiert das Bedienelement oder öffnet den Anlegen-Dialog der Liste vorausgefüllt (`open_create`), und der Benutzer speichert selbst.
+- **Woanders**: Auf der offenen Seite markiert er sofort, auf eine andere Seite geht er nur, wenn der Benutzer dorthin wollte; sonst bietet er einen Knopf *Dorthin* an.
+
+**Seiten.** Jede Seite, die der Benutzer öffnen darf, wird automatisch gefunden: die Menüeinträge, die Seiten der Bibliothek und die gerouteten Komponenten der App (`CoworkeeClientOptions.PageAssemblies`, standardmäßig die Einstiegs-Assembly; liegen Seiten in anderen Assemblys, kommen diese dazu). `navigate` prüft die Adresse gegen sie und gegen die `[Authorize]`-Richtlinien und Rollen des Benutzers, bevor es etwas öffnet, und antwortet sonst `not_found` oder `not_allowed`. Eine Seite ausnehmen oder sie und ihre Parameter beschreiben:
+
+```razor
+@page "/orders/{Id:guid}"
+@attribute [AssistantPage(Description = "One order with its lines, documents and history.")]
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    [Description("The tab to open: lines, documents or history.")]
+    public string? Tab { get; set; }
+}
+```
+
+`[AssistantPage(Hidden = true)]` nimmt eine Seite aus (der Einrichtungsassistent, Rahmenseiten). Routen-Einschränkungen (`int`, `guid`, ...) werden geprüft, `/orders/drill` ist also `not_found`.
+
+**Listen.** `read_page` liest die Listen der Seite, `set_table_state` ändert sie, wie der Benutzer es täte: „nur die Produkte von Werkbank“ setzt die Facetten, die Adresse folgt, und der Facetten-Chip zeigt, was sich geändert hat. Auf die Liste einer Seite, die der Assistent gerade geöffnet hat, wartet es bis zu drei Sekunden und antwortet sofort `applied`; die neue Gesamtzahl kommt mit, wenn sie binnen zwei Sekunden gezählt ist, sonst `null`. `navigate` lässt Query-Werte weg, die den Zustand einer Liste tragen; Filter kommen also nur über `set_table_state`. `list_facets` (ein Server-Werkzeug) liefert die Facetten jeder Datenmenge mit ihren Anzahlen, auch einer Seite, die nicht offen ist. Facettenwerte werden über ihre Beschriftungen gefunden; das Modell baut nie einen OData-Filter für die Ansicht des Benutzers.
+
+![Die Produktliste nach „nur die Produkte von Werkbank“, mit Facetten-Chip und Markierung](../assets/screenshots/ai-guide-filtered-list-dark.webp){ .shot loading=lazy }
+
+**Anker.** Was `highlight` zeigen kann, trägt einen Schlüssel: `nav:<href>` und `navgroup:<text>` für das Menü, `appbar:<element>`, `table:<key>:search|new|export|views|columns`, `facet:<key>:<gruppe>`, `row:<key>:<id>`, `record:<key>:<id>` am Kopf einer Detailseite, `tab:<host>:<reiter>`, `setting:<reiter>:<name>` (`setting:user:<name>` für die eigenen Einstellungen im Konto) und `action:<seite>:new` an den *Neu*-Knöpfen der Bibliothek. `find_anchor` listet die der offenen Seite und des Menüs, `find_setting` findet eine Einstellung mit Seite und Anker, `open_tab` öffnet einen Reiter. Eigene Stellen markiert `GuideAnchor` (oder die Attribute `data-guide` und `data-guide-label`):
+
+```razor
+<GuideAnchor Key="action:orders:import" Label="@L["Import orders"]">
+    <MudButton OnClick="ImportAsync">@L["Import"]</MudButton>
+</GuideAnchor>
+```
+
+Eine Seite mit Reitern meldet sie an, damit `open_tab` und `highlight` zum richtigen wechseln:
+
+```csharp
+[Inject] private AssistantSurface Surface { get; set; } = null!;
+private MudTabs? _tabs;
+private IDisposable? _assistantTabs;
+
+protected override void OnInitialized() =>
+    _assistantTabs = Surface.Register(AssistantTabs.Of("order", [new("lines", L["Lines"]), new("documents", L["Documents"])], () => _tabs));
+
+public void Dispose() => _assistantTabs?.Dispose();
+```
+
+Jedes `MudTabPanel` bekommt die Klasse `cw-guide-tab-<key>` innerhalb eines Elements mit `data-guide-tabs="<host>"`; MudBlazor setzt nur `Class` auf den Reiter-Knopf. Eine Detailseite sagt mit `Surface.ShowRecord("Orders", () => Id.ToString())` in `OnInitialized`, welchen Datensatz sie zeigt (die Funktion folgt den Parametern der Seite; das Ergebnis beim Verlassen freigeben); „dieser hier“ meint dann ihn. Die Seiten der Bibliothek für Benutzer, Rollen, Chats, Dokument- und Mail-Vorlagen tun das.
+
+**Ergebnisse.** `[EntityPage]` am Ergebnis-DTO, oder am Request, wenn das Ergebnis keinen Wert hat, gibt dem Werkzeug-Ergebnis die Seite des Datensatzes mit:
+
+```csharp
+[EntityPage("/orders/{Id}")]
+public sealed record OrderDto(Guid Id, string Number);
+
+[EntityPage("/orders/{Result}")] // die Guid, die ein Anlegen liefert
+public sealed record CreateOrder(OrderRequest Order) : ICommand<Result<Guid>>;
+```
+
+Platzhalter nennen Eigenschaften des Ergebnisses, wie das Modell es bekommt (nach den [Response-Filtern](../web/response-filters.md): eine verborgene Eigenschaft erreicht es nie über einen Link), sonst des Requests; `{Result}` ist das Ergebnis selbst. Das Modell bekommt `{"result": ..., "link": "/orders/..."}` und öffnet ihn über `navigate`, das ihn wie jede andere Adresse prüft. Benutzer, Rollen, Mail- und PDF-Vorlagen der Bibliothek verlinken auf ihre Seiten.
+
+**Anleiten.** `open_create` öffnet den Anlegen-Dialog einer Liste. Die Werte erreichen den Dialog nur über `OnCreateWith` der Tabelle; mit nur `OnCreate` öffnet er leer:
+
+```razor
+<CoworkeeDataTable T="OrderDto" EntitySet="Orders" OnCreateWith="CreateAsync" CreatePermission="@OrderPermissions.Create" ... />
+
+@code {
+    // Schlüssel sind Eigenschaften von OrderDto (nie Id), Werte höchstens 500 Zeichen
+    private Task CreateAsync(IReadOnlyDictionary<string, string> values) =>
+        OrderDialog.ShowAsync(Dialogs, new OrderForm { Customer = values.GetValueOrDefault("Customer") });
+}
+```
+
+Ein *Neu*-Knopf außerhalb einer Liste (so bei den Dokument- und Mail-Vorlagen der Bibliothek) meldet seinen Dialog bei der Seite an, und `read_page` listet ihn unter `creates`:
+
+```csharp
+// die Werte füllen beschreibbare Eigenschaften des Formulars über ihren Namen (Text, Zahlen, ja/nein, Enum-Werte; nie Id, höchstens 500 Zeichen)
+protected override void OnInitialized() =>
+    _assistantCreate = Surface.Register(AssistantCreate.For<OrderForm>("orders", L["Orders"], form => InvokeAsync(() => CreateAsync(form))));
+```
+
+Nichts davon schreibt Daten: Markierungen, Listen, Reiter und Dialoge ändern nur die Ansicht, der Benutzer speichert selbst, und jedes Schreiben läuft weiter über einen bestätigten Befehl mit den Berechtigungen des Benutzers. In Tests spielt `FakeClaude` aus [Coworkee.Testing](../testing.md#der-assistent) das Modell.
 
 ### Antworten aus den lokalen Daten des Browsers
 

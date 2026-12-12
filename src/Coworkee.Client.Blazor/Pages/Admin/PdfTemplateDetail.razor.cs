@@ -57,6 +57,13 @@ public partial class PdfTemplateDetail : IDisposable
 
     [Parameter] public string Key { get; set; } = string.Empty;
 
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
+    private IDisposable? _record;
+
+    // read_page knows "this one"
+    protected override void OnInitialized() => _record = Surface.ShowRecord("PdfTemplates", () => Key);
+
     private bool Dirty => _saved is not null && !Same(_form.ToRequest(_template!.Kind), _saved);
 
     // the preview is narrow: the page itself, without the thumbnail column of the PDF viewer
@@ -304,6 +311,7 @@ public partial class PdfTemplateDetail : IDisposable
 
     public void Dispose()
     {
+        _record?.Dispose();
         _debounce?.Cancel();
         _debounce?.Dispose();
     }

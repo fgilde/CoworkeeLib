@@ -104,6 +104,24 @@ public sealed class AssistantTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_new_message_dismisses_the_coach_mark()
+    {
+        var guide = JSInterop.SetupModule(GuideSpotlight.Module);
+        guide.Setup<bool>("show", _ => true).SetResult(true);
+        var session = new AiSessionDto(Guid.NewGuid(), "Hi", DateTimeOffset.Now);
+        _api.CreateSessionAsync(default).ReturnsForAnyArgs(session);
+        _api.SendAsync(default, default!, default, default, default).ReturnsForAnyArgs(Stream(Task.CompletedTask, new AiStreamEvent(AiStreamEvent.Delta, Text: "Hello")));
+        _api.GetSessionAsync(session.Id, default).ReturnsForAnyArgs(new AiSessionDetailDto(session.Id, "Hi", DateTimeOffset.Now, []));
+        var window = Render<AssistantWindow>();
+        await Services.GetRequiredService<GuideSpotlight>().ShowAsync("appbar:search", "Search here", Xunit.TestContext.Current.CancellationToken);
+
+        window.Find("[data-testid='assistant-input']").Input("and now?");
+        await window.InvokeAsync(() => window.FindComponent<AssistantConversation>().Instance.SubmitFromEnter());
+
+        window.WaitForAssertion(() => guide.Invocations["dismiss"].Count.ShouldBe(1));
+    }
+
+    [Fact]
     public async Task A_failed_answer_puts_the_question_back()
     {
         var session = new AiSessionDto(Guid.NewGuid(), "Plans", DateTimeOffset.Now);

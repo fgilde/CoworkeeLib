@@ -97,6 +97,19 @@ public sealed class ProfileTests : ClientTestBase
     }
 
     // first name, last name, phone, street, zip code, city, country; the object edit's own filter box is left out
+    [Fact]
+    public void The_tabs_carry_guide_anchors()
+    {
+        Api.GetMyProfileAsync(Arg.Any<CancellationToken>()).Returns(new ProfileDto("ada@acme.test", "Ada", null, null));
+        AddAuthorization().SetAuthorized("Ada");
+
+        var page = Render<Profile>();
+
+        page.WaitForElement("[data-guide-tabs='profile']");
+        page.FindAll("[data-guide-tabs='profile'] .mud-tab").Select(e => e.ClassList.Single(c => c.StartsWith("cw-guide-tab-")))
+            .ShouldBe(["cw-guide-tab-profile", "cw-guide-tab-security", "cw-guide-tab-notifications", "cw-guide-tab-settings", "cw-guide-tab-privacy"]);
+    }
+
     private static List<AngleSharp.Dom.IElement> Fields(IRenderedComponent<Profile> page) =>
         [.. page.FindAll("form input[type='text'], form input[type='tel']").Where(i => i.GetAttribute("placeholder") != "Filter")];
 }

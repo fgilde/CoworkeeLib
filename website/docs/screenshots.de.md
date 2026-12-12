@@ -350,6 +350,16 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 </figure>
 
 <figure markdown>
+![Die Seite Umgebung vor der frischen Anmeldung](assets/screenshots/environment-locked-light.webp){ loading=lazy }
+<figcaption>Die Seite Umgebung vor der frischen Anmeldung</figcaption>
+</figure>
+
+<figure markdown>
+![Die Umgebung einer Bereitstellung mit einem aufgedeckten Connection String](assets/screenshots/environment-dark.webp){ loading=lazy }
+<figcaption>Die Umgebung einer Bereitstellung mit einem aufgedeckten Connection String</figcaption>
+</figure>
+
+<figure markdown>
 ![RabbitMQ-Verwaltung nach der Coworkee-Anmeldung](assets/screenshots/rabbitmq-management-light.webp){ loading=lazy }
 <figcaption>RabbitMQ-Verwaltung nach der Coworkee-Anmeldung</figcaption>
 </figure>

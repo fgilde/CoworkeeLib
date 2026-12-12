@@ -334,7 +334,7 @@ Alles, was der Benutzer einrichtet, gehört zum Zustand der Tabelle und lässt s
 - **Sortierung**: mehrere Spaltenköpfe anklicken sortiert nach mehreren Spalten.
 - **Dichte**: die Dichte-Schaltfläche wechselt zwischen kompakten und großzügigen Zeilen; ohne Wahl entscheidet das Theme.
 - **Ansichten**: das Lesezeichen-Menü speichert den aktuellen Zustand unter einem Namen: Suche, Facetten (mit den von Benutzern gewählten Ansichten), Spaltenfilter, den erweiterten Filter, Reihenfolge, Sichtbarkeit und Breite der Spalten, Gruppierung, Sortierung, Seitengröße und Dichte. Ein Klick stellt ihn wieder her, die Speichern-Schaltfläche überschreibt ihn mit dem aktuellen Zustand, der Stern macht ihn zum Standard, der mit der Tabelle öffnet. *Zurücksetzen* kehrt zu den deklarierten Spalten ohne Filter zurück.
-- **Teilen**: die Link-Schaltfläche kopiert eine Adresse, die die Tabelle genau so öffnet, samt Layout. Die Adresszeile selbst hält Suche, Facetten, Spaltenfilter und den erweiterten Filter (`?products=...`), eine gefilterte Liste lässt sich also neu laden und als Lesezeichen speichern. `UrlState="false"` schaltet das ab, `StateKey` benennt den Parameter, wenn eine Seite zwei Tabellen desselben Sets zeigt.
+- **Teilen**: die Link-Schaltfläche kopiert eine Adresse, die die Tabelle genau so öffnet, samt Layout. Die Adresszeile selbst hält Suche, Facetten, Spaltenfilter und den erweiterten Filter (`?products=...`), eine gefilterte Liste lässt sich also neu laden und als Lesezeichen speichern. `UrlState="false"` schaltet das ab, `StateKey` benennt den Parameter, wenn eine Seite zwei Tabellen desselben Sets zeigt. Die Tabelle folgt auch der Adresse: Ein Link oder der Assistent, der `?products=...` auf der offenen Seite ändert, setzt Suche und Filter, das Layout bleibt.
 
 ```razor
 <CoworkeeDataTable T="ProductDto" EntitySet="Products" Expand="Brand" ...>
@@ -422,6 +422,21 @@ Eigene Klassen funktionieren genauso; gestylt werden sie über `tr.eigene-klasse
 Der Export-Button der Werkzeugleiste (`Exportable`, standardmäßig an) bietet Excel, CSV und JSON der aktuellen Ansicht: Filter, Suche, Facetten, Sortierung und die sichtbaren Eigenschaftsspalten der Zeile selbst (Spalten über eine Navigation wie `Brand.Name` bleiben weg) mit den Spaltentiteln als Köpfen, benannt nach `ExportFileName` (auch der Name der Datei, die der Server schreibt). Bei einem OData-Set schreibt der Server die Datei: ein Dialog zeigt Phase, Zeilen und Prozent mit *Abbrechen*, speichert die Datei über einen einmaligen Link und übergibt einen großen Export an den Hintergrund, der mit einem Hinweis zum Herunterladen endet; zu viele Exporte gleichzeitig (`429`), eine ungültige Abfrage, eine Zeitüberschreitung oder eine verlorene Verbindung erscheinen als Fehler. *Export planen* (Berechtigung `DataTransfer.ExportSchedules`) mailt dieselbe Ansicht nach Zeitplan. Siehe [Import und Export](../web/import-export.md#fortschritts-stream-und-einmaliger-download).
 
 `ExportProgressDialog.ShowAsync(dialogs, title, entitySet, query, fileName)` startet denselben Dialog von einem eigenen Button; `ExportQueries.Of(format, odataQuery, columns, fileName)` baut die Abfrage; Spalten sind Feldnamen oder `(Field, Header)`-Paare, maskiert mit `ExportColumns.Format`. CSV-Exporte, vom Server und von einer `DataSource`, entschärfen Werte, die Tabellenkalkulationen sonst als Formel ausführen würden.
+
+## Der Assistent und die Tabelle
+
+Jede Tabelle ist eine Liste, die der [Assistent](../modules/ai.md#den-nutzer-fuhren) für den Benutzer lesen und ändern (`read_page`, `set_table_state`) und zeigen (`highlight`) kann: Suchfeld, *Neu*, Export, Ansichten und Spalten tragen die Anker `table:<key>:search|new|export|views|columns` (`data-guide`), jede Facette `facet:<key>:<gruppe>`, jede Zeile die Klasse `cw-guide-row-<id>` unter `data-guide-table="<key>"` (Anker `row:<key>:<id>`). `<key>` ist `StateKey`, sonst das Entity-Set in Kleinbuchstaben.
+
+`OnCreateWith` nimmt die Werte von `open_create` des Assistenten („zeig mir, wie ich eine Bohrmaschine anlege“ öffnet den Anlegen-Dialog mit vorausgefülltem Namen); der Benutzer speichert selbst. Schlüssel sind Eigenschaften des Zeilentyps (nie `Id`), Werte höchstens 500 Zeichen. Der Knopf *Neu* ruft es ohne Werte auf, wenn `OnCreate` nicht gesetzt ist.
+
+```razor
+<CoworkeeDataTable T="ProductDto" EntitySet="Products" OnCreateWith="CreateAsync" CreatePermission="@CatalogPermissions.Manage" ... />
+
+@code {
+    private Task CreateAsync(IReadOnlyDictionary<string, string> values) =>
+        ProductDialog.ShowAsync(Dialogs, new ProductForm { Name = values.GetValueOrDefault("Name") ?? string.Empty });
+}
+```
 
 ## Bearbeitungsdialoge
 

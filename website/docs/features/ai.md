@@ -33,6 +33,14 @@ Answers stream in as Markdown with the sharp edges filed off: raw HTML shows as 
 
 **Status:** with several API instances, pending assistant calls need a shared Data Protection key ring, and the guard that keeps one user from running two answers at once works per instance.
 
+## It shows the way
+
+Ask "where do I change the colors?" and the assistant opens the menu and puts a coach mark on *Themes*, with a short explanation and *Got it*. "Only the products of Werkbank" sets the facets of the open list. "Show me how to add a product" opens the create dialog prefilled, and you save it yourself; "add a product" creates it (after your confirmation) and opens the result. It finds every page you may open, also detail pages, and goes to another page only when you asked to go there, otherwise it offers a *Go there* button.
+
+![Coach mark of the assistant on a menu entry](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
+
+Apps get this without code; `[EntityPage]` on a DTO links created records to their page, `GuideAnchor` marks places of your own ([guiding the user](../modules/ai.md#guiding-the-user)).
+
 ## In chats
 
 Typing `@AI` in a chat of people asks the assistant there: it answers in the chat for everyone, with the rights of the person who mentioned it. AI chats of your own sit in the chat list next to the chats of people, open as panels and take files ([chat](../modules/chat.md#the-assistant-in-a-chat)).

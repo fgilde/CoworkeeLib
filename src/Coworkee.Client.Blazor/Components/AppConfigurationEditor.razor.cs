@@ -56,7 +56,7 @@ public partial class AppConfigurationEditor<T>
     /// <summary>The meta of the registration, then what the server locks, protects or hides (a locked object locks all its properties).</summary>
     private void Configure(ObjectEditMeta<T> meta)
     {
-        SettingsFormRules.Apply(meta);
+        SettingsFormRules.Apply(meta, p => $"setting:{Registration.Section}:{p.PropertyName}");
         (Registration.Meta as Action<ObjectEditMeta<T>>)?.Invoke(meta);
         var locked = Properties(meta, _locked).ToList();
         var guarded = Properties(meta, _protected).ToList();

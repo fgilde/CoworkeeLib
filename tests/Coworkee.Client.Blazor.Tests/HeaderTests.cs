@@ -33,6 +33,16 @@ public sealed class HeaderTests : ClientTestBase
     private static HeaderItem Item(string id, int order) => new(id, id, string.Empty, order);
 
     [Fact]
+    public void App_bar_items_carry_guide_anchors()
+    {
+        Configure(null);
+
+        var layout = RenderLayout();
+
+        layout.WaitForAssertion(() => layout.FindAll("[data-guide^='appbar:']").Select(e => e.GetAttribute("data-guide")).ShouldContain($"appbar:{HeaderItems.Search}"));
+    }
+
+    [Fact]
     public void The_configured_order_wins_and_new_items_join_after_their_default_neighbour()
     {
         HeaderItem[] available = [Item("a", 1), Item("b", 2), Item("new", 3), Item("c", 4)];

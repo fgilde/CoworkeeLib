@@ -62,6 +62,7 @@ public sealed class StopImpersonationModel(SignInManager<User> signIn, UserManag
         if (await AuthImpersonation.ImpersonatorAsync(HttpContext.RequestServices, User, HttpContext.RequestAborted) is not null
             && await users.FindByIdAsync(impersonatorId.ToString()) is { } impersonator)
         {
+            AuthSessions.RestoreAuthTime(HttpContext, AuthImpersonation.ImpersonatorAuthTime(User));
             await signIn.SignInAsync(impersonator, isPersistent: User.HasClaim(AuthImpersonation.PersistentClaim, "true"));
         }
         else

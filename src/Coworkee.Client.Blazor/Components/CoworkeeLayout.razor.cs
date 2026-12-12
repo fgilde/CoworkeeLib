@@ -47,7 +47,27 @@ public partial class CoworkeeLayout : IAsyncDisposable
         State.Changed += Refresh;
         Preferences.Changed += FollowPin;
         Nav.LocationChanged += CloseOnPhone;
+        if (Surface is { } surface)
+        {
+            surface.Revealing += OpenDrawerAsync;
+        }
     }
+
+    [Inject] private IServiceProvider Services { get; set; } = null!;
+
+    private Coworkee.Client.Blazor.Ai.AssistantSurface? Surface => Services.GetService(typeof(Coworkee.Client.Blazor.Ai.AssistantSurface)) as Coworkee.Client.Blazor.Ai.AssistantSurface;
+
+    // the assistant shows a menu entry: a closed (or mini) drawer opens
+    private Task OpenDrawerAsync(string anchor) => anchor.StartsWith("nav:", StringComparison.Ordinal) || anchor.StartsWith("navgroup:", StringComparison.Ordinal)
+        ? InvokeAsync(() =>
+        {
+            if (!_drawer)
+            {
+                _drawer = true;
+                StateHasChanged();
+            }
+        })
+        : Task.CompletedTask;
 
     // the router's page known at last (AuthorizeRouteView first renders a layout around its Authorizing content, maybe another instance than the page's):
     // an app page that won the address of a library page waiting for its load gets the chrome back; a waiting page decides itself
@@ -120,6 +140,11 @@ public partial class CoworkeeLayout : IAsyncDisposable
         State.Changed -= Refresh;
         Preferences.Changed -= FollowPin;
         Nav.LocationChanged -= CloseOnPhone;
+        if (Surface is { } surface)
+        {
+            surface.Revealing -= OpenDrawerAsync;
+        }
+
         try
         {
             await Viewport.UnsubscribeAsync(_viewport);

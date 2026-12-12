@@ -33,6 +33,14 @@ Antworten kommen als Markdown, dem die scharfen Kanten fehlen: rohes HTML ersche
 
 **Stand:** Bei mehreren API-Instanzen brauchen wartende Assistenten-Aufrufe einen gemeinsamen Data-Protection-Schlüsselring, und die Sperre, die zwei gleichzeitige Antworten für denselben Benutzer verhindert, gilt nur pro Instanz.
 
+## Er zeigt den Weg
+
+Frag „Wo ändere ich die Farben?“, und der Assistent öffnet das Menü und setzt eine Markierung auf *Themes*, mit einer kurzen Erklärung und *Verstanden*. „Nur die Produkte von Werkbank“ setzt die Facetten der offenen Liste. „Zeig mir, wie ich ein Produkt anlege“ öffnet den Anlegen-Dialog vorausgefüllt, und du speicherst selbst; „Leg ein Produkt an“ legt es an (nach deiner Bestätigung) und öffnet das Ergebnis. Er findet jede Seite, die du öffnen darfst, auch Detailseiten, und wechselt nur auf eine andere Seite, wenn du dorthin wolltest; sonst bietet er einen Knopf *Dorthin* an.
+
+![Markierung des Assistenten auf einem Menüeintrag](../assets/screenshots/ai-guide-coach-mark-light.webp){ .shot loading=lazy }
+
+Apps bekommen das ohne Code; `[EntityPage]` an einem DTO verlinkt angelegte Datensätze auf ihre Seite, `GuideAnchor` markiert eigene Stellen ([Den Nutzer führen](../modules/ai.md#den-nutzer-fuhren)).
+
 ## In Chats
 
 Wer in einem Chat von Personen `@AI` schreibt, fragt dort den Assistenten: Er antwortet im Chat für alle, mit den Rechten der Person, die ihn erwähnt hat. Eigene KI-Chats stehen in der Chatliste neben den Chats von Personen, öffnen sich als Panels und nehmen Dateien an ([Chat](../modules/chat.md#der-assistent-im-chat)).

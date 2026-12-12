@@ -350,6 +350,16 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 </figure>
 
 <figure markdown>
+![The environment page before the fresh sign-in](assets/screenshots/environment-locked-light.webp){ loading=lazy }
+<figcaption>The environment page before the fresh sign-in</figcaption>
+</figure>
+
+<figure markdown>
+![The environment of a deployment with a revealed connection string](assets/screenshots/environment-dark.webp){ loading=lazy }
+<figcaption>The environment of a deployment with a revealed connection string</figcaption>
+</figure>
+
+<figure markdown>
 ![RabbitMQ management after the Coworkee sign-in](assets/screenshots/rabbitmq-management-light.webp){ loading=lazy }
 <figcaption>RabbitMQ management after the Coworkee sign-in</figcaption>
 </figure>

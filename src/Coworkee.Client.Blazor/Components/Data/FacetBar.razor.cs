@@ -15,6 +15,9 @@ public partial class FacetBar
 
     [Parameter] public IReadOnlyList<FacetGroupDto> Groups { get; set; } = [];
 
+    /// <summary>The key of the list the facets belong to: each group is the assistant's anchor <c>facet:&lt;key&gt;:&lt;group&gt;</c>.</summary>
+    [Parameter] public string? GuideKey { get; set; }
+
     [Parameter, EditorRequired] public FacetSelection Selection { get; set; } = null!;
 
     /// <summary>The view the user picked per group key; the bar writes picks into it and raises <see cref="ViewsChanged"/>.</summary>

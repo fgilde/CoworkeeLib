@@ -325,6 +325,24 @@ coworkee writes the workflow, it never touches Azure or GitHub. You set up the i
 
 **Not verified:** the workflow is generated and tested as text; a run against Azure has not been made.
 
+### The environment view
+
+The [environment page](../features/blazor-ui.md#environment) shows the API's own variables everywhere. To show every container app and job of the deployment, turn on the Azure source in the app host:
+
+```csharp
+var app = builder.AddCoworkeeApp("shop", options => options.EnvironmentView.Azure = true);
+```
+
+The published Bicep then gives each API a user-assigned managed identity (`shop-api-identity`) and adds one module `shop-environment-reader` with the role and, per API, a module `shop-api-environment-access` with its assignment. Together they hold:
+
+- a **custom role** *Coworkee environment reader (&lt;subscription id&gt;/&lt;resource group&gt;)* (custom role names are unique in the whole Entra tenant) with exactly four actions, `Microsoft.App/containerApps/read`, `Microsoft.App/containerApps/listSecrets/action`, `Microsoft.App/jobs/read` and `Microsoft.App/jobs/listSecrets/action`, no write action, and the resource group as its only assignable scope;
+- its assignment to each API's identity on that resource group;
+- the resource group's id for the API (`Coworkee:EnvironmentView:ResourceGroupId`).
+
+The API reads the container apps and jobs of that group through Azure Resource Manager with the identity, and their secret values only when an administrator reveals or copies one. Azure stores role definitions under the subscription (the id is `/subscriptions/.../roleDefinitions/<guid>`), but one whose assignable scope is the resource group can be used only inside it; nothing that exists is changed. The account that deploys needs `Microsoft.Authorization/roleDefinitions/write` and `roleAssignments/write` on the resource group, that is *Owner* or *User Access Administrator*: a *Contributor*'s deployment fails, and so does an identity that has only *Role Based Access Control Administrator* with the condition of the GitHub Actions setup below. When the role assignment is missing or ARM refuses, the page falls back to the API's own variables and says to check the role assignment.
+
+Leave the option off (the default) and nothing of this is deployed: the page shows the API's own process and says how to turn the Azure source on. Docker Compose and Kubernetes ignore the option. **Not verified:** a deployment with the option on against Azure; the Bicep compiles and is checked by tests, the ARM calls against recorded answers.
+
 ## Kubernetes
 
 ```bash

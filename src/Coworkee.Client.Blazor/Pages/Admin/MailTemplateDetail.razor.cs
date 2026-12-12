@@ -32,6 +32,13 @@ public partial class MailTemplateDetail : IDisposable
 
     [Parameter] public string Name { get; set; } = string.Empty;
 
+    [Inject] private Ai.AssistantSurface Surface { get; set; } = null!;
+
+    private IDisposable? _record;
+
+    // read_page knows "this one": a template in one language
+    protected override void OnInitialized() => _record = Surface.ShowRecord("MailTemplates", () => $"{Name}/{Culture}");
+
     [Parameter] public string Culture { get; set; } = string.Empty;
 
     private MailTemplateLanguages Variants => new(Api, Dialogs, Snackbar, L, _languages);
@@ -81,5 +88,9 @@ public partial class MailTemplateDetail : IDisposable
         }
     }
 
-    public void Dispose() => Permissions.Changed -= OnPermissionsChanged;
+    public void Dispose()
+    {
+        Permissions.Changed -= OnPermissionsChanged;
+        _record?.Dispose();
+    }
 }

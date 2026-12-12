@@ -52,6 +52,7 @@ public sealed class ExternalLoginModel(
             return Page();
         }
 
+        AuthSessions.CredentialChecked(HttpContext);
         await signIn.SignInAsync(user.Value, isPersistent: false, login.LoginProvider);
         if (AuthSessions.Refused(HttpContext))
         {

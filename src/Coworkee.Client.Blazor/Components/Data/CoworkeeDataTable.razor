@@ -70,11 +70,12 @@
     {
         <MudTextField T="string" Value="_search" ValueChanged="SearchAsync" Immediate="true" DebounceInterval="SearchDebounce" Placeholder="@L[SearchPlaceholder]"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Clearable="true" Variant="Variant.Outlined" Margin="Density.Margin"
-                      Class="mr-2 mb-2 cw-table-search" Style="max-width:320px" data-testid="table-search" />
+                      Class="mr-2 mb-2 cw-table-search" Style="max-width:320px" data-testid="table-search"
+                      data-guide="@($"table:{Key}:search")" data-guide-label="@L["Search"]" />
     }
     @if (Facets && !PanelLayout)
     {
-        <FacetBar Groups="_facets" Selection="_selection" Views="_facetViews" ViewsChanged="FacetViewsChanged" />
+        <FacetBar Groups="_facets" Selection="_selection" Views="_facetViews" ViewsChanged="FacetViewsChanged" GuideKey="@Key" />
     }
     @if (Facets && _facets.FirstOrDefault(g => g.SampleRows is not null) is { SampleRows: { } sampleRows, TotalRows: var totalRows })
     {
@@ -117,7 +118,7 @@
         else if (ColumnChooser)
         {
             <MudTooltip Text="@L["Columns"]">
-                <DataTableColumnChooser T="T" Grid="_grid" Changed="StateHasChanged" />
+                <GuideAnchor Key="@($"table:{Key}:columns")" Label="@L["Columns"]"><DataTableColumnChooser T="T" Grid="_grid" Changed="StateHasChanged" /></GuideAnchor>
             </MudTooltip>
         }
     }
@@ -134,8 +135,10 @@
     }
     else if (SavedViews)
     {
-        <DataTableViewMenu Table="@EntitySet" Current="() => CurrentState" Link="ShareLink" OnApply="ApplyStateAsync" OnReset="() => ApplyStateAsync(DataTableState.Empty)"
-                           @bind-Active="_activeView" />
+        <GuideAnchor Key="@($"table:{Key}:views")" Label="@L["Views"]">
+            <DataTableViewMenu Table="@EntitySet" Current="() => CurrentState" Link="ShareLink" OnApply="ApplyStateAsync" OnReset="() => ApplyStateAsync(DataTableState.Empty)"
+                               @bind-Active="_activeView" />
+        </GuideAnchor>
     }
     @if (Importable && DataSource is null)
     {
@@ -155,7 +158,8 @@
     }
     @if (Exportable)
     {
-        <MudMenu @ref="_exportMenu" Dense="Density.Dense" Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Class="mb-2" aria-label="@L["Export"]" data-testid="export" OpenChanged="ExportMenuChangedAsync">
+        <MudMenu @ref="_exportMenu" Dense="Density.Dense" Icon="@Icons.Material.Outlined.FileDownload" Size="Size.Small" Class="mb-2" aria-label="@L["Export"]" data-testid="export" OpenChanged="ExportMenuChangedAsync"
+                 data-guide="@($"table:{Key}:export")" data-guide-label="@L["Export"]">
             @if (DataSource is null)
             {
                 <MudMenuItem OnClick="() => ExportAsync(ExportFormat.Excel)" data-testid="export-excel">Excel</MudMenuItem>
@@ -192,11 +196,11 @@
                        OnClick="() => DeleteAsync(_selected.ToList())" data-testid="delete-selected">@L["Delete {0}", _selected.Count]</MudButton>
         </PermissionGate>
     }
-    @if (OnCreate.HasDelegate)
+    @if (HasCreate)
     {
         <PermissionGate Permission="@CreatePermission">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Size="Size.Small" Class="ml-2 mb-2"
-                       OnClick="CreateAsync" data-testid="create">@L[CreateText]</MudButton>
+                       OnClick="CreateAsync" data-testid="create" data-guide="@($"table:{Key}:new")" data-guide-label="@L[CreateText]">@L[CreateText]</MudButton>
         </PermissionGate>
     }
 </MudStack>
@@ -223,7 +227,7 @@ if (ShowAdvanced && _advancedOpen)
 @if (PanelLayout)
 {
     <aside class="cw-table-facets">
-        <FacetPanel Groups="_facets" Selection="_selection" Views="_facetViews" ViewsChanged="FacetViewsChanged" />
+        <FacetPanel Groups="_facets" Selection="_selection" Views="_facetViews" ViewsChanged="FacetViewsChanged" GuideKey="@Key" />
     </aside>
 }
 <div class="cw-table-main" @ref="_main">
@@ -241,7 +245,7 @@ if (ShowAdvanced && _advancedOpen)
              SortMode="SortMode.Multiple" Dense="Dense" Hover="true" Striped="@Theme.StripedTables" Elevation="0" Outlined="true" ChildRowContent="ChildRowContent"
              Groupable="Groupable" GroupExpanded="true" Hideable="ColumnChooser" DragDropColumnReordering="ReorderableColumns" ColumnReorderMode="DataGridDragAndDropColumnReorderMode.Insert"
              ColumnResizeMode="@(ResizableColumns ? ResizeMode.Column : ResizeMode.None)" Filterable="Filterable" FilterMode="DataGridFilterMode.ColumnFilterMenu"
-             FilterChanged="ColumnFiltersChanged" RowClick="RowClickedAsync" RowClassFunc="RowClass" Class="@GridClass" Style="@GridStyle" data-testid="data-table">
+             FilterChanged="ColumnFiltersChanged" RowClick="RowClickedAsync" RowClassFunc="RowClass" Class="@GridClass" Style="@GridStyle" data-testid="data-table" data-guide-table="@Key">
     <Header>
         @if (Groupable && _grid is not null)
         {
@@ -288,10 +292,10 @@ if (ShowAdvanced && _advancedOpen)
 @code {
     // the rows as cards (ItemTemplate); more come when the end of the cards shows
     private RenderFragment Cards => @<text>
-    <div class="cw-table-cards" data-testid="table-cards">
+    <div class="cw-table-cards" data-testid="table-cards" data-guide-table="@Key">
         @foreach (var item in _cards)
         {
-            <div class="@(RowOpens ? "cw-table-card cw-clickable" : "cw-table-card")" @onclick="() => CardClickedAsync(item)" data-testid="table-card">@ItemTemplate!(item)</div>
+            <div class="@($"{(RowOpens ? "cw-table-card cw-clickable" : "cw-table-card")} {GuideRow(item)}".TrimEnd())" @onclick="() => CardClickedAsync(item)" data-testid="table-card">@ItemTemplate!(item)</div>
         }
     </div>
     <div class="cw-table-cards-end" @ref="_cardsEnd">

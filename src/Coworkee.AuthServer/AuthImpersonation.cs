@@ -35,8 +35,16 @@ internal static class AuthImpersonation
     /// <summary>Cookie claim while impersonating: the impersonator's own sign-in was persistent, so is the one "Back to my account" restores.</summary>
     public const string PersistentClaim = "coworkee_impersonator_persistent";
 
+    /// <summary>Cookie claim while impersonating: when the impersonator signed in himself (unix seconds); "Back to my account" restores it.</summary>
+    public const string AuthTimeClaim = "coworkee_impersonator_auth_time";
+
     private static readonly string[] CookieClaims =
-        [ImpersonationClaims.Impersonator, ImpersonationClaims.ImpersonatorName, ImpersonationClaims.ImpersonatorStamp, ImpersonationClaims.Started, PersistentClaim];
+        [ImpersonationClaims.Impersonator, ImpersonationClaims.ImpersonatorName, ImpersonationClaims.ImpersonatorStamp, ImpersonationClaims.Started, PersistentClaim, AuthTimeClaim];
+
+    /// <summary>When the impersonator behind <paramref name="principal"/> signed in himself; null without the claim.</summary>
+    public static DateTimeOffset? ImpersonatorAuthTime(ClaimsPrincipal principal) =>
+        long.TryParse(principal.FindFirstValue(AuthTimeClaim), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
 
     public static bool IsImpersonating(ClaimsPrincipal? principal) => principal?.FindFirst(ImpersonationClaims.Impersonator) is not null;
 
@@ -61,13 +69,14 @@ internal static class AuthImpersonation
     }
 
     /// <summary>The cookie claims that start an impersonation of <paramref name="impersonator"/>.</summary>
-    public static IEnumerable<Claim> StartClaims(User impersonator, bool persistent, DateTimeOffset now) =>
+    public static IEnumerable<Claim> StartClaims(User impersonator, bool persistent, DateTimeOffset now, DateTimeOffset? authTime = null) =>
     [
         new(ImpersonationClaims.Impersonator, impersonator.Id.ToString()),
         new(ImpersonationClaims.ImpersonatorName, AuthEndpoints.DisplayName(impersonator)),
         new(ImpersonationClaims.ImpersonatorStamp, SessionStamp.Hash(impersonator.SecurityStamp)),
         new(ImpersonationClaims.Started, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)),
         .. persistent ? [new Claim(PersistentClaim, "true")] : Array.Empty<Claim>(),
+        .. authTime is { } at ? [new Claim(AuthTimeClaim, at.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture))] : Array.Empty<Claim>(),
     ];
 
     /// <summary>

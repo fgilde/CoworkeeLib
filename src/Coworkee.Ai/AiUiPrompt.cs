@@ -17,8 +17,6 @@ internal static partial class AiUiPrompt
 
     private const int MaxText = 100;
 
-    private const int MaxDescription = 120;
-
     private const int MaxListed = 30;
 
     private const int MaxSchema = 4_000;
@@ -28,10 +26,13 @@ internal static partial class AiUiPrompt
 
     private const string Instructions =
         """
-        The client sent what the signed-in user sees. When the user asks how to do something or where something is, answer with a concrete click path
-        built from the menu titles below, e.g. "Administration > System > Themes", and offer to open the page. Name only pages, menus and actions listed here
-        or given to you as tools: the user cannot see any others. The client tools (navigation, appearance, language) run in the browser at once, without
-        a confirmation; use them when the user asks for it.
+        The client sent what the signed-in user sees. Pages: the menu below; use find_pages for any other page and for detail pages, and never build an
+        address yourself. To change what a list shows, read_page, then set_table_state. To show where something is, highlight it; open another page only
+        when the user asked to go there, otherwise navigate with offer=true. After a change through a tool, open or highlight its result; when the user asks
+        how to do something or to show him, do not change anything: open the page, highlight the control or open_create and let him save. Client tools
+        change only the view and run at once; changes of data still need the user's confirmation. A tool result with a link is the page of that item.
+        When the user asks where something is, also name the click path built from the menu titles, e.g. "Administration > System > Themes". Name only
+        pages, menus and actions listed here or given to you as tools: the user cannot see any others.
 
         """;
 
@@ -68,7 +69,8 @@ internal static partial class AiUiPrompt
         text.Append("Right to left: ").Append(ui.RightToLeft ? "on" : "off").Append('\n');
         if (ui.Pages is { Count: > 0 } pages)
         {
-            text.Append("Pages the user can open (menu path > title (address): description):\n");
+            // the menu only, in menu order: other pages come through find_pages, so the prompt does not grow with the app
+            text.Append("Menu of the user (menu path > title (address)):").Append('\n');
             foreach (var page in pages)
             {
                 var line = new StringBuilder("- ");
@@ -78,14 +80,9 @@ internal static partial class AiUiPrompt
                 }
 
                 line.Append(Clip(page.Title, MaxText)).Append(" (").Append(Clip(page.Href, MaxText)).Append(')');
-                if (page.Description is { Length: > 0 } description)
-                {
-                    line.Append(": ").Append(Clip(description, MaxDescription));
-                }
-
                 if (text.Length + line.Length > MaxLength)
                 {
-                    text.Append("- (more pages not listed)\n");
+                    text.Append("- (more pages: use find_pages)").Append('\n');
                     break;
                 }
 

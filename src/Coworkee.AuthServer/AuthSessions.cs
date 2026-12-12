@@ -37,18 +37,65 @@ internal static class AuthSessions
     /// <summary>The sign-in of this request went beyond the session limit in the mode "refuse"; the browser got no sign-in.</summary>
     public static bool Refused(HttpContext context) => context.Items.ContainsKey(RefusedItem);
 
+    /// <summary>Cookie item: when the user signed in interactively (unix seconds); renewals keep it, the tokens carry it as <c>auth_time</c>.</summary>
+    public const string AuthTimeItem = "coworkee_auth_time";
+
+    // the time a sign-in of this request may stamp: set only where a credential was checked (or "Back to my account" restores the old one)
+    private const string SignedInAtItem = "coworkee:signed-in-at";
+
+    /// <summary>
+    /// This request checked a credential (password, second factor, passkey, external provider, registration): the cookie it signs in with gets
+    /// the time as <see cref="AuthTimeItem"/>. A sign-in without it ("Log in as") carries no time, which no <c>max_age</c> and no step-up accepts.
+    /// </summary>
+    public static void CredentialChecked(HttpContext context) =>
+        context.Items[SignedInAtItem] = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+
+    /// <summary>"Back to my account": the impersonator's cookie gets the time of his own sign-in again, not a new one.</summary>
+    internal static void RestoreAuthTime(HttpContext context, DateTimeOffset? authTime)
+    {
+        if (authTime is { } at)
+        {
+            context.Items[SignedInAtItem] = at;
+        }
+    }
+
+    /// <summary>Query parameter the authorization adds to its return URL when the client asked for a fresh sign-in (<c>prompt=login</c>, <c>max_age</c>).</summary>
+    public const string FreshSignInMarker = "coworkee_reauth";
+
+    /// <summary>When the browser's sign-in happened; null for a cookie from before the item existed.</summary>
+    internal static DateTimeOffset? AuthTimeOf(AuthenticateResult cookie) =>
+        cookie.Properties?.Items.TryGetValue(AuthTimeItem, out var value) == true
+        && long.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
+
+    /// <summary>The sign-in page was reached from an authorization that asked for a fresh sign-in: external providers are asked for one too.</summary>
+    internal static bool AsksForFreshSignIn(string? returnUrl) =>
+        returnUrl?.IndexOf('?') is { } query and >= 0
+        && Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(returnUrl[query..]).TryGetValue(FreshSignInMarker, out var value) && value == "1";
+
     /// <summary>The cookie's sign-in: a new one (without a session id) starts a session; a renewal keeps its own.</summary>
     public static async Task StartAsync(CookieSigningInContext context)
     {
         var sid = Guid.NewGuid();
-        if (!context.Properties.Items.TryAdd(OwnPassword.SessionItem, sid.ToString("N"))
-            || !Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var http = context.HttpContext;
+        var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        if (!context.Properties.Items.TryAdd(OwnPassword.SessionItem, sid.ToString("N")))
         {
             return;
         }
 
-        var http = context.HttpContext;
-        var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        // a new sign-in; only one that checked a credential says when (see CredentialChecked)
+        context.Properties.Items.Remove(AuthTimeItem);
+        if (http.Items[SignedInAtItem] is DateTimeOffset signedInAt)
+        {
+            context.Properties.Items[AuthTimeItem] = signedInAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return;
+        }
+
         var impersonator = Guid.TryParse(context.Principal!.FindFirstValue(ImpersonationClaims.Impersonator), out var by) ? by : (Guid?)null;
         // the sign-in this browser had before is over; "Log in as" keeps the impersonator's own, its tokens stay valid for "Back to my account"
         var previous = impersonator is null && Guid.TryParse(AuthEndpoints.SessionOf(await http.AuthenticateAsync(IdentityConstants.ApplicationScheme)), out var id)

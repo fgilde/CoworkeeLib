@@ -40,6 +40,22 @@ public sealed class MailTemplatesPageTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Open_create_fills_the_new_template_dialog_and_rows_carry_guide_anchors()
+    {
+        var page = RenderPage();
+        page.WaitForAssertion(() => page.Find("[data-guide-table='mail-templates'] tr.cw-guide-row-News-1"));
+        var openCreate = Services.GetServices<Ai.IAssistantClientAction>().Single(a => a.Name == "open_create");
+
+        var result = await openCreate.RunAsync(System.Text.Json.JsonDocument.Parse("""{"table":"mail-templates","values":{"Name":"News.2","DisplayName":"News two"}}""").RootElement,
+            Xunit.TestContext.Current.CancellationToken);
+
+        result.Succeeded.ShouldBeTrue();
+        _dialogs.WaitForAssertion(() => InputByLabel(_dialogs.Find("form"), "Name").GetAttribute("value").ShouldBe("News.2"));
+        InputByLabel(_dialogs.Find("form"), "Display name").GetAttribute("value").ShouldBe("News two");
+        await Api.DidNotReceiveWithAnyArgs().CreateMailTemplateAsync(default!, default);
+    }
+
+    [Fact]
     public async Task New_template_dialog_creates_and_opens_it()
     {
         var page = RenderPage();
