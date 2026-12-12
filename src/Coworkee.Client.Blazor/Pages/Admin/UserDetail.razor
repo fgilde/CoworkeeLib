@@ -81,8 +81,9 @@ else
         <MudText Typo="Typo.caption" Class="mt-2 d-block mud-text-secondary">@L["Last sign-in: {0}", _user.LastLoginAt?.ToLocalTime().ToString("g") ?? L["never"]]</MudText>
     </MudPaper>
 
+    <div data-guide-tabs="user" style="display:contents">
     <MudTabs Outlined="true" Rounded="true" Border="true" TabPanelsClass="pa-4" data-testid="user-tabs">
-        <MudTabPanel Text="@L["General"]" Icon="@Icons.Material.Outlined.Person" data-testid="user-tab-general">
+        <MudTabPanel Text="@L["General"]" Icon="@Icons.Material.Outlined.Person" data-testid="user-tab-general" Class="cw-guide-tab-general">
             <MudGrid>
                 <MudItem xs="12" md="7">
                     <MudPaper Outlined="true" Class="pa-4 mb-4">
@@ -98,25 +99,26 @@ else
                 </MudItem>
             </MudGrid>
         </MudTabPanel>
-        <MudTabPanel Text="@L["Roles"]" Icon="@Icons.Material.Outlined.Shield" data-testid="user-tab-roles">
+        <MudTabPanel Text="@L["Roles"]" Icon="@Icons.Material.Outlined.Shield" data-testid="user-tab-roles" Class="cw-guide-tab-roles">
             <UserRolesTab UserId="Id" />
         </MudTabPanel>
-        <MudTabPanel Text="@L["Groups"]" Icon="@Icons.Material.Outlined.Groups" data-testid="user-tab-groups">
+        <MudTabPanel Text="@L["Groups"]" Icon="@Icons.Material.Outlined.Groups" data-testid="user-tab-groups" Class="cw-guide-tab-groups">
             <UserGroupsTab UserId="Id" />
         </MudTabPanel>
-        <MudTabPanel Text="@L["Permissions"]" Icon="@Icons.Material.Outlined.Key" data-testid="user-tab-permissions">
+        <MudTabPanel Text="@L["Permissions"]" Icon="@Icons.Material.Outlined.Key" data-testid="user-tab-permissions" Class="cw-guide-tab-permissions">
             <UserPermissionsTab UserId="Id" />
         </MudTabPanel>
         <PermissionView Permission="@IdentityPermissions.Sessions.View">
-            <MudTabPanel Text="@L["Sessions"]" Icon="@Icons.Material.Outlined.Devices" data-testid="user-tab-sessions">
+            <MudTabPanel Text="@L["Sessions"]" Icon="@Icons.Material.Outlined.Devices" data-testid="user-tab-sessions" Class="cw-guide-tab-sessions">
                 <UserSessions UserId="Id" UserName="@DisplayName(_user)" />
             </MudTabPanel>
         </PermissionView>
         @foreach (var tab in _tabs)
         {
-            <MudTabPanel @key="tab" Text="@L[tab.Title]" Icon="@tab.Icon" data-testid="@($"user-tab-{tab.Component.Name}")">
+            <MudTabPanel @key="tab" Text="@L[tab.Title]" Icon="@tab.Icon" data-testid="@($"user-tab-{tab.Component.Name}")" Class="@($"cw-guide-tab-{Coworkee.Client.Blazor.Ai.GuideKeys.ClassPart(tab.Component.Name)}")">
                 <DynamicComponent Type="tab.Component" Parameters="@(new Dictionary<string, object> { ["UserId"] = Id })" />
             </MudTabPanel>
         }
     </MudTabs>
+    </div>
 }

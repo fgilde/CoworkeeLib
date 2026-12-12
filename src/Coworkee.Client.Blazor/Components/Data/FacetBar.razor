@@ -6,6 +6,7 @@
         <MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" PopoverClass="cw-facet-popover" data-facet="@group.Key">
             <ActivatorContent Context="menu">
                 <button type="button" class="@($"cw-facet-pill {(chosen.Count > 0 ? "active" : string.Empty)}")" aria-haspopup="true" data-testid="facet-button"
+                        data-guide="@(GuideKey is null ? null : $"facet:{GuideKey}:{group.Key}")" data-guide-label="@(GuideKey is null ? null : L[group.Label])"
                         @onclick="menu.ToggleAsync">
                     <MudIcon Icon="@Icon(group)" Size="Size.Small" Class="cw-facet-pill-icon" />
                     <span>@L[group.Label]</span>

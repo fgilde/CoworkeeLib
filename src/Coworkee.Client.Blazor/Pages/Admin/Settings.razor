@@ -2,22 +2,24 @@
 
 <PageHeader Title="Settings" />
 <StickyMergeTabs>
+    <div data-guide-tabs="settings" style="display:contents">
     <MudTabs Elevation="0" Outlined="true">
         @if (_system)
         {
             @foreach (var registration in Sections)
             {
-                <MudTabPanel Text="@L[registration.Title]">
+                <MudTabPanel Text="@L[registration.Title]" Class="@($"cw-guide-tab-{Coworkee.Client.Blazor.Ai.GuideKeys.ClassPart(registration.Section)}")">
                     <div data-section="@registration.Section"><DynamicComponent Type="@typeof(AppConfigurationEditor<>).MakeGenericType(registration.Type)"
                                       Parameters="@(new Dictionary<string, object> { ["Registration"] = registration })" /></div>
                 </MudTabPanel>
             }
-            <MudTabPanel Text="@L["System"]">
+            <MudTabPanel Text="@L["System"]" Class="cw-guide-tab-system">
                 <SettingsForm Scope="SettingScope.Global" />
             </MudTabPanel>
         }
-        <MudTabPanel Text="@L["Tenant"]">
+        <MudTabPanel Text="@L["Tenant"]" Class="cw-guide-tab-tenant">
             <SettingsForm Scope="SettingScope.Tenant" />
         </MudTabPanel>
     </MudTabs>
+    </div>
 </StickyMergeTabs>

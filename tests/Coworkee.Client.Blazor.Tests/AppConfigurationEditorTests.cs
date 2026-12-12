@@ -182,6 +182,23 @@ public sealed class AppConfigurationEditorTests : ClientTestBase
         page.FindAll(".mud-tabs-panels .pa-4").ShouldBeEmpty();
     }
 
+    [Fact]
+    public void Fields_and_tabs_carry_guide_anchors()
+    {
+        Services.AddCoworkeeSettings<SampleConfig>(section: "Sample", title: "Sample");
+        Api.GetSettingDefinitionsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
+        Api.GetSettingsAsync(Arg.Any<SettingScope>(), Arg.Any<CancellationToken>()).Returns([]);
+        Authorize();
+
+        var page = Render<Settings>();
+
+        page.WaitForElement("[data-guide='setting:Sample:Name'] input");
+        page.Find("[data-guide-tabs='settings']");
+        page.FindAll("[data-guide-tabs='settings'] .mud-tab").Select(e => e.ClassList.Single(c => c.StartsWith("cw-guide-tab-"))).ShouldBe(["cw-guide-tab-Sample", "cw-guide-tab-system", "cw-guide-tab-tenant"]);
+        // the anchor sits inside the field's grid item
+        page.Find(".mud-grid-item > [data-guide='setting:Sample:Name']");
+    }
+
     private void Authorize()
     {
         var auth = AddAuthorization();

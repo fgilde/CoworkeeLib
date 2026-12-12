@@ -41,7 +41,8 @@ public static class SettingsFormRules
     };
 
 #pragma warning disable BL0005 // MudEx configures the wrapping grid items through these instances
-    public static void Apply<T>(ObjectEditMeta<T> meta)
+    /// <param name="anchorOf">The assistant's anchor key of a field (<c>setting:&lt;tab&gt;:&lt;name&gt;</c>), null for none: the field is wrapped in a <see cref="GuideAnchor"/> inside its grid item.</param>
+    public static void Apply<T>(ObjectEditMeta<T> meta, Func<ObjectEditPropertyMeta, string?>? anchorOf = null)
     {
         meta.WrapEachInMudItem(i =>
         {
@@ -66,6 +67,13 @@ public static class SettingsFormRules
             else if (!property.PropertyInfo.CanWrite && property.Children?.Any() != true)
             {
                 property.Ignore(); // computed, like DisplayName
+                continue;
+            }
+
+            if (property.Children?.Any() != true && anchorOf?.Invoke(property) is { } key)
+            {
+                // inside the grid item: WrapIn replaces the wrapper it is called on, so the anchor wraps the editor under the item
+                (property.RenderData?.Wrapper ?? property.RenderData)?.WrapIn<GuideAnchor>(a => a.Key = key);
             }
         }
     }

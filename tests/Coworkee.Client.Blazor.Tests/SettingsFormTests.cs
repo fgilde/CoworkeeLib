@@ -51,6 +51,15 @@ public sealed class SettingsFormTests : ClientTestBase
     }
 
     [Fact]
+    public void Every_setting_carries_its_guide_anchor()
+    {
+        var form = Render<SettingsForm>(p => p.Add(f => f.Scope, SettingScope.Global));
+
+        form.WaitForAssertion(() => form.Find("[data-guide='setting:system:Mail.Smtp.Host'] input").GetAttribute("value").ShouldBe("smtp.acme.test"));
+        form.Find("[data-guide='setting:system:Mail.Smtp.Password'] input").GetAttribute("type").ShouldBe("password");
+    }
+
+    [Fact]
     public void The_toolbar_tools_sit_on_the_right_behind_a_spacer()
     {
         var form = Render<SettingsForm>(p => p.Add(f => f.Scope, SettingScope.Global));

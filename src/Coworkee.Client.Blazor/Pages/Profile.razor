@@ -4,15 +4,17 @@
 
 @if (_ready)
 {
+    <div data-guide-tabs="profile" style="display:contents">
     <MudTabs @ref="_tabs" Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-6" ActivePanelIndexChanged="Select" data-testid="profile-tabs">
-        <MudTabPanel Text="@L["Profile"]" Icon="@Icons.Material.Outlined.Badge"><ProfileDetails /></MudTabPanel>
-        <MudTabPanel Text="@L["Security"]" Icon="@Icons.Material.Outlined.Security"><ProfileSecurity /></MudTabPanel>
-        <MudTabPanel Text="@L["Notifications"]" Icon="@Icons.Material.Outlined.Notifications"><Notifications Embedded="true" /></MudTabPanel>
-        <MudTabPanel Text="@L["Settings"]" Icon="@Icons.Material.Outlined.Tune"><UserSettings Embedded="true" /></MudTabPanel>
-        <MudTabPanel Text="@L["Privacy"]" Icon="@Icons.Material.Outlined.PrivacyTip"><ProfilePrivacy /></MudTabPanel>
+        <MudTabPanel Text="@L["Profile"]" Icon="@Icons.Material.Outlined.Badge" Class="cw-guide-tab-profile"><ProfileDetails /></MudTabPanel>
+        <MudTabPanel Text="@L["Security"]" Icon="@Icons.Material.Outlined.Security" Class="cw-guide-tab-security"><ProfileSecurity /></MudTabPanel>
+        <MudTabPanel Text="@L["Notifications"]" Icon="@Icons.Material.Outlined.Notifications" Class="cw-guide-tab-notifications"><Notifications Embedded="true" /></MudTabPanel>
+        <MudTabPanel Text="@L["Settings"]" Icon="@Icons.Material.Outlined.Tune" Class="cw-guide-tab-settings"><UserSettings Embedded="true" /></MudTabPanel>
+        <MudTabPanel Text="@L["Privacy"]" Icon="@Icons.Material.Outlined.PrivacyTip" Class="cw-guide-tab-privacy"><ProfilePrivacy /></MudTabPanel>
         @foreach (var tab in _extra)
         {
-            <MudTabPanel @key="tab.Key" Text="@L[tab.Title]" Icon="@tab.Icon"><DynamicComponent Type="tab.Component" /></MudTabPanel>
+            <MudTabPanel @key="tab.Key" Text="@L[tab.Title]" Icon="@tab.Icon" Class="@($"cw-guide-tab-{Coworkee.Client.Blazor.Ai.GuideKeys.ClassPart(tab.Key)}")"><DynamicComponent Type="tab.Component" /></MudTabPanel>
         }
     </MudTabs>
+    </div>
 }

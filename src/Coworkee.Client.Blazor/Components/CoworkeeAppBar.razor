@@ -52,7 +52,7 @@ else
             {
                 @* the item's menus open away from the edge and towards the middle of the bar *@
                 var origins = HeaderMenuOrigins.For(Position, end);
-                <CascadingValue Value="origins">@InBar(item, origins.Tooltip)</CascadingValue>
+                <GuideAnchor Key="@($"appbar:{item.Id}")" Label="@L[item.Title]"><CascadingValue Value="origins">@InBar(item, origins.Tooltip)</CascadingValue></GuideAnchor>
             }
         }
         @if (Overflow.Count > 0)

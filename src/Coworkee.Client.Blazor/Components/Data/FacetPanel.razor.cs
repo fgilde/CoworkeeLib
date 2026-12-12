@@ -16,6 +16,9 @@ public partial class FacetPanel
 
     [Parameter] public IReadOnlyList<FacetGroupDto> Groups { get; set; } = [];
 
+    /// <summary>The key of the list the facets belong to: each group is the assistant's anchor <c>facet:&lt;key&gt;:&lt;group&gt;</c>.</summary>
+    [Parameter] public string? GuideKey { get; set; }
+
     [Parameter, EditorRequired] public FacetSelection Selection { get; set; } = null!;
 
     [Parameter] public IDictionary<string, FacetView>? Views { get; set; }
