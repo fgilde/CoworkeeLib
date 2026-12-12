@@ -35,4 +35,22 @@ public sealed class HostOnlyNavigationTests : ClientTestBase
         layout.WaitForAssertion(() => layout.FindAll("[data-nav='/admin/roles']").ShouldNotBeEmpty());
         layout.FindAll("[data-nav='/admin/tenants']").Count.ShouldBe(shown ? 1 : 0);
     }
+
+    [Theory]
+    [InlineData("true", "admin", true)]
+    [InlineData("true", "user", false)]
+    [InlineData("false", "admin", false)]
+    public async Task The_environment_link_shows_only_to_the_admins_of_the_system_tenant(string systemTenant, string role, bool shown)
+    {
+        Services.AddSingleton<INavigationContributor>(new LayoutCustomizationTests.StaticNavigation(
+            new CoworkeeNavItem("Environment", "/admin/environment", Icons.Material.Outlined.DataObject, Group: "Admin", HostOnly: true,
+                Visible: Pages.Admin.EnvironmentVariables.VisibleAsync)));
+        AddAuthorization().SetAuthorized("Ada").SetRoles(role).SetClaims(new Claim(SystemTenant.ClaimType, systemTenant));
+        var layout = Render<CoworkeeLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "body"))));
+
+        await OpenNavigationAsync(layout);
+
+        layout.WaitForAssertion(() => layout.FindAll("[data-nav='/admin/roles']").ShouldNotBeEmpty());
+        layout.FindAll("[data-nav='/admin/environment']").Count.ShouldBe(shown ? 1 : 0);
+    }
 }

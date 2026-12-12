@@ -23,6 +23,8 @@ namespace Coworkee.Bff;
 public static class BffExtensions
 {
     private const string LoginHintItem = "login_hint";
+    private const string PromptItem = "coworkee:prompt";
+    private const string MaxAgeItem = "coworkee:max_age";
 
     private const string CsrfHeader = "X-CSRF";
 
@@ -101,6 +103,17 @@ public static class BffExtensions
                         context.ProtocolMessage.LoginHint = hint;
                     }
 
+                    // a step-up (the environment view): the identity provider asks for the password again
+                    if (context.Properties.Items.TryGetValue(PromptItem, out var prompt))
+                    {
+                        context.ProtocolMessage.Prompt = prompt;
+                    }
+
+                    if (context.Properties.Items.TryGetValue(MaxAgeItem, out var maxAge))
+                    {
+                        context.ProtocolMessage.MaxAge = maxAge;
+                    }
+
                     // the theme this browser used last (remembered for the loading screen): the sign-in page shows the sign-in design it names
                     if (LoadingScreenPreferences.Read(context.Request).ThemeId is { } theme)
                     {
@@ -166,6 +179,31 @@ public static class BffExtensions
         request.Headers[ApiKeyDefaults.Header].ToString().Trim().Length > 0
         || request.Headers.Authorization.ToString() is var authorization
             && (authorization.StartsWith("Bearer " + ApiKeyDefaults.Prefix, StringComparison.Ordinal) || authorization.StartsWith("Bearer " + ApiKeyDefaults.PublishablePrefix, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The items of a sign-in: the login hint, and for a step-up <c>prompt=login</c> and a <c>max_age</c> of 0 to 86400 seconds;
+    /// anything else is dropped (a <c>prompt=none</c> would end in an error page instead of a sign-in).
+    /// </summary>
+    private static Dictionary<string, string?> LoginItems(string? loginHint, string? prompt, string? maxAge)
+    {
+        var items = new Dictionary<string, string?>();
+        if (loginHint is { Length: > 0 and <= 256 })
+        {
+            items[LoginHintItem] = loginHint;
+        }
+
+        if (prompt == "login")
+        {
+            items[PromptItem] = prompt;
+        }
+
+        if (int.TryParse(maxAge, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds <= 86400)
+        {
+            items[MaxAgeItem] = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return items;
+    }
 
     // Url.IsLocalUrl's rules for a path, stricter on backslashes: browsers read "/\host" and "/<tab>/host" as another site
     private static bool IsLocalPath([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? url) =>
@@ -279,11 +317,8 @@ public static class BffExtensions
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapGet("/bff/login", (string? returnUrl, string? loginHint) => Results.Challenge(
-            new AuthenticationProperties(loginHint is { Length: > 0 and <= 256 } ? new Dictionary<string, string?> { [LoginHintItem] = loginHint } : [])
-            {
-                RedirectUri = IsLocalPath(returnUrl) ? returnUrl : "/",
-            },
+        app.MapGet("/bff/login", (string? returnUrl, string? loginHint, string? prompt, string? max_age) => Results.Challenge(
+            new AuthenticationProperties(LoginItems(loginHint, prompt, max_age)) { RedirectUri = IsLocalPath(returnUrl) ? returnUrl : "/" },
             [OpenIdConnectDefaults.AuthenticationScheme]));
         app.MapPost("/bff/logout", (Delegate)LogoutAsync);
         app.MapGet("/bff/impersonate", (HttpContext context, string? ticket, string? returnUrl) => ticket is { Length: > 0 }
@@ -366,6 +401,12 @@ public static class BffExtensions
                 {
                     var context = transform.HttpContext;
                     if (transform.ProxyResponse?.StatusCode != System.Net.HttpStatusCode.Unauthorized || HasApiKey(context.Request))
+                    {
+                        return;
+                    }
+
+                    // a step-up answer (a fresh sign-in is needed): the session stays, the page sends the browser through /bff/login
+                    if (transform.ProxyResponse.Headers.WwwAuthenticate.ToString().Contains(StepUp.Error, StringComparison.Ordinal))
                     {
                         return;
                     }

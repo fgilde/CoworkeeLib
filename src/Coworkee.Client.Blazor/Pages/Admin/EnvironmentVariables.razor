@@ -1,0 +1,141 @@
+@attribute [Authorize(Roles = "admin")]
+@using Coworkee.Contracts.Monitoring
+@implements IAsyncDisposable
+
+<PageHeader Title="Environment" Description="Every environment variable and secret of the deployment, after a fresh sign-in.">
+    @if (_listing is not null)
+    {
+        <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Outlined.LockClock" Color="Color.Warning" Variant="Variant.Outlined" data-testid="countdown">
+            @L["Locks in {0}", Remaining.ToString(@"m\:ss")]
+        </MudChip>
+        <MudTooltip Text="@L["Refresh"]">
+            <MudIconButton Icon="@Icons.Material.Outlined.Refresh" OnClick="LoadAsync" Disabled="_busy" aria-label="@L["Refresh"]" data-testid="refresh" />
+        </MudTooltip>
+    }
+</PageHeader>
+
+@if (_forbidden)
+{
+    <MudAlert Severity="Severity.Warning" Dense="Density.Dense" data-testid="forbidden">
+        @(_wrongClient ? L["Open this page in the administration app."] : L["Only the administrators of the system tenant see the environment."])
+    </MudAlert>
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="Density.Dense">@_error</MudAlert>
+}
+else if (_locked)
+{
+    <MudPaper Outlined="true" Class="pa-8 d-flex flex-column align-center gap-4 mx-auto" Style="max-width:560px;text-align:center" data-testid="lock-screen">
+        <MudIcon Icon="@Icons.Material.Outlined.Lock" Color="Color.Primary" Style="font-size:64px" />
+        <MudText Typo="Typo.body1">@L["The environment shows every secret of the installation. Sign in again to see it."]</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.LockOpen" OnClick="Unlock" data-testid="unlock">@L["Unlock"]</MudButton>
+    </MudPaper>
+}
+else if (_listing is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    @if (Notice is { } notice)
+    {
+        <MudAlert Severity="@(_listing.State == EnvironmentSourceState.AzureFailed ? Severity.Warning : Severity.Info)" Dense="Density.Dense" Class="mb-3" data-notice="@_listing.State">
+            @L[notice]
+            @if (_listing.State == EnvironmentSourceState.ProcessOnly && _listing.DashboardUrl is { } dashboard)
+            {
+                <MudLink Href="@dashboard" Target="_blank" Class="ml-2" data-testid="dashboard">@L["Open the Aspire dashboard"]</MudLink>
+            }
+        </MudAlert>
+    }
+
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3">
+        <MudTextField T="string" @bind-Value="_search" Immediate="true" Placeholder="@L["Search names and values"]" Clearable="true"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Density.Margin" Style="max-width:360px"
+                      data-testid="search" />
+        @foreach (var kind in _listing.Resources.Select(r => r.Kind).Distinct().Order())
+        {
+            <MudChip T="string" Icon="@IconOf(kind)" Color="Color.Primary" Variant="@(_kinds.Contains(kind) ? Variant.Filled : Variant.Outlined)"
+                     OnClick="() => ToggleKind(kind)" data-kind="@kind">@L[kind.ToString()]</MudChip>
+        }
+    </MudStack>
+
+    @if (VisibleResources.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="no-match">@L["No variables match."]</MudText>
+    }
+
+    <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
+        @foreach (var (resource, variables) in VisibleResources)
+        {
+            <MudExpansionPanel Expanded="_listing.Resources.Count == 1 || !string.IsNullOrWhiteSpace(_search)" data-resource="@resource.Name">
+                <TitleContent>
+                    <div class="d-flex align-center gap-3" style="min-width:0">
+                        <MudIcon Icon="@IconOf(resource.Kind)" Color="Color.Primary" />
+                        <div style="min-width:0">
+                            <MudText Typo="Typo.subtitle1">@resource.Name</MudText>
+                            @if (resource.Image is { } image)
+                            {
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="word-break:break-all">@image</MudText>
+                            }
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text">@L[resource.Kind.ToString()]</MudChip>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@resource.Variables.Count</MudChip>
+                        <MudSpacer />
+                        @* a click on the button does not open or close the card *@
+                        <span @onclick:stopPropagation="true">
+                            <MudTooltip Text="@L["Copy as .env"]">
+                                <MudIconButton Icon="@Icons.Material.Outlined.ContentPasteGo" Size="Size.Small" OnClick="() => CopyEnvAsync(resource)"
+                                               aria-label="@L["Copy as .env"]" data-testid="copy-env" />
+                            </MudTooltip>
+                        </span>
+                    </div>
+                </TitleContent>
+                <ChildContent>
+                    <MudSimpleTable Dense="true" Hover="true" Elevation="0">
+                        <thead>
+                            <tr>
+                                <th>@L["Name"]</th>
+                                <th>@L["Value"]</th>
+                                <th>@L["Origin"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var variable in variables)
+                            {
+                                var shown = Shown(resource, variable);
+                                <tr data-variable="@variable.Name">
+                                    <td style="font-family:monospace;word-break:break-all;width:30%">@variable.Name</td>
+                                    <td>
+                                        <div class="d-flex align-center gap-1">
+                                            <span style="font-family:monospace;word-break:break-all;flex:1" data-value="@variable.Name">@(shown ?? "••••••")</span>
+                                            @if (variable.Secret)
+                                            {
+                                                var revealed = _revealed.Contains(Key(resource, variable));
+                                                <MudIconButton Icon="@(revealed ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)" Size="Size.Small"
+                                                               OnClick="() => ToggleAsync(resource, variable)" aria-label="@(revealed ? L["Hide"] : L["Reveal"])" data-action="reveal" />
+                                            }
+                                            <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small" OnClick="() => CopyAsync(resource, variable)"
+                                                           aria-label="@L["Copy"]" data-action="copy" />
+                                        </div>
+                                    </td>
+                                    <td style="white-space:nowrap">
+                                        @* a secret of the container app is one chip; a variable whose name looks secret shows both *@
+                                        @if (variable.Secret)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Outlined.Key" data-chip="secret">@L["Secret"]</MudChip>
+                                        }
+                                        @if (variable.Source != EnvironmentValueSource.Secret)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" data-chip="source">@L[SourceText(variable.Source)]</MudChip>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </ChildContent>
+            </MudExpansionPanel>
+        }
+    </MudExpansionPanels>
+}

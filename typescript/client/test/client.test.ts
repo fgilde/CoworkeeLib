@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { ApiError, apiRequest, createCoworkeeClient, problemMessage, unwrap } from '../src/index.ts';
 
 type Call = { url: string; headers: Headers; method: string; body?: unknown };
@@ -48,4 +49,18 @@ test('the typed client sends the CSRF header and unwrap returns the data', async
   assert.equal(content.canUpload, true);
   assert.equal(calls[0].url, 'https://app.test/api/v1/files/folders/content');
   assert.equal(calls[0].headers.get('X-CSRF'), '1');
+});
+
+test('the OpenAPI document names the environment endpoints', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/admin/environment'].get);
+  assert.ok(document.paths['/api/v1/admin/environment/{resource}/value'].post);
+
+  const calls: Call[] = [];
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json({ value: 'fake' }), calls) });
+  const value = unwrap(await api.POST('/api/v1/admin/environment/{resource}/value', { params: { path: { resource: 'demo-api' } }, body: { name: 'Mail__Smtp__Password', purpose: 'copy', kind: 'Project' } }));
+
+  assert.equal(value.value, 'fake');
+  assert.equal(calls[0].url, 'https://app.test/api/v1/admin/environment/demo-api/value');
+  assert.equal(calls[0].method, 'POST');
 });

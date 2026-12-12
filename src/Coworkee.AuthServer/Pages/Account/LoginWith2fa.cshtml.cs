@@ -38,6 +38,8 @@ public sealed class LoginWith2faModel(SignInManager<User> signIn, CoworkeeDbCont
         }
 
         var code = Input.Code.Replace(" ", string.Empty, StringComparison.Ordinal);
+        // the cookie signs in only when the code was right
+        AuthSessions.CredentialChecked(HttpContext);
         var result = Input.UseRecoveryCode
             ? await signIn.TwoFactorRecoveryCodeSignInAsync(code)
             : await signIn.TwoFactorAuthenticatorSignInAsync(code.Replace("-", string.Empty, StringComparison.Ordinal), RememberMe, rememberClient: false);

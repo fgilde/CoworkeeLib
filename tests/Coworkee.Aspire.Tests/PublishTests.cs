@@ -368,6 +368,84 @@ public sealed class PublishTests
         Bicep(output, "demo-api").ShouldContain("value: 'amqp://guest:${uriComponent(rabbitmq_password_value)}@rabbitmq:5672'");
     }
 
+    [Fact]
+    public async Task On_azure_the_environment_view_gets_a_reader_role_limited_to_the_resource_group()
+    {
+        var output = await PublishFolderAsync("azure", o => o.EnvironmentView.Azure = true);
+
+        var role = Bicep(output, "demo-environment-reader");
+        foreach (var action in new[] { "containerApps/read", "containerApps/listSecrets/action", "jobs/read", "jobs/listSecrets/action" })
+        {
+            role.ShouldContain($"'Microsoft.App/{action}'");
+        }
+
+        Regex.Matches(role, @"'Microsoft\.App/[^']+'").Select(m => m.Value).Distinct().Count().ShouldBe(4);
+        role.ShouldMatch(@"assignableScopes:\s*\[\s*resourceGroup\(\)\.id\s*\]");
+        role.ShouldNotContain("/write'");
+        role.ShouldNotContain("/delete'");
+        role.ShouldNotContain("'*'");
+        // custom role names are unique in the whole Entra tenant: two subscriptions with a group of the same name get two roles
+        role.ShouldContain("Coworkee environment reader (${subscription().subscriptionId}/${resourceGroup().name})");
+        role.ShouldContain("Microsoft.Authorization/roleDefinitions");
+        role.ShouldMatch(@"name: guid\(resourceGroup\(\)\.id, 'coworkee-environment-reader'\)");
+        role.ShouldContain("param location string");
+        var access = Bicep(output, "demo-api-environment-access");
+        access.ShouldContain("Microsoft.Authorization/roleAssignments");
+        access.ShouldContain("principalType: 'ServicePrincipal'");
+        access.ShouldContain("param location string");
+        var main = File.ReadAllText(Path.Combine(output, "main.bicep"));
+        main.ShouldContain("principalId: demo_api_identity.outputs.principalId");
+        main.ShouldContain("roleDefinitionId: demo_environment_reader.outputs.roleDefinitionId");
+        var api = Bicep(output, "demo-api");
+        api.ShouldContain("userAssignedIdentities");
+        api.ShouldContain("AZURE_CLIENT_ID");
+        api.ShouldContain("Coworkee__EnvironmentView__ResourceGroupId");
+    }
+
+    [Fact]
+    public async Task Several_apis_share_one_reader_role_and_each_gets_its_own_assignment()
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish").FullName;
+        var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output, $"--{CoworkeeApp.DeployTargetSetting}=azure"]);
+        var app = builder.AddCoworkeeApp("demo", o => o.EnvironmentView.Azure = true);
+        app.AddMigrations<FakeProjects.Migrations>();
+        app.AddAuthServer<FakeProjects.Auth>();
+        app.AddApi<FakeProjects.Api>();
+        app.AddApi<FakeProjects.Api>("reports");
+        app.AddWeb<FakeProjects.Web>();
+        using (var host = builder.Build())
+        {
+            await host.RunAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
+        }
+
+        Directory.EnumerateFiles(output, "*environment-reader*.bicep", SearchOption.AllDirectories).Count().ShouldBe(1);
+        Directory.EnumerateFiles(output, "*environment-access*.bicep", SearchOption.AllDirectories).Select(Path.GetFileName).Order()
+            .ShouldBe(["demo-api-environment-access.bicep", "demo-reports-environment-access.bicep"]);
+        // both apis let in the web client, also the one added before AddWeb
+        Bicep(output, "demo-api").ShouldContain("Coworkee__EnvironmentView__Clients__0");
+        Bicep(output, "demo-reports").ShouldContain("Coworkee__EnvironmentView__Clients__0");
+    }
+
+    [Fact]
+    public async Task Without_the_option_azure_gets_no_reader_role()
+    {
+        var output = await PublishFolderAsync("azure", _ => { });
+
+        Directory.EnumerateFiles(output, "*environment-*.bicep", SearchOption.AllDirectories).ShouldBeEmpty();
+        Bicep(output, "demo-api").ShouldNotContain("Coworkee__EnvironmentView__ResourceGroupId");
+    }
+
+    [Fact]
+    public async Task Docker_compose_ignores_the_azure_source()
+    {
+        var (compose, env) = await PublishAsync("compose", o => o.EnvironmentView.Azure = true);
+
+        compose.ShouldNotContain("EnvironmentView__ResourceGroupId");
+        env.ShouldNotContain("EnvironmentView");
+        // the web client may open the environment view, on every target
+        Service(compose, "demo-api").ShouldContain("Coworkee__EnvironmentView__Clients__0: \"demo-web\"");
+    }
+
     private static string Bicep(string output, string resource) =>
         File.ReadAllText(Directory.EnumerateFiles(output, $"{resource}.bicep", SearchOption.AllDirectories).Single());
 

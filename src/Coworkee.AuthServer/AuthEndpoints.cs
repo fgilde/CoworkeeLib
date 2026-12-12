@@ -4,6 +4,7 @@ using Coworkee.Account;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
+using Coworkee.Identity;
 using Coworkee.Identity.Domain;
 using Coworkee.Identity.Users;
 using Coworkee.Infrastructure.Persistence;
@@ -48,9 +49,12 @@ internal static class AuthEndpoints
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("No OpenID Connect request.");
         AuthBrandingProvider.RememberTheme(context, (string?)request.GetParameter(Contracts.Theming.SignInDesign.ThemeParameter));
         var cookie = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-        if (!cookie.Succeeded || request.HasPromptValue(PromptValues.Login))
+        // a client asking for a fresh sign-in (prompt=login, max_age) gets one; the return URL then carries the marker instead, or it would ask forever
+        var fresh = request.HasPromptValue(PromptValues.Login) || request.MaxAge is not null;
+        if (!cookie.Succeeded || request.HasPromptValue(PromptValues.Login)
+            || (request.MaxAge is { } maxAge && (AuthSessions.AuthTimeOf(cookie) is not { } signedIn || clock.GetUtcNow() - signedIn > TimeSpan.FromSeconds(maxAge))))
         {
-            return SignInFirst(context);
+            return SignInFirst(context, fresh);
         }
 
         var user = await FindActiveAsync(db, Guid.Parse(cookie.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!));
@@ -72,7 +76,7 @@ internal static class AuthEndpoints
             }
 
             await context.SignOutAsync(IdentityConstants.ApplicationScheme);
-            return SignInFirst(context);
+            return SignInFirst(context, fresh);
         }
 
         // only the user himself chooses his new password
@@ -86,7 +90,7 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.AccessDenied, "This application cannot be used while signed in as another user."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
-        if (!await MaySignInAsync(context, db, request, user))
+        if (!await MaySignInAsync(context, request, user))
         {
             return Results.Forbid(Error(Errors.AccessDenied, "Only administrators of the system tenant may use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
@@ -98,7 +102,8 @@ internal static class AuthEndpoints
         }
 
         var sid = SessionOf(cookie);
-        var principal = await CreatePrincipalAsync(context.RequestServices, user, request.GetScopes(), options.Value, sid, cookie.Principal);
+        var principal = await CreatePrincipalAsync(context.RequestServices, user, request.GetScopes(), options.Value, sid, cookie.Principal,
+            AuthSessions.AuthTimeOf(cookie)?.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
         // a permanent consent is shared by every session of the user; otherwise the tokens hang on an authorization of this session
         principal.SetAuthorizationId(!impersonating && consent.AuthorizationId is { } granted ? granted
             : await AuthSessions.CreateAuthorizationAsync(context.RequestServices, request, principal, sid, clock.GetUtcNow(), impersonating));
@@ -117,7 +122,7 @@ internal static class AuthEndpoints
                && (await applications.GetPropertiesAsync(application, context.RequestAborted)).ContainsKey(AuthImpersonation.AllowedProperty);
     }
 
-    private static async Task<bool> MaySignInAsync(HttpContext context, CoworkeeDbContext db, OpenIddictRequest request, User user)
+    private static async Task<bool> MaySignInAsync(HttpContext context, OpenIddictRequest request, User user)
     {
         var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
         if (await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) is not { } application
@@ -126,12 +131,7 @@ internal static class AuthEndpoints
             return true;
         }
 
-        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
-        return await context.RequestServices.GetRequiredService<ITenantDirectory>().IsSystemTenantAsync(user.TenantId, context.RequestAborted)
-               && await (from userRole in db.Set<IdentityUserRole<Guid>>()
-                         join role in db.Set<Role>() on userRole.RoleId equals role.Id
-                         where userRole.UserId == user.Id && role.IsSystem && role.Name == SystemRoles.Admin
-                         select role.Id).AnyAsync(context.RequestAborted);
+        return await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted);
     }
 
     /// <summary>
@@ -190,7 +190,7 @@ internal static class AuthEndpoints
         }
 
         // tools for administrators of the system organisation (their sign-in proxies refresh every few minutes): someone who lost the role loses the tool
-        if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, db, request, user))
+        if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, request, user))
         {
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
@@ -203,7 +203,8 @@ internal static class AuthEndpoints
         }
 
         await AuthSessions.TouchAsync(context.RequestServices, sid, null, context.RequestAborted);
-        var principal = await CreatePrincipalAsync(context.RequestServices, user, result.Principal!.GetScopes(), options.Value, sid, result.Principal!);
+        var principal = await CreatePrincipalAsync(context.RequestServices, user, result.Principal!.GetScopes(), options.Value, sid, result.Principal!,
+            result.Principal!.GetClaim(Claims.AuthenticationTime));
         if (result.Principal!.GetAuthorizationId() is { } authorizationId)
         {
             principal.SetAuthorizationId(authorizationId);
@@ -252,13 +253,22 @@ internal static class AuthEndpoints
                 Contracts.Auditing.SecurityActions.SignOut, user, ImpersonatorId: Guid.TryParse(principal.FindFirstValue(ImpersonationClaims.Impersonator), out var impersonator) ? impersonator : null))
             : Task.CompletedTask;
 
-    private static IResult SignInFirst(HttpContext context) =>
-        Results.Challenge(new AuthenticationProperties { RedirectUri = ReturnUrl(context) }, [IdentityConstants.ApplicationScheme]);
+    private static IResult SignInFirst(HttpContext context, bool fresh) =>
+        Results.Challenge(new AuthenticationProperties { RedirectUri = ReturnUrl(context, fresh) }, [IdentityConstants.ApplicationScheme]);
 
-    private static string ReturnUrl(HttpContext context)
+    /// <summary>
+    /// The authorization request to come back to; for a fresh sign-in without <c>prompt</c> and <c>max_age</c> (the sign-in just happened)
+    /// but with <see cref="AuthSessions.FreshSignInMarker"/>, which tells the sign-in page to ask an external provider for a fresh sign-in too.
+    /// </summary>
+    private static string ReturnUrl(HttpContext context, bool fresh = false)
     {
         var parameters = (context.Request.HasFormContentType ? context.Request.Form.ToList() : context.Request.Query.ToList())
-            .Where(p => p.Key != ConsentDenied);
+            .Where(p => p.Key != ConsentDenied && !(fresh && p.Key is Parameters.Prompt or Parameters.MaxAge or AuthSessions.FreshSignInMarker));
+        if (fresh)
+        {
+            parameters = parameters.Append(new(AuthSessions.FreshSignInMarker, "1"));
+        }
+
         return context.Request.PathBase + context.Request.Path + QueryString.Create(parameters);
     }
 
@@ -270,7 +280,7 @@ internal static class AuthEndpoints
 
     /// <summary>The token principal of <paramref name="user"/>; an impersonation of the sign-in or the refreshed token (<paramref name="source"/>) carries over.</summary>
     private static async Task<ClaimsPrincipal> CreatePrincipalAsync(
-        IServiceProvider services, User user, ImmutableArray<string> scopes, AuthServerOptions options, string? sid, ClaimsPrincipal source)
+        IServiceProvider services, User user, ImmutableArray<string> scopes, AuthServerOptions options, string? sid, ClaimsPrincipal source, string? authTime)
     {
         var db = services.GetRequiredService<CoworkeeDbContext>();
         List<string> roles;
@@ -295,6 +305,11 @@ internal static class AuthEndpoints
             .SetClaim(ImpersonationClaims.ImpersonatorName, source.GetClaim(ImpersonationClaims.ImpersonatorName))
             .SetClaim(ImpersonationClaims.ImpersonatorStamp, source.GetClaim(ImpersonationClaims.ImpersonatorStamp))
             .SetClaim(ImpersonationClaims.Started, source.GetClaim(ImpersonationClaims.Started));
+        // when the user signed in interactively: a refresh or a new authorization of the same sign-in keeps it (step-up checks read it)
+        if (authTime is not null)
+        {
+            identity.AddClaim(new Claim(Claims.AuthenticationTime, authTime, ClaimValueTypes.Integer64));
+        }
 
         identity.SetScopes(scopes);
         identity.SetResources(await ResourcesAsync(services, scopes, options));

@@ -43,6 +43,7 @@ internal static class LibraryPages
         new("rate-limits", typeof(Pages.Admin.RateLimits), "admin/rate-limits"),
         new("services", typeof(Services), "admin/services"),
         new("system-status", typeof(SystemStatus), "admin/system-status"),
+        new("environment", typeof(EnvironmentVariables), "admin/environment"),
         new("tenants", typeof(Tenants), "admin/tenants"),
         new("themes", typeof(Themes), "admin/themes"),
         new("header", typeof(HeaderConfiguration), "admin/header"),

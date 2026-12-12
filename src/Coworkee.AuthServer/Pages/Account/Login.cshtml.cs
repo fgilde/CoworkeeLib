@@ -50,7 +50,13 @@ public sealed class LoginModel(
         }
 
         var callback = Url.Page("./ExternalLogin", "Callback", new { returnUrl });
-        return new ChallengeResult(provider, signIn.ConfigureExternalAuthenticationProperties(provider, callback));
+        var properties = signIn.ConfigureExternalAuthenticationProperties(provider, callback);
+        if (AuthSessions.AsksForFreshSignIn(returnUrl))
+        {
+            AskForFreshSignIn(properties);
+        }
+
+        return new ChallengeResult(provider, properties);
     }
 
     public async Task OnGetAsync(string? returnUrl)
@@ -108,6 +114,8 @@ public sealed class LoginModel(
             return Page();
         }
 
+        // the cookie signs in only when the password was right
+        AuthSessions.CredentialChecked(HttpContext);
         var result = await signIn.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
         return await FinishAsync(user, result, returnUrl, "Email or password is not correct.", "password");
     }
@@ -172,8 +180,16 @@ public sealed class LoginModel(
         }
     }
 
+    /// <summary>
+    /// The client asked for a fresh sign-in: OpenID Connect providers get <c>max_age=0</c>, which every one accepts (Google refuses
+    /// <c>prompt=login</c>). Whether the provider honours it does not matter: the callback stamps its own time of the sign-in.
+    /// </summary>
+    internal static void AskForFreshSignIn(Microsoft.AspNetCore.Authentication.AuthenticationProperties properties) =>
+        properties.SetParameter<TimeSpan?>(Microsoft.IdentityModel.Protocols.OpenIdConnect.OpenIdConnectParameterNames.MaxAge, TimeSpan.Zero);
+
     private async Task<SignInResult> SignInAsync(User user)
     {
+        AuthSessions.CredentialChecked(HttpContext);
         await signIn.SignInAsync(user, isPersistent: false);
         return SignInResult.Success;
     }
