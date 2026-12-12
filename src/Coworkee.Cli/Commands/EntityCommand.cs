@@ -22,7 +22,7 @@ internal static class EntityCommand
         }.Handle(async (result, cancellationToken) =>
         {
             var solution = Solution.Find(Environment.CurrentDirectory);
-            var entity = ExistingEntity.Read(solution, result.GetValue(Module)!, result.GetValue(Name)!);
+            var entity = ExistingEntity.Read(solution, result.GetValue(Module)!, result.GetValue(Name)!, strict: false);
             return await EntityPropertyCommand.WriteAsync(FeatureRemover.Entity(solution, entity), result.GetValue(FeatureOptions.DryRun), $"Remove{entity.Name}", cancellationToken);
         });
         return new Command("entity", "Manage entities of feature modules.") { add, remove, EntityImportCommand.Create(), EntityPropertyCommand.Create() };

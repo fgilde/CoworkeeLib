@@ -61,7 +61,8 @@ internal static class FeatureOptions
 
     public static PropertySpec Property(string text)
     {
-        var parts = text.Split(':');
+        // a ":" in a value (label=Start: end) comes escaped
+        var parts = System.Text.RegularExpressions.Regex.Split(text, @"(?<!\\):").Select(p => p.Replace(@"\:", ":", StringComparison.Ordinal)).ToArray();
         var property = new PropertySpec { Name = parts[0] };
         foreach (var part in parts.Skip(1))
         {

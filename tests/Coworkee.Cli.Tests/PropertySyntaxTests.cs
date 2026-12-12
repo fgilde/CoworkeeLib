@@ -33,6 +33,18 @@ public sealed class PropertySyntaxTests
     }
 
     [Fact]
+    public void A_colon_in_a_label_or_default_survives_the_round_trip()
+    {
+        var spec = new PropertySpec { Name = "Start", Label = "Start: time", Default = "08:00" };
+
+        var text = PropertySyntax.Format(spec);
+        var again = FeatureOptions.Property(text);
+
+        text.ShouldBe(@"Start:string:default=08\:00:label=Start\: time");
+        (again.Label, again.Default).ShouldBe(("Start: time", "08:00"));
+    }
+
+    [Fact]
     public void Formatting_writes_the_type_in_lower_camel_case_after_the_name()
     {
         PropertySyntax.Format(FeatureOptions.Property("At:DATETIME:required")).ShouldBe("At:dateTime:required");

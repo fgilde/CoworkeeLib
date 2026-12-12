@@ -17,7 +17,8 @@ internal sealed record ExistingEntity(EntityFiles Files, bool CodeGen, MappingSt
 
     public string Module => Files.Module;
 
-    public static ExistingEntity Read(Solution solution, string module, string entity)
+    /// <param name="strict">Refuse a property of a type the generator does not write (float, DateTime, a foreign enum); off for removing the entity.</param>
+    public static ExistingEntity Read(Solution solution, string module, string entity, bool strict = true)
     {
         var known = ExistingModel.Entities(solution).Where(e => e.Module == module && e.Name == entity).ToList();
         var files = new EntityFiles(solution.Name, module, entity, known.Count == 1 ? known[0].Plural : EntitySpec.Pluralize(entity));
@@ -40,7 +41,7 @@ internal sealed record ExistingEntity(EntityFiles Files, bool CodeGen, MappingSt
         var mapping = autoDto is not null
             ? autoDto.ToString().Contains("DtoMappingStrategy.Mapperly", StringComparison.Ordinal) ? MappingStrategy.Mapperly : MappingStrategy.Manual
             : Read(solution, files.Mapping).Contains("[Mapper", StringComparison.Ordinal) ? MappingStrategy.Mapperly : MappingStrategy.Manual;
-        var context = new Context(Read(solution, files.ModelContributor), Read(solution, files.Validator), Read(solution, files.PageCode), Read(solution, files.Page), ExistingModel.Entities(solution), module);
+        var context = new Context(Read(solution, files.ModelContributor), Read(solution, files.Validator), Read(solution, files.PageCode), Read(solution, files.Page), ExistingModel.Entities(solution), module, ExistingModel.Enums(solution), strict ? files.Domain : null);
         return new ExistingEntity(files, autoDto is not null, mapping, ReadProperties(type, context), attributes.Any(a => a.Name.ToString() == "ClientEntity"));
     }
 
@@ -59,7 +60,7 @@ internal sealed record ExistingEntity(EntityFiles Files, bool CodeGen, MappingSt
 
     private static string Read(Solution solution, string path) => Path.Combine(solution.Root, path) is var full && File.Exists(full) ? AppEdits.Normalize(File.ReadAllText(full)) : string.Empty;
 
-    private sealed record Context(string Contributor, string Validator, string PageCode, string Page, IReadOnlyList<KnownEntity> Entities, string Module);
+    private sealed record Context(string Contributor, string Validator, string PageCode, string Page, IReadOnlyList<KnownEntity> Entities, string Module, IReadOnlyList<string> Enums, string? StrictDomain);
 
     private static List<PropertySpec> ReadProperties(ClassDeclarationSyntax type, Context context)
     {
@@ -88,6 +89,10 @@ internal sealed record ExistingEntity(EntityFiles Files, bool CodeGen, MappingSt
             else
             {
                 (property.Type, property.Enum) = Kind(clr.TrimEnd('?'));
+                if (property.Type == PropertyType.Enum && context.StrictDomain is { } domain && !context.Enums.Contains(property.Enum!, StringComparer.Ordinal))
+                {
+                    throw new CliException($"{domain}: {name} has the type {clr}, which coworkee does not generate (no enum {property.Enum} in Contracts/Enums); change it by hand.");
+                }
             }
 
             property.Facet = member.AttributeLists.SelectMany(l => l.Attributes).Any(a => a.Name.ToString().EndsWith("ProvideFacet", StringComparison.Ordinal));

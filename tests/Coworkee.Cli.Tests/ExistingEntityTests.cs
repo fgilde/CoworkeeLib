@@ -66,4 +66,18 @@ public sealed class ExistingEntityTests
         File.WriteAllText(domain, File.ReadAllText(domain).Replace("public sealed class Order : AuditedEntity, IMultiTenant", "public class Order : AuditedEntity"));
         Should.Throw<CliException>(() => ExistingEntity.Read(solution, "Orders", "Order")).Message.ShouldContain("src/Shop.Orders/Domain/Order.cs: the class Order is not in the generated shape");
     }
+
+    [Fact]
+    public async Task A_property_of_a_type_the_generator_does_not_write_is_refused_but_removing_reads_it()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await WithModuleAsync(app, "module add Orders --property Number:string:required:20");
+        var domain = Path.Combine(app.Path, "src/Shop.Orders/Domain/Order.cs");
+        var text = File.ReadAllText(domain);
+        var at = text.IndexOf("    public string Number", StringComparison.Ordinal);
+        File.WriteAllText(domain, text.Insert(at, "    public float Ratio { get; set; }\n\n"));
+
+        Should.Throw<CliException>(() => ExistingEntity.Read(solution, "Orders", "Order")).Message.ShouldContain("Ratio has the type float");
+        ExistingEntity.Read(solution, "Orders", "Order", strict: false).Name.ShouldBe("Order");
+    }
 }

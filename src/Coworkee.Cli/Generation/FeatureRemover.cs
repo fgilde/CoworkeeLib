@@ -35,6 +35,14 @@ internal static class FeatureRemover
     {
         var app = solution.Name;
         var root = $"src/{app}.{module}";
+        // the file system may ignore case, the wiring lookups below do not: "sales" for Sales would delete folders and leave the wiring
+        var folders = Directory.Exists(solution.Src) ? Directory.GetDirectories(solution.Src).Select(d => Path.GetFileName(d)).ToList() : [];
+        if (!folders.Contains($"{app}.{module}", StringComparer.Ordinal))
+        {
+            var similar = folders.FirstOrDefault(f => string.Equals(f, $"{app}.{module}", StringComparison.OrdinalIgnoreCase));
+            throw new CliException(similar is null ? $"{root}: there is no module {module}." : $"{root}: there is no module {module}; module names are case-sensitive, did you mean {similar[(app.Length + 1)..]}?");
+        }
+
         var moduleClass = Path.Combine(solution.Root, root, ServerFiles.ModuleClass(app, module) + ".cs");
         var text = File.Exists(moduleClass) ? AppEdits.Normalize(File.ReadAllText(moduleClass)) : string.Empty;
         if (!text.Contains("[DependsOn(typeof(CoworkeeODataModule))]", StringComparison.Ordinal) || !text.Contains(AppEdits.ConfigureApplication, StringComparison.Ordinal))
@@ -43,7 +51,7 @@ internal static class FeatureRemover
         }
 
         var project = $"{app}.{module}.csproj";
-        foreach (var other in Directory.EnumerateFiles(solution.Src, "*.csproj", SearchOption.AllDirectories)
+        foreach (var other in Code(solution, "*.csproj")
             .Where(p => Path.GetFileName(p) != project && !p.EndsWith(".Infrastructure.csproj", StringComparison.Ordinal) && File.ReadAllText(p).Contains(project, StringComparison.OrdinalIgnoreCase)))
         {
             throw new CliException($"{Path.GetRelativePath(solution.Root, other).Replace('\\', '/')} references {module}; remove that reference first.");
@@ -202,12 +210,16 @@ internal static class FeatureRemover
         }
     }
 
+    // src and tests: a test project that references or uses the removed code breaks the build just the same
+    private static IEnumerable<string> Code(Solution solution, string pattern) =>
+        new[] { solution.Src, Path.Combine(solution.Root, "tests") }.Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, pattern, SearchOption.AllDirectories));
+
     // code the generator did not write that still names what is removed: listed for the developer, never changed
     private static void Leftovers(EditPlan plan, Solution solution, IReadOnlyList<string> patterns, string? name)
     {
         var expressions = patterns.Select(p => new Regex(p)).ToList();
         var skip = new[] { $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", $"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}" };
-        foreach (var file in Directory.EnumerateFiles(solution.Src, "*.*", SearchOption.AllDirectories)
+        foreach (var file in Code(solution, "*.*")
             .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal)) && !skip.Any(s => f.Contains(s, StringComparison.OrdinalIgnoreCase)))
             .Order(StringComparer.Ordinal))
         {

@@ -199,6 +199,32 @@ public sealed class FeatureRemoveTests
     }
 
     [Fact]
+    public async Task Module_remove_refuses_a_name_in_other_case()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        var before = EntityPropertyTests.Hashes(app.Path);
+
+        (await Should.ThrowAsync<CliException>(() => RemoveModuleAsync(solution, "orders"))).Message.ShouldContain("did you mean Orders?");
+
+        EntityPropertyTests.Hashes(app.Path).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Module_remove_looks_at_the_tests_too()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        File.WriteAllText(app.File("tests/Shop.Orders.Tests/OrderTests.cs"), "namespace Shop.Orders.Tests;\n\npublic sealed class OrderTests\n{\n    private readonly Shop.Orders.Domain.Order _order = new();\n}\n");
+
+        var plan = await RemoveModuleAsync(solution, "Orders", write: false);
+        plan.Lines(true).ShouldContain(l => l.Contains("tests/Shop.Orders.Tests/OrderTests.cs: reference: still uses Shop.Orders", StringComparison.Ordinal));
+
+        File.WriteAllText(app.File("tests/Shop.Orders.Tests/Shop.Orders.Tests.csproj"), "<Project><ItemGroup><ProjectReference Include=\"..\\..\\src\\Shop.Orders\\Shop.Orders.csproj\" /></ItemGroup></Project>\n");
+        (await Should.ThrowAsync<CliException>(() => RemoveModuleAsync(solution, "Orders"))).Message.ShouldContain("tests/Shop.Orders.Tests/Shop.Orders.Tests.csproj references Orders");
+    }
+
+    [Fact]
     public async Task Module_remove_reports_leftover_references()
     {
         using var app = GenerationTests.MinimalApp();

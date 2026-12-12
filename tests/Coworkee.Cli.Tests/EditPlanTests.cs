@@ -92,6 +92,45 @@ public sealed class EditPlanTests
     }
 
     [Fact]
+    public async Task A_restore_brings_back_binary_files_byte_for_byte()
+    {
+        using var app = GenerationTests.MinimalApp();
+        byte[] logo = [0x89, 0x50, 0x4E, 0x47, 0xFF, 0xFE, 0x00, 0xC3, 0x28, 0x0A];
+        File.WriteAllBytes(app.File("src/Shop.Orders/A/logo.png"), logo);
+        var locked = app.File("src/Shop.Orders/Z/Locked.cs");
+        var plan = new EditPlan(Solution.Find(app.Path));
+        plan.DeleteFolder("src/Shop.Orders");
+        File.SetAttributes(locked, FileAttributes.ReadOnly);
+        try
+        {
+            await Should.ThrowAsync<UnauthorizedAccessException>(() => plan.WriteAsync(Ct));
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+        }
+
+        File.ReadAllBytes(Path.Combine(app.Path, "src/Shop.Orders/A/logo.png")).ShouldBe(logo);
+    }
+
+    [Fact]
+    public async Task A_changed_file_keeps_its_bom_and_encoding()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var (utf8, utf16) = (app.File("src/Utf8.cs"), app.File("src/Utf16.cs"));
+        File.WriteAllText(utf8, "// Grüße\n", new System.Text.UTF8Encoding(true));
+        File.WriteAllText(utf16, "// Grüße\n", System.Text.Encoding.Unicode);
+        var plan = new EditPlan(Solution.Find(app.Path));
+        plan.Add(SiteEdit.Changed("src/Utf8.cs", "x", "// Grüße!\n"));
+        plan.Add(SiteEdit.Changed("src/Utf16.cs", "x", "// Grüße!\n"));
+
+        await plan.WriteAsync(Ct);
+
+        File.ReadAllBytes(utf8).ShouldBe([.. new System.Text.UTF8Encoding(true).GetPreamble(), .. System.Text.Encoding.UTF8.GetBytes("// Grüße!\n")]);
+        File.ReadAllBytes(utf16).ShouldBe([.. System.Text.Encoding.Unicode.GetPreamble(), .. System.Text.Encoding.Unicode.GetBytes("// Grüße!\n")]);
+    }
+
+    [Fact]
     public void A_site_with_two_matches_is_not_changed()
     {
         const string Text = "class A\n{\n    void M()\n    {\n        x();\n        x();\n        y();\n    }\n}\n";

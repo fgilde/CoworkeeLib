@@ -2,7 +2,10 @@ using System.Globalization;
 
 namespace Coworkee.Cli.Spec;
 
-/// <summary>A property as the command line writes it (<c>--property</c>, <c>entity property add</c>): Name:type[:required][:maxLength][:flag][:key=value].</summary>
+/// <summary>
+/// A property as the command line writes it (<c>--property</c>, <c>entity property add</c>): Name:type[:required][:maxLength][:flag][:key=value].
+/// A <c>:</c> inside a value (label, default) is written as <c>\:</c>.
+/// </summary>
 public static class PropertySyntax
 {
     public static string Format(PropertySpec p)
@@ -40,7 +43,7 @@ public static class PropertySyntax
     {
         if (value is not null)
         {
-            parts.Add($"{key}={value}");
+            parts.Add($"{key}={value.Replace(":", @"\:", StringComparison.Ordinal)}");
         }
     }
 

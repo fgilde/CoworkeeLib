@@ -13,12 +13,13 @@ internal sealed record SiteEdit(string Path, string Site, string? Text, string? 
 
 /// <summary>
 /// Changes of an app computed in memory first: created, edited and deleted files. <see cref="Lines"/> says what would change (dry run) or did;
-/// <see cref="WriteAsync"/> writes all of it or, when a write fails, restores what it had written. Edits work on LF line ends; every file keeps its own.
+/// <see cref="WriteAsync"/> writes all of it or, when a write fails, restores what it had written. Edits work on LF line ends; every file keeps its own
+/// line ends and encoding (a BOM stays); the originals are kept as bytes, so a restore brings back binary files of a deleted folder unchanged.
 /// </summary>
 internal sealed class EditPlan(Solution solution)
 {
     private readonly List<Entry> _entries = [];
-    private readonly Dictionary<string, (string? Original, string? Text)> _files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (byte[]? Original, string? Text)> _files = new(StringComparer.OrdinalIgnoreCase);
 
     private enum Kind
     {
@@ -75,8 +76,8 @@ internal sealed class EditPlan(Solution solution)
         var full = Full(path);
         if (!_files.ContainsKey(full))
         {
-            var original = await File.ReadAllTextAsync(full, cancellationToken);
-            _files[full] = (original, AppEdits.Normalize(original));
+            var original = await File.ReadAllBytesAsync(full, cancellationToken);
+            _files[full] = (original, AppEdits.Normalize(Decode(original).Text));
         }
 
         Add(SiteEdit.Changed(full, site, edit(_files[full].Text!)));
@@ -99,7 +100,7 @@ internal sealed class EditPlan(Solution solution)
         var full = Full(path);
         if (File.Exists(full) && !IsDeleted(full))
         {
-            _files[full] = (File.ReadAllText(full), null);
+            _files[full] = (File.ReadAllBytes(full), null);
             _entries.Add(new Entry(Kind.Delete, full));
         }
     }
@@ -116,7 +117,7 @@ internal sealed class EditPlan(Solution solution)
         foreach (var file in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories)
             .Where(f => !Path.GetRelativePath(full, f).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj")))
         {
-            _files[file] = (_files.TryGetValue(file, out var staged) ? staged.Original : File.ReadAllText(file), null);
+            _files[file] = (_files.TryGetValue(file, out var staged) ? staged.Original : File.ReadAllBytes(file), null);
         }
 
         _entries.Add(new Entry(Kind.DeleteFolder, full));
@@ -135,7 +136,7 @@ internal sealed class EditPlan(Solution solution)
 
     public async Task WriteAsync(CancellationToken cancellationToken)
     {
-        var done = new List<(string Path, string? Original)>();
+        var done = new List<(string Path, byte[]? Original)>();
         var folders = new List<string>();
         try
         {
@@ -148,7 +149,16 @@ internal sealed class EditPlan(Solution solution)
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                await File.WriteAllTextAsync(path, original is null ? text!.ReplaceLineEndings() : original.Contains('\r') ? text!.ReplaceLineEndings("\r\n") : text, cancellationToken);
+                if (original is null)
+                {
+                    await File.WriteAllTextAsync(path, text!.ReplaceLineEndings(), cancellationToken);
+                }
+                else
+                {
+                    var (old, encoding) = Decode(original);
+                    await File.WriteAllTextAsync(path, old.Contains('\r') ? text!.ReplaceLineEndings("\r\n") : text, encoding, cancellationToken);
+                }
+
                 done.Add((path, original));
             }
 
@@ -174,7 +184,7 @@ internal sealed class EditPlan(Solution solution)
                 else
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                    await File.WriteAllTextAsync(path, original, CancellationToken.None);
+                    await File.WriteAllBytesAsync(path, original, CancellationToken.None);
                 }
             }
 
@@ -192,11 +202,22 @@ internal sealed class EditPlan(Solution solution)
 
     private string Full(string path) => Path.GetFullPath(Path.Combine(solution.Root, path));
 
-    private void Stage(string full, string text) => _files[full] = (_files.TryGetValue(full, out var staged) ? staged.Original : File.ReadAllText(full), text);
+    private void Stage(string full, string text) => _files[full] = (_files.TryGetValue(full, out var staged) ? staged.Original : File.ReadAllBytes(full), text);
 
     private bool IsDeleted(string full) =>
         (_files.TryGetValue(full, out var staged) && staged.Text is null)
         || _entries.Any(e => e.Kind == Kind.DeleteFolder && full.StartsWith(e.Path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
-    private static string? Normalized(string? text) => text is null ? null : AppEdits.Normalize(text);
+    private static string? Normalized(byte[]? original) => original is null ? null : AppEdits.Normalize(Decode(original).Text);
+
+    /// <summary>
+    /// The text and the encoding to write it back with: a BOM (UTF-8, UTF-16, UTF-32) is detected and kept, else UTF-8 without one.
+    /// ponytail: other encodings without a BOM (Latin-1) read as UTF-8 like everywhere in the CLI; generated apps are UTF-8.
+    /// </summary>
+    private static (string Text, System.Text.Encoding Encoding) Decode(byte[] bytes)
+    {
+        using var reader = new StreamReader(new MemoryStream(bytes), new System.Text.UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
+        var text = reader.ReadToEnd();
+        return (text, reader.CurrentEncoding);
+    }
 }
