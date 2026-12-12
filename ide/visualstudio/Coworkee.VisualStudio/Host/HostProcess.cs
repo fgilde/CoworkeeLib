@@ -28,6 +28,9 @@ namespace Coworkee.VisualStudio.Host
 
         public bool IsRunning => _process is { HasExited: false };
 
+        /// <summary>The host ended or could not start (not: not started yet).</summary>
+        public bool Ended { get; private set; }
+
         public event Action<HostMessage>? Message;
 
         /// <summary>The host ended or could not start; <see cref="Errors"/> says why.</summary>
@@ -54,8 +57,8 @@ namespace Coworkee.VisualStudio.Host
             }
 
             Url = null;
-            var cli = HostCommand.Resolve(Environment.GetEnvironmentVariable(HostCommand.Variable), Environment.GetEnvironmentVariable("PATH"),
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), windows: true);
+            Ended = false;
+            var cli = Cli.Path;
             var start = new ProcessStartInfo(cli, CommandLine.Join(HostCommand.Args(SolutionDirectory, Process.GetCurrentProcess().Id, theme, language)))
             {
                 UseShellExecute = false,
@@ -71,7 +74,14 @@ namespace Coworkee.VisualStudio.Host
             var process = new Process { StartInfo = start, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, e) => OnOutput(e.Data);
             process.ErrorDataReceived += (_, e) => OnError(e.Data);
-            process.Exited += (_, __) => Exited?.Invoke();
+            // a host ended by Stop (restart, solution closed) is no failure
+            process.Exited += (_, __) =>
+            {
+                if (_process == process)
+                {
+                    End();
+                }
+            };
             try
             {
                 process.Start();
@@ -81,7 +91,7 @@ namespace Coworkee.VisualStudio.Host
                 process.Dispose();
                 OnError($"{cli}: {exception.Message}");
                 OnError("The Coworkee CLI was not found. Install it with: dotnet tool install -g coworkee.cli");
-                Exited?.Invoke();
+                End();
                 return;
             }
 
@@ -153,6 +163,28 @@ namespace Coworkee.VisualStudio.Host
         }
 
         public void Dispose() => Stop();
+
+        /// <summary>Not started (the CLI check failed): the tool window shows the reason.</summary>
+        public void Fail(string reason)
+        {
+            Stop();
+            lock (_gate)
+            {
+                _errors.Clear();
+            }
+
+            OnError(reason);
+            End();
+        }
+
+        /// <summary>Before a new check: the tool window says "Starting" again.</summary>
+        public void Reset() => Ended = false;
+
+        private void End()
+        {
+            Ended = true;
+            Exited?.Invoke();
+        }
 
         private void OnOutput(string? line)
         {

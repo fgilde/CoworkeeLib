@@ -13,8 +13,11 @@
 
     <depends>com.intellij.modules.rider</depends>
 
+    <resource-bundle>messages.CoworkeeBundle</resource-bundle>
+
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="de.coworkee.ide.CoworkeeStartup"/>
+        <notificationGroup id="Coworkee" displayType="BALLOON" bundle="messages.CoworkeeBundle" key="notification.group"/>
         <toolWindow id="Coworkee" anchor="right" icon="/icons/coworkee.svg"
                     factoryClass="de.coworkee.ide.CoworkeeToolWindowFactory"/>
     </extensions>

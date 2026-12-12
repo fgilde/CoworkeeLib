@@ -28,8 +28,11 @@ object CliLocator {
         return if (Files.isRegularFile(tools)) tools.toString() else "coworkee"
     }
 
+    /** The folder that holds `.dotnet/tools`: `DOTNET_CLI_HOME` when set (as dotnet does), else the user's home. */
+    fun dotnetHome(): Path = System.getenv("DOTNET_CLI_HOME")?.takeIf { it.isNotEmpty() }?.let { Path.of(it) } ?: Path.of(System.getProperty("user.home"))
+
     fun current(): String = resolve(
-        System.getenv(VARIABLE), System.getenv("PATH"), Path.of(System.getProperty("user.home")),
+        System.getenv(VARIABLE), System.getenv("PATH"), dotnetHome(),
         System.getProperty("os.name").startsWith("Windows"),
     )
 }

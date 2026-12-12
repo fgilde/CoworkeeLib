@@ -11,7 +11,7 @@ class CoworkeeStartup : ProjectActivity {
     override suspend fun execute(project: Project) {
         if (!CoworkeeSolution.isCoworkee(project.basePath?.let { Path.of(it) })) return
         val host = project.service<CoworkeeHost>()
-        host.start()
+        CliSetup.checkAndStart(project)
         project.messageBus.connect(host).subscribe(LafManagerListener.TOPIC, LafManagerListener {
             host.send(Protocol.theme(IdeTheme.current()))
         })

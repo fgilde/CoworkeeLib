@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Coworkee.VisualStudio.Core;
 using Coworkee.VisualStudio.Host;
+using Coworkee.VisualStudio.Shell;
 using Coworkee.VisualStudio.ToolWindow;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.PlatformUI;
@@ -38,10 +39,16 @@ namespace Coworkee.VisualStudio
         /// <summary>A host started or ended (UI thread).</summary>
         internal event Action? HostChanged;
 
+        internal InfoBars InfoBars { get; private set; } = null!;
+
+        private CliSetup _cli = null!;
+
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
             Instance = this;
             await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+            InfoBars = new InfoBars(this);
+            _cli = new CliSetup(this, InfoBars);
 
             if (await GetServiceAsync(typeof(IMenuCommandService)) is OleMenuCommandService commands)
             {
@@ -67,12 +74,36 @@ namespace Coworkee.VisualStudio
             await ShowToolWindowAsync(typeof(CoworkeeToolWindow), 0, true, DisposalToken);
         }).FileAndForget("coworkee/showtoolwindow");
 
-        /// <summary>Starts the host again (the tool window's "Restart").</summary>
+        /// <summary>Checks the CLI again and starts the host (the tool window's "Restart").</summary>
         internal void RestartHost()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (Host is HostProcess host)
+            {
+                host.Reset();
+                HostChanged?.Invoke();
+                JoinableTaskFactory.RunAsync(() => _cli.CheckAndStartAsync(host)).FileAndForget("coworkee/checkcli");
+            }
+        }
+
+        /// <summary>Starts the host after the CLI check passed.</summary>
+        internal void StartHost()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             Host?.Start(VsTheme.Current(), VsTheme.Language);
             HostChanged?.Invoke();
+        }
+
+        internal void RaiseHostChanged() => HostChanged?.Invoke();
+
+        /// <summary>A short text in VS's status bar.</summary>
+        internal void StatusText(string text)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (GetService(typeof(SVsStatusbar)) is IVsStatusbar bar)
+            {
+                bar.SetText(text);
+            }
         }
 
         private void OnSolutionOpened()
@@ -85,9 +116,9 @@ namespace Coworkee.VisualStudio
             }
 
             UIContext.FromUIContextGuid(SolutionContext).IsActive = true;
-            Host = new HostProcess(directory);
-            Host.Start(VsTheme.Current(), VsTheme.Language);
+            var host = Host = new HostProcess(directory);
             HostChanged?.Invoke();
+            JoinableTaskFactory.RunAsync(() => _cli.CheckAndStartAsync(host)).FileAndForget("coworkee/checkcli");
         }
 
         private void OnSolutionClosing()
@@ -96,6 +127,7 @@ namespace Coworkee.VisualStudio
             UIContext.FromUIContextGuid(SolutionContext).IsActive = false;
             var host = Host;
             Host = null;
+            InfoBars.CloseAll();
             HostChanged?.Invoke();
             host?.Dispose();
         }

@@ -55,7 +55,7 @@ namespace Coworkee.VisualStudio.ToolWindow
             _shown = null;
             if (_host == null)
             {
-                ShowPanel("Open a Coworkee solution to use this window.", null, actions: false);
+                ShowPanel(Text("NoSolution"), null, actions: false);
                 return;
             }
 
@@ -65,9 +65,9 @@ namespace Coworkee.VisualStudio.ToolWindow
             {
                 OnUiThread(() => ShowAsync(url));
             }
-            else if (_host.IsRunning)
+            else if (!_host.Ended)
             {
-                ShowPanel("Starting Coworkee…", null, actions: false);
+                ShowPanel(Text("Starting"), null, actions: false);
             }
             else
             {
@@ -96,7 +96,7 @@ namespace Coworkee.VisualStudio.ToolWindow
                 if (host == _host)
                 {
                     _shown = null;
-                    ShowPanel("Coworkee stopped. Restart it, or look at its last messages below.", string.Join(Environment.NewLine, host.Errors), actions: true);
+                    ShowPanel(Text("HostStopped"), string.Join(Environment.NewLine, host.Errors), actions: true);
                 }
 
                 return System.Threading.Tasks.Task.CompletedTask;
@@ -125,7 +125,7 @@ namespace Coworkee.VisualStudio.ToolWindow
             catch (Exception exception) when (exception is WebView2RuntimeNotFoundException || exception is InvalidOperationException || exception is System.Runtime.InteropServices.COMException || exception is IOException)
             {
                 _shown = null;
-                ShowPanel("The WebView2 runtime is missing or failed to start. Open Coworkee in the browser instead, or install the runtime from https://go.microsoft.com/fwlink/p/?LinkId=2124703.", exception.Message, actions: true);
+                ShowPanel(Text("WebViewMissing"), exception.Message, actions: true);
             }
         }
 
@@ -172,8 +172,12 @@ namespace Coworkee.VisualStudio.ToolWindow
             _webViewReady = true;
         }
 
+        private static string Text(string key) => ShellTexts.Get(VsTheme.Language, key);
+
         private void ShowPanel(string status, string? details, bool actions)
         {
+            Restart.Content = Text("Restart");
+            OpenInBrowser.Content = Text("OpenInBrowser");
             Status.Text = status;
             Details.Text = details ?? string.Empty;
             Details.Visibility = string.IsNullOrWhiteSpace(details) ? Visibility.Collapsed : Visibility.Visible;
@@ -186,7 +190,7 @@ namespace Coworkee.VisualStudio.ToolWindow
         private void OnRestart(object sender, RoutedEventArgs e)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            ShowPanel("Starting Coworkee…", null, actions: false);
+            ShowPanel(Text("Starting"), null, actions: false);
             Package?.RestartHost();
         }
 

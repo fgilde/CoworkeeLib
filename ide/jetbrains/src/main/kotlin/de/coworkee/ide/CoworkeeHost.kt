@@ -56,7 +56,7 @@ class CoworkeeHost(private val project: Project) : Disposable {
             OSProcessHandler(command)
         } catch (e: Exception) {
             error("$cli: ${e.message}")
-            error("The Coworkee CLI was not found. Install it with: dotnet tool install -g coworkee.cli")
+            error(CoworkeeBundle.message("cli.missing"))
             notify(null)
             return
         }
@@ -100,6 +100,20 @@ class CoworkeeHost(private val project: Project) : Disposable {
     }
 
     override fun dispose() = stop()
+
+    /** Not started (the CLI check failed): the tool window shows the reason. */
+    fun fail(reason: String) {
+        stop()
+        synchronized(errors) { errors.clear() }
+        error(reason)
+        notify(null)
+    }
+
+    /** Before a new check: the tool window says "Starting" again. */
+    fun reset() {
+        hasEnded = false
+        notifyListeners(HostMessage.Unknown(""))
+    }
 
     private fun lines(text: String) {
         val complete = synchronized(output) {

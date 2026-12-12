@@ -49,9 +49,9 @@ private class CoworkeePanel(private val project: Project) : JPanel(BorderLayout(
     private fun refresh() {
         val url = host.url
         when {
-            host.hasEnded -> note("Coworkee stopped. Restart it, or look at its last messages below.", host.lastErrors.joinToString("\n"), restart = true)
+            host.hasEnded -> note(CoworkeeBundle.message("host.stopped"), host.lastErrors.joinToString("\n"), restart = true)
             url != null -> show(url)
-            else -> note("Starting Coworkee…", null, restart = false)
+            else -> note(CoworkeeBundle.message("starting"), null, restart = false)
         }
     }
 
@@ -59,7 +59,7 @@ private class CoworkeePanel(private val project: Project) : JPanel(BorderLayout(
         if (shown == url) return
         shown = url
         if (!JBCefApp.isSupported()) {
-            note("The embedded browser (JCEF) is not available in this IDE. Open Coworkee in the browser instead.", null, restart = false)
+            note(CoworkeeBundle.message("jcef.missing"), null, restart = false)
             return
         }
         val view = browser ?: JBCefBrowser().also {
@@ -81,8 +81,8 @@ private class CoworkeePanel(private val project: Project) : JPanel(BorderLayout(
             box.add(JBScrollPane(JTextArea(details).apply { isEditable = false; lineWrap = true }).apply { border = JBUI.Borders.emptyTop(8) })
         }
         val actions = JPanel(FlowLayout(FlowLayout.LEFT, 0, 8))
-        if (restart) actions.add(JButton("Restart").apply { addActionListener { host.start(); refresh() } })
-        host.url?.let { url -> actions.add(JButton("Open in browser").apply { addActionListener { BrowserUtil.browse(url) } }) }
+        if (restart) actions.add(JButton(CoworkeeBundle.message("restart")).apply { addActionListener { CliSetup.checkAndStart(project) } })
+        host.url?.let { url -> actions.add(JButton(CoworkeeBundle.message("open.in.browser")).apply { addActionListener { BrowserUtil.browse(url) } }) }
         box.add(actions)
         replace(box)
     }
