@@ -33,7 +33,7 @@ public sealed partial class ShippedLanguagesTests
     [Fact]
     public void Texts_and_docs_name_23_shipped_languages_so_a_change_updates_them()
     {
-        OptionCatalog.ShippedLanguages.Count.ShouldBe(23, "update the \"23 languages\" in OptionCatalog, LanguagesStep, German.cs of the Studio and the website docs");
+        OptionCatalog.ShippedLanguages.Count.ShouldBe(23, "update the \"23 languages\" in OptionCatalog, LanguagesStep, German.cs of the tool texts (Coworkee.Cli.Spec) and the website docs");
     }
 
     [Theory]

@@ -1,4 +1,4 @@
-namespace Coworkee.Studio.Localization;
+namespace Coworkee.Cli.Spec.Localization;
 
 /// <summary>French for every English text of the Studio, including the option catalog of the CLI; a missing entry stays English.</summary>
 public static class French

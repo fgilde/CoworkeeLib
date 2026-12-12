@@ -8,7 +8,7 @@ namespace Coworkee.ArchitectureTests;
 /// The scan covers what a person reads: the keys and the English and German values of the localization files; texts in <c>L["..."]</c>, in
 /// <c>Title</c>, <c>Description</c>, <c>Label</c>, <c>Text</c>, <c>HelperText</c>, <c>Placeholder</c>, <c>Message</c> and <c>Display(Name = ...)</c>,
 /// <c>Snackbar.Add</c>, <c>Result.Failure</c>, the messages of <c>Error.*</c> and the display names of permissions (also when a statement or a literal
-/// spans lines); every literal of the CLI option catalog and the Studio translations; the CLI upgrade rules and the published spec schema.
+/// spans lines); every literal of the CLI option catalog and the tool translations (Studio, IDE UI); the CLI upgrade rules and the published spec schema.
 /// Identifiers, comments, log messages and exception messages are not texts and stay out.
 /// </summary>
 public sealed partial class UiWordingTests
@@ -58,7 +58,7 @@ public sealed partial class UiWordingTests
 
         foreach (var file in SourceFiles(root))
         {
-            var everyLiteral = Regex.IsMatch(file, @"[\\/]Coworkee\.Studio[\\/]Localization[\\/]") || file.EndsWith("OptionCatalog.cs", StringComparison.Ordinal);
+            var everyLiteral = Regex.IsMatch(file, @"[\\/]Coworkee\.(?:Studio|Cli\.Spec)[\\/]Localization[\\/]") || file.EndsWith("OptionCatalog.cs", StringComparison.Ordinal);
             foreach (var text in UiTexts(Path.GetFileName(file), File.ReadAllText(file), everyLiteral).Where(t => Organisation().IsMatch(t)))
                 hits.Add($"{Path.GetRelativePath(root, file)}: {text}");
         }
