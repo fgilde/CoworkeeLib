@@ -4,6 +4,7 @@ using Coworkee.Account;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
+using Coworkee.Identity;
 using Coworkee.Identity.Domain;
 using Coworkee.Identity.Users;
 using Coworkee.Infrastructure.Persistence;
@@ -86,7 +87,7 @@ internal static class AuthEndpoints
             return Results.Forbid(Error(Errors.AccessDenied, "This application cannot be used while signed in as another user."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
 
-        if (!await MaySignInAsync(context, db, request, user))
+        if (!await MaySignInAsync(context, request, user))
         {
             return Results.Forbid(Error(Errors.AccessDenied, "Only administrators of the system tenant may use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
@@ -117,7 +118,7 @@ internal static class AuthEndpoints
                && (await applications.GetPropertiesAsync(application, context.RequestAborted)).ContainsKey(AuthImpersonation.AllowedProperty);
     }
 
-    private static async Task<bool> MaySignInAsync(HttpContext context, CoworkeeDbContext db, OpenIddictRequest request, User user)
+    private static async Task<bool> MaySignInAsync(HttpContext context, OpenIddictRequest request, User user)
     {
         var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
         if (await applications.FindByClientIdAsync(request.ClientId!, context.RequestAborted) is not { } application
@@ -126,12 +127,7 @@ internal static class AuthEndpoints
             return true;
         }
 
-        using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
-        return await context.RequestServices.GetRequiredService<ITenantDirectory>().IsSystemTenantAsync(user.TenantId, context.RequestAborted)
-               && await (from userRole in db.Set<IdentityUserRole<Guid>>()
-                         join role in db.Set<Role>() on userRole.RoleId equals role.Id
-                         where userRole.UserId == user.Id && role.IsSystem && role.Name == SystemRoles.Admin
-                         select role.Id).AnyAsync(context.RequestAborted);
+        return await SystemAdmins.IsSystemAdminAsync(context.RequestServices, user.Id, user.TenantId, context.RequestAborted);
     }
 
     /// <summary>
@@ -190,7 +186,7 @@ internal static class AuthEndpoints
         }
 
         // tools for administrators of the system organisation (their sign-in proxies refresh every few minutes): someone who lost the role loses the tool
-        if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, db, request, user))
+        if (request.IsRefreshTokenGrantType() && !await MaySignInAsync(context, request, user))
         {
             return Results.Forbid(Error(Errors.InvalidGrant, "The account is no longer allowed to use this application."), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
         }
