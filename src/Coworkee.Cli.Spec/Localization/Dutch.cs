@@ -1409,5 +1409,28 @@ public static class Dutch
         ["The dashboard link appears once the app host printed it."] = "De dashboardlink verschijnt zodra de app-host hem heeft uitgevoerd.",
         ["Start the app; the addresses work while it runs."] = "Start de app; de adressen werken zolang hij draait.",
         ["Output of the app"] = "Uitvoer van de app",
+
+        // IDE extensions
+        ["Extensions"] = "Extensies",
+        ["Extensions for Visual Studio and Rider"] = "Extensies voor Visual Studio en Rider",
+        ["The Coworkee pages inside Visual Studio and Rider: entities, texts and migrations next to your code. Install, update and remove the extension for every IDE on this machine."] = "De Coworkee-pagina's in Visual Studio en Rider: entiteiten, teksten en migraties naast je code. Installeer, werk bij en verwijder de extensie voor elke IDE op deze computer.",
+        ["Looking for Visual Studio and Rider…"] = "Zoeken naar Visual Studio en Rider…",
+        ["The newest release of the extensions could not be loaded; check the connection and refresh."] = "De nieuwste versie van de extensies kon niet worden geladen; controleer de verbinding en vernieuw.",
+        ["No Visual Studio or Rider found"] = "Geen Visual Studio of Rider gevonden",
+        ["The Studio finds Visual Studio 2022 and newer through vswhere, and Rider 2024.3 and newer through the JetBrains settings folders."] = "De Studio vindt Visual Studio 2022 en nieuwer via vswhere, en Rider 2024.3 en nieuwer via de JetBrains-instellingenmappen.",
+        ["Continue once it is closed"] = "Doorgaan zodra hij gesloten is",
+        ["Waiting…"] = "Wachten…",
+        ["Newest extension {0}"] = "Nieuwste extensie {0}",
+        ["Not installed"] = "Niet geïnstalleerd",
+        ["Update to {0}"] = "Bijwerken naar {0}",
+        ["Installed {0}"] = "Geïnstalleerd {0}",
+        ["Install"] = "Installeren",
+        ["Close Visual Studio first"] = "Sluit eerst Visual Studio",
+        ["Close Rider first"] = "Sluit eerst Rider",
+        ["The extension could not be installed: {0}"] = "De extensie kon niet worden geïnstalleerd: {0}",
+        ["Removed. The IDE drops it at its next start."] = "Verwijderd. De IDE laat hem bij de volgende start weg.",
+        ["The extension could not be removed: {0}"] = "De extensie kon niet worden verwijderd: {0}",
+        ["Installed. Start the IDE again to load it."] = "Geïnstalleerd. Start de IDE opnieuw om hem te laden.",
+        ["The installer ended with exit code {0}."] = "Het installatieprogramma eindigde met code {0}.",
     };
 }

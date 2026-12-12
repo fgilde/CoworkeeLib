@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
         Update = new UpdateViewModel(this);
         Apps = new MyAppsViewModel(this);
         Gallery = new GalleryViewModel(this);
+        Extensions = new ExtensionsViewModel(this, Processes.RunAsync, SharedHttp, IdeFolders.ForCurrentOs());
         Steps = [Welcome, Basics, Branding, SignIn, Architecture, Languages, Entities, Users, Review, Generate];
         Current = Welcome;
         _loading = false;
@@ -87,6 +88,11 @@ public sealed partial class MainViewModel : ObservableObject
     public MyAppsViewModel Apps { get; }
 
     public GalleryViewModel Gallery { get; }
+
+    /// <summary>The IDE extensions page; tests put one with fake installs in.</summary>
+    public ExtensionsViewModel Extensions { get; set; }
+
+    private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(60) };
 
     /// <summary>My apps or the gallery over the wizard; null shows the wizard.</summary>
     [ObservableProperty]
@@ -251,6 +257,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     public void ShowGallery() => Page = Gallery;
+
+    [RelayCommand]
+    public void ShowExtensions()
+    {
+        Page = Extensions;
+        _ = Extensions.RefreshAsync();
+    }
 
     [RelayCommand]
     public void ClosePage() => Page = null;

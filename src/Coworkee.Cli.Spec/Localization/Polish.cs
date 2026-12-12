@@ -1409,5 +1409,28 @@ public static class Polish
         ["The dashboard link appears once the app host printed it."] = "Link do pulpitu pojawi się, gdy host aplikacji go wypisze.",
         ["Start the app; the addresses work while it runs."] = "Uruchom aplikację; adresy działają, dopóki jest uruchomiona.",
         ["Output of the app"] = "Wyjście aplikacji",
+
+        // IDE extensions
+        ["Extensions"] = "Rozszerzenia",
+        ["Extensions for Visual Studio and Rider"] = "Rozszerzenia dla Visual Studio i Rider",
+        ["The Coworkee pages inside Visual Studio and Rider: entities, texts and migrations next to your code. Install, update and remove the extension for every IDE on this machine."] = "Strony Coworkee w Visual Studio i Rider: encje, teksty i migracje obok twojego kodu. Instaluj, aktualizuj i usuwaj rozszerzenie dla każdego IDE na tym komputerze.",
+        ["Looking for Visual Studio and Rider…"] = "Szukanie Visual Studio i Rider…",
+        ["The newest release of the extensions could not be loaded; check the connection and refresh."] = "Nie udało się wczytać najnowszej wersji rozszerzeń; sprawdź połączenie i odśwież.",
+        ["No Visual Studio or Rider found"] = "Nie znaleziono Visual Studio ani Rider",
+        ["The Studio finds Visual Studio 2022 and newer through vswhere, and Rider 2024.3 and newer through the JetBrains settings folders."] = "Studio znajduje Visual Studio 2022 i nowsze przez vswhere, a Rider 2024.3 i nowszy przez foldery ustawień JetBrains.",
+        ["Continue once it is closed"] = "Kontynuuj po zamknięciu",
+        ["Waiting…"] = "Czekanie…",
+        ["Newest extension {0}"] = "Najnowsze rozszerzenie {0}",
+        ["Not installed"] = "Nie zainstalowano",
+        ["Update to {0}"] = "Aktualizuj do {0}",
+        ["Installed {0}"] = "Zainstalowano {0}",
+        ["Install"] = "Zainstaluj",
+        ["Close Visual Studio first"] = "Najpierw zamknij Visual Studio",
+        ["Close Rider first"] = "Najpierw zamknij Rider",
+        ["The extension could not be installed: {0}"] = "Nie udało się zainstalować rozszerzenia: {0}",
+        ["Removed. The IDE drops it at its next start."] = "Usunięto. IDE pominie je przy następnym uruchomieniu.",
+        ["The extension could not be removed: {0}"] = "Nie udało się usunąć rozszerzenia: {0}",
+        ["Installed. Start the IDE again to load it."] = "Zainstalowano. Uruchom IDE ponownie, aby je wczytać.",
+        ["The installer ended with exit code {0}."] = "Instalator zakończył się kodem {0}.",
     };
 }

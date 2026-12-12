@@ -1,5 +1,6 @@
 using Coworkee.Cli.Spec;
 using Coworkee.Studio.Cli;
+using Coworkee.Studio.Model;
 using Coworkee.Studio.ViewModels;
 
 namespace Coworkee.Studio.Tests;
@@ -7,6 +8,22 @@ namespace Coworkee.Studio.Tests;
 /// <summary>The shop the screenshots and UI tests show: a business app with a Sales module.</summary>
 internal static class Scenario
 {
+    /// <summary>Two Visual Studios and two Riders: one to update, one without the extension, one up to date, one waiting for Rider to close.</summary>
+    public static void Extensions(ExtensionsViewModel page)
+    {
+        const string vs = @"C:\Program Files\Microsoft Visual Studio";
+        const string jetbrains = @"C:\Users\ada\AppData\Roaming\JetBrains";
+        page.Show(
+        [
+            new(IdeKind.VisualStudio, "a1b2c3d4", "Visual Studio Enterprise 2026", "Enterprise", "18.0.11205.157", $@"{vs}\18\Enterprise", null, "", "0.1.0"),
+            new(IdeKind.VisualStudio, "e5f6a7b8", "Visual Studio Community 2022", "Community", "17.14.36301.6", $@"{vs}\2022\Community", null, "", null),
+            new(IdeKind.Rider, "Rider2025.3", "Rider 2025.3", "", "2025.3", $@"{jetbrains}\Rider2025.3", null, "", "0.2.0"),
+            new(IdeKind.Rider, "Rider2025.1", "Rider 2025.1", "", "2025.1", $@"{jetbrains}\Rider2025.1", null, "", null),
+        ],
+            new IdeRelease("0.2.0", "https://example.com/Coworkee.VisualStudio-0.2.0.vsix", "https://example.com/coworkee-ide-0.2.0.zip"));
+        page.Cards[3].BlockedText = Localization.L.Get("Close Rider first");
+    }
+
     public static MainViewModel Shop(TempFolder folder, string? location = null)
     {
         var main = Studio.Create(folder);

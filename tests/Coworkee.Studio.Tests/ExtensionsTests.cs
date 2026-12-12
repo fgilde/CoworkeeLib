@@ -1,7 +1,14 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO.Compression;
+using System.Net;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Coworkee.Studio.Cli;
 using Coworkee.Studio.Model;
+using Coworkee.Studio.ViewModels;
+using Coworkee.Studio.Views;
 
 namespace Coworkee.Studio.Tests;
 
@@ -161,4 +168,206 @@ public sealed class ExtensionsTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             throw new HttpRequestException("offline");
     }
+
+    private const string Release020 = """
+        [{ "tag_name": "ide-v0.2.0", "prerelease": false, "assets": [
+            { "name": "Coworkee.VisualStudio-0.2.0.vsix", "browser_download_url": "https://x/Coworkee.VisualStudio-0.2.0.vsix" },
+            { "name": "coworkee-ide-0.2.0.zip", "browser_download_url": "https://x/coworkee-ide-0.2.0.zip" } ] }]
+        """;
+
+    /// <summary>GitHub answers with the 0.2.0 release; JetBrains does not list the plugin.</summary>
+    private sealed class Web : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(request.RequestUri!.Host == "api.github.com"
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Release020) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    /// <summary>The page on fake folders: vswhere answers with <see cref="Vswhere"/>, every other program is recorded and succeeds.</summary>
+    private sealed class Machine : IDisposable
+    {
+        private readonly HttpClient _http = new(new Web());
+
+        public Machine(TempFolder folder)
+        {
+            Folders = Folders(folder, vswhere: folder.File("vswhere.exe"));
+            Main = Studio.Create(folder);
+            Page = new ExtensionsViewModel(Main, Run, _http, Folders, install => Running, Download)
+            {
+                DownloadFolder = folder.File("downloads"),
+                PollInterval = TimeSpan.FromMilliseconds(10),
+            };
+        }
+
+        public IdeFolders Folders { get; }
+
+        public MainViewModel Main { get; }
+
+        public ExtensionsViewModel Page { get; }
+
+        public List<ProcessStartInfo> Started { get; } = [];
+
+        public bool Running { get; set; }
+
+        public ExtensionCardViewModel Card(string id) => Page.Cards.Single(c => c.Install.Id == id);
+
+        public void Dispose() => _http.Dispose();
+
+        private Task<int> Run(ProcessStartInfo start, Action<string, bool> output, CancellationToken cancellationToken)
+        {
+            if (start.FileName.EndsWith("vswhere.exe", StringComparison.Ordinal))
+            {
+                output(Vswhere, false);
+                return Task.FromResult(0);
+            }
+
+            Started.Add(start);
+            return Task.FromResult(0);
+        }
+
+        // the vsix is any file; the zip holds coworkee-ide/lib/coworkee-ide-<version>.jar like the one of buildPlugin
+        private static Task Download(string url, string path, CancellationToken cancellationToken)
+        {
+            if (path.EndsWith(".zip", StringComparison.Ordinal))
+            {
+                var staging = Path.Combine(Path.GetDirectoryName(path)!, "staging");
+                Jar(staging, "0.2.0");
+                ZipFile.CreateFromDirectory(staging, path);
+            }
+            else
+            {
+                File.WriteAllText(path, "vsix");
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Install_runs_the_vsix_installer_for_the_instance_quietly()
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder);
+        await machine.Page.RefreshAsync();
+
+        await machine.Card("abc").ActionCommand.ExecuteAsync(null);
+
+        var installer = machine.Started.ShouldHaveSingleItem();
+        installer.FileName.ShouldBe(Path.Combine("C:\\VS\\2022\\Community", "Common7", "IDE", "VSIXInstaller.exe"));
+        installer.ArgumentList.ShouldBe(["/q", "/instanceIds:abc", Path.Combine(folder.File("downloads"), "0.2.0", "Coworkee.VisualStudio-0.2.0.vsix")]);
+        File.Exists(installer.ArgumentList[2]).ShouldBeTrue();
+        machine.Card("abc").Install.InstalledVersion.ShouldBe("0.2.0");
+        machine.Card("abc").StateText.ShouldBe("Up to date");
+    }
+
+    [Fact]
+    public async Task A_running_visual_studio_blocks_the_install_and_the_card_says_so()
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder) { Running = true };
+        await machine.Page.RefreshAsync();
+        var card = machine.Card("abc");
+
+        await card.ActionCommand.ExecuteAsync(null);
+
+        card.BlockedText.ShouldBe("Close Visual Studio first");
+        machine.Started.ShouldBeEmpty();
+
+        var wait = card.WaitCommand.ExecuteAsync(null);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        machine.Started.ShouldBeEmpty();
+        machine.Running = false;
+        await wait;
+
+        machine.Started.ShouldHaveSingleItem().FileName.ShouldEndWith("VSIXInstaller.exe");
+        card.IsBlocked.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Rider_without_marketplace_listing_gets_the_release_zip_unpacked()
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder);
+        Directory.CreateDirectory(Path.Combine(machine.Folders.RiderConfigRoots[0], "Rider2025.1"));
+        var plugins = machine.Folders.RiderPlugins("Rider2025.1");
+        Jar(plugins, "0.1.0");
+        Directory.CreateDirectory(Path.GetDirectoryName(folder.File("toolbox/rider.cmd"))!);
+        File.WriteAllText(folder.File("toolbox/rider.cmd"), "");
+        await machine.Page.RefreshAsync();
+        var card = machine.Card("Rider2025.1");
+        card.StateText.ShouldBe("Update to 0.2.0");
+
+        await card.ActionCommand.ExecuteAsync(null);
+
+        machine.Started.ShouldBeEmpty();
+        File.Exists(Path.Combine(plugins, "coworkee-ide", "lib", "coworkee-ide-0.2.0.jar")).ShouldBeTrue();
+        File.Exists(Path.Combine(plugins, "coworkee-ide", "lib", "coworkee-ide-0.1.0.jar")).ShouldBeFalse();
+        Directory.GetDirectories(plugins).ShouldBe([Path.Combine(plugins, "coworkee-ide")]);
+        IdeDetection.Rider(machine.Folders).Single().InstalledVersion.ShouldBe("0.2.0");
+    }
+
+    [Fact]
+    public async Task Remove_takes_the_extension_out()
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder);
+        var extension = Path.Combine(folder.File("local"), "Microsoft", "VisualStudio", "17.0_abc", "Extensions", "x1y2");
+        Directory.CreateDirectory(extension);
+        File.WriteAllText(Path.Combine(extension, "extension.vsixmanifest"), Manifest("Coworkee.VisualStudio", "0.2.0"));
+        Directory.CreateDirectory(Path.Combine(machine.Folders.RiderConfigRoots[0], "Rider2025.1"));
+        var plugins = machine.Folders.RiderPlugins("Rider2025.1");
+        Jar(plugins, "0.2.0");
+        await machine.Page.RefreshAsync();
+
+        await machine.Card("abc").RemoveCommand.ExecuteAsync(null);
+        await machine.Card("Rider2025.1").RemoveCommand.ExecuteAsync(null);
+
+        machine.Started.ShouldHaveSingleItem().ArgumentList.ShouldBe(["/q", "/instanceIds:abc", "/u:Coworkee.VisualStudio"]);
+        Directory.Exists(Path.Combine(plugins, "coworkee-ide")).ShouldBeFalse();
+        machine.Page.Cards.ShouldAllBe(c => c.Install.InstalledVersion == null && c.StateText == "Not installed" && c.HasAction && !c.CanRemove);
+    }
+
+    [Fact]
+    public async Task Cards_show_installed_latest_and_the_matching_action()
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder);
+        var vs = new IdeInstall(IdeKind.VisualStudio, "abc", "Visual Studio Community 2022", "Community", "17.14", "C:\\VS", null, "x", "0.1.0");
+        var rider = new IdeInstall(IdeKind.Rider, "Rider2025.1", "Rider 2025.1", "", "2025.1", "y", null, "z", "0.2.0");
+        var fresh = rider with { Id = "Rider2024.3", InstalledVersion = null };
+
+        machine.Page.Show([vs, rider, fresh], new IdeRelease("0.2.0", "v", "z"));
+
+        var cards = machine.Page.Cards;
+        (cards[0].StateText, cards[0].HasAction, cards[0].ActionText, cards[0].CanRemove).ShouldBe(("Update to 0.2.0", true, "Update", true));
+        (cards[1].StateText, cards[1].HasAction, cards[1].IsCurrent).ShouldBe(("Up to date", false, true));
+        (cards[2].StateText, cards[2].HasAction, cards[2].ActionText, cards[2].CanRemove).ShouldBe(("Not installed", true, "Install", false));
+
+        machine.Page.Show([vs], null);
+        (machine.Page.Cards[0].StateText, machine.Page.Cards[0].HasAction).ShouldBe(("Installed 0.1.0", false));
+        machine.Page.HasNoRelease.ShouldBeTrue();
+        ExtensionCardViewModel.IsNewer("0.10.0", "0.9.0").ShouldBeTrue();
+        ExtensionCardViewModel.IsNewer("0.2.0", "0.2.0-preview.1").ShouldBeFalse();
+    }
+
+    [Fact]
+    public Task The_top_bar_opens_the_extensions_page() => TestApp.Ui(() =>
+    {
+        using var folder = new TempFolder();
+        using var machine = new Machine(folder);
+        var main = machine.Main;
+        main.Extensions = machine.Page;
+        var window = new MainWindow { DataContext = main };
+        window.Show();
+
+        var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Command == main.ShowExtensionsCommand);
+        ToolTip.GetTip(button).ShouldBe("Extensions for Visual Studio and Rider");
+        button.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        main.Page.ShouldBeSameAs(machine.Page);
+        window.GetVisualDescendants().OfType<ExtensionsView>().ShouldHaveSingleItem();
+        window.Close();
+    });
 }

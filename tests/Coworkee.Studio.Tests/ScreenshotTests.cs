@@ -11,7 +11,7 @@ public sealed class ScreenshotTests
     public static TheoryData<string, bool, string> Pages()
     {
         var data = new TheoryData<string, bool, string>();
-        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "overview", "deploy", "deploy-workflow" })
+        foreach (var page in new[] { "welcome", "basics", "branding", "signin", "architecture", "architecture-list", "architecture-filter", "ai", "languages", "entities", "entities-diagram", "entities-import", "users", "review", "generate", "run", "help", "gallery", "apps", "extensions", "overview", "deploy", "deploy-workflow" })
         {
             data.Add(page, false, "en");
             data.Add(page, true, "en");
@@ -83,6 +83,12 @@ public sealed class ScreenshotTests
             }
 
             main.Page = main.Apps;
+        }
+
+        if (page == "extensions")
+        {
+            Scenario.Extensions(main.Extensions);
+            main.Page = main.Extensions;
         }
 
         if (page is "overview" or "deploy")

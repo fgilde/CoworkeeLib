@@ -1409,5 +1409,28 @@ public static class Spanish
         ["The dashboard link appears once the app host printed it."] = "El enlace del panel aparece en cuanto el host de la app lo muestra.",
         ["Start the app; the addresses work while it runs."] = "Inicia la app; las direcciones funcionan mientras se ejecuta.",
         ["Output of the app"] = "Salida de la app",
+
+        // IDE extensions
+        ["Extensions"] = "Extensiones",
+        ["Extensions for Visual Studio and Rider"] = "Extensiones para Visual Studio y Rider",
+        ["The Coworkee pages inside Visual Studio and Rider: entities, texts and migrations next to your code. Install, update and remove the extension for every IDE on this machine."] = "Las páginas de Coworkee dentro de Visual Studio y Rider: entidades, textos y migraciones junto a tu código. Instala, actualiza y quita la extensión para cada IDE de este equipo.",
+        ["Looking for Visual Studio and Rider…"] = "Buscando Visual Studio y Rider…",
+        ["The newest release of the extensions could not be loaded; check the connection and refresh."] = "No se pudo cargar la versión más reciente de las extensiones; comprueba la conexión y actualiza.",
+        ["No Visual Studio or Rider found"] = "No se encontró Visual Studio ni Rider",
+        ["The Studio finds Visual Studio 2022 and newer through vswhere, and Rider 2024.3 and newer through the JetBrains settings folders."] = "El Studio encuentra Visual Studio 2022 o posterior con vswhere, y Rider 2024.3 o posterior en las carpetas de configuración de JetBrains.",
+        ["Continue once it is closed"] = "Continuar cuando esté cerrado",
+        ["Waiting…"] = "Esperando…",
+        ["Newest extension {0}"] = "Extensión más reciente {0}",
+        ["Not installed"] = "No instalada",
+        ["Update to {0}"] = "Actualizar a {0}",
+        ["Installed {0}"] = "Instalada {0}",
+        ["Install"] = "Instalar",
+        ["Close Visual Studio first"] = "Cierra primero Visual Studio",
+        ["Close Rider first"] = "Cierra primero Rider",
+        ["The extension could not be installed: {0}"] = "No se pudo instalar la extensión: {0}",
+        ["Removed. The IDE drops it at its next start."] = "Quitada. El IDE la descarta en su próximo inicio.",
+        ["The extension could not be removed: {0}"] = "No se pudo quitar la extensión: {0}",
+        ["Installed. Start the IDE again to load it."] = "Instalada. Reinicia el IDE para cargarla.",
+        ["The installer ended with exit code {0}."] = "El instalador terminó con el código {0}.",
     };
 }
