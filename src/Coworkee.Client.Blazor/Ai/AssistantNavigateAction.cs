@@ -9,20 +9,41 @@ namespace Coworkee.Client.Blazor.Ai;
 
 internal sealed class AssistantNavigateAction(
     NavigationManager nav, IEnumerable<INavigationContributor> contributors, VisibleNavigation navigation, AuthenticationStateProvider authentication,
-    CoworkeePages pageLinks, IJSRuntime js, CoworkeeLocalizer l) : IAssistantClientAction
+    CoworkeePages pageLinks, AssistantPageCatalog catalog, IJSRuntime js, CoworkeeLocalizer l) : IAssistantClientAction
 {
     public string Name => "navigate";
 
-    public string Description => "Opens a page of the app by its address: one from the page list, or a detail page such as /catalog/products/42.";
+    public string Description =>
+        "Opens a page of the app: an address from the page list, from find_pages or the link a tool returned. Never build an address yourself. "
+        + "offer=true shows the user a \"Go there\" button instead of going; use it when the user did not ask to go there.";
 
     public JsonElement Parameters { get; } = AssistantArguments.Schema(
-        """{"type":"object","properties":{"href":{"type":"string","description":"The address within the app, starting with /"}},"required":["href"]}""");
+        """
+        {"type":"object","properties":{"href":{"type":"string","description":"The address within the app, starting with /"},
+        "offer":{"type":"boolean","description":"Show a Go there button instead of opening the page"}},"required":["href"]}
+        """);
 
     public async Task<AssistantActionResult> RunAsync(JsonElement arguments, CancellationToken cancellationToken)
     {
         if (AssistantArguments.String(arguments, "href") is not { } href || !IsLocal(href))
         {
             return new AssistantActionResult(false, l["This address cannot be opened: {0}", AssistantArguments.String(arguments, "href") ?? string.Empty]);
+        }
+
+        // never a guessed address: only pages that exist and that the user may open
+        var page = await catalog.ResolveAsync(href, cancellationToken);
+        switch (page.Status)
+        {
+            case AssistantPageStatus.NotFound:
+                return new AssistantActionResult(false, l["There is no page {0}", href]);
+            case AssistantPageStatus.NotAllowed:
+                return new AssistantActionResult(false, l["You may not open {0}", href]);
+        }
+
+        href = page.Href;
+        if (arguments.TryGetProperty("offer", out var offer) && offer.ValueKind == JsonValueKind.True)
+        {
+            return new AssistantActionResult(true, l["Go there: {0}", page.Title ?? href], href, NewTab: false);
         }
 
         // an entry of the navigation opens as the menu opens it: in a new tab, or a page of the server in the layout on the frame page

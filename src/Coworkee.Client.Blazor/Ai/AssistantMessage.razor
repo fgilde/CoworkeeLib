@@ -35,8 +35,9 @@
             {
                 @if (note.Href is { } href)
                 {
-                    @* a click of the user opens it: the browser lets a tab through that a later answer could not open *@
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Outlined.OpenInNew" Href="@href" Target="_blank"
+                    @* a click of the user opens it: the browser lets a tab through that a later answer could not open; "Go there" opens here *@
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                             Icon="@(note.NewTab ? Icons.Material.Outlined.OpenInNew : Icons.Material.Outlined.ArrowForward)" Href="@href" Target="@(note.NewTab ? "_blank" : null)"
                              data-testid="assistant-action-link" data-succeeded="true">@note.Note</MudChip>
                 }
                 else

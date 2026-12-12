@@ -43,6 +43,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddSingleton(Substitute.For<Ai.IAssistantApi>());
         Services.AddScoped<Ai.AssistantState>();
         Services.AddScoped<Ai.AssistantUiContext>();
+        Services.AddScoped<Ai.AssistantPageCatalog>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantNavigateAction>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantThemeAction>();
         Services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantColorModeAction>();

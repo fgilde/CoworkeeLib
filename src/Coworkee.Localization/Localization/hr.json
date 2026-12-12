@@ -3289,5 +3289,8 @@
   "Send a test of this template to your address?": "Poslati test ovog predloška na vašu adresu?",
   "Send a test of this template to {0}?": "Poslati test ovog predloška na {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Zamijeniti navigaciju zadanom? Vaš raspored nestaje čim spremite.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Zamijeniti zaglavlje zadanim? Vaš raspored nestaje čim spremite."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Zamijeniti zaglavlje zadanim? Vaš raspored nestaje čim spremite.",
+  "There is no page {0}": "Stranica {0} ne postoji",
+  "You may not open {0}": "Ne smijete otvoriti {0}",
+  "Go there: {0}": "Idi tamo: {0}"
 }

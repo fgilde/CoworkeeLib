@@ -56,6 +56,12 @@ public sealed class CoworkeeClientOptions
     /// </summary>
     public string PagePrefix { get; set; } = "/cw";
 
+    /// <summary>
+    /// The assemblies with the app's own pages (<c>@page</c>), as the router of the app's Routes.razor has them; the assistant opens and finds only pages
+    /// it knows (<see cref="Ai.AssistantPageCatalog"/>). Empty means the entry assembly; add the assemblies when pages live in other ones.
+    /// </summary>
+    public List<System.Reflection.Assembly> PageAssemblies { get; } = [];
+
     /// <summary>Replaces or turns off pages of the library by key, e.g. Pages.Replace&lt;MyUsers&gt;("users").Disable("backups").</summary>
     public Navigation.PageOptions Pages { get; } = new();
 

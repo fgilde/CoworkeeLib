@@ -87,6 +87,7 @@ public static class CoworkeeClientExtensions
         });
         services.AddScoped<Ai.AssistantState>();
         services.AddScoped<Ai.AssistantUiContext>();
+        services.AddScoped<Ai.AssistantPageCatalog>();
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantNavigateAction>();
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantThemeAction>();
         services.AddScoped<Ai.IAssistantClientAction, Ai.AssistantColorModeAction>();

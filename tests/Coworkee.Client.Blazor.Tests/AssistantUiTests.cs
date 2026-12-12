@@ -28,6 +28,7 @@ public sealed class AssistantUiTests : ClientTestBase
     public AssistantUiTests()
     {
         Services.AddSingleton(_api);
+        Services.AddSingleton(new CoworkeeClientOptions { PageAssemblies = { typeof(ProductTestPage).Assembly } });
         Services.AddSingleton<INavigationContributor>(new LayoutCustomizationTests.StaticNavigation(
             new CoworkeeNavItem("Products", "/catalog/products", Icons.Material.Outlined.Inventory, ProductsView, Group: "Catalog", Description: "Products, prices and stock."),
             new CoworkeeNavItem("Users", "/admin/users", Icons.Material.Outlined.Person, "Identity.Users.View", Group: "Administration"),
@@ -153,6 +154,37 @@ public sealed class AssistantUiTests : ClientTestBase
         link.GetAttribute("href").ShouldBe("/catalog/products?embed=1");
         link.GetAttribute("target").ShouldBe("_blank");
         link.TextContent.ShouldContain("Open /catalog/products in a new tab");
+    }
+
+    [Fact]
+    public async Task Navigate_refuses_unknown_and_forbidden_pages_without_navigating()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var before = nav.Uri;
+
+        (await RunAsync("navigate", """{"href":"/nope"}""")).ShouldBe(new AssistantActionResult(false, "There is no page /nope"));
+        (await RunAsync("navigate", """{"href":"/secret"}""")).ShouldBe(new AssistantActionResult(false, "You may not open /secret"));
+        nav.Uri.ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Navigate_with_offer_shows_a_go_there_button_and_stays()
+    {
+        await Services.GetRequiredService<Localization.CoworkeeLocalizer>().InitializeAsync("en");
+        var nav = Services.GetRequiredService<NavigationManager>();
+
+        var result = await RunAsync("navigate", """{"href":"/catalog/products/42","offer":true}""");
+
+        // the title of a page without a menu entry comes from its type
+        result.ShouldBe(new AssistantActionResult(true, "Go there: Product Test", "/catalog/products/42", NewTab: false));
+        nav.Uri.ShouldNotEndWith("/catalog/products/42");
+        var message = Render<AssistantMessage>(p => p
+            .Add(m => m.Message, new AiMessageDto(Guid.NewGuid(), "assistant", "There.", [], [], null, DateTimeOffset.Now))
+            .Add(m => m.Notes, [result]));
+        var link = message.Find("[data-testid='assistant-action-link']");
+        link.GetAttribute("href").ShouldBe("/catalog/products/42");
+        link.HasAttribute("target").ShouldBeFalse();
     }
 
     [Fact]

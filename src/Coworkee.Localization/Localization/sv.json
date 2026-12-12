@@ -3289,5 +3289,8 @@
   "Send a test of this template to your address?": "Skicka ett test av mallen till din adress?",
   "Send a test of this template to {0}?": "Skicka ett test av mallen till {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Ersätta navigeringen med standarden? Din uppställning försvinner när du sparar.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Ersätta sidhuvudet med standarden? Din uppställning försvinner när du sparar."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Ersätta sidhuvudet med standarden? Din uppställning försvinner när du sparar.",
+  "There is no page {0}": "Det finns ingen sida {0}",
+  "You may not open {0}": "Du får inte öppna {0}",
+  "Go there: {0}": "Gå dit: {0}"
 }

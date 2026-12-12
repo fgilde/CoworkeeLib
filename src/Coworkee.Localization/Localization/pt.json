@@ -3289,5 +3289,8 @@
   "Send a test of this template to your address?": "Enviar um teste deste modelo para o seu endereço?",
   "Send a test of this template to {0}?": "Enviar um teste deste modelo para {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Substituir a navegação pela predefinida? A sua organização desaparece ao guardar.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Substituir o cabeçalho pelo predefinido? A sua organização desaparece ao guardar."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Substituir o cabeçalho pelo predefinido? A sua organização desaparece ao guardar.",
+  "There is no page {0}": "Não existe a página {0}",
+  "You may not open {0}": "Não pode abrir {0}",
+  "Go there: {0}": "Ir para: {0}"
 }

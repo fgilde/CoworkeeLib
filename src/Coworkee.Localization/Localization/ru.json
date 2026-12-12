@@ -3289,5 +3289,8 @@
   "Send a test of this template to your address?": "Отправить тест этого шаблона на ваш адрес?",
   "Send a test of this template to {0}?": "Отправить тест этого шаблона на {0}?",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Заменить навигацию стандартной? Ваша раскладка исчезнет после сохранения.",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "Заменить шапку стандартной? Ваша раскладка исчезнет после сохранения."
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Заменить шапку стандартной? Ваша раскладка исчезнет после сохранения.",
+  "There is no page {0}": "Страницы {0} нет",
+  "You may not open {0}": "Вам нельзя открыть {0}",
+  "Go there: {0}": "Перейти: {0}"
 }

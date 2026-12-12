@@ -3289,5 +3289,8 @@
   "Send a test of this template to your address?": "将此模板的测试发送到你的地址？",
   "Send a test of this template to {0}?": "将此模板的测试发送到 {0}？",
   "Replace the navigation with the defaults? Your arrangement is gone once you save.": "用默认值替换导航？保存后你的排列将丢失。",
-  "Replace the header with the defaults? Your arrangement is gone once you save.": "用默认值替换页眉？保存后你的排列将丢失。"
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "用默认值替换页眉？保存后你的排列将丢失。",
+  "There is no page {0}": "没有页面 {0}",
+  "You may not open {0}": "您无权打开 {0}",
+  "Go there: {0}": "前往：{0}"
 }
