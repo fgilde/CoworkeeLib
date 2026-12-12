@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace Coworkee.Studio.Cli;
+namespace Coworkee.Cli.Spec;
 
 /// <summary>What the console output of an Aspire app host tells: the dashboard login, that the app is up, and which line explains a failure.</summary>
 public static partial class AspireOutput

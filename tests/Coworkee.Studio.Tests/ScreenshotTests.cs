@@ -1,3 +1,4 @@
+using Coworkee.Cli.Spec;
 using Coworkee.Studio.ViewModels;
 
 namespace Coworkee.Studio.Tests;
@@ -51,7 +52,7 @@ public sealed class ScreenshotTests
                 app.Add(line, false);
             }
 
-            app.Endpoints = [new Cli.AppEndpoint("Web", "https://localhost:7300"), new Cli.AppEndpoint("Api", "https://localhost:7301"), new Cli.AppEndpoint("Auth", "https://localhost:7302")];
+            app.Endpoints = [new AppEndpoint("Web", "https://localhost:7300"), new AppEndpoint("Api", "https://localhost:7301"), new AppEndpoint("Auth", "https://localhost:7302")];
 
             // published screenshots show no password, not even a made-up one
             var signIn = main.Generate.SignIn!;

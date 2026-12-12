@@ -114,14 +114,14 @@ public sealed class EditPlanTests
             return SourceSites.List(list.Elements, e => e.ToString() == value, list.OpenBracketToken.Span.End);
         }, snippet, expected);
 
-        Statement("        c();\n", "c", expected: false).Text.ShouldContain("        b();\n        c();\n    }");
-        Statement("        b(1);\n", "b").Text.ShouldContain("        a();\n        b(1);\n    }");
-        Statement(null, "a").Text.ShouldContain("    {\n        b();\n    }");
+        Statement("        c();\n", "c", expected: false).Text!.ShouldContain("        b();\n        c();\n    }");
+        Statement("        b(1);\n", "b").Text!.ShouldContain("        a();\n        b(1);\n    }");
+        Statement(null, "a").Text!.ShouldContain("    {\n        b();\n    }");
         Statement(null, "c").Reason.ShouldBe("not found");
-        Element("4", "4", expected: false).Text.ShouldContain("[1, 2, 3, 4]");
-        Element("9", "2").Text.ShouldContain("[1, 9, 3]");
-        Element(null, "1").Text.ShouldContain("[2, 3]");
-        Element(null, "3").Text.ShouldContain("[1, 2]");
+        Element("4", "4", expected: false).Text!.ShouldContain("[1, 2, 3, 4]");
+        Element("9", "2").Text!.ShouldContain("[1, 9, 3]");
+        Element(null, "1").Text!.ShouldContain("[2, 3]");
+        Element(null, "3").Text!.ShouldContain("[1, 2]");
         SourceSites.Apply("A.cs", "e", "int[] L = [];\n", text =>
         {
             var list = SourceSites.Parse(text).DescendantNodes().OfType<CollectionExpressionSyntax>().Single();

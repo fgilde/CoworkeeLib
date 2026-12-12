@@ -171,6 +171,31 @@ public sealed class McpTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Docs_hits_carry_title_url_and_snippet()
+    {
+        var requests = 0;
+        using var online = new HttpClient(new Answer(_ =>
+        {
+            requests++;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "docs": [ { "location": "ui/data-table/", "title": "Data tables", "text": "<p>The data table pages, sorts and filters.</p>" } ] }"""),
+            };
+        }));
+        using var offline = new HttpClient(new Answer(_ => throw new HttpRequestException("offline")));
+
+        var hits = await DocsSearch.HitsAsync("data table", online, Ct);
+        await DocsSearch.HitsAsync("filters", online, Ct);
+
+        hits.ShouldBe([new Coworkee.Ide.DocsHit("Data tables", "https://framework.coworkee.de/ui/data-table/", "The data table pages, sorts and filters.")]);
+        requests.ShouldBe(1);
+        var pages = await DocsSearch.HitsAsync("entities", offline, Ct);
+        pages.ShouldContain(new Coworkee.Ide.DocsHit("Client entities", "https://framework.coworkee.de/ui/client-entities/", string.Empty));
+        pages.ShouldAllBe(h => h.Url.StartsWith(DocsSearch.Site));
+        (await DocsSearch.HitsAsync("  ", offline, Ct)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Child_processes_get_no_input_and_die_with_their_children_when_cancelled()
     {
         var reader = OperatingSystem.IsWindows() ? new[] { "cmd", "/c", "sort" } : ["cat"];

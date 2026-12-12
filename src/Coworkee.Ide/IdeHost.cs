@@ -37,6 +37,7 @@ public static class IdeHost
         builder.Services.AddSingleton(new IdeLocalizer(options));
         builder.Services.AddSingleton(launcher ?? ProcessLaunchers.Default);
         builder.Services.AddSingleton<OperationRunner>();
+        builder.Services.AddSingleton<AppRunner>();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         builder.Services.AddMudServices();
 

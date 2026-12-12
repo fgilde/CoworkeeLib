@@ -27,6 +27,8 @@ public abstract class IdeTest : BunitContext
         Services.AddSingleton(new IdeLocalizer(new IdeOptions(App.Path, null, new IdeTheme(true), "en")));
         Services.AddSingleton(Launcher.Launcher);
         Services.AddSingleton(Runner);
+        AppRunner = new AppRunner(Launcher.Launcher, Backend);
+        Services.AddSingleton(AppRunner);
     }
 
     internal TempApp App { get; } = new();
@@ -40,6 +42,8 @@ public abstract class IdeTest : BunitContext
     internal IdeChannel Channel { get; }
 
     internal OperationRunner Runner { get; }
+
+    internal AppRunner AppRunner { get; }
 
     protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 

@@ -1,0 +1,44 @@
+@page "/database"
+@inherits IdePage
+
+<PageTitle>@L["Database"]</PageTitle>
+
+<MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1" Class="mb-2">@L["Database"]</MudText>
+<MudText Typo="Typo.caption" Class="ide-muted d-block mb-3">@L["The local database of the app host (its data volume or the SQLite file)."]</MudText>
+
+<div class="ide-grid">
+    <section class="ide-section" data-testid="db-seed-section">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Seed"]</MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Migrates the running database and seeds the demo users, roles and seed contributors."]</MudText>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="Busy" OnClick="SeedAsync" data-testid="db-seed">@L["Seed"]</MudButton>
+    </section>
+
+    <section class="ide-section" data-testid="db-backup-section">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Backup"]</MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Backs the running database up; without a file into .data/backups."]</MudText>
+        <MudTextField T="string" @bind-Value="_backupFile" Label="@L["File (optional)"]" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mb-2" data-testid="db-backup-file" />
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="Busy" OnClick="BackupAsync" data-testid="db-backup">@L["Back up"]</MudButton>
+    </section>
+
+    <section class="ide-section" data-testid="db-restore-section">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Restore"]</MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Overwrites the database with a backup; stop the app first for SQLite and SQL Server."]</MudText>
+        <MudTextField T="string" @bind-Value="_restoreFile" Immediate="true" Label="@L["Backup file"]" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mb-1" data-testid="db-restore-file" />
+        @if (_backups.Count > 0)
+        {
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                @foreach (var backup in _backups.Take(5))
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" OnClick="() => _restoreFile = backup" title="@backup" data-testid="db-backup-choice">@Path.GetFileName(backup)</MudChip>
+                }
+            </div>
+        }
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="@(Busy || string.IsNullOrWhiteSpace(_restoreFile))" OnClick="RestoreAsync" data-testid="db-restore">@L["Restore"]</MudButton>
+    </section>
+
+    <section class="ide-section" data-testid="db-reset-section">
+        <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Reset"]</MudText>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">@L["Deletes the database; the next start migrates and seeds it again."]</MudText>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="Busy" OnClick="ResetAsync" data-testid="db-reset">@L["Reset"]</MudButton>
+    </section>
+</div>

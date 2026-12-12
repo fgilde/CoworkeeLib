@@ -77,8 +77,14 @@ public abstract class IdePage : ComponentBase, IDisposable
         }
     }
 
+    /// <summary>The page goes away: unsubscribe what the page subscribed.</summary>
+    protected virtual void OnClosed()
+    {
+    }
+
     public void Dispose()
     {
+        OnClosed();
         Runner.Updated -= OnRunnerUpdated;
         _closed.Cancel();
         _closed.Dispose();

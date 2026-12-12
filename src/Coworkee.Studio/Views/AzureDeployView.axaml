@@ -3,6 +3,7 @@
              xmlns:vm="using:Coworkee.Studio.ViewModels"
              xmlns:v="using:Coworkee.Studio.Views"
              xmlns:cli="using:Coworkee.Studio.Cli"
+             xmlns:spec="using:Coworkee.Cli.Spec"
              xmlns:l="using:Coworkee.Studio.Localization"
              x:Class="Coworkee.Studio.Views.AzureDeployView"
              x:DataType="vm:AzureDeployViewModel">
@@ -291,7 +292,7 @@
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="cli:AppEndpoint">
+                <DataTemplate x:DataType="spec:AppEndpoint">
                   <Button Classes="ghost" Command="{Binding $parent[UserControl].((vm:AzureDeployViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <PathIcon Classes="small" Data="{StaticResource Icon.OpenInNew}" Foreground="{DynamicResource Primary}" />

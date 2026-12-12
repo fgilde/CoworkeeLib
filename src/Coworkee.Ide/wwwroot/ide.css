@@ -81,3 +81,8 @@ details.ide-section > summary { cursor: pointer; list-style-position: inside; }
 .ide-option-text { flex: 1; min-width: 0; }
 .ide-option-control { width: 320px; flex: none; display: flex; justify-content: flex-end; }
 .ide-option-control .mud-input-control { width: 100%; }
+.ide-run-log .ide-log { height: calc(100vh - 300px); max-height: none; }
+.ide-doc-hit { padding: 6px 0; border-bottom: 1px solid var(--mud-palette-lines-default); max-width: 860px; }
+.ide-doc-title { font-weight: 600; color: var(--mud-palette-primary); text-decoration: none; }
+.ide-doc-title:hover, .ide-doc-title:focus-visible { text-decoration: underline; }
+.ide-section a { color: var(--mud-palette-primary); }

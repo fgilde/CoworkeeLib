@@ -1,0 +1,68 @@
+@page "/run"
+@inherits IdePage
+
+<PageTitle>@L["Run"]</PageTitle>
+
+<div class="ide-toolbar">
+    <MudText Typo="Typo.h6" HtmlTag="h1" tabindex="-1">@L["Run"]</MudText>
+    @if (App.IsRunning)
+    {
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Stop" OnClick="App.Stop" data-testid="run-stop">@L["Stop"]</MudButton>
+        @if (App.IsStarted)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" data-testid="run-state">@L["Running"]</MudChip>
+        }
+        else
+        {
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ide-spinner" />
+            <MudText Typo="Typo.caption" data-testid="run-state">@L["Starting…"]</MudText>
+        }
+    }
+    else
+    {
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="Start" data-testid="run-start">@L["Start"]</MudButton>
+        @if (App.ExitCode is { } exitCode)
+        {
+            <MudChip T="string" Size="Size.Small" Color="@(exitCode == 0 ? Color.Default : Color.Warning)" Variant="Variant.Outlined" data-testid="run-state">@L.Format("Stopped ({0})", exitCode)</MudChip>
+        }
+    }
+    <MudSpacer />
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="Busy" OnClick="DoctorAsync" StartIcon="@Icons.Material.Filled.HealthAndSafety" data-testid="run-doctor">@L["Check the tools"]</MudButton>
+</div>
+
+<section class="ide-section mb-3" data-testid="run-links">
+    <MudText Typo="Typo.subtitle2" HtmlTag="h2">@L["Addresses"]</MudText>
+    @if (App.Dashboard is { } dashboard)
+    {
+        <div><a href="@dashboard" target="_blank" rel="noopener" data-testid="run-dashboard">@L["Aspire dashboard"]</a></div>
+    }
+    else if (App.IsRunning)
+    {
+        <MudText Typo="Typo.caption" Class="ide-muted d-block">@L["The dashboard link appears once the app host printed it."]</MudText>
+    }
+    @foreach (var endpoint in Endpoints)
+    {
+        <div class="d-flex gap-2 align-baseline">
+            <a href="@endpoint.Url" target="_blank" rel="noopener" data-testid="run-endpoint">@endpoint.Name</a>
+            <MudText Typo="Typo.caption" Class="ide-muted ide-mono">@endpoint.Url</MudText>
+        </div>
+    }
+    @if (!App.IsRunning && App.Dashboard is null)
+    {
+        <MudText Typo="Typo.caption" Class="ide-muted d-block mt-1">@L["Start the app; the addresses work while it runs."]</MudText>
+    }
+</section>
+
+@if (App.IsRunning || App.Lines.Count > 0)
+{
+    <section class="ide-log-panel ide-run-log" aria-label="@L["Output of the app"]" data-testid="run-output">
+        <div class="ide-log" role="log" aria-live="polite">
+            <div>
+                @foreach (var line in App.Lines)
+                {
+                    <div class="ide-log-line @OutputLine.Css(line)">@line</div>
+                }
+            </div>
+        </div>
+    </section>
+}
