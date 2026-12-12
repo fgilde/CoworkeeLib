@@ -3277,5 +3277,17 @@
   "1 link": "1 връзка",
   "Open {0} in a new tab": "Отвори {0} в нов раздел",
   "Not available": "Не е налично",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Не е налично в това приложение: модулът или функцията му не са част от него, затова навигацията не го показва."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Не е налично в това приложение: модулът или функцията му не са част от него, затова навигацията не го показва.",
+  "Show mail": "Покажи писмото",
+  "Retry": "Повтори",
+  "Retry {0} selected": "Повтори {0} избрани",
+  "Retry all failed": "Повтори всички неуспешни",
+  "Mail to {0}": "Писмо до {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Да се изпратят ли отново всички неуспешни писма от този списък? Писма, достигнали доставчика, може да пристигнат двукратно.",
+  "No failed mails to send again.": "Няма неуспешни писма за повторно изпращане.",
+  "{0} mails queued again.": "{0} писма са отново на опашката.",
+  "Send a test of this template to your address?": "Да се изпрати ли тест на този шаблон до вашия адрес?",
+  "Send a test of this template to {0}?": "Да се изпрати ли тест на този шаблон до {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Да се замени ли навигацията със стандартната? Подредбата ви изчезва, щом запазите.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Да се замени ли заглавната лента със стандартната? Подредбата ви изчезва, щом запазите."
 }

@@ -281,10 +281,28 @@ public sealed class HeaderConfigurationTests : ClientTestBase
         var page = Render<HeaderConfiguration>();
         page.WaitForAssertion(() => page.Find("[data-testid='header-reset']"));
 
-        await page.Find("[data-testid='header-reset']").ClickAsync(new());
+        var resetting = page.InvokeAsync(() => page.Find("[data-testid='header-reset']").ClickAsync(new()));
+        _dialogs.WaitForAssertion(() => _dialogs.Markup.ShouldContain("Replace the header with the defaults?"));
+        await ConfirmAsync("Reset");
+        await resetting;
 
-        page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.Search);
+        page.WaitForAssertion(() => page.FindAll("[data-header-item]")[0].GetAttribute("data-header-item").ShouldBe(HeaderItems.Search));
         page.FindAll("[data-header-item]")[1].GetAttribute("data-header-item").ShouldBe("groups");
+    }
+
+    [Fact]
+    public async Task Reset_cancelled_keeps_the_header()
+    {
+        var page = Render<HeaderConfiguration>();
+        page.WaitForAssertion(() => page.Find("[data-testid='header-reset']"));
+        var before = page.FindAll("[data-header-item]").Select(i => i.GetAttribute("data-header-item")).ToList();
+        before[0].ShouldNotBe(HeaderItems.Search);
+
+        var resetting = page.InvokeAsync(() => page.Find("[data-testid='header-reset']").ClickAsync(new()));
+        await ConfirmAsync("Cancel");
+        await resetting;
+
+        page.FindAll("[data-header-item]").Select(i => i.GetAttribute("data-header-item")).ShouldBe(before);
     }
 
     [Fact]
@@ -575,5 +593,11 @@ public sealed class HeaderConfigurationTests : ClientTestBase
     private sealed class Bar : IAppBarContributor
     {
         public IEnumerable<AppBarItem> Items => [new(typeof(LayoutCustomizationTests.LanguageSwitch), Id: "groups", Title: "Groups")];
+    }
+
+    private async Task ConfirmAsync(string button)
+    {
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == button));
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == button).ClickAsync(new()));
     }
 }

@@ -3277,5 +3277,17 @@
   "1 link": "1 个链接",
   "Open {0} in a new tab": "在新标签页中打开 {0}",
   "Not available": "不可用",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "在此应用中不可用：其模块或功能不属于此应用，因此导航不会显示它。"
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "在此应用中不可用：其模块或功能不属于此应用，因此导航不会显示它。",
+  "Show mail": "显示邮件",
+  "Retry": "重试",
+  "Retry {0} selected": "重试所选的 {0} 封",
+  "Retry all failed": "重试所有失败的",
+  "Mail to {0}": "发给 {0} 的邮件",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "重新发送此列表中所有失败的邮件？已到达服务商的邮件可能会收到两次。",
+  "No failed mails to send again.": "没有需要重新发送的失败邮件。",
+  "{0} mails queued again.": "{0} 封邮件已重新排队。",
+  "Send a test of this template to your address?": "将此模板的测试发送到你的地址？",
+  "Send a test of this template to {0}?": "将此模板的测试发送到 {0}？",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "用默认值替换导航？保存后你的排列将丢失。",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "用默认值替换页眉？保存后你的排列将丢失。"
 }

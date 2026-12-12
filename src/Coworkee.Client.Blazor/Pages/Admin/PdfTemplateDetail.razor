@@ -6,7 +6,7 @@
 <RealtimeSubscription Topic="@PdfTemplates.Topic" OnEvent="ChangedElsewhereAsync" />
 <NavigationLock ConfirmExternalNavigation="Dirty" OnBeforeInternalNavigation="ConfirmLeaveAsync" />
 <PageTitle>@(_template is { } t ? L[t.DisplayName] : Key)</PageTitle>
-<MudBreadcrumbs Items="_breadcrumbs" Class="px-0 pt-0" />
+<MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Links.Href("/admin/pdf/templates")" Class="mb-2" data-testid="back">@L["Document templates"]</MudButton>
 @if (_template is null)
 {
     <MudProgressLinear Indeterminate="true" />

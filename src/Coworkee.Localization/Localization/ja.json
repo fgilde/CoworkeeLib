@@ -3277,5 +3277,17 @@
   "1 link": "1 件のリンク",
   "Open {0} in a new tab": "{0} を新しいタブで開く",
   "Not available": "利用できません",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "このアプリでは利用できません。そのモジュールまたは機能が含まれていないため、ナビゲーションには表示されません。"
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "このアプリでは利用できません。そのモジュールまたは機能が含まれていないため、ナビゲーションには表示されません。",
+  "Show mail": "メールを表示",
+  "Retry": "再試行",
+  "Retry {0} selected": "選択した {0} 件を再試行",
+  "Retry all failed": "失敗したものをすべて再試行",
+  "Mail to {0}": "{0} 宛てのメール",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "この一覧の失敗したメールをすべて再送しますか？プロバイダーに届いたメールは二重に届く場合があります。",
+  "No failed mails to send again.": "再送する失敗メールはありません。",
+  "{0} mails queued again.": "{0} 件のメールを再びキューに入れました。",
+  "Send a test of this template to your address?": "このテンプレートのテストをあなたのアドレスに送信しますか？",
+  "Send a test of this template to {0}?": "このテンプレートのテストを {0} に送信しますか？",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "ナビゲーションを既定に置き換えますか？保存すると現在の配置は失われます。",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "ヘッダーを既定に置き換えますか？保存すると現在の配置は失われます。"
 }

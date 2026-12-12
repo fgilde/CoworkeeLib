@@ -1,7 +1,7 @@
 @attribute [Authorize(Policy = "perm:" + MailPermissions.Templates.Manage)]
 
 <PageTitle>@Name</PageTitle>
-<MudBreadcrumbs Items="_breadcrumbs" />
+<MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@Links.Href("/admin/mail/templates")" Class="mb-2" data-testid="back">@L["Mail templates"]</MudButton>
 <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-3" Spacing="1">
     <MudText Typo="Typo.h4">@(_summary?.DisplayName ?? Name)</MudText>
     <MudSpacer />
@@ -12,16 +12,19 @@
             <MudChip T="string" Size="Size.Small" OnClick="() => Open(culture)" title="@Variants.Name(culture)" data-testid="@($"language-chip-{culture}")"
                      Color="@(culture == Culture ? Color.Primary : Color.Default)" Variant="@(culture == Culture ? Variant.Filled : Variant.Outlined)"><LanguageFlag Culture="@culture" Size="12" Alt="" Style="margin-inline-end:6px" />@culture</MudChip>
         }
-        @if (_canSend)
-        {
-            <MudTooltip Text="@L["Send this template for real to users you choose"]">
-                <MudButton StartIcon="@Icons.Material.Outlined.ForwardToInbox" Size="Size.Small" OnClick="SendAsync" data-testid="send-for-real">@L["Send…"]</MudButton>
-            </MudTooltip>
-        }
         <MudTooltip Text="@(Variants.Missing(_summary).Count > 0 ? L["Add language"] : L["Every active language has a variant"])">
             <MudIconButton Icon="@Icons.Material.Outlined.Translate" Size="Size.Small" aria-label="@L["Add language"]" Disabled="@(Variants.Missing(_summary).Count == 0)"
                            OnClick="AddLanguageAsync" data-testid="add-language" />
         </MudTooltip>
     }
 </MudStack>
-<MailTemplateEditor Name="@Name" Culture="@Culture" />
+<MailTemplateEditor Name="@Name" Culture="@Culture">
+    <Actions>
+        @if (_canSend)
+        {
+            <MudTooltip Text="@L["Send this template for real to users you choose"]">
+                <MudButton StartIcon="@Icons.Material.Outlined.ForwardToInbox" OnClick="SendAsync" data-testid="send-for-real">@L["Send…"]</MudButton>
+            </MudTooltip>
+        }
+    </Actions>
+</MailTemplateEditor>

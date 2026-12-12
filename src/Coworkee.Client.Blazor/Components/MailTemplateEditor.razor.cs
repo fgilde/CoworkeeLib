@@ -4,6 +4,7 @@ using Coworkee.Client.Blazor.Components.Mail;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Mailing;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 using MudBlazor.Extensions;
@@ -25,6 +26,7 @@ public partial class MailTemplateEditor : IDisposable
     private List<string> _errors = [];
     private IDialogReference? _sheet;
     private CancellationTokenSource? _debounce;
+    private (string Name, string Culture)? _loaded;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
 
@@ -38,13 +40,26 @@ public partial class MailTemplateEditor : IDisposable
 
     [Parameter, EditorRequired] public string Culture { get; set; } = string.Empty;
 
+    /// <summary>More buttons next to "Send test to me", e.g. the page's send for real.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
     /// <summary>Subject or body differ from the saved template.</summary>
     public bool Dirty => _template is not null && (_subject != _template.Subject || _body != _savedBody);
 
     private SaveMailTemplateRequest Content => new(_subject, _body);
 
+    // Actions is a render fragment, so every render of the page sets the parameters again: load only for another template or language,
+    // a reload would drop unsaved changes
     protected override async Task OnParametersSetAsync()
     {
+        if (_loaded == (Name, Culture))
+        {
+            return;
+        }
+
+        _loaded = (Name, Culture);
         await LoadAsync();
         await RefreshPreviewAsync(0);
     }
@@ -137,18 +152,34 @@ public partial class MailTemplateEditor : IDisposable
         await LoadAsync();
     });
 
-    private Task ResetAsync() => RunAsync(async () =>
+    private async Task ResetAsync()
     {
-        await Api.ResetMailTemplateAsync(Name, Culture);
-        await LoadAsync();
-        await RefreshPreviewAsync(0);
-    });
+        if (await Dialogs.ConfirmAsync(L["Reset to default"], L["Reset {0}? Your changes are lost.", $"{Name} ({Culture})"], L["Reset"], L["Cancel"],
+                Icons.Material.Outlined.SettingsBackupRestore))
+        {
+            await RunAsync(async () =>
+            {
+                await Api.ResetMailTemplateAsync(Name, Culture);
+                await LoadAsync();
+                await RefreshPreviewAsync(0);
+            });
+        }
+    }
 
-    private Task SendTestAsync() => RunAsync(async () =>
+    // the server sends to the address of the signed-in user; the client knows it from the session
+    private async Task SendTestAsync()
     {
-        await Api.SendTestMailAsync(Name, Culture);
-        Snackbar.Add(L["Test mail queued."], Severity.Info);
-    });
+        var email = AuthenticationState is null ? null : Security.ClientUser.From((await AuthenticationState).User).Email;
+        if (await Dialogs.ConfirmAsync(L["Send test to me"], email is null ? L["Send a test of this template to your address?"] : L["Send a test of this template to {0}?", email],
+                L["Send"], L["Cancel"], Icons.Material.Outlined.Send))
+        {
+            await RunAsync(async () =>
+            {
+                await Api.SendTestMailAsync(Name, Culture);
+                Snackbar.Add(L["Test mail queued."], Severity.Info);
+            });
+        }
+    }
 
     private Task HistoryAsync() => RunAsync(async () =>
     {

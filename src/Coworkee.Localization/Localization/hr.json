@@ -3277,5 +3277,17 @@
   "1 link": "1 poveznica",
   "Open {0} in a new tab": "Otvori {0} u novoj kartici",
   "Not available": "Nije dostupno",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Nije dostupno u ovoj aplikaciji: njegov modul ili značajka nisu dio nje, pa ga navigacija ne prikazuje."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Nije dostupno u ovoj aplikaciji: njegov modul ili značajka nisu dio nje, pa ga navigacija ne prikazuje.",
+  "Show mail": "Prikaži poruku",
+  "Retry": "Pokušaj ponovno",
+  "Retry {0} selected": "Ponovno pošalji {0} odabranih",
+  "Retry all failed": "Ponovno pošalji sve neuspjele",
+  "Mail to {0}": "Poruka za {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Ponovno poslati sve neuspjele poruke s ovog popisa? Poruke koje su stigle do pružatelja mogu stići dvaput.",
+  "No failed mails to send again.": "Nema neuspjelih poruka za ponovno slanje.",
+  "{0} mails queued again.": "{0} poruka ponovno u redu čekanja.",
+  "Send a test of this template to your address?": "Poslati test ovog predloška na vašu adresu?",
+  "Send a test of this template to {0}?": "Poslati test ovog predloška na {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Zamijeniti navigaciju zadanom? Vaš raspored nestaje čim spremite.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Zamijeniti zaglavlje zadanim? Vaš raspored nestaje čim spremite."
 }

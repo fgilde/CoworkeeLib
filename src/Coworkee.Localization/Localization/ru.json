@@ -3277,5 +3277,17 @@
   "1 link": "1 ссылка",
   "Open {0} in a new tab": "Открыть {0} в новой вкладке",
   "Not available": "Недоступно",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Недоступно в этом приложении: его модуль или функция не входят в него, поэтому навигация его не показывает."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Недоступно в этом приложении: его модуль или функция не входят в него, поэтому навигация его не показывает.",
+  "Show mail": "Показать письмо",
+  "Retry": "Повторить",
+  "Retry {0} selected": "Повторить {0} выбранных",
+  "Retry all failed": "Повторить все неудачные",
+  "Mail to {0}": "Письмо для {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Отправить снова все неудачные письма из этого списка? Письма, дошедшие до провайдера, могут прийти дважды.",
+  "No failed mails to send again.": "Нет неудачных писем для повторной отправки.",
+  "{0} mails queued again.": "{0} писем снова в очереди.",
+  "Send a test of this template to your address?": "Отправить тест этого шаблона на ваш адрес?",
+  "Send a test of this template to {0}?": "Отправить тест этого шаблона на {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Заменить навигацию стандартной? Ваша раскладка исчезнет после сохранения.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Заменить шапку стандартной? Ваша раскладка исчезнет после сохранения."
 }

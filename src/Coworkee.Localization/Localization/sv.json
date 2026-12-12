@@ -3277,5 +3277,17 @@
   "1 link": "1 länk",
   "Open {0} in a new tab": "Öppna {0} i en ny flik",
   "Not available": "Inte tillgänglig",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Inte tillgänglig i den här appen: dess modul eller funktion ingår inte i den, så navigeringen visar den inte."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Inte tillgänglig i den här appen: dess modul eller funktion ingår inte i den, så navigeringen visar den inte.",
+  "Show mail": "Visa mejl",
+  "Retry": "Försök igen",
+  "Retry {0} selected": "Försök igen med {0} valda",
+  "Retry all failed": "Försök igen med alla misslyckade",
+  "Mail to {0}": "Mejl till {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Skicka alla misslyckade mejl i listan igen? Mejl som nådde leverantören kan komma fram två gånger.",
+  "No failed mails to send again.": "Inga misslyckade mejl att skicka igen.",
+  "{0} mails queued again.": "{0} mejl köade igen.",
+  "Send a test of this template to your address?": "Skicka ett test av mallen till din adress?",
+  "Send a test of this template to {0}?": "Skicka ett test av mallen till {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Ersätta navigeringen med standarden? Din uppställning försvinner när du sparar.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Ersätta sidhuvudet med standarden? Din uppställning försvinner när du sparar."
 }

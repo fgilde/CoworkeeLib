@@ -1,5 +1,6 @@
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components;
+using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.Navigation;
 using Coworkee.Client.Blazor.Security;
@@ -164,8 +165,15 @@ public partial class HeaderConfiguration
         }
     }
 
-    private void Reset()
+    // the defaults replace the editor's state only; Save stores them, Discard brings the stored ones back
+    private async Task ResetAsync()
     {
+        if (!await Dialogs.ConfirmAsync(L["Reset to defaults"], L["Replace the header with the defaults? Your arrangement is gone once you save."], L["Reset"], L["Cancel"],
+                Icons.Material.Outlined.RestartAlt))
+        {
+            return;
+        }
+
         _access.Clear();
         _extras.Clear();
         _position = HeaderPosition.Top;

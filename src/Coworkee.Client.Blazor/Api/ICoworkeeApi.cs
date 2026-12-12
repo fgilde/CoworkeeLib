@@ -254,6 +254,12 @@ public interface ICoworkeeApi
 
     Task<PagedResult<OutgoingMailDto>> GetOutgoingMailsAsync(PageRequest page, OutgoingMailStatus? status, CancellationToken cancellationToken = default);
 
+    /// <summary>Subject and body of a logged mail as it went (or would have gone) to the recipient.</summary>
+    Task<RenderedMailDto> GetOutgoingMailAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Sends failed mails again (only failed ones); returns how many were queued.</summary>
+    Task<int> RetryOutgoingMailsAsync(RetryOutgoingMailsRequest request, CancellationToken cancellationToken = default);
+
     Task<RecipientPreviewDto> PreviewRecipientsAsync(RecipientSourceDto source, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<RecipientListDto>> GetRecipientListsAsync(CancellationToken cancellationToken = default);

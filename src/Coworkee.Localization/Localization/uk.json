@@ -3277,5 +3277,17 @@
   "1 link": "1 посилання",
   "Open {0} in a new tab": "Відкрити {0} у новій вкладці",
   "Not available": "Недоступно",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Недоступно в цьому застосунку: його модуль або функція не входять до нього, тому навігація його не показує."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Недоступно в цьому застосунку: його модуль або функція не входять до нього, тому навігація його не показує.",
+  "Show mail": "Показати лист",
+  "Retry": "Повторити",
+  "Retry {0} selected": "Повторити {0} вибраних",
+  "Retry all failed": "Повторити всі невдалі",
+  "Mail to {0}": "Лист для {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Надіслати знову всі невдалі листи з цього списку? Листи, що дійшли до провайдера, можуть прийти двічі.",
+  "No failed mails to send again.": "Немає невдалих листів для повторного надсилання.",
+  "{0} mails queued again.": "{0} листів знову в черзі.",
+  "Send a test of this template to your address?": "Надіслати тест цього шаблону на вашу адресу?",
+  "Send a test of this template to {0}?": "Надіслати тест цього шаблону на {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Замінити навігацію стандартною? Ваше розташування зникне після збереження.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Замінити заголовок стандартним? Ваше розташування зникне після збереження."
 }

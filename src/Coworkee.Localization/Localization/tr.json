@@ -3277,5 +3277,17 @@
   "1 link": "1 bağlantı",
   "Open {0} in a new tab": "{0} yeni sekmede aç",
   "Not available": "Kullanılamıyor",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Bu uygulamada kullanılamıyor: modülü veya özelliği uygulamanın parçası değil, bu yüzden gezinme onu göstermez."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Bu uygulamada kullanılamıyor: modülü veya özelliği uygulamanın parçası değil, bu yüzden gezinme onu göstermez.",
+  "Show mail": "Postayı göster",
+  "Retry": "Yeniden dene",
+  "Retry {0} selected": "Seçili {0} postayı yeniden dene",
+  "Retry all failed": "Tüm başarısızları yeniden dene",
+  "Mail to {0}": "{0} adresine posta",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Bu listedeki tüm başarısız postalar yeniden gönderilsin mi? Sağlayıcıya ulaşan postalar iki kez gelebilir.",
+  "No failed mails to send again.": "Yeniden gönderilecek başarısız posta yok.",
+  "{0} mails queued again.": "{0} posta yeniden kuyruğa alındı.",
+  "Send a test of this template to your address?": "Bu şablonun testi adresinize gönderilsin mi?",
+  "Send a test of this template to {0}?": "Bu şablonun testi {0} adresine gönderilsin mi?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Gezinme varsayılanla değiştirilsin mi? Kaydettiğinizde düzeniniz kaybolur.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Üst bilgi varsayılanla değiştirilsin mi? Kaydettiğinizde düzeniniz kaybolur."
 }

@@ -9,5 +9,6 @@ internal sealed class MailPermissionDefinitions : IPermissionDefinitionContribut
         context.Group(MailPermissions.GroupName, "Mail")
             .Add(MailPermissions.Templates.Manage, "Manage mail templates")
             .Add(MailPermissions.Log.View, "View mail log")
+            .Add(MailPermissions.Log.Manage, "Show and retry logged mails", MailPermissions.Log.View)
             .Add(MailPermissions.Campaigns.Send, "Send mail campaigns");
 }

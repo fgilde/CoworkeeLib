@@ -38,4 +38,29 @@ public sealed class MailTemplateDetailTests : ClientTestBase
 
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/admin/mail/templates/Identity.Welcome/de");
     }
+
+    [Fact]
+    public void A_back_button_leads_to_the_template_list()
+    {
+        var page = Render<MailTemplateDetail>(p => p.Add(d => d.Name, "Identity.Welcome").Add(d => d.Culture, "en"));
+
+        var back = page.WaitForElement("[data-testid='back']");
+        back.GetAttribute("href").ShouldEndWith("/admin/mail/templates");
+        back.TextContent.ShouldContain("Mail templates");
+    }
+
+    [Fact]
+    public void Send_for_real_sits_next_to_send_test()
+    {
+        Api.GetMyPermissionsAsync(default).ReturnsForAnyArgs([MailPermissions.Campaigns.Send, Contracts.Identity.IdentityPermissions.Users.View]);
+
+        var page = Render<MailTemplateDetail>(p => p.Add(d => d.Name, "Identity.Welcome").Add(d => d.Culture, "en"));
+
+        page.WaitForAssertion(() =>
+        {
+            var buttons = page.FindAll("button[data-testid]").Select(b => b.GetAttribute("data-testid")).ToList();
+            buttons.ShouldContain("send-for-real");
+            buttons.IndexOf("send-for-real").ShouldBe(buttons.IndexOf("send-test") + 1);
+        });
+    }
 }

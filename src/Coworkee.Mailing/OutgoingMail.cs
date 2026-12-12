@@ -4,6 +4,7 @@ using Coworkee.Domain;
 namespace Coworkee.Mailing;
 
 [NotAudited]
+[Realtime(MailPermissions.Log.View)]
 public sealed class OutgoingMail : AggregateRoot
 {
     private OutgoingMail()
@@ -53,5 +54,15 @@ public sealed class OutgoingMail : AggregateRoot
         };
         outgoing.Raise(new MailQueued(outgoing.Id));
         return outgoing;
+    }
+
+    /// <summary>Queues a failed mail again with all its attempts; <see cref="MailQueuedHandler"/> hands it to the sender after the commit.</summary>
+    public void Retry()
+    {
+        Status = OutgoingMailStatus.Queued;
+        Attempts = 0;
+        LastError = null;
+        SendingSince = null;
+        Raise(new MailQueued(Id));
     }
 }
