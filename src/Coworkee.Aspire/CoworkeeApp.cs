@@ -157,6 +157,7 @@ public sealed partial class CoworkeeApp
         where TProject : IProjectMetadata, new()
     {
         var auth = Require(AuthServer, nameof(AddAuthServer), nameof(AddWeb));
+        AllowEnvironmentClient($"{Name}-{suffix}");
         var web = BffClient<TProject>(suffix, Title, nameof(AddWeb), allowImpersonation: true)
             .WithSettings(s => s.Coworkee.Bff.ForwardedPrefixes, "/admin/jobs", "/hubs")
             .WithSetting(s => s.Coworkee.Bff.Pwa.Name, Title);

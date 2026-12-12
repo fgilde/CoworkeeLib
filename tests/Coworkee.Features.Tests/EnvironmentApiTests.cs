@@ -37,7 +37,10 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
 
     private static string Old => "auth_time=" + DateTimeOffset.UtcNow.AddMinutes(-6).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 
-    private HttpClient Admin(params string[] claims) => app.As(_setup.AdminUserId, _setup.TenantId, claims);
+    // the app's own web client (FeaturesApp names it in Coworkee:EnvironmentView:Clients)
+    private const string Web = "client_id=" + FeaturesApp.WebClient;
+
+    private HttpClient Admin(params string[] claims) => app.As(_setup.AdminUserId, _setup.TenantId, [Web, .. claims]);
 
     [Fact]
     public async Task A_tenant_admin_is_refused_even_with_a_fresh_sign_in()
@@ -69,6 +72,28 @@ public sealed class EnvironmentApiTests(FeaturesApp app) : IAsyncLifetime
         var response = await Admin(Fresh, $"impersonator={Guid.NewGuid()}").GetAsync(Url, Ct);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Forbidden, EnvironmentErrorCodes.SystemAdminOnly);
+    }
+
+    // a token of another client (a partner's app, the MCP or developer portal client) is no way in, a fresh sign-in there neither
+    [Fact]
+    public async Task Tokens_of_other_clients_API_keys_and_service_clients_are_refused()
+    {
+        var admin = _setup.AdminUserId.ToString();
+        string[][] callers =
+        [
+            [Fresh, "client_id=partner-app"],
+            [Fresh],
+            [Fresh, Web, $"{ApiKeyDefaults.IdClaim}={Guid.NewGuid()}"],
+            [Fresh, $"client_id={admin}"],
+        ];
+
+        foreach (var claims in callers)
+        {
+            await ShouldBeProblemAsync(await app.As(_setup.AdminUserId, _setup.TenantId, claims).GetAsync(Url, Ct), HttpStatusCode.Forbidden,
+                EnvironmentErrorCodes.SystemAdminOnly);
+            (await app.As(_setup.AdminUserId, _setup.TenantId, claims).PostAsJsonAsync($"{Url}/demo-api/value",
+                new EnvironmentValueRequest("ConnectionStrings__db", "reveal"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, string.Join(';', claims));
+        }
     }
 
     [Fact]

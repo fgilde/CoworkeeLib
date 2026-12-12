@@ -26,6 +26,8 @@ public sealed class StepUpSignInTests(AuthApp app) : IAsyncLifetime
 
         AuthTime(tokens, "access_token").ShouldBeInRange(before, before + 5);
         AuthTime(tokens, "id_token").ShouldBe(AuthTime(tokens, "access_token"));
+        // the api lets only the app's own web client into the environment view: the access token names it
+        new JwtSecurityTokenHandler().ReadJwtToken(tokens.GetProperty("access_token").GetString()).Claims.Single(c => c.Type == "client_id").Value.ShouldBe(AuthApp.ClientId);
     }
 
     [Fact]

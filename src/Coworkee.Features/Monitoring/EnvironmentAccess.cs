@@ -1,8 +1,11 @@
+using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Monitoring;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Identity;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 
 namespace Coworkee.Features.Monitoring;
 
@@ -10,7 +13,8 @@ namespace Coworkee.Features.Monitoring;
 /// Who sees the environment: an administrator of the system tenant in his own sign-in (no API key, service client or "Log in as"), signed in
 /// at most <see cref="StepUp.MaxAgeSeconds"/> ago. The role itself, no permission: nothing an administrator could grant to someone else.
 /// </summary>
-internal sealed class EnvironmentAccess(ICurrentUser currentUser, IServiceProvider services, TimeProvider clock)
+internal sealed class EnvironmentAccess(ICurrentUser currentUser, IServiceProvider services, TimeProvider clock, IConfiguration configuration,
+    IHttpContextAccessor http)
 {
     public static readonly Error SystemAdminOnly = Error.Forbidden(EnvironmentErrorCodes.SystemAdminOnly, "Only the administrators of the system tenant see the environment.");
 
@@ -22,7 +26,8 @@ internal sealed class EnvironmentAccess(ICurrentUser currentUser, IServiceProvid
     public async Task<Error?> CheckAsync(CancellationToken cancellationToken)
     {
         if (currentUser is not { UserId: { } userId, TenantId: { } tenantId } || currentUser.ApiKeyId is not null || currentUser.ClientId is not null
-            || currentUser.ImpersonatorId is not null || !await SystemAdmins.IsSystemAdminAsync(services, userId, tenantId, cancellationToken))
+            || currentUser.ImpersonatorId is not null || !FromOwnClient()
+            || !await SystemAdmins.IsSystemAdminAsync(services, userId, tenantId, cancellationToken))
         {
             return SystemAdminOnly;
         }
@@ -36,4 +41,9 @@ internal sealed class EnvironmentAccess(ICurrentUser currentUser, IServiceProvid
         SecondsLeft = (int)Math.Min(left, StepUp.MaxAgeSeconds);
         return null;
     }
+
+    // the token's client (OpenIddict writes client_id into access tokens) is one of the app's own web clients
+    private bool FromOwnClient() =>
+        http.HttpContext?.User.FindFirst("client_id")?.Value is { } client
+        && (configuration.GetSection($"{EnvironmentViewOptions.Section}:{nameof(EnvironmentViewOptions.Clients)}").Get<string[]>() ?? []).Contains(client, StringComparer.Ordinal);
 }

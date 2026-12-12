@@ -31,6 +31,9 @@ public sealed class FeaturesApp : DatabaseFixture
 {
     public WebApplication App { get; private set; } = null!;
 
+    /// <summary>The app's own web client: the only one whose tokens open the environment view.</summary>
+    public const string WebClient = "demo-web";
+
     public CapturedLogs Logs { get; } = new();
 
     /// <summary>The environment view's sources: "Azure" (off unless a test turns it on), then the own process.</summary>
@@ -45,6 +48,7 @@ public sealed class FeaturesApp : DatabaseFixture
         builder.WebHost.UseTestServer();
         builder.Configuration["Coworkee:SetupToken"] = "token";
         builder.Configuration["Coworkee:OpenApi:Enabled"] = "true";
+        builder.Configuration["Coworkee:EnvironmentView:Clients:0"] = WebClient;
         builder.Configuration["ConnectionStrings:test"] = ConnectionString;
         builder.Configuration["Coworkee:Database:Provider"] = Provider;
         builder.AddCoworkee<TestFeaturesModule>();
