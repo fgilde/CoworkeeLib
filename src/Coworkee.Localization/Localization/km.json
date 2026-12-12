@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "បានស្វែងរកការកំណត់៖ {0}",
   "Opened the create form": "បានបើកទម្រង់បង្កើត",
   "Opened the create form without values": "បានបើកទម្រង់បង្កើតដោយគ្មានតម្លៃ",
-  "This list cannot create records here": "បញ្ជីនេះមិនអាចបង្កើតកំណត់ត្រានៅទីនេះបានទេ"
+  "This list cannot create records here": "បញ្ជីនេះមិនអាចបង្កើតកំណត់ត្រានៅទីនេះបានទេ",
+  "Changed the list": "បានផ្លាស់ប្ដូរបញ្ជី"
 }

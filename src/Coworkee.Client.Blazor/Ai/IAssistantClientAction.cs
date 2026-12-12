@@ -19,7 +19,7 @@ public interface IAssistantClientAction
 
     /// <summary>
     /// True: the model waits for what the action did (<see cref="AssistantActionResult.Answer"/>, else its success and note) instead of "requested",
-    /// e.g. whether a page exists. The server waits as long as for a local read (<c>Ai.LocalQueryTimeout</c>) and goes on with "requested" after that.
+    /// e.g. whether a page exists. The server waits up to <c>AiChat.ClientActionTimeout</c> (15 s) and goes on with "requested" after that.
     /// </summary>
     bool Answers => false;
 

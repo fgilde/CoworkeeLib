@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Αναζήτηση ρυθμίσεων: {0}",
   "Opened the create form": "Άνοιξε η φόρμα δημιουργίας",
   "Opened the create form without values": "Άνοιξε η φόρμα δημιουργίας χωρίς τιμές",
-  "This list cannot create records here": "Αυτή η λίστα δεν μπορεί να δημιουργήσει εγγραφές εδώ"
+  "This list cannot create records here": "Αυτή η λίστα δεν μπορεί να δημιουργήσει εγγραφές εδώ",
+  "Changed the list": "Η λίστα άλλαξε"
 }

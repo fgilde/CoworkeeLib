@@ -19,7 +19,7 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
     public string Description =>
         "Changes what a list on the open page shows, as the user would in its tool bar: search text, facet values (group and values by the labels read_page or "
         + "list_facets give), sort, visible columns or a saved view. Groups you name replace their values, the others stay unless clear is true. "
-        + "Answers the new total, or which group or value was not found with the available ones.";
+        + "Answers applied with the new total (null while it is still counted), or which group or value was not found with the available ones.";
 
     public bool Answers => true;
 
@@ -111,7 +111,7 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
             await table.SetColumnsAsync(columns);
         }
 
-        return new AssistantActionResult(true, l["Changed the list: {0} rows", total], Answer: new Applied("applied", total));
+        return new AssistantActionResult(true, total is { } rows ? l["Changed the list: {0} rows", rows] : l["Changed the list"], Answer: new Applied("applied", total));
     }
 
     // groups named replace their values; a group by key or label, values by label or value; only options the server sent
@@ -206,7 +206,7 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
 
     private static string Clip(string text) => text.Length > MaxText ? text[..MaxText] : text;
 
-    private sealed record Applied(string Status, long Total);
+    private sealed record Applied(string Status, long? Total);
 
     private sealed record NotFound(string Status, IReadOnlyList<string> Missing, IReadOnlyList<string> Available);
 

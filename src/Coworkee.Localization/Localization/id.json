@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Mencari pengaturan: {0}",
   "Opened the create form": "Formulir pembuatan dibuka",
   "Opened the create form without values": "Formulir pembuatan dibuka tanpa nilai",
-  "This list cannot create records here": "Daftar ini tidak dapat membuat data di sini"
+  "This list cannot create records here": "Daftar ini tidak dapat membuat data di sini",
+  "Changed the list": "Daftar diubah"
 }

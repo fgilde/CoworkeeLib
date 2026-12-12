@@ -36,8 +36,8 @@ public interface IAssistantTable
 
     IReadOnlyList<DataTableColumn> Columns { get; }
 
-    /// <summary>Applies the state as a saved view does and answers the total of the rows it shows then.</summary>
-    Task<long> ApplyAsync(DataTableState state);
+    /// <summary>Applies the state as a saved view does and answers the total of the rows it shows then, or null when it is not counted yet.</summary>
+    Task<long?> ApplyAsync(DataTableState state);
 
     Task SetColumnsAsync(IReadOnlyList<string> visible);
 

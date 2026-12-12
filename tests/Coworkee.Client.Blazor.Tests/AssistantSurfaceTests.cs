@@ -88,6 +88,39 @@ public sealed class AssistantSurfaceTests : ClientTestBase
     }
 
     [Fact]
+    public async Task Set_table_state_answers_applied_at_once_when_the_count_is_slow()
+    {
+        // full pages without a count: the table counts in the background, and this count never comes
+        Services.AddSingleton<IODataClient>(new SlowCount(new FakeODataClient()
+            .With("Gadgets", new Gadget(Guid.CreateVersion7(), "Drill", "Tools"), new Gadget(Guid.CreateVersion7(), "Lamp", "Light")).WithFacets(Mode, Added)));
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.SearchFields, ["Name"]).Add(t => t.PageSize, 2)
+            .Add(t => t.Columns, DataTableStateTests.Columns()));
+        table.WaitForAssertion(() => table.Instance.FacetGroups.Count.ShouldBe(2));
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+        var answer = await RunAsync("set_table_state", """{"search":"dri"}""");
+
+        answer.GetProperty("status").GetString().ShouldBe("applied");
+        answer.GetProperty("total").ValueKind.ShouldBe(JsonValueKind.Null);
+        timer.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(4));
+        table.Instance.CurrentState.Search.ShouldBe("dri");
+    }
+
+    private sealed class SlowCount(IODataClient inner) : IODataClient
+    {
+        public async Task<ODataPage<T>> QueryAsync<T>(string entitySet, ODataQuery query, CancellationToken cancellationToken = default)
+        {
+            if (query is { Top: 0, Count: true })
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            var page = await inner.QueryAsync<T>(entitySet, query, cancellationToken);
+            return page with { Count = null };
+        }
+    }
+
+    [Fact]
     public async Task Set_table_state_refuses_unknown_values_and_lists_the_available_ones()
     {
         var table = RenderTable();

@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "설정 검색: {0}",
   "Opened the create form": "생성 양식을 열었음",
   "Opened the create form without values": "값 없이 생성 양식을 열었음",
-  "This list cannot create records here": "이 목록에서는 여기서 레코드를 만들 수 없음"
+  "This list cannot create records here": "이 목록에서는 여기서 레코드를 만들 수 없음",
+  "Changed the list": "목록을 변경했습니다"
 }

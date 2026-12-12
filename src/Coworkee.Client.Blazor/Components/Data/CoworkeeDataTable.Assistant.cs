@@ -24,7 +24,10 @@ public partial class CoworkeeDataTable<T> : IAssistantTable
 
     IReadOnlyList<DataTableColumn> IAssistantTable.Columns => LayoutColumns;
 
-    async Task<long> IAssistantTable.ApplyAsync(DataTableState state)
+    // the assistant answers "applied" at once; the total only when its count arrives within this time (a slow count must not hold the turn)
+    private static readonly TimeSpan CountBudget = TimeSpan.FromSeconds(2);
+
+    async Task<long?> IAssistantTable.ApplyAsync(DataTableState state)
     {
         // the assistant's window may call from outside the table's render cycle
         await InvokeAsync(() => ApplyStateAsync(state));
@@ -32,10 +35,10 @@ public partial class CoworkeeDataTable<T> : IAssistantTable
         {
             // the rows are there; their count runs in the background
             var waiter = _countWaiter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            await Task.WhenAny(waiter.Task, Task.Delay(TimeSpan.FromSeconds(5)));
+            await Task.WhenAny(waiter.Task, Task.Delay(CountBudget));
         }
 
-        return _count;
+        return _grid is null || _counted ? _count : null;
     }
 
     Task IAssistantTable.SetColumnsAsync(IReadOnlyList<string> visible) => InvokeAsync(() => SetColumnsAsync(visible));

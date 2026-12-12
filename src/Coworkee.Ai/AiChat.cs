@@ -264,8 +264,15 @@ public sealed class AiChat(
     private const string Declined = "The user declined; the tool did not run.";
 
     /// <summary>
-    /// Asks the browser to run a client action. One that answers (<see cref="AiClientActionDto.Answers"/>) is waited for like a local read and its
-    /// answer goes to the model; without an answer in time, and for the others, the model gets <see cref="AiUiPrompt.Requested"/>.
+    /// How long the server waits for an answering client action (<see cref="AiClientActionDto.Answers"/>): opening a page, applying a list's filters or
+    /// showing a place takes longer than a local read (<see cref="AiSettings.LocalQueryTimeout"/>), so it has its own wait.
+    /// </summary>
+    public static readonly TimeSpan ClientActionTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Asks the browser to run a client action. One that answers (<see cref="AiClientActionDto.Answers"/>) is waited for up to
+    /// <see cref="ClientActionTimeout"/> and its answer goes to the model; without an answer in time, and for the others, the model gets
+    /// <see cref="AiUiPrompt.Requested"/>.
     /// </summary>
     private async Task<string> ClientActionAsync(
         AiClientActionDto action, FunctionCallContent use, JsonElement input, Guid? session, Func<AiStreamEvent, Task> emit, CancellationToken cancellationToken)
@@ -280,8 +287,7 @@ public sealed class AiChat(
         string? answer = null;
         if (action.Answers && session is { } id && use.CallId is { Length: > 0 and <= AiClientResults.MaxCallIdLength } && currentUser.UserId is { } user)
         {
-            var timeout = TimeSpan.FromSeconds(Math.Clamp(await settings.GetAsync<int>(AiSettings.LocalQueryTimeout, cancellationToken), 1, 30));
-            answer = await clientResults.AskAsync(user, id, use.CallId, Ask, timeout, cancellationToken);
+            answer = await clientResults.AskAsync(user, id, use.CallId, Ask, ClientActionTimeout, cancellationToken);
         }
 
         if (!asked)

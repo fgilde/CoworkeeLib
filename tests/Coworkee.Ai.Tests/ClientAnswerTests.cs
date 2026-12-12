@@ -77,9 +77,26 @@ public sealed class ClientAnswerTests(AiApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Answering_client_actions_wait_their_own_time_not_the_local_read_timeout()
+    {
+        // a page that opens and settles takes longer than a local read: the short read timeout does not cut it off
+        await SetAsync(AiSettings.LocalQueryTimeout, "1");
+        app.Claude.ToolUse(("navigate", new JsonObject { ["href"] = "/x" }));
+        app.Claude.Text("Opened.");
+        var session = await AiApp.NewSessionAsync(Admin);
+
+        await AskAsync(session, Ui(answers: true), async call =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2.5), Ct);
+            (await Admin.PostAsJsonAsync($"/api/v1/ai/sessions/{session}/client-results", new AiClientResult(call.CallId, Opened), Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        });
+
+        ResultTheModelGot().ShouldBe(Opened);
+    }
+
+    [Fact]
     public async Task Without_an_answer_in_time_the_model_gets_requested()
     {
-        await SetAsync(AiSettings.LocalQueryTimeout, "1");
         app.Claude.ToolUse(("navigate", new JsonObject { ["href"] = "/x" }));
         app.Claude.Text("Asked.");
         var timer = Stopwatch.StartNew();
@@ -88,7 +105,7 @@ public sealed class ClientAnswerTests(AiApp app) : IAsyncLifetime
 
         events.Count(e => e.Type == AiStreamEvent.ClientAction).ShouldBe(1);
         ResultTheModelGot().ShouldBe(AiUiPrompt.Requested);
-        timer.Elapsed.ShouldBeGreaterThan(TimeSpan.FromSeconds(0.9));
+        timer.Elapsed.ShouldBeGreaterThan(AiChat.ClientActionTimeout - TimeSpan.FromSeconds(0.5));
         events[^1].Message!.Text.ShouldBe("Asked.");
     }
 

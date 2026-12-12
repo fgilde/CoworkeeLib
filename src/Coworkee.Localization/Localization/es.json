@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Ajustes buscados: {0}",
   "Opened the create form": "Formulario de creación abierto",
   "Opened the create form without values": "Formulario de creación abierto sin valores",
-  "This list cannot create records here": "Esta lista no puede crear registros aquí"
+  "This list cannot create records here": "Esta lista no puede crear registros aquí",
+  "Changed the list": "Lista cambiada"
 }

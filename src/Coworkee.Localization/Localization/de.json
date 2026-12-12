@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Einstellungen gesucht: {0}",
   "Opened the create form": "Formular zum Anlegen geöffnet",
   "Opened the create form without values": "Formular zum Anlegen ohne Werte geöffnet",
-  "This list cannot create records here": "Diese Liste kann hier keine Einträge anlegen"
+  "This list cannot create records here": "Diese Liste kann hier keine Einträge anlegen",
+  "Changed the list": "Liste geändert"
 }

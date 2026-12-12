@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Търсене на настройки: {0}",
   "Opened the create form": "Формулярът за създаване е отворен",
   "Opened the create form without values": "Формулярът за създаване е отворен без стойности",
-  "This list cannot create records here": "Този списък не може да създава записи тук"
+  "This list cannot create records here": "Този списък не може да създава записи тук",
+  "Changed the list": "Списъкът е променен"
 }

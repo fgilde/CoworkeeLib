@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Sökte inställningar: {0}",
   "Opened the create form": "Öppnade formuläret för att skapa",
   "Opened the create form without values": "Öppnade formuläret för att skapa utan värden",
-  "This list cannot create records here": "Den här listan kan inte skapa poster här"
+  "This list cannot create records here": "Den här listan kan inte skapa poster här",
+  "Changed the list": "Listan ändrad"
 }

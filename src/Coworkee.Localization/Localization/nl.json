@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "Instellingen gezocht: {0}",
   "Opened the create form": "Formulier voor aanmaken geopend",
   "Opened the create form without values": "Formulier voor aanmaken zonder waarden geopend",
-  "This list cannot create records here": "Deze lijst kan hier geen records aanmaken"
+  "This list cannot create records here": "Deze lijst kan hier geen records aanmaken",
+  "Changed the list": "Lijst gewijzigd"
 }

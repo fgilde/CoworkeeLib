@@ -3307,5 +3307,6 @@
   "Looked for settings: {0}": "設定を検索: {0}",
   "Opened the create form": "作成フォームを開きました",
   "Opened the create form without values": "値なしで作成フォームを開きました",
-  "This list cannot create records here": "この一覧ではここでレコードを作成できません"
+  "This list cannot create records here": "この一覧ではここでレコードを作成できません",
+  "Changed the list": "一覧を変更しました"
 }
