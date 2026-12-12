@@ -77,14 +77,9 @@ public sealed class EditPlanTests
         var locked = app.File("src/Shop.Orders/Z/Locked.cs");
         var plan = new EditPlan(Solution.Find(app.Path));
         plan.DeleteFolder("src/Shop.Orders");
-        File.SetAttributes(locked, FileAttributes.ReadOnly);
-        try
+        using (Undeletable(locked))
         {
             await Should.ThrowAsync<UnauthorizedAccessException>(() => plan.WriteAsync(Ct));
-        }
-        finally
-        {
-            File.SetAttributes(locked, FileAttributes.Normal);
         }
 
         File.ReadAllText(Path.Combine(app.Path, "src/Shop.Orders/Order.cs")).ShouldBe("class Order;\n");
@@ -100,14 +95,9 @@ public sealed class EditPlanTests
         var locked = app.File("src/Shop.Orders/Z/Locked.cs");
         var plan = new EditPlan(Solution.Find(app.Path));
         plan.DeleteFolder("src/Shop.Orders");
-        File.SetAttributes(locked, FileAttributes.ReadOnly);
-        try
+        using (Undeletable(locked))
         {
             await Should.ThrowAsync<UnauthorizedAccessException>(() => plan.WriteAsync(Ct));
-        }
-        finally
-        {
-            File.SetAttributes(locked, FileAttributes.Normal);
         }
 
         File.ReadAllBytes(Path.Combine(app.Path, "src/Shop.Orders/A/logo.png")).ShouldBe(logo);
@@ -167,5 +157,25 @@ public sealed class EditPlanTests
             return SourceSites.List(list.Elements, _ => false, list.OpenBracketToken.Span.End);
         }, "1", expected: false).Text.ShouldBe("int[] L = [1];\n");
         SourceSites.Apply("A.cs", "e", null, _ => throw new InvalidOperationException(), "1", false).Reason.ShouldBe("file is missing");
+    }
+
+    // Windows refuses to delete a read-only file; Linux and macOS ignore that and refuse only when the folder is not writable
+    private static IDisposable Undeletable(string file)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(file, FileAttributes.ReadOnly);
+            return new Undo(() => File.SetAttributes(file, FileAttributes.Normal));
+        }
+
+        var folder = Path.GetDirectoryName(file)!;
+        var mode = File.GetUnixFileMode(folder);
+        File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        return new Undo(() => File.SetUnixFileMode(folder, mode));
+    }
+
+    private sealed class Undo(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
     }
 }

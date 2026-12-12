@@ -195,12 +195,14 @@ public sealed partial class HostTests
     }
 
     [Fact]
-    public void A_lock_with_a_reused_pid_is_left_alone()
+    public async Task A_lock_with_a_reused_pid_is_left_alone()
     {
         using var app = new TempApp();
         using var self = Process.GetCurrentProcess();
-        var file = LockFile(app, 7);
-        IdeLock.Write(file, new IdeLock.Entry(self.Id, DateTime.UtcNow.AddDays(-1).ToString("O"), 7));
+        // a dead parent: on Linux a small pid like 7 is a running kernel thread, and a running parent keeps its lock
+        var deadParent = await DeadPidAsync();
+        var file = LockFile(app, deadParent);
+        IdeLock.Write(file, new IdeLock.Entry(self.Id, DateTime.UtcNow.AddDays(-1).ToString("O"), deadParent));
 
         using (IdeLock.Acquire(app.Path, null))
         {
