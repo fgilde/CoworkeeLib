@@ -187,11 +187,11 @@ public sealed class AiChat(
                 }
 
                 // the client runs it; the server records that it asked and never dispatches anything for it
-                if (clientActions.Any(a => a.Name == use.Name))
+                if (clientActions.FirstOrDefault(a => a.Name == use.Name) is { } action)
                 {
-                    await emit(new AiStreamEvent(AiStreamEvent.ClientAction, Action: new AiClientActionCall(use.CallId, use.Name, input.GetRawText())));
-                    results.Add(new FunctionResultContent(use.CallId, AiUiPrompt.Requested));
-                    roundCalls.Add(new AiPendingCall(use.CallId, use.Name, input.GetRawText(), string.Empty, AiUiPrompt.Requested, true, false));
+                    var answer = await ClientActionAsync(action, use, input, session, emit, cancellationToken);
+                    results.Add(new FunctionResultContent(use.CallId, answer));
+                    roundCalls.Add(new AiPendingCall(use.CallId, use.Name, input.GetRawText(), string.Empty, answer, true, false));
                     continue;
                 }
 
@@ -262,6 +262,35 @@ public sealed class AiChat(
     }
 
     private const string Declined = "The user declined; the tool did not run.";
+
+    /// <summary>
+    /// Asks the browser to run a client action. One that answers (<see cref="AiClientActionDto.Answers"/>) is waited for like a local read and its
+    /// answer goes to the model; without an answer in time, and for the others, the model gets <see cref="AiUiPrompt.Requested"/>.
+    /// </summary>
+    private async Task<string> ClientActionAsync(
+        AiClientActionDto action, FunctionCallContent use, JsonElement input, Guid? session, Func<AiStreamEvent, Task> emit, CancellationToken cancellationToken)
+    {
+        var asked = false;
+        Task Ask()
+        {
+            asked = true;
+            return emit(new AiStreamEvent(AiStreamEvent.ClientAction, Action: new AiClientActionCall(use.CallId, use.Name, input.GetRawText())));
+        }
+
+        string? answer = null;
+        if (action.Answers && session is { } id && use.CallId is { Length: > 0 and <= AiClientResults.MaxCallIdLength } && currentUser.UserId is { } user)
+        {
+            var timeout = TimeSpan.FromSeconds(Math.Clamp(await settings.GetAsync<int>(AiSettings.LocalQueryTimeout, cancellationToken), 1, 30));
+            answer = await clientResults.AskAsync(user, id, use.CallId, Ask, timeout, cancellationToken);
+        }
+
+        if (!asked)
+        {
+            await Ask();
+        }
+
+        return answer ?? AiUiPrompt.Requested;
+    }
 
     private const int MaxLocalSets = 200;
 

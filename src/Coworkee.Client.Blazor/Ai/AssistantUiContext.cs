@@ -42,7 +42,7 @@ public sealed class AssistantUiContext(
         return new AiUiContext(
             pages, new AiUiPage(current?.Title ?? path, path, current?.Group), await ThemesAsync(cancellationToken), themes.Current?.Name, themes.Mode,
             [.. l.Languages.Where(x => x.IsEnabled).Select(x => x.Culture)], l.Culture, layout.RightToLeft,
-            [.. actions.Select(a => new AiClientActionDto(a.Name, a.Description, a.Parameters))], cache?.LocalSets is { Count: > 0 } local ? local : null);
+            [.. actions.Select(a => new AiClientActionDto(a.Name, a.Description, a.Parameters, a.Answers))], cache?.LocalSets is { Count: > 0 } local ? local : null);
     }
 
     // the menu path with the section titles as the drawer shows them (an administrator may rename a section)
