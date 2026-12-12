@@ -33,6 +33,9 @@ public partial class EnvironmentVariables
     private bool _forbidden;
     private bool _busy;
 
+    // counts the locks: an answer that set out before the last one is dropped, it neither shows, nor reaches the clipboard, nor unlocks
+    private int _generation;
+
     [Inject] private IEnvironmentApi Api { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
@@ -113,9 +116,16 @@ public partial class EnvironmentVariables
     private async Task LoadAsync()
     {
         _busy = true;
+        var generation = _generation;
         try
         {
-            _listing = await Api.GetAsync();
+            var listing = await Api.GetAsync();
+            if (generation != _generation)
+            {
+                return;
+            }
+
+            _listing = listing;
             _locked = false;
             _lockAt = Clock.GetUtcNow().AddSeconds(_listing.SecondsLeft);
             _timer ??= Clock.CreateTimer(_ => _ = InvokeAsync(Tick), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
@@ -162,6 +172,7 @@ public partial class EnvironmentVariables
 
     private void Lock()
     {
+        _generation++;
         _listing = null;
         _values.Clear();
         _revealed.Clear();
@@ -250,9 +261,15 @@ public partial class EnvironmentVariables
 
     private async Task<string?> ReadAsync(EnvironmentResourceDto resource, EnvironmentVariableDto variable, string purpose)
     {
+        var generation = _generation;
         try
         {
-            return (await Api.GetValueAsync(resource.Kind, resource.Name, variable.Name, purpose)).Value;
+            var value = (await Api.GetValueAsync(resource.Kind, resource.Name, variable.Name, purpose)).Value;
+            return generation == _generation ? value : null;
+        }
+        catch (ApiException) when (generation != _generation)
+        {
+            return null;
         }
         catch (ApiException exception)
         {

@@ -156,6 +156,41 @@ public sealed class EnvironmentPageTests : ClientTestBase
         await _environment.Received(1).GetAsync(Arg.Any<CancellationToken>());
     }
 
+    // a value or a listing that arrives after the page locked is dropped: it neither shows, nor reaches the clipboard, nor unlocks the page
+    [Fact]
+    public async Task Answers_that_arrive_after_the_lock_are_dropped()
+    {
+        Listing();
+        var page = RenderPage();
+        var reveal = new TaskCompletionSource<EnvironmentValueDto>();
+        var copy = new TaskCompletionSource<EnvironmentValueDto>();
+        var reload = new TaskCompletionSource<EnvironmentListingDto>();
+        _environment.GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Reveal, Arg.Any<CancellationToken>())
+            .Returns(reveal.Task);
+        _environment.GetValueAsync(EnvironmentResourceKind.Project, "demo-api", "ConnectionStrings__db", EnvironmentValuePurposes.Copy, Arg.Any<CancellationToken>())
+            .Returns(copy.Task);
+        _environment.GetAsync(Arg.Any<CancellationToken>()).Returns(reload.Task);
+
+        var revealing = Row(page, "ConnectionStrings__db").QuerySelector("[data-action='reveal']")!.ClickAsync(new MouseEventArgs());
+        var copying = Row(page, "ConnectionStrings__db").QuerySelector("[data-action='copy']")!.ClickAsync(new MouseEventArgs());
+        var reloading = page.Find("[data-testid='refresh']").ClickAsync(new MouseEventArgs());
+        _clock.Advance(TimeSpan.FromSeconds(301));
+        page.WaitForAssertion(() => page.Find("[data-testid='lock-screen']"));
+
+        await page.InvokeAsync(() =>
+        {
+            reveal.SetResult(new EnvironmentValueDto(DbValue));
+            copy.SetResult(new EnvironmentValueDto(DbValue));
+            reload.SetResult(new EnvironmentListingDto([Api], EnvironmentSourceState.Azure, null, 300));
+        });
+        await Task.WhenAll(revealing, copying, reloading);
+
+        page.Find("[data-testid='lock-screen']");
+        page.FindAll("[data-resource]").ShouldBeEmpty();
+        page.Markup.ShouldNotContain("fake-db-password");
+        JSInterop.Invocations.Where(i => i.Identifier == "navigator.clipboard.writeText").ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Locks_when_the_tab_stays_hidden_for_more_than_a_minute()
     {
