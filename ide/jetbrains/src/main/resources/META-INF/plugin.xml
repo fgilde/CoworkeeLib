@@ -1,0 +1,21 @@
+<idea-plugin>
+    <id>de.coworkee.ide</id>
+    <name>Coworkee</name>
+    <vendor url="https://framework.coworkee.de/">Florian Gilde</vendor>
+
+    <description><![CDATA[
+        Coworkee inside Rider: for a Coworkee solution, the Coworkee tool window shows the app's Coworkee version and runs what the
+        Coworkee CLI and Studio do: update, modules, entities, migrations, texts, options, database and run.
+        <br/><br/>
+        Needs the Coworkee CLI (<code>dotnet tool install -g coworkee.cli</code>). Other solutions are left alone.
+        <a href="https://framework.coworkee.de/getting-started/ide-extensions/">Documentation</a>
+    ]]></description>
+
+    <depends>com.intellij.modules.rider</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="de.coworkee.ide.CoworkeeStartup"/>
+        <toolWindow id="Coworkee" anchor="right" icon="/icons/coworkee.svg"
+                    factoryClass="de.coworkee.ide.CoworkeeToolWindowFactory"/>
+    </extensions>
+</idea-plugin>
