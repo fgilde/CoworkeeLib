@@ -15,7 +15,17 @@ internal static class EntityCommand
         {
             Module, Name, FeatureOptions.Properties, FeatureOptions.Enums, FeatureOptions.Plural, FeatureOptions.ClientEntity, FeatureOptions.Mapping, FeatureOptions.CodeGen,
         }.Handle(AddAsync);
-        return new Command("entity", "Manage entities of feature modules.") { add, EntityImportCommand.Create(), EntityPropertyCommand.Create() };
+        var remove = new Command("remove", "Remove a generated entity: its files, its registration in the module and the web client, and its permissions in the demo roles. "
+            + "Refused while another entity references it; code that still uses it is listed, not changed.")
+        {
+            Module, Name, FeatureOptions.DryRun,
+        }.Handle(async (result, cancellationToken) =>
+        {
+            var solution = Solution.Find(Environment.CurrentDirectory);
+            var entity = ExistingEntity.Read(solution, result.GetValue(Module)!, result.GetValue(Name)!);
+            return await EntityPropertyCommand.WriteAsync(FeatureRemover.Entity(solution, entity), result.GetValue(FeatureOptions.DryRun), $"Remove{entity.Name}", cancellationToken);
+        });
+        return new Command("entity", "Manage entities of feature modules.") { add, remove, EntityImportCommand.Create(), EntityPropertyCommand.Create() };
     }
 
     /// <summary>Writes the entity; with <paramref name="codeGen"/> its DTO comes from Coworkee.CodeGen (build the module once afterwards: <see cref="CodeGenFiles.PrimeAsync"/>).</summary>
