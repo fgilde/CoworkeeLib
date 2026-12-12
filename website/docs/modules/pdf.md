@@ -88,7 +88,7 @@ await mails.QueueWithAttachmentsAsync(customer.Email, "Orders.Invoice", model, c
 
 ![The PDF templates of a tenant: the default list changed, an own price list and an own delivery note](../assets/screenshots/pdf-templates-light.webp){ .shot loading=lazy }
 
-The editor (key `pdf-template`) has name, paper, landscape and the four margins, for a document the data set, and tabs for body, header, footer and test data in the code editor; `{{` offers the placeholders of the test data. Every change renders the preview again after a short pause, on the server with the real Gotenberg (HTML without it), shown with `MudExFileDisplay`; template errors (Scriban syntax, a missing loop variable, test data that is not a JSON object) are listed under the editor with line and column. *Save* stores the template for this tenant; leaving with unsaved changes asks first.
+The editor (key `pdf-template`) has name, paper, landscape and the four margins, for a document the data set, and tabs for body, header, footer and test data in the code editor; `{{` offers the placeholders of the test data. Every change renders the preview again after a short pause, on the server with the real Gotenberg (HTML without it), shown with `MudExFileDisplay`; template errors (Scriban syntax, a missing loop variable, test data that is not a JSON object) are listed under the editor with line and column. *Save* stores the template for this tenant; leaving with unsaved changes asks first, and the back button at the top left returns to the list.
 
 ![The delivery note in the editor with the PDF preview next to it, dark](../assets/screenshots/pdf-template-editor-dark.webp){ .shot loading=lazy }
 

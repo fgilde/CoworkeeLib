@@ -139,13 +139,90 @@ public sealed class MailTemplateEditorTests : ClientTestBase
     }
 
     [Fact]
-    public async Task Reset_removes_the_override_and_reloads()
+    public async Task Reset_asks_first_then_removes_the_override_and_reloads()
     {
-        var editor = Render<MailTemplateEditor>(p => p.Add(e => e.Name, "Identity.Welcome").Add(e => e.Culture, "en"));
+        var dialogs = Render<MudDialogProvider>();
+        var editor = RenderEditor();
 
-        await editor.WaitForElement("[data-testid='reset-template']").ClickAsync(new());
+        editor.WaitForElement("[data-testid='reset-template']");
+        var resetting = editor.InvokeAsync(() => editor.Find("[data-testid='reset-template']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Reset Identity.Welcome (en)?"));
+        await Api.DidNotReceiveWithAnyArgs().ResetMailTemplateAsync(default!, default!, default);
+        await ClickAsync(dialogs, "Reset");
+        await resetting;
 
         await Api.Received(1).ResetMailTemplateAsync("Identity.Welcome", "en", Arg.Any<CancellationToken>());
         await Api.Received(2).GetMailTemplateAsync("Identity.Welcome", "en", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reset_cancelled_keeps_the_override()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var editor = RenderEditor();
+
+        editor.WaitForElement("[data-testid='reset-template']");
+        var resetting = editor.InvokeAsync(() => editor.Find("[data-testid='reset-template']").ClickAsync(new()));
+        await ClickAsync(dialogs, "Cancel");
+        await resetting;
+
+        await Api.DidNotReceiveWithAnyArgs().ResetMailTemplateAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task Send_test_names_the_address_and_sends_only_when_confirmed()
+    {
+        AddAuthorization().SetAuthorized("Ada").SetClaims(new System.Security.Claims.Claim("email", "ada@acme.test"));
+        var dialogs = Render<MudDialogProvider>();
+        var editor = RenderEditor();
+
+        editor.WaitForElement("[data-testid='send-test']");
+        var cancelled = editor.InvokeAsync(() => editor.Find("[data-testid='send-test']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Markup.ShouldContain("Send a test of this template to ada@acme.test?"));
+        await ClickAsync(dialogs, "Cancel");
+        await cancelled;
+        await Api.DidNotReceiveWithAnyArgs().SendTestMailAsync(default!, default!, default);
+
+        var sending = editor.InvokeAsync(() => editor.Find("[data-testid='send-test']").ClickAsync(new()));
+        await ClickAsync(dialogs, "Send");
+        await sending;
+        await Api.Received(1).SendTestMailAsync("Identity.Welcome", "en", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Actions_of_the_page_sit_right_after_send_test()
+    {
+        var editor = Render<MailTemplateEditor>(p => p.Add(e => e.Name, "Identity.Welcome").Add(e => e.Culture, "en")
+            .Add(e => e.Actions, (RenderFragment)(b => b.AddMarkupContent(0, "<button data-testid=\"page-action\">Send…</button>"))));
+
+        editor.WaitForElement("[data-testid='save-template']");
+        var buttons = editor.FindAll("button[data-testid]").Select(b => b.GetAttribute("data-testid")).ToList();
+        buttons.IndexOf("page-action").ShouldBe(buttons.IndexOf("send-test") + 1);
+    }
+
+    [Fact]
+    public async Task A_render_of_the_page_keeps_unsaved_changes_and_loads_only_for_another_language()
+    {
+        Api.GetMailTemplateAsync("Identity.Welcome", "de", Arg.Any<CancellationToken>()).Returns(
+            new MailTemplateDto("Identity.Welcome", "de", "Hallo", "<p>hallo</p>", "Hallo", "<p>hallo</p>", false, [], false));
+        var editor = RenderEditor();
+        editor.WaitForElement("[data-testid='save-template']");
+        await editor.InvokeAsync(() => editor.FindComponent<MudTextField<string>>().Instance.ValueChanged.InvokeAsync("Changed"));
+
+        editor.Render(p => p.Add(e => e.Actions, (RenderFragment)(b => b.AddMarkupContent(0, "<span>new actions</span>"))));
+
+        editor.Find("[data-testid='unsaved']");
+        await Api.Received(1).GetMailTemplateAsync("Identity.Welcome", "en", Arg.Any<CancellationToken>());
+
+        editor.Render(p => p.Add(e => e.Culture, "de"));
+
+        editor.WaitForAssertion(() => editor.FindAll("[data-testid='unsaved']").ShouldBeEmpty());
+        await Api.Received(1).GetMailTemplateAsync("Identity.Welcome", "de", Arg.Any<CancellationToken>());
+    }
+
+    private static async Task ClickAsync(IRenderedComponent<MudDialogProvider> dialogs, string button)
+    {
+        dialogs.WaitForAssertion(() => dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == button));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").First(b => b.TextContent.Trim() == button).ClickAsync(new()));
     }
 }

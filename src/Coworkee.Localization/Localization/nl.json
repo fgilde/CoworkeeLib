@@ -3277,5 +3277,17 @@
   "1 link": "1 link",
   "Open {0} in a new tab": "{0} openen in een nieuw tabblad",
   "Not available": "Niet beschikbaar",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Niet beschikbaar in deze app: de module of functie ervan maakt er geen deel van uit, dus de navigatie toont het niet."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Niet beschikbaar in deze app: de module of functie ervan maakt er geen deel van uit, dus de navigatie toont het niet.",
+  "Show mail": "Mail tonen",
+  "Retry": "Opnieuw",
+  "Retry {0} selected": "{0} geselecteerde opnieuw",
+  "Retry all failed": "Alle mislukte opnieuw",
+  "Mail to {0}": "Mail aan {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Alle mislukte mails van deze lijst opnieuw versturen? Mails die de provider bereikten, kunnen twee keer aankomen.",
+  "No failed mails to send again.": "Geen mislukte mails om opnieuw te versturen.",
+  "{0} mails queued again.": "{0} mails opnieuw in de wachtrij.",
+  "Send a test of this template to your address?": "Een test van deze sjabloon naar je adres sturen?",
+  "Send a test of this template to {0}?": "Een test van deze sjabloon naar {0} sturen?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "De navigatie vervangen door de standaard? Je indeling is weg zodra je opslaat.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "De koptekst vervangen door de standaard? Je indeling is weg zodra je opslaat."
 }

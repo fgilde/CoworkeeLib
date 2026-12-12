@@ -178,6 +178,16 @@ public sealed class PdfTemplatesTests : ClientTestBase
     }
 
     [Fact]
+    public void The_editor_has_a_back_button_to_the_template_list()
+    {
+        var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Sales.Invoice"));
+
+        var back = editor.WaitForElement("[data-testid='back']");
+        back.GetAttribute("href").ShouldEndWith("/admin/pdf/templates");
+        back.TextContent.ShouldContain("Document templates");
+    }
+
+    [Fact]
     public async Task The_editor_previews_marks_changes_renders_again_after_a_pause_and_saves()
     {
         var editor = Render<PdfTemplateDetail>(p => p.Add(d => d.Key, "Sales.Invoice"));

@@ -28,7 +28,6 @@ public partial class PdfTemplateDetail : IDisposable
     private readonly Form _form = new();
     private PdfTemplateDto? _template;
     private SavePdfTemplateRequest? _saved;
-    private List<BreadcrumbItem> _breadcrumbs = [];
     private IReadOnlyList<CodeCompletion> _completions = [];
     private List<string> _errors = [];
     private MemoryStream? _preview;
@@ -76,7 +75,6 @@ public partial class PdfTemplateDetail : IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        _breadcrumbs = [new BreadcrumbItem(L["Document templates"], Links.Href("/admin/pdf/templates")), new BreadcrumbItem(Key, null, disabled: true)];
         await Snackbar.RunAsync(async () => _available = (await Api.GetStatusAsync()).Available);
         await LoadAsync();
         if (_template is { Kind: PdfTemplateKind.Document })

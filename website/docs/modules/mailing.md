@@ -71,6 +71,13 @@ The default never sends a mail twice but may lose one; check the mail log for *D
 
 **Administration > Communication > Mail log** (`/cw/admin/mail/log`, permission `Mail.Log.View`) lists the mails of the own tenant with status, attempts and error, filtered by status or campaign (`?campaign=<id>`). API: `GET /api/v1/mail/outgoing?status=Failed&campaignId=...` (paged) and the OData set `Mails` (without the body). With the [Retention](retention.md) module the target `mail-log` deletes old mails (no default: kept until days are set; queued and sending mails stay). The personal data export lists the mails sent to the user's address in his tenant (section `mails`); erasing removes them there, mails of another tenant to the same address stay.
 
+With `Mail.Log.Manage` the log has a button per row that shows the mail as the recipient got it (or would have got it): subject and the HTML body exactly as the sender handed it to the provider, stored with the mail, in the sandboxed preview sheet of the template editor (no script of the mail runs). The permission is separate from `Mail.Log.View` because bodies hold live links such as password resets. Failed mails can be sent again: **Retry** on a failed row, **Retry N selected** for the ticked rows (only their failed ones count) and **Retry all failed** (asks first; on a log filtered to a campaign only that campaign's). A retried mail goes back to *Queued* with all its attempts and no error, and the sender picks it up as a new mail; the log of every administrator follows at once. The server retries only `Failed` mails of the own tenant and ignores other ids. API: `GET /api/v1/mail/outgoing/{id}` (`RenderedMailDto`) and `POST /api/v1/mail/outgoing/retry` with `{ "ids": [...] }` (at most 1000), `{ "campaignId": "..." }` or `{}` for every failed mail; it answers the number of queued mails (`ICoworkeeApi.GetOutgoingMailAsync`, `RetryOutgoingMailsAsync`).
+
+```csharp
+// in your own page or job: send the failed mails of a campaign again
+var queued = await api.RetryOutgoingMailsAsync(new RetryOutgoingMailsRequest(CampaignId: campaignId));
+```
+
 ## Providers
 
 Mails leave through one *provider*. `Mail.Provider` picks it, the other settings belong to the provider and sit in the same group. Every provider needs a sender address (`Mail.From`); the optional whitelist (`Mail.Whitelist`, one address or `@domain` per line, empty allows everyone) applies to all of them.
@@ -152,7 +159,7 @@ The body has two modes, switched above the editor. **Visual** is a rich text edi
 
 The visual editor is TipTap by default. Administrators switch every rich text editor of the library to Quill with the setting **Rich text editor** (`Editors.RichTextEditor`, *Settings → System*); placeholders, the mention list, light and dark mode work the same in both. Code (HTML source, CSS) always stays in the code editor. Your own pages get the same choice with `<RichTextEditor @bind-Value="..." Modules="..." />`: it renders the engine of the setting (or the one in `Engine`) and hands each engine the modules it understands, a `MentionModule<T>` fits both. Both editors only keep the markup they know, so pasted scripts or unknown tags do not survive; the server escapes placeholders when it renders.
 
-**Preview** opens a sheet on the right that stays open while you type and renders the mail with the sample data a moment after each change. It shows the inbox line (subject and the first words) and switches between desktop and phone width and between a light and a dark mail client (the dark one inverts the colours roughly the way mail apps do, good enough to spot unreadable text). **Send test to me** mails the saved version with the sample data to your own address.
+**Preview** opens a sheet on the right that stays open while you type and renders the mail with the sample data a moment after each change. It shows the inbox line (subject and the first words) and switches between desktop and phone width and between a light and a dark mail client (the dark one inverts the colours roughly the way mail apps do, good enough to spot unreadable text). **Send test to me** asks once with your address (the one of your session) and then mails the saved version with the sample data to it. **Reset to default** asks before it removes the override. The back button at the top left returns to the template list.
 
 The editor marks unsaved changes and asks before you leave the page or switch the language with them. **Version history** (the clock button) lists every saved version of this language with who saved it and when, read from the audit trail, so also versions from before a reset. Pick one to see what changed between it and the editor, line by line; **Restore into the editor** puts it back as unsaved text, and *Save* keeps it. API: `GET /api/v1/mail/templates/{name}/{culture}/history`.
 
@@ -187,7 +194,7 @@ Next to the editor the **Placeholders** list shows every variable of the templat
 
 ### Sending a template for real
 
-**Send…** next to the title (with `Mail.Campaigns.Send` and `Identity.Users.View` besides `Mail.Templates.Manage`) sends the template to users right away, any template of a module or your own. A wizard of three steps leads through it:
+**Send…** next to **Send test to me** (with `Mail.Campaigns.Send` and `Identity.Users.View` besides `Mail.Templates.Manage`) sends the template to users right away, any template of a module or your own. A wizard of three steps leads through it:
 
 1. **Recipients**: the user selection of the library (`CoworkeeUserSelection`, see [User selections](../fundamentals/event-targets.md#user-selections)): everyone the filter of the users table matches (facets, search, roles, groups with their sub-groups), single users left out or added by hand, with the count of the server.
 2. **Values**: only what the template reads. The server parses the template's subjects and bodies of every language (Scriban) and cuts its sample model down to the values they use (`MailTemplateDto.SendModel`): a template that shows `shipment.number` and `shipment.eta` asks for these two, not for the whole shipment; in a loop `{{ for c in shipment.containers }}{{ c.number }}{{ end }}` each container asks for its number. The form is the MudBlazor.Extensions object editor (`MudExStructuredDataEditor`) with a readable label per field, a group per object and the sample as hint; the switch **JSON** edits the same values in the code editor (Monaco). The fields of `user` (`first_name`, `last_name`, `display_name`, `email`, `culture`) and `unsubscribe_url` are never asked for: the send fills them for each recipient.
@@ -239,5 +246,6 @@ The list shows each campaign with its status, `Sent/Total`, and a red *failed* c
 |---|---|
 | `Mail.Templates.Manage` | *Mail templates*: own templates, texts, languages, preview and test mails |
 | `Mail.Log.View` | *Mail log*, `GET /api/v1/mail/outgoing`, OData `Mails` |
+| `Mail.Log.Manage` | (includes `Mail.Log.View`) the content of logged mails and sending failed ones again, `GET /api/v1/mail/outgoing/{id}`, `POST /api/v1/mail/outgoing/retry` |
 | `Mail.Campaigns.Send` | *Mail campaigns*: create, schedule, cancel; custom queries and manual selection also need `Identity.Users.View`; with `Mail.Templates.Manage` and `Identity.Users.View` sending a template for real |
 | `Settings.Manage` | *Mail settings*: provider, credentials, sender, whitelist, test mail |

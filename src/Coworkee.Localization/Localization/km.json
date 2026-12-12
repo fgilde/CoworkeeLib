@@ -3277,5 +3277,17 @@
   "1 link": "តំណ 1",
   "Open {0} in a new tab": "បើក {0} ក្នុងផ្ទាំងថ្មី",
   "Not available": "មិនមាន",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "មិនមានក្នុងកម្មវិធីនេះទេ៖ ម៉ូឌុល ឬមុខងាររបស់វាមិនមែនជាផ្នែកនៃកម្មវិធីនេះ ដូច្នេះការរុករកមិនបង្ហាញវាទេ។"
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "មិនមានក្នុងកម្មវិធីនេះទេ៖ ម៉ូឌុល ឬមុខងាររបស់វាមិនមែនជាផ្នែកនៃកម្មវិធីនេះ ដូច្នេះការរុករកមិនបង្ហាញវាទេ។",
+  "Show mail": "បង្ហាញសំបុត្រ",
+  "Retry": "ព្យាយាមម្ដងទៀត",
+  "Retry {0} selected": "ព្យាយាម {0} ដែលបានជ្រើសម្ដងទៀត",
+  "Retry all failed": "ព្យាយាមទាំងអស់ដែលបរាជ័យម្ដងទៀត",
+  "Mail to {0}": "សំបុត្រទៅ {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "ផ្ញើសំបុត្របរាជ័យទាំងអស់ក្នុងបញ្ជីនេះម្ដងទៀត? សំបុត្រដែលបានដល់អ្នកផ្ដល់សេវាអាចមកដល់ពីរដង។",
+  "No failed mails to send again.": "គ្មានសំបុត្របរាជ័យដើម្បីផ្ញើម្ដងទៀតទេ។",
+  "{0} mails queued again.": "សំបុត្រ {0} ត្រូវបានដាក់ក្នុងជួរម្ដងទៀត។",
+  "Send a test of this template to your address?": "ផ្ញើការសាកល្បងនៃគំរូនេះទៅអាសយដ្ឋានរបស់អ្នក?",
+  "Send a test of this template to {0}?": "ផ្ញើការសាកល្បងនៃគំរូនេះទៅ {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "ជំនួសការរុករកដោយលំនាំដើម? ការរៀបចំរបស់អ្នកនឹងបាត់ពេលអ្នករក្សាទុក។",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "ជំនួសក្បាលទំព័រដោយលំនាំដើម? ការរៀបចំរបស់អ្នកនឹងបាត់ពេលអ្នករក្សាទុក។"
 }

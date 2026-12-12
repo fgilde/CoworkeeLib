@@ -3277,5 +3277,17 @@
   "1 link": "رابط واحد",
   "Open {0} in a new tab": "افتح {0} في علامة تبويب جديدة",
   "Not available": "غير متاح",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "غير متاح في هذا التطبيق: وحدته أو ميزته ليست جزءًا منه، لذا لا يعرضه التنقل."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "غير متاح في هذا التطبيق: وحدته أو ميزته ليست جزءًا منه، لذا لا يعرضه التنقل.",
+  "Show mail": "عرض البريد",
+  "Retry": "إعادة المحاولة",
+  "Retry {0} selected": "إعادة محاولة {0} محددة",
+  "Retry all failed": "إعادة محاولة كل الفاشلة",
+  "Mail to {0}": "بريد إلى {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "إرسال كل رسالة فاشلة في هذه القائمة مرة أخرى؟ قد تصل الرسائل التي بلغت المزوّد مرتين.",
+  "No failed mails to send again.": "لا توجد رسائل فاشلة لإعادة إرسالها.",
+  "{0} mails queued again.": "تمت إعادة {0} رسائل إلى قائمة الانتظار.",
+  "Send a test of this template to your address?": "إرسال اختبار لهذا القالب إلى عنوانك؟",
+  "Send a test of this template to {0}?": "إرسال اختبار لهذا القالب إلى {0}؟",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "استبدال التنقل بالإعدادات الافتراضية؟ يضيع ترتيبك بمجرد الحفظ.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "استبدال الترويسة بالإعدادات الافتراضية؟ يضيع ترتيبك بمجرد الحفظ."
 }

@@ -668,11 +668,33 @@ public sealed class NavigationConfigurationTests : ClientTestBase
         var page = RenderPage();
         Structure(page).ShouldContain("Billing[/billing/invoices,/shop/orders]");
 
-        await page.Find("[data-testid='nav-reset']").ClickAsync(new());
+        var resetting = page.InvokeAsync(() => page.Find("[data-testid='nav-reset']").ClickAsync(new()));
+        await ConfirmAsync("Reset");
+        await resetting;
         page.WaitForAssertion(() => Structure(page).ShouldBe(Defaults));
         await SaveAsync(page);
 
         await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(v => v[NavigationSettings.Items] == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reset_asks_first_and_cancel_keeps_the_arrangement()
+    {
+        Setting("""[{"key":"/shop/orders","section":"Billing","title":"X"}]""");
+        var page = RenderPage();
+
+        var resetting = page.InvokeAsync(() => page.Find("[data-testid='nav-reset']").ClickAsync(new()));
+        _dialogs.WaitForAssertion(() => _dialogs.Markup.ShouldContain("Replace the navigation with the defaults?"));
+        await ConfirmAsync("Cancel");
+        await resetting;
+
+        Structure(page).ShouldContain("Billing[/billing/invoices,/shop/orders]");
+    }
+
+    private async Task ConfirmAsync(string button)
+    {
+        _dialogs.WaitForAssertion(() => _dialogs.FindAll("button").ShouldContain(b => b.TextContent.Trim() == button));
+        await _dialogs.InvokeAsync(() => _dialogs.FindAll("button").First(b => b.TextContent.Trim() == button).ClickAsync(new()));
     }
 
     [Fact]

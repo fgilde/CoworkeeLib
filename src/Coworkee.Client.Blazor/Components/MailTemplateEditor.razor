@@ -20,6 +20,7 @@ else
         <MudTooltip Text="@L["Sends the saved version with sample data to your address."]">
             <MudButton StartIcon="@Icons.Material.Outlined.Send" OnClick="SendTestAsync" data-testid="send-test">@L["Send test to me"]</MudButton>
         </MudTooltip>
+        @Actions
         @if (!_template.IsCustom)
         {
             <MudButton StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetAsync" Disabled="@(!_template.IsOverridden)" data-testid="reset-template">@L["Reset to default"]</MudButton>

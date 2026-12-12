@@ -12,6 +12,9 @@ public static class MailPermissions
     public static class Log
     {
         public const string View = "Mail.Log.View";
+
+        /// <summary>Show what a logged mail said (password reset links included) and send failed mails again.</summary>
+        public const string Manage = "Mail.Log.Manage";
     }
 
     public static class Campaigns

@@ -3277,5 +3277,17 @@
   "1 link": "1 link",
   "Open {0} in a new tab": "Apri {0} in una nuova scheda",
   "Not available": "Non disponibile",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Non disponibile in questa app: il suo modulo o la sua funzione non ne fa parte, quindi la navigazione non lo mostra."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Non disponibile in questa app: il suo modulo o la sua funzione non ne fa parte, quindi la navigazione non lo mostra.",
+  "Show mail": "Mostra mail",
+  "Retry": "Riprova",
+  "Retry {0} selected": "Riprova {0} selezionati",
+  "Retry all failed": "Riprova tutti i falliti",
+  "Mail to {0}": "Mail a {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Inviare di nuovo tutte le mail fallite di questo elenco? Le mail giunte al provider potrebbero arrivare due volte.",
+  "No failed mails to send again.": "Nessuna mail fallita da reinviare.",
+  "{0} mails queued again.": "{0} mail di nuovo in coda.",
+  "Send a test of this template to your address?": "Inviare un test di questo modello al tuo indirizzo?",
+  "Send a test of this template to {0}?": "Inviare un test di questo modello a {0}?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Sostituire la navigazione con quella predefinita? La tua disposizione sparisce al salvataggio.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Sostituire l'intestazione con quella predefinita? La tua disposizione sparisce al salvataggio."
 }

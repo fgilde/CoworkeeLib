@@ -328,6 +328,12 @@ internal sealed class CoworkeeApi(HttpClient http) : ApiClientBase(http), ICowor
             $"{Mail}/outgoing?page={page.Page}&pageSize={page.PageSize}&search={Uri.EscapeDataString(page.Search ?? string.Empty)}{(status is null ? string.Empty : "&status=" + status)}",
             cancellationToken);
 
+    public Task<RenderedMailDto> GetOutgoingMailAsync(Guid id, CancellationToken cancellationToken = default) =>
+        GetAsync<RenderedMailDto>($"{Mail}/outgoing/{id}", cancellationToken);
+
+    public Task<int> RetryOutgoingMailsAsync(RetryOutgoingMailsRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<int>(HttpMethod.Post, $"{Mail}/outgoing/retry", request, cancellationToken);
+
     public Task<RecipientPreviewDto> PreviewRecipientsAsync(RecipientSourceDto source, CancellationToken cancellationToken = default) =>
         SendAsync<RecipientPreviewDto>(HttpMethod.Post, $"{Mail}/recipients/preview", source, cancellationToken);
 

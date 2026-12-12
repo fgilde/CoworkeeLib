@@ -90,6 +90,9 @@ public sealed class CoworkeeMailingModule : CoworkeeModule, IWebModule
             d.SendAsync(new TestMailConnection(body), ct).ToHttpResult());
         api.MapGet("/outgoing", ([AsParameters] PageRequest page, OutgoingMailStatus? status, Guid? campaignId, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new GetOutgoingMails(page, status, campaignId), ct).ToHttpResult());
+        api.MapGet("/outgoing/{id:guid}", (Guid id, IDispatcher d, CancellationToken ct) => d.SendAsync(new GetOutgoingMail(id), ct).ToHttpResult());
+        api.MapPost("/outgoing/retry", (RetryOutgoingMailsRequest body, IDispatcher d, CancellationToken ct) =>
+            d.SendAsync(new RetryOutgoingMails(body), ct).ToHttpResult());
         api.MapPost("/recipients/preview", (RecipientSourceDto body, IDispatcher d, CancellationToken ct) =>
             d.SendAsync(new PreviewRecipients(body), ct).ToHttpResult());
         api.MapGet("/recipient-lists", (IDispatcher d, CancellationToken ct) => d.SendAsync(new GetRecipientLists(), ct).ToHttpResult());

@@ -3277,5 +3277,17 @@
   "1 link": "1 σύνδεσμος",
   "Open {0} in a new tab": "Άνοιγμα του {0} σε νέα καρτέλα",
   "Not available": "Μη διαθέσιμο",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Μη διαθέσιμο σε αυτή την εφαρμογή: η ενότητα ή η λειτουργία του δεν είναι μέρος της, οπότε η πλοήγηση δεν το εμφανίζει."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "Μη διαθέσιμο σε αυτή την εφαρμογή: η ενότητα ή η λειτουργία του δεν είναι μέρος της, οπότε η πλοήγηση δεν το εμφανίζει.",
+  "Show mail": "Εμφάνιση μηνύματος",
+  "Retry": "Επανάληψη",
+  "Retry {0} selected": "Επανάληψη {0} επιλεγμένων",
+  "Retry all failed": "Επανάληψη όλων των αποτυχημένων",
+  "Mail to {0}": "Μήνυμα προς {0}",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "Αποστολή ξανά όλων των αποτυχημένων μηνυμάτων αυτής της λίστας; Μηνύματα που έφτασαν στον πάροχο μπορεί να φτάσουν δύο φορές.",
+  "No failed mails to send again.": "Δεν υπάρχουν αποτυχημένα μηνύματα για επαναποστολή.",
+  "{0} mails queued again.": "{0} μηνύματα μπήκαν ξανά στην ουρά.",
+  "Send a test of this template to your address?": "Αποστολή δοκιμής αυτού του προτύπου στη διεύθυνσή σας;",
+  "Send a test of this template to {0}?": "Αποστολή δοκιμής αυτού του προτύπου στο {0};",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "Αντικατάσταση της πλοήγησης με τις προεπιλογές; Η διάταξή σας χάνεται μόλις αποθηκεύσετε.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "Αντικατάσταση της κεφαλίδας με τις προεπιλογές; Η διάταξή σας χάνεται μόλις αποθηκεύσετε."
 }

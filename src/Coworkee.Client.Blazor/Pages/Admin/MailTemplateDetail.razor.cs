@@ -11,7 +11,6 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 public partial class MailTemplateDetail : IDisposable
 {
     private bool _canSend;
-    private List<BreadcrumbItem> _breadcrumbs = [];
     private MailTemplateSummaryDto? _summary;
     private IReadOnlyList<LanguageDto> _languages = [];
 
@@ -45,7 +44,6 @@ public partial class MailTemplateDetail : IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        _breadcrumbs = [new BreadcrumbItem(L["Mail templates"], Links.Href("/admin/mail/templates")), new BreadcrumbItem(Name, null, disabled: true)];
         await Snackbar.RunAsync(async () =>
         {
             _summary = (await Api.GetMailTemplatesAsync()).FirstOrDefault(t => t.Name == Name);

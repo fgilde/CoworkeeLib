@@ -111,7 +111,7 @@ else
         </MudPaper>
 
         <StickyActions Label="@L["Actions"]">
-            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="Reset" Disabled="_busy" data-testid="nav-reset">@L["Reset to defaults"]</MudButton>
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="ResetAsync" Disabled="_busy" data-testid="nav-reset">@L["Reset to defaults"]</MudButton>
             <MudButton Variant="Variant.Text" OnClick="() => LoadAsync()" Disabled="_busy" data-testid="nav-discard">@L["Discard changes"]</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="_busy" data-testid="nav-save">@L["Save"]</MudButton>
         </StickyActions>

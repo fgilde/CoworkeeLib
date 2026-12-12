@@ -3277,5 +3277,17 @@
   "1 link": "링크 1개",
   "Open {0} in a new tab": "{0}을(를) 새 탭에서 열기",
   "Not available": "사용할 수 없음",
-  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "이 앱에서 사용할 수 없음: 해당 모듈 또는 기능이 앱에 포함되어 있지 않아 탐색에 표시되지 않습니다."
+  "Not available in this app: its module or feature is not part of it, so the navigation does not show it.": "이 앱에서 사용할 수 없음: 해당 모듈 또는 기능이 앱에 포함되어 있지 않아 탐색에 표시되지 않습니다.",
+  "Show mail": "메일 보기",
+  "Retry": "다시 시도",
+  "Retry {0} selected": "선택한 {0}개 다시 시도",
+  "Retry all failed": "실패한 항목 모두 다시 시도",
+  "Mail to {0}": "{0}에게 보낸 메일",
+  "Send every failed mail of this list again? Mails that reached the provider may arrive twice.": "이 목록의 실패한 메일을 모두 다시 보내시겠습니까? 제공자에 도달한 메일은 두 번 도착할 수 있습니다.",
+  "No failed mails to send again.": "다시 보낼 실패한 메일이 없습니다.",
+  "{0} mails queued again.": "메일 {0}개를 다시 대기열에 넣었습니다.",
+  "Send a test of this template to your address?": "이 템플릿의 테스트를 내 주소로 보내시겠습니까?",
+  "Send a test of this template to {0}?": "이 템플릿의 테스트를 {0}(으)로 보내시겠습니까?",
+  "Replace the navigation with the defaults? Your arrangement is gone once you save.": "탐색을 기본값으로 바꾸시겠습니까? 저장하면 현재 배치가 사라집니다.",
+  "Replace the header with the defaults? Your arrangement is gone once you save.": "헤더를 기본값으로 바꾸시겠습니까? 저장하면 현재 배치가 사라집니다."
 }
