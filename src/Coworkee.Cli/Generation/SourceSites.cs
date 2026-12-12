@@ -18,7 +18,8 @@ internal record Spot(string? Reason)
 internal sealed record Lines(IReadOnlyList<(int Start, int End)> Found, int Insert, bool Between = false) : Spot((string?)null);
 
 /// <summary>The elements of a list, which of them belong to the property, and where the first element of an empty list goes.</summary>
-internal sealed record Elements(IReadOnlyList<(int Start, int End)> All, IReadOnlyList<int> Found, int Insert, string Separator = ", ") : Spot((string?)null);
+// After: the index of the element a new one follows (-1: it goes first); without it a new element goes last
+internal sealed record Elements(IReadOnlyList<(int Start, int End)> All, IReadOnlyList<int> Found, int Insert, string Separator = ", ", int? After = null) : Spot((string?)null);
 
 /// <summary>
 /// Roslyn (syntax only) finds the places the generator wrote; <see cref="Apply"/> adds, replaces or removes the text of one property there.
@@ -90,10 +91,11 @@ internal static class SourceSites
     }
 
     /// <summary>The elements of a list that belong to the property; two equal elements make it ambiguous.</summary>
-    public static Spot List<T>(SeparatedSyntaxList<T> list, Func<T, bool> match, int insert, string separator = ", ")
+    public static Spot List<T>(SeparatedSyntaxList<T> list, Func<T, bool> match, int insert, string separator = ", ", Func<T, bool>? after = null)
         where T : SyntaxNode =>
         Repeated(list.Select(e => e.ToString())) is { } times ? Spot.Fail(Times(times))
-            : new Elements([.. list.Select(e => (e.SpanStart, e.Span.End))], [.. list.Select((e, i) => (e, i)).Where(x => match(x.e)).Select(x => x.i)], insert, separator);
+            : new Elements([.. list.Select(e => (e.SpanStart, e.Span.End))], [.. list.Select((e, i) => (e, i)).Where(x => match(x.e)).Select(x => x.i)], insert, separator,
+                after is null ? null : list.Select((e, i) => (Element: e, Index: i)).Where(x => after(x.Element)).Select(x => x.Index).DefaultIfEmpty(-1).Last());
 
     /// <summary>How often the most repeated text occurs, when one does.</summary>
     public static int? Repeated(IEnumerable<string> texts) =>
@@ -188,7 +190,8 @@ internal static class SourceSites
         {
             return snippet is null ? text
                 : all.Count == 0 ? text.Insert(elements.Insert, snippet)
-                : text.Insert(all[^1].End, elements.Separator + snippet);
+                : elements.After == -1 ? text.Insert(all[0].Start, snippet + elements.Separator)
+                : text.Insert(all[elements.After ?? (all.Count - 1)].End, elements.Separator + snippet);
         }
 
         var (first, last) = (elements.Found[0], elements.Found[^1]);

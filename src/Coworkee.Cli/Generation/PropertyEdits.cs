@@ -40,7 +40,15 @@ internal static class PropertyEdits
 
     private static async Task<EditPlan> EditAsync(Solution solution, ExistingEntity entity, PropertySpec? old, PropertySpec? @new, IReadOnlyList<PropertySpec> properties, IReadOnlyList<EnumSpec> enums, CancellationToken cancellationToken)
     {
-        var spec = new AppSpec { Name = solution.Name, Options = { ["samples"] = solution.HasSamples }, Modules = [new ModuleSpec { Name = entity.Module, Entities = [entity.Spec(properties)] }], Enums = [.. enums] };
+        // the enums the entity uses already come with their values: defaults are checked against them
+        var used = properties.Where(p => p.Type == PropertyType.Enum && enums.All(e => e.Name != p.Enum)).Select(p => p.Enum!).Distinct();
+        var spec = new AppSpec
+        {
+            Name = solution.Name,
+            Options = { ["samples"] = solution.HasSamples },
+            Modules = [new ModuleSpec { Name = entity.Module, Entities = [entity.Spec(properties)] }],
+            Enums = [.. enums, .. used.Select(name => ExistingModel.Enum(solution, name)).OfType<EnumSpec>()],
+        };
         var index = ExistingModel.Index(solution, spec);
         if (@new is not null)
         {
@@ -80,6 +88,10 @@ internal static class PropertyEdits
 
         Validator(plan, entity, old, @new, before, after);
         GlobalSearch(plan, entity, old, @new, after);
+        if (before.Describe != after.Describe)
+        {
+            Describe(plan, solution, entity, before.Describe, after.Describe);
+        }
         if (@new is not null)
         {
             await AddDependenciesAsync(solution, plan, entity, @new, after, enums, cancellationToken);
@@ -132,7 +144,7 @@ internal static class PropertyEdits
         }
 
         yield return new("request property", files.Request, (text, p) => RequestMembers(text, $"AddEdit{name}Request", p), (_, p, _) => $"    {EntityModel.Settable(p)}\n");
-        yield return new("table mapping", files.ModelContributor, (text, p) => Contributor(text, name, p),
+        yield return new("table mapping", files.ModelContributor, (text, p) => Contributor(text, entity, p),
             (_, p, _) => ServerFiles.Configuration(p).ToList() is { Count: > 0 } lines ? string.Concat(lines.Select(l => $"        {l}\n")) : null);
         yield return new("reference lookup", files.AddEdit, (text, p) => Handler(text, name, s => IsLookup(s, p), before: IsEntityDeclaration, emptyLineAfter: true),
             (e, p, _) => p.Type == PropertyType.Reference ? CommandFiles.Lookup(e, p) : null);
@@ -145,8 +157,8 @@ internal static class PropertyEdits
             yield return new("mapping argument", files.Mapping, (text, p) => MappingArguments(text, name, p), (e, p, _) => CommandFiles.Mapped(e, p));
         }
 
-        yield return new("page column", files.Page, Columns, (e, p, _) => p.Type != PropertyType.Text ? ClientFiles.Column(e, p) : null);
-        yield return new("search field", files.PageCode, (text, p) => SearchFields(text, name, p), (e, p, _) => (p.Searchable ?? EntityModel.IsText(p)) ? ClientFiles.SearchField(e, p) : null);
+        yield return new("page column", files.Page, (text, p) => Columns(text, entity, p), (e, p, _) => p.Type != PropertyType.Text ? ClientFiles.Column(e, p) : null);
+        yield return new("search field", files.PageCode, (text, p) => SearchFields(text, entity, p), (e, p, _) => (p.Searchable ?? EntityModel.IsText(p)) ? ClientFiles.SearchField(e, p) : null);
         yield return new("edit initializer", files.PageCode, (text, p) => EditInitializer(text, entity, p), (_, p, _) => ClientFiles.EditField(p));
         yield return new("edit form field", files.PageCode, (text, p) => Configure(text, entity, p), (e, p, text) => ClientFiles.ConfigureLine(e, p, Order(text, p)));
     }
@@ -194,12 +206,16 @@ internal static class PropertyEdits
             : new Lines([.. members.Where(m => Names(p).Contains(m.Identifier.Text)).Select(m => SourceSites.Range(text, m))], SourceSites.LineAfter(text, members[^1].Span.End), Between: true);
     }
 
-    private static Spot Contributor(string text, string name, PropertySpec p)
+    // a property's lines go after those of the properties before it, so a change keeps the order the generator writes
+    private static Spot Contributor(string text, ExistingEntity entity, PropertySpec p)
     {
         var (lambda, reason) = SourceSites.One(SourceSites.Parse(text).DescendantNodes().OfType<LambdaExpressionSyntax>()
-            .Where(l => l.Block is not null && l.Parent?.Parent?.Parent is InvocationExpressionSyntax call && call.Expression.ToString() == $"modelBuilder.Entity<{name}>"));
-        var property = new Regex($@"\be\.{Regex.Escape(p.Name)}(Id)?(\)| \}})");
-        return lambda is null ? Spot.Fail(reason!) : SourceSites.Statements(text, lambda.Block, s => property.IsMatch(s.ToString()));
+            .Where(l => l.Block is not null && l.Parent?.Parent?.Parent is InvocationExpressionSyntax call && call.Expression.ToString() == $"modelBuilder.Entity<{entity.Name}>"));
+        static Regex Mentions(string property) => new($@"\be\.{Regex.Escape(property)}(Id)?(\)| \}})");
+        var (own, earlier) = (Mentions(p.Name), entity.Properties.TakeWhile(q => q.Name != p.Name).Select(q => Mentions(q.Name)).ToList());
+        return lambda is null ? Spot.Fail(reason!)
+            : SourceSites.Statements(text, lambda.Block, s => own.IsMatch(s.ToString()),
+                after: s => s.ToString().StartsWith("entity.ToTable(", StringComparison.Ordinal) || earlier.Any(e => e.IsMatch(s.ToString())));
     }
 
     private static Spot Handler(string text, string name, Func<StatementSyntax, bool> match, Func<StatementSyntax, bool> before, bool emptyLineAfter = false, Func<StatementSyntax, bool>? after = null)
@@ -241,12 +257,16 @@ internal static class PropertyEdits
             || a.ToString().StartsWith($"entity.{p.Name} is null ? null : ", StringComparison.Ordinal), arguments.OpenParenToken.Span.End);
     }
 
-    private static Spot SearchFields(string text, string name, PropertySpec p)
+    private static IReadOnlyList<string> Earlier(ExistingEntity entity, PropertySpec p) => [.. entity.Properties.TakeWhile(q => q.Name != p.Name).Select(q => q.Name)];
+
+    private static Spot SearchFields(string text, ExistingEntity entity, PropertySpec p)
     {
+        var (name, earlier) = (entity.Name, Earlier(entity, p));
         var (field, reason) = SourceSites.One(SourceSites.Parse(text).DescendantNodes().OfType<VariableDeclaratorSyntax>().Where(v => v.Identifier.Text == "SearchFields"));
         return field is null ? Spot.Fail(reason!)
             : field.Initializer?.Value is not CollectionExpressionSyntax list ? Spot.Fail(SourceSites.NotFound)
-            : SourceSites.List(list.Elements, e => e.ToString() == $"nameof({name}Dto.{p.Name})", list.OpenBracketToken.Span.End);
+            : SourceSites.List(list.Elements, e => e.ToString() == $"nameof({name}Dto.{p.Name})", list.OpenBracketToken.Span.End,
+                after: e => earlier.Any(q => e.ToString() == $"nameof({name}Dto.{q})"));
     }
 
     private static Spot EditInitializer(string text, ExistingEntity entity, PropertySpec p)
@@ -278,7 +298,7 @@ internal static class PropertyEdits
     }
 
     // the columns of the table: one element per column, between <Columns> and </Columns>; a workflow column stays last
-    private static Spot Columns(string text, PropertySpec p)
+    private static Spot Columns(string text, ExistingEntity entity, PropertySpec p)
     {
         var lines = text.Split('\n');
         var (open, close) = (Array.FindAll(lines, l => l.Trim() == "<Columns>").Length, Array.FindAll(lines, l => l.Trim() == "</Columns>").Length);
@@ -309,10 +329,13 @@ internal static class PropertyEdits
             return Spot.Fail(SourceSites.Times(times));
         }
 
-        var workflow = columns.FindIndex(c => c.Text.TrimStart().StartsWith("<CoworkeeWorkflowColumn", StringComparison.Ordinal));
-        return new Lines(
-            [.. columns.Where(c => c.Text.Contains($"Property=\"e => e.{p.Name}\"", StringComparison.Ordinal) || c.Text.Contains($"Property=\"e => e.{p.Name}!.", StringComparison.Ordinal)).Select(c => (c.Start, c.End))],
-            workflow >= 0 ? columns[workflow].Start : Offset(lines, last));
+        // after the column of the last property before it; the first property's column goes first
+        bool Shows((int Start, int End, string Text) column, string name) =>
+            column.Text.Contains($"Property=\"e => e.{name}\"", StringComparison.Ordinal) || column.Text.Contains($"Property=\"e => e.{name}!.", StringComparison.Ordinal);
+        var earlier = entity.Properties.TakeWhile(q => q.Name != p.Name).Select(q => q.Name).ToList();
+        var previous = columns.FindLastIndex(c => earlier.Any(name => Shows(c, name)));
+        var insert = previous >= 0 ? columns[previous].End : columns.FirstOrDefault(c => entity.Properties.Any(q => Shows(c, q.Name)) || c.Text.TrimStart().StartsWith("<CoworkeeWorkflowColumn", StringComparison.Ordinal)) is { Text: not null } next ? next.Start : Offset(lines, last);
+        return new Lines([.. columns.Where(c => Shows(c, p.Name)).Select(c => (c.Start, c.End))], insert);
     }
 
     private static int Offset(string[] lines, int line) => lines.Take(line).Sum(l => l.Length + 1);
@@ -391,6 +414,30 @@ internal static class PropertyEdits
             : SiteEdit.Changed(files.Page, Site, text[..tables[0].Index] + tag + text[(tables[0].Index + tables[0].Length)..]);
     }
 
+    // the text that names a row (delete prompts, workflow inbox) follows the display property; references from other entities show it too
+    private static void Describe(EditPlan plan, Solution solution, ExistingEntity entity, string before, string after)
+    {
+        var files = entity.Files;
+        var (page, describe) = (plan.Text(files.Page), $"DescribeItem=\"e => {before}\"");
+        plan.Add(page is null ? SiteEdit.NotChanged(files.Page, "page describe", SourceSites.Missing)
+            : Regex.Matches(page, Regex.Escape(describe)).Count is var count && count != 1 ? SiteEdit.NotChanged(files.Page, "page describe", count == 0 ? SourceSites.NotFound : SourceSites.Times(count))
+            : SiteEdit.Changed(files.Page, "page describe", page.Replace(describe, $"DescribeItem=\"e => {after}\"", StringComparison.Ordinal)));
+        if (plan.Text(files.Workflow) is { } workflow && workflow.Contains($".Describe(e => {before})", StringComparison.Ordinal))
+        {
+            plan.Add(SiteEdit.Changed(files.Workflow, "workflow describe", workflow.Replace($".Describe(e => {before})", $".Describe(e => {after})", StringComparison.Ordinal)));
+        }
+
+        var navigation = new Regex($@"public {Regex.Escape(entity.Name)}\? \w+ \{{ get; set; \}}");
+        foreach (var other in ExistingModel.Entities(solution).Where(e => e.Name != entity.Name || e.Module != entity.Module))
+        {
+            var domain = new EntityFiles(solution.Name, other.Module, other.Name, other.Plural).Domain;
+            if (plan.Text(domain) is { } text && navigation.IsMatch(text))
+            {
+                plan.Add(SiteEdit.NotChanged(domain, "reference display", $"{other.Name} shows {entity.Name} by its display text; check its DTO, mapping and page"));
+            }
+        }
+    }
+
     // the validator file appears with its first rule and goes with its last; a url brings BeAWebAddress
     private static void Validator(EditPlan plan, ExistingEntity entity, PropertySpec? old, PropertySpec? @new, EntityModel before, EntityModel after)
     {
@@ -434,6 +481,13 @@ internal static class PropertyEdits
             && SourceSites.Method(SourceSites.Parse(withRule), $"AddEdit{entity.Name}Validator", $"AddEdit{entity.Name}Validator").Method is { } constructor)
         {
             edit = edit with { Text = withRule.Insert(SourceSites.LineAfter(withRule, constructor.Span.End), CommandFiles.WebAddress.ReplaceLineEndings("\n")) };
+        }
+
+        // the last url rule gone, the generated BeAWebAddress goes too
+        var webAddress = CommandFiles.WebAddress.ReplaceLineEndings("\n");
+        if (edit.Text is { } withoutRule && !withoutRule.Contains(".Must(BeAWebAddress)", StringComparison.Ordinal) && withoutRule.Contains(webAddress, StringComparison.Ordinal))
+        {
+            edit = edit with { Text = withoutRule.Replace(webAddress, string.Empty, StringComparison.Ordinal) };
         }
 
         plan.Add(edit);
@@ -502,7 +556,9 @@ internal static class PropertyEdits
             var body = SourceSites.Method(SourceSites.Parse(current), ServerFiles.ModuleClass(entity.Files.App, entity.Module), "ConfigureServices").Method!.Body!;
             var call = body.Statements.Single(s => s.ToString().StartsWith($"context.Services.AddGlobalSearch<{name}>(", StringComparison.Ordinal))
                 .DescendantNodes().OfType<InvocationExpressionSyntax>().First(i => i.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "Fields" });
-            return SourceSites.List(call.ArgumentList.Arguments, a => a.ToString() == ServerFiles.SearchField(key), call.ArgumentList.OpenParenToken.Span.End);
+            var earlier = Earlier(entity, key);
+            return SourceSites.List(call.ArgumentList.Arguments, a => a.ToString() == ServerFiles.SearchField(key), call.ArgumentList.OpenParenToken.Span.End,
+                after: a => earlier.Any(q => a.ToString() == $"e => e.{q}"));
         }, has ? ServerFiles.SearchField(@new!) : null, had));
     }
 }

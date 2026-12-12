@@ -21,6 +21,15 @@ internal static partial class ExistingModel
         return Directory.Exists(folder) ? [.. Directory.EnumerateFiles(folder, "*.cs").Select(Path.GetFileNameWithoutExtension).OfType<string>()] : [];
     }
 
+    /// <summary>A generated enum of the contracts with its values, or null when the app has none of that name.</summary>
+    public static EnumSpec? Enum(Solution solution, string name)
+    {
+        var file = Path.Combine(solution.Src, solution.Name + ".Contracts", "Enums", name + ".cs");
+        return File.Exists(file) && SourceSites.Parse(File.ReadAllText(file)).DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.EnumDeclarationSyntax>().FirstOrDefault(e => e.Identifier.Text == name) is { } declaration
+            ? new EnumSpec { Name = name, Values = [.. declaration.Members.Select(m => m.Identifier.Text)] }
+            : null;
+    }
+
     // the display of an existing entity: its first non-nullable string
     private static KnownEntity Entity(string project, string module, string name, string plural, string? view)
     {

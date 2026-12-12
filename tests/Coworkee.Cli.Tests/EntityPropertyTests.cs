@@ -102,6 +102,10 @@ public sealed class EntityPropertyTests
     [InlineData("entity property add Orders Order Status:enum=OrderStatus --enum OrderStatus=Open,Paid", true)]
     [InlineData("entity property add Order-s Order Note", false)]
     [InlineData("entity property add Orders Order", false)]
+    [InlineData("entity property change Orders Order Total:money:required --dry-run", true)]
+    [InlineData("entity property remove Orders Order Total", true)]
+    [InlineData("entity property remove Orders Order Total --dry-run", true)]
+    [InlineData("entity property remove Orders Order", false)]
     public void The_property_verbs_parse_their_arguments(string line, bool valid) =>
         CliApp.Build().Parse(line).Errors.Count.ShouldBe(valid ? 0 : 1);
 
@@ -200,6 +204,159 @@ public sealed class EntityPropertyTests
         File.WriteAllText(domain, "namespace Shop.Orders.Domain;\n\npublic class Order\n{\n}\n");
         before = Hashes(app.Path);
         await Should.ThrowAsync<CliException>(() => AddAsync(solution, "Orders", "Order", "Note:string"));
+        Hashes(app.Path).ShouldBe(before);
+    }
+
+    internal static async Task<EditPlan> ChangeAsync(Solution solution, string module, string entity, string spec, bool write = true, params string[] enums)
+    {
+        var plan = await PropertyEdits.ChangeAsync(solution, ExistingEntity.Read(solution, module, entity), FeatureOptions.Property(spec), [.. enums.Select(FeatureOptions.EnumSpec)], Ct);
+        if (write)
+        {
+            await plan.WriteAsync(Ct);
+        }
+
+        return plan;
+    }
+
+    internal static async Task<EditPlan> RemoveAsync(Solution solution, string module, string entity, string name, bool write = true)
+    {
+        var plan = PropertyEdits.Remove(solution, ExistingEntity.Read(solution, module, entity), name);
+        if (write)
+        {
+            await plan.WriteAsync(Ct);
+        }
+
+        return plan;
+    }
+
+    [Fact]
+    public async Task Property_change_replaces_the_property_in_place()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+
+        var plan = await ChangeAsync(solution, "Orders", "Order", "Total:money:required");
+
+        Read(app, "src/Shop.Orders/Domain/Order.cs").ShouldContain("    public decimal Total { get; set; }\n");
+        Read(app, "src/Shop.Orders/Persistence/OrderModelContributor.cs").ShouldContain("entity.Property(e => e.Total).HasPrecision(18, 2);");
+        Read(app, "src/Shop.Web.Client/Pages/Orders/OrdersPage.razor").ShouldContain("<PropertyColumn Property=\"e => e.Total\" Title=\"@L[\"Total\"]\" Format=\"N2\" />");
+        Read(app, "src/Shop.Web.Client/Pages/Orders/OrdersPage.razor.cs").ShouldContain("meta.Property(p => p.Total).WithLabel(L[\"Total\"]).WithOrder(1);");
+        plan.Lines(false).ShouldNotContain(l => l.StartsWith("not changed", StringComparison.Ordinal));
+        await ShouldMatchAFreshModuleAsync(app, "Orders", "Order", ["module add Orders --property Number:string:required:20 --property Total:money:required"]);
+
+        await ChangeAsync(solution, "Orders", "Order", "Number:email:required:unique");
+        Read(app, "src/Shop.Orders/Features/Orders/AddEditOrderValidator.cs").ShouldContain("RuleFor(c => c.Request.Number).NotEmpty().MaximumLength(256).EmailAddress();");
+        Read(app, "src/Shop.Orders/Features/Orders/AddEditOrder.cs").ShouldContain("e.Number == entity.Number");
+        await ShouldMatchAFreshModuleAsync(app, "Orders", "Order", ["module add Orders --property Number:email:required:unique --property Total:money:required"]);
+    }
+
+    [Fact]
+    public async Task Every_kind_of_property_changes_to_another_and_matches_a_fresh_module()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, "module add Crm --entity Customer --property Name:string:required:100");
+        string[] before =
+        [
+            "Code:string:required:10:unique", "Customer:ref=Crm.Customer:required:facet:onDelete=cascade", "Status:enum=OrderStatus:required:default=Paid:facet", "Price:money:required",
+            "Due:dateOnly:label=Due date", "Contact:email", "Site:url", "Note:text", "Gift:bool:required",
+        ];
+        string[] after =
+        [
+            "Code:text", "Customer:string:50", "Status:ref=Crm.Customer", "Price:decimal:precision=10:scale=4", "Due:dateTime:required", "Contact:url:required",
+            "Site:email:unique", "Note:string:required:30:unique", "Gift:enum=OrderStatus:facet",
+        ];
+        await ExistingEntityTests.WithModuleAsync(app, $"{Orders} --enum OrderStatus=Open,Paid " + string.Join(' ', before.Select(s => $"--property \"{s}\"")));
+
+        foreach (var spec in after)
+        {
+            var plan = await ChangeAsync(solution, "Orders", "Order", spec);
+            plan.Lines(false).ShouldNotContain(l => l.StartsWith("not changed", StringComparison.Ordinal), spec);
+        }
+
+        await ShouldMatchAFreshModuleAsync(app, "Orders", "Order",
+            ["module add Crm --entity Customer --property Name:string:required:100", $"{Orders} --enum OrderStatus=Open,Paid " + string.Join(' ', after.Select(s => $"--property \"{s}\""))], usings: false);
+    }
+
+    [Fact]
+    public async Task Property_remove_takes_the_property_out_of_every_file()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+
+        var plan = await RemoveAsync(solution, "Orders", "Order", "Total");
+
+        Directory.EnumerateFiles(Path.Combine(app.Path, "src"), "*", SearchOption.AllDirectories).ShouldAllBe(f => !File.ReadAllText(f).Contains("Total"));
+        Read(app, "src/Shop.Orders/Features/Orders/OrderMapping.cs").ShouldContain("new(entity.Id, entity.Number)");
+        plan.Lines(false).ShouldNotContain(l => l.StartsWith("not changed", StringComparison.Ordinal));
+        await ShouldMatchAFreshModuleAsync(app, "Orders", "Order", ["module add Orders --property Number:string:required:20"]);
+    }
+
+    [Fact]
+    public async Task Every_kind_of_property_is_removed_and_the_entity_matches_a_fresh_module()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, "module add Crm --entity Customer --property Name:string:required:100");
+        string[] specs =
+        [
+            "Code:string:required:10:unique", "Customer:ref=Crm.Customer:required:facet:onDelete=cascade", "Status:enum=OrderStatus:required:default=Paid:facet", "Price:money:required",
+            "Due:dateOnly:label=Due date", "Contact:email", "Site:url", "Note:text", "Gift:bool:required", "Line:ref=Crm.Customer",
+        ];
+        await ExistingEntityTests.WithModuleAsync(app, $"{Orders} --enum OrderStatus=Open,Paid " + string.Join(' ', specs.Select(s => $"--property \"{s}\"")));
+
+        foreach (var name in specs.Select(s => s.Split(':')[0]))
+        {
+            var plan = await RemoveAsync(solution, "Orders", "Order", name);
+            plan.Lines(false).ShouldNotContain(l => l.StartsWith("not changed", StringComparison.Ordinal), name);
+        }
+
+        await ShouldMatchAFreshModuleAsync(app, "Orders", "Order", ["module add Crm --entity Customer --property Name:string:required:100", Orders], usings: false);
+    }
+
+    [Fact]
+    public async Task Removing_the_last_text_field_drops_the_global_search_line()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+
+        await RemoveAsync(solution, "Orders", "Order", "Number");
+
+        Read(app, "src/Shop.Orders/ShopOrdersModule.cs").ShouldNotContain("AddGlobalSearch<Order>");
+        File.Exists(Path.Combine(app.Path, "src/Shop.Orders/Features/Orders/AddEditOrderValidator.cs")).ShouldBeFalse("its last rule is gone");
+        Read(app, "src/Shop.Web.Client/Pages/Orders/OrdersPage.razor").ShouldContain("DescribeItem=\"e => e.Id.ToString()\"");
+        // the other form fields keep their order numbers: a gap changes nothing on the form
+        Read(app, "src/Shop.Web.Client/Pages/Orders/OrdersPage.razor.cs").ShouldContain("meta.Property(p => p.Total).WithLabel(L[\"Total\"]).WithOrder(1);");
+
+        await AddAsync(solution, "Orders", "Order", "Number:string:required:20");
+        Read(app, "src/Shop.Orders/ShopOrdersModule.cs").ShouldContain("context.Services.AddGlobalSearch<Order>(s => s.Fields(e => e.Number).Page(\"/orders/orders\"));");
+        File.Exists(Path.Combine(app.Path, "src/Shop.Orders/Features/Orders/AddEditOrderValidator.cs")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Change_and_remove_dry_runs_change_nothing()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        var before = Hashes(app.Path);
+
+        var change = await ChangeAsync(solution, "Orders", "Order", "Total:money:required", write: false);
+        var remove = await RemoveAsync(solution, "Orders", "Order", "Number", write: false);
+
+        Hashes(app.Path).ShouldBe(before);
+        change.Lines(true).ShouldContain("would change src/Shop.Orders/Domain/Order.cs: property");
+        remove.Lines(true).ShouldContain("would delete src/Shop.Orders/Features/Orders/AddEditOrderValidator.cs");
+        remove.Lines(true).ShouldContain("would change src/Shop.Orders/ShopOrdersModule.cs: global search field");
+    }
+
+    [Fact]
+    public async Task Removing_an_unknown_property_fails_without_changes()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        var before = Hashes(app.Path);
+
+        (await Should.ThrowAsync<CliException>(() => RemoveAsync(solution, "Orders", "Order", "Missing"))).Message.ShouldContain("Order has no property Missing; its properties: Number, Total.");
+        await Should.ThrowAsync<CliException>(() => ChangeAsync(solution, "Orders", "Order", "Missing:int"));
+
         Hashes(app.Path).ShouldBe(before);
     }
 }
