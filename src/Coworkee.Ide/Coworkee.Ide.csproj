@@ -6,6 +6,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <!-- lifts the Components.Web that MudBlazor brings (advisory of Microsoft.Extensions.Validation 10.0.13) -->
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
   </ItemGroup>

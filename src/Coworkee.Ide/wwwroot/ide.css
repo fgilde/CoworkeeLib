@@ -77,3 +77,7 @@ a:focus-visible, button:focus-visible, .mud-nav-link:focus-visible { outline: 1p
 .ide-cell { margin-top: 0 !important; }
 .ide-cell textarea, .ide-cell input { font-size: inherit; padding: 2px 0 !important; }
 details.ide-section > summary { cursor: pointer; list-style-position: inside; }
+.ide-option { display: flex; gap: 16px; align-items: flex-start; padding: 6px 12px; border-top: 1px solid var(--mud-palette-lines-default); }
+.ide-option-text { flex: 1; min-width: 0; }
+.ide-option-control { width: 320px; flex: none; display: flex; justify-content: flex-end; }
+.ide-option-control .mud-input-control { width: 100%; }

@@ -40,6 +40,18 @@ public sealed partial class TextsTests
     }
 
     [Fact]
+    public void The_option_texts_of_the_options_page_are_in_every_dictionary()
+    {
+        IReadOnlyDictionary<string, string>[] dictionaries = [German.Texts, French.Texts, Spanish.Texts, Italian.Texts, Dutch.Texts, Polish.Texts, Portuguese.Texts];
+        var texts = Coworkee.Cli.Spec.OptionCatalog.All.SelectMany(o => new[] { o.Group, o.Title, o.Description, o.WhenToUse }).Distinct().ToList();
+
+        foreach (var dictionary in dictionaries)
+        {
+            texts.Where(t => !dictionary.ContainsKey(t)).ShouldBeEmpty();
+        }
+    }
+
+    [Fact]
     public void German_ide_texts_say_du() =>
         German.Texts.Where(t => Formal().IsMatch(t.Value)).Select(t => t.Key).ShouldBeEmpty();
 
