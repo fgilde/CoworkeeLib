@@ -10,10 +10,18 @@ namespace Coworkee.Client.Blazor.Tests;
 public sealed class DataTableUrlWriteTests : ClientTestBase
 {
     private readonly DeferredNavigation _nav = new();
+    private readonly List<ODataQuery> _queries = [];
 
     public DataTableUrlWriteTests()
     {
         var odata = new FakeODataClient();
+        odata.Queried += (_, query) =>
+        {
+            lock (_queries)
+            {
+                _queries.Add(query);
+            }
+        };
         odata.With("Gadgets", new DataTableStateTests.Gadget(Guid.CreateVersion7(), "Drill", "Tools"));
         Services.AddSingleton<IODataClient>(odata);
         Services.AddSingleton<NavigationManager>(_nav);
@@ -50,6 +58,80 @@ public sealed class DataTableUrlWriteTests : ClientTestBase
         _nav.Flush();
 
         DataTableState.Decode(System.Web.HttpUtility.ParseQueryString(new Uri(_nav.Uri).Query)["gadgets"])!.Search.ShouldBe("dri");
+    }
+
+    private int Queries
+    {
+        get
+        {
+            lock (_queries)
+            {
+                return _queries.Count;
+            }
+        }
+    }
+
+    private string Query(DataTableState state) => _nav.GetUriWithQueryParameter("gadgets", state.Encode());
+
+    [Fact]
+    public void A_new_state_in_the_address_of_the_open_page_applies()
+    {
+        _nav.Settle("/gadgets");
+        var table = RenderTable(null);
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
+
+        // a link to the open page (the assistant's navigate, a shared link): the page stays, the table follows
+        _nav.Settle(Query(new DataTableState("drill", [], [])));
+
+        table.WaitForAssertion(() => table.Instance.CurrentState.Search.ShouldBe("drill"));
+        table.WaitForAssertion(() =>
+        {
+            lock (_queries)
+            {
+                (_queries[^1].Filter ?? string.Empty).ShouldContain("'drill'");
+            }
+        });
+    }
+
+    [Fact]
+    public void The_table_does_not_reload_for_its_own_address_write()
+    {
+        _nav.Settle("/gadgets");
+        var table = RenderTable(null);
+        table.WaitForAssertion(() => table.Markup.ShouldContain("Drill"));
+
+        table.Find("input[data-testid='table-search'], [data-testid='table-search'] input").Input("dri");
+        table.WaitForAssertion(() => _nav.Requested.ShouldNotBeEmpty(), TimeSpan.FromSeconds(3));
+        table.WaitForAssertion(() => table.Instance.CurrentState.Search.ShouldBe("dri"));
+        // a newer change before the own write settles: the old value must not come back
+        table.Find("input[data-testid='table-search'], [data-testid='table-search'] input").Input("dril");
+        table.WaitForAssertion(() => _nav.Requested.Count.ShouldBe(2), TimeSpan.FromSeconds(3));
+        table.WaitForAssertion(() =>
+        {
+            lock (_queries)
+            {
+                (_queries[^1].Filter ?? string.Empty).ShouldContain("'dril'");
+            }
+        });
+        Thread.Sleep(300);
+        var before = Queries;
+        _nav.Flush();
+
+        table.Instance.CurrentState.Search.ShouldBe("dril");
+        Thread.Sleep(300);
+        Queries.ShouldBe(before);
+    }
+
+    [Fact]
+    public void An_address_without_the_tables_key_keeps_its_filters()
+    {
+        _nav.Settle(Query(new DataTableState("drill", [], [])).Replace("http://localhost", string.Empty));
+        var table = RenderTable(null);
+        table.WaitForAssertion(() => table.Instance.CurrentState.Search.ShouldBe("drill"));
+
+        _nav.Settle("/gadgets?other=1");
+
+        table.Instance.CurrentState.Search.ShouldBe("drill");
     }
 
     private IRenderedComponent<CoworkeeDataTable<DataTableStateTests.Gadget>> RenderTable(string? filter) =>
