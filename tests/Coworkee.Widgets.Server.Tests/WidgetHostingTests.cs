@@ -76,12 +76,14 @@ public sealed class WidgetHostingTests(WidgetsApp fixture)
             WidgetHostingExtensions.MapWidgetsApp(app, manifest);
             await app.StartAsync(Ct);
 
-            foreach (var origin in new[] { null, "https://web.example" })
+            // the "as me" frame asks with ?cw-cors=1 (its own cache entry, cw.js): the same file with the same headers
+            foreach (var (origin, query) in new[] { ((string?)null, ""), ("https://web.example", ""), ("https://web.example", "?cw-cors=1") })
             {
-                var response = await GetAsync(app.GetTestClient(), "/widgets/_framework/App.abc123.wasm", origin);
+                var response = await GetAsync(app.GetTestClient(), "/widgets/_framework/App.abc123.wasm" + query, origin);
                 response.StatusCode.ShouldBe(HttpStatusCode.OK);
                 response.Headers.CacheControl!.MaxAge.ShouldBe(TimeSpan.FromDays(365));
-                response.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["*"], $"Origin: {origin ?? "none"}");
+                response.Headers.GetValues("Access-Control-Allow-Origin").ShouldBe(["*"], $"Origin: {origin ?? "none"}{query}");
+                (await response.Content.ReadAsStringAsync(Ct)).ShouldBe("wasm");
             }
         }
         finally

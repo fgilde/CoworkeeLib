@@ -315,6 +315,10 @@
     return Promise.race([exited, Blazor.start({
       applicationCulture: cw.config.culture,
       configureRuntime: runtime => runtime.withConfig({ enableDownloadRetry: true }).withModuleConfig({ quit }),
+      // "as me" (bff): the frame is on the app's origin, often the same site as the API's. The browser hands it the copies the API's own pages
+      // cached (a year, fingerprinted), and up to Coworkee 0.1.54 those lack Access-Control-Allow-Origin: refused, the runtime never started.
+      // Another address is another cache entry. Foreign sites have caches of their own and keep the shared one.
+      loadBootResource: cw.config.bff ? (type, name, uri) => uri + (uri.includes('?') ? '&' : '?') + 'cw-cors=1' : undefined,
     })]).finally(() => delete document.baseURI);
   }).then(() => { cw.timings.started = performance.now(); });
 })();

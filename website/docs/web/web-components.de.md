@@ -397,7 +397,7 @@ Mit `await using` freigeben. Die eigenen End-to-End-Tests der Bibliothek führen
 | Endpunkt | |
 |---|---|
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | der Loader und die Komponenten mit ihren Attributen, Ereignissen und CSS-Teilen (jede Herkunft) |
-| `GET /widgets/_framework/…`, `GET /_content/…` | die Dateien der Widgets-App; jede Antwort trägt `Access-Control-Allow-Origin: *`, auch auf eine Anfrage ohne `Origin`, weil der Browser seine zwischengespeicherte Kopie einer Datei mit Fingerabdruck jeder Seite derselben Site gibt |
+| `GET /widgets/_framework/…`, `GET /_content/…` | die Dateien der Widgets-App; jede Antwort trägt `Access-Control-Allow-Origin: *`, auch auf eine Anfrage ohne `Origin`, weil der Browser seine zwischengespeicherte Kopie einer Datei mit Fingerabdruck jeder Seite derselben Site gibt; der Rahmen *Als ich* fragt mit `?cw-cors=1`, einem eigenen Cache-Eintrag, damit Kopien ohne den Header (bis 0.1.54) ihn nie erreichen |
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&bff=1` | die Vorschauseite einer Komponente; nur die eigenen Seiten der App dürfen sie einbetten; `bff=1` (vom Backend unter `/bff/widgets/frame` ausgeliefert) ruft die API über das Backend der App mit dessen Cookie auf, ohne Schlüssel oder Token |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | die Popup-Anmeldung |
 | `GET /api/v1/widgets?columns=true` | Basisadresse, Manifest und die OData-Sets, die der Aufrufer lesen darf, mit ihren Entitätstypen (`WidgetsInfoDto`; ein anonymer Aufrufer bekommt nur Sets ohne Berechtigung); mit `columns=true` auch die Eigenschaften jedes Sets, die `$select` vom Aufrufer annimmt (`Columns`) |
