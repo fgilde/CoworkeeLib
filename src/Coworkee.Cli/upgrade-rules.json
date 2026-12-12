@@ -1643,6 +1643,17 @@
           "unless": "VisibleNavigation"
         }
       ]
+    },
+    {
+      "version": "0.1.56",
+      "breaking": [
+        "Mail log: new permission Mail.Log.Manage (implies Mail.Log.View; the admin role has it) for the content of logged mails and retrying failed ones; ICoworkeeApi gained GetOutgoingMailAsync and RetryOutgoingMailsAsync, new endpoints GET /api/v1/mail/outgoing/{id} and POST /api/v1/mail/outgoing/retry: regenerate OpenAPI snapshots and SDKs. OutgoingMail is [Realtime(Mail.Log.View)]; no schema change."
+      ],
+      "needsMigration": false,
+      "manual": [
+        { "text": "Own ICoworkeeApi implementations add GetOutgoingMailAsync and RetryOutgoingMailsAsync.", "find": ":\\s*ICoworkeeApi\\b", "files": [ "src/**/*.cs", "tests/**/*.cs" ] },
+        { "text": "Roles that should see mail contents or send failed mails again get Mail.Log.Manage (DemoSeed or the roles page).", "find": "MailPermissions\\.Log\\.View", "files": [ "src/**/*.cs" ] }
+      ]
     }
   ]
 }

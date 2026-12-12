@@ -71,6 +71,9 @@ The default never sends a mail twice but may lose one; check the mail log for *D
 
 **Administration > Communication > Mail log** (`/cw/admin/mail/log`, permission `Mail.Log.View`) lists the mails of the own tenant with status, attempts and error, filtered by status or campaign (`?campaign=<id>`). API: `GET /api/v1/mail/outgoing?status=Failed&campaignId=...` (paged) and the OData set `Mails` (without the body). With the [Retention](retention.md) module the target `mail-log` deletes old mails (no default: kept until days are set; queued and sending mails stay). The personal data export lists the mails sent to the user's address in his tenant (section `mails`); erasing removes them there, mails of another tenant to the same address stay.
 
+![Mail log with two failed mails selected for a retry](../assets/screenshots/mail-log-light.webp){ .shot }
+![A logged mail in the preview sheet](../assets/screenshots/mail-log-preview-light.webp){ .shot }
+
 With `Mail.Log.Manage` the log has a button per row that shows the mail as the recipient got it (or would have got it): subject and the HTML body exactly as the sender handed it to the provider, stored with the mail, in the sandboxed preview sheet of the template editor (no script of the mail runs). The permission is separate from `Mail.Log.View` because bodies hold live links such as password resets. Failed mails can be sent again: **Retry** on a failed row, **Retry N selected** for the ticked rows (only their failed ones count) and **Retry all failed** (asks first; on a log filtered to a campaign only that campaign's). A retried mail goes back to *Queued* with all its attempts and no error, and the sender picks it up as a new mail; the log of every administrator follows at once. The server retries only `Failed` mails of the own tenant and ignores other ids. API: `GET /api/v1/mail/outgoing/{id}` (`RenderedMailDto`) and `POST /api/v1/mail/outgoing/retry` with `{ "ids": [...] }` (at most 1000), `{ "campaignId": "..." }` or `{}` for every failed mail; it answers the number of queued mails (`ICoworkeeApi.GetOutgoingMailAsync`, `RetryOutgoingMailsAsync`).
 
 ```csharp
@@ -153,7 +156,7 @@ Besides the templates of the modules, administrators create their own under **Ad
 
 ### Editing a template
 
-![Template editor with the preview sheet](../assets/screenshots/mail-template-editor-light.png){ .shot }
+![Template editor with the back link, Send test to me and Send…](../assets/screenshots/mail-template-editor-light.png){ .shot }
 
 The body has two modes, switched above the editor. **Visual** is a rich text editor with the formatting a mail client shows (headings, bold, italic, underline, strike, colors, lists, quotes, links). Placeholders are chips showing their name: type `{` (or `{{`, the second brace is not typed), press Ctrl+Space or use the toolbar button *Insert placeholder*, then pick one from the list (it filters while you type, also for `user.first`). **Source** is a code editor for the HTML and Scriban text: typing `{{` or pressing Ctrl+Space anywhere suggests the placeholders and the statements `if`, `else`, `end` and `for`; a pick replaces the typed braces and the ones the editor closed by itself, so nothing is doubled, and every `{{ ... }}` is highlighted. The stored body is always plain Scriban text, a chip is saved as `{{ user.first_name }}`. Both take the whole height of the window next to the placeholder list.
 
