@@ -37,11 +37,12 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
 
     public async Task<AssistantActionResult> RunAsync(JsonElement arguments, CancellationToken cancellationToken)
     {
-        var tables = surface.Tables;
-        var table = Find(tables, AssistantArguments.String(arguments, "table"));
+        var wantsFacets = arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty("facets", out var asked) && asked.ValueKind == JsonValueKind.Array
+            && asked.GetArrayLength() > 0;
+        var table = await FindAsync(surface, AssistantArguments.String(arguments, "table"), wantsFacets, cancellationToken);
         if (table is null)
         {
-            return new AssistantActionResult(false, l["No list to change on this page"], Answer: new NoTable("no_table", [.. tables.Select(t => t.EntitySet)]));
+            return new AssistantActionResult(false, l["No list to change on this page"], Answer: new NoTable("no_table", [.. surface.Tables.Select(t => t.EntitySet)]));
         }
 
         var state = table.State;
@@ -195,6 +196,25 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
 
     // "Transport mode", "transportMode" and "TRANSPORT_MODE" are one name
     /// <summary>The list the model named (entity set or key, loosely), else the only one on the page.</summary>
+    // a page the turn just opened (navigate, then set_table_state) registers its list and loads its facets a moment later
+    private static readonly TimeSpan Settle = TimeSpan.FromSeconds(3);
+
+    // ponytail: polls every 50 ms for at most Settle; a registration event if pages ever take longer
+    private static async Task<IAssistantTable?> FindAsync(AssistantSurface surface, string? wanted, bool facets, CancellationToken cancellationToken)
+    {
+        var until = DateTime.UtcNow + Settle;
+        while (true)
+        {
+            var table = Find(surface.Tables, wanted);
+            if ((table is not null && (!facets || table.Facets.Count > 0)) || DateTime.UtcNow >= until)
+            {
+                return table;
+            }
+
+            await Task.Delay(50, cancellationToken);
+        }
+    }
+
     internal static IAssistantTable? Find(IReadOnlyList<IAssistantTable> tables, string? wanted) => wanted is null
         ? (tables.Count == 1 ? tables[0] : null)
         : tables.FirstOrDefault(t => Same(t.EntitySet, wanted) || Same(t.Key, wanted));

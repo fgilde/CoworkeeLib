@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Coworkee.Contracts;
@@ -76,9 +77,17 @@ public sealed class ResultLinkTests(AiApp app) : IAsyncLifetime
     [EntityPage("/cards/{Code}")]
     private sealed record SecretCard(string Id, string Code);
 
+    // open_direct_chat answers its conversation's link; the client's navigate opens /chat?c={id} (AssistantChainTests)
     [Fact]
-    public void The_direct_chat_links_to_its_conversation() =>
+    public void The_direct_chat_links_to_its_conversation()
+    {
         typeof(ChatConversationDto).GetCustomAttribute<EntityPageAttribute>()!.Template.ShouldBe("/chat?c={Id}");
+        var id = Guid.NewGuid();
+
+        var output = AiResultLinks.With(JsonSerializer.Serialize(new { id, name = "Bob" }, JsonSerializerOptions.Web), typeof(ChatConversationDto), new object());
+
+        JsonNode.Parse(output)!["link"]!.GetValue<string>().ShouldBe($"/chat?c={id}");
+    }
 
     [Theory]
     [InlineData(typeof(Identity.Users.CreateUser), "/admin/users/{Id}")]
