@@ -193,6 +193,7 @@ public sealed class CommandPaletteTests : ClientTestBase
         });
         await Services.GetRequiredService<Theming.ThemeService>().LoadAsync();
         var open = JSInterop.SetupVoid("open", "/catalog/products?embed=1", "_blank", "noopener,noreferrer");
+        open.SetVoidResult();
 
         var palette = Open();
         palette.Find("[data-testid='palette-input']").Input("grafana");
@@ -205,7 +206,8 @@ public sealed class CommandPaletteTests : ClientTestBase
         palette.WaitForElement("[data-testid='palette-input']").Input("products");
         palette.WaitForAssertion(() => Titles(palette).ShouldContain("Products"));
         palette.WaitForAssertion(() => palette.Find("[data-testid='palette-streaming']"));
-        await palette.Find("[data-testid='palette-input']").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        await palette.InvokeAsync(() => palette.Find("[data-testid='palette-input']").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        // window.open answers at once, so the Enter is done when the page opened (without a result it hung, and the check raced it)
         open.VerifyInvoke("open");
         Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/view?entry=link%3A1");
     }
