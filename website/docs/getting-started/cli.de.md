@@ -427,6 +427,10 @@ coworkee ui --spec shop.json
 
 `coworkee ui` startet Coworkee Studio, einen Desktop-Assistenten für Name, Titel, Logo, Farben, Module, Anmeldedesign, Theme und Entities; er legt die App mit dieser CLI an. Das Studio ist das globale Tool `Coworkee.Studio` (Befehl `coworkee-ui`): `coworkee ui` installiert es in der Version der CLI, wenn es fehlt, und aktualisiert es, wenn es älter ist. Weitere Argumente gehen an das Studio, siehe [Coworkee Studio](studio.md). Für lokale Builds: `--prerelease`, `--add-source <ordner>` und `--studio-version <version>`; eine ausdrücklich genannte Version, die älter als die installierte ist, wird ebenfalls installiert. `--prerelease` nimmt die neueste Vorabversion statt der Version der CLI und entfällt neben `--studio-version`.
 
+## IDE-Erweiterungen
+
+`coworkee ide --solution <ordner>` liefert die Seiten der [Erweiterungen für Visual Studio und Rider](ide-extensions.md) für eine Solution auf `127.0.0.1` und spricht über stdin und stdout mit der IDE. Die Erweiterungen starten es selbst; Optionen und Protokoll stehen auf [ihrer Seite](ide-extensions.md#coworkee-ide). `coworkee --version` gibt nur die Version aus (`0.1.57`), die die Erweiterungen mit der nötigen Version vergleichen.
+
 ## Weitere Befehle
 
 | Befehl | Was er tut |
@@ -453,6 +457,7 @@ coworkee ui --spec shop.json
 | `coworkee doctor` | Prüft die Werkzeuge, siehe oben |
 | `coworkee ui` | Coworkee Studio |
 | `coworkee mcp` | [MCP-Server](mcp.md) über stdio |
+| `coworkee ide --solution <ordner>` | Die Seiten der [IDE-Erweiterungen](ide-extensions.md), gestartet von Visual Studio und Rider |
 
 `coworkee update` setzt nicht nur die Version. Die CLI bringt die Upgrade-Regeln jeder Coworkee-Version mit (`upgrade-rules.json`, aus dem [Changelog](../reference/changelog.md)): Für jede Version zwischen der der App und der neuen zeigt sie die Breaking Changes, erledigt, was sich automatisch erledigen lässt (Umbenennungen wie `PostgresFixture` zu `DatabaseFixture`, Paket- und SDK-Versionen, die älter sind, als die Version braucht, die Zeile für den Ladebildschirm in `App.razor`, einzelne Zeilen, die nach der Zeile eingefügt werden, zu der sie gehören, mit deren Einrückung, etwa `builder.ConfigureContainer(new DefaultServiceProviderFactory());` im Migrations-Host), und listet die Handarbeit mit jeder betroffenen Stelle als `datei:zeile` auf. Außerdem hebt sie die eigenen Nextended-Pins der App in `Directory.Packages.props` (`Nextended.CodeGen`, `Nextended.Aspire.Hosting.*`, ...) an, die älter sind als die Nextended-Version, von der die neuen Coworkee-Pakete abhängen; ein niedrigerer Pin ließe den Restore mit NU1605 scheitern. Neuere Pins bleiben. `--dry-run` zeigt all das und ändert nichts. Danach führst du `dotnet restore` aus; die CLI sagt dir, wenn sich das Modell der Bibliothek geändert hat und eine Migration fällig ist (`coworkee migrations add CoworkeeUpdate`).
 

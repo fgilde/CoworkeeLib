@@ -799,4 +799,24 @@ The demo app in the Ocean theme, template apps with CMS pages, rate limits, data
 <figcaption>Coworkee Studio: the app is created</figcaption>
 </figure>
 
+<figure markdown>
+![Coworkee Studio: the IDE extensions per IDE](assets/screenshots/studio-extensions-light.webp){ loading=lazy }
+<figcaption>Coworkee Studio: the IDE extensions per IDE</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio and Rider: the Coworkee tool window](assets/screenshots/ide-overview-dark.webp){ loading=lazy }
+<figcaption>Visual Studio and Rider: the Coworkee tool window</figcaption>
+</figure>
+
+<figure markdown>
+![IDE extension: changing a generated entity](assets/screenshots/ide-entities-edit-dark.webp){ loading=lazy }
+<figcaption>IDE extension: changing a generated entity</figcaption>
+</figure>
+
+<figure markdown>
+![IDE extension: the texts of every language](assets/screenshots/ide-texts-dark.webp){ loading=lazy }
+<figcaption>IDE extension: the texts of every language</figcaption>
+</figure>
+
 </div>

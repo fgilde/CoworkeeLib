@@ -799,4 +799,24 @@ Die Demo-App im Ocean-Theme, Template-Apps mit CMS-Seiten, Ratenlimits, Datenfil
 <figcaption>Coworkee Studio: die App wird angelegt</figcaption>
 </figure>
 
+<figure markdown>
+![Coworkee Studio: die IDE-Erweiterungen pro IDE](assets/screenshots/studio-extensions-light-de.webp){ loading=lazy }
+<figcaption>Coworkee Studio: die IDE-Erweiterungen pro IDE</figcaption>
+</figure>
+
+<figure markdown>
+![Visual Studio und Rider: das Coworkee-Toolfenster](assets/screenshots/ide-overview-dark.webp){ loading=lazy }
+<figcaption>Visual Studio und Rider: das Coworkee-Toolfenster</figcaption>
+</figure>
+
+<figure markdown>
+![IDE-Erweiterung: eine erzeugte Entity ändern](assets/screenshots/ide-entities-edit-dark.webp){ loading=lazy }
+<figcaption>IDE-Erweiterung: eine erzeugte Entity ändern</figcaption>
+</figure>
+
+<figure markdown>
+![IDE-Erweiterung: die Texte aller Sprachen](assets/screenshots/ide-texts-dark.webp){ loading=lazy }
+<figcaption>IDE-Erweiterung: die Texte aller Sprachen</figcaption>
+</figure>
+
 </div>

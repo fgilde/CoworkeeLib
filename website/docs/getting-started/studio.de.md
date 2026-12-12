@@ -196,6 +196,12 @@ im Ordner der App aus, mit der Ausgabe live wie bei *Anlegen*. Die CLI fragt nic
 
 Die Azure CLI hält ihre Anmeldung und Einstellungen in einem Ordner, `~/.azure`, solange die Umgebungsvariable `AZURE_CONFIG_DIR` nicht woandershin zeigt. Mit **Eigene Azure-Anmeldung für diese App** nutzt das Studio einen Ordner der App in deinem Benutzerprofil, `~/.coworkee/azure/<Ordnername der App>-<Hash des App-Pfads>`, und zeigt, wo er liegt. Jeder `az`-Aufruf des Assistenten und der Prozess `coworkee deploy` bekommen `AZURE_CONFIG_DIR` darauf gesetzt, über die CLI auch der AppHost und sein Azure-CLI-Credential. **Anmelden** meldet dann nur in diesem Ordner an; die globale Anmeldung der Azure CLI bleibt, wie sie ist. Der Ordner enthält Tokens: Er liegt nie im Repository, und weder das Studio noch die CLI schreiben ihn in ein Log. Der Deployment-Eintrag merkt sich nur, dass die App ihre eigene Anmeldung nutzt (`"ownAzureSignIn": true`), sodass ein Update, aus dem Studio oder mit `coworkee deploy azure --apply --name <name>`, wieder denselben Ordner nutzt. Wer sie für ein Update ausschaltet, übergibt `--own-azure-sign-in false`.
 
+## Erweiterungen
+
+**Erweiterungen** in der Titelleiste listet jede Visual-Studio-Installation und jede Rider-Version auf diesem Rechner, mit der installierten Version der [IDE-Erweiterung](ide-extensions.md) und der neuesten aus den `ide-v*`-Releases auf GitHub. **Installieren**, **Aktualisieren** und **Entfernen** gehen pro IDE: für Visual Studio über `VSIXInstaller`, für Rider über den Plugin-Marketplace oder das Release-Zip. Die IDE muss geschlossen sein; die Karte sagt das und macht weiter, sobald sie es ist.
+
+![Erweiterungen](../assets/screenshots/studio-extensions-light-de.webp)
+
 ## Hilfe und der MCP-Server
 
 Die Hilfe (`F1` oder das Fragezeichen) erklärt den Assistenten, die Befehle der CLI und den [MCP-Server](mcp.md): was `coworkee mcp` ist, seine Werkzeuge und die Registrierung für Claude Code, Claude Desktop und VS Code mit Kopierknöpfen.

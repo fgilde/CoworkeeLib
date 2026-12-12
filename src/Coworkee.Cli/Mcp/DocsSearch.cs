@@ -37,6 +37,7 @@ internal static partial class DocsSearch
         ("Your first feature", "getting-started/first-feature/"),
         ("Command line", "getting-started/cli/"),
         ("Coworkee Studio", "getting-started/studio/"),
+        ("IDE extensions", "getting-started/ide-extensions/"),
         ("Manual setup", "getting-started/manual-setup/"),
         ("Starter specs", "getting-started/gallery/"),
         ("MCP server of the CLI", "getting-started/mcp/"),
