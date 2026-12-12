@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Coworkee.Cli.Generation;
 
 /// <summary>
-/// Removes a generated entity with its wiring: the files the generator wrote, the lines it added to the module class, the web client,
-/// the demo roles and .coworkee/app.json. Code that still uses it is listed, not changed.
+/// Removes a generated entity or module with its wiring: the files the generator wrote, the lines it added to the module class, the web client,
+/// the solution, the database module, the demo roles and .coworkee/app.json. Code that still uses it is listed, not changed.
 /// </summary>
 internal static class FeatureRemover
 {
@@ -28,6 +28,53 @@ internal static class FeatureRemover
         RemovePermissions(plan, solution, $"{entity.Module}.{files.Plural}.");
         RemoveFromState(plan, spec => spec.Modules.Where(m => m.Name == entity.Module).Sum(m => m.Entities.RemoveAll(e => e.Name == entity.Name)) > 0);
         Leftovers(plan, solution, [$@"\b{files.Name}Dto\b", $@"\b{entity.Module}Permissions\.{files.Plural}\b", $@"\bI{files.Plural}Api\b"], entity.Name);
+        return plan;
+    }
+
+    public static EditPlan Module(Solution solution, string module)
+    {
+        var app = solution.Name;
+        var root = $"src/{app}.{module}";
+        var moduleClass = Path.Combine(solution.Root, root, ServerFiles.ModuleClass(app, module) + ".cs");
+        var text = File.Exists(moduleClass) ? AppEdits.Normalize(File.ReadAllText(moduleClass)) : string.Empty;
+        if (!text.Contains("[DependsOn(typeof(CoworkeeODataModule))]", StringComparison.Ordinal) || !text.Contains(AppEdits.ConfigureApplication, StringComparison.Ordinal))
+        {
+            throw new CliException($"{root}/{ServerFiles.ModuleClass(app, module)}.cs: {module} was not created with coworkee module add; remove it by hand.");
+        }
+
+        var project = $"{app}.{module}.csproj";
+        foreach (var other in Directory.EnumerateFiles(solution.Src, "*.csproj", SearchOption.AllDirectories)
+            .Where(p => Path.GetFileName(p) != project && !p.EndsWith(".Infrastructure.csproj", StringComparison.Ordinal) && File.ReadAllText(p).Contains(project, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new CliException($"{Path.GetRelativePath(solution.Root, other).Replace('\\', '/')} references {module}; remove that reference first.");
+        }
+
+        var plan = new EditPlan(solution);
+        var entities = ExistingModel.Entities(solution).Where(e => e.Module == module).Select(e => new EntityFiles(app, module, e.Name, e.Plural)).ToList();
+        plan.DeleteFolder(root);
+        plan.DeleteFolder($"src/{app}.Contracts/{module}");
+        foreach (var files in entities)
+        {
+            foreach (var client in new[] { files.ApiInterface, files.Api, files.Navigation })
+            {
+                plan.Delete(client);
+            }
+
+            RemoveRegistration(plan, solution, files);
+        }
+
+        plan.DeleteFolder($"src/{app}.Web.Client/Pages/{module}");
+        var path = $"src/{app}.{module}/{project}";
+        RemoveLine(plan, solution.SlnxPath, "project", $"<Project Path=\"{path}\" />");
+        RemoveLine(plan, solution.Project("Infrastructure"), "project reference", $"<ProjectReference Include=\"..\\{app}.{module}\\{project}\" />");
+        var database = Path.Combine(Path.GetDirectoryName(solution.Project("Infrastructure"))!, $"{app}DatabaseModule.cs");
+        var registered = $"typeof({app}.{module}.{ServerFiles.ModuleClass(app, module)})";
+        plan.Add(plan.Text(database) is not { } modules ? SiteEdit.NotChanged(database, "module registration", SourceSites.Missing)
+            : Regex.Matches(modules, Regex.Escape(registered)).Count is var count && count != 1 ? SiteEdit.NotChanged(database, "module registration", count == 0 ? SourceSites.NotFound : SourceSites.Times(count))
+            : SiteEdit.Changed(database, "module registration", Regex.Replace(modules, $@"{Regex.Escape(registered)}, |, {Regex.Escape(registered)}|{Regex.Escape(registered)}", string.Empty)));
+        RemovePermissions(plan, solution, $"{module}.");
+        RemoveFromState(plan, spec => spec.Modules.RemoveAll(m => m.Name == module) > 0);
+        Leftovers(plan, solution, [$@"\b{module}Permissions\b", $@"\b{app}\.{module}\b", $@"\b{app}\.Contracts\.{module}\b", .. entities.SelectMany(e => new[] { $@"\b{e.Name}Dto\b", $@"\bI{e.Plural}Api\b" })], null);
         return plan;
     }
 

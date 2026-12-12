@@ -15,7 +15,16 @@ internal static class ModuleCommand
         {
             Name, Entity, FeatureOptions.Properties, FeatureOptions.Enums, FeatureOptions.Plural, FeatureOptions.ClientEntity, FeatureOptions.Mapping, FeatureOptions.CodeGen,
         }.Handle(AddAsync);
-        return new Command("module", "Manage feature modules.") { add };
+        var remove = new Command("remove", "Remove a module made with coworkee module add: its project, contracts and pages, its registration in the solution, "
+            + "the database module and the web client, and its permissions in the demo roles. Refused while another project references it; code that still uses it is listed, not changed.")
+        {
+            Name, FeatureOptions.DryRun,
+        }.Handle((result, cancellationToken) =>
+        {
+            var module = result.GetValue(Name)!;
+            return EntityPropertyCommand.WriteAsync(FeatureRemover.Module(Solution.Find(Environment.CurrentDirectory), module), result.GetValue(FeatureOptions.DryRun), $"Remove{module}", cancellationToken);
+        });
+        return new Command("module", "Manage feature modules.") { add, remove };
     }
 
     // ponytail: naive singular, --entity overrides it

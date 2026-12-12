@@ -30,6 +30,17 @@ public sealed class FeatureRemoveTests
         return plan;
     }
 
+    private static async Task<EditPlan> RemoveModuleAsync(Solution solution, string module, bool write = true)
+    {
+        var plan = FeatureRemover.Module(solution, module);
+        if (write)
+        {
+            await plan.WriteAsync(Ct);
+        }
+
+        return plan;
+    }
+
     // the files of two apps, line endings aside
     private static void ShouldBeTheSameApp(TempFolder app, TempFolder expected)
     {
@@ -135,6 +146,85 @@ public sealed class FeatureRemoveTests
     [InlineData("entity remove Orders Coupon", true)]
     [InlineData("entity remove Orders Coupon --dry-run", true)]
     [InlineData("entity remove Orders", false)]
+    [InlineData("module remove Orders --dry-run", true)]
+    [InlineData("module remove", false)]
     public void The_remove_verbs_parse_their_arguments(string line, bool valid) =>
         CliApp.Build().Parse(line).Errors.Count.ShouldBe(valid ? 0 : 1);
+
+    [Fact]
+    public async Task Module_remove_deletes_project_contracts_client_files_and_wiring()
+    {
+        using var app = GenerationTests.MinimalApp();
+        using var fresh = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, "module add Crm --entity Customer --property Name:string:required:100");
+        await ExistingEntityTests.WithModuleAsync(fresh, "module add Crm --entity Customer --property Name:string:required:100");
+        await WithCouponAsync(app);
+
+        var plan = await RemoveModuleAsync(solution, "Orders");
+
+        foreach (var path in new[] { "Shop.slnx", "src/Shop.Infrastructure/Shop.Infrastructure.csproj", "src/Shop.Infrastructure/ShopDatabaseModule.cs", "src/Shop.Web.Client/Program.cs" })
+        {
+            Read(app, path).ShouldNotContain("Orders", customMessage: path);
+        }
+
+        plan.Lines(false).ShouldNotContain(l => l.StartsWith("not changed", StringComparison.Ordinal));
+        ShouldBeTheSameApp(app, fresh);
+    }
+
+    [Fact]
+    public async Task Module_remove_refuses_when_another_module_references_it()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, "module add Crm --entity Customer --property Name:string:required:100");
+        await ExistingEntityTests.WithModuleAsync(app, Orders + " --property Customer:ref=Crm.Customer");
+        var before = EntityPropertyTests.Hashes(app.Path);
+
+        (await Should.ThrowAsync<CliException>(() => RemoveModuleAsync(solution, "Crm"))).Message.ShouldContain("src/Shop.Orders/Shop.Orders.csproj references Crm");
+
+        EntityPropertyTests.Hashes(app.Path).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Module_remove_refuses_a_module_not_made_by_module_add()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        File.WriteAllText(app.File("src/Shop.Orders/ShopOrdersModule.cs"), "namespace Shop.Orders;\n\npublic sealed class ShopOrdersModule : CoworkeeModule\n{\n}\n");
+        var before = EntityPropertyTests.Hashes(app.Path);
+
+        (await Should.ThrowAsync<CliException>(() => RemoveModuleAsync(solution, "Orders"))).Message.ShouldContain("was not created with coworkee module add; remove it by hand");
+        await Should.ThrowAsync<CliException>(() => RemoveModuleAsync(solution, "Missing"));
+
+        EntityPropertyTests.Hashes(app.Path).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Module_remove_reports_leftover_references()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        File.WriteAllText(app.File("src/Shop.Migrations/DemoSeed.cs"), "internal static class DemoSeed\n{\n    public static readonly string Clerk = OrdersPermissions.Orders.View;\n}\n");
+        File.WriteAllText(app.File("src/Shop.Migrations/DemoUsers.cs"),
+            "internal static class DemoUsers\n{\n    public static readonly string[] Clerk = [\"Orders.Orders.View\", \"Crm.Customers.View\"];\n}\n");
+
+        var plan = await RemoveModuleAsync(solution, "Orders");
+
+        plan.Lines(false).ShouldContain("not changed src/Shop.Migrations/DemoSeed.cs: reference: still uses OrdersPermissions");
+        Read(app, "src/Shop.Migrations/DemoUsers.cs").ShouldContain("Clerk = [\"Crm.Customers.View\"];");
+    }
+
+    [Fact]
+    public async Task Module_remove_dry_run_changes_nothing()
+    {
+        using var app = GenerationTests.MinimalApp();
+        var solution = await ExistingEntityTests.WithModuleAsync(app, Orders);
+        var before = EntityPropertyTests.Hashes(app.Path);
+
+        var plan = await RemoveModuleAsync(solution, "Orders", write: false);
+
+        EntityPropertyTests.Hashes(app.Path).ShouldBe(before);
+        plan.Lines(true).ShouldContain("would delete src/Shop.Orders");
+        plan.Lines(true).ShouldContain("would change Shop.slnx: project");
+        plan.Lines(true).ShouldContain("would change src/Shop.Infrastructure/ShopDatabaseModule.cs: module registration");
+    }
 }
