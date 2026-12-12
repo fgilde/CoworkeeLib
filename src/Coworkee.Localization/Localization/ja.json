@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "場所を検索: {0}",
   "There is no tab {0}": "タブ {0} はありません",
   "Opened the tab {0}": "タブ {0} を開きました",
-  "Looked for settings: {0}": "設定を検索: {0}"
+  "Looked for settings: {0}": "設定を検索: {0}",
+  "Opened the create form": "作成フォームを開きました",
+  "Opened the create form without values": "値なしで作成フォームを開きました",
+  "This list cannot create records here": "この一覧ではここでレコードを作成できません"
 }

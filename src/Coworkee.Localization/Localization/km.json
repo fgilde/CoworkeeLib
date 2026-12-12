@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "បានស្វែងរកកន្លែង៖ {0}",
   "There is no tab {0}": "គ្មានផ្ទាំង {0} ទេ",
   "Opened the tab {0}": "បានបើកផ្ទាំង {0}",
-  "Looked for settings: {0}": "បានស្វែងរកការកំណត់៖ {0}"
+  "Looked for settings: {0}": "បានស្វែងរកការកំណត់៖ {0}",
+  "Opened the create form": "បានបើកទម្រង់បង្កើត",
+  "Opened the create form without values": "បានបើកទម្រង់បង្កើតដោយគ្មានតម្លៃ",
+  "This list cannot create records here": "បញ្ជីនេះមិនអាចបង្កើតកំណត់ត្រានៅទីនេះបានទេ"
 }

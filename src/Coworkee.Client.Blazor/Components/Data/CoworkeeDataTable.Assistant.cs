@@ -40,6 +40,8 @@ public partial class CoworkeeDataTable<T> : IAssistantTable
 
     Task IAssistantTable.SetColumnsAsync(IReadOnlyList<string> visible) => InvokeAsync(() => SetColumnsAsync(visible));
 
+    Task<AssistantCreateStatus> IAssistantTable.OpenCreateAsync(IReadOnlyDictionary<string, string>? values) => OpenCreateAsync(values);
+
     private void JoinSurface() => _onSurface = Services.GetService(typeof(AssistantSurface)) is AssistantSurface surface ? surface.Register(this) : null;
 
     private void LeaveSurface() => _onSurface?.Dispose();

@@ -38,10 +38,7 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
     public async Task<AssistantActionResult> RunAsync(JsonElement arguments, CancellationToken cancellationToken)
     {
         var tables = surface.Tables;
-        var wanted = AssistantArguments.String(arguments, "table");
-        var table = wanted is null
-            ? (tables.Count == 1 ? tables[0] : null)
-            : tables.FirstOrDefault(t => Same(t.EntitySet, wanted) || Same(t.Key, wanted));
+        var table = Find(tables, AssistantArguments.String(arguments, "table"));
         if (table is null)
         {
             return new AssistantActionResult(false, l["No list to change on this page"], Answer: new NoTable("no_table", [.. tables.Select(t => t.EntitySet)]));
@@ -197,6 +194,11 @@ internal sealed class AssistantSetTableStateAction(AssistantSurface surface, ITa
     };
 
     // "Transport mode", "transportMode" and "TRANSPORT_MODE" are one name
+    /// <summary>The list the model named (entity set or key, loosely), else the only one on the page.</summary>
+    internal static IAssistantTable? Find(IReadOnlyList<IAssistantTable> tables, string? wanted) => wanted is null
+        ? (tables.Count == 1 ? tables[0] : null)
+        : tables.FirstOrDefault(t => Same(t.EntitySet, wanted) || Same(t.Key, wanted));
+
     private static bool Same(string? a, string? b) =>
         a is not null && b is not null && (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) || (Normalize(a) is { Length: > 0 } name && name == Normalize(b)));
 

@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Mencari tempat: {0}",
   "There is no tab {0}": "Tidak ada tab {0}",
   "Opened the tab {0}": "Tab {0} dibuka",
-  "Looked for settings: {0}": "Mencari pengaturan: {0}"
+  "Looked for settings: {0}": "Mencari pengaturan: {0}",
+  "Opened the create form": "Formulir pembuatan dibuka",
+  "Opened the create form without values": "Formulir pembuatan dibuka tanpa nilai",
+  "This list cannot create records here": "Daftar ini tidak dapat membuat data di sini"
 }

@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Αναζήτηση θέσεων: {0}",
   "There is no tab {0}": "Δεν υπάρχει καρτέλα {0}",
   "Opened the tab {0}": "Άνοιξε η καρτέλα {0}",
-  "Looked for settings: {0}": "Αναζήτηση ρυθμίσεων: {0}"
+  "Looked for settings: {0}": "Αναζήτηση ρυθμίσεων: {0}",
+  "Opened the create form": "Άνοιξε η φόρμα δημιουργίας",
+  "Opened the create form without values": "Άνοιξε η φόρμα δημιουργίας χωρίς τιμές",
+  "This list cannot create records here": "Αυτή η λίστα δεν μπορεί να δημιουργήσει εγγραφές εδώ"
 }

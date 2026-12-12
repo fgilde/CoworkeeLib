@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "위치 검색: {0}",
   "There is no tab {0}": "{0} 탭이 없음",
   "Opened the tab {0}": "{0} 탭을 열었음",
-  "Looked for settings: {0}": "설정 검색: {0}"
+  "Looked for settings: {0}": "설정 검색: {0}",
+  "Opened the create form": "생성 양식을 열었음",
+  "Opened the create form without values": "값 없이 생성 양식을 열었음",
+  "This list cannot create records here": "이 목록에서는 여기서 레코드를 만들 수 없음"
 }

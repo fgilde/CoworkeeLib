@@ -196,7 +196,7 @@
                        OnClick="() => DeleteAsync(_selected.ToList())" data-testid="delete-selected">@L["Delete {0}", _selected.Count]</MudButton>
         </PermissionGate>
     }
-    @if (OnCreate.HasDelegate)
+    @if (HasCreate)
     {
         <PermissionGate Permission="@CreatePermission">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Size="Size.Small" Class="ml-2 mb-2"

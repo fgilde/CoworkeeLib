@@ -161,4 +161,53 @@ public sealed class AssistantSurfaceTests : ClientTestBase
         table.Instance.Dispose();
         surface.Tables.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Open_create_opens_the_tables_create_dialog_prefilled()
+    {
+        IReadOnlyDictionary<string, string>? received = null;
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, DataTableStateTests.Columns())
+            .Add(t => t.OnCreateWith, values => received = values));
+
+        var answer = await RunAsync("open_create", JsonSerializer.Serialize(new { values = new { name = "Drill", Hack = "x", Id = Guid.Empty.ToString(), Category = new string('x', 501) } }));
+
+        answer.GetProperty("status").GetString().ShouldBe("opened");
+        // known writable properties only, in their own spelling; never the key, nothing too long
+        table.WaitForAssertion(() => received.ShouldNotBeNull().ShouldBe(new Dictionary<string, string> { ["Name"] = "Drill" }));
+    }
+
+    [Fact]
+    public async Task Open_create_without_values_support_opens_the_plain_dialog()
+    {
+        var opened = 0;
+        var table = Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, DataTableStateTests.Columns()).Add(t => t.OnCreate, () => opened++));
+
+        var answer = await RunAsync("open_create", """{"values":{"Name":"Drill"}}""");
+
+        answer.GetProperty("status").GetString().ShouldBe("opened_without_values");
+        table.WaitForAssertion(() => opened.ShouldBe(1));
+    }
+
+    [Fact]
+    public async Task Open_create_answers_no_create_without_create_or_permission()
+    {
+        var opened = 0;
+        Api.GetMyPermissionsAsync(default).ReturnsForAnyArgs([]);
+        Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, DataTableStateTests.Columns())
+            .Add(t => t.OnCreate, () => opened++).Add(t => t.CreatePermission, "Gadgets.Create"));
+
+        var refused = await RunAsync("open_create", "{}");
+
+        refused.GetProperty("status").GetString().ShouldBe("no_create");
+        opened.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Open_create_answers_no_create_for_a_list_that_creates_nothing_and_no_table_without_one()
+    {
+        (await RunAsync("open_create", "{}")).GetProperty("status").GetString().ShouldBe("no_table");
+        Render<CoworkeeDataTable<Gadget>>(p => p.Add(t => t.EntitySet, "Gadgets").Add(t => t.Columns, DataTableStateTests.Columns()));
+
+        (await RunAsync("open_create", "{}")).GetProperty("status").GetString().ShouldBe("no_create");
+    }
 }

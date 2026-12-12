@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Aranan yerler: {0}",
   "There is no tab {0}": "{0} sekmesi yok",
   "Opened the tab {0}": "{0} sekmesi açıldı",
-  "Looked for settings: {0}": "Aranan ayarlar: {0}"
+  "Looked for settings: {0}": "Aranan ayarlar: {0}",
+  "Opened the create form": "Oluşturma formu açıldı",
+  "Opened the create form without values": "Oluşturma formu değerler olmadan açıldı",
+  "This list cannot create records here": "Bu liste burada kayıt oluşturamaz"
 }

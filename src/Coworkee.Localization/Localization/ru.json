@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Поиск мест: {0}",
   "There is no tab {0}": "Вкладки {0} нет",
   "Opened the tab {0}": "Открыта вкладка {0}",
-  "Looked for settings: {0}": "Поиск настроек: {0}"
+  "Looked for settings: {0}": "Поиск настроек: {0}",
+  "Opened the create form": "Открыта форма создания",
+  "Opened the create form without values": "Открыта форма создания без значений",
+  "This list cannot create records here": "Этот список не может создавать записи здесь"
 }

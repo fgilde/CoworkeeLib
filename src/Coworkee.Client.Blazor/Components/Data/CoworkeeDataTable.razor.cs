@@ -422,9 +422,19 @@ public partial class CoworkeeDataTable<T> : IDisposable
         await SelectedItemsChanged.InvokeAsync(selected);
     }
 
-    private async Task CreateAsync()
+    private async Task CreateAsync() => await CreateAsync(null);
+
+    private async Task CreateAsync(IReadOnlyDictionary<string, string>? values)
     {
-        await OnCreate.InvokeAsync();
+        if (OnCreateWith.HasDelegate && (values is not null || !OnCreate.HasDelegate))
+        {
+            await OnCreateWith.InvokeAsync(values ?? new Dictionary<string, string>());
+        }
+        else
+        {
+            await OnCreate.InvokeAsync();
+        }
+
         await ReloadAsync();
     }
 

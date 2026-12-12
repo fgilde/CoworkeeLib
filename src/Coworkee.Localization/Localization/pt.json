@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Locais procurados: {0}",
   "There is no tab {0}": "Não existe a aba {0}",
   "Opened the tab {0}": "Aba {0} aberta",
-  "Looked for settings: {0}": "Configurações procuradas: {0}"
+  "Looked for settings: {0}": "Configurações procuradas: {0}",
+  "Opened the create form": "Formulário de criação aberto",
+  "Opened the create form without values": "Formulário de criação aberto sem valores",
+  "This list cannot create records here": "Esta lista não pode criar registros aqui"
 }

@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Hledání míst: {0}",
   "There is no tab {0}": "Karta {0} neexistuje",
   "Opened the tab {0}": "Otevřena karta {0}",
-  "Looked for settings: {0}": "Hledání nastavení: {0}"
+  "Looked for settings: {0}": "Hledání nastavení: {0}",
+  "Opened the create form": "Otevřen formulář pro vytvoření",
+  "Opened the create form without values": "Otevřen formulář pro vytvoření bez hodnot",
+  "This list cannot create records here": "Tento seznam zde nemůže vytvářet záznamy"
 }

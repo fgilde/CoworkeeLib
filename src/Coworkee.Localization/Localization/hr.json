@@ -3304,5 +3304,8 @@
   "Looked for places: {0}": "Traženje mjesta: {0}",
   "There is no tab {0}": "Nema kartice {0}",
   "Opened the tab {0}": "Otvorena kartica {0}",
-  "Looked for settings: {0}": "Traženje postavki: {0}"
+  "Looked for settings: {0}": "Traženje postavki: {0}",
+  "Opened the create form": "Otvoren obrazac za stvaranje",
+  "Opened the create form without values": "Otvoren obrazac za stvaranje bez vrijednosti",
+  "This list cannot create records here": "Ovaj popis ovdje ne može stvarati zapise"
 }
