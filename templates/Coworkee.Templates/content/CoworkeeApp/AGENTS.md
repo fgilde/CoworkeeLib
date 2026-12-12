@@ -51,6 +51,7 @@ coworkee migrations add AddSales
 - Endpoints: `app.MapCoworkeeApi("/api/v1/<plural>").RequireAuthorization()`, each one dispatches a request and returns `.ToHttpResult()`. OData sets: `AddODataEntity<T>("<Plural>", <View permission>)`.
 - A request can carry its route instead (`[Get("/api/v1/<plural>/{id:guid}")]`, `[Post]`, `[Put]`, `[Delete]`): `UseCoworkee` maps it, no endpoint class. Services can carry Nextended's `[RegisterAs(typeof(IService), ServiceLifetime = ...)]` instead of `services.Add...` in the module.
 - Pages: `@attribute [Authorize(Policy = PermissionPolicy.Prefix + <View permission>)]`, `CoworkeeDataTable` for lists, code in a `.razor.cs` partial next to the `.razor` file. Texts through `L["English text"]`, translations in `MyApp.Contracts/Localization/<culture>.json`.
+- Detail pages: `[EntityPage("/<plural>/{Id}")]` on the result DTO (or on the create request, `{Result}` for a returned id) so the assistant can open created records; `[AssistantPage(Description = ...)]` on a page tells it what the page is for.
 - Theme: own look settings are properties of `MyAppTheme` (theme editor, saved with the theme, `ThemeService.Theme`), their editors go into `ObjectEdit/MyAppThemeEditMeta.cs`.
 - Forms: a form configuration used in several places is a class implementing `IObjectMetaConfiguration<T>` in `ObjectEdit/` (applies to every object form of `T`); one used by a single page stays in its `Configure` method.
 - Show files with MudBlazor.Extensions' `MudExFileDisplay` (absolute URL); do not build own previews or viewers.

@@ -326,6 +326,18 @@ Den Claim `sub` nicht selbst parsen.
 <UserAvatar UserId="message.FromUserId" Size="Size.Small" ShowTooltip="true" />
 ```
 
+## Stellen, die der Assistent zeigen kann
+
+Der [Assistent](../modules/ai.md#den-nutzer-fuhren) zeigt dem Benutzer mit einer Markierung (`highlight`), wo etwas ist. Das Layout kennzeichnet seine Stellen: Menüeinträge und -gruppen (`data-nav`, `data-nav-group`; die Navigation und die Gruppen über einem Eintrag öffnen zuerst), Elemente der App-Leiste (`appbar:<id>`), die Reiter von Einstellungen, Konto und Benutzerdetail (`data-guide-tabs`, Reiter-Knöpfe `cw-guide-tab-<reiter>`), jedes Feld der Einstellungen (`setting:<reiter>:<name>`; der Reiter ist der Abschnitt einer App-Einstellung, `system`, `tenant` oder `user`) und die *Neu*-Knöpfe der Admin-Seiten (`action:<seite>:new`). Eigene Stellen markiert `GuideAnchor`; es rendert `display: contents` und lässt das Layout unverändert:
+
+```razor
+<GuideAnchor Key="action:orders:import" Label="@L["Import orders"]">
+    <MudButton OnClick="ImportAsync">@L["Import"]</MudButton>
+</GuideAnchor>
+```
+
+`SettingsFormRules.Apply(meta, anchorOf)` markiert die Felder eines eigenen Einstellungsformulars.
+
 ## Kontoseite
 
 `/profile` enthält die Tabs Profil (Bild, Name, Telefon, Adresse), Sicherheit, Benachrichtigungen, Einstellungen und Datenschutz (Schlüssel `security`, `notifications`, `settings`, `privacy`); `/profile/{key}` öffnet einen direkt. Mit einem `ProfileTab` fügst du eigene hinzu:

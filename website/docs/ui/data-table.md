@@ -334,7 +334,7 @@ Everything the user arranges is part of the table's state and can be saved, shar
 - **Sorting**: click several headers to sort by more than one column.
 - **Density**: the density button switches between compact and comfortable rows; without a choice the theme decides.
 - **Views**: the bookmark menu saves the current state under a name: search, facets (with the views users picked), column filters, the advanced filter, column order, visibility and widths, grouping, sorting, page size and density. A click brings it back, the save button overwrites it with the current state, the star makes it the default that opens with the table. *Reset* returns to the declared columns without filters.
-- **Sharing**: the link button copies an address that opens the table exactly as it is, layout included. The address bar itself keeps search, facets, column filters and the advanced filter (`?products=...`), so a filtered list can be reloaded and bookmarked. `UrlState="false"` turns that off, `StateKey` names the parameter when a page shows two tables of one set.
+- **Sharing**: the link button copies an address that opens the table exactly as it is, layout included. The address bar itself keeps search, facets, column filters and the advanced filter (`?products=...`), so a filtered list can be reloaded and bookmarked. `UrlState="false"` turns that off, `StateKey` names the parameter when a page shows two tables of one set. The table also follows the address: a link or the assistant that changes `?products=...` on the open page applies its search and filters, the layout stays.
 
 ```razor
 <CoworkeeDataTable T="ProductDto" EntitySet="Products" Expand="Brand" ...>
@@ -422,6 +422,21 @@ Classes of your own work the same way; style them on `tr.your-class > td`. Click
 The export button of the tool bar (`Exportable`, on by default) offers Excel, CSV and JSON of the current view: filter, search, facets, sort and the visible property columns of the row itself (columns through a navigation such as `Brand.Name` are left out) with the column titles as headers, named after `ExportFileName` (also the name of the file the server writes). For an OData set the server writes the file: a dialog shows the phase, the rows and the percent with *Cancel*, saves the file through a one-time link and hands a large export to the background, which ends with a notice to download it; too many exports at once (`429`), an invalid query, a timeout or a lost connection show as errors. *Schedule export* (permission `DataTransfer.ExportSchedules`) mails the same view on a schedule. See [import and export](../web/import-export.md#progress-stream-and-one-time-download).
 
 `ExportProgressDialog.ShowAsync(dialogs, title, entitySet, query, fileName)` runs the same dialog from a button of your own; `ExportQueries.Of(format, odataQuery, columns, fileName)` builds the query; columns are field names or `(Field, Header)` pairs, escaped with `ExportColumns.Format`. CSV exports, of the server and of a `DataSource`, escape values that spreadsheet programs would run as formulas.
+
+## The assistant and the table
+
+Every table is a list the [assistant](../modules/ai.md#guiding-the-user) can read and change on the user's behalf (`read_page`, `set_table_state`) and show (`highlight`): the search field, *New*, export, views and columns carry the anchors `table:<key>:search|new|export|views|columns` (`data-guide`), each facet `facet:<key>:<group>`, each row the class `cw-guide-row-<id>` under `data-guide-table="<key>"` (anchor `row:<key>:<id>`). `<key>` is `StateKey`, else the entity set in lower case.
+
+`OnCreateWith` takes the values of the assistant's `open_create` ("show me how to add a drill" opens the create dialog with *Drill* filled in); the user saves himself. Keys are properties of the row type (never `Id`), values at most 500 characters. The *New* button calls it with no values when `OnCreate` is not set.
+
+```razor
+<CoworkeeDataTable T="ProductDto" EntitySet="Products" OnCreateWith="CreateAsync" CreatePermission="@CatalogPermissions.Manage" ... />
+
+@code {
+    private Task CreateAsync(IReadOnlyDictionary<string, string> values) =>
+        ProductDialog.ShowAsync(Dialogs, new ProductForm { Name = values.GetValueOrDefault("Name") ?? string.Empty });
+}
+```
 
 ## Edit dialogs
 
