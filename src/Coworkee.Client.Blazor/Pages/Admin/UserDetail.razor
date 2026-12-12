@@ -2,6 +2,7 @@
 @using MudBlazor.Extensions.Components.ObjectEdit
 @using MudBlazor.Extensions.Components.ObjectEdit.Options
 @using Coworkee.Client.Blazor.Components.Users
+@implements IDisposable
 
 <PageTitle>@(_user?.Email ?? "User")</PageTitle>
 <EntityWatch EntityType="User" EntityId="Id" ReturnHref="@Links.Href("/admin/users")" />
@@ -82,7 +83,7 @@ else
     </MudPaper>
 
     <div data-guide-tabs="user" style="display:contents">
-    <MudTabs Outlined="true" Rounded="true" Border="true" TabPanelsClass="pa-4" data-testid="user-tabs">
+    <MudTabs @ref="_tabHost" Outlined="true" Rounded="true" Border="true" TabPanelsClass="pa-4" data-testid="user-tabs">
         <MudTabPanel Text="@L["General"]" Icon="@Icons.Material.Outlined.Person" data-testid="user-tab-general" Class="cw-guide-tab-general">
             <MudGrid>
                 <MudItem xs="12" md="7">

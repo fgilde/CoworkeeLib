@@ -3297,5 +3297,11 @@
   "No list to change on this page": "На цій сторінці немає списку для зміни",
   "Not found in the list: {0}": "Не знайдено в списку: {0}",
   "Changed the list: {0} rows": "Список змінено: {0} рядків",
-  "Looked for pages: {0}": "Пошук сторінок: {0}"
+  "Looked for pages: {0}": "Пошук сторінок: {0}",
+  "Got it": "Зрозуміло",
+  "Showed it on the page": "Показано на сторінці",
+  "Could not find {0} on the page": "{0} не знайдено на сторінці",
+  "Looked for places: {0}": "Пошук місць: {0}",
+  "There is no tab {0}": "Вкладки {0} немає",
+  "Opened the tab {0}": "Відкрито вкладку {0}"
 }

@@ -3297,5 +3297,11 @@
   "No list to change on this page": "Ingen liste at ændre på denne side",
   "Not found in the list: {0}": "Ikke fundet i listen: {0}",
   "Changed the list: {0} rows": "Listen er ændret: {0} rækker",
-  "Looked for pages: {0}": "Søgte efter sider: {0}"
+  "Looked for pages: {0}": "Søgte efter sider: {0}",
+  "Got it": "Forstået",
+  "Showed it on the page": "Vist på siden",
+  "Could not find {0} on the page": "Kunne ikke finde {0} på siden",
+  "Looked for places: {0}": "Søgte efter steder: {0}",
+  "There is no tab {0}": "Der er ingen fane {0}",
+  "Opened the tab {0}": "Åbnede fanen {0}"
 }

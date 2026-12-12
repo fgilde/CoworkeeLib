@@ -232,6 +232,18 @@ public partial class AssistantConversation : IAsyncDisposable
             return;
         }
 
+        // a coach mark of the last answer goes when the user asks the next question
+        if (Services.GetService<GuideSpotlight>() is { } spotlight)
+        {
+            try
+            {
+                await spotlight.DismissAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+
         List<AiFileDto> files = [.. _files];
         var shown = files.Count == 0 ? text : $"{text}\n\n📎 {string.Join(", ", files.Select(f => f.Name))}".TrimStart();
         _input = null;

@@ -19,7 +19,8 @@ public sealed class AssistantUiContext(
     VisibleNavigation navigation, IOptions<NavigationMenuOptions> menu, AuthenticationStateProvider authentication, NavigationManager nav, ThemeService themes, LayoutPreferences layout,
     CoworkeeLocalizer l, IEnumerable<IAssistantClientAction> actions, Data.IClientDataCache? cache = null)
 {
-    public async Task<AiUiContext> BuildAsync(CancellationToken cancellationToken)
+    /// <summary>The pages of the menu the user sees, translated, with their menu path; Home first when the menu shows it.</summary>
+    public async Task<List<AiUiPage>> MenuAsync()
     {
         var options = menu.Value;
         var user = (await authentication.GetAuthenticationStateAsync()).User;
@@ -35,6 +36,12 @@ public sealed class AssistantUiContext(
             pages.Insert(0, new AiUiPage(l[options.HomeTitle], "/"));
         }
 
+        return pages;
+    }
+
+    public async Task<AiUiContext> BuildAsync(CancellationToken cancellationToken)
+    {
+        var pages = await MenuAsync();
         var path = "/" + nav.ToBaseRelativePath(nav.Uri).Split('?', '#')[0];
         var current = pages.Where(p => p.Href == "/" ? path == "/" : path.StartsWith(p.Href, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(p => p.Href.Length)

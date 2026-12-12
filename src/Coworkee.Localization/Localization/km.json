@@ -3297,5 +3297,11 @@
   "No list to change on this page": "គ្មានបញ្ជីដើម្បីផ្លាស់ប្ដូរនៅលើទំព័រនេះទេ",
   "Not found in the list: {0}": "រកមិនឃើញក្នុងបញ្ជី៖ {0}",
   "Changed the list: {0} rows": "បានផ្លាស់ប្ដូរបញ្ជី៖ {0} ជួរ",
-  "Looked for pages: {0}": "បានស្វែងរកទំព័រ៖ {0}"
+  "Looked for pages: {0}": "បានស្វែងរកទំព័រ៖ {0}",
+  "Got it": "យល់ហើយ",
+  "Showed it on the page": "បានបង្ហាញនៅលើទំព័រ",
+  "Could not find {0} on the page": "រកមិនឃើញ {0} នៅលើទំព័រ",
+  "Looked for places: {0}": "បានស្វែងរកកន្លែង៖ {0}",
+  "There is no tab {0}": "គ្មានផ្ទាំង {0} ទេ",
+  "Opened the tab {0}": "បានបើកផ្ទាំង {0}"
 }

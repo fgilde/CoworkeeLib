@@ -3297,5 +3297,11 @@
   "No list to change on this page": "Geen lijst om te wijzigen op deze pagina",
   "Not found in the list: {0}": "Niet gevonden in de lijst: {0}",
   "Changed the list: {0} rows": "Lijst gewijzigd: {0} rijen",
-  "Looked for pages: {0}": "Pagina's gezocht: {0}"
+  "Looked for pages: {0}": "Pagina's gezocht: {0}",
+  "Got it": "Begrepen",
+  "Showed it on the page": "Op de pagina getoond",
+  "Could not find {0} on the page": "{0} niet gevonden op de pagina",
+  "Looked for places: {0}": "Plekken gezocht: {0}",
+  "There is no tab {0}": "Er is geen tabblad {0}",
+  "Opened the tab {0}": "Tabblad {0} geopend"
 }

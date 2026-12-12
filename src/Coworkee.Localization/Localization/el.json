@@ -3297,5 +3297,11 @@
   "No list to change on this page": "Δεν υπάρχει λίστα για αλλαγή σε αυτή τη σελίδα",
   "Not found in the list: {0}": "Δεν βρέθηκε στη λίστα: {0}",
   "Changed the list: {0} rows": "Η λίστα άλλαξε: {0} γραμμές",
-  "Looked for pages: {0}": "Αναζήτηση σελίδων: {0}"
+  "Looked for pages: {0}": "Αναζήτηση σελίδων: {0}",
+  "Got it": "Κατάλαβα",
+  "Showed it on the page": "Εμφανίστηκε στη σελίδα",
+  "Could not find {0} on the page": "Δεν βρέθηκε το {0} στη σελίδα",
+  "Looked for places: {0}": "Αναζήτηση θέσεων: {0}",
+  "There is no tab {0}": "Δεν υπάρχει καρτέλα {0}",
+  "Opened the tab {0}": "Άνοιξε η καρτέλα {0}"
 }

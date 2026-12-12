@@ -1,9 +1,10 @@
 @attribute [Authorize(Policy = "perm:" + SettingsPermissions.Manage)]
+@implements IDisposable
 
 <PageHeader Title="Settings" />
 <StickyMergeTabs>
     <div data-guide-tabs="settings" style="display:contents">
-    <MudTabs Elevation="0" Outlined="true">
+    <MudTabs @ref="_tabs" Elevation="0" Outlined="true">
         @if (_system)
         {
             @foreach (var registration in Sections)
