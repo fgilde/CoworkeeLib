@@ -397,7 +397,7 @@ Dispose it with `await using`. The library's own end-to-end tests run the loader
 | Endpoint | |
 |---|---|
 | `GET /widgets/cw.js`, `GET /widgets/manifest.json` | the loader and the components with their attributes, events and CSS parts (any origin) |
-| `GET /widgets/_framework/…`, `GET /_content/…` | the files of the widgets app; every answer carries `Access-Control-Allow-Origin: *`, also to a request without `Origin`, because the browser hands its cached copy of a fingerprinted file to every page of the same site |
+| `GET /widgets/_framework/…`, `GET /_content/…` | the files of the widgets app; every answer carries `Access-Control-Allow-Origin: *`, also to a request without `Origin`, because the browser hands its cached copy of a fingerprinted file to every page of the same site; the *As me* frame asks with `?cw-cors=1`, a cache entry of its own, so copies cached without the header (up to 0.1.54) are never handed to it |
 | `GET /widgets/frame?tag=&attrs=&key=&theme=&culture=&hostile=1&events=&bff=1` | the preview page of one component; only the app's own pages may frame it; `bff=1` (served by the backend at `/bff/widgets/frame`) calls the API through the app's backend with its cookie, without key or token |
 | `GET /widgets/login?origin=&key=&silent=&culture=` | the popup sign-in |
 | `GET /api/v1/widgets?columns=true` | base address, manifest and the OData sets the caller may read, with their entity types (`WidgetsInfoDto`; an anonymous caller gets only sets without a permission); with `columns=true` also each set's properties `$select` takes from the caller (`Columns`) |

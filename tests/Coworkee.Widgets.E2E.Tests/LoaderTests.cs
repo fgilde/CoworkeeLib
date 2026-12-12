@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -24,11 +25,23 @@ public sealed class LoaderTests(E2EHost fixture)
         return host;
     }
 
+    private static ConcurrentQueue<string> RuntimeFiles(HostPage host)
+    {
+        var files = new ConcurrentQueue<string>();
+        host.Context.Request += (_, r) =>
+        {
+            if (r.Url.Contains("/widgets/_framework/", StringComparison.Ordinal) && Regex.IsMatch(r.Url, @"\.(wasm|dat)(\?|$)")) files.Enqueue(r.Url);
+        };
+        return files;
+    }
+
     [Fact]
     public async Task Widgets_boot_cross_origin_with_one_script()
     {
         fixture.RequireApp();
-        await using var host = await fixture.OpenAsync(fixture.Site("host.html"));
+        await using var host = await fixture.OpenAsync();
+        var files = RuntimeFiles(host);
+        await host.Page.GotoAsync(fixture.Site("host.html"));
 
         await host.Page.EvaluateAsync("() => cw.ready");
         await host.ReadyAsync();
@@ -38,6 +51,9 @@ public sealed class LoaderTests(E2EHost fixture)
         await Expect(host.Page.Locator("#table tr.cw-data-table__row")).ToHaveCountAsync(4);
         (await TextsAsync(host.Page.Locator("#table tr.cw-data-table__row"))).ShouldBe(["Alpha", "Bravo", "Charlie", "Delta"]);
         (await host.Page.EvaluateAsync<int>("() => document.querySelectorAll('script[src$=\"cw.js\"]').length")).ShouldBe(1);
+        // a foreign site loads the runtime under its plain addresses, cached as the API serves them
+        files.ShouldNotBeEmpty();
+        files.ShouldAllBe(url => !url.Contains("cw-cors"));
         host.Errors.ShouldBeEmpty();
     }
 
@@ -306,10 +322,15 @@ public sealed class LoaderTests(E2EHost fixture)
         await using var host = await fixture.OpenAsync();
         await host.Context.AddCookiesAsync([new Cookie { Name = E2EHost.SessionCookie, Value = "1", Url = fixture.Portal("") }]);
         fixture.BackendRequests.Clear();
+        var files = RuntimeFiles(host);
         await host.Page.GotoAsync(fixture.Portal("portal-bff.html"));
         var frame = host.Page.FrameLocator("iframe");
 
         await Expect(frame.Locator("tr.cw-data-table__row").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        // the runtime's files under a cache key of their own: copies the API's pages cached without Access-Control-Allow-Origin (up to 0.1.54) are
+        // not handed to this frame; the files still pass their integrity check
+        files.ShouldNotBeEmpty();
+        files.ShouldAllBe(url => url.Contains("cw-cors=1"));
         (await frame.Locator("tr.cw-data-table__row").CountAsync()).ShouldBeGreaterThanOrEqualTo(4);
         var reads = fixture.BackendRequests.Where(r => r.Path.StartsWith("/odata/Notes", StringComparison.Ordinal)).ToList();
         reads.ShouldNotBeEmpty();
