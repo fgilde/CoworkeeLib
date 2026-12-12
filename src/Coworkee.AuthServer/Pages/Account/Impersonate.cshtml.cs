@@ -45,8 +45,11 @@ public sealed class ImpersonateModel(
         }
 
         // the impersonation itself never outlives the browser; "Back to my account" restores a persistent own sign-in
-        var persistent = (await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Properties?.IsPersistent == true;
-        await signIn.SignInWithClaimsAsync(target, isPersistent: false, AuthImpersonation.StartClaims(impersonator, persistent, clock.GetUtcNow()));
+        var cookie = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        var persistent = cookie.Properties?.IsPersistent == true;
+        // the impersonator's own sign-in time rides along (from his cookie, or the claim of an impersonation he is in) for "Back to my account"
+        var authTime = AuthSessions.AuthTimeOf(cookie) ?? AuthImpersonation.ImpersonatorAuthTime(User);
+        await signIn.SignInWithClaimsAsync(target, isPersistent: false, AuthImpersonation.StartClaims(impersonator, persistent, clock.GetUtcNow(), authTime));
         logger.Started(impersonator.Id, target.Id, redeemed.TenantId);
         await HttpContext.RequestServices.GetRequiredService<Application.Auditing.ISecurityLog>().WriteAsync(new Application.Auditing.SecurityLogEntry(
             Contracts.Auditing.SecurityActions.ImpersonationStarted, target.Id, target.TenantId, ImpersonatorId: impersonator.Id));

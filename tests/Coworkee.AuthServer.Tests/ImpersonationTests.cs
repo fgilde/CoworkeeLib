@@ -131,6 +131,29 @@ public sealed class ImpersonationTests(AuthApp app) : IAsyncLifetime
         (await flow.Browser.GetAsync("/Account/Manage", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    // "Log in as" and "Back to my account" check no password: they must not count as a fresh sign-in (the environment view asks for one)
+    [Fact]
+    public async Task Neither_log_in_as_nor_back_to_my_account_is_a_fresh_sign_in()
+    {
+        var bob = await CreateUserAsync("bob@acme.test");
+        var flow = new OidcFlow(app);
+        var own = Jwt(await flow.SignInAsync("admin@acme.test", "Admin#12345"), "access_token");
+        app.Clock.Shift = TimeSpan.FromMinutes(10);
+
+        var impersonated = await ImpersonateAsync(flow, bob);
+        Jwt(impersonated, "access_token").ShouldNotContainKey("auth_time");
+        // a sign-in without its time (an old cookie, or one as another user) is too old for any max_age
+        flow.Extra["max_age"] = "3600";
+        (await flow.AuthorizeAsync()).Headers.Location!.AbsolutePath.ShouldBe("/Account/Login");
+        flow.Extra.Remove("max_age");
+        app.Clock.Shift = TimeSpan.FromMinutes(20);
+        (await flow.PostFormAsync("/Account/StopImpersonation?returnUrl=%2F", [])).Item1.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        var back = Jwt(await flow.RedeemAsync(await flow.FollowAsync(await flow.AuthorizeAsync())), "access_token");
+        back["sub"].ShouldBe(_setup.AdminUserId.ToString());
+        back["auth_time"].ShouldBe(own["auth_time"]);
+    }
+
     [Fact]
     public async Task Signing_the_impersonator_out_everywhere_ends_the_impersonation_on_the_next_refresh()
     {

@@ -40,6 +40,25 @@ internal static class AuthSessions
     /// <summary>Cookie item: when the user signed in interactively (unix seconds); renewals keep it, the tokens carry it as <c>auth_time</c>.</summary>
     public const string AuthTimeItem = "coworkee_auth_time";
 
+    // the time a sign-in of this request may stamp: set only where a credential was checked (or "Back to my account" restores the old one)
+    private const string SignedInAtItem = "coworkee:signed-in-at";
+
+    /// <summary>
+    /// This request checked a credential (password, second factor, passkey, external provider, registration): the cookie it signs in with gets
+    /// the time as <see cref="AuthTimeItem"/>. A sign-in without it ("Log in as") carries no time, which no <c>max_age</c> and no step-up accepts.
+    /// </summary>
+    public static void CredentialChecked(HttpContext context) =>
+        context.Items[SignedInAtItem] = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+
+    /// <summary>"Back to my account": the impersonator's cookie gets the time of his own sign-in again, not a new one.</summary>
+    internal static void RestoreAuthTime(HttpContext context, DateTimeOffset? authTime)
+    {
+        if (authTime is { } at)
+        {
+            context.Items[SignedInAtItem] = at;
+        }
+    }
+
     /// <summary>Query parameter the authorization adds to its return URL when the client asked for a fresh sign-in (<c>prompt=login</c>, <c>max_age</c>).</summary>
     public const string FreshSignInMarker = "coworkee_reauth";
 
@@ -65,8 +84,13 @@ internal static class AuthSessions
             return;
         }
 
-        // a new sign-in: password, second factor, passkey, external provider or "Log in as"
-        context.Properties.Items[AuthTimeItem] = now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // a new sign-in; only one that checked a credential says when (see CredentialChecked)
+        context.Properties.Items.Remove(AuthTimeItem);
+        if (http.Items[SignedInAtItem] is DateTimeOffset signedInAt)
+        {
+            context.Properties.Items[AuthTimeItem] = signedInAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return;

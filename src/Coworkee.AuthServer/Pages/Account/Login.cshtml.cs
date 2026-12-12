@@ -115,6 +115,8 @@ public sealed class LoginModel(
             return Page();
         }
 
+        // the cookie signs in only when the password was right
+        AuthSessions.CredentialChecked(HttpContext);
         var result = await signIn.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
         return await FinishAsync(user, result, returnUrl, "Email or password is not correct.", "password");
     }
@@ -181,6 +183,7 @@ public sealed class LoginModel(
 
     private async Task<SignInResult> SignInAsync(User user)
     {
+        AuthSessions.CredentialChecked(HttpContext);
         await signIn.SignInAsync(user, isPersistent: false);
         return SignInResult.Success;
     }
