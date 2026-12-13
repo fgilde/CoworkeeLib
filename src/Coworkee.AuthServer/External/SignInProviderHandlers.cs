@@ -89,7 +89,7 @@ internal sealed class SignInProviderHandlers(
             && ExternalProviderBrands.For(command.Provider.Type).Fields
                 .FirstOrDefault(f => f.Secret && string.IsNullOrWhiteSpace(Secret(command.Provider, f.Name)) && (f.Required || Stored(row, f.Name) is not null)) is { } missing)
         {
-            return Error.Validation($"Provider.{missing.Name}", $"Enter the {missing.Name} again: the provider's address or client changed.");
+            return Error.Validation($"Provider.{missing.Name}", SignInProviderRequestValidator.EnterAgain[missing.Name]);
         }
 
         Apply(row, command.Provider);

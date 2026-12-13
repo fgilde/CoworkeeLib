@@ -8,6 +8,8 @@
     .cw-provider-tile-hint { font-size: .75rem; line-height: 1.3; color: var(--mud-palette-warning); }
     /* brand marks in their colors on a light tile, so dark marks stay visible in dark mode */
     .cw-provider-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: #fff; border: 1px solid var(--mud-palette-lines-default); }
+    /* a hidden private key keeps its line breaks: the textarea masks what it shows instead of becoming a password input */
+    .cw-masked textarea { -webkit-text-security: disc; }
 </style>
 
 <MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="sign-in-provider-dialog">
@@ -77,12 +79,16 @@
                     <div data-field="@name">
                         @if (field.Secret)
                         {
+                            var shown = _shown.Contains(name);
+                            var key = name == ExternalProviderFields.PrivateKey;
                             <MudTextField T="string" Value="@_values.GetValueOrDefault(name)" ValueChanged="v => Set(name, v)" Label="@Label(name)" Variant="Variant.Outlined"
                                           Immediate="true" Disabled="FromCode" Required="@(field.Required && Provider is null)"
-                                          InputType="@(name == ExternalProviderFields.PrivateKey ? InputType.Text : InputType.Password)"
-                                          Lines="@(name == ExternalProviderFields.PrivateKey ? 4 : 1)"
-                                          Placeholder="@(Provider is { HasSecret: true } ? Mask : null)" UserAttributes="@(new Dictionary<string, object> { ["autocomplete"] = "new-password" })"
-                                          Adornment="@(FromCode ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
+                                          InputType="@(key || shown ? InputType.Text : InputType.Password)" Lines="@(key ? 4 : 1)" Class="@(key && !shown ? "cw-masked" : null)"
+                                          Placeholder="@(Provider is { HasSecret: true } ? Mask : null)"
+                                          UserAttributes="@(new Dictionary<string, object> { ["autocomplete"] = "new-password", ["spellcheck"] = "false" })"
+                                          Adornment="@(FromCode ? Adornment.Start : Adornment.End)"
+                                          AdornmentIcon="@(FromCode ? Icons.Material.Outlined.Lock : shown ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)"
+                                          OnAdornmentClick="() => ToggleShown(name)" AdornmentAriaLabel="@L[shown ? "Hide" : "Show"]"
                                           Error="@(FieldError(field) is not null)" ErrorText="@FieldError(field)" HelperText="@Help(field)" />
                         }
                         else
@@ -96,13 +102,13 @@
 
                 <MudDivider />
                 <div data-field="name">
-                    <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Immediate="true" MaxLength="100" Disabled="FromCode" Placeholder="@brand.Name"
+                    <MudTextField T="string" Value="_name" ValueChanged="SetName" Label="@L["Name"]" Variant="Variant.Outlined" Immediate="true" MaxLength="100" Disabled="FromCode" Placeholder="@brand.Name"
                                   Adornment="@(FromCode ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
                                   Error="@(Error(nameof(SignInProviderRequest.DisplayName)) is not null)" ErrorText="@Error(nameof(SignInProviderRequest.DisplayName))"
                                   HelperText="@(FromCode ? L["Set in the code or configuration of the app"] : L["Names the provider in the list and among the linked accounts."])" />
                 </div>
                 <div data-field="label">
-                    <MudTextField T="string" @bind-Value="_label" Label="@L["Button label"]" Variant="Variant.Outlined" Immediate="true" MaxLength="100"
+                    <MudTextField T="string" Value="_label" ValueChanged="SetLabel" Label="@L["Button label"]" Variant="Variant.Outlined" Immediate="true" MaxLength="100"
                                   Placeholder="@(Provider?.DefaultButtonLabel ?? L["Sign in with {0}", Blank(_name) ?? brand.Name])"
                                   Error="@(Error(nameof(SignInProviderRequest.ButtonLabel)) is not null)" ErrorText="@Error(nameof(SignInProviderRequest.ButtonLabel))"
                                   HelperText="@L["The text of its button on the sign-in page; empty uses the default."]" />

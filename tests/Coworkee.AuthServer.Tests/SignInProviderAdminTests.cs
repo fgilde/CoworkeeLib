@@ -187,6 +187,49 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
         validator.Validate(Google()).IsValid.ShouldBeTrue();
     }
 
+    // the client translates a message like its own texts (ProblemTextHandler): each one is a fixed text with a German entry
+    [Fact]
+    public void Every_message_of_the_provider_rules_is_a_fixed_text_with_a_German_translation()
+    {
+        var all = Enum.GetValues<ExternalProviderType>().Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler), typeof(OpenIdConnectOptions))).ToList();
+        var creating = new SignInProviderRequestValidator(all) { SecretsRequired = true };
+        var tooLong = new string('a', 10_001);
+        var messages = new List<string>();
+        foreach (var type in Enum.GetValues<ExternalProviderType>())
+        {
+            messages.AddRange(creating.Validate(Request("Bad!", type)).Errors.Select(e => e.ErrorMessage));
+            messages.AddRange(creating.Validate(new SignInProviderRequest(tooLong, type, tooLong, tooLong, tooLong, tooLong, tooLong, tooLong, tooLong, tooLong, tooLong, tooLong,
+                tooLong, [tooLong, "two words", ""], false)).Errors.Select(e => e.ErrorMessage));
+            messages.AddRange(creating.Validate(new SignInProviderRequest("a\nb", type, "a\nb", null, "http://icon.test/a.png", "ftp://id.test", "a\nb", null, null, "not a host!",
+                null, null, null, null, false)).Errors.Select(e => e.ErrorMessage));
+        }
+
+        messages.AddRange(creating.Validate(Request("bad", (ExternalProviderType)99)).Errors.Select(e => e.ErrorMessage));
+        messages.AddRange(new SignInProviderRequestValidator([]).Validate(Google()).Errors.Select(e => e.ErrorMessage));
+        messages.AddRange(new CreateSignInProviderValidator(all).Validate(new CreateSignInProvider(null!)).Errors.Select(e => e.ErrorMessage));
+        messages.AddRange(new SetSignInProviderLabelValidator().Validate(new SetSignInProviderLabel(Guid.Empty, "a\n" + tooLong)).Errors.Select(e => e.ErrorMessage));
+        messages.AddRange(new ReorderSignInProvidersValidator().Validate(new ReorderSignInProviders([Guid.Empty, Guid.Empty])).Errors.Select(e => e.ErrorMessage));
+        messages.AddRange(SignInProviderRequestValidator.EnterAgain.Values);
+
+        var german = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(GermanTexts()))!;
+        var distinct = messages.Distinct(StringComparer.Ordinal).ToList();
+        distinct.ShouldContain("Enter the directory (tenant) ID.");
+        distinct.ShouldContain("Enter the private key.");
+        distinct.Count.ShouldBeGreaterThan(20);
+        distinct.Where(m => !german.ContainsKey(m)).ShouldBeEmpty("add the message to Coworkee.Localization's de.json");
+    }
+
+    private static string GermanTexts()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx")))
+        {
+            root = root.Parent!;
+        }
+
+        return Path.Combine(root.FullName, "src", "Coworkee.Localization", "Localization", "de.json");
+    }
+
     [Fact]
     public async Task A_change_on_another_host_reaches_the_sign_in_page_after_the_cache_drops()
     {

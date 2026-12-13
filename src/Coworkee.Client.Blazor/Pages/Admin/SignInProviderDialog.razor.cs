@@ -22,8 +22,10 @@ public partial class SignInProviderDialog
     private const string Mask = "••••";
 
     private readonly Dictionary<string, string?> _values = [];
+    private readonly HashSet<string> _shown = [];
     private ExternalProviderType? _type;
     private string _scheme = string.Empty;
+    private string _prefilled = string.Empty;
     private string? _name;
     private string? _label;
     private bool _trustEmail;
@@ -118,7 +120,8 @@ public partial class SignInProviderDialog
     private bool CanSave => !_saving && _type is not null && Changed
         && (FromCode || (SchemeProblem is null && SecretAgain is null && Fields.Where(f => f.Required && (!f.Secret || Provider is null)).All(f => Value(f.Name) is not null)));
 
-    private string? Callback => AuthUrl is null ? null : $"{AuthUrl}/signin-{Scheme}";
+    // only for a scheme that can be saved: another one would send the admin to register an address that never works
+    private string? Callback => AuthUrl is null || SchemeProblem is not null ? null : $"{AuthUrl}/signin-{Scheme}";
 
     protected override void OnInitialized()
     {
@@ -127,7 +130,9 @@ public partial class SignInProviderDialog
             return;
         }
 
-        (_type, _scheme, _name, _label, _trustEmail) = (provider.Type, provider.Scheme, provider.DisplayName, provider.ButtonLabel, provider.TrustEmail);
+        (_type, _scheme, _label, _trustEmail) = (provider.Type, provider.Scheme, provider.ButtonLabel, provider.TrustEmail);
+        // the server stores the brand's name when none is given: shown as the placeholder, so the name keeps following the brand
+        _name = FromCode || provider.DisplayName != Brand.Name ? provider.DisplayName : null;
         _values[F.Authority] = provider.Authority;
         _values[F.ClientId] = provider.ClientId;
         _values[F.TenantId] = provider.TenantId;
@@ -141,9 +146,9 @@ public partial class SignInProviderDialog
     private void Choose(ExternalProviderType type)
     {
         // a scheme the admin typed stays; the one prefilled for the previous type follows the new one
-        if (_scheme.Length == 0 || _scheme == _type?.ToString().ToLowerInvariant())
+        if (_scheme == _prefilled)
         {
-            _scheme = type.ToString().ToLowerInvariant();
+            _scheme = _prefilled = type.ToString().ToLowerInvariant();
         }
 
         _type = type;
@@ -165,13 +170,36 @@ public partial class SignInProviderDialog
         _errors.Remove(nameof(SignInProviderRequest.Scheme));
     }
 
+    private void SetName(string? value)
+    {
+        _name = value;
+        _errors.Remove(nameof(SignInProviderRequest.DisplayName));
+    }
+
+    private void SetLabel(string? value)
+    {
+        _label = value;
+        _errors.Remove(nameof(SignInProviderRequest.ButtonLabel));
+    }
+
+    private void ToggleShown(string field)
+    {
+        if (!_shown.Remove(field))
+        {
+            _shown.Add(field);
+        }
+    }
+
+    // the brand's name is the default: sent as none, so it keeps following the brand
     private SignInProviderRequest Request() => new(
-        Scheme, _type!.Value, Blank(_name), Blank(_label), Provider?.IconUrl, Value(F.Authority), Value(F.ClientId), Value(F.ClientSecret), Value(F.TenantId), Value(F.Domain),
-        Value(F.TeamId), Value(F.KeyId), Value(F.PrivateKey), Value(F.Scopes)?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [], HasTrustEmail && _trustEmail);
+        Scheme, _type!.Value, Blank(_name) is { } name && name != Brand.Name ? name : null, Blank(_label), Provider?.IconUrl, Value(F.Authority), Value(F.ClientId),
+        Value(F.ClientSecret), Value(F.TenantId), Value(F.Domain), Value(F.TeamId), Value(F.KeyId), Value(F.PrivateKey),
+        Value(F.Scopes)?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [], HasTrustEmail && _trustEmail);
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private string? Error(string field) => _errors.TryGetValue(field, out var messages) ? string.Join(" ", messages.Select(m => L.Stored(m))) : null;
+    // the messages arrive translated (ProblemTextHandler)
+    private string? Error(string field) => _errors.TryGetValue(field, out var messages) ? string.Join(" ", messages) : null;
 
     private string Label(string field) => field switch
     {
@@ -214,7 +242,9 @@ public partial class SignInProviderDialog
     }
 
     private string? FieldError(ExternalProviderField field) =>
-        Error(field.Name) ?? (SecretAgain == field ? L["The address or client changed: enter the secret again."] : null);
+        Error(field.Name) ?? (SecretAgain != field ? null
+            : field.Name == F.PrivateKey ? L["Enter the private key again: the provider's address or client changed."]
+            : L["Enter the client secret again: the provider's address or client changed."]);
 
     private Task TestAsync() => TestAsync(JS, AuthUrl!, Provider!.Scheme).AsTask();
 
@@ -245,9 +275,9 @@ public partial class SignInProviderDialog
         {
             Show(exception);
         }
-        catch (HttpRequestException exception)
+        catch (HttpRequestException)
         {
-            _problem = exception.Message;
+            _problem = L["The server cannot be reached."];
         }
         finally
         {
@@ -282,7 +312,7 @@ public partial class SignInProviderDialog
             }
             else
             {
-                rest.AddRange(messages.Select(m => L.Stored(m)));
+                rest.AddRange(messages);
             }
         }
 

@@ -102,7 +102,8 @@ public sealed class SignInProviderDialogTests : ClientTestBase
 
         Field(ExternalProviderFields.ClientId).Input("other-client");
 
-        Dialog().TextContent.ShouldContain("The address or client changed: enter the secret again.");
+        _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent
+            .ShouldContain("Enter the client secret again: the provider's address or client changed.");
         Save().HasAttribute("disabled").ShouldBeTrue();
         Field(ExternalProviderFields.ClientSecret).Input("new-secret");
         Save().HasAttribute("disabled").ShouldBeFalse();
@@ -112,16 +113,121 @@ public sealed class SignInProviderDialogTests : ClientTestBase
     public async Task Server_validation_errors_show_on_their_fields()
     {
         SignInProviders.UpdateAsync(Google.Id, Arg.Any<SignInProviderRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(new Blazor.Api.ApiException(400, null,
-            new Dictionary<string, string[]> { ["Provider.ClientSecret"] = ["Enter the ClientSecret again: the provider's address or client changed."], ["Other"] = ["Something else."] }));
+            new Dictionary<string, string[]> { ["Provider.ClientSecret"] = ["Wrong secret."], ["Provider.DisplayName"] = ["The text is too long."], ["Other"] = ["Something else."] }));
         var saved = Show(Google);
 
         Field("name").Input("Google Workspace");
         await _dialogs.InvokeAsync(() => Save().ClickAsync(new()));
 
-        _dialogs.WaitForAssertion(() => _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent
-            .ShouldContain("Enter the ClientSecret again: the provider's address or client changed."));
+        _dialogs.WaitForAssertion(() => _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent.ShouldContain("Wrong secret."));
+        _dialogs.Find("[data-field='name']").TextContent.ShouldContain("The text is too long.");
         _dialogs.Find("[data-testid='sign-in-provider-problem']").TextContent.ShouldContain("Something else.");
+        _dialogs.Find("[data-testid='sign-in-provider-problem']").TextContent.ShouldNotContain("too long");
         saved.IsCompleted.ShouldBeFalse();
+
+        // an edited field drops its message
+        Field("name").Input("Google");
+        _dialogs.Find("[data-field='name']").TextContent.ShouldNotContain("The text is too long.");
+        _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent.ShouldContain("Wrong secret.");
+    }
+
+    [Fact]
+    public async Task Without_a_connection_the_dialog_says_so_in_its_own_words()
+    {
+        SignInProviders.UpdateAsync(Google.Id, Arg.Any<SignInProviderRequest>(), Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("No such host is known. (auth.test:443)"));
+        _ = Show(Google);
+
+        Field("name").Input("Google Workspace");
+        await _dialogs.InvokeAsync(() => Save().ClickAsync(new()));
+
+        _dialogs.WaitForAssertion(() => _dialogs.Find("[data-testid='sign-in-provider-problem']").TextContent.Trim().ShouldBe("The server cannot be reached."));
+    }
+
+    [Fact]
+    public async Task A_german_ui_shows_the_servers_field_message_in_german()
+    {
+        const string message = "Enter the client secret again: the provider's address or client changed.";
+        var german = ShippedGerman(message);
+        Services.AddSingleton<Blazor.SignIn.ISignInProviderApi>(new Blazor.SignIn.SignInProviderApi(
+            new HttpClient(new Blazor.Localization.ProblemTextHandler(Services) { InnerHandler = new Refusing(message) }) { BaseAddress = new Uri("http://test/") }));
+        Localization.GetTextsAsync("de", Arg.Any<CancellationToken>()).Returns(new Contracts.Localization.TextsDto("de", new Dictionary<string, string> { [message] = german }));
+        await Services.GetRequiredService<CoworkeeLocalizer>().UseAsync("de");
+        _ = Show(Google);
+
+        Field("name").Input("Google Workspace");
+        await _dialogs.InvokeAsync(() => Save().ClickAsync(new()));
+
+        german.ShouldStartWith("Geben Sie das Client-Geheimnis erneut ein");
+        _dialogs.WaitForAssertion(() => _dialogs.Find($"[data-field='{ExternalProviderFields.ClientSecret}']").TextContent.ShouldContain(german));
+    }
+
+    [Fact]
+    public async Task The_brands_name_stays_the_default_and_is_not_stored_as_a_name_of_its_own()
+    {
+        SignInProviders.UpdateAsync(Google.Id, Arg.Any<SignInProviderRequest>(), Arg.Any<CancellationToken>()).Returns(Google);
+        var saved = Show(Google);
+
+        Field("name").GetAttribute("value").ShouldBeNullOrEmpty();
+        Field("name").GetAttribute("placeholder").ShouldBe("Google");
+        Field("trust-email").Change(true);
+        Field("name").Input("Google");
+        await _dialogs.InvokeAsync(() => Save().ClickAsync(new()));
+
+        (await saved).ShouldBeTrue();
+        await SignInProviders.Received(1).UpdateAsync(Google.Id, Arg.Is<SignInProviderRequest>(r => r.DisplayName == null && r.TrustEmail), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_private_key_is_masked_keeps_its_line_breaks_and_can_be_shown()
+    {
+        SignInProviders.CreateAsync(Arg.Any<SignInProviderRequest>(), Arg.Any<CancellationToken>()).Returns(Google);
+        var saved = Show(null, types: Enum.GetValues<ExternalProviderType>());
+        Tile(nameof(ExternalProviderType.Apple)).Click();
+        const string pem = "-----BEGIN PRIVATE KEY-----\nMIGTAgEA\n-----END PRIVATE KEY-----";
+
+        _dialogs.Find($"[data-field='{ExternalProviderFields.PrivateKey}'] .cw-masked textarea");
+        await _dialogs.InvokeAsync(() => _dialogs.Find($"[data-field='{ExternalProviderFields.PrivateKey}'] button").ClickAsync(new()));
+        _dialogs.FindAll($"[data-field='{ExternalProviderFields.PrivateKey}'] .cw-masked").ShouldBeEmpty();
+        Field(ExternalProviderFields.ClientId).Input("com.acme.web");
+        Field(ExternalProviderFields.TeamId).Input("TEAM123456");
+        Field(ExternalProviderFields.KeyId).Input("KEY1234567");
+        Field(ExternalProviderFields.PrivateKey).Input(pem);
+        await _dialogs.InvokeAsync(() => Save().ClickAsync(new()));
+
+        (await saved).ShouldBeTrue();
+        await SignInProviders.Received(1).CreateAsync(Arg.Is<SignInProviderRequest>(r => r.Type == ExternalProviderType.Apple && r.PrivateKey == pem), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_prefilled_scheme_follows_the_type_and_a_typed_one_stays()
+    {
+        _ = Show(null, types: Enum.GetValues<ExternalProviderType>());
+
+        Tile(nameof(ExternalProviderType.Google)).Click();
+        _dialogs.Find("[data-testid='sign-in-provider-back']").Click();
+        Tile(nameof(ExternalProviderType.GitHub)).Click();
+        Field("scheme").GetAttribute("value").ShouldBe("github");
+        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.Trim().ShouldEndWith("/signin-github");
+
+        Field("scheme").Input("company-git");
+        _dialogs.Find("[data-testid='sign-in-provider-back']").Click();
+        Tile(nameof(ExternalProviderType.Google)).Click();
+        Field("scheme").GetAttribute("value").ShouldBe("company-git");
+        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.Trim().ShouldEndWith("/signin-company-git");
+    }
+
+    [Fact]
+    public async Task Clearing_the_label_of_a_code_provider_goes_back_to_its_default()
+    {
+        SignInProviders.SetLabelAsync(CodeKeycloak.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(CodeKeycloak);
+        var saved = Show(CodeKeycloak with { ButtonLabel = "Staff login" });
+
+        Field("label").GetAttribute("value").ShouldBe("Staff login");
+        Field("label").Input(" ");
+        await _dialogs.InvokeAsync(() => Save().ClickAsync(new()));
+
+        (await saved).ShouldBeTrue();
+        await SignInProviders.Received(1).SetLabelAsync(CodeKeycloak.Id, null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -165,12 +271,15 @@ public sealed class SignInProviderDialogTests : ClientTestBase
 
         Dialog().TextContent.ShouldContain("Another sign-in method uses this scheme.");
         Save().HasAttribute("disabled").ShouldBeTrue();
+        _dialogs.FindAll("[data-testid='sign-in-provider-callback']").ShouldBeEmpty();
         Field("scheme").Input("password");
         Dialog().TextContent.ShouldContain("Another sign-in method uses this scheme.");
         Field("scheme").Input("1google");
         Dialog().TextContent.ShouldContain("Lower case letters, digits and hyphens, starting with a letter; 2 to 50 characters.");
+        _dialogs.FindAll("[data-testid='sign-in-provider-callback']").ShouldBeEmpty();
         Field("scheme").Input("google-work");
         Save().HasAttribute("disabled").ShouldBeFalse();
+        _dialogs.Find("[data-testid='sign-in-provider-callback']").TextContent.ShouldContain("https://auth.test/signin-google-work");
     }
 
     [Fact]
@@ -193,11 +302,11 @@ public sealed class SignInProviderDialogTests : ClientTestBase
         _dialogs.FindAll("[data-testid='sign-in-provider-test']").ShouldBeEmpty();
     }
 
-    private Task<bool> Show(SignInProviderDto? provider, IReadOnlyList<string>? taken = null)
+    private Task<bool> Show(SignInProviderDto? provider, IReadOnlyList<string>? taken = null, IReadOnlyList<ExternalProviderType>? types = null)
     {
         _dialogs = Render<MudDialogProvider>();
         var showing = _dialogs.InvokeAsync(() => SignInProviderDialog.ShowAsync(Services.GetRequiredService<IDialogService>(), Services.GetRequiredService<CoworkeeLocalizer>(),
-            provider, WithoutOAuth, "https://auth.test", taken ?? [SignInMethodKeys.Password]));
+            provider, types ?? WithoutOAuth, "https://auth.test", taken ?? [SignInMethodKeys.Password]));
         _dialogs.WaitForAssertion(() => Dialog());
         return showing;
     }
@@ -210,4 +319,30 @@ public sealed class SignInProviderDialogTests : ClientTestBase
 
     private AngleSharp.Dom.IElement Field(string name) =>
         _dialogs.Find($"[data-field='{name}'] input, [data-field='{name}'] textarea");
+
+    private static string ShippedGerman(string key)
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "Coworkee.slnx")))
+        {
+            root = root.Parent!;
+        }
+
+        return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(root.FullName, "src", "Coworkee.Localization", "Localization", "de.json")))![key];
+    }
+
+    // a 400 as the API writes it: the English message on the field it names
+    private sealed class Refusing(string message) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.BadRequest)
+            {
+                Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    title = "One or more validation errors occurred.", status = 400, code = "validation",
+                    errors = new Dictionary<string, string[]> { ["Provider.ClientSecret"] = [message] },
+                }), System.Text.Encoding.UTF8, "application/problem+json"),
+            });
+    }
 }
