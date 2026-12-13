@@ -1132,6 +1132,41 @@ namespace MyApp.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SignInProviders",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Scheme = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Source = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    DisplayName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ButtonLabel = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Order = table.Column<int>(type: "integer", nullable: true),
+                    ConfiguredLabel = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    ConfiguredOrder = table.Column<int>(type: "integer", nullable: true),
+                    IconUrl = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Authority = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    ClientId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    ClientSecret = table.Column<string>(type: "text", nullable: true),
+                    TenantId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Domain = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    TeamId = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    KeyId = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    PrivateKey = table.Column<string>(type: "text", nullable: true),
+                    Scopes = table.Column<List<string>>(type: "text[]", nullable: false, defaultValueSql: "'{}'"),
+                    TrustEmail = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ModifiedBy = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SignInProviders", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "SystemState",
                 schema: "cw",
                 columns: table => new
@@ -2482,6 +2517,13 @@ namespace MyApp.Infrastructure.Migrations
                 .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
+                name: "IX_SignInProviders_Scheme",
+                schema: "cw",
+                table: "SignInProviders",
+                column: "Scheme",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Tenants_Identifier",
                 schema: "cw",
                 table: "Tenants",
@@ -2820,6 +2862,10 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "SettingValues",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "SignInProviders",
                 schema: "cw");
 
             migrationBuilder.DropTable(
@@ -3976,6 +4022,41 @@ namespace MyApp.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_SettingValues", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "SignInProviders",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Scheme = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Source = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    DisplayName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ButtonLabel = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Order = table.Column<int>(type: "integer", nullable: true),
+                    ConfiguredLabel = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    ConfiguredOrder = table.Column<int>(type: "integer", nullable: true),
+                    IconUrl = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Authority = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    ClientId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    ClientSecret = table.Column<string>(type: "text", nullable: true),
+                    TenantId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Domain = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    TeamId = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    KeyId = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    PrivateKey = table.Column<string>(type: "text", nullable: true),
+                    Scopes = table.Column<List<string>>(type: "text[]", nullable: false, defaultValueSql: "'{}'"),
+                    TrustEmail = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ModifiedBy = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SignInProviders", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -5224,6 +5305,13 @@ namespace MyApp.Infrastructure.Migrations
                 .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
+                name: "IX_SignInProviders_Scheme",
+                schema: "cw",
+                table: "SignInProviders",
+                column: "Scheme",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Tenants_Identifier",
                 schema: "cw",
                 table: "Tenants",
@@ -5550,6 +5638,10 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "SettingValues",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "SignInProviders",
                 schema: "cw");
 
             migrationBuilder.DropTable(

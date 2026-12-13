@@ -8,6 +8,7 @@ using Coworkee.Infrastructure.Persistence;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -22,6 +23,7 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
         context.Services.AddSingleton<IModelContributor, AuthModelContributor>();
         context.Services.AddScoped<Application.Privacy.IPersonalDataContributor, AuthPersonalData>();
         AddClientAdministration(context.Services);
+        context.Services.AddScoped<IInterceptor, SignInProviderCacheInterceptor>();
         context.Services.AddScoped<Clients.HostAccess>();
         context.Services.AddRetentionTarget<AuthTokenRetention>();
         context.Services.AddScoped<Clients.ServiceClientRights>();
@@ -46,12 +48,16 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<OpenIdConnectOptions>, OpenIdConnectPostConfigureOptions>());
     }
 
-    public void ConfigureApplication(WebApplication app) => Clients.ClientEndpoints.Map(app);
+    public void ConfigureApplication(WebApplication app)
+    {
+        Clients.ClientEndpoints.Map(app);
+        SignInProviderEndpoints.Map(app);
+    }
 
-    // only the handlers and validators of the client pages: the account pages' validators need the auth server's options
+    // only the handlers and validators of the client and sign-in provider pages: the account pages' validators need the auth server's options
     private static void AddClientAdministration(IServiceCollection services)
     {
-        foreach (var type in new[] { typeof(Clients.ClientHandlers), typeof(Clients.ScopeHandlers) })
+        foreach (var type in new[] { typeof(Clients.ClientHandlers), typeof(Clients.ScopeHandlers), typeof(SignInProviderHandlers) })
         {
             foreach (var contract in type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IHandler<,>)))
             {
@@ -60,6 +66,7 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
         }
 
         services.AddValidatorsFromAssembly(typeof(CoworkeeAuthStoreModule).Assembly, ServiceLifetime.Scoped,
-            result => result.ValidatorType.Namespace == typeof(Clients.ClientHandlers).Namespace, includeInternalTypes: true);
+            result => result.ValidatorType.Namespace == typeof(Clients.ClientHandlers).Namespace || result.ValidatorType.Namespace == typeof(SignInProviderHandlers).Namespace,
+            includeInternalTypes: true);
     }
 }

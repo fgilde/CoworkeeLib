@@ -222,6 +222,9 @@ public class AuthApp : DatabaseFixture
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
         App.Services.GetRequiredService<Coworkee.Identity.Setup.SystemStateCache>().Reset();
         await App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(CancellationToken.None);
+        // the reset emptied the table: the providers of the configuration are written again, and the merged list is read anew
+        await App.Services.GetRequiredService<External.SignInProviderSync>().SyncAsync(CancellationToken.None);
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync(External.ExternalSchemes.CacheTag);
         var response = await Browser().PostAsJsonAsync("/api/v1/setup/complete",
             new CompleteSetupRequest("token", "Acme", "admin@acme.test", "Admin#12345", "Ada", "Admin"));
         response.EnsureSuccessStatusCode();

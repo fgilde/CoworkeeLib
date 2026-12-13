@@ -69,6 +69,8 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         authentication.AddIdentityCookies();
         // the sign-in providers' schemes are registered at runtime (ExternalSchemes); their handlers come from CoworkeeAuthStoreModule and Coworkee.Auth.OAuth
         services.AddSingleton<ExternalSchemes>();
+        services.AddSingleton<SignInProviderSync>();
+        services.AddHostedService(provider => provider.GetRequiredService<SignInProviderSync>());
         services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<AuthServerOptions>, ExternalProviderValidation>();
         services.AddOptions<AuthServerOptions>().ValidateOnStart();
         services.AddScoped<ExternalSignIn>();

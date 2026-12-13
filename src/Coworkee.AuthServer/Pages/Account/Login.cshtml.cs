@@ -43,6 +43,9 @@ public sealed class LoginModel(
 
     public IReadOnlyList<(string Scheme, string DisplayName)> Providers => [.. _providers.Select(p => (p.Scheme, p.Options.DisplayName ?? p.Scheme))];
 
+    /// <summary>The label an administrator or the code set for the provider's button; null shows "Sign in with" its name.</summary>
+    internal string? ButtonLabel(string scheme) => _providers.FirstOrDefault(p => p.Scheme == scheme)?.Options.ButtonLabel;
+
     public async Task<IActionResult> OnPostExternalAsync(string provider, string? returnUrl)
     {
         Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);

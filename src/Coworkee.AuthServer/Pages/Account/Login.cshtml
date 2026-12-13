@@ -21,7 +21,7 @@
   <form method="post" asp-page-handler="External" asp-route-returnUrl="@Model.Request.Query["returnUrl"]" class="external">
     @foreach (var (scheme, displayName) in Model.Providers)
     {
-      <button type="submit" name="provider" value="@scheme" data-provider="@scheme">@T("Sign in with {0}", displayName)</button>
+      <button type="submit" name="provider" value="@scheme" data-provider="@scheme">@(Model.ButtonLabel(scheme) ?? T("Sign in with {0}", displayName))</button>
     }
   </form>
 }

@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261209130421_Initial")]
+    [Migration("20261213181115_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -237,6 +237,111 @@ namespace MyApp.Infrastructure.Migrations
                     b.HasIndex("UserId", "At");
 
                     b.ToTable("RequestLog", "cw");
+                });
+
+            modelBuilder.Entity("Coworkee.AuthServer.External.SignInProvider", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Authority")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ButtonLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ClientId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ClientSecret")
+                        .HasColumnType("text")
+                        .HasAnnotation("Coworkee:Sensitive", true);
+
+                    b.Property<string>("ConfiguredLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ConfiguredOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Domain")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("KeyId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PrivateKey")
+                        .HasColumnType("text")
+                        .HasAnnotation("Coworkee:Sensitive", true);
+
+                    b.Property<string>("Scheme")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.PrimitiveCollection<List<string>>("Scopes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("TeamId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("TrustEmail")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Scheme")
+                        .IsUnique();
+
+                    b.ToTable("SignInProviders", "cw");
                 });
 
             modelBuilder.Entity("Coworkee.Backup.DatabaseBackup", b =>
@@ -668,6 +773,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("AllowedIpRanges")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -707,6 +813,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("Origins")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -728,6 +835,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("Scopes")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -2465,6 +2573,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("Groups")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -2492,6 +2601,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("Recipients")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -2652,6 +2762,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("GroupIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -2675,6 +2786,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("RoleIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -2899,6 +3011,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("GroupIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -2930,6 +3043,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("RoleIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -4011,7 +4125,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261209130421_Initial")]
+    [Migration("20261213181115_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -4234,6 +4348,111 @@ namespace MyApp.Infrastructure.Migrations
                     b.HasIndex("UserId", "At");
 
                     b.ToTable("RequestLog", "cw");
+                });
+
+            modelBuilder.Entity("Coworkee.AuthServer.External.SignInProvider", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Authority")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ButtonLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ClientId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ClientSecret")
+                        .HasColumnType("text")
+                        .HasAnnotation("Coworkee:Sensitive", true);
+
+                    b.Property<string>("ConfiguredLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ConfiguredOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Domain")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("KeyId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PrivateKey")
+                        .HasColumnType("text")
+                        .HasAnnotation("Coworkee:Sensitive", true);
+
+                    b.Property<string>("Scheme")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.PrimitiveCollection<List<string>>("Scopes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("TeamId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("TrustEmail")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Scheme")
+                        .IsUnique();
+
+                    b.ToTable("SignInProviders", "cw");
                 });
 
             modelBuilder.Entity("Coworkee.Backup.DatabaseBackup", b =>
@@ -4590,6 +4809,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("AllowedIpRanges")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -4629,6 +4849,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("Origins")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -4650,6 +4871,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("Scopes")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -6387,6 +6609,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("Groups")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -6414,6 +6637,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("Recipients")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -6574,6 +6798,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("GroupIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -6597,6 +6822,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("RoleIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -6821,6 +7047,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("GroupIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 
@@ -6852,6 +7079,7 @@ namespace MyApp.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("RoleIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasDefaultValueSql("'{}'");
 

@@ -4,8 +4,13 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
+using Coworkee.Core.Security;
+using Coworkee.Infrastructure.Persistence;
+using Coworkee.Settings;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -20,7 +25,7 @@ public sealed record EffectiveProvider(string Scheme, ExternalProviderOptions Op
 /// </summary>
 public sealed partial class ExternalSchemes(
     HybridCache cache, IOptionsMonitor<AuthServerOptions> options, IAuthenticationSchemeProvider schemes, IEnumerable<ExternalSchemeHandler> handlers,
-    IEnumerable<IExternalSchemeOptionsCache> optionCaches, ILogger<ExternalSchemes> logger)
+    IEnumerable<IExternalSchemeOptionsCache> optionCaches, IServiceScopeFactory scopes, SettingProtector protector, ILogger<ExternalSchemes> logger)
 {
     public const string CacheTag = "coworkee:sign-in-providers";
 
@@ -40,7 +45,7 @@ public sealed partial class ExternalSchemes(
     /// <summary>The providers in force, in their order; registers the schemes of new or changed ones and removes the others first.</summary>
     public async ValueTask<IReadOnlyList<EffectiveProvider>> GetAsync(CancellationToken cancellationToken)
     {
-        var current = await cache.GetOrCreateAsync(CacheTag, this, static (self, _) => ValueTask.FromResult(self.Merge()), Entry, [CacheTag], cancellationToken);
+        var current = await cache.GetOrCreateAsync(CacheTag, this, static (self, ct) => self.MergeAsync(ct), Entry, [CacheTag], cancellationToken);
         if (current.Fingerprint != _applied.From)
         {
             await ApplyAsync(current, cancellationToken);
@@ -56,33 +61,97 @@ public sealed partial class ExternalSchemes(
     public static IReadOnlyList<string> Origins(IEnumerable<EffectiveProvider> providers) =>
         [.. providers.SelectMany(p => ExternalProviderPresets.Origins(p.Options)).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    private Snapshot Merge()
+    /// <summary>The enabled providers of the code and configuration that can work: a handler for the type, every required field set.</summary>
+    internal IEnumerable<(string Scheme, ExternalProviderOptions Options)> CodeProviders()
     {
-        var providers = new List<(EffectiveProvider Provider, string Hash)>();
         foreach (var (scheme, configured) in options.CurrentValue.External.Providers)
         {
-            if (!configured.Enabled || !_handlers.ContainsKey(configured.Type))
+            if (configured.Enabled && _handlers.ContainsKey(configured.Type) && Complete(scheme, configured))
+            {
+                yield return (scheme, configured);
+            }
+        }
+    }
+
+    // the code's providers with the admin's label and order, then the admin's own providers; ordered by Order, stable (configuration order, then creation)
+    private async ValueTask<Snapshot> MergeAsync(CancellationToken cancellationToken)
+    {
+        var rows = await RowsAsync(cancellationToken);
+        var byScheme = rows.DistinctBy(r => r.Scheme, StringComparer.OrdinalIgnoreCase).ToDictionary(r => r.Scheme, StringComparer.OrdinalIgnoreCase);
+        var providers = new List<(EffectiveProvider Provider, string Hash)>();
+        var code = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (scheme, configured) in CodeProviders())
+        {
+            // a copy, so the snapshot stays as it was hashed
+            var merged = JsonSerializer.Deserialize<ExternalProviderOptions>(JsonSerializer.SerializeToUtf8Bytes(configured))!;
+            if (byScheme.GetValueOrDefault(scheme) is { } row)
+            {
+                merged.ButtonLabel = row.ButtonLabel ?? merged.ButtonLabel;
+                merged.Order = row.Order ?? merged.Order;
+            }
+
+            code.Add(scheme);
+            providers.Add(Hashed(new EffectiveProvider(scheme, merged, SignInProviderSource.Code)));
+        }
+
+        foreach (var row in rows.Where(r => r.Source == SignInProviderSource.Ui && !code.Contains(r.Scheme)).OrderBy(r => r.CreatedAt))
+        {
+            if (!_handlers.ContainsKey(row.Type))
             {
                 continue;
             }
 
-            if (ExternalProviderPresets.Missing(configured) is { Count: > 0 } missing)
+            if (row.ToOptions(protector) is not { } stored)
             {
-                if (_reportedIncomplete.TryAdd(scheme, true))
+                if (_reportedIncomplete.TryAdd(row.Scheme, true))
                 {
-                    LogNotConfigured(scheme, string.Join(", ", missing));
+                    LogSecretUnreadable(row.Scheme);
                 }
 
                 continue;
             }
 
-            // a copy, so the snapshot stays as it was hashed
-            var json = JsonSerializer.SerializeToUtf8Bytes(configured);
-            providers.Add((new EffectiveProvider(scheme, JsonSerializer.Deserialize<ExternalProviderOptions>(json)!, SignInProviderSource.Code),
-                Convert.ToHexString(SHA256.HashData(json))));
+            if (Complete(row.Scheme, stored))
+            {
+                providers.Add(Hashed(new EffectiveProvider(row.Scheme, stored, SignInProviderSource.Ui)));
+            }
         }
 
         return new Snapshot([.. providers.OrderBy(p => p.Provider.Options.Order ?? int.MaxValue)]);
+    }
+
+    private bool Complete(string scheme, ExternalProviderOptions provider)
+    {
+        if (ExternalProviderPresets.Missing(provider) is not { Count: > 0 } missing)
+        {
+            return true;
+        }
+
+        if (_reportedIncomplete.TryAdd(scheme, true))
+        {
+            LogNotConfigured(scheme, string.Join(", ", missing));
+        }
+
+        return false;
+    }
+
+    private static (EffectiveProvider Provider, string Hash) Hashed(EffectiveProvider provider) =>
+        (provider, Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(provider.Options))));
+
+    private async Task<IReadOnlyList<SignInProvider>> RowsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var actor = CurrentUserScope.Begin(new ImpersonatedUser(null, null));
+            await using var scope = scopes.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>().Set<SignInProvider>().AsNoTracking().ToListAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // e.g. before the migration that adds the table: the providers of the code keep working
+            LogRowsUnreadable(exception);
+            return [];
+        }
     }
 
     private async Task ApplyAsync(Snapshot current, CancellationToken cancellationToken)
@@ -147,6 +216,12 @@ public sealed partial class ExternalSchemes(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sign-in provider {Scheme} is not configured ({Missing} empty); it is not offered.")]
     private partial void LogNotConfigured(string scheme, string missing);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in provider {Scheme} is not offered: its stored secret cannot be decrypted; save it again.")]
+    private partial void LogSecretUnreadable(string scheme);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The stored sign-in providers cannot be read; only the providers of the code and configuration are offered.")]
+    private partial void LogRowsUnreadable(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in provider {Scheme} is not offered: another authentication scheme has its name.")]
     private partial void LogSchemeTaken(string scheme);
