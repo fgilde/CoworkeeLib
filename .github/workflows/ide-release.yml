@@ -112,10 +112,15 @@ jobs:
         run: gh workflow run docs.yml --ref main -R ${{ github.repository }}
 
   publish-visualstudio:
+    # trusted publishing: the Marketplace trusts this workflow (publisher fgilde, policy: owner fgilde, repository CoworkeeLib,
+    # workflow ide-release.yml, no environment) and swaps GitHub's OIDC token for a 15-minute credential; no stored token
     needs: [validate, release]
     if: needs.validate.outputs.prerelease == 'false'
     runs-on: windows-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
@@ -124,16 +129,11 @@ jobs:
           name: vsix
 
       - name: Publish to the Visual Studio Marketplace
-        shell: pwsh
-        env:
-          VS_MARKETPLACE_PAT: ${{ secrets.VS_MARKETPLACE_PAT }}
-        run: |
-          if (-not $env:VS_MARKETPLACE_PAT) { Write-Host 'No VS_MARKETPLACE_PAT secret: marketplace publish skipped.'; exit 0 }
-          $installation = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          $publisher = Join-Path $installation 'VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe'
-          & $publisher publish -payload "Coworkee.VisualStudio-${{ needs.validate.outputs.version }}.vsix" `
-            -publishManifest ide/visualstudio/publishManifest.json -personalAccessToken $env:VS_MARKETPLACE_PAT
-          if ($LASTEXITCODE -ne 0) { throw "VsixPublisher failed with $LASTEXITCODE" }
+        uses: madskristensen/publish-marketplace@v2.2.3
+        with:
+          extension-file: Coworkee.VisualStudio-${{ needs.validate.outputs.version }}.vsix
+          publish-manifest-file: ide/visualstudio/publishManifest.json
+          oidc: true
 
   publish-jetbrains:
     needs: [validate, release]
