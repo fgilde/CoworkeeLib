@@ -43,6 +43,7 @@ theme:
 hooks:
   - hooks/seo.py
   - hooks/release.py
+  - hooks/ide.py
   - hooks/specs.py
 
 extra_css:

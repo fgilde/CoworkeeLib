@@ -91,6 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -102,6 +103,13 @@ jobs:
           files: assets/*
           prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
           generate_release_notes: true
+
+      # the site links the newest release's files directly (website/hooks/ide.py): rebuild it
+      - name: Rebuild the website
+        if: needs.validate.outputs.prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --ref main -R ${{ github.repository }}
 
   publish-visualstudio:
     needs: [validate, release]

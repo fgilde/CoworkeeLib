@@ -345,6 +345,7 @@
 .md-typeset .cw-ide__chips { margin: .2rem 0 1.1rem; }
 .md-typeset .cw-ide__chips span { display: inline-block; padding: .25rem .65rem; border-radius: 999px; border: 1px solid var(--cw-line); background: var(--cw-bg); font-size: .68rem; font-weight: 600; color: var(--cw-text); }
 .cw-ide__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.md-typeset .cw-ide__meta { margin: .7rem 0 0; font-size: .68rem; color: var(--cw-text-2); }
 .md-typeset .cw-tour__text .cw-btn--primary, .md-typeset .cw-tour__text .cw-btn--primary:hover { color: var(--cw-surface); }
 .cw-tour__text .cw-btn:hover svg { transform: none; }
 
