@@ -53,10 +53,7 @@ public static class SignInMethodRules
         return string.Join(',', password ? keys.Prepend(SignInMethodKeys.Password) : keys);
     }
 
-    public static string? CheckFormat(string? value) =>
-        (value ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(k => !SignInMethodKeys.IsValid(k)) is { } bad
-            ? $"{bad} is no sign-in method: use password or the scheme of a sign-in provider."
-            : null;
+    public static string? CheckFormat(string? value) => SignInMethodKeys.Problem(value);
 
     /// <summary>Why a selection may not be stored: a malformed or unknown key, or nothing in it that works.</summary>
     public static string? Check(string? value, IReadOnlyList<string> available)

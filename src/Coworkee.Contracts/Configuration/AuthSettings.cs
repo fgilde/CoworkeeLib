@@ -28,6 +28,12 @@ public static partial class SignInMethodKeys
     /// <summary>A sign-in method is "password" or the scheme of a provider: lower case, starts with a letter, 2 to 50 characters of letters, digits and hyphens.</summary>
     public static bool IsValid(string key) => key == Password || (key is { Length: >= 2 and <= 50 } && SchemeRule().IsMatch(key));
 
+    /// <summary>Why a comma-separated list of sign-in methods is malformed: its first key that is not <see cref="IsValid"/>; null when every key is.</summary>
+    public static string? Problem(string? value) =>
+        (value ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(k => !IsValid(k)) is { } bad
+            ? $"{bad} is no sign-in method: use password or the scheme of a sign-in provider."
+            : null;
+
     [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z][a-z0-9-]{1,49}\z")]
     private static partial System.Text.RegularExpressions.Regex SchemeRule();
 }

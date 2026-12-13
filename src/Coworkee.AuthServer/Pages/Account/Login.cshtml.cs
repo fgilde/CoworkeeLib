@@ -237,10 +237,7 @@ public sealed class LoginModel(
 
         if (result.IsLockedOut)
         {
-            // failed attempts lock for minutes; an administrator's lock lasts days or has no end
-            ErrorMessage = user.LockoutEnd is { } end && end - DateTimeOffset.UtcNow > TimeSpan.FromDays(1)
-                ? T("This account is locked. Please contact an administrator.")
-                : T("Too many attempts. Try again later.");
+            ErrorMessage = LockedOutMessage(user);
             return Page();
         }
 
@@ -267,6 +264,12 @@ public sealed class LoginModel(
 
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/");
     }
+
+    /// <summary>Failed attempts lock for minutes; an administrator's lock lasts days or has no end.</summary>
+    internal static string LockedOutMessage(User user) =>
+        user.LockoutEnd is { } end && end - DateTimeOffset.UtcNow > TimeSpan.FromDays(1)
+            ? T("This account is locked. Please contact an administrator.")
+            : T("Too many attempts. Try again later.");
 
     /// <summary>Why a sign-in failed, for the security log.</summary>
     internal static string? SignInFailure(SignInResult result) =>

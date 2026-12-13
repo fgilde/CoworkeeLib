@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Coworkee.Account;
 using Coworkee.Contracts.Configuration;
+using Microsoft.EntityFrameworkCore;
 
 namespace Coworkee.AuthServer.Tests;
 
@@ -184,6 +185,35 @@ public sealed partial class SignInMethodsTests(AuthApp app) : IAsyncLifetime
 
         await app.SetSettingAsync(AuthSettings.SignInMethods, "password,keycloak");
         (await browser.GetAsync("/Account/Login?returnUrl=%2F", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_locked_user_ends_on_the_error_page_instead_of_going_round_in_circles()
+    {
+        await app.SetSettingAsync(AuthSettings.SignInMethods, "keycloak");
+        await app.SetSettingAsync(AuthSettings.SkipToSingleProvider, "true");
+        await app.InDbAsync(async db =>
+        {
+            var admin = await db.Set<Coworkee.Identity.Domain.User>().SingleAsync(u => u.Email == "admin@acme.test", Ct);
+            admin.LockoutEnabled = true;
+            admin.LockoutEnd = DateTimeOffset.UtcNow.AddYears(1);
+            return await db.SaveChangesAsync(Ct);
+        });
+        using var browser = app.Browser();
+        (await browser.GetAsync("/test/external?sub=kc-50&email=admin@acme.test", Ct)).EnsureSuccessStatusCode();
+
+        using var callback = await browser.GetAsync("/Account/ExternalLogin?handler=Callback&returnUrl=%2Fhome", Ct);
+
+        callback.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await callback.Content.ReadAsStringAsync(Ct);
+        page.ShouldContain("This account is locked. Please contact an administrator.");
+        Back().Match(page).Groups[1].Value.ShouldBe("/Account/Login?returnUrl=%2Fhome&amp;direct=0");
+        (await browser.GetAsync("/Account/Manage/ChangePassword", Ct)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await browser.GetAsync("/Account/Login?returnUrl=%2Fhome&direct=0", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var signIns = await app.InDbAsync(db => db.Set<Coworkee.Infrastructure.Auditing.SecurityEvent>().AsNoTracking()
+            .Where(e => e.Action == Coworkee.Contracts.Auditing.SecurityActions.SignIn).ToListAsync(Ct));
+        signIns.ShouldNotContain(e => e.Succeeded);
+        signIns.ShouldContain(e => !e.Succeeded && e.Reason == "LockedOut");
     }
 
     [Fact]

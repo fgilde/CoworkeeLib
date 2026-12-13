@@ -56,6 +56,14 @@ public sealed class ExternalLoginModel(
             return Page();
         }
 
+        // SignInAsync ignores the lockout; the authorize endpoint would sign the user out again, and a direct redirect start over
+        if (await signIn.UserManager.IsLockedOutAsync(user.Value))
+        {
+            await securityLog.WriteAsync(new SecurityLogEntry(SecurityActions.SignIn, user.Value.Id, user.Value.TenantId, false, "LockedOut", new { method = login.LoginProvider }));
+            ErrorMessage = LoginModel.LockedOutMessage(user.Value);
+            return Page();
+        }
+
         AuthSessions.CredentialChecked(HttpContext);
         await signIn.SignInAsync(user.Value, isPersistent: false, login.LoginProvider);
         if (AuthSessions.Refused(HttpContext))
