@@ -193,5 +193,11 @@
   "The security check is not available right now. Try again later.": "Die Sicherheitsprüfung ist gerade nicht verfügbar. Versuchen Sie es später erneut.",
   "Verifying…": "Wird geprüft…",
   "Verified": "Geprüft",
-  "The security check failed. Reload the page to try again.": "Die Sicherheitsprüfung ist fehlgeschlagen. Laden Sie die Seite neu, um es erneut zu versuchen."
+  "The security check failed. Reload the page to try again.": "Die Sicherheitsprüfung ist fehlgeschlagen. Laden Sie die Seite neu, um es erneut zu versuchen.",
+  "Test sign-in": "Test-Anmeldung",
+  "{0} sent this. Nobody was signed in and nothing was saved.": "{0} hat dies gesendet. Es wurde niemand angemeldet und nichts gespeichert.",
+  "Subject": "Kennung",
+  "Email status": "E-Mail-Status",
+  "verified": "bestätigt",
+  "not verified": "nicht bestätigt"
 }
