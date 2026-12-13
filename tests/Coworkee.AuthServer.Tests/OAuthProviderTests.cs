@@ -1,4 +1,9 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
+using System.Reflection;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using AspNet.Security.OAuth.Apple;
 using AspNet.Security.OAuth.Discord;
@@ -6,9 +11,14 @@ using AspNet.Security.OAuth.GitHub;
 using Coworkee.AuthServer.External;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
+using System.Text.Encodings.Web;
 
 namespace Coworkee.AuthServer.Tests;
 
@@ -87,7 +97,7 @@ public sealed partial class OAuthProviderTests(AuthApp app) : IAsyncLifetime
         o.ClientId.ShouldBe("com.example.web");
         o.TeamId.ShouldBe("TEAM123456");
         o.KeyId.ShouldBe("KEY1234567");
-        o.PrivateKey!("kid", Ct).Result.ToString().ShouldBe("-----BEGIN PRIVATE KEY-----pem");
+        (await o.PrivateKey!("kid", Ct)).ToString().ShouldBe("-----BEGIN PRIVATE KEY-----pem");
         o.Scope.ShouldBe(["name", "email"], ignoreOrder: true);
     }
 
@@ -110,7 +120,8 @@ public sealed partial class OAuthProviderTests(AuthApp app) : IAsyncLifetime
         challenge.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         challenge.Headers.Location!.Host.ShouldBe("github.com");
         using var response = await browser.GetAsync("/Account/Login", Ct);
-        response.Headers.GetValues("Content-Security-Policy").Single().ShouldContain("https://github.com");
+        var formAction = response.Headers.GetValues("Content-Security-Policy").Single().Split(';').Select(d => d.Trim()).Single(d => d.StartsWith("form-action ", StringComparison.Ordinal));
+        formAction.Split(' ').ShouldContain("https://github.com");
     }
 
     [Fact]
@@ -120,6 +131,144 @@ public sealed partial class OAuthProviderTests(AuthApp app) : IAsyncLifetime
 
         types.ShouldContain(ExternalProviderType.GitHub);
         types.ShouldContain(ExternalProviderType.Apple);
+    }
+
+
+    private static string NewPem(out ECDsa key)
+    {
+        key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return key.ExportPkcs8PrivateKeyPem();
+    }
+
+    private async Task<string> AppleSecretAsync(string pem, string teamId = "TEAM123456", string keyId = "KEY1234567")
+    {
+        Providers["apple"] = new ExternalLoginOptions().AddApple("com.example.web", teamId, keyId, pem).Providers["apple"];
+        await ForgetAsync();
+        using (var browser = app.Browser())
+        {
+            (await browser.GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+        }
+
+        var options = Services.GetRequiredService<IOptionsMonitor<AppleAuthenticationOptions>>().Get("apple");
+        var scheme = new AuthenticationScheme("apple", null, typeof(AppleAuthenticationHandler));
+        return await options.ClientSecretGenerator.GenerateAsync(new AppleGenerateClientSecretContext(new DefaultHttpContext(), scheme, options));
+    }
+
+    [Fact]
+    public async Task Apple_generates_a_signed_client_secret_from_the_stored_pem()
+    {
+        var pem = NewPem(out var key);
+        try
+        {
+            var secret = await AppleSecretAsync(pem);
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(secret);
+            jwt.Header.Alg.ShouldBe("ES256");
+            jwt.Header.Kid.ShouldBe("KEY1234567");
+            jwt.Issuer.ShouldBe("TEAM123456");
+            jwt.Subject.ShouldBe("com.example.web");
+            new JwtSecurityTokenHandler().ValidateToken(secret, new TokenValidationParameters
+            {
+                IssuerSigningKey = new ECDsaSecurityKey(key) { KeyId = "KEY1234567" }, ValidIssuer = "TEAM123456", ValidAudience = "https://appleid.apple.com", ValidateLifetime = false,
+            }, out _);
+        }
+        finally
+        {
+            Providers.Remove("apple");
+            await ForgetAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Replacing_the_apple_key_under_the_same_ids_signs_with_the_new_one()
+    {
+        var first = NewPem(out _);
+        var second = NewPem(out var key2);
+        try
+        {
+            await AppleSecretAsync(first);
+            var after = await AppleSecretAsync(second);
+
+            new JwtSecurityTokenHandler().ValidateToken(after, new TokenValidationParameters
+            {
+                IssuerSigningKey = new ECDsaSecurityKey(key2) { KeyId = "KEY1234567" }, ValidIssuer = "TEAM123456", ValidAudience = "https://appleid.apple.com", ValidateLifetime = false,
+            }, out _);
+        }
+        finally
+        {
+            Providers.Remove("apple");
+            await ForgetAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Rotating_the_apple_key_gives_a_new_client_secret()
+    {
+        var first = NewPem(out _);
+        var second = NewPem(out var key2);
+        try
+        {
+            var before = await AppleSecretAsync(first);
+            var after = await AppleSecretAsync(second, "TEAM999999", "KEY7654321");
+
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(after);
+            jwt.Header.Kid.ShouldBe("KEY7654321");
+            jwt.Issuer.ShouldBe("TEAM999999");
+            new JwtSecurityTokenHandler().ValidateToken(after, new TokenValidationParameters
+            {
+                IssuerSigningKey = new ECDsaSecurityKey(key2) { KeyId = "KEY7654321" }, ValidIssuer = "TEAM999999", ValidAudience = "https://appleid.apple.com", ValidateLifetime = false,
+            }, out _);
+            after.ShouldNotBe(before);
+        }
+        finally
+        {
+            Providers.Remove("apple");
+            await ForgetAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"1\",\"email\":\"a@b.c\",\"verified\":true}", true)]
+    [InlineData("{\"id\":\"1\",\"email\":\"a@b.c\",\"verified\":false}", false)]
+    [InlineData("{\"id\":\"1\",\"email\":\"a@b.c\"}", false)]
+    public async Task Discord_email_is_verified_only_when_discord_says_so(string json, bool expected)
+    {
+        var principal = await WithProviderAsync("discord", new ExternalLoginOptions().AddDiscord("d-id", "d-secret"), async () =>
+        {
+            using var browser = app.Browser();
+            (await browser.GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+            var o = Services.GetRequiredService<IOptionsMonitor<DiscordAuthenticationOptions>>().Get("discord");
+            var identity = new ClaimsIdentity("test");
+            using var doc = JsonDocument.Parse(json);
+            foreach (var action in o.ClaimActions)
+            {
+                action.Run(doc.RootElement, identity, "discord");
+            }
+
+            return new ClaimsPrincipal(identity);
+        });
+
+        ExternalProviderPresets.EmailVerified(ExternalProviderType.Discord, principal).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Apple_copies_the_verified_flag_of_the_id_token()
+    {
+        var claims = await WithProviderAsync("apple", new ExternalLoginOptions().AddApple("com.example.web", "TEAM123456", "KEY1234567", NewPem(out _)), async () =>
+        {
+            using var browser = app.Browser();
+            (await browser.GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+            var handler = new AppleAuthenticationHandler(Services.GetRequiredService<IOptionsMonitor<AppleAuthenticationOptions>>(),
+                Services.GetRequiredService<ILoggerFactory>(), UrlEncoder.Default);
+            await handler.InitializeAsync(new AuthenticationScheme("apple", null, typeof(AppleAuthenticationHandler)), new DefaultHttpContext { RequestServices = Services });
+            var token = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(claims:
+                [new Claim("sub", "u1"), new Claim("email", "a@b.c"), new Claim("email_verified", "true")]));
+            return ((IEnumerable<Claim>)typeof(AppleAuthenticationHandler).GetMethod("ExtractClaimsFromToken", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(handler, [token])!).ToList();
+        });
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+        ExternalProviderPresets.EmailVerified(ExternalProviderType.Apple, principal).ShouldBeTrue();
+        ExternalProviderPresets.Email(ExternalProviderType.Apple, principal).ShouldBe("a@b.c");
     }
 
     private async Task ForgetAsync() => await Services.GetRequiredService<HybridCache>().RemoveByTagAsync(ExternalSchemes.CacheTag, Ct);

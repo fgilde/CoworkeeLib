@@ -35,7 +35,7 @@ public sealed class CoworkeeAuthOAuthModule : CoworkeeModule
     }
 }
 
-internal static class ServiceExtensions
+internal static class OAuthRegistration
 {
     internal static void AddOAuthPostConfigure<TOptions, THandler>(this IServiceCollection services)
         where TOptions : OAuthOptions, new()

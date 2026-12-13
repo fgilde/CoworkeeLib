@@ -5,6 +5,8 @@ using AspNet.Security.OAuth.Spotify;
 using Coworkee.AuthServer.External;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Coworkee.Auth.OAuth;
 
@@ -31,7 +33,18 @@ internal static class OAuthProviders
         o.GenerateClientSecret = true;
         var pem = options.PrivateKey!;
         o.PrivateKey = (_, _) => Task.FromResult(pem.AsMemory());
+        o.ClientSecretGenerator = IsolatedGenerator();
         SetScopes(o, p);
+    }
+
+    // The package caches client secrets by team, client and key id in the app's memory cache, for months: a key replaced under the same ids would keep
+    // signing with the old one. Each configuration of a provider gets a cache of its own, so an edit signs anew.
+    // ponytail: the cache is never disposed; options are rebuilt only when an admin edits the provider.
+    private static AppleClientSecretGenerator IsolatedGenerator()
+    {
+        var scratch = new AppleAuthenticationOptions();
+        new ApplePostConfigureOptions(new MemoryCache(new MemoryCacheOptions()), TimeProvider.System, NullLoggerFactory.Instance).PostConfigure(null, scratch);
+        return scratch.ClientSecretGenerator;
     }
 
     private static void Configure(OAuthOptions o, EffectiveProvider p)
