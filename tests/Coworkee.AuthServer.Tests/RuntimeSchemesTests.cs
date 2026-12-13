@@ -82,6 +82,40 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_provider_named_like_another_scheme_of_the_app_is_never_offered_configured_or_removed()
+    {
+        var external = app.App.Services.GetRequiredService<ExternalSchemes>();
+        Schemes.AddScheme(new AuthenticationScheme("taken", null, typeof(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler)));
+        try
+        {
+            Providers["taken"] = new() { Authority = "http://taken.test/realms/demo", ClientId = "id", RequireHttpsMetadata = false };
+            try
+            {
+                await ForgetAsync();
+
+                var page = await app.Browser().GetStringAsync("/Account/Login", Ct);
+
+                page.ShouldNotContain("data-provider=\"taken\"");
+                external.Find("taken").ShouldBeNull();
+                (await Schemes.GetSchemeAsync("taken"))!.HandlerType.ShouldBe(typeof(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler));
+                app.Warnings.Messages.ShouldContain(m => m.Contains("taken") && m.Contains("another authentication scheme"));
+            }
+            finally
+            {
+                Providers.Remove("taken");
+                await ForgetAsync();
+            }
+
+            (await app.Browser().GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+            (await Schemes.GetSchemeAsync("taken"))!.HandlerType.ShouldBe(typeof(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler));
+        }
+        finally
+        {
+            Schemes.RemoveScheme("taken");
+        }
+    }
+
+    [Fact]
     public void Startup_fails_clearly_for_an_oauth_type_without_its_package()
     {
         var options = new AuthServerOptions();

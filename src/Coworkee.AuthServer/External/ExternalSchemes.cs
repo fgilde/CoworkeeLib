@@ -35,22 +35,22 @@ public sealed partial class ExternalSchemes(
     private readonly Dictionary<ExternalProviderType, Type> _handlers = handlers.GroupBy(h => h.Type).ToDictionary(g => g.Key, g => g.Last().HandlerType);
     private readonly ConcurrentDictionary<string, bool> _reportedIncomplete = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _reconciling = new(1, 1);
-    private volatile Snapshot _applied = Snapshot.Empty;
+    private volatile Applied _applied = new(string.Empty, Snapshot.Empty);
 
     /// <summary>The providers in force, in their order; registers the schemes of new or changed ones and removes the others first.</summary>
     public async ValueTask<IReadOnlyList<EffectiveProvider>> GetAsync(CancellationToken cancellationToken)
     {
         var current = await cache.GetOrCreateAsync(CacheTag, this, static (self, _) => ValueTask.FromResult(self.Merge()), Entry, [CacheTag], cancellationToken);
-        if (current.Fingerprint != _applied.Fingerprint)
+        if (current.Fingerprint != _applied.From)
         {
             await ApplyAsync(current, cancellationToken);
         }
 
-        return current.Providers;
+        return _applied.Offered.Providers;
     }
 
     /// <summary>The provider of a registered scheme.</summary>
-    public EffectiveProvider? Find(string scheme) => _applied.ByScheme.GetValueOrDefault(scheme);
+    public EffectiveProvider? Find(string scheme) => _applied.Offered.ByScheme.GetValueOrDefault(scheme);
 
     /// <summary>The origins the sign-in form may redirect to (content security policy form-action).</summary>
     public static IReadOnlyList<string> Origins(IEnumerable<EffectiveProvider> providers) =>
@@ -90,17 +90,29 @@ public sealed partial class ExternalSchemes(
         await _reconciling.WaitAsync(cancellationToken);
         try
         {
-            var previous = _applied;
-            if (current.Fingerprint == previous.Fingerprint)
+            if (current.Fingerprint == _applied.From)
             {
                 return;
             }
 
-            // first, so the options of a (re)added scheme are built from the new provider
-            _applied = current;
-            foreach (var (scheme, hash) in previous.Hashes)
+            // a name another scheme of the app has stays that scheme's: the provider is never offered, configured or removed
+            var ours = _applied.Offered.Hashes;
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var provider in current.Providers)
             {
-                if (current.Hashes.GetValueOrDefault(scheme) != hash)
+                if (!ours.ContainsKey(provider.Scheme) && await schemes.GetSchemeAsync(provider.Scheme) is not null)
+                {
+                    taken.Add(provider.Scheme);
+                    LogSchemeTaken(provider.Scheme);
+                }
+            }
+
+            var offered = current.Without(taken);
+            // first, so the options of a (re)added scheme are built from the new provider
+            _applied = new Applied(current.Fingerprint, offered);
+            foreach (var (scheme, hash) in ours)
+            {
+                if (offered.Hashes.GetValueOrDefault(scheme) != hash)
                 {
                     schemes.RemoveScheme(scheme);
                     foreach (var optionCache in optionCaches)
@@ -110,13 +122,21 @@ public sealed partial class ExternalSchemes(
                 }
             }
 
-            foreach (var provider in current.Providers)
+            var refused = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var provider in offered.Providers)
             {
-                if (previous.Hashes.GetValueOrDefault(provider.Scheme) != current.Hashes[provider.Scheme]
+                if (ours.GetValueOrDefault(provider.Scheme) != offered.Hashes[provider.Scheme]
                     && !schemes.TryAddScheme(new AuthenticationScheme(provider.Scheme, provider.Options.DisplayName ?? provider.Scheme, _handlers[provider.Options.Type])))
                 {
+                    // registered by someone else since the check above
+                    refused.Add(provider.Scheme);
                     LogSchemeTaken(provider.Scheme);
                 }
+            }
+
+            if (refused.Count > 0)
+            {
+                _applied = new Applied(current.Fingerprint, offered.Without(refused));
             }
         }
         finally
@@ -130,6 +150,9 @@ public sealed partial class ExternalSchemes(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in provider {Scheme} is not offered: another authentication scheme has its name.")]
     private partial void LogSchemeTaken(string scheme);
+
+    /// <summary>The snapshot the schemes were last reconciled with (<see cref="Snapshot.Fingerprint"/>) and the providers offered of it.</summary>
+    private sealed record Applied(string From, Snapshot Offered);
 
     /// <summary>The merged providers with a hash of each one's options; immutable, so the local cache keeps the instance instead of a serialized copy.</summary>
     [ImmutableObject(true)]
@@ -152,5 +175,8 @@ public sealed partial class ExternalSchemes(
         public IReadOnlyDictionary<string, EffectiveProvider> ByScheme { get; }
 
         public string Fingerprint { get; }
+
+        public Snapshot Without(IReadOnlySet<string> schemes) =>
+            schemes.Count == 0 ? this : new Snapshot([.. Providers.Where(p => !schemes.Contains(p.Scheme)).Select(p => (p, Hashes[p.Scheme]))]);
     }
 }

@@ -39,6 +39,9 @@ public class AuthApp : DatabaseFixture
 
     public CapturingMailSender Mails { get; } = new();
 
+    /// <summary>The warnings and errors the app logged.</summary>
+    public WarningLog Warnings { get; } = new();
+
     public CapturingDocumentStore Documents { get; } = new();
 
     /// <summary>Answers the captcha providers' verify calls; <see cref="SetupAsync"/> puts back the default answer (solved).</summary>
@@ -134,6 +137,7 @@ public class AuthApp : DatabaseFixture
         // changes made in the app (the sign-in design) reach the options like in a real deployment
         builder.Configuration.AddCoworkeeDatabaseConfiguration("test", TimeSpan.FromHours(1));
         builder.Services.AddSingleton<TimeProvider>(Clock);
+        builder.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Warnings);
         if (FileStore)
         {
             builder.AddCoworkee<TestAuthWithFilesModule>();
@@ -319,6 +323,29 @@ public sealed class CaptchaStub : HttpMessageHandler
     {
         Requests.Enqueue((request.RequestUri!, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
         return Respond();
+    }
+}
+
+public sealed class WarningLog : Microsoft.Extensions.Logging.ILoggerProvider, Microsoft.Extensions.Logging.ILogger
+{
+    public System.Collections.Concurrent.ConcurrentQueue<string> Messages { get; } = new();
+
+    public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => this;
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning;
+
+    public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    {
+        if (IsEnabled(logLevel))
+        {
+            Messages.Enqueue(formatter(state, exception));
+        }
+    }
+
+    public void Dispose()
+    {
     }
 }
 
