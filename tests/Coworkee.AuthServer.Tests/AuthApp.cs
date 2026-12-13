@@ -189,13 +189,13 @@ public class AuthApp : DatabaseFixture
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
 
         // stands in for the provider's callback: signs the browser into the external cookie like the OIDC handler does
-        App.MapGet("/test/external", (HttpContext context, string sub, string email, string? given) => context.SignInAsync(IdentityConstants.ExternalScheme,
+        App.MapGet("/test/external", (HttpContext context, string sub, string email, string? given, string? xsrf) => context.SignInAsync(IdentityConstants.ExternalScheme,
             new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, sub), new Claim(ClaimTypes.Email, email), new Claim("email_verified", "true"),
                 .. given is null ? Array.Empty<Claim>() : [new Claim(ClaimTypes.GivenName, given)],
             ], "keycloak")),
-            new AuthenticationProperties(new Dictionary<string, string?> { ["LoginProvider"] = "keycloak" })));
+            new AuthenticationProperties(new Dictionary<string, string?> { ["LoginProvider"] = "keycloak", ["XsrfId"] = xsrf })));
 
         // the user the application cookie names
         App.MapGet("/test/whoami", async (HttpContext context) =>

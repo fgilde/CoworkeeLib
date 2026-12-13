@@ -199,5 +199,18 @@
   "Subject": "Kennung",
   "Email status": "E-Mail-Status",
   "verified": "bestätigt",
-  "not verified": "nicht bestätigt"
+  "not verified": "nicht bestätigt",
+  "Linked accounts": "Verknüpfte Konten",
+  "Sign in with an account of another provider instead of your password.": "Melden Sie sich mit einem Konto eines anderen Anbieters statt mit Ihrem Passwort an.",
+  "You have not linked an account yet.": "Sie haben noch kein Konto verknüpft.",
+  "no longer offered": "wird nicht mehr angeboten",
+  "Unlink": "Trennen",
+  "Link {0}": "{0} verknüpfen",
+  "The account was linked.": "Das Konto wurde verknüpft.",
+  "The account was removed.": "Das Konto wurde getrennt.",
+  "The account could not be linked.": "Das Konto konnte nicht verknüpft werden.",
+  "The account could not be removed.": "Das Konto konnte nicht getrennt werden.",
+  "This account is already linked to another user.": "Dieses Konto ist bereits mit einem anderen Benutzer verknüpft.",
+  "This is your only way to sign in. Set a password or link another account first.": "Das ist Ihr einziger Weg zur Anmeldung. Legen Sie zuerst ein Passwort fest oder verknüpfen Sie ein anderes Konto.",
+  "The accounts changed in the meantime. Please try again.": "Die Konten haben sich inzwischen geändert. Bitte versuchen Sie es erneut."
 }

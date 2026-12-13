@@ -1,0 +1,45 @@
+@page
+@model Coworkee.AuthServer.Pages.Account.Manage.LinkedAccountsModel
+@{ ViewData["Title"] = T("Linked accounts"); }
+<h1>@T("Linked accounts")</h1>
+<p class="hint">@T("Sign in with an account of another provider instead of your password.")</p>
+@if (Model.Items.Count == 0)
+{
+  <p class="hint">@T("You have not linked an account yet.")</p>
+}
+@foreach (var account in Model.Items)
+{
+  <div class="choice linked" data-testid="linked-account">
+    <div style="flex:1">
+      <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@Coworkee.AuthServer.Pages.Account.Manage.LinkedAccountsModel.IconPath(account.Type)"/></svg>
+      <strong>@account.Name</strong>
+      @if (!account.Offered)
+      {
+        <span class="hint">@T("no longer offered")</span>
+      }
+    </div>
+    <form method="post" asp-page-handler="Remove">
+      <input type="hidden" name="provider" value="@account.Provider" />
+      <input type="hidden" name="key" value="@account.Key" />
+      <button type="submit" class="secondary" style="width:auto">@T("Unlink")</button>
+    </form>
+  </div>
+}
+@if (Model.Available.Count > 0)
+{
+  <form method="post" asp-page-handler="Link" class="external">
+    @foreach (var (scheme, name, type) in Model.Available)
+    {
+      <button type="submit" name="provider" value="@scheme" data-provider="@scheme"><svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@Coworkee.AuthServer.Pages.Account.Manage.LinkedAccountsModel.IconPath(type)"/></svg>@T("Link {0}", name)</button>
+    }
+  </form>
+}
+@if (Model.Notice is not null)
+{
+  <p class="notice" role="status">@Model.Notice</p>
+}
+@if (Model.ErrorMessage is not null)
+{
+  <p class="error" role="alert">@Model.ErrorMessage</p>
+}
+<div class="links"><a asp-page="Index">@T("Account security")</a></div>
