@@ -52,6 +52,9 @@ public class AuthApp : DatabaseFixture
 
     protected override string[] SchemasToExclude => ["hangfire"];
 
+    /// <summary>Configuration of a variant of the app, over the defaults.</summary>
+    protected virtual IReadOnlyDictionary<string, string?> MoreSettings => new Dictionary<string, string?>();
+
     /// <summary>The documents of the registration go to the real files store (CoworkeeFileRegistrationDocumentsModule) instead of <see cref="Documents"/>.</summary>
     protected virtual bool FileStore => false;
 
@@ -134,6 +137,7 @@ public class AuthApp : DatabaseFixture
             ["Coworkee:Registration:Documents:1:Name"] = "Certificate",
             ["Coworkee:Registration:Documents:1:Required"] = "false",
         });
+        builder.Configuration.AddInMemoryCollection(MoreSettings);
         // changes made in the app (the sign-in design) reach the options like in a real deployment
         builder.Configuration.AddCoworkeeDatabaseConfiguration("test", TimeSpan.FromHours(1));
         builder.Services.AddSingleton<TimeProvider>(Clock);

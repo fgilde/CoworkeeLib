@@ -511,17 +511,17 @@ public sealed class TemplateOptionTests(TemplateFixture template)
         appHost.ShouldContain("options.UseGitHubSignIn();");
         appHost.ShouldNotContain("options.UseDiscordSignIn();");
         appHost.ShouldContain("options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;");
-        // both hosts that know the provider types load the module: the api (admin page) through the database module, the auth server itself
-        Read(oauth, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)");
-        Read(oauth, "src/Shop.Auth/Program.cs").ShouldContain("typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)");
+        // once, in the module both hosts that know the provider types depend on: the api (its admin page) and the auth server
+        Read(oauth, "src/Shop.Infrastructure/ShopInfrastructureModule.cs").ShouldContain("typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)");
+        Read(oauth, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("OAuth");
+        Read(oauth, "src/Shop.Auth/Program.cs").ShouldNotContain("OAuth");
         Read(oauth, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Auth.OAuth\"");
         TemplateTests.ShouldHaveNoLeftovers(oauth);
 
         var google = await template.CreateAsync("signin-google", "--samples", "false", "--signInProviders", "google");
         Read(google, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseGoogleSignIn();");
         Read(google, "src/Shop.AppHost/AppHost.cs").ShouldContain("ProviderButtons.IconAndText");
-        Read(google, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("OAuth");
-        Read(google, "src/Shop.Auth/Program.cs").ShouldNotContain("OAuth");
+        Read(google, "src/Shop.Infrastructure/ShopInfrastructureModule.cs").ShouldNotContain("OAuth");
         Read(google, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("Coworkee.Auth.OAuth");
         TemplateTests.ShouldHaveNoLeftovers(google);
     }
@@ -533,7 +533,7 @@ public sealed class TemplateOptionTests(TemplateFixture template)
 
         Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("SignIn(");
         Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("ProviderButtons");
-        Read(plain, "src/Shop.Auth/Program.cs").ShouldNotContain("OAuth");
+        Read(plain, "src/Shop.Infrastructure/ShopInfrastructureModule.cs").ShouldNotContain("OAuth");
         SpecOptions.Resolve(ExistingApp.Infer(plain))["signInProviders"].ShouldBeNull();
     }
 

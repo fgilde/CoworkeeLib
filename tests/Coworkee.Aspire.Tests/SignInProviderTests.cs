@@ -119,6 +119,37 @@ public sealed class SignInProviderTests
         }
     }
 
+    // an empty value leaves the provider off: a deployment of an app with many providers must not insist on (or prompt for) every one of them
+    [Theory]
+    [InlineData("compose")]
+    [InlineData("azure")]
+    [InlineData("k8s")]
+    public async Task Publishing_declares_the_parameters_optional_for_every_target(string target)
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish");
+        try
+        {
+            var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output.FullName, $"--{CoworkeeApp.DeployTargetSetting}={target}"]);
+            var app = builder.AddCoworkeeApp("demo", o => o.UseGoogleSignIn().UseAppleSignIn().UseEntraIdSignIn().UseAuth0SignIn());
+            app.AddMigrations<FakeProjects.Migrations>();
+            app.AddAuthServer<FakeProjects.Auth>();
+
+            var providers = builder.Resources.OfType<ParameterResource>().Where(p => p.Name.Split('-')[0] is "google" or "apple" or "entraid" or "auth0").ToList();
+            providers.Count.ShouldBe(12);
+            providers.ShouldAllBe(p => !p.Required);
+            providers.Where(p => p.Secret).Select(p => p.Name).Order().ShouldBe(["apple-private-key", "auth0-client-secret", "entraid-client-secret", "google-client-secret"]);
+
+            // the publish runs through without a value for any of them (a required one would wait for input)
+            using var host = builder.Build();
+            await host.RunAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken);
+            Directory.EnumerateFiles(output.FullName, "*", SearchOption.AllDirectories).ShouldNotBeEmpty();
+        }
+        finally
+        {
+            output.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public async Task Entra_id_takes_the_tenant_from_code_or_a_parameter()
     {

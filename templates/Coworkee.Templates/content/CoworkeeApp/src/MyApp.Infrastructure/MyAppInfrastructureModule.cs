@@ -10,7 +10,12 @@ using MyApp.Application;
 
 namespace MyApp.Infrastructure;
 
+#if (signInOAuth)
+// Apple, GitHub, Spotify and Discord sign-in: the auth server signs in with them, the api's sign-in providers page offers them
+[DependsOn(typeof(MyAppApplicationModule), typeof(CoworkeeIdentityModule), typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule))]
+#else
 [DependsOn(typeof(MyAppApplicationModule), typeof(CoworkeeIdentityModule))]
+#endif
 public sealed class MyAppInfrastructureModule : CoworkeeModule
 {
     public const string ConnectionStringName = "myapp";

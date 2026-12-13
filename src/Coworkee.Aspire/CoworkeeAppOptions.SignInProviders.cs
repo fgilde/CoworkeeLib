@@ -32,7 +32,7 @@ public sealed partial class CoworkeeAppOptions
     /// <summary>
     /// Offers sign-in with a provider at the auth server. Its credentials are parameters (<c>{scheme}-client-id</c>, secret <c>{scheme}-client-secret</c>;
     /// Apple: client id, <c>-team-id</c>, <c>-key-id</c>, secret <c>-private-key</c>), e.g. from the user secrets. Running, the provider stays out until
-    /// its client id is set; a deployment asks for the parameters, and a provider left empty is not shown. Apple, GitHub, Spotify and Discord need
+    /// all its parameters are set; a deployment takes them as optional parameters (never prompted for), and a provider left empty is not shown. Apple, GitHub, Spotify and Discord need
     /// the Coworkee.Auth.OAuth package in the auth server. Keycloak has <see cref="UseKeycloak(Action{CoworkeeKeycloakOptions}?)"/>.
     /// </summary>
     public CoworkeeAppOptions UseSignInProvider(ExternalProviderType type, string? scheme = null, Action<CoworkeeSignInProvider>? configure = null)

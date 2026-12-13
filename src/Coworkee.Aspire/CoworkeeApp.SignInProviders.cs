@@ -12,24 +12,24 @@ public sealed partial class CoworkeeApp
         foreach (var provider in Options.SignInProviders)
         {
             var scheme = provider.Scheme;
-            // running, a provider stays out until all its parameters are set (an unset one would block the start); a deployment asks for them
-            // and an empty value leaves the provider incomplete
+            // running, a provider stays out until all its parameters are set (an unset one would block the start); a deployment takes them as
+            // optional parameters, and an empty value leaves the provider incomplete: the auth server does not offer it
             if (!Publishing && NeededParameters(provider).Any(name => string.IsNullOrEmpty(Builder.Configuration[$"Parameters:{name}"])))
             {
                 continue;
             }
 
             auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].Type, provider.Type.ToString())
-                .WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].ClientId, DeployParameter($"{scheme}-client-id"));
+                .WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].ClientId, ProviderParameter($"{scheme}-client-id"));
             if (provider.Type == ExternalProviderType.Apple)
             {
-                auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].TeamId, DeployParameter($"{scheme}-team-id"))
-                    .WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].KeyId, DeployParameter($"{scheme}-key-id"))
-                    .WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].PrivateKey, DeployParameter($"{scheme}-private-key", secret: true));
+                auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].TeamId, ProviderParameter($"{scheme}-team-id"))
+                    .WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].KeyId, ProviderParameter($"{scheme}-key-id"))
+                    .WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].PrivateKey, ProviderParameter($"{scheme}-private-key", secret: true));
             }
             else
             {
-                auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].ClientSecret, DeployParameter($"{scheme}-client-secret", secret: true));
+                auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].ClientSecret, ProviderParameter($"{scheme}-client-secret", secret: true));
             }
 
             if (provider.Type == ExternalProviderType.EntraId)
@@ -40,7 +40,7 @@ public sealed partial class CoworkeeApp
                 }
                 else
                 {
-                    auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].TenantId, DeployParameter($"{scheme}-tenant-id"));
+                    auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].TenantId, ProviderParameter($"{scheme}-tenant-id"));
                 }
             }
 
@@ -52,7 +52,7 @@ public sealed partial class CoworkeeApp
                 }
                 else
                 {
-                    auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].Domain, DeployParameter($"{scheme}-domain"));
+                    auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].Domain, ProviderParameter($"{scheme}-domain"));
                 }
             }
 
@@ -67,6 +67,8 @@ public sealed partial class CoworkeeApp
             }
         }
     }
+
+    private IResourceBuilder<ParameterResource> ProviderParameter(string name, bool secret = false) => DeployParameter(name, secret, optional: true);
 
     private static IEnumerable<string> NeededParameters(CoworkeeSignInProvider provider)
     {
