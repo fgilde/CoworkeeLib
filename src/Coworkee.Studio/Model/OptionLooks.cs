@@ -66,6 +66,7 @@ public static class OptionLooks
         ["primaryColor"] = "Icon.FormatColorFill",
         ["secondaryColor"] = "Icon.InvertColors",
         ["logo"] = "Icon.Image",
+        ["signInProviders"] = "Icon.Login",
         ["signInLayout"] = "Icon.PageLayoutSidebarLeft",
         ["signInMedia"] = "Icon.VideoImage",
         ["signInMediaSide"] = "Icon.FlipHorizontal",

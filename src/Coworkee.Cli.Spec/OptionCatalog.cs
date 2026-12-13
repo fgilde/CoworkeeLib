@@ -1,3 +1,5 @@
+using Coworkee.Contracts.Configuration;
+
 namespace Coworkee.Cli.Spec;
 
 public static class OptionCatalog
@@ -234,6 +236,18 @@ public static class OptionCatalog
         new("logo", Branding, "Logo", "Logo file (svg, png, ...); the CLI copies it into the web client. It shows in the app bar, the browser tab and on the sign-in pages.", OptionKind.File, "coworkee-icon.svg",
             "Always for a real app.", ["One file for app, tab and sign-in"], ["SVG scales best"]),
 
+        new("signInProviders", SignIn, "Sign-in providers", "Buttons for sign-in providers on the sign-in page; each needs an app registered at the provider, whose client id and secret go into the user secrets or the deployment parameters ({scheme}-client-id, {scheme}-client-secret). Keycloak is its own option.", OptionKind.Multi, null,
+            "When users should sign in with accounts they already have.", ["No new password to remember", "Administrators add, switch off and order providers later on the sign-in providers page"],
+            ["Each provider needs an app registered at the provider", "Apple, GitHub, Spotify and Discord add the package Coworkee.Auth.OAuth"],
+            [Provider("google", ExternalProviderType.Google, "Google accounts."),
+             Provider("microsoft", ExternalProviderType.Microsoft, "Microsoft accounts: personal, work and school."),
+             Provider("entraid", ExternalProviderType.EntraId, "Work and school accounts of one Entra ID directory (parameter {scheme}-tenant-id)."),
+             Provider("apple", ExternalProviderType.Apple, "Sign in with Apple (parameters {scheme}-team-id, {scheme}-key-id and {scheme}-private-key instead of a secret)."),
+             Provider("linkedin", ExternalProviderType.LinkedIn, "LinkedIn accounts."),
+             Provider("auth0", ExternalProviderType.Auth0, "The users of one Auth0 tenant (parameter {scheme}-domain)."),
+             Provider("github", ExternalProviderType.GitHub, "GitHub accounts."),
+             Provider("spotify", ExternalProviderType.Spotify, "Spotify accounts."),
+             Provider("discord", ExternalProviderType.Discord, "Discord accounts.")]),
         new("signInLayout", SignIn, "Sign-in layout", "Layout of the sign-in pages. Glass and Aurora of older specs become Card with a glass surface or the drifting animation.", OptionKind.Choice, "Slide",
             "Split or Poster for a full-page image, Spotlight over a large background, Card, Stack or Minimal for a calm look.", ["Changeable later on the Themes page"], ["None"],
             [new("Card", "A centered card."), new("Split", "Image or video on one side, the form on the other."), new("Slide", "A colored panel next to the form."),
@@ -318,6 +332,9 @@ public static class OptionCatalog
             "When people should start without installing anything.", ["Same tools for everyone", "Runs in GitHub Codespaces"], ["The container image is large"], InfoUrl: "https://containers.dev/"),
     ];
 
+    // a sign-in provider with the how-to of its brand: where to register the app
+    private static OptionChoice Provider(string value, ExternalProviderType type, string description) => new(value, description, ExternalProviderBrands.For(type).HowToUrl);
+
     /// <summary>What a <see cref="OptionKind.Multi"/> option offers while it lists nothing: English and German, Swagger UI.</summary>
     public static IReadOnlyList<string> Unlisted(string id) => id switch
     {
@@ -330,7 +347,7 @@ public static class OptionCatalog
 
     /// <summary>
     /// The preset Everything of Studio and <c>coworkee new --everything</c>: every switch of the catalog on, so an option added later is in it too (not
-    /// git and deployTeardown, actions of the CLI rather than parts of the app), every API reference UI, RabbitMQ, Azure Blob storage and Ollama.
+    /// git and deployTeardown, actions of the CLI rather than parts of the app), every API reference UI and sign-in provider, RabbitMQ, Azure Blob storage and Ollama.
     /// </summary>
     public static IReadOnlyDictionary<string, string> Everything =>
         new Dictionary<string, string>(All.Where(o => o.Kind == OptionKind.Bool && o.Id is not ("git" or "deployTeardown")).Select(o => KeyValuePair.Create(o.Id, "true")))
@@ -339,6 +356,7 @@ public static class OptionCatalog
             ["storage"] = "azureBlob",
             ["aiProvider"] = "ollama",
             ["apiDocs"] = string.Join(',', Find("apiDocs")!.Choices!.Select(c => c.Value)),
+            ["signInProviders"] = string.Join(',', Find("signInProviders")!.Choices!.Select(c => c.Value)),
         };
 
     /// <summary>The dependency that keeps the option from mattering (its own, or one of the option it depends on), or null when it matters.</summary>

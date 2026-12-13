@@ -396,6 +396,26 @@
           "type": "string",
           "default": "coworkee-icon.svg"
         },
+        "signInProviders": {
+          "description": "Buttons for sign-in providers on the sign-in page; each needs an app registered at the provider, whose client id and secret go into the user secrets or the deployment parameters ({scheme}-client-id, {scheme}-client-secret). Keycloak is its own option. An array, or the values comma separated.",
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "enum": [
+              "google",
+              "microsoft",
+              "entraid",
+              "apple",
+              "linkedin",
+              "auth0",
+              "github",
+              "spotify",
+              "discord"
+            ]
+          }
+        },
         "signInLayout": {
           "description": "Layout of the sign-in pages. Glass and Aurora of older specs become Card with a glass surface or the drifting animation.",
           "type": "string",

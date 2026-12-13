@@ -148,6 +148,38 @@ var app = builder.AddCoworkeeApp("myapp", options =>
     // the same users and passwords as the app's seed (LOGIN.md)
     options.UseKeycloak(keycloak => keycloak.Users.AddRange(DemoUsers.All.Select(u => new KeycloakUser(u.Email, u.FirstName, u.LastName ?? "COWORKEE_APP_TITLE") { Password = u.Password, Roles = u.IsAdmin ? ["Administrator", .. u.Roles ?? []] : u.Roles ?? [] })));
 #endif
+#if (signInAny)
+    // sign-in providers: register an app at each provider with the callback https://<auth server>/signin-<scheme>, then set its parameters in the
+    // user secrets (Parameters:<scheme>-client-id, Parameters:<scheme>-client-secret); a provider without them stays off, a deployment asks for them
+    options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;
+#endif
+#if (signInGoogle)
+    options.UseGoogleSignIn();
+#endif
+#if (signInMicrosoft)
+    options.UseMicrosoftSignIn();
+#endif
+#if (signInEntraId)
+    options.UseEntraIdSignIn();
+#endif
+#if (signInApple)
+    options.UseAppleSignIn();
+#endif
+#if (signInLinkedIn)
+    options.UseLinkedInSignIn();
+#endif
+#if (signInAuth0)
+    options.UseAuth0SignIn();
+#endif
+#if (signInGitHub)
+    options.UseGitHubSignIn();
+#endif
+#if (signInSpotify)
+    options.UseSpotifySignIn();
+#endif
+#if (signInDiscord)
+    options.UseDiscordSignIn();
+#endif
 });
 #if (storage == "azureBlob")
 

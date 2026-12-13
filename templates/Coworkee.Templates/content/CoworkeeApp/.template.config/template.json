@@ -34,6 +34,111 @@
       "defaultValue": "false",
       "description": "Add a Keycloak container as external sign-in."
     },
+    "signInProviders": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Sign-in providers with a button on the sign-in page, comma separated (google,microsoft,entraid,apple,linkedin,auth0,github,spotify,discord); their client ids and secrets are parameters of the app host ({scheme}-client-id, {scheme}-client-secret). Apple, GitHub, Spotify and Discord add Coworkee.Auth.OAuth."
+    },
+    "signInGoogle": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*google\\s*(,|$)"
+      }
+    },
+    "signInMicrosoft": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*microsoft\\s*(,|$)"
+      }
+    },
+    "signInEntraId": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*entraid\\s*(,|$)"
+      }
+    },
+    "signInApple": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*apple\\s*(,|$)"
+      }
+    },
+    "signInLinkedIn": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*linkedin\\s*(,|$)"
+      }
+    },
+    "signInAuth0": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*auth0\\s*(,|$)"
+      }
+    },
+    "signInGitHub": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*github\\s*(,|$)"
+      }
+    },
+    "signInSpotify": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*spotify\\s*(,|$)"
+      }
+    },
+    "signInDiscord": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*discord\\s*(,|$)"
+      }
+    },
+    "signInOAuth": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "(?i)(^|,)\\s*(github|spotify|discord|apple)\\s*(,|$)"
+      }
+    },
+    "signInAny": {
+      "type": "generated",
+      "generator": "regexMatch",
+      "datatype": "bool",
+      "parameters": {
+        "source": "signInProviders",
+        "pattern": "\\S"
+      }
+    },
     "tests": {
       "type": "parameter",
       "datatype": "bool",

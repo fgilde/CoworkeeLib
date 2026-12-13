@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Coworkee.Cli.Commands;
 using Coworkee.Cli.Spec;
+using Coworkee.Contracts.Configuration;
 
 namespace Coworkee.Cli.Tests;
 
@@ -36,6 +37,18 @@ public sealed class OptionTests
         option.InfoUrl.ShouldBe("https://fgilde.github.io/AirWorks/");
         OptionsCommand.Text().ShouldContain("More: https://fgilde.github.io/AirWorks/");
         OptionsCommand.CatalogJson().ShouldContain("\"infoUrl\": \"https://fgilde.github.io/AirWorks/\"");
+    }
+
+    [Fact]
+    public void Sign_in_providers_offer_every_provider_with_credentials_and_link_its_registration_how_to()
+    {
+        var option = OptionCatalog.Find("signInProviders")!;
+        var types = Enum.GetValues<ExternalProviderType>().Where(t => t is not (ExternalProviderType.Keycloak or ExternalProviderType.OpenIdConnect));
+
+        option.Flag.ShouldBe("--sign-in-providers");
+        option.Kind.ShouldBe(OptionKind.Multi);
+        option.Choices!.Select(c => c.Value).ShouldBe(types.Select(t => t.ToString().ToLowerInvariant()), ignoreOrder: true);
+        option.Choices!.ShouldAllBe(c => c.InfoUrl == ExternalProviderBrands.All.Single(b => b.Type.ToString().ToLowerInvariant() == c.Value).HowToUrl);
     }
 
     [Fact]

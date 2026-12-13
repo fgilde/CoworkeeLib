@@ -503,6 +503,62 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Sign_in_providers_add_their_calls_buttons_and_the_oauth_package_only_when_needed()
+    {
+        var oauth = await template.CreateAsync("signin-oauth", "--samples", "false", "--signInProviders", "google,github");
+        var appHost = Read(oauth, "src/Shop.AppHost/AppHost.cs");
+        appHost.ShouldContain("options.UseGoogleSignIn();");
+        appHost.ShouldContain("options.UseGitHubSignIn();");
+        appHost.ShouldNotContain("options.UseDiscordSignIn();");
+        appHost.ShouldContain("options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;");
+        // both hosts that know the provider types load the module: the api (admin page) through the database module, the auth server itself
+        Read(oauth, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldContain("typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)");
+        Read(oauth, "src/Shop.Auth/Program.cs").ShouldContain("typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)");
+        Read(oauth, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldContain("\"Coworkee.Auth.OAuth\"");
+        TemplateTests.ShouldHaveNoLeftovers(oauth);
+
+        var google = await template.CreateAsync("signin-google", "--samples", "false", "--signInProviders", "google");
+        Read(google, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseGoogleSignIn();");
+        Read(google, "src/Shop.AppHost/AppHost.cs").ShouldContain("ProviderButtons.IconAndText");
+        Read(google, "src/Shop.Infrastructure/ShopDatabaseModule.cs").ShouldNotContain("OAuth");
+        Read(google, "src/Shop.Auth/Program.cs").ShouldNotContain("OAuth");
+        Read(google, "src/Shop.Infrastructure/Shop.Infrastructure.csproj").ShouldNotContain("Coworkee.Auth.OAuth");
+        TemplateTests.ShouldHaveNoLeftovers(google);
+    }
+
+    [Fact]
+    public async Task Without_providers_the_app_host_is_unchanged()
+    {
+        var plain = await template.CreateAsync("signin-plain", "--samples", "false");
+
+        Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("SignIn(");
+        Read(plain, "src/Shop.AppHost/AppHost.cs").ShouldNotContain("ProviderButtons");
+        Read(plain, "src/Shop.Auth/Program.cs").ShouldNotContain("OAuth");
+        SpecOptions.Resolve(ExistingApp.Infer(plain))["signInProviders"].ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task An_existing_app_reads_its_providers_back()
+    {
+        var all = string.Join(',', OptionCatalog.Find("signInProviders")!.Choices!.Select(c => c.Value));
+        var app = await template.CreateAsync("signin-all", "--samples", "false", "--signInProviders", all);
+
+        SpecOptions.Resolve(ExistingApp.Infer(app))["signInProviders"].ShouldBe(all);
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseEntraIdSignIn();");
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseLinkedInSignIn();");
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.UseAuth0SignIn();");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+    }
+
+    [Fact]
+    public async Task Generated_app_with_every_sign_in_provider_builds()
+    {
+        var app = await template.CreateAsync("build-signin", "--signInProviders", string.Join(',', OptionCatalog.Find("signInProviders")!.Choices!.Select(c => c.Value)));
+
+        await Dotnet.RunAsync(app, ["build", "Shop.slnx", "-p:CoworkeeReferenceMode=Project", $"-p:CoworkeeRoot={Dotnet.RepositoryRoot()}{Path.DirectorySeparatorChar}"]);
+    }
+
+    [Fact]
     public async Task Open_webui_comes_with_ollama_only()
     {
         var on = await template.CreateAsync("openwebui-on", "--samples", "false", "--aiProvider", "ollama", "--openWebUI", "true");

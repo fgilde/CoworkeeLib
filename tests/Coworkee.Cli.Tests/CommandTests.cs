@@ -49,6 +49,7 @@ public sealed class CommandTests
         spec.Options.ContainsKey("git").ShouldBeFalse();
         spec.Options.ContainsKey("deployTeardown").ShouldBeFalse();
         spec.Options["apiDocs"]!.GetValue<string>().ShouldBe("swagger,scalar,redoc");
+        spec.Options["signInProviders"]!.GetValue<string>().ShouldBe("google,microsoft,entraid,apple,linkedin,auth0,github,spotify,discord");
         spec.Options["eventBus"]!.GetValue<string>().ShouldBe("rabbitMq");
         var args = NewCommand.TemplateArgs(settings);
         args.ShouldContain("--widgets");

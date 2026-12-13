@@ -87,6 +87,9 @@ namespace MyApp.Infrastructure;
 #elseif (eventBus == "rabbitMq")
     , typeof(Coworkee.EventBus.RabbitMq.CoworkeeRabbitMqEventBusModule)
 #endif
+#if (signInOAuth)
+    , typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule)
+#endif
 #if (samples)
     , typeof(MyApp.Catalog.MyAppCatalogModule), typeof(MyApp.Documents.MyAppDocumentsModule)
 #endif

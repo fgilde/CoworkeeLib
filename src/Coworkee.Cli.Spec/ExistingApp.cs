@@ -86,6 +86,7 @@ public static class ExistingApp
             ["aiEndpoint"] = Match(appHost, @"aiEndpoint = ""([^""]*)"";"),
             ["translationProvider"] = appHost.Contains("UseLibreTranslate(", StringComparison.Ordinal) ? "libreTranslate" : Match(appHost, @"UseTranslation\(""(\w+)"""),
             ["translationSource"] = Match(appHost, @"options\.TranslationSource = ""([^""]*)"";"),
+            ["signInProviders"] = SignInProviders(appHost),
             ["signInLayout"] = Match(appHost, @"options\.SignIn\.Layout = ""(\w+)"";"),
             ["signInMediaSide"] = Match(appHost, @"SignInMediaSide\.(\w+);"),
             ["signInMedia"] = Match(appHost, @"options\.SignIn\.MediaUrl = ""([^""]*)"";"),
@@ -137,6 +138,14 @@ public static class ExistingApp
     }
 
     private static string Flag(bool value) => value ? "true" : "false";
+
+    // options.UseGoogleSignIn(), ... in the order of the catalog
+    private static string? SignInProviders(string appHost)
+    {
+        var used = Regex.Matches(appHost, @"options\.Use(\w+)SignIn\(").Select(m => m.Groups[1].Value.ToLowerInvariant()).ToHashSet();
+        var providers = OptionCatalog.Find("signInProviders")!.Choices!.Select(c => c.Value).Where(used.Contains).ToList();
+        return providers.Count > 0 ? string.Join(',', providers) : null;
+    }
 
     private static bool Has(string projects, string package) => projects.Contains($"Include=\"{package}\"", StringComparison.Ordinal);
 
