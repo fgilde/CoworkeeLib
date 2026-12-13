@@ -874,6 +874,7 @@
   "Sign-in methods": "Inlogmethoden",
   "Internal": "Alleen wachtwoord",
   "External": "Alleen externe aanbieders",
+  "Both": "Wachtwoord en externe aanbieders",
   "At least {0} characters": "Minstens {0} tekens",
   "{0} different characters": "{0} verschillende tekens",
   "a digit": "een cijfer",

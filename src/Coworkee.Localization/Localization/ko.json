@@ -874,6 +874,7 @@
   "Sign-in methods": "로그인 방법",
   "Internal": "비밀번호만",
   "External": "외부 제공자만",
+  "Both": "비밀번호 및 외부 제공자",
   "At least {0} characters": "{0}자 이상",
   "{0} different characters": "서로 다른 문자 {0}개",
   "a digit": "숫자",

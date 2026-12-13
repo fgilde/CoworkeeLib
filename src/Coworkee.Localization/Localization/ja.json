@@ -874,6 +874,7 @@
   "Sign-in methods": "ログイン方法",
   "Internal": "パスワードのみ",
   "External": "外部プロバイダーのみ",
+  "Both": "パスワードと外部プロバイダー",
   "At least {0} characters": "{0}文字以上",
   "{0} different characters": "異なる文字を{0}種類",
   "a digit": "数字",

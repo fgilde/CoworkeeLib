@@ -874,6 +874,7 @@
   "Sign-in methods": "Методи за вход",
   "Internal": "Само парола",
   "External": "Само външни доставчици",
+  "Both": "Парола и външни доставчици",
   "At least {0} characters": "Поне {0} знака",
   "{0} different characters": "{0} различни знака",
   "a digit": "цифра",

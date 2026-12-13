@@ -874,6 +874,7 @@
   "Sign-in methods": "Způsoby přihlášení",
   "Internal": "Pouze heslo",
   "External": "Pouze externí poskytovatelé",
+  "Both": "Heslo a externí poskytovatelé",
   "At least {0} characters": "Alespoň {0} znaků",
   "{0} different characters": "{0} různých znaků",
   "a digit": "číslice",

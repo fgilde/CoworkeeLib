@@ -874,6 +874,7 @@
   "Sign-in methods": "Načini prijave",
   "Internal": "Samo lozinka",
   "External": "Samo vanjski pružatelji",
+  "Both": "Lozinka i vanjski pružatelji",
   "At least {0} characters": "Najmanje {0} znakova",
   "{0} different characters": "{0} različitih znakova",
   "a digit": "znamenka",

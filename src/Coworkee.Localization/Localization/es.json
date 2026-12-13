@@ -874,6 +874,7 @@
   "Sign-in methods": "Métodos de inicio de sesión",
   "Internal": "Solo contraseña",
   "External": "Solo proveedores externos",
+  "Both": "Contraseña y proveedores externos",
   "At least {0} characters": "Al menos {0} caracteres",
   "{0} different characters": "{0} caracteres distintos",
   "a digit": "un dígito",

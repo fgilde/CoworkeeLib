@@ -874,6 +874,7 @@
   "Sign-in methods": "Metode masuk",
   "Internal": "Hanya kata sandi",
   "External": "Hanya penyedia eksternal",
+  "Both": "Kata sandi dan penyedia eksternal",
   "At least {0} characters": "Minimal {0} karakter",
   "{0} different characters": "{0} karakter berbeda",
   "a digit": "angka",

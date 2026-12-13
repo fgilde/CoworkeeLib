@@ -874,6 +874,7 @@
   "Sign-in methods": "Metody logowania",
   "Internal": "Tylko hasło",
   "External": "Tylko dostawcy zewnętrzni",
+  "Both": "Hasło i dostawcy zewnętrzni",
   "At least {0} characters": "Co najmniej {0} znaków",
   "{0} different characters": "{0} różnych znaków",
   "a digit": "cyfra",

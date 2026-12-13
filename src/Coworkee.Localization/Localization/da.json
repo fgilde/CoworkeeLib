@@ -874,6 +874,7 @@
   "Sign-in methods": "Loginmetoder",
   "Internal": "Kun adgangskode",
   "External": "Kun eksterne udbydere",
+  "Both": "Adgangskode og eksterne udbydere",
   "At least {0} characters": "Mindst {0} tegn",
   "{0} different characters": "{0} forskellige tegn",
   "a digit": "et ciffer",

@@ -874,6 +874,7 @@
   "Sign-in methods": "Inloggningsmetoder",
   "Internal": "Endast lösenord",
   "External": "Endast externa leverantörer",
+  "Both": "Lösenord och externa leverantörer",
   "At least {0} characters": "Minst {0} tecken",
   "{0} different characters": "{0} olika tecken",
   "a digit": "en siffra",

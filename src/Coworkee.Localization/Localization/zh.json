@@ -874,6 +874,7 @@
   "Sign-in methods": "登录方式",
   "Internal": "仅密码",
   "External": "仅外部提供商",
+  "Both": "密码和外部提供商",
   "At least {0} characters": "至少 {0} 个字符",
   "{0} different characters": "{0} 个不同的字符",
   "a digit": "一个数字",

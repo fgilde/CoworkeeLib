@@ -874,6 +874,7 @@
   "Sign-in methods": "Oturum açma yöntemleri",
   "Internal": "Yalnızca parola",
   "External": "Yalnızca harici sağlayıcılar",
+  "Both": "Parola ve harici sağlayıcılar",
   "At least {0} characters": "En az {0} karakter",
   "{0} different characters": "{0} farklı karakter",
   "a digit": "bir rakam",
