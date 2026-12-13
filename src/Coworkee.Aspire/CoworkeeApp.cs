@@ -118,6 +118,7 @@ public sealed partial class CoworkeeApp
             AddKeycloak(auth, keycloak);
         }
 
+        AddSignInProviders(auth);
         return Added<TProject>(auth, suffix);
     }
 
