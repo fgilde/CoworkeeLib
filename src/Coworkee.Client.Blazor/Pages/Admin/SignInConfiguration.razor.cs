@@ -65,13 +65,6 @@ public partial class SignInConfiguration
         [AuthSettings.LoginMode, AuthSettings.SignInMethods, AuthSettings.SkipToSingleProvider, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
             CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.Widgets, CaptchaSettings.FailOpen];
 
-    private static readonly (string Value, string Label, string Icon)[] LoginModes =
-    [
-        (nameof(Contracts.Configuration.LoginMode.Internal), "Password", Icons.Material.Outlined.Password),
-        (nameof(Contracts.Configuration.LoginMode.External), "External provider", Icons.Material.Outlined.Key),
-        (nameof(Contracts.Configuration.LoginMode.Both), "Both", Icons.Material.Outlined.JoinInner),
-    ];
-
     private IReadOnlyDictionary<string, string> SessionModes => new Dictionary<string, string>
     {
         [SessionLimitModes.EndOldest] = L["End the oldest sessions"],
@@ -147,7 +140,7 @@ public partial class SignInConfiguration
 
     private bool Dirty => _settings?.Changes().Count > 0 || RegistrationDirty || DesignDirty;
 
-    private bool HasMethods => _system || Any([AuthSettings.LoginMode, AuthSettings.PasskeysEnabled]);
+    private bool HasMethods => _system || Any([AuthSettings.PasskeysEnabled]);
 
     private bool HasSecurity => Any(PasswordRules) || Any(LockoutSettings) || Any(SessionSettings) || Others.Count > 0;
 
@@ -158,8 +151,6 @@ public partial class SignInConfiguration
     private bool FailOpen => _settings?.Definition(CaptchaSettings.FailOpen) is not null && _settings.Get(CaptchaSettings.FailOpen) is true;
 
     private IReadOnlyList<SettingDefinitionDto> Others => _settings is null ? [] : [.. _settings.Definitions.Where(d => !Arranged.Contains(d.Name))];
-
-    private string? LoginMode => _settings?.Definition(AuthSettings.LoginMode) is { } mode ? mode.FixedValue ?? _settings.Get(mode.Name) as string : null;
 
     // a registration store needs the Files module (or the app's own): its permissions tell whether it is there
     private bool DocumentsEditable => _documentsAvailable && !Locked(nameof(RegistrationOptions.Documents));
@@ -339,14 +330,6 @@ public partial class SignInConfiguration
     private bool Shows(string property) => !Covers(_hidden, property);
 
     private string Hint(string property, string text) => Locked(property) ? $"{text} {L["Set in the configuration"]}" : text;
-
-    private void SetLoginMode(string? mode)
-    {
-        if (mode is not null)
-        {
-            _settings!.Set(AuthSettings.LoginMode, mode);
-        }
-    }
 
     private void SetAllowedEmails(List<string>? emails) => _registration!.AllowedEmails = [.. emails ?? []];
 

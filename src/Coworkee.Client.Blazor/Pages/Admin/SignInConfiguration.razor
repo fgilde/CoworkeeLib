@@ -70,48 +70,16 @@ else
                 {
                     <MudTabPanel Text="@L["Methods"]" Icon="@Icons.Material.Outlined.Login" data-testid="sign-in-tab-methods">
                         <div class="cw-signin-section" data-testid="sign-in-methods">
-                            <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-login-mode">
-                                <div class="cw-signin-card-head">
-                                    <MudIcon Icon="@Icons.Material.Outlined.Login" />
-                                    <div>
-                                        <MudText Typo="Typo.h6">@L["How users sign in"]</MudText>
-                                        @if (_settings.Definition(AuthSettings.LoginMode) is { Description: { } description })
-                                        {
-                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L[description]</MudText>
-                                        }
-                                    </div>
-                                </div>
-                                @if (_settings.Definition(AuthSettings.LoginMode) is { } mode)
-                                {
-                                    <MudToggleGroup T="string" Value="LoginMode" ValueChanged="SetLoginMode" Color="Color.Primary" Disabled="@(!_settings.Editable(mode.Name))"
-                                                    Style="max-width: 640px" data-testid="sign-in-login-mode-toggle">
-                                        @foreach (var (value, label, icon) in LoginModes)
-                                        {
-                                            <MudToggleItem Value="value">
-                                                <span class="d-flex align-center gap-2" data-mode="@value"><MudIcon Icon="@icon" Size="Size.Small" />@L[label]</span>
-                                            </MudToggleItem>
-                                        }
-                                    </MudToggleGroup>
-                                    @if (mode.FixedValue is { } fixedMode)
-                                    {
-                                        <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Outlined.Lock" Class="mt-3" data-testid="sign-in-login-mode-fixed">
-                                            @L["The host fixes {0} in its configuration; the stored value applies once it no longer does.", L.Find(fixedMode) ?? fixedMode]
-                                        </MudAlert>
-                                    }
-                                }
-                                else
-                                {
-                                    <MudAlert Severity="Severity.Info" Dense="true" data-testid="sign-in-no-provider">@L["Users sign in with their password: no external provider (e.g. Keycloak) is configured, so there is no method to choose."]</MudAlert>
-                                }
-                                @if (_settings.Definition(AuthSettings.PasskeysEnabled) is not null)
-                                {
-                                    <MudDivider Class="my-4" />
-                                    <div class="d-flex align-start gap-3" data-testid="sign-in-passkeys">
-                                        <MudIcon Icon="@Icons.Material.Outlined.Fingerprint" Color="Color.Primary" Class="mt-2" />
-                                        <SettingField Model="_settings" Name="@AuthSettings.PasskeysEnabled" Changed="Changed" />
-                                    </div>
-                                }
-                            </MudPaper>
+                            @if (_system)
+                            {
+                                <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" />
+                            }
+                            else
+                            {
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-passkeys">
+                                    <SettingField Model="_settings" Name="@AuthSettings.PasskeysEnabled" Changed="Changed" />
+                                </MudPaper>
+                            }
                         </div>
                     </MudTabPanel>
                 }
