@@ -42,7 +42,8 @@ public sealed class SignInProvider : AuditedEntity
     /// <summary>Encrypted with <see cref="SettingProtector"/>.</summary>
     public string? ClientSecret { get; set; }
 
-    public string? TenantId { get; set; }
+    /// <summary>Entra ID: the directory (tenant) id or domain; not named TenantId, which audit and history take for the row's tenant.</summary>
+    public string? DirectoryId { get; set; }
 
     public string? Domain { get; set; }
 
@@ -71,7 +72,7 @@ public sealed class SignInProvider : AuditedEntity
         DisplayName = o.DisplayName ?? Scheme;
         Authority = string.IsNullOrEmpty(o.Authority) ? null : o.Authority;
         ClientId = string.IsNullOrEmpty(o.ClientId) ? null : o.ClientId;
-        TenantId = o.TenantId;
+        DirectoryId = o.TenantId;
         Domain = o.Domain;
         TeamId = o.TeamId;
         KeyId = o.KeyId;
@@ -101,7 +102,7 @@ public sealed class SignInProvider : AuditedEntity
             RequireHttpsMetadata = Authority?.StartsWith("http://", StringComparison.OrdinalIgnoreCase) != true,
             ClientId = ClientId ?? string.Empty,
             ClientSecret = secret,
-            TenantId = TenantId,
+            TenantId = DirectoryId,
             Domain = Domain,
             TeamId = TeamId,
             KeyId = KeyId,

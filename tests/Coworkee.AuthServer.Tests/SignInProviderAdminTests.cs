@@ -75,6 +75,29 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task A_stored_secret_is_never_sent_to_another_address_or_client()
+    {
+        var company = Request("company", ExternalProviderType.Keycloak) with { Authority = "https://id.acme.test/realms/demo", ClientId = "demo", ClientSecret = "k-secret" };
+        var keycloak = (await SendAsync(new CreateSignInProvider(company))).Value.Id;
+        var google = (await SendAsync(new CreateSignInProvider(Google() with { ClientSecret = "g-secret" }))).Value.Id;
+
+        var moved = await SendAsync(new UpdateSignInProvider(keycloak, company with { Authority = "https://evil.test/realms/demo", ClientSecret = null }));
+        var otherClient = await SendAsync(new UpdateSignInProvider(google, Google() with { ClientId = "other-id", ClientSecret = "" }));
+
+        moved.Error!.Kind.ShouldBe(ErrorKind.Validation);
+        moved.Error.Message.ShouldContain("again");
+        otherClient.Error!.Kind.ShouldBe(ErrorKind.Validation);
+        (await SecretAsync("company")).ShouldBe("k-secret");
+        (await SecretAsync("google")).ShouldBe("g-secret");
+        (await SendAsync(new UpdateSignInProvider(keycloak, company with { Authority = "https://id2.acme.test/realms/demo", ClientSecret = "k2-secret" }))).IsSuccess.ShouldBeTrue();
+        (await SecretAsync("company")).ShouldBe("k2-secret");
+        (await SendAsync(new UpdateSignInProvider(google, Google() with { ClientId = "other-id", ClientSecret = "g2-secret" }))).IsSuccess.ShouldBeTrue();
+        (await SecretAsync("google")).ShouldBe("g2-secret");
+        (await SendAsync(new UpdateSignInProvider(google, Google() with { ClientId = "other-id", DisplayName = "Google Workspace", ClientSecret = null }))).IsSuccess.ShouldBeTrue();
+        (await SecretAsync("google")).ShouldBe("g2-secret");
+    }
+
+    [Fact]
     public async Task Code_providers_are_listed_read_only_with_their_label_and_order_overridable()
     {
         var providers = (await SendAsync(new GetSignInProviders())).Value.Providers;

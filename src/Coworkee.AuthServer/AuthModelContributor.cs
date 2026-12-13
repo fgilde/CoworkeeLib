@@ -29,7 +29,7 @@ internal sealed class AuthModelContributor : IModelContributor
             provider.Property(p => p.Authority).HasMaxLength(500);
             provider.Property(p => p.ClientId).HasMaxLength(200);
             provider.Property(p => p.ClientSecret).IsSensitive();
-            provider.Property(p => p.TenantId).HasMaxLength(100);
+            provider.Property(p => p.DirectoryId).HasMaxLength(100);
             provider.Property(p => p.Domain).HasMaxLength(200);
             provider.Property(p => p.TeamId).HasMaxLength(20);
             provider.Property(p => p.KeyId).HasMaxLength(20);

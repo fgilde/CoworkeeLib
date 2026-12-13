@@ -79,11 +79,12 @@ internal sealed class SignInProviderHandlers(
             return Error.Validation("Provider.Scheme", "The scheme of a sign-in provider never changes: linked accounts refer to it.");
         }
 
-        // a secret belongs to one provider account: another type needs its own
-        if (command.Provider.Type != row.Type
-            && ExternalProviderBrands.For(command.Provider.Type).Fields.FirstOrDefault(f => f.Required && f.Secret && string.IsNullOrWhiteSpace(Secret(command.Provider, f.Name))) is { } missing)
+        // a stored secret is only ever sent where it was entered for: another type, address or client needs it entered again
+        if (Endpoint(row) != Endpoint(command.Provider)
+            && ExternalProviderBrands.For(command.Provider.Type).Fields
+                .FirstOrDefault(f => f.Secret && string.IsNullOrWhiteSpace(Secret(command.Provider, f.Name)) && (f.Required || Stored(row, f.Name) is not null)) is { } missing)
         {
-            return Error.Validation($"Provider.{missing.Name}", $"Another provider type needs its own {missing.Name}.");
+            return Error.Validation($"Provider.{missing.Name}", $"Enter the {missing.Name} again: the provider's address or client changed.");
         }
 
         Apply(row, command.Provider);
@@ -157,24 +158,22 @@ internal sealed class SignInProviderHandlers(
     private void Apply(SignInProvider row, SignInProviderRequest request)
     {
         var brand = ExternalProviderBrands.For(request.Type);
-        bool Has(string field) => brand.Fields.Any(f => f.Name == field);
-        string? Field(string field, string? value) => Has(field) ? Trimmed(value) : null;
         string? Secret(string field, string? value, string? stored) =>
-            !Has(field) ? null : string.IsNullOrWhiteSpace(value) ? stored : protector.Protect(value.Trim());
+            !Has(brand, field) ? null : string.IsNullOrWhiteSpace(value) ? stored : protector.Protect(value.Trim());
 
         row.Type = request.Type;
         row.DisplayName = Trimmed(request.DisplayName) ?? brand.Name;
         row.ButtonLabel = Trimmed(request.ButtonLabel);
         row.IconUrl = Trimmed(request.IconUrl);
-        row.Authority = Field(ExternalProviderFields.Authority, request.Authority);
-        row.ClientId = Field(ExternalProviderFields.ClientId, request.ClientId);
+        row.Authority = Field(brand, ExternalProviderFields.Authority, request.Authority);
+        row.ClientId = Field(brand, ExternalProviderFields.ClientId, request.ClientId);
         row.ClientSecret = Secret(ExternalProviderFields.ClientSecret, request.ClientSecret, row.ClientSecret);
-        row.TenantId = Field(ExternalProviderFields.TenantId, request.TenantId);
-        row.Domain = Field(ExternalProviderFields.Domain, request.Domain);
-        row.TeamId = Field(ExternalProviderFields.TeamId, request.TeamId);
-        row.KeyId = Field(ExternalProviderFields.KeyId, request.KeyId);
+        row.DirectoryId = Field(brand, ExternalProviderFields.TenantId, request.TenantId);
+        row.Domain = Field(brand, ExternalProviderFields.Domain, request.Domain);
+        row.TeamId = Field(brand, ExternalProviderFields.TeamId, request.TeamId);
+        row.KeyId = Field(brand, ExternalProviderFields.KeyId, request.KeyId);
         row.PrivateKey = Secret(ExternalProviderFields.PrivateKey, request.PrivateKey, row.PrivateKey);
-        row.Scopes = Has(ExternalProviderFields.Scopes) ? [.. (request.Scopes ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)] : [];
+        row.Scopes = Has(brand, ExternalProviderFields.Scopes) ? [.. (request.Scopes ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)] : [];
         row.TrustEmail = request.TrustEmail;
     }
 
@@ -182,8 +181,26 @@ internal sealed class SignInProviderHandlers(
 
     private SignInProviderDto ToDto(SignInProvider r, int order) => new(
         r.Id, r.Scheme, r.Type, r.Source, r.DisplayName, r.ButtonLabel, r.Source == SignInProviderSource.Code ? r.ConfiguredLabel : null, order, r.IconUrl, r.Authority,
-        r.ClientId, r.ClientSecret is not null || r.PrivateKey is not null, r.TenantId, r.Domain, r.TeamId, r.KeyId, [.. r.Scopes], r.TrustEmail,
+        r.ClientId, r.ClientSecret is not null || r.PrivateKey is not null, r.DirectoryId, r.Domain, r.TeamId, r.KeyId, [.. r.Scopes], r.TrustEmail,
         $"{AuthUrl}/signin-{r.Scheme}");
+
+    /// <summary>Where and as whom a provider's secret is used: its type, addresses and client.</summary>
+    private static (ExternalProviderType, string?, string?, string?, string?, string?, string?) Endpoint(SignInProvider r) =>
+        (r.Type, r.Authority, r.Domain, r.ClientId, r.DirectoryId, r.TeamId, r.KeyId);
+
+    private static (ExternalProviderType, string?, string?, string?, string?, string?, string?) Endpoint(SignInProviderRequest q)
+    {
+        var brand = ExternalProviderBrands.For(q.Type);
+        return (q.Type, Field(brand, ExternalProviderFields.Authority, q.Authority), Field(brand, ExternalProviderFields.Domain, q.Domain),
+            Field(brand, ExternalProviderFields.ClientId, q.ClientId), Field(brand, ExternalProviderFields.TenantId, q.TenantId),
+            Field(brand, ExternalProviderFields.TeamId, q.TeamId), Field(brand, ExternalProviderFields.KeyId, q.KeyId));
+    }
+
+    private static bool Has(ExternalProviderBrand brand, string field) => brand.Fields.Any(f => f.Name == field);
+
+    private static string? Field(ExternalProviderBrand brand, string field, string? value) => Has(brand, field) ? Trimmed(value) : null;
+
+    private static string? Stored(SignInProvider row, string field) => field == ExternalProviderFields.PrivateKey ? row.PrivateKey : row.ClientSecret;
 
     private static string? Secret(SignInProviderRequest request, string field) =>
         field == ExternalProviderFields.PrivateKey ? request.PrivateKey : request.ClientSecret;
