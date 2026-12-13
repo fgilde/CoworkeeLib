@@ -64,6 +64,23 @@ public sealed partial class LinkedAccountsTests(AuthApp app) : IAsyncLifetime
         (await LoginsAsync(_setup.AdminUserId)).ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("&xsrf=00000000-0000-0000-0000-000000000001")]
+    public async Task A_callback_not_bound_to_the_signed_in_user_links_nothing(string xsrf)
+    {
+        var browser = await SignInWithPasswordAsync();
+        (await browser.GetAsync($"/test/external?sub=kc-bound&email=admin@acme.test{xsrf}", Ct)).EnsureSuccessStatusCode();
+        (await browser.GetStringAsync("/test/has-external", Ct)).ShouldBe("true");
+
+        var page = await browser.GetStringAsync($"{Page}?handler=LinkCallback&provider=keycloak", Ct);
+
+        page.ShouldContain("class=\"error\"");
+        (await LoginsAsync(_setup.AdminUserId)).ShouldBeEmpty();
+        (await app.InDbAsync(db => db.Set<SecurityEvent>().CountAsync(e => e.Action == SecurityActions.ExternalLoginLinked, Ct))).ShouldBe(0);
+        (await browser.GetStringAsync("/test/has-external", Ct)).ShouldBe("false");
+    }
+
     [Fact]
     public async Task Linking_an_account_of_another_user_is_refused()
     {

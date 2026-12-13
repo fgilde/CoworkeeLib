@@ -197,6 +197,9 @@ public class AuthApp : DatabaseFixture
             ], "keycloak")),
             new AuthenticationProperties(new Dictionary<string, string?> { ["LoginProvider"] = "keycloak", ["XsrfId"] = xsrf })));
 
+        // whether the browser still holds an external sign-in
+        App.MapGet("/test/has-external", async (HttpContext context) => (await context.AuthenticateAsync(IdentityConstants.ExternalScheme)).Succeeded);
+
         // the user the application cookie names
         App.MapGet("/test/whoami", async (HttpContext context) =>
             (await context.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Principal?.FindFirst(ClaimTypes.Email)?.Value ?? "nobody");
