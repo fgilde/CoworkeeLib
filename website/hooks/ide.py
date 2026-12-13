@@ -43,10 +43,11 @@ def on_config(config):
 
 
 def on_page_markdown(markdown, config, **kwargs):
-    """IDE_VSIX_URL, IDE_ZIP_URL, IDE_RELEASE_URL and IDE_VERSION in a page become the values of the newest release."""
+    """The links <releases>?ide=vsix|zip|release and IDE_VERSION in a page become the values of the newest release
+    (real addresses in the source, so link checkers accept the page as written)."""
     ide = config["extra"]["ide"]
-    return (markdown.replace("IDE_VSIX_URL", ide["vsix"]).replace("IDE_ZIP_URL", ide["zip"])
-            .replace("IDE_RELEASE_URL", ide["page"]).replace("IDE_VERSION", ide["version"] or "?"))
+    return (markdown.replace(f"{RELEASES}?ide=vsix", ide["vsix"]).replace(f"{RELEASES}?ide=zip", ide["zip"])
+            .replace(f"{RELEASES}?ide=release", ide["page"]).replace("IDE_VERSION", ide["version"] or "?"))
 
 
 if __name__ == "__main__":

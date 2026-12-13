@@ -10,7 +10,7 @@ Die Coworkee-Erweiterungen für **Visual Studio** und **Rider** bringen die [Kom
 |---|---|
 | Visual Studio 2022 (17.14 oder neuer) und 2026 (Community, Professional, Enterprise) | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=fgilde.Coworkee), oder **Erweiterungen → Erweiterungen verwalten** und nach *Coworkee* suchen |
 | Rider 2024.3 und neuer | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/de.coworkee.ide), oder **Settings → Plugins → Marketplace** und nach *Coworkee* suchen |
-| Beide, aus dem Release | [Coworkee für Visual Studio (`.vsix`)](IDE_VSIX_URL) oder [Coworkee für Rider (`.zip`)](IDE_ZIP_URL) herunterladen, Version IDE_VERSION ([Release-Notizen](IDE_RELEASE_URL)); die `.vsix` per Doppelklick installieren, in Rider **Settings → Plugins → ⚙ → Install Plugin from Disk** |
+| Beide, aus dem Release | [Coworkee für Visual Studio (`.vsix`)](https://github.com/fgilde/CoworkeeLib/releases?ide=vsix) oder [Coworkee für Rider (`.zip`)](https://github.com/fgilde/CoworkeeLib/releases?ide=zip) herunterladen, Version IDE_VERSION ([Release-Notizen](https://github.com/fgilde/CoworkeeLib/releases?ide=release)); die `.vsix` per Doppelklick installieren, in Rider **Settings → Plugins → ⚙ → Install Plugin from Disk** |
 | Beide, aus Coworkee Studio | **Erweiterungen** in der Titelleiste, siehe [unten](#aus-coworkee-studio) |
 
 Die Erweiterung erkennt eine Coworkee-Solution an `.coworkee/app.json` oder an `<CoworkeeVersion>` bzw. `Coworkee.*`-Paketen in `Directory.Packages.props`; auch Apps, die vor den Erweiterungen entstanden sind, werden also erkannt.
