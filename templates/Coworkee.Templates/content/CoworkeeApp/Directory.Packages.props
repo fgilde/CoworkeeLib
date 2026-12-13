@@ -13,6 +13,7 @@
     <PackageVersion Include="Coworkee.Contracts" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Identity" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.AuthServer" Version="$(CoworkeeVersion)" />
+    <PackageVersion Include="Coworkee.Auth.OAuth" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Settings" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.BackgroundJobs" Version="$(CoworkeeVersion)" />
     <PackageVersion Include="Coworkee.Storage" Version="$(CoworkeeVersion)" />

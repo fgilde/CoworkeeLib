@@ -299,7 +299,7 @@ public sealed class AuthAppWithFiles : AuthApp
 [DependsOn(typeof(TestAuthModule), typeof(Coworkee.Files.CoworkeeFileRegistrationDocumentsModule))]
 public sealed class TestAuthWithFilesModule : CoworkeeModule;
 
-[DependsOn(typeof(CoworkeeAuthServerModule), typeof(Coworkee.Notifications.CoworkeeNotificationsModule))]
+[DependsOn(typeof(CoworkeeAuthServerModule), typeof(Coworkee.Auth.OAuth.CoworkeeAuthOAuthModule), typeof(Coworkee.Notifications.CoworkeeNotificationsModule))]
 public sealed class TestAuthModule : CoworkeeModule
 {
     public override void ConfigureServices(ModuleServiceContext context) =>
