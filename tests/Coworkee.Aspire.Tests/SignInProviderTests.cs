@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Coworkee.Contracts.Configuration;
 
 namespace Coworkee.Aspire.Tests;
 
@@ -38,25 +39,90 @@ public sealed class SignInProviderTests
     }
 
     [Fact]
+    public async Task A_provider_with_a_parameter_missing_stays_out_in_run_mode()
+    {
+        var builder = DistributedApplication.CreateBuilder(["--Parameters:google-client-id=id"]);
+        var app = builder.AddCoworkeeApp("demo", o => o.UseGoogleSignIn());
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+
+        (await Environment(auth.Resource)).Keys.ShouldNotContain(k => k.Contains("__google__"));
+        builder.Resources.OfType<ParameterResource>().ShouldNotContain(p => p.Name.StartsWith("google"));
+    }
+
+    [Fact]
+    public void A_scheme_is_lower_case_and_replaces_its_provider_and_bad_ones_throw()
+    {
+        var options = new CoworkeeAppOptions().UseGoogleSignIn("Google").UseGoogleSignIn("google");
+        options.SignInProviders.Select(p => p.Scheme).ShouldBe(["google"]);
+        foreach (var bad in new[] { "my_google", "1google", "g", "password", "keycloak", "go ogle" })
+        {
+            Should.Throw<ArgumentException>(() => new CoworkeeAppOptions().UseGoogleSignIn(bad));
+        }
+
+        Should.Throw<ArgumentException>(() => new CoworkeeAppOptions().UseSignInProvider(ExternalProviderType.Keycloak));
+        Should.Throw<ArgumentException>(() => new CoworkeeAppOptions().UseSignInProvider(ExternalProviderType.OpenIdConnect));
+    }
+
+    [Fact]
+    public async Task Apple_Auth0_and_the_names_are_wired_at_the_auth_server_only_when_publishing()
+    {
+        var output = Directory.CreateTempSubdirectory("coworkee-publish");
+        try
+        {
+            var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output.FullName]);
+            var app = builder.AddCoworkeeApp("demo", o => o.UseAppleSignIn().UseAuth0SignIn(domain: "x.auth0.com")
+                .UseAuth0SignIn("auth0b").UseSignInProvider(ExternalProviderType.Discord, configure: p => (p.DisplayName, p.TrustEmail) = ("Disc", true)));
+            app.AddMigrations<FakeProjects.Migrations>();
+            var auth = app.AddAuthServer<FakeProjects.Auth>();
+            var api = app.AddApi<FakeProjects.Api>();
+
+            var settings = await Environment(auth.Resource);
+            const string P = "Coworkee__Auth__External__Providers__";
+            settings[P + "apple__TeamId"].ShouldBe("{apple-team-id.value}");
+            settings[P + "apple__KeyId"].ShouldBe("{apple-key-id.value}");
+            settings[P + "apple__PrivateKey"].ShouldBe("{apple-private-key.value}");
+            settings.Keys.ShouldNotContain(P + "apple__ClientSecret");
+            settings[P + "auth0__Domain"].ShouldBe("x.auth0.com");
+            settings[P + "auth0b__Domain"].ShouldBe("{auth0b-domain.value}");
+            settings[P + "discord__DisplayName"].ShouldBe("Disc");
+            settings[P + "discord__TrustEmail"].ShouldBe("true");
+            (await Environment(api.Resource)).Keys.ShouldNotContain(k => k.Contains("__External__Providers__") && !k.Contains("keycloak"));
+        }
+        finally
+        {
+            output.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void Publishing_asks_for_the_parameters()
     {
-        var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", Directory.CreateTempSubdirectory("coworkee-publish").FullName]);
-        var app = builder.AddCoworkeeApp("demo", o => o.UseGoogleSignIn().UseAppleSignIn());
-        app.AddMigrations<FakeProjects.Migrations>();
-        app.AddAuthServer<FakeProjects.Auth>();
+        var output = Directory.CreateTempSubdirectory("coworkee-publish");
+        try
+        {
+            var builder = DistributedApplication.CreateBuilder(["--operation", "publish", "--step", "publish", "--output-path", output.FullName]);
+            var app = builder.AddCoworkeeApp("demo", o => o.UseGoogleSignIn().UseAppleSignIn());
+            app.AddMigrations<FakeProjects.Migrations>();
+            app.AddAuthServer<FakeProjects.Auth>();
 
-        var names = builder.Resources.OfType<ParameterResource>().Select(p => p.Name).ToList();
-        names.ShouldContain("google-client-id");
-        names.ShouldContain("google-client-secret");
-        names.ShouldContain("apple-team-id");
-        names.ShouldContain("apple-key-id");
-        builder.Resources.OfType<ParameterResource>().Single(p => p.Name == "apple-private-key").Secret.ShouldBeTrue();
+            var names = builder.Resources.OfType<ParameterResource>().Select(p => p.Name).ToList();
+            names.ShouldContain("google-client-id");
+            names.ShouldContain("google-client-secret");
+            names.ShouldContain("apple-team-id");
+            names.ShouldContain("apple-key-id");
+            builder.Resources.OfType<ParameterResource>().Single(p => p.Name == "apple-private-key").Secret.ShouldBeTrue();
+        }
+        finally
+        {
+            output.Delete(recursive: true);
+        }
     }
 
     [Fact]
     public async Task Entra_id_takes_the_tenant_from_code_or_a_parameter()
     {
-        var builder = DistributedApplication.CreateBuilder(["--Parameters:entraid-client-id=a", "--Parameters:other-client-id=b", "--Parameters:other-tenant-id=t"]);
+        var builder = DistributedApplication.CreateBuilder(["--Parameters:entraid-client-id=a", "--Parameters:entraid-client-secret=s", "--Parameters:other-client-id=b", "--Parameters:other-client-secret=s", "--Parameters:other-tenant-id=t"]);
         var app = builder.AddCoworkeeApp("demo", o => o.UseEntraIdSignIn(tenantId: "contoso.com").UseEntraIdSignIn("other"));
         app.AddMigrations<FakeProjects.Migrations>();
         var auth = app.AddAuthServer<FakeProjects.Auth>();

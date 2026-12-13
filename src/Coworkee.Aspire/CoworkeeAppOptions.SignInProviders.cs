@@ -42,9 +42,15 @@ public sealed partial class CoworkeeAppOptions
             throw new ArgumentException($"{type} is no provider with credentials alone; Keycloak has UseKeycloak.", nameof(type));
         }
 
-        var provider = new CoworkeeSignInProvider { Type = type, Scheme = scheme ?? type.ToString().ToLowerInvariant() };
+        scheme = (scheme ?? type.ToString()).ToLowerInvariant();
+        if (scheme is SignInMethodKeys.Password or "keycloak" || !SignInMethodKeys.IsValid(scheme))
+        {
+            throw new ArgumentException($"'{scheme}' is no scheme for a sign-in provider: lower case letters, digits and hyphens, starting with a letter, 2 to 50 characters; not '{SignInMethodKeys.Password}' or 'keycloak'.", nameof(scheme));
+        }
+
+        var provider = new CoworkeeSignInProvider { Type = type, Scheme = scheme };
         configure?.Invoke(provider);
-        _signInProviders.RemoveAll(p => p.Scheme == provider.Scheme);
+        _signInProviders.RemoveAll(p => p.Scheme == scheme);
         _signInProviders.Add(provider);
         return this;
     }

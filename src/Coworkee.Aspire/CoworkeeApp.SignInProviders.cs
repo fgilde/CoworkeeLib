@@ -12,8 +12,9 @@ public sealed partial class CoworkeeApp
         foreach (var provider in Options.SignInProviders)
         {
             var scheme = provider.Scheme;
-            // running, a provider without its client id stays out; a deployment asks for it and an empty value leaves the provider incomplete
-            if (!Publishing && string.IsNullOrEmpty(Builder.Configuration[$"Parameters:{scheme}-client-id"]))
+            // running, a provider stays out until all its parameters are set (an unset one would block the start); a deployment asks for them
+            // and an empty value leaves the provider incomplete
+            if (!Publishing && NeededParameters(provider).Any(name => string.IsNullOrEmpty(Builder.Configuration[$"Parameters:{name}"])))
             {
                 continue;
             }
@@ -64,6 +65,32 @@ public sealed partial class CoworkeeApp
             {
                 auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].TrustEmail, true);
             }
+        }
+    }
+
+    private static IEnumerable<string> NeededParameters(CoworkeeSignInProvider provider)
+    {
+        var scheme = provider.Scheme;
+        yield return $"{scheme}-client-id";
+        if (provider.Type == ExternalProviderType.Apple)
+        {
+            yield return $"{scheme}-team-id";
+            yield return $"{scheme}-key-id";
+            yield return $"{scheme}-private-key";
+        }
+        else
+        {
+            yield return $"{scheme}-client-secret";
+        }
+
+        if (provider.Type == ExternalProviderType.EntraId && provider.TenantId is null)
+        {
+            yield return $"{scheme}-tenant-id";
+        }
+
+        if (provider.Type == ExternalProviderType.Auth0 && provider.Domain is null)
+        {
+            yield return $"{scheme}-domain";
         }
     }
 }
