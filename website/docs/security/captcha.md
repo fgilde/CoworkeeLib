@@ -131,7 +131,7 @@ public async Task<IActionResult> OnGetChallengeAsync()
 }
 ```
 
-**What skips the captcha.** Passkeys and external providers (Keycloak, Google, Microsoft, ...) sign in without it, and so does the completion of a sign-up with an external provider: the provider has already verified the person, and that path cannot be forged.
+**What skips the captcha.** Passkeys and [sign-in providers](sign-in-providers.md) (Keycloak, Google, Microsoft, ...) sign in without it, and so does the completion of a sign-up with a sign-in provider: the provider has already verified the person, and that path cannot be forged.
 
 ## On web components
 

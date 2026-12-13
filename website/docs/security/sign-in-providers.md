@@ -36,7 +36,7 @@ Every type also takes `TrustEmail`. A provider whose required field is empty is 
 
 ## In code
 
-`AuthServerOptions.External` has a helper per type. Each adds the provider under its scheme (the type name in lower case unless given), sets the display name to the provider's name and returns the options for the next one; the last parameter changes anything else:
+`AuthServerOptions.External` has a helper per type. Each adds the provider under its scheme (for most types the type name in lower case unless given; `AddOpenIdConnect`, `AddKeycloak` and `AddEntraId` take the scheme as their first parameter), sets the display name to the provider's name and returns the options for the next one; the last parameter changes anything else:
 
 ```csharp
 // Program.cs of the auth host
@@ -103,6 +103,9 @@ The secrets go into environment variables of the auth server (`Coworkee__Auth__E
 The app host wires the providers at the auth server and passes their credentials as parameters:
 
 ```csharp
+using Coworkee.Contracts.Configuration; // ExternalProviderType
+using Coworkee.Contracts.Theming;       // ProviderButtons
+
 builder.AddCoworkeeApp("myapp", options =>
 {
     options.UseGoogleSignIn();
@@ -119,7 +122,7 @@ builder.AddCoworkeeApp("myapp", options =>
 | `UseEntraIdSignIn(scheme, tenantId)` | the same, and `<scheme>-tenant-id` unless `tenantId` is given |
 | `UseAuth0SignIn(scheme, domain)` | the same, and `<scheme>-domain` unless `domain` is given |
 | `UseAppleSignIn` | `<scheme>-client-id`, `<scheme>-team-id`, `<scheme>-key-id`, secret `<scheme>-private-key` |
-| `UseSignInProvider(type, scheme, configure)` | as its type; `configure` sets `DisplayName`, `TenantId`, `Domain` and `TrustEmail` |
+| `UseSignInProvider(type, scheme, configure)` | as its type; `configure` sets `DisplayName`, `TenantId`, `Domain` and `TrustEmail`; throws for `OpenIdConnect` and `Keycloak` (Keycloak has `UseKeycloak`, other OpenID Connect providers go into the code or configuration of the auth server) |
 
 Locally the parameters come from the user secrets of the app host:
 
@@ -149,7 +152,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<secret>" --project s
 
 Providers **from code** are locked: change them in the code or configuration. Here only their button label and their position change. *Delete* is there for providers added here and is refused when it would leave no way to sign in (*Keep at least one way to sign in.*).
 
-**Test** (in the menu of a row and in the form of a saved provider) opens `<auth server>/Account/TestProvider?scheme=<scheme>` in a window: sign in at the provider, and the page shows what it sent back: subject, email, whether the address counts as verified by the rules above, first and last name, or the provider's error. Nobody is signed in, nothing is linked or saved, the security log stays untouched, and the administrator's own session stays as it is. It works for a provider that is switched off as well, so you can try one before you offer it. The menu offers *Test* when the API knows the auth server's address (`Coworkee:Account:PublicAuthUrl`, which the app host sets).
+**Test** (in the menu of a row and in the form of a saved provider) opens `<auth server>/Account/TestProvider?scheme=<scheme>` in a window: sign in at the provider, and the page shows what it sent back: subject, email, whether the provider vouches for the address by the rule of its type (`TrustEmail` is not applied here), first and last name, or the provider's error. Nobody is signed in, nothing is linked or saved, the security log stays untouched, and the administrator's own session stays as it is. It works for a provider that is switched off as well, so you can try one before you offer it. The menu offers *Test* when the API knows the auth server's address (`Coworkee:Account:PublicAuthUrl`, which the app host sets).
 
 The page uses these endpoints (system tenant, `Settings.Manage`; not offered to the assistant or MCP, since they carry secrets):
 

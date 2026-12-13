@@ -36,7 +36,7 @@ Jeder Typ nimmt außerdem `TrustEmail`. Ein Anbieter, dessen Pflichtfeld leer is
 
 ## Im Code
 
-`AuthServerOptions.External` hat je Typ eine Hilfsmethode. Jede legt den Anbieter unter seinem Schema an (der Typname in Kleinbuchstaben, wenn keins angegeben ist), setzt den Anzeigenamen auf den Namen des Anbieters und gibt die Optionen für den nächsten zurück; der letzte Parameter ändert alles Weitere:
+`AuthServerOptions.External` hat je Typ eine Hilfsmethode. Jede legt den Anbieter unter seinem Schema an (bei den meisten Typen der Typname in Kleinbuchstaben, wenn keins angegeben ist; `AddOpenIdConnect`, `AddKeycloak` und `AddEntraId` nehmen das Schema als ersten Parameter), setzt den Anzeigenamen auf den Namen des Anbieters und gibt die Optionen für den nächsten zurück; der letzte Parameter ändert alles Weitere:
 
 ```csharp
 // Program.cs des Auth-Hosts
@@ -103,6 +103,9 @@ Die Secrets gehören in Umgebungsvariablen des Auth-Servers (`Coworkee__Auth__Ex
 Der App-Host richtet die Anbieter am Auth-Server ein und gibt ihre Zugangsdaten als Parameter weiter:
 
 ```csharp
+using Coworkee.Contracts.Configuration; // ExternalProviderType
+using Coworkee.Contracts.Theming;       // ProviderButtons
+
 builder.AddCoworkeeApp("myapp", options =>
 {
     options.UseGoogleSignIn();
@@ -119,7 +122,7 @@ builder.AddCoworkeeApp("myapp", options =>
 | `UseEntraIdSignIn(scheme, tenantId)` | dieselben und `<Schema>-tenant-id`, wenn `tenantId` fehlt |
 | `UseAuth0SignIn(scheme, domain)` | dieselben und `<Schema>-domain`, wenn `domain` fehlt |
 | `UseAppleSignIn` | `<Schema>-client-id`, `<Schema>-team-id`, `<Schema>-key-id`, Secret `<Schema>-private-key` |
-| `UseSignInProvider(type, scheme, configure)` | wie sein Typ; `configure` setzt `DisplayName`, `TenantId`, `Domain` und `TrustEmail` |
+| `UseSignInProvider(type, scheme, configure)` | wie sein Typ; `configure` setzt `DisplayName`, `TenantId`, `Domain` und `TrustEmail`; wirft bei `OpenIdConnect` und `Keycloak` (Keycloak hat `UseKeycloak`, andere OpenID-Connect-Anbieter gehören in Code oder Konfiguration des Auth-Servers) |
 
 Lokal kommen die Parameter aus den User Secrets des App-Hosts:
 
@@ -143,13 +146,13 @@ dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project s
 
 - die **Callback-URL**, die du beim Anbieter einträgst, mit Kopier-Button, und den Link *Wo registriere ich die App?* zur Anleitung des Anbieters,
 - das **Schema**, mit dem Typ vorbelegt und nach dem Speichern fest,
-- den **Namen** (Liste und verknüpfte Konten), die **Beschriftung der Schaltfläche** (leer ist *Mit … anmelden* mit dem Namen) und *E-Mail-Adressen vertrauen*.
+- den **Namen** (Liste und verknüpfte Konten), die *Beschriftung der Schaltfläche* (leer ist *Mit … anmelden* mit dem Namen) und *E-Mail-Adressen vertrauen*.
 
 **Secrets** (Client-Secret, Apples privater Schlüssel) werden geschrieben, nie gelesen: Nach dem Speichern zeigt das Feld `••••`, die Antwort der API sagt nur, dass eins gespeichert ist, und ein leeres Feld behält es. Ändert sich der Typ, die Authority, die Domain, die Client-ID oder das Verzeichnis, muss das Secret neu eingegeben werden. Sie werden verschlüsselt gespeichert, mit dem Schlüssel der geschützten Einstellungen, und nie protokolliert.
 
-Anbieter **aus dem Code** sind gesperrt: Ändere sie im Code oder in der Konfiguration. Hier ändern sich nur die Beschriftung ihres Buttons und ihre Position. *Löschen* gibt es für hier hinzugefügte Anbieter; es wird abgelehnt, wenn danach keine Möglichkeit zur Anmeldung bliebe (*Behalten Sie mindestens eine Möglichkeit, sich anzumelden.*).
+Anbieter **aus dem Code** sind gesperrt: Ändere sie im Code oder in der Konfiguration. Hier ändern sich nur ihre Button-Beschriftung und ihre Position. *Löschen* gibt es für hier hinzugefügte Anbieter; es wird abgelehnt, wenn danach keine Möglichkeit zur Anmeldung bliebe (*Behalten Sie mindestens eine Möglichkeit, sich anzumelden.*).
 
-**Testen** (im Menü einer Zeile und im Formular eines gespeicherten Anbieters) öffnet `<Auth-Server>/Account/TestProvider?scheme=<Schema>` in einem Fenster: Du meldest dich beim Anbieter an, und die Seite zeigt, was er zurückgeschickt hat: Subject, E-Mail, ob die Adresse nach den Regeln oben als bestätigt gilt, Vor- und Nachname, oder den Fehler des Anbieters. Niemand wird angemeldet, nichts verknüpft oder gespeichert, das Sicherheitsprotokoll bleibt unberührt, und die eigene Sitzung des Administrators bleibt, wie sie ist. Das geht auch für einen ausgeschalteten Anbieter, so probierst du einen aus, bevor du ihn anbietest. Das Menü bietet *Testen* an, wenn die API die Adresse des Auth-Servers kennt (`Coworkee:Account:PublicAuthUrl`, die der App-Host setzt).
+**Testen** (im Menü einer Zeile und im Formular eines gespeicherten Anbieters) öffnet `<Auth-Server>/Account/TestProvider?scheme=<Schema>` in einem Fenster: Du meldest dich beim Anbieter an, und die Seite zeigt, was er zurückgeschickt hat: Subject, E-Mail, ob der Anbieter nach der Regel seines Typs für die Adresse bürgt (`TrustEmail` wird hier nicht angewandt), Vor- und Nachname, oder den Fehler des Anbieters. Niemand wird angemeldet, nichts verknüpft oder gespeichert, das Sicherheitsprotokoll bleibt unberührt, und die eigene Sitzung des Administrators bleibt, wie sie ist. Das geht auch für einen ausgeschalteten Anbieter, so probierst du einen aus, bevor du ihn anbietest. Das Menü bietet *Testen* an, wenn die API die Adresse des Auth-Servers kennt (`Coworkee:Account:PublicAuthUrl`, die der App-Host setzt).
 
 Die Seite nutzt diese Endpunkte (System-Mandant, `Settings.Manage`; dem Assistenten und MCP nicht angeboten, denn sie tragen Secrets):
 
@@ -196,7 +199,7 @@ Zwei Optionen des Anmeldedesigns bestimmen, wie die Buttons aussehen:
 | `ProviderButtons` | `IconAndText` (empfohlen), `IconOnly`, `Text` |
 | `ProviderButtonColors` | `Neutral` (der Button des Themes), `Brand` (die Farbe des Anbieters; Googles Button bleibt hell, Spotifys Schrift dunkel, wie es ihre Regeln verlangen) |
 
-Nicht gesetzt behalten beide die Buttons von vorher: nur Text, ohne Symbol, im Stil des Themes. Die Symbole sind in die Bibliothek einkompiliert, nichts lädt von einer anderen Seite; `IconUrl` eines Anbieters nimmt ein eigenes Symbol. Mit `IconOnly` behält jeder Button seine Beschriftung als zugänglichen Namen und Tooltip.
+Nicht gesetzt behalten beide die Buttons von vorher: nur Text, ohne Symbol, im Stil des Themes. Die Symbole sind in die Bibliothek einkompiliert, nichts lädt von einer anderen Seite; `IconUrl` eines Anbieters nimmt ein eigenes Symbol. Mit `IconOnly` behält jeder Button seine Button-Beschriftung als zugänglichen Namen und Tooltip.
 
 ```json
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }

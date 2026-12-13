@@ -11,7 +11,7 @@ In the documents step each slot is a drop zone: its name (required ones marked w
 
 Every step checks its fields before the next one opens; *Back* keeps what was entered. Between the steps the input travels encrypted (ASP.NET Core data protection, two hours) in a hidden field, so the server keeps no session. The last submit checks all steps again.
 
-The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha), chosen on the page *Sign-in*: the server checks it before it validates, scans or creates anything, and the browser keeps the form (and the chosen files) while the widget is unsolved. A sign-up completed with an external provider skips it. See [Captcha](captcha.md).
+The last step can ask for a captcha (Google reCAPTCHA, Cloudflare Turnstile, hCaptcha or Friendly Captcha), chosen on the page *Sign-in*: the server checks it before it validates, scans or creates anything, and the browser keeps the form (and the chosen files) while the widget is unsolved. A sign-up completed with a sign-in provider skips it. See [Captcha](captcha.md).
 
 ![The last step of the registration: the summary before Create account](../assets/screenshots/registration-summary-light.webp){ .shot loading=lazy }
 
@@ -115,7 +115,7 @@ Documents asked for without any store never stop the auth server (an admin turns
 | `Login:AllowUserName` | the password form takes the user name as well as the email |
 | `Login:AllowedEmails` | patterns an address must match to sign in, with a password or externally; empty allows all |
 
-Accounts whose email is not confirmed cannot sign in with a password. Inactive accounts (waiting for activation or deactivated) get neither a session nor tokens, with no sign-in method: password, passkey, external provider, refresh token, API key or impersonation. The right password of an inactive account shows *This account is not active yet or was deactivated.*, a wrong one the usual *Email or password is not correct.*; the security log records the reason `Inactive`. Administrators find such accounts on **Administration > Users** (column *Active*) or through the link of the notification *New registration*, and activate them there; the user then gets a mail that the account is ready.
+Accounts whose email is not confirmed cannot sign in with a password. Inactive accounts (waiting for activation or deactivated) get neither a session nor tokens, with no sign-in method: password, passkey, sign-in provider, refresh token, API key or impersonation. The right password of an inactive account shows *This account is not active yet or was deactivated.*, a wrong one the usual *Email or password is not correct.*; the security log records the reason `Inactive`. Administrators find such accounts on **Administration > Users** (column *Active*) or through the link of the notification *New registration*, and activate them there; the user then gets a mail that the account is ready.
 
 ![Administration > Users: the new account waits with Active switched off (Ember, dark)](../assets/screenshots/registration-users-dark.webp){ .shot loading=lazy }
 
@@ -145,7 +145,7 @@ An admin who leaves only a provider on while that provider is down locks everybo
 
 On an external sign-in the auth server looks for the user by the linked login, then by email, then creates one:
 
-- **Joining by email** needs a verified address: the provider vouches for it (`email_verified: true` for OpenID Connect providers; GitHub and Spotify never do, Microsoft and Entra ID with `xms_edov`, see the [types](sign-in-providers.md#types)), or the provider is configured with `TrustEmail` (`Coworkee:Auth:External:Providers:{scheme}:TrustEmail`, or the switch *Trust the email addresses* on the admin page). Otherwise users link the account themselves under [Linked accounts](sign-in-providers.md#linked-accounts). The Keycloak of the app host is trusted (`CoworkeeKeycloakOptions.TrustEmail`, default `true`), its realm belongs to the app.
+- **Joining by email** needs a verified address: the provider vouches for it (`email_verified: true` for OpenID Connect providers; GitHub and Spotify never do, personal Microsoft accounts always, work and school accounts and Entra ID with `xms_edov`, see the [types](sign-in-providers.md#types)), or the provider is configured with `TrustEmail` (`Coworkee:Auth:External:Providers:{scheme}:TrustEmail`, or the switch *Trust the email addresses* on the admin page). Otherwise users link the account themselves under [Linked accounts](sign-in-providers.md#linked-accounts). The Keycloak of the app host is trusted (`CoworkeeKeycloakOptions.TrustEmail`, default `true`), its realm belongs to the app.
 - A local account whose own address is **not confirmed** is never joined: someone may have registered an address that is not theirs. The owner confirms it first.
 - **New accounts** need `AutoProvision` and `Account.AllowRegistration`, and the address must match `Registration:AllowedEmails`. They follow `Account.RegistrationRequiresActivation`: an inactive account waits for an administrator, who gets a notification.
 
