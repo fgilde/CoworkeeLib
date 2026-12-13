@@ -41,6 +41,12 @@ public abstract class SignInLook
     /// <summary>Size of the logo in the minimal layout; empty is medium.</summary>
     public SignInLogoSize? LogoSize { get; set; }
 
+    /// <summary>What the sign-in provider buttons show; empty is the look before this option.</summary>
+    public ProviderButtons? ProviderButtons { get; set; }
+
+    /// <summary>How the sign-in provider buttons are colored; empty is the look before this option.</summary>
+    public ProviderButtonColors? ProviderButtonColors { get; set; }
+
     /// <summary>Copies the look of <paramref name="from"/> onto this one (the fills as copies of their own).</summary>
     public void CopyLook(SignInLook from)
     {
@@ -55,6 +61,8 @@ public abstract class SignInLook
         Animation = from.Animation;
         Tilt = from.Tilt;
         LogoSize = from.LogoSize;
+        ProviderButtons = from.ProviderButtons;
+        ProviderButtonColors = from.ProviderButtonColors;
     }
 
     /// <summary>
