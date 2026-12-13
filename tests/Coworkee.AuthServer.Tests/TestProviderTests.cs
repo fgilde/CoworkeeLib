@@ -5,6 +5,10 @@ using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
+using Coworkee.Identity.Sessions;
+using Coworkee.Infrastructure.Auditing;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,6 +59,7 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
     public async Task The_result_shows_what_the_provider_sent_and_keeps_the_admin_signed_in_as_himself()
     {
         using var admin = await SignInAsync("admin@acme.test", "Admin#12345");
+        var before = await CountsAsync();
         (await admin.GetAsync("/test/external?sub=kc-9&email=x@acme.test&given=Xaver", Ct)).EnsureSuccessStatusCode();
 
         var result = await admin.GetAsync("/Account/TestProvider?handler=Result&scheme=keycloak", Ct);
@@ -67,9 +72,11 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
         html.ShouldContain("Xaver");
         html.ShouldContain(">verified<");
         // the admin's own session is untouched, the external cookie is gone, nobody was created or logged
-        (await admin.GetAsync("/Account/Manage/ChangePassword", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await admin.GetStringAsync("/test/whoami", Ct)).ShouldBe("admin@acme.test");
         (await admin.GetStringAsync("/Account/TestProvider?handler=Result&scheme=keycloak", Ct)).ShouldNotContain("x@acme.test");
-        (await app.InDbAsync(async db => await Task.FromResult(db.Set<User>().Count(u => u.Email == "x@acme.test")))).ShouldBe(0);
+        (await CountsAsync()).ShouldBe(before);
+        (await app.InDbAsync(db => db.Set<IdentityUserLogin<Guid>>().CountAsync(l => l.ProviderKey == "kc-9", Ct))).ShouldBe(0);
+        (await app.InDbAsync(db => db.Set<SecurityEvent>().CountAsync(e => e.Details!.Contains("kc-9") || e.Details!.Contains("keycloak"), Ct))).ShouldBe(0);
     }
 
     [Fact]
@@ -81,6 +88,10 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
 
         html.ShouldContain("access_denied &lt;b&gt;");
     }
+
+    // users, sessions and security-log entries: a test sign-in changes none of them
+    private Task<(int Users, int Sessions, int Events)> CountsAsync() => app.InDbAsync(async db => (
+        await db.Set<User>().IgnoreQueryFilters().CountAsync(Ct), await db.Set<UserSession>().IgnoreQueryFilters().CountAsync(Ct), await db.Set<SecurityEvent>().CountAsync(Ct)));
 
     private async Task<HttpClient> SignInAsync(string email, string password)
     {
