@@ -150,7 +150,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #endif
 #if (signInAny)
     // sign-in providers: register an app at each provider with the callback https://<auth server>/signin-<scheme>, then set its parameters in the
-    // user secrets (Parameters:<scheme>-client-id, Parameters:<scheme>-client-secret); a provider without them stays off, a deployment asks for them
+    // user secrets (Parameters:<scheme>-client-id, Parameters:<scheme>-client-secret); a provider without them stays off, in a deployment as well (fill them there)
     options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;
 #endif
 #if (signInGoogle)

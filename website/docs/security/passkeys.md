@@ -29,7 +29,7 @@ POST /api/v1/identity/users/{id}/passkeys/reset
 
 The global setting `Account.Passkeys.Enabled` (group *Sign-in security*, default on) hides the button, the autofill, the account page and the entry in the app; the handlers answer `404`. Stored passkeys stay and work again when the setting is turned back on.
 
-In the login mode *External* (only the external provider, e.g. Keycloak, signs in) passkeys are off as well: the provider has its own.
+Passkeys follow the password: when the password is no [sign-in method](sign-in-providers.md#sign-in-methods) (only sign-in providers, e.g. Keycloak or Google, sign in), passkeys are off as well; the providers have their own.
 
 ## Configuration
 

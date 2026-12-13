@@ -119,6 +119,7 @@ plugins:
             Security: Sicherheit
             Permissions: Berechtigungen
             Authentication and Keycloak: Anmeldung und Keycloak
+            Sign-in providers: Anmeldeanbieter
             Clients, sessions and password rules: Clients, Sitzungen und Passwortregeln
             Registration and sign-in rules: Registrierung und Anmelderegeln
             Sign-in pages and designs: Anmeldeseiten und Designs
@@ -254,6 +255,7 @@ nav:
   - Security:
       - Permissions: security/permissions.md
       - Authentication and Keycloak: security/authentication.md
+      - Sign-in providers: security/sign-in-providers.md
       - Passkeys: security/passkeys.md
       - Clients, sessions and password rules: security/clients.md
       - Registration and sign-in rules: security/registration.md

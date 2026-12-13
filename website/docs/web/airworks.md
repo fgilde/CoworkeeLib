@@ -26,7 +26,7 @@ The [demo app](https://github.com/fgilde/Coworkee/tree/master) has such a client
 `Shop.AirWorks` is a small ASP.NET Core host with [Coworkee.Bff](../security/clients.md), exactly like the web host of the Blazor app:
 
 - `AddAirWorks` registers it as a second client of the auth server (`shop-airworks`, redirect `/signin-oidc`, scope `shop_api`) and points its BFF at the first API.
-- Signing in goes to the auth server, which offers its own form and Keycloak as the [sign-in mode](../security/authentication.md) says. The users, roles and permissions are those of the Blazor app.
+- Signing in goes to the auth server, which offers the password and the sign-in providers its [sign-in methods](../security/sign-in-providers.md#sign-in-methods) name. The users, roles and permissions are those of the Blazor app.
 - The tokens stay on the server. The browser holds a session cookie named `shop-airworks` (browsers send cookies to every port of `localhost`, so the two clients need different names) and sends `X-CSRF: 1` with every change.
 - `/api`, `/odata`, `/hubs`, `/openapi` and the API docs (`/api-docs`, `/swagger`, `/scalar`, `/redoc`) are forwarded to the API with the access token, so the realtime hub works through the same session.
 
@@ -136,7 +136,7 @@ Screens that are deep in Blazor (data tables with facets and query builder, edit
 
 `embedOr(options, fallback)` takes the page of the web app while the BFF knows the web app and the app `fallback` otherwise; the theme and mail template editors of `adminApps` are built that way. Elsa Studio is a host of its own that does not let other origins frame it, so its app only opens a browser tab.
 
-Without a session at the auth server the window shows its sign-in page only when the auth server lets the AirWorks origin frame it: `Coworkee:Auth:FrameAncestors` (for example `["https://desk.example.com"]`) puts these origins into the `frame-ancestors` of the account pages instead of `'none'`. It is off unless you set it, because a page that may be framed can be overlaid by the framing page (clickjacking); list only the AirWorks origin of your own deployment. It works only when AirWorks, the web app and the auth server are on the same site (one domain with subdomains, or localhost): browsers do not send the sign-in cookies to a frame of another site. External providers such as Google refuse to be framed; their buttons need the browser tab.
+Without a session at the auth server the window shows its sign-in page only when the auth server lets the AirWorks origin frame it: `Coworkee:Auth:FrameAncestors` (for example `["https://desk.example.com"]`) puts these origins into the `frame-ancestors` of the account pages instead of `'none'`. It is off unless you set it, because a page that may be framed can be overlaid by the framing page (clickjacking); list only the AirWorks origin of your own deployment. It works only when AirWorks, the web app and the auth server are on the same site (one domain with subdomains, or localhost): browsers do not send the sign-in cookies to a frame of another site. Sign-in providers such as Google refuse to be framed; their buttons need the browser tab.
 
 ### App launcher
 

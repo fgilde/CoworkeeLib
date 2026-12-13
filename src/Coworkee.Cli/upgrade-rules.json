@@ -1670,6 +1670,23 @@
         { "text": "Detail pages: [EntityPage(\"/<plural>/{Id}\")] on the result DTO, or on the create request ({Result} for a returned id), so the assistant opens created records.", "find": "@page \"/[^\"]*/\\{Id", "files": [ "src/**/*.razor" ] },
         { "text": "Pages outside the entry assembly of the client: add their assembly to CoworkeeClientOptions.PageAssemblies so the assistant finds and checks them.", "find": "AdditionalAssemblies", "files": [ "src/**/*.cs", "src/**/*.razor" ] }
       ]
+    },
+    {
+      "version": "0.1.58",
+      "breaking": [
+        "New table cw.SignInProviders (sign-in providers of the admin page, and those of the code with the administrator's label and order): add a migration. Until it runs, the providers of the code and configuration keep working.",
+        "Sign-in providers: ExternalProviderType and ExternalProviderOptions.Type (empty is OpenIdConnect), TenantId, Domain, TeamId, KeyId, PrivateKey, Enabled, Order, ButtonLabel, IconUrl; fluent helpers AddOpenIdConnect, AddKeycloak, AddGoogle, AddMicrosoft, AddEntraId, AddLinkedIn, AddAuth0, AddApple, AddGitHub, AddSpotify, AddDiscord on ExternalLoginOptions. Whether an address counts as verified follows the provider's type (Microsoft and Entra ID only with xms_edov, GitHub and Spotify never, Discord by its verified); TrustEmail still wins. The auth server stops at start when an enabled provider of the code or configuration has a scheme that is no sign-in method key (lower case, 2 to 50 letters, digits and hyphens, not password) or a type whose package is missing. New package Coworkee.Auth.OAuth (AspNet.Security.OAuth 10.1.0, CoworkeeAuthOAuthModule) for Apple, GitHub, Spotify and Discord; Apple's client secret is made anew when the key changes.",
+        "Auth.SignInMethods replaces Auth.LoginMode: a stored Auth.LoginMode keeps its meaning while Auth.SignInMethods is unset, and Auth.LoginMode moved off the generic Settings page onto the page Sign-in. New setting Auth.SkipToSingleProvider (default off; /Account/Login?direct=0 shows the page). SignInMethodKeys.IsValid, Problem, Parse and Format are in Coworkee.Contracts. LoginModel has Methods and OfferedProviders; Mode, Providers and ShowsPasswordForm stay. ExternalSignIn.Prefill is an instance method.",
+        "New endpoints under /api/v1/identity/sign-in-providers (GET, POST, PUT /{id}, PUT /{id}/label, PUT /order, DELETE /{id}): regenerate OpenAPI snapshots and SDKs. New security log actions ExternalLoginLinked and ExternalLoginRemoved. New design options ProviderButtons and ProviderButtonColors (serialized by name; unset keeps the buttons of before). Aspire: UseGoogleSignIn, UseMicrosoftSignIn, UseEntraIdSignIn, UseLinkedInSignIn, UseAuth0SignIn, UseAppleSignIn, UseGitHubSignIn, UseSpotifySignIn, UseDiscordSignIn and UseSignInProvider with optional parameters <scheme>-client-id and <scheme>-client-secret; UseKeycloak's provider is of the type Keycloak. Template option signInProviders.",
+        "A provider's remote failure ends on the sign-in error page instead of an exception; the external callback refuses a locked-out user (error page) instead of signing them in. SettingWriter's constructor gained IEnumerable<ISettingWriteCheck>."
+      ],
+      "needsMigration": true,
+      "manual": [
+        { "text": "Code that constructs SettingWriter by hand passes the write checks as well (new SettingWriter(db, definitions, protector, [])).", "find": "new SettingWriter\\(", "files": [ "src/**/*.cs", "tests/**/*.cs" ] },
+        { "text": "ExternalSignIn.Prefill is an instance method: own registration pages call it on the injected ExternalSignIn.", "find": "ExternalSignIn\\.Prefill\\(", "files": [ "src/**/*.cs" ] },
+        { "text": "Tests that list SecurityActions.All exactly add ExternalLoginLinked and ExternalLoginRemoved.", "find": "SecurityActions\\.All\\b", "files": [ "tests/**/*.cs" ] },
+        { "text": "Own sign-in pages of the auth host render the provider buttons with the partial _Providers (Coworkee.AuthServer.ProviderButtonsModel.For(Model.OfferedProviders, design, ...)) to follow ProviderButtons and ProviderButtonColors and the order and labels of the admin page.", "find": "Model\\.Providers\\b", "files": [ "src/**/Pages/Account/*.cshtml" ] }
+      ]
     }
   ]
 }

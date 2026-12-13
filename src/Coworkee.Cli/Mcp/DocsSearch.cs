@@ -62,6 +62,7 @@ internal static partial class DocsSearch
         ("AirWorks client", "web/airworks/"),
         ("Permissions", "security/permissions/"),
         ("Authentication and Keycloak", "security/authentication/"),
+        ("Sign-in providers", "security/sign-in-providers/"),
         ("Passkeys", "security/passkeys/"),
         ("Clients, sessions and password rules", "security/clients/"),
         ("Registration and sign-in rules", "security/registration/"),

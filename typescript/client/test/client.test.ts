@@ -51,6 +51,25 @@ test('the typed client sends the CSRF header and unwrap returns the data', async
   assert.equal(calls[0].headers.get('X-CSRF'), '1');
 });
 
+test('the OpenAPI document names the sign-in provider endpoints', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers'].get);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers'].post);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/{id}'].put);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/{id}'].delete);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/{id}/label'].put);
+  assert.ok(document.paths['/api/v1/identity/sign-in-providers/order'].put);
+  assert.equal(document.components.schemas.SignInProviderDto.properties.clientSecret, undefined);
+
+  const calls: Call[] = [];
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json({ scheme: 'google', buttonLabel: 'Google' }), calls) });
+  const provider = unwrap(await api.PUT('/api/v1/identity/sign-in-providers/{id}/label', { params: { path: { id: '7d9b4a52-1f7e-4c55-9a43-0f1d1c2b3a4e' } }, body: { buttonLabel: 'Google' } }));
+
+  assert.equal(provider.buttonLabel, 'Google');
+  assert.equal(calls[0].url, 'https://app.test/api/v1/identity/sign-in-providers/7d9b4a52-1f7e-4c55-9a43-0f1d1c2b3a4e/label');
+  assert.equal(calls[0].method, 'PUT');
+});
+
 test('the OpenAPI document names the environment endpoints', async () => {
   const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
   assert.ok(document.paths['/api/v1/admin/environment'].get);

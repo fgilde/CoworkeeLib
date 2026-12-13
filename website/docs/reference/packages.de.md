@@ -14,7 +14,8 @@ Welches Paket wohin gehört und was in den `using`-Block kommt.
 | `Coworkee.OData` | API | `Coworkee.OData`, `.DataFilters` | `CoworkeeODataModule`, `AddODataEntity`, `AddODataImport`, `IODataEntityFilter<T>`, `IGroupRowSource<T>` |
 | `Coworkee.ResponseFilters` | API | `Coworkee.ResponseFilters` | `AddCoworkeeResponseFilters`, `UnlessGranted`, `WhenGranted` |
 | `Coworkee.Identity` | API, Auth, Migrationen | `Coworkee.Identity`, `.Setup`, `.Domain` | `CoworkeeIdentityModule`, `AddCoworkeeIdentitySeed`, `SeedRole`, `SeedUser` |
-| `Coworkee.AuthServer`, `Coworkee.Account` | Auth-Host | `Coworkee.AuthServer` | `CoworkeeAuthServerModule`, externe Anbieter |
+| `Coworkee.AuthServer`, `Coworkee.Account` | Auth-Host | `Coworkee.AuthServer` | `CoworkeeAuthServerModule`, Anmeldeanbieter |
+| `Coworkee.Auth.OAuth` | Infrastruktur (API und Auth-Host) | `Coworkee.Auth.OAuth` | `CoworkeeAuthOAuthModule`: Apple, GitHub, Spotify und Discord als [Anmeldeanbieter](../security/sign-in-providers.md#das-paket-coworkeeauthoauth) |
 | `Coworkee.Bff` | Web-Host | `Coworkee.Bff` | `AddCoworkeeBff`, `MapCoworkeeBff` |
 | `Coworkee.Settings` | API | `Coworkee.Settings` | `ISettingDefinitionContributor`, `ISettingProvider`, `AddCoworkeeSettings`, `AddCoworkeeAppConfiguration`, `MidwayRouting` (`.Midway`) |
 | `Coworkee.Mailing` | API | `Coworkee.Mailing` | `IMailTemplateContributor`, `IMailSender` |

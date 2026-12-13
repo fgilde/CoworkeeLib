@@ -16929,6 +16929,256 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/sign-in-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInProvidersDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignInProviderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInProviderDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity/sign-in-providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignInProviderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInProviderDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity/sign-in-providers/{id}/label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignInProviderLabelRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInProviderDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity/sign-in-providers/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignInProviderOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data/sets": {
         parameters: {
             query?: never;
@@ -18440,6 +18690,8 @@ export interface components {
         };
         /** @enum {unknown} */
         ExtendedAttributeType: "Decimal" | "Text" | "DateTime" | "Json";
+        /** @enum {unknown} */
+        ExternalProviderType: "OpenIdConnect" | "Keycloak" | "Microsoft" | "EntraId" | "Google" | "Apple" | "LinkedIn" | "Auth0" | "GitHub" | "Spotify" | "Discord";
         /**
          * @default Or
          * @enum {unknown}
@@ -19814,6 +20066,66 @@ export interface components {
         SetupStatusDto: {
             isInitialized: boolean;
             passwordRules?: null | components["schemas"]["PasswordRules"];
+        };
+        SignInMethodsDto: {
+            password: boolean;
+            schemes: string[];
+            passwordForced: boolean;
+            fixedMode: null | string;
+        };
+        SignInProviderDto: {
+            /** Format: uuid */
+            id: string;
+            scheme: string;
+            type: components["schemas"]["ExternalProviderType"];
+            source: components["schemas"]["SignInProviderSource"];
+            displayName: string;
+            buttonLabel: null | string;
+            defaultButtonLabel: null | string;
+            /** Format: int32 */
+            order: number | string;
+            iconUrl: null | string;
+            authority: null | string;
+            clientId: null | string;
+            hasSecret: boolean;
+            tenantId: null | string;
+            domain: null | string;
+            teamId: null | string;
+            keyId: null | string;
+            scopes: string[];
+            trustEmail: boolean;
+            callbackUrl: string;
+        };
+        SignInProviderLabelRequest: {
+            buttonLabel: null | string;
+        };
+        SignInProviderOrderRequest: {
+            ids: string[];
+        };
+        SignInProviderRequest: {
+            scheme: string;
+            type: components["schemas"]["ExternalProviderType"];
+            displayName: null | string;
+            buttonLabel: null | string;
+            iconUrl: null | string;
+            authority: null | string;
+            clientId: null | string;
+            clientSecret: null | string;
+            tenantId: null | string;
+            domain: null | string;
+            teamId: null | string;
+            keyId: null | string;
+            privateKey: null | string;
+            scopes: null | string[];
+            trustEmail: boolean;
+        };
+        /** @enum {unknown} */
+        SignInProviderSource: "Code" | "Ui";
+        SignInProvidersDto: {
+            providers: components["schemas"]["SignInProviderDto"][];
+            types: components["schemas"]["ExternalProviderType"][];
+            authUrl: null | string;
+            methods: components["schemas"]["SignInMethodsDto"];
         };
         StatusLink: {
             title: string;

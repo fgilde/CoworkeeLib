@@ -361,5 +361,23 @@ public sealed class UpgradeTests
             .ShouldBe(["src/Shop.Web.Client/Menu.cs", "src/Shop.Web.Client/ShopFooter.cs", "tests/Shop.Tests/PageTests.cs"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_58_asks_for_the_sign_in_providers_migration_and_points_at_hand_built_setting_writers_and_own_login_pages()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("tests/Shop.Tests/SettingsTests.cs"), "var writer = new SettingWriter(db, definitions, protector);");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Login.cshtml"), "@foreach (var (scheme, name) in Model.Providers) { }");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Register.cshtml.cs"), "Input = ExternalSignIn.Prefill(login, returnUrl);");
+        File.WriteAllText(folder.File("src/Shop.Api/Program.cs"), "app.Run();");
+
+        var rule = UpgradeRules.Between("0.1.57", "0.1.58").ShouldHaveSingleItem();
+
+        rule.NeedsMigration.ShouldBeTrue();
+        rule.Breaking!.ShouldContain(b => b.Contains("cw.SignInProviders"));
+        rule.Breaking!.ShouldContain(b => b.Contains("/api/v1/identity/sign-in-providers"));
+        rule.Manual!.SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["tests/Shop.Tests/SettingsTests.cs", "src/Shop.Auth/Pages/Account/Login.cshtml", "src/Shop.Auth/Pages/Account/Register.cshtml.cs"], ignoreOrder: true);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }

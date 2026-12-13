@@ -24,7 +24,9 @@ Under **Administration > Settings > Accounts**, and together with the sign-in se
 | `Account.AllowRegistration` | `false` | shows the wizard and the *Create an account* link; lets external sign-ins create accounts |
 | `Account.RegistrationRequiresActivation` | `true` | new accounts stay inactive until an administrator activates them; administrators get a notification (when `Coworkee.Notifications` runs in the auth host) |
 | `Account.RegistrationRequiresEmailConfirmation` | `true` | the user confirms the address with the link in the mail before the first sign-in |
-| `Auth.LoginMode` | `External:Mode` (`Both`) | the sign-in methods: password, external providers or both; under *Sign-in security*, defined only when an external provider is configured, see [Sign-in methods at runtime](#sign-in-methods-at-runtime) |
+| `Auth.SignInMethods` | unset | the password and the [sign-in providers](sign-in-providers.md) the sign-in page offers; on the page *Sign-in*, tab *Methods*, see [Sign-in methods at runtime](#sign-in-methods-at-runtime) |
+| `Auth.SkipToSingleProvider` | `false` | the sign-in page sends visitors straight to the provider when it is the only sign-in method |
+| `Auth.LoginMode` | `External:Mode` (`Both`) | the former setting of the sign-in methods, read while `Auth.SignInMethods` is unset; defined only when a provider is in the configuration |
 
 Defaults for a fresh installation come from configuration, for example `Coworkee:Settings:Defaults:Account.AllowRegistration = true`.
 
@@ -109,7 +111,7 @@ Documents asked for without any store never stop the auth server (an admin turns
 
 | Setting | Meaning |
 |---|---|
-| `External:Mode` | `Internal` shows only the password form, `External` only the provider buttons (and hides the registration), `Both` shows both; the default of the setting `Auth.LoginMode` |
+| `External:Mode` | `Internal` shows only the password form, `External` only the provider buttons (and hides the registration), `Both` shows both; the default of the setting `Auth.LoginMode`, which counts while `Auth.SignInMethods` is unset |
 | `Login:AllowUserName` | the password form takes the user name as well as the email |
 | `Login:AllowedEmails` | patterns an address must match to sign in, with a password or externally; empty allows all |
 
@@ -119,15 +121,31 @@ Accounts whose email is not confirmed cannot sign in with a password. Inactive a
 
 ### Sign-in methods at runtime
 
-With at least one external provider configured, **Administration > Settings > Sign-in security** has the setting **Sign-in methods** (`Auth.LoginMode`, scope `Global`): *Password only* (`Internal`), *External providers only* (`External`) or *Password and external providers* (`Both`). `External:Mode` is its default; a stored value that is no mode name falls back to it. Without a provider the setting is not defined and the auth server always shows the password form, so nobody is locked out. The host of the settings API need not be the auth server: it reads `External:Mode` and the display names of the providers from its configuration, never their secrets (the Aspire app host passes both, see [Keycloak](../hosting/aspire.md#keycloak)).
+The sign-in page offers the password and the sign-in providers that the setting `Auth.SignInMethods` (scope `Global`) names. Administrators switch them on **Administration > System > Sign-in**, tab *Methods*, which also adds, orders and tests the providers: see [Sign-in methods](sign-in-providers.md#sign-in-methods). The setting is always defined; it no longer shows on the generic settings page.
 
-An admin who saves *External providers only* while the provider is down locks everybody out, and the stored setting would win over any configuration change. The operator's way back is `Coworkee:Auth:External:ModeOverride`: when set, it wins over the setting (still the password form without a provider). Set `Coworkee__Auth__External__ModeOverride=Both` (or `Internal`) as an environment variable of the auth server and restart it; after the setting is fixed, remove the override. Set it for the API as well (the host of the settings): the setting then shows read-only on the settings pages with the fixed mode, so nobody changes a value that has no effect.
+While `Auth.SignInMethods` is unset, the sign-in methods of before stay: the stored `Auth.LoginMode`, else `External:Mode`. So an upgraded app offers what it offered, until somebody saves the methods on the page *Sign-in*:
+
+| `Auth.SignInMethods` | `Auth.LoginMode` (stored, else `External:Mode`) | The sign-in page offers |
+|---|---|---|
+| unset | `Internal` | the password |
+| unset | `External` | every provider, no password |
+| unset | `Both` | the password and every provider |
+| empty | any | the password and every provider, also providers added later |
+| `password,google` | any | exactly these |
+
+A stored `Auth.LoginMode` that is no mode name falls back to `External:Mode`. `Auth.LoginMode` stays defined while a provider is in the configuration, now only on the page *Sign-in*; the host of the settings API need not be the auth server: it reads `External:Mode` and the display names of the providers from its configuration, never their secrets (the Aspire app host passes both, see [Keycloak](../hosting/aspire.md#keycloak)).
+
+No selection leaves the page without a way in: the server refuses to store one without a working method, and a stored one whose methods all stopped working (a provider was removed) keeps the password on. Without any provider in force the sign-in page always shows the password form. Without the password as method there is no registration with a password and no passkeys; a provider's first sign-in can still create an account (see below).
+
+`Auth.SkipToSingleProvider` (default `false`) sends visitors straight to the provider when a single provider is the only sign-in method; `/Account/Login?direct=0` still shows the page, see [Straight to the provider](sign-in-providers.md#sign-in-methods).
+
+An admin who leaves only a provider on while that provider is down locks everybody out, and the stored setting would win over any configuration change. The operator's way back is `Coworkee:Auth:External:ModeOverride`: when set, it wins over `Auth.SignInMethods` and `Auth.LoginMode` (`Internal` the password, `External` every provider, `Both` both; still the password form without a provider). Set `Coworkee__Auth__External__ModeOverride=Both` (or `Internal`) as an environment variable of the auth server and restart it; after the setting is fixed, remove the override. Set it for the API as well (the host of the settings): the page *Sign-in* then shows the fixed mode and locks the switches, so nobody changes a value that has no effect.
 
 ## External sign-in and existing accounts
 
 On an external sign-in the auth server looks for the user by the linked login, then by email, then creates one:
 
-- **Joining by email** needs a verified address: the provider sends `email_verified: true`, or the provider is configured with `TrustEmail` (`Coworkee:Auth:External:Providers:{name}:TrustEmail`). The Keycloak of the app host is trusted (`CoworkeeKeycloakOptions.TrustEmail`, default `true`), its realm belongs to the app.
+- **Joining by email** needs a verified address: the provider vouches for it (`email_verified: true` for OpenID Connect providers; GitHub and Spotify never do, Microsoft and Entra ID with `xms_edov`, see the [types](sign-in-providers.md#types)), or the provider is configured with `TrustEmail` (`Coworkee:Auth:External:Providers:{scheme}:TrustEmail`, or the switch *Trust the email addresses* on the admin page). Otherwise users link the account themselves under [Linked accounts](sign-in-providers.md#linked-accounts). The Keycloak of the app host is trusted (`CoworkeeKeycloakOptions.TrustEmail`, default `true`), its realm belongs to the app.
 - A local account whose own address is **not confirmed** is never joined: someone may have registered an address that is not theirs. The owner confirms it first.
 - **New accounts** need `AutoProvision` and `Account.AllowRegistration`, and the address must match `Registration:AllowedEmails`. They follow `Account.RegistrationRequiresActivation`: an inactive account waits for an administrator, who gets a notification.
 

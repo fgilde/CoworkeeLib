@@ -8,8 +8,8 @@ Part of [Coworkee](https://framework.coworkee.de/), a modular application framew
 dotnet add package Coworkee.Auth.OAuth
 ```
 
-Depend on `CoworkeeAuthOAuthModule`; admins then add GitHub, Spotify, Discord and Apple providers on the sign-in providers page.
+Reference it in the project the api and the auth server share and depend on `CoworkeeAuthOAuthModule` in the module both load (in the template: the infrastructure module). Admins then add GitHub, Spotify, Discord and Apple providers on the page *Sign-in*, and code adds them with `AddGitHub`, `AddSpotify`, `AddDiscord` and `AddApple`.
 
 ## Documentation
 
-- [Coworkee.Auth.OAuth](https://framework.coworkee.de/security/authentication/)
+- [Sign-in providers](https://framework.coworkee.de/security/sign-in-providers/)

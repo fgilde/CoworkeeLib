@@ -24,7 +24,9 @@ Unter **Administration > Einstellungen > Accounts**, und zusammen mit den Anmeld
 | `Account.AllowRegistration` | `false` | zeigt den Assistenten und den Link *Konto erstellen*; externe Anmeldungen dürfen Konten anlegen |
 | `Account.RegistrationRequiresActivation` | `true` | neue Konten bleiben inaktiv, bis ein Administrator sie freischaltet; Administratoren werden benachrichtigt (wenn `Coworkee.Notifications` im Auth-Host läuft) |
 | `Account.RegistrationRequiresEmailConfirmation` | `true` | der Benutzer bestätigt die Adresse mit dem Link aus der Mail vor der ersten Anmeldung |
-| `Auth.LoginMode` | `External:Mode` (`Both`) | die Anmeldemethoden: Passwort, externe Anbieter oder beides; unter *Anmeldesicherheit*, nur definiert, wenn ein externer Anbieter konfiguriert ist, siehe [Anmeldemethoden zur Laufzeit](#anmeldemethoden-zur-laufzeit) |
+| `Auth.SignInMethods` | nicht gesetzt | das Passwort und die [Anmeldeanbieter](sign-in-providers.md), die die Anmeldeseite anbietet; auf der Seite *Anmeldung*, Tab *Methoden*, siehe [Anmeldemethoden zur Laufzeit](#anmeldemethoden-zur-laufzeit) |
+| `Auth.SkipToSingleProvider` | `false` | die Anmeldeseite schickt Besucher direkt zum Anbieter, wenn er die einzige Anmeldemethode ist |
+| `Auth.LoginMode` | `External:Mode` (`Both`) | die frühere Einstellung der Anmeldemethoden, gelesen, solange `Auth.SignInMethods` nicht gesetzt ist; nur definiert, wenn ein Anbieter in der Konfiguration steht |
 
 Standardwerte für eine neue Installation kommen aus der Konfiguration, zum Beispiel `Coworkee:Settings:Defaults:Account.AllowRegistration = true`.
 
@@ -109,7 +111,7 @@ Angeforderte Dokumente ohne jeden Store halten den Auth-Server nie an (ein Admin
 
 | Einstellung | Bedeutung |
 |---|---|
-| `External:Mode` | `Internal` zeigt nur das Passwortformular, `External` nur die Anbieter-Buttons (und blendet die Registrierung aus), `Both` beides; der Standard der Einstellung `Auth.LoginMode` |
+| `External:Mode` | `Internal` zeigt nur das Passwortformular, `External` nur die Anbieter-Buttons (und blendet die Registrierung aus), `Both` beides; der Standard der Einstellung `Auth.LoginMode`, die gilt, solange `Auth.SignInMethods` nicht gesetzt ist |
 | `Login:AllowUserName` | das Passwortformular nimmt neben der E-Mail auch den Benutzernamen |
 | `Login:AllowedEmails` | Muster, zu denen eine Adresse passen muss, um sich anzumelden, mit Passwort oder extern; leer erlaubt alle |
 
@@ -119,15 +121,31 @@ Konten mit unbestätigter E-Mail können sich nicht mit Passwort anmelden. Inakt
 
 ### Anmeldemethoden zur Laufzeit
 
-Ist mindestens ein externer Anbieter konfiguriert, gibt es unter **Administration > Einstellungen > Anmeldesicherheit** die Einstellung **Anmeldemethoden** (`Auth.LoginMode`, Geltungsbereich `Global`): *Nur Passwort* (`Internal`), *Nur externe Anbieter* (`External`) oder *Passwort und externe Anbieter* (`Both`). `External:Mode` ist ihr Standard; ein gespeicherter Wert, der kein Modusname ist, fällt darauf zurück. Ohne Anbieter ist die Einstellung nicht definiert, und der Auth-Server zeigt immer das Passwortformular, damit sich niemand aussperrt. Der Host der Einstellungs-API muss nicht der Auth-Server sein: Er liest `External:Mode` und die Anzeigenamen der Anbieter aus seiner Konfiguration, nie deren Secrets (der Aspire-App-Host gibt beides weiter, siehe [Keycloak](../hosting/aspire.md#keycloak)).
+Die Anmeldeseite bietet das Passwort und die Anmeldeanbieter an, die die Einstellung `Auth.SignInMethods` (Geltungsbereich `Global`) nennt. Administratoren schalten sie unter **Administration > System > Anmeldung**, Tab *Methoden*, wo sie auch Anbieter hinzufügen, ordnen und testen: siehe [Anmeldemethoden](sign-in-providers.md#anmeldemethoden). Die Einstellung ist immer definiert; auf der allgemeinen Einstellungsseite erscheint sie nicht mehr.
 
-Speichert ein Admin *Nur externe Anbieter*, während der Anbieter ausfällt, kommt niemand mehr hinein, und der gespeicherte Wert gewinnt gegen jede Konfigurationsänderung. Der Rückweg für Betreiber ist `Coworkee:Auth:External:ModeOverride`: Ist er gesetzt, gewinnt er gegen die Einstellung (ohne Anbieter bleibt es beim Passwortformular). Setz `Coworkee__Auth__External__ModeOverride=Both` (oder `Internal`) als Umgebungsvariable des Auth-Servers und starte ihn neu; nach der Korrektur der Einstellung entfernst du den Override wieder. Setz ihn auch für die API (den Host der Einstellungen): Dann erscheint die Einstellung auf den Einstellungsseiten schreibgeschützt mit dem festgelegten Modus, und niemand ändert einen Wert, der nichts bewirkt.
+Solange `Auth.SignInMethods` nicht gesetzt ist, bleiben die Anmeldemethoden von vorher: das gespeicherte `Auth.LoginMode`, sonst `External:Mode`. Eine aktualisierte App bietet also an, was sie anbot, bis jemand die Methoden auf der Seite *Anmeldung* speichert:
+
+| `Auth.SignInMethods` | `Auth.LoginMode` (gespeichert, sonst `External:Mode`) | Die Anmeldeseite bietet an |
+|---|---|---|
+| nicht gesetzt | `Internal` | das Passwort |
+| nicht gesetzt | `External` | jeden Anbieter, kein Passwort |
+| nicht gesetzt | `Both` | das Passwort und jeden Anbieter |
+| leer | beliebig | das Passwort und jeden Anbieter, auch später hinzugefügte |
+| `password,google` | beliebig | genau diese |
+
+Ein gespeichertes `Auth.LoginMode`, das kein Modusname ist, fällt auf `External:Mode` zurück. `Auth.LoginMode` bleibt definiert, solange ein Anbieter in der Konfiguration steht, jetzt nur auf der Seite *Anmeldung*; der Host der Einstellungs-API muss nicht der Auth-Server sein: Er liest `External:Mode` und die Anzeigenamen der Anbieter aus seiner Konfiguration, nie deren Secrets (der Aspire-App-Host gibt beides weiter, siehe [Keycloak](../hosting/aspire.md#keycloak)).
+
+Keine Auswahl lässt die Seite ohne Weg hinein: Der Server speichert keine ohne funktionierende Methode, und eine gespeicherte, deren Methoden alle nicht mehr funktionieren (ein Anbieter wurde entfernt), lässt das Passwort an. Ohne geltenden Anbieter zeigt die Anmeldeseite immer das Passwortformular. Ohne das Passwort als Methode gibt es keine Registrierung mit Passwort und keine Passkeys; die erste Anmeldung über einen Anbieter kann trotzdem ein Konto anlegen (siehe unten).
+
+`Auth.SkipToSingleProvider` (Standard `false`) schickt Besucher direkt zum Anbieter, wenn ein einzelner Anbieter die einzige Anmeldemethode ist; `/Account/Login?direct=0` zeigt die Seite trotzdem, siehe [Direkt zum Anbieter](sign-in-providers.md#anmeldemethoden).
+
+Lässt ein Admin nur einen Anbieter an, während dieser ausfällt, kommt niemand mehr hinein, und der gespeicherte Wert gewinnt gegen jede Konfigurationsänderung. Der Rückweg für Betreiber ist `Coworkee:Auth:External:ModeOverride`: Ist er gesetzt, gewinnt er gegen `Auth.SignInMethods` und `Auth.LoginMode` (`Internal` das Passwort, `External` jeder Anbieter, `Both` beides; ohne Anbieter bleibt es beim Passwortformular). Setz `Coworkee__Auth__External__ModeOverride=Both` (oder `Internal`) als Umgebungsvariable des Auth-Servers und starte ihn neu; nach der Korrektur der Einstellung entfernst du den Override wieder. Setz ihn auch für die API (den Host der Einstellungen): Dann zeigt die Seite *Anmeldung* den festgelegten Modus und sperrt die Schalter, und niemand ändert einen Wert, der nichts bewirkt.
 
 ## Externe Anmeldung und bestehende Konten
 
 Bei einer externen Anmeldung sucht der Auth-Server den Benutzer über den verknüpften Login, dann über die E-Mail, dann legt er einen an:
 
-- **Verknüpfen über die E-Mail** braucht eine bestätigte Adresse: der Anbieter schickt `email_verified: true`, oder er ist mit `TrustEmail` konfiguriert (`Coworkee:Auth:External:Providers:{name}:TrustEmail`). Das Keycloak des App-Hosts gilt als vertrauenswürdig (`CoworkeeKeycloakOptions.TrustEmail`, Standard `true`), sein Realm gehört zur App.
+- **Verknüpfen über die E-Mail** braucht eine bestätigte Adresse: der Anbieter bürgt für sie (`email_verified: true` bei OpenID-Connect-Anbietern; GitHub und Spotify tun es nie, Microsoft und Entra ID mit `xms_edov`, siehe die [Typen](sign-in-providers.md#typen)), oder er ist mit `TrustEmail` konfiguriert (`Coworkee:Auth:External:Providers:{scheme}:TrustEmail` oder der Schalter *E-Mail-Adressen vertrauen* auf der Admin-Seite). Sonst verknüpfen Benutzer das Konto selbst unter [Verknüpfte Konten](sign-in-providers.md#verknupfte-konten). Das Keycloak des App-Hosts gilt als vertrauenswürdig (`CoworkeeKeycloakOptions.TrustEmail`, Standard `true`), sein Realm gehört zur App.
 - Ein lokales Konto, dessen eigene Adresse **nicht bestätigt** ist, wird nie verknüpft: jemand könnte eine fremde Adresse registriert haben. Der Inhaber bestätigt sie zuerst.
 - **Neue Konten** brauchen `AutoProvision` und `Account.AllowRegistration`, und die Adresse muss zu `Registration:AllowedEmails` passen. Sie folgen `Account.RegistrationRequiresActivation`: ein inaktives Konto wartet auf einen Administrator, der benachrichtigt wird.
 
