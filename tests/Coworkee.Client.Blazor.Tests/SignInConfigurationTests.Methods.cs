@@ -72,6 +72,60 @@ public sealed partial class SignInConfigurationTests
     }
 
     [Fact]
+    public async Task Without_a_stored_selection_the_stored_login_mode_shows_and_a_switch_starts_a_selection()
+    {
+        Stored(AuthSettings.LoginMode, nameof(LoginMode.Internal));
+        Providers(new SignInMethodsDto(true, [], false, null));
+        var page = RenderPage();
+        page.WaitForAssertion(() => MethodSwitch(page, "keycloak"));
+
+        Methods(page).Where(m => MethodSwitch(page, m).HasAttribute("checked")).ShouldBe(["password"]);
+        MethodSwitch(page, "keycloak").Change(true);
+        await page.Find("[data-testid='sign-in-save']").ClickAsync(new());
+
+        await Api.Received(1).SetSettingsAsync(SettingScope.Global, Arg.Is<IReadOnlyDictionary<string, string?>>(c =>
+            c.Count == 1 && c[AuthSettings.SignInMethods] == "password,keycloak"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void A_selection_the_host_fixes_shows_read_only_with_a_hint()
+    {
+        Definitions(fixedMethods: "password");
+        Providers(new SignInMethodsDto(true, [], false, null));
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-fixed']").TextContent
+            .ShouldContain("The host fixes password in its configuration; the stored value applies once it no longer does."));
+        page.FindAll("[data-testid='sign-in-methods-list'] [data-method] input[type='checkbox']").ShouldAllBe(s => s.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void A_list_that_cannot_be_loaded_says_why_instead_of_failing()
+    {
+        SignInProviders.GetAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new HttpRequestException("The network is down."));
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-providers-error']").TextContent.ShouldContain("The network is down."));
+        Labels(page).ShouldContain("Passkeys");
+    }
+
+    [Fact]
+    public async Task The_menu_moves_a_provider_up_and_down_without_dragging()
+    {
+        Providers();
+        var page = RenderPage();
+        page.WaitForAssertion(() => page.Find("[data-method='keycloak'] [data-testid='sign-in-provider-menu'] button"));
+
+        await page.Find("[data-method='keycloak'] [data-testid='sign-in-provider-menu'] button").ClickAsync(new());
+        _popovers.WaitForAssertion(() => _popovers.Find("[data-testid='sign-in-provider-up']").ClassList.ShouldContain("mud-disabled"));
+        _popovers.Find("[data-testid='sign-in-provider-down']").ClassList.ShouldNotContain("mud-disabled");
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='sign-in-provider-down']").ClickAsync(new()));
+
+        await SignInProviders.Received(1).ReorderAsync(Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { GitHub.Id, Keycloak.Id })), Arg.Any<CancellationToken>());
+        page.WaitForAssertion(() => Methods(page).ShouldBe(["password", "github", "keycloak"]));
+    }
+
+    [Fact]
     public void The_last_method_that_is_on_cannot_be_switched_off()
     {
         Stored(AuthSettings.SignInMethods, "github");

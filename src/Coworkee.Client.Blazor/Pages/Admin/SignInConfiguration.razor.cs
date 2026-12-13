@@ -140,7 +140,7 @@ public partial class SignInConfiguration
 
     private bool Dirty => _settings?.Changes().Count > 0 || RegistrationDirty || DesignDirty;
 
-    private bool HasMethods => _system || Any([AuthSettings.PasskeysEnabled]);
+    private bool HasMethods => _system;
 
     private bool HasSecurity => Any(PasswordRules) || Any(LockoutSettings) || Any(SessionSettings) || Others.Count > 0;
 

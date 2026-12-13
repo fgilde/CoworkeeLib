@@ -3348,7 +3348,7 @@
   "Icon and text": "Symbol und Text",
   "Icon only": "Nur Symbol",
   "Text only": "Nur Text",
-  "Needs the package Coworkee.Auth.OAuth on the auth server": "Braucht das Paket Coworkee.Auth.OAuth auf dem Anmeldeserver",
+  "Needs the package Coworkee.Auth.OAuth on the auth server": "Braucht das Paket Coworkee.Auth.OAuth auf dem Auth-Server",
   "Neutral": "Neutral",
   "None of the chosen methods works, so the password stays on.": "Keine der gewählten Anmeldemethoden funktioniert, deshalb bleibt das Passwort an.",
   "Sign in with {0}": "Mit {0} anmelden",

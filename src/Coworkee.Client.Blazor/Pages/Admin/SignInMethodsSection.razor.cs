@@ -44,8 +44,9 @@ public partial class SignInMethodsSection
     // the schemes this host can offer, in the order of the buttons
     private IReadOnlyList<string> Available => _data is null ? [] : [.. _data.Providers.Where(Offerable).Select(p => p.Scheme)];
 
-    // the operator's override wins over every stored selection
-    private string? FixedMode => _data?.Methods.FixedMode ?? Settings.Definition(AuthSettings.LoginMode)?.FixedValue;
+    // the operator's override wins over every stored selection; the host may also fix the selection itself
+    private string? FixedMode =>
+        _data?.Methods.FixedMode ?? Settings.Definition(AuthSettings.LoginMode)?.FixedValue ?? Settings.Definition(AuthSettings.SignInMethods)?.FixedValue;
 
     private bool Locked => FixedMode is not null || Settings.Definition(AuthSettings.SignInMethods) is null || !Settings.Editable(AuthSettings.SignInMethods);
 
@@ -67,8 +68,8 @@ public partial class SignInMethodsSection
                 return (true, Available);
             }
 
-            var keys = stored.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(k => k.ToLowerInvariant()).ToHashSet();
-            return (keys.Contains(SignInMethodKeys.Password), [.. Available.Where(keys.Contains)]);
+            var keys = SignInMethodKeys.Parse(stored);
+            return (keys.Contains(SignInMethodKeys.Password), [.. Available.Where(a => keys.Contains(a, StringComparer.OrdinalIgnoreCase))]);
         }
     }
 
@@ -81,11 +82,21 @@ public partial class SignInMethodsSection
             _data = await Providers.GetAsync();
             _error = null;
         }
-        catch (ApiException exception)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            _error = exception.Message;
+            // without a list the card says why; a reload that fails keeps the list shown
+            if (_data is null)
+            {
+                _error = exception.Message;
+            }
+            else
+            {
+                Snackbar.Add(exception.Message, Severity.Error);
+            }
         }
     }
+
+    private int Index(SignInProviderDto provider) => _data!.Providers.Select(p => p.Id).ToList().IndexOf(provider.Id);
 
     private bool Offerable(SignInProviderDto provider) => _data!.Types.Contains(provider.Type);
 
@@ -95,7 +106,7 @@ public partial class SignInMethodsSection
     private Task ToggleAsync(string key, bool on)
     {
         var (password, schemes) = Selection;
-        var chosen = schemes.ToHashSet();
+        var chosen = schemes.ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (key == SignInMethodKeys.Password)
         {
             password = on;
@@ -109,26 +120,32 @@ public partial class SignInMethodsSection
             chosen.Remove(key);
         }
 
-        Settings.SetExactly(AuthSettings.SignInMethods, Format(password, [.. Available.Where(chosen.Contains)], Available));
+        Settings.SetExactly(AuthSettings.SignInMethods, SignInMethodKeys.Format(password, [.. Available.Where(chosen.Contains)], Available));
         return Changed.InvokeAsync();
     }
 
-    /// <summary>The value to store, as the auth server's rule has it: empty when the password and every provider are on (providers added later are on as well), else the keys in their order.</summary>
-    internal static string Format(bool password, IReadOnlyList<string> schemes, IReadOnlyList<string> available) =>
-        password && available.All(schemes.Contains) ? string.Empty : string.Join(',', password ? schemes.Prepend(SignInMethodKeys.Password) : schemes);
+    private Task DroppedAsync(MudItemDropInfo<SignInProviderDto> drop) => MoveAsync(drop.Item!, drop.IndexInZone);
 
-    private async Task DroppedAsync(MudItemDropInfo<SignInProviderDto> drop)
+    // the menu's way to reorder, for the keyboard and screen readers
+    private Task MoveAsync(SignInProviderDto provider, int index)
     {
-        var order = _data!.Providers.Where(p => p.Id != drop.Item!.Id).ToList();
-        order.Insert(Math.Clamp(drop.IndexInZone, 0, order.Count), drop.Item!);
-        _data = _data with { Providers = order };
+        var order = _data!.Providers.Where(p => p.Id != provider.Id).ToList();
+        order.Insert(Math.Clamp(index, 0, order.Count), provider);
+        return ReorderAsync(order);
+    }
+
+    private async Task ReorderAsync(List<SignInProviderDto> order)
+    {
+        _data = _data! with { Providers = order };
         _reordering = true;
         try
         {
-            if (!await Snackbar.RunAsync(() => Providers.ReorderAsync([.. order.Select(p => p.Id)])))
-            {
-                await LoadAsync();
-            }
+            await Providers.ReorderAsync([.. order.Select(p => p.Id)]);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            Snackbar.Add(exception.Message, Severity.Error);
+            await LoadAsync();
         }
         finally
         {
@@ -162,7 +179,7 @@ public partial class SignInMethodsSection
         {
             Snackbar.Add(L["{0} is the last way to sign in. Switch the password or another sign-in method on and save, then delete it.", provider.DisplayName], Severity.Warning);
         }
-        catch (ApiException exception)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             Snackbar.Add(exception.Message, Severity.Error);
         }

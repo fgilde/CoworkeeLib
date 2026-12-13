@@ -452,7 +452,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
 
     private static void Open(IRenderedComponent<SignInConfiguration> page, string tab) => page.FindAll(".mud-tab").First(t => t.TextContent.Trim() == tab).Click();
 
-    private void Definitions(bool loginMode = true, string? fixedMode = null)
+    private void Definitions(bool loginMode = true, string? fixedMode = null, string? fixedMethods = null)
     {
         List<SettingDefinitionDto> security =
         [
@@ -463,7 +463,7 @@ public sealed partial class SignInConfigurationTests : ClientTestBase
         ];
         List<SettingDefinitionDto> signIn =
         [
-            new(AuthSettings.SignInMethods, "Sign-in methods", null, SettingType.String, null, Global, null),
+            new(AuthSettings.SignInMethods, "Sign-in methods", null, SettingType.String, null, Global, null, FixedValue: fixedMethods),
             new(AuthSettings.SkipToSingleProvider, "Go straight to the only sign-in provider", null, SettingType.Bool, "false", Global, null),
         ];
         if (loginMode)

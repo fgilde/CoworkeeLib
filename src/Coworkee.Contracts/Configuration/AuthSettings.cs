@@ -34,6 +34,25 @@ public static partial class SignInMethodKeys
             ? $"{bad} is no sign-in method: use password or the scheme of a sign-in provider."
             : null;
 
+    /// <summary>The keys of a stored selection of sign-in methods: lower case, without blanks and repeats.</summary>
+    public static IReadOnlyList<string> Parse(string? value) =>
+        [.. (value ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(k => k.ToLowerInvariant()).Distinct()];
+
+    /// <summary>
+    /// The selection to store: empty when the password and every one of the <paramref name="available"/> providers are on, so providers added later are on
+    /// as well; else "password" first and the <paramref name="schemes"/> in their order, lower case.
+    /// </summary>
+    public static string Format(bool password, IReadOnlyList<string> schemes, IReadOnlyList<string> available)
+    {
+        if (password && available.All(a => schemes.Contains(a, StringComparer.OrdinalIgnoreCase)))
+        {
+            return string.Empty;
+        }
+
+        var keys = schemes.Select(s => s.ToLowerInvariant());
+        return string.Join(',', password ? keys.Prepend(Password) : keys);
+    }
+
     [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z][a-z0-9-]{1,49}\z")]
     private static partial System.Text.RegularExpressions.Regex SchemeRule();
 }

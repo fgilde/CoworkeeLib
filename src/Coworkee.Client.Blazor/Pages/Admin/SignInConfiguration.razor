@@ -70,16 +70,7 @@ else
                 {
                     <MudTabPanel Text="@L["Methods"]" Icon="@Icons.Material.Outlined.Login" data-testid="sign-in-tab-methods">
                         <div class="cw-signin-section" data-testid="sign-in-methods">
-                            @if (_system)
-                            {
-                                <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" />
-                            }
-                            else
-                            {
-                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-passkeys">
-                                    <SettingField Model="_settings" Name="@AuthSettings.PasskeysEnabled" Changed="Changed" />
-                                </MudPaper>
-                            }
+                            <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" />
                         </div>
                     </MudTabPanel>
                 }

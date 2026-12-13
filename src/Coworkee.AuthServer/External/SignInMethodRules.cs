@@ -38,20 +38,10 @@ public static class SignInMethodRules
         return methods is { Password: false, HasProviders: false } ? new SignInMethodSet(true, [], true) : methods;
     }
 
-    public static IReadOnlyList<string> Parse(string? value) =>
-        [.. (value ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(k => k.ToLowerInvariant()).Distinct()];
+    public static IReadOnlyList<string> Parse(string? value) => SignInMethodKeys.Parse(value);
 
-    /// <summary>The value to store: empty when the password and every available provider are on, so providers added later are on as well.</summary>
-    public static string Format(bool password, IReadOnlyList<string> schemes, IReadOnlyList<string> available)
-    {
-        if (password && available.All(a => schemes.Contains(a, StringComparer.OrdinalIgnoreCase)))
-        {
-            return string.Empty;
-        }
-
-        var keys = schemes.Select(s => s.ToLowerInvariant());
-        return string.Join(',', password ? keys.Prepend(SignInMethodKeys.Password) : keys);
-    }
+    /// <summary>The value to store (<see cref="SignInMethodKeys.Format"/>, shared with the admin page).</summary>
+    public static string Format(bool password, IReadOnlyList<string> schemes, IReadOnlyList<string> available) => SignInMethodKeys.Format(password, schemes, available);
 
     public static string? CheckFormat(string? value) => SignInMethodKeys.Problem(value);
 

@@ -63,7 +63,7 @@ public sealed partial class SettingsModel
     /// Sets a text setting to exactly <paramref name="value"/>: unlike <see cref="Set"/>, where an empty text means "not set", <see cref="Changes"/> sends ""
     /// as a value of its own (e.g. <see cref="Contracts.Configuration.AuthSettings.SignInMethods"/>: every sign-in method).
     /// </summary>
-    public void SetExactly(string name, string value)
+    internal void SetExactly(string name, string value)
     {
         Set(name, value);
         _exact.Add(name);
