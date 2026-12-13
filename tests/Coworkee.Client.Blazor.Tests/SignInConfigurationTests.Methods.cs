@@ -223,6 +223,30 @@ public sealed partial class SignInConfigurationTests
     }
 
     [Fact]
+    public async Task Adding_a_provider_offers_the_hosts_types_keeps_taken_schemes_and_reloads_after_saving()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        Providers();
+        SignInProviders.CreateAsync(Arg.Any<SignInProviderRequest>(), Arg.Any<CancellationToken>()).Returns(GitHub);
+        var page = RenderPage();
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-provider-add']"));
+
+        var adding = page.InvokeAsync(() => page.Find("[data-testid='sign-in-provider-add']").ClickAsync(new()));
+        dialogs.WaitForAssertion(() => dialogs.Find("[data-testid='sign-in-provider-gallery']"));
+        dialogs.Find("[data-type='Google']").HasAttribute("disabled").ShouldBeTrue();
+        dialogs.Find("[data-type='GitHub']").Click();
+        dialogs.Find("[data-testid='sign-in-provider-dialog']").TextContent.ShouldContain("Another sign-in method uses this scheme.");
+        dialogs.Find("[data-field='scheme'] input").Input("github-work");
+        dialogs.Find("[data-field='ClientId'] input").Input("client");
+        dialogs.Find("[data-field='ClientSecret'] input").Input("secret");
+        await dialogs.InvokeAsync(() => dialogs.Find("[data-testid='sign-in-provider-save']").ClickAsync(new()));
+        await adding;
+
+        await SignInProviders.Received(1).CreateAsync(Arg.Is<SignInProviderRequest>(r => r.Scheme == "github-work" && r.Type == ExternalProviderType.GitHub), Arg.Any<CancellationToken>());
+        await SignInProviders.Received(2).GetAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Deleting_the_last_method_explains_why()
     {
         var dialogs = Render<MudDialogProvider>();

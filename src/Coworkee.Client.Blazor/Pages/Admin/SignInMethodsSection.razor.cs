@@ -153,15 +153,17 @@ public partial class SignInMethodsSection
         }
     }
 
-    private Task OpenDialogAsync(SignInProviderDto? provider)
+    // a new provider cannot take the scheme of another one or "password"; realtime reloads as well, the reload here shows the change at once
+    private async Task OpenDialogAsync(SignInProviderDto? provider)
     {
-        // Task 10: the dialog to add or edit a provider
-        return Task.CompletedTask;
+        if (_data is { } data && await SignInProviderDialog.ShowAsync(Dialogs, L, provider, data.Types, data.AuthUrl,
+                [.. data.Providers.Select(p => p.Scheme), SignInMethodKeys.Password]))
+        {
+            await LoadAsync();
+        }
     }
 
-    // the auth server's test page signs in with the provider in a popup and shows what it sent, without touching the admin's session
-    private async Task TestAsync(SignInProviderDto provider) =>
-        await JS.InvokeVoidAsync("open", $"{_data!.AuthUrl}/Account/TestProvider?scheme={Uri.EscapeDataString(provider.Scheme)}", "_blank", "popup,width=520,height=720");
+    private Task TestAsync(SignInProviderDto provider) => SignInProviderDialog.TestAsync(JS, _data!.AuthUrl!, provider.Scheme).AsTask();
 
     private async Task DeleteAsync(SignInProviderDto provider)
     {

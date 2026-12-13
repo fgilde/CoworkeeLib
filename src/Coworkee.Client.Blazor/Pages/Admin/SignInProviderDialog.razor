@@ -1,0 +1,145 @@
+@using Coworkee.Contracts.Configuration
+@using Coworkee.Contracts.Identity
+
+<style>
+    .cw-provider-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .cw-provider-gallery .mud-button-root { height: 100%; padding: 12px 8px; text-transform: none; }
+    .cw-provider-gallery .mud-button-label { flex-direction: column; gap: 6px; text-align: center; }
+    .cw-provider-tile-hint { font-size: .75rem; line-height: 1.3; color: var(--mud-palette-warning); }
+    /* brand marks in their colors on a light tile, so dark marks stay visible in dark mode */
+    .cw-provider-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: #fff; border: 1px solid var(--mud-palette-lines-default); }
+</style>
+
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="sign-in-provider-dialog">
+    <DialogContent>
+        @if (_type is null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@L["Choose the provider your users sign in with."]</MudText>
+            <div class="cw-provider-gallery" data-testid="sign-in-provider-gallery">
+                @foreach (var brand in Gallery)
+                {
+                    var available = Types.Contains(brand.Type);
+                    <MudButton Variant="Variant.Outlined" Disabled="!available" OnClick="() => Choose(brand.Type)" data-type="@brand.Type">
+                        <span class="cw-provider-mark"><MudIcon Icon="@brand.IconSvg" Style="@($"color: {brand.Color}")" /></span>
+                        <MudText Typo="Typo.body2">@brand.Name</MudText>
+                        @if (!available)
+                        {
+                            <span class="cw-provider-tile-hint">@L["Needs the package Coworkee.Auth.OAuth on the auth server"]</span>
+                        }
+                    </MudButton>
+                }
+            </div>
+        }
+        else
+        {
+            var brand = Brand;
+            <MudStack Spacing="3" Class="pt-1">
+                <div class="d-flex align-center gap-3">
+                    <span class="cw-provider-mark"><MudIcon Icon="@brand.IconSvg" Style="@($"color: {brand.Color}")" /></span>
+                    <MudText Typo="Typo.h6" Class="flex-grow-1">@brand.Name</MudText>
+                    @if (Provider is null)
+                    {
+                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.ArrowBack" OnClick="() => _type = null" data-testid="sign-in-provider-back">
+                            @L["Other provider"]
+                        </MudButton>
+                    }
+                </div>
+                @if (FromCode)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Outlined.Lock">
+                        @L["Set in the code or configuration of the app; only the label of its button can change here."]
+                    </MudAlert>
+                }
+
+                <div data-field="scheme">
+                    <MudTextField T="string" Value="_scheme" ValueChanged="SetScheme" Label="@L["Scheme"]" Variant="Variant.Outlined" Immediate="true" MaxLength="50"
+                                  Disabled="Provider is not null" Required="Provider is null" Adornment="@(Provider is null ? Adornment.None : Adornment.Start)"
+                                  AdornmentIcon="@Icons.Material.Outlined.Lock" Error="@(SchemeError is not null)" ErrorText="@SchemeError" Validation="@SchemeValidation"
+                                  HelperText="@L["Part of the callback URL and of linked accounts; it cannot change after saving."]" />
+                </div>
+
+                @if (Callback is { } callback)
+                {
+                    <div>
+                        <CodeSnippet Label="@L["Callback URL"]" Text="@callback" TestId="sign-in-provider-callback" />
+                        <div class="d-flex align-center flex-wrap gap-2 mt-1">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary flex-grow-1">@L["Register this address as the redirect URI of the app at {0}.", brand.Name]</MudText>
+                            <MudLink Href="@brand.HowToUrl" Target="_blank" rel="noopener noreferrer" Typo="Typo.caption" data-testid="sign-in-provider-how-to">
+                                @L["Where do I register the app?"] <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" Style="font-size: .9rem; vertical-align: middle" />
+                            </MudLink>
+                        </div>
+                    </div>
+                }
+
+                @foreach (var field in Fields)
+                {
+                    var name = field.Name;
+                    <div data-field="@name">
+                        @if (field.Secret)
+                        {
+                            <MudTextField T="string" Value="@_values.GetValueOrDefault(name)" ValueChanged="v => Set(name, v)" Label="@Label(name)" Variant="Variant.Outlined"
+                                          Immediate="true" Disabled="FromCode" Required="@(field.Required && Provider is null)"
+                                          InputType="@(name == ExternalProviderFields.PrivateKey ? InputType.Text : InputType.Password)"
+                                          Lines="@(name == ExternalProviderFields.PrivateKey ? 4 : 1)"
+                                          Placeholder="@(Provider is { HasSecret: true } ? Mask : null)" UserAttributes="@(new Dictionary<string, object> { ["autocomplete"] = "new-password" })"
+                                          Adornment="@(FromCode ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
+                                          Error="@(FieldError(field) is not null)" ErrorText="@FieldError(field)" HelperText="@Help(field)" />
+                        }
+                        else
+                        {
+                            <MudTextField T="string" Value="@_values.GetValueOrDefault(name)" ValueChanged="v => Set(name, v)" Label="@Label(name)" Variant="Variant.Outlined"
+                                          Immediate="true" Disabled="FromCode" Required="field.Required" Adornment="@(FromCode ? Adornment.Start : Adornment.None)"
+                                          AdornmentIcon="@Icons.Material.Outlined.Lock" Error="@(Error(name) is not null)" ErrorText="@Error(name)" HelperText="@Help(field)" />
+                        }
+                    </div>
+                }
+
+                <MudDivider />
+                <div data-field="name">
+                    <MudTextField T="string" @bind-Value="_name" Label="@L["Name"]" Variant="Variant.Outlined" Immediate="true" MaxLength="100" Disabled="FromCode" Placeholder="@brand.Name"
+                                  Adornment="@(FromCode ? Adornment.Start : Adornment.None)" AdornmentIcon="@Icons.Material.Outlined.Lock"
+                                  Error="@(Error(nameof(SignInProviderRequest.DisplayName)) is not null)" ErrorText="@Error(nameof(SignInProviderRequest.DisplayName))"
+                                  HelperText="@(FromCode ? L["Set in the code or configuration of the app"] : L["Names the provider in the list and among the linked accounts."])" />
+                </div>
+                <div data-field="label">
+                    <MudTextField T="string" @bind-Value="_label" Label="@L["Button label"]" Variant="Variant.Outlined" Immediate="true" MaxLength="100"
+                                  Placeholder="@(Provider?.DefaultButtonLabel ?? L["Sign in with {0}", Blank(_name) ?? brand.Name])"
+                                  Error="@(Error(nameof(SignInProviderRequest.ButtonLabel)) is not null)" ErrorText="@Error(nameof(SignInProviderRequest.ButtonLabel))"
+                                  HelperText="@L["The text of its button on the sign-in page; empty uses the default."]" />
+                </div>
+                @if (HasTrustEmail)
+                {
+                    <div data-field="trust-email">
+                        <MudSwitch T="bool" @bind-Value="_trustEmail" Label="@L["Trust the email addresses"]" Color="Color.Primary" Disabled="FromCode" Class="ma-0" />
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                            @L["Accept the addresses this provider sends as confirmed. Only for providers you trust to check them."]
+                        </MudText>
+                    </div>
+                }
+
+                @if (Provider is not null && AuthUrl is not null)
+                {
+                    <MudDivider />
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <MudIcon Icon="@Icons.Material.Outlined.FactCheck" Color="Color.Primary" />
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary flex-grow-1" Style="flex-basis: 200px">
+                            @L[Changed ? "Save the changes to test them." : "Signs in with the provider in a popup and shows what it sent; your own session stays as it is."]
+                        </MudText>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.OpenInNew" OnClick="TestAsync" Disabled="Changed"
+                                   data-testid="sign-in-provider-test">@L["Test"]</MudButton>
+                    </div>
+                }
+
+                @if (_problem is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" data-testid="sign-in-provider-problem">@_problem</MudAlert>
+                }
+            </MudStack>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="sign-in-provider-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save" OnClick="SaveAsync" Disabled="!CanSave"
+                   data-testid="sign-in-provider-save">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
