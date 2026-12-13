@@ -351,6 +351,16 @@ public sealed partial class CoworkeeApp
             service.WithSetting(s => s.Coworkee.Auth.Design.LogoSize, logoSize.ToString());
         }
 
+        if (Options.SignIn.ProviderButtons is { } providerButtons)
+        {
+            service.WithSetting(s => s.Coworkee.Auth.Design.ProviderButtons, providerButtons.ToString());
+        }
+
+        if (Options.SignIn.ProviderButtonColors is { } providerColors)
+        {
+            service.WithSetting(s => s.Coworkee.Auth.Design.ProviderButtonColors, providerColors.ToString());
+        }
+
         WithFill(service, SettingPath.Of(s => s.Coworkee.Auth.Design.PageFill), Options.SignIn.PageFill);
         WithFill(service, SettingPath.Of(s => s.Coworkee.Auth.Design.PanelFill), Options.SignIn.PanelFill);
     }

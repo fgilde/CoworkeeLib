@@ -4,7 +4,8 @@
 @{
   ViewData["Title"] = T("Sign in");
   // the administrators' own texts (Sign-in page); plain text, Razor encodes it
-  var texts = (await BrandingProvider.GetAsync(HttpContext.RequestAborted)).Design.Texts;
+  var design = (await BrandingProvider.GetAsync(HttpContext.RequestAborted)).Design;
+  var texts = design.Texts;
   var culture = System.Globalization.CultureInfo.CurrentUICulture;
 }
 <h1>@(texts.TitleIn(culture) ?? T("Sign in"))</h1>
@@ -19,11 +20,7 @@
 @if (Model.Mode != Coworkee.Contracts.Configuration.LoginMode.Internal)
 {
   <form method="post" asp-page-handler="External" asp-route-returnUrl="@Model.Request.Query["returnUrl"]" class="external">
-    @foreach (var (scheme, displayName) in Model.Providers)
-    {
-      <button type="submit" name="provider" value="@scheme" data-provider="@scheme">@(Model.ButtonLabel(scheme) ?? T("Sign in with {0}", displayName))</button>
-    }
-  </form>
+<partial name="_Providers" model="ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />  </form>
 }
 @if (Model.ShowsPasswordForm)
 {

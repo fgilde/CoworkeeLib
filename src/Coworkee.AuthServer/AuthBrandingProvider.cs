@@ -98,6 +98,8 @@ public sealed partial class AuthBrandingProvider(
             Animation = Defined(design.Animation),
             Tilt = design.Tilt is { } tilt ? Math.Clamp(tilt, 0, SignInLayoutOptions.MaxTilt) : null,
             LogoSize = Defined(design.LogoSize),
+            ProviderButtons = Defined(design.ProviderButtons),
+            ProviderButtonColors = Defined(design.ProviderButtonColors),
             // plain text, encoded where the pages show it
             ShowAppName = design.ShowAppName,
             Texts = design.Texts ?? new SignInTexts(),

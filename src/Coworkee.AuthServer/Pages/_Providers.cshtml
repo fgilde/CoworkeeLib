@@ -1,0 +1,6 @@
+@model Coworkee.AuthServer.ProviderButtonsModel
+@using Coworkee.Contracts.Configuration
+@foreach (var button in Model.Buttons)
+{
+<text>      </text><button type="submit" name="provider" value="@button.Scheme" data-provider="@button.Scheme"@(Model.Classes(button) is { Length: > 0 } classes ? Html.Raw($" class=\"{classes}\"") : null)@(Model.BrandColor(button) is { } color ? Html.Raw($" style=\"--provider-brand: {color}\"") : null)@if (Model.IconOnly) {<text> aria-label="@button.Label" title="@button.Label"</text>}>@if (Model.WithIcon) {if (button.IconUrl is not null) {<img class="provider-icon" src="@button.IconUrl" alt="" />} else {<svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@ExternalProviderBrands.For(button.Type).IconPath"/></svg>}}@if (!Model.IconOnly) {<text>@button.Label</text>}</button>
+}

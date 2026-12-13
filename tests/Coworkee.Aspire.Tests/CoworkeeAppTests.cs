@@ -395,6 +395,29 @@ public sealed class CoworkeeAppTests : IDisposable
     }
 
     [Fact]
+    public async Task Provider_button_blocks_reach_the_auth_server_and_the_api()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var app = builder.AddCoworkeeApp("demo", o =>
+        {
+            o.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;
+            o.SignIn.ProviderButtonColors = Coworkee.Contracts.Theming.ProviderButtonColors.Brand;
+        });
+
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+        app.AddWeb<FakeProjects.Web>();
+
+        foreach (var resource in new[] { auth.Resource, api.Resource })
+        {
+            var settings = await Environment(resource);
+            settings["Coworkee__Auth__Design__ProviderButtons"].ShouldBe("IconAndText");
+            settings["Coworkee__Auth__Design__ProviderButtonColors"].ShouldBe("Brand");
+        }
+    }
+
+    [Fact]
     public async Task The_layout_options_and_fills_of_the_sign_in_design_reach_the_auth_server()
     {
         var builder = DistributedApplication.CreateBuilder();
