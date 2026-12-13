@@ -211,6 +211,48 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
         (await app.Browser().GetStringAsync("/Account/Login", Ct)).ShouldContain("data-provider=\"partner\"");
     }
 
+    [Fact]
+    public async Task Saving_a_selection_without_a_working_method_is_refused()
+    {
+        var unknown = await SendAsync(new SetManagedSettings(Coworkee.Contracts.Settings.SettingScope.Global, new Dictionary<string, string?> { [AuthSettings.SignInMethods] = "nope" }));
+        var none = await SendAsync(new SetManagedSettings(Coworkee.Contracts.Settings.SettingScope.Global, new Dictionary<string, string?> { [AuthSettings.SignInMethods] = "," }));
+
+        unknown.Error!.Kind.ShouldBe(ErrorKind.Validation);
+        unknown.Error.Details!.Keys.ShouldBe([AuthSettings.SignInMethods]);
+        unknown.Error.Message.ShouldBe("There is no sign-in method nope.");
+        none.Error!.Message.ShouldBe("Keep at least one way to sign in.");
+        (await app.InDbAsync(db => db.Set<SettingValue>().AnyAsync(v => v.Name == AuthSettings.SignInMethods, Ct))).ShouldBeFalse();
+        (await SendAsync(new SetManagedSettings(Coworkee.Contracts.Settings.SettingScope.Global, new Dictionary<string, string?> { [AuthSettings.SignInMethods] = "" }))).IsSuccess.ShouldBeTrue();
+        (await SendAsync(new SetManagedSettings(Coworkee.Contracts.Settings.SettingScope.Global, new Dictionary<string, string?> { [AuthSettings.SignInMethods] = "trusted" }))).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Deleting_the_last_offered_provider_is_refused()
+    {
+        var google = (await SendAsync(new CreateSignInProvider(Google() with { ClientSecret = "g-secret" }))).Value.Id;
+        (await SendAsync(new SetManagedSettings(Coworkee.Contracts.Settings.SettingScope.Global, new Dictionary<string, string?> { [AuthSettings.SignInMethods] = "google" }))).IsSuccess.ShouldBeTrue();
+
+        var refused = await SendAsync(new DeleteSignInProvider(google));
+
+        refused.Error!.Code.ShouldBe("sign_in.last_method");
+        refused.Error.Message.ShouldBe("Keep at least one way to sign in.");
+        (await SendAsync(new GetSignInProviders())).Value.Providers.ShouldContain(p => p.Scheme == "google");
+        (await SendAsync(new SetManagedSettings(Coworkee.Contracts.Settings.SettingScope.Global, new Dictionary<string, string?> { [AuthSettings.SignInMethods] = "password,google" }))).IsSuccess.ShouldBeTrue();
+        (await SendAsync(new DeleteSignInProvider(google))).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task The_admin_list_reports_the_methods_and_the_forced_password()
+    {
+        (await MethodsAsync()).ShouldBe("True [keycloak,trusted] False ");
+        await app.SetSettingAsync(AuthSettings.LoginMode, "External");
+        (await MethodsAsync()).ShouldBe("False [keycloak,trusted] False ");
+
+        await app.SetSettingAsync(AuthSettings.SignInMethods, "gone");
+
+        (await MethodsAsync()).ShouldBe("True [] True ");
+    }
+
     private static SignInProviderRequest Request(string scheme, ExternalProviderType type) =>
         new(scheme, type, null, null, null, null, null, null, null, null, null, null, null, null, false);
 
@@ -245,4 +287,11 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Antiforgery();
+
+
+    private async Task<string> MethodsAsync()
+    {
+        var methods = (await SendAsync(new GetSignInProviders())).Value.Methods;
+        return $"{methods.Password} [{string.Join(',', methods.Schemes)}] {methods.PasswordForced} {methods.FixedMode}";
+    }
 }

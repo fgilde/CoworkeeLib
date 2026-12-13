@@ -24,6 +24,7 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
         context.Services.AddScoped<Application.Privacy.IPersonalDataContributor, AuthPersonalData>();
         AddClientAdministration(context.Services);
         context.Services.AddScoped<IInterceptor, SignInProviderCacheInterceptor>();
+        context.Services.AddScoped<Coworkee.Settings.ISettingWriteCheck, SignInMethodWriteCheck>();
         context.Services.AddScoped<Clients.HostAccess>();
         context.Services.AddRetentionTarget<AuthTokenRetention>();
         context.Services.AddScoped<Clients.ServiceClientRights>();

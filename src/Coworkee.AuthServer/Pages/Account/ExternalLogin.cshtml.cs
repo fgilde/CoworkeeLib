@@ -1,21 +1,17 @@
 using Coworkee.Application.Auditing;
 using Coworkee.AuthServer.External;
 using Coworkee.Contracts.Auditing;
-using Coworkee.Contracts.Configuration;
 using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Persistence;
-using Coworkee.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class ExternalLoginModel(
-    SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, ISettingProvider settings, ISettingDefinitionManager definitions,
-    IOptions<AuthServerOptions> options, ISecurityLog securityLog) : PageModel
+    SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, SignInMethodResolver methods, ISecurityLog securityLog) : PageModel
 {
     public string? ErrorMessage { get; private set; }
 
@@ -23,7 +19,8 @@ public sealed class ExternalLoginModel(
 
     public async Task<IActionResult> OnGetCallbackAsync(string? returnUrl, string? remoteError)
     {
-        if (await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted) == LoginMode.Internal)
+        var offered = await methods.ResolveAsync(HttpContext.RequestAborted);
+        if (!offered.HasProviders)
         {
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
             return NotFound();
@@ -31,6 +28,13 @@ public sealed class ExternalLoginModel(
 
         ReturnUrl = returnUrl;
         var login = remoteError is null ? await signIn.GetExternalLoginInfoAsync() : null;
+        if (login is not null && !offered.Offers(login.LoginProvider))
+        {
+            // a flow started before the admin switched the provider off
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            return NotFound();
+        }
+
         var user = login is null ? null : await external.FindOrCreateAsync(login, HttpContext.RequestAborted);
         if (user?.Error?.Code == ExternalSignIn.CompletionRequired)
         {

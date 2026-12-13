@@ -22,8 +22,8 @@ using static Coworkee.AuthServer.AuthTexts;
 namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class RegisterModel(
-    AccountRegistration registration, UserManager<User> users, SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, ISettingProvider settings, ISettingDefinitionManager definitions,
-    ITenantDirectory tenants, IOptions<RegistrationOptions> options, IOptions<AuthServerOptions> auth, IDataProtectionProvider protection,
+    AccountRegistration registration, UserManager<User> users, SignInManager<User> signIn, ExternalSignIn external, CoworkeeDbContext db, ISettingProvider settings, SignInMethodResolver methods,
+    ITenantDirectory tenants, IOptions<RegistrationOptions> options, IDataProtectionProvider protection,
     IEnumerable<IRegistrationDocumentStore> stores, Storage.IVirusScanner virusScanner, CaptchaVerifier captcha, ISecurityLog securityLog) : PageModel
 {
     private readonly ITimeLimitedDataProtector _protector = protection.CreateProtector("Coworkee.Registration").ToTimeLimitedDataProtector();
@@ -139,7 +139,7 @@ public sealed class RegisterModel(
     private async Task<bool> LoadAsync(bool external = false)
     {
         var policy = await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted);
-        if (!policy.Enabled || (!external && await LoginModes.ResolveAsync(settings, definitions, auth.Value, HttpContext.RequestAborted) == LoginMode.External)
+        if (!policy.Enabled || (!external && !(await methods.ResolveAsync(HttpContext.RequestAborted)).Password)
             || await tenants.GetSystemTenantIdAsync(HttpContext.RequestAborted) is not { } tenantId)
         {
             return false;

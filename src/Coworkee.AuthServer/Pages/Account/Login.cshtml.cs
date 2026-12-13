@@ -18,11 +18,9 @@ namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class LoginModel(
     SignInManager<User> signIn, UserManager<User> users, CoworkeeDbContext db, ISettingProvider settings,
-    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha,
-    External.ExternalSchemes schemes) : PageModel
+    IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha,
+    External.ExternalSchemes schemes, External.SignInMethodResolver methods) : PageModel
 {
-    private IReadOnlyList<External.EffectiveProvider> _providers = [];
-
     [BindProperty]
     public LoginInput Input { get; set; } = new();
 
@@ -30,9 +28,15 @@ public sealed class LoginModel(
 
     public bool AllowRegistration { get; private set; }
 
-    public LoginMode Mode { get; private set; } = LoginMode.Internal;
+    /// <summary>The sign-in methods the page offers.</summary>
+    public External.SignInMethodSet Methods { get; private set; } = new(true, [], false);
 
-    public bool ShowsPasswordForm => Mode != LoginMode.External;
+    /// <summary>The providers of <see cref="Methods"/>, in their order.</summary>
+    public IReadOnlyList<External.EffectiveProvider> OfferedProviders { get; private set; } = [];
+
+    public LoginMode Mode => Methods.Mode;
+
+    public bool ShowsPasswordForm => Methods.Password;
 
     public bool ShowsPasskeys { get; private set; }
 
@@ -41,36 +45,31 @@ public sealed class LoginModel(
 
     public bool AllowUserName => options.Value.Login.AllowUserName;
 
-    public IReadOnlyList<(string Scheme, string DisplayName)> Providers => [.. _providers.Select(p => (p.Scheme, p.Options.DisplayName ?? p.Scheme))];
+    public IReadOnlyList<(string Scheme, string DisplayName)> Providers => [.. OfferedProviders.Select(p => (p.Scheme, p.Options.DisplayName ?? p.Scheme))];
 
     /// <summary>The label an administrator or the code set for the provider's button; null shows "Sign in with" its name.</summary>
-    internal string? ButtonLabel(string scheme) => _providers.FirstOrDefault(p => p.Scheme == scheme)?.Options.ButtonLabel;
+    internal string? ButtonLabel(string scheme) => OfferedProviders.FirstOrDefault(p => p.Scheme == scheme)?.Options.ButtonLabel;
 
     public async Task<IActionResult> OnPostExternalAsync(string provider, string? returnUrl)
     {
-        Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
-        await schemes.GetAsync(HttpContext.RequestAborted);
-        if (Mode == LoginMode.Internal || schemes.Find(provider) is null)
-        {
-            return NotFound();
-        }
-
-        var callback = Url.Page("./ExternalLogin", "Callback", new { returnUrl });
-        var properties = signIn.ConfigureExternalAuthenticationProperties(provider, callback);
-        if (AuthSessions.AsksForFreshSignIn(returnUrl))
-        {
-            AskForFreshSignIn(properties);
-        }
-
-        return new ChallengeResult(provider, properties);
+        await ResolveAsync();
+        return OfferedProviders.FirstOrDefault(p => string.Equals(p.Scheme, provider, StringComparison.OrdinalIgnoreCase)) is { } offered
+            ? ChallengeProvider(offered.Scheme, returnUrl)
+            : NotFound();
     }
 
-    public async Task OnGetAsync(string? returnUrl)
+    public async Task<IActionResult> OnGetAsync(string? returnUrl)
     {
-        Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
-        _providers = await schemes.GetAsync(HttpContext.RequestAborted);
+        await ResolveAsync();
+        // the only method is a provider: straight there, unless the admin's preview shows the page or the visitor comes back from it (direct=0)
+        if (OfferedProviders is [var only] && !Methods.Password && !SignInPreview.IsPreview(HttpContext) && Request.Query["direct"] != "0"
+            && await settings.GetAsync<bool>(AuthSettings.SkipToSingleProvider, HttpContext.RequestAborted))
+        {
+            return ChallengeProvider(only.Scheme, returnUrl);
+        }
+
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled && ShowsPasswordForm;
-        ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
+        ShowsPasskeys = await Passkeys.EnabledAsync(Methods, settings, HttpContext.RequestAborted);
         Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
 
         // the authorization request carries the client's login_hint (the address entered in setup, for example)
@@ -79,6 +78,8 @@ public sealed class LoginModel(
         {
             Input.Email = email;
         }
+
+        return Page();
     }
 
     /// <summary>A fresh proof-of-work puzzle for a page whose puzzle has expired (auth.js); 404 for another captcha or none.</summary>
@@ -165,12 +166,29 @@ public sealed class LoginModel(
 
     private async Task<bool> PrepareAsync()
     {
-        Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
-        _providers = await schemes.GetAsync(HttpContext.RequestAborted);
+        await ResolveAsync();
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled;
-        ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
+        ShowsPasskeys = await Passkeys.EnabledAsync(Methods, settings, HttpContext.RequestAborted);
         Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
         return ShowsPasswordForm;
+    }
+
+    private async Task ResolveAsync()
+    {
+        Methods = await methods.ResolveAsync(HttpContext.RequestAborted);
+        OfferedProviders = [.. Methods.Schemes.Select(schemes.Find).OfType<External.EffectiveProvider>()];
+    }
+
+    private ChallengeResult ChallengeProvider(string scheme, string? returnUrl)
+    {
+        var callback = Url.Page("./ExternalLogin", "Callback", new { returnUrl });
+        var properties = signIn.ConfigureExternalAuthenticationProperties(scheme, callback);
+        if (AuthSessions.AsksForFreshSignIn(returnUrl))
+        {
+            AskForFreshSignIn(properties);
+        }
+
+        return new ChallengeResult(scheme, properties);
     }
 
     private bool MaySignIn(User user) => user.IsActive && Wildcards.Allows(options.Value.Login.AllowedEmails, user.Email);

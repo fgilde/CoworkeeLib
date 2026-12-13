@@ -4,5 +4,5 @@
 <h1>@T("Sign in")</h1>
 <p class="error" role="alert">@Model.ErrorMessage</p>
 <div class="links">
-  <a asp-page="Login" asp-route-returnUrl="@Model.ReturnUrl">@T("Back to sign in")</a>
+  <a asp-page="Login" asp-route-returnUrl="@Model.ReturnUrl" asp-route-direct="0">@T("Back to sign in")</a>
 </div>

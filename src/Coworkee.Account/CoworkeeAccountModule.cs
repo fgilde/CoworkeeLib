@@ -35,6 +35,7 @@ public sealed class CoworkeeAccountModule : CoworkeeModule, IWebModule
         Captcha.CaptchaVerifier.AddHttpClient(context.Services);
         context.Services.AddSingleton<ISettingDefinitionContributor, ActiveRoleSettingDefinitions>();
         context.Services.AddSingleton<ISettingDefinitionContributor, LoginModeSettingDefinitions>();
+        context.Services.AddSingleton<ISettingDefinitionContributor, SignInMethodSettingDefinitions>();
         context.Services.AddScoped<Coworkee.Identity.Roles.IActiveRoleSwitch, ActiveRoleSetting>();
         context.Services.AddSingleton<Coworkee.Domain.IRealtimeTopicMapper, ActiveRoleSettingTopics>();
         context.Services.AddSingleton<ISettingDefinitionContributor, SubgroupMembershipSettingDefinitions>();

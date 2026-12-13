@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Coworkee.Settings;
 
 /// <summary>Validates and stores setting values of one scope; the caller saves the changes.</summary>
-public sealed class SettingWriter(CoworkeeDbContext db, ISettingDefinitionManager definitions, SettingProtector protector)
+public sealed class SettingWriter(CoworkeeDbContext db, ISettingDefinitionManager definitions, SettingProtector protector, IEnumerable<ISettingWriteCheck> checks)
 {
     public async Task<Error?> WriteAsync(SettingScope scope, Guid? key, IReadOnlyDictionary<string, string?> values, CancellationToken cancellationToken)
     {
@@ -21,6 +21,14 @@ public sealed class SettingWriter(CoworkeeDbContext db, ISettingDefinitionManage
             if (value is not null && definition.Validate(value) is { } message)
             {
                 return Error.Validation(name, message);
+            }
+
+            foreach (var check in checks.Where(c => c.Name == name))
+            {
+                if (await check.CheckAsync(value, cancellationToken) is { } refused)
+                {
+                    return Error.Validation(name, refused);
+                }
             }
         }
 

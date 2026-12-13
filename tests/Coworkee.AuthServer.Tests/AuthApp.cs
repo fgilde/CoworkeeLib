@@ -246,10 +246,20 @@ public class AuthApp : DatabaseFixture
             .Where(u => u.Email == email).Select(u => u.LastLoginAt).SingleAsync();
     }
 
-    public Task SetSettingAsync(string name, string value) => InDbAsync(db =>
+    public Task SetSettingAsync(string name, string value) => InDbAsync(async db =>
     {
-        db.Add(new Coworkee.Settings.SettingValue { Name = name, Scope = Coworkee.Contracts.Settings.SettingScope.Global, Value = value });
-        return db.SaveChangesAsync();
+        var stored = await db.Set<Coworkee.Settings.SettingValue>()
+            .SingleOrDefaultAsync(s => s.Name == name && s.Scope == Coworkee.Contracts.Settings.SettingScope.Global && s.ScopeKey == null);
+        if (stored is null)
+        {
+            db.Add(new Coworkee.Settings.SettingValue { Name = name, Scope = Coworkee.Contracts.Settings.SettingScope.Global, Value = value });
+        }
+        else
+        {
+            stored.Value = value;
+        }
+
+        return await db.SaveChangesAsync();
     });
 
     public async Task<T> InDbAsync<T>(Func<AuthTestDbContext, Task<T>> action)

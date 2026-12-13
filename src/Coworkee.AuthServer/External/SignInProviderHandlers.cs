@@ -6,12 +6,14 @@ using Coworkee.Core.Results;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer.External;
 
 internal sealed class SignInProviderHandlers(
-    CoworkeeDbContext db, HostAccess host, SettingProtector protector, IOptions<AccountOptions> account, IEnumerable<ExternalSchemeHandler> handlers)
+    CoworkeeDbContext db, HostAccess host, SettingProtector protector, IOptions<AccountOptions> account, IEnumerable<ExternalSchemeHandler> handlers,
+    ISettingProvider settings, ISettingDefinitionManager definitions, IConfiguration configuration)
     : IHandler<GetSignInProviders, Result<SignInProvidersDto>>,
       IHandler<CreateSignInProvider, Result<SignInProviderDto>>,
       IHandler<UpdateSignInProvider, Result<SignInProviderDto>>,
@@ -25,6 +27,8 @@ internal sealed class SignInProviderHandlers(
 
     private static readonly Error Exists = Error.Conflict("sign_in.provider_exists", "A sign-in provider with this scheme exists already.");
 
+    private static readonly Error LastMethod = Error.Conflict("sign_in.last_method", "Keep at least one way to sign in.");
+
     private DbSet<SignInProvider> Rows => db.Set<SignInProvider>();
 
     private string? AuthUrl => string.IsNullOrWhiteSpace(account.Value.PublicAuthUrl) ? null : account.Value.PublicAuthUrl.TrimEnd('/');
@@ -37,8 +41,9 @@ internal sealed class SignInProviderHandlers(
         }
 
         var rows = SignInProvider.Ordered(await Rows.AsNoTracking().ToListAsync(cancellationToken)).ToList();
-        // the methods come with the sign-in method rules
-        return new SignInProvidersDto([.. rows.Select((r, i) => ToDto(r, i))], [.. handlers.Select(h => h.Type).Distinct().Order()], AuthUrl, new(true, [], false, null));
+        var methods = await MethodsAsync(rows, cancellationToken);
+        return new SignInProvidersDto([.. rows.Select((r, i) => ToDto(r, i))], [.. handlers.Select(h => h.Type).Distinct().Order()], AuthUrl,
+            new SignInMethodsDto(methods.Password, methods.Schemes, methods.PasswordForced, Configured.ModeOverride?.ToString()));
     }
 
     public async Task<Result<SignInProviderDto>> HandleAsync(CreateSignInProvider command, CancellationToken cancellationToken)
@@ -138,9 +143,23 @@ internal sealed class SignInProviderHandlers(
             return FromCode;
         }
 
+        // a selection already without a working method keeps the password on: deleting more changes nothing for the sign-in
+        if (!(await MethodsAsync(Rows.Local, cancellationToken)).PasswordForced && (await MethodsAsync(Rows.Local.Where(r => r != row), cancellationToken)).PasswordForced)
+        {
+            return LastMethod;
+        }
+
         Rows.Remove(row);
         return Result.Success();
     }
+
+    // not the auth server's options: this host need not be the auth server
+    private ExternalLoginOptions Configured =>
+        configuration.GetSection($"{AuthServerOptions.Section}:{nameof(AuthServerOptions.External)}").Get<ExternalLoginOptions>() ?? new ExternalLoginOptions();
+
+    /// <summary>The sign-in methods as the auth server resolves them, with the providers of these rows that this host can offer.</summary>
+    private Task<SignInMethodSet> MethodsAsync(IEnumerable<SignInProvider> rows, CancellationToken cancellationToken) =>
+        SignInMethodResolver.ResolveAsync(SignInMethodWriteCheck.Available(rows, handlers), settings, definitions, Configured, cancellationToken);
 
     // every row is loaded: the answer names the provider's position among them
     private async Task<(SignInProvider? Row, Error? Error)> FindAsync(Guid id, CancellationToken cancellationToken)

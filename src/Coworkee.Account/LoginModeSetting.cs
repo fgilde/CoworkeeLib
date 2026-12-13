@@ -19,7 +19,7 @@ internal sealed class LoginModeSettingDefinitions(IConfiguration configuration) 
             return;
         }
 
-        context.Group("Security", "Sign-in security")
+        context.Group(SignInMethodSettingDefinitions.Group, "Sign-in methods", page: "/admin/sign-in")
             .Add(AuthSettings.LoginMode, "Sign-in methods", SettingType.Choice, [SettingScope.Global], external.Mode.ToString(),
                 description: "Password, external providers (e.g. Keycloak) or both. Shows only when an external provider is configured.",
                 choices: Enum.GetNames<LoginMode>(), fixedValue: external.ModeOverride?.ToString());

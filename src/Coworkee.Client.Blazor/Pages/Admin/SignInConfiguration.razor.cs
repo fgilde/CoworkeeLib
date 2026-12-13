@@ -36,7 +36,7 @@ public partial class SignInConfiguration
     private const string RegistrationRequiresActivation = "Account.RegistrationRequiresActivation";
     private const string RegistrationRequiresEmailConfirmation = "Account.RegistrationRequiresEmailConfirmation";
 
-    private static readonly IReadOnlySet<string> SettingGroups = new HashSet<string>(StringComparer.Ordinal) { "Security", "Account", "Captcha" };
+    private static readonly IReadOnlySet<string> SettingGroups = new HashSet<string>(StringComparer.Ordinal) { "SignIn", "Security", "Account", "Captcha" };
 
     // the provider configurations are a setting of the group as well, but only their dialog changes them
     private static readonly IReadOnlySet<string> HiddenSettings = new HashSet<string>(StringComparer.Ordinal) { CaptchaSettings.Providers };
@@ -62,7 +62,7 @@ public partial class SignInConfiguration
 
     // what the page arranges itself; any other setting of the two groups (an app's own, the active role) shows under More settings
     private static readonly HashSet<string> Arranged =
-        [AuthSettings.LoginMode, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
+        [AuthSettings.LoginMode, AuthSettings.SignInMethods, AuthSettings.SkipToSingleProvider, AuthSettings.PasskeysEnabled, .. PasswordRules, .. LockoutSettings, .. SessionSettings, .. RegistrationSettings,
             CaptchaSettings.SignIn, CaptchaSettings.Registration, CaptchaSettings.Widgets, CaptchaSettings.FailOpen];
 
     private static readonly (string Value, string Label, string Icon)[] LoginModes =

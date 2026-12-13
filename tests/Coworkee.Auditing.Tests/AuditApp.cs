@@ -133,7 +133,7 @@ public sealed class AuditApp : DatabaseFixture
     public Task SetSettingAsync(string name, string? value) => AsActorAsync(null, null, async db =>
     {
         var writer = new Coworkee.Settings.SettingWriter(db, App.Services.GetRequiredService<Coworkee.Settings.ISettingDefinitionManager>(),
-            App.Services.GetRequiredService<Coworkee.Settings.SettingProtector>());
+            App.Services.GetRequiredService<Coworkee.Settings.SettingProtector>(), []);
         (await writer.WriteAsync(Coworkee.Contracts.Settings.SettingScope.Global, null, new Dictionary<string, string?> { [name] = value }, CancellationToken.None)).ShouldBeNull();
         return await db.SaveChangesAsync();
     });

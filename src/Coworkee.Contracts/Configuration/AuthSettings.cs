@@ -5,7 +5,7 @@ public static class AuthSettings
     /// <summary>Which sign-in forms the auth server shows (a <see cref="LoginMode"/> name); defined only when an external provider is configured.</summary>
     public const string LoginMode = "Auth.LoginMode";
 
-    /// <summary>The sign-in methods the auth server offers, in order: a JSON array of <see cref="SignInMethodKeys"/> ("password" or a provider scheme).</summary>
+    /// <summary>The sign-in methods the auth server offers: <see cref="SignInMethodKeys"/> ("password" or a provider scheme), comma separated; empty offers all, unset falls back to <see cref="LoginMode"/>.</summary>
     public const string SignInMethods = "Auth.SignInMethods";
 
     /// <summary>Whether the sign-in page goes straight to the provider when it is the only sign-in method.</summary>

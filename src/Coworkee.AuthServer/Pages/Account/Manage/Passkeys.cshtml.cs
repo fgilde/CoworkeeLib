@@ -1,5 +1,4 @@
 using System.Buffers.Text;
-using Coworkee.Contracts.Configuration;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
 using Coworkee.Infrastructure.Persistence;
@@ -9,7 +8,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using static Coworkee.AuthServer.AuthTexts;
 
 namespace Coworkee.AuthServer.Pages.Account.Manage;
@@ -17,7 +15,7 @@ namespace Coworkee.AuthServer.Pages.Account.Manage;
 [Authorize(AuthenticationSchemes = "Identity.Application")]
 public sealed class PasskeysModel(
     UserManager<User> users, SignInManager<User> signIn, CoworkeeDbContext db, ISettingProvider settings,
-    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options) : PageModel
+    External.SignInMethodResolver methods) : PageModel
 {
     private const int MaxName = 100;
 
@@ -99,7 +97,7 @@ public sealed class PasskeysModel(
 
     private async Task<IActionResult> RunAsync(Func<User, Task<IActionResult>> action)
     {
-        if (!await Passkeys.EnabledAsync(settings, definitions, options.Value, HttpContext.RequestAborted))
+        if (!await Passkeys.EnabledAsync(methods, settings, HttpContext.RequestAborted))
         {
             return NotFound();
         }

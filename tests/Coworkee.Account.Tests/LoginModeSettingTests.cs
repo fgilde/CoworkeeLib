@@ -1,5 +1,6 @@
 using System.Reflection;
 using Coworkee.Contracts.Configuration;
+using Coworkee.Contracts.Settings;
 using Coworkee.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,25 @@ public sealed class LoginModeSettingTests(AccountApp app)
     [Fact]
     public void Login_mode_is_not_defined_without_an_external_provider() =>
         app.App.Services.GetRequiredService<ISettingDefinitionManager>().Find(AuthSettings.LoginMode).ShouldBeNull();
+
+    [Fact]
+    public void Sign_in_methods_and_skip_are_defined_on_their_page()
+    {
+        var definitions = app.App.Services.GetRequiredService<ISettingDefinitionManager>();
+        var methods = definitions.Find(AuthSettings.SignInMethods).ShouldNotBeNull();
+        var skip = definitions.Find(AuthSettings.SkipToSingleProvider).ShouldNotBeNull();
+
+        methods.Group.ShouldBe("SignIn");
+        methods.DefaultValue.ShouldBeNull();
+        methods.Scopes.ShouldBe([SettingScope.Global]);
+        methods.Validate("password,keycloak").ShouldBeNull();
+        methods.Validate("").ShouldBeNull();
+        methods.Validate("Bad Key").ShouldNotBeNull();
+        skip.Group.ShouldBe("SignIn");
+        skip.Type.ShouldBe(SettingType.Bool);
+        skip.DefaultValue.ShouldBe("false");
+        definitions.Groups.Single(g => g.Name == "SignIn").Page.ShouldBe("/admin/sign-in");
+    }
 
     [Theory]
     [InlineData(null, null)]
@@ -30,6 +50,7 @@ public sealed class LoginModeSettingTests(AccountApp app)
 
         var definition = ((List<SettingDefinition>)typeof(SettingDefinitionContext).GetProperty("Definitions", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(context)!).Single();
         definition.FixedValue.ShouldBe(expected);
+        definition.Group.ShouldBe("SignIn");
         definition.DefaultValue.ShouldBe("Both");
         definition.ToString().ShouldNotContain("s3cret");
     }

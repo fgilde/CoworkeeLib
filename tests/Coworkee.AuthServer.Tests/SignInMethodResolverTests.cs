@@ -5,25 +5,21 @@ using NSubstitute;
 
 namespace Coworkee.AuthServer.Tests;
 
-public sealed class LoginModeResolutionTests
+public sealed class SignInMethodResolverTests
 {
-    private static readonly SettingDefinition Definition = new(AuthSettings.LoginMode, "Security", "Sign-in methods", SettingType.Choice, [SettingScope.Global], "Both", false, null, null);
+    private static readonly SettingDefinition Definition = new(AuthSettings.LoginMode, "SignIn", "Sign-in methods", SettingType.Choice, [SettingScope.Global], "Both", false, null, null);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static Task<LoginMode> ResolveAsync(string? stored, bool defined, LoginMode? forced, bool providers = true, LoginMode configured = LoginMode.Both)
+    private static async Task<LoginMode> ResolveAsync(string? stored, bool defined, LoginMode? forced, bool providers = true, LoginMode configured = LoginMode.Both)
     {
         var settings = Substitute.For<ISettingProvider>();
         settings.GetAsync(AuthSettings.LoginMode, Arg.Any<CancellationToken>()).Returns(stored);
         var definitions = Substitute.For<ISettingDefinitionManager>();
         definitions.Find(AuthSettings.LoginMode).Returns(defined ? Definition : null);
-        var options = new AuthServerOptions { External = { Mode = configured, ModeOverride = forced } };
-        if (providers)
-        {
-            options.External.Providers["keycloak"] = new ExternalProviderOptions();
-        }
+        var external = new ExternalLoginOptions { Mode = configured, ModeOverride = forced };
 
-        return LoginModes.ResolveAsync(settings, definitions, options, Ct);
+        return (await External.SignInMethodResolver.ResolveAsync(providers ? ["keycloak"] : [], settings, definitions, external, Ct)).Mode;
     }
 
     [Fact]

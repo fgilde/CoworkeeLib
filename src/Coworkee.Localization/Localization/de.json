@@ -3333,5 +3333,9 @@
   "Opened the create form": "Formular zum Anlegen geöffnet",
   "Opened the create form without values": "Formular zum Anlegen ohne Werte geöffnet",
   "This list cannot create records here": "Diese Liste kann hier keine Einträge anlegen",
-  "Changed the list": "Liste geändert"
+  "Changed the list": "Liste geändert",
+  "Go straight to the only sign-in provider": "Direkt zum einzigen Anmeldeanbieter",
+  "The password and the sign-in providers the sign-in page offers; empty offers all of them.": "Das Passwort und die Anmeldeanbieter, die die Anmeldeseite anbietet; leer bietet alle an.",
+  "When a single sign-in provider is the only sign-in method, the sign-in page sends visitors to it at once.": "Ist ein einzelner Anmeldeanbieter die einzige Anmeldemethode, leitet die Anmeldeseite Besucher sofort dorthin weiter.",
+  "Keep at least one way to sign in.": "Behalten Sie mindestens eine Möglichkeit, sich anzumelden."
 }

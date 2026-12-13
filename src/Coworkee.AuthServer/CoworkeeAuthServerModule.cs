@@ -74,6 +74,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<AuthServerOptions>, ExternalProviderValidation>();
         services.AddOptions<AuthServerOptions>().ValidateOnStart();
         services.AddScoped<ExternalSignIn>();
+        services.AddScoped<SignInMethodResolver>();
         services.ConfigureApplicationCookie(cookie =>
         {
             cookie.LoginPath = "/Account/Login";
