@@ -51,6 +51,8 @@
   "ide": ("In Visual Studio und Rider" if de else "In Visual Studio and Rider"),
   "ide_t": ("Die Coworkee-Erweiterungen zeigen in Visual Studio und Rider die Version der App und öffnen Module, Entities, Migrationen, Texte, Optionen, Datenbank und Start in einem Toolfenster neben dem Code, im Theme der IDE." if de else "The Coworkee extensions show the app's Coworkee version in Visual Studio and Rider and open modules, entities, migrations, texts, options, database and run in a tool window next to your code, in the IDE's theme."),
   "ide_doc": ("IDE-Erweiterungen" if de else "IDE extensions"),
+  "ide_download": ("Herunterladen" if de else "Download"),
+  "ide_chips": (["Module", "Entities", "Migrationen", "Texte", "Optionen", "Rechte", "Datenbank", "Start"] if de else ["Modules", "Entities", "Migrations", "Texts", "Options", "Permissions", "Database", "Run"]),
   "tour": ("Ein Rundgang durch die Demo-App" if de else "A tour of the demo app"),
   "tour_lead": ("Alles auf diesen Bildern kommt aus den Paketen. Die Demo-App bringt nur Katalog, Dokumente und Aufträge mit. (Die Screenshots sind auf Englisch, die Oberfläche gibt es in 23 Sprachen.)" if de else "Everything in these pictures comes from the packages. The demo app only adds catalog, documents and orders."),
   "gallery": ("Galerie" if de else "Gallery"),
@@ -536,8 +538,22 @@
             <h3>{% include ".icons/material/console.svg" %}{{ t.mcp }}</h3>
             <p>{{ t.mcp_t }}</p>
             {{ code("coworkee mcp") }}
-            <h3>{% include ".icons/material/microsoft-visual-studio.svg" %}{{ t.ide }}</h3>
-            <p>{{ t.ide_t }} <a href="{{ (base ~ 'getting-started/ide-extensions/') | url }}">{{ t.ide_doc }} {% include ".icons/material/arrow-right.svg" %}</a></p>
+          </div>
+        </div>
+      </div>
+      <div class="cw-tour cw-tour--flip cw-ide" id="ide">
+        <div class="cw-tour__shots">
+          <a class="cw-zoom cw-tour__main" href="{{ shot('ide-visualstudio-dark') }}" data-caption="Visual Studio"><img src="{{ shot('ide-visualstudio-dark') }}" alt="{{ t.ide }}: Visual Studio" loading="lazy"></a>
+          <a class="cw-zoom cw-tour__side" href="{{ shot('ide-rider-light') }}" data-caption="Rider"><img src="{{ shot('ide-rider-light') }}" alt="Rider" loading="lazy"></a>
+        </div>
+        <div class="cw-tour__text">
+          <div class="cw-ide__logos">{% include ".icons/material/microsoft-visual-studio.svg" %}{% include ".icons/simple/rider.svg" %}</div>
+          <h3>{{ t.ide }}</h3>
+          <p>{{ t.ide_t }}</p>
+          <ul class="cw-ai__chips cw-ide__chips">{% for c in t.ide_chips %}<li><span>{{ c }}</span></li>{% endfor %}</ul>
+          <div class="cw-ide__actions">
+            <a class="cw-btn cw-btn--primary" href="https://github.com/fgilde/CoworkeeLib/releases?q=ide-v">{% include ".icons/material/download.svg" %}{{ t.ide_download }}</a>
+            <a class="cw-btn" href="{{ (base ~ 'getting-started/ide-extensions/') | url }}">{% include ".icons/material/book-open-variant.svg" %}{{ t.ide_doc }}</a>
           </div>
         </div>
       </div>
