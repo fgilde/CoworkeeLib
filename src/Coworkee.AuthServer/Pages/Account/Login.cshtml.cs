@@ -18,8 +18,11 @@ namespace Coworkee.AuthServer.Pages.Account;
 
 public sealed class LoginModel(
     SignInManager<User> signIn, UserManager<User> users, CoworkeeDbContext db, ISettingProvider settings,
-    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha) : PageModel
+    ISettingDefinitionManager definitions, IOptions<AuthServerOptions> options, ISecurityLog securityLog, CaptchaVerifier captcha,
+    External.ExternalSchemes schemes) : PageModel
 {
+    private IReadOnlyList<External.EffectiveProvider> _providers = [];
+
     [BindProperty]
     public LoginInput Input { get; set; } = new();
 
@@ -38,13 +41,13 @@ public sealed class LoginModel(
 
     public bool AllowUserName => options.Value.Login.AllowUserName;
 
-    public IReadOnlyList<(string Scheme, string DisplayName)> Providers =>
-        [.. options.Value.External.Providers.Select(p => (p.Key, p.Value.DisplayName ?? p.Key))];
+    public IReadOnlyList<(string Scheme, string DisplayName)> Providers => [.. _providers.Select(p => (p.Scheme, p.Options.DisplayName ?? p.Scheme))];
 
     public async Task<IActionResult> OnPostExternalAsync(string provider, string? returnUrl)
     {
         Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
-        if (Mode == LoginMode.Internal || !options.Value.External.Providers.ContainsKey(provider))
+        await schemes.GetAsync(HttpContext.RequestAborted);
+        if (Mode == LoginMode.Internal || schemes.Find(provider) is null)
         {
             return NotFound();
         }
@@ -62,6 +65,7 @@ public sealed class LoginModel(
     public async Task OnGetAsync(string? returnUrl)
     {
         Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
+        _providers = await schemes.GetAsync(HttpContext.RequestAborted);
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled && ShowsPasswordForm;
         ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
         Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;
@@ -159,6 +163,7 @@ public sealed class LoginModel(
     private async Task<bool> PrepareAsync()
     {
         Mode = await LoginModes.ResolveAsync(settings, definitions, options.Value, HttpContext.RequestAborted);
+        _providers = await schemes.GetAsync(HttpContext.RequestAborted);
         AllowRegistration = (await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted)).Enabled;
         ShowsPasskeys = await Passkeys.EnabledAsync(Mode, settings, HttpContext.RequestAborted);
         Captcha = ShowsPasswordForm ? await captcha.GetChallengeAsync(CaptchaUse.SignIn, HttpContext.RequestAborted) : null;

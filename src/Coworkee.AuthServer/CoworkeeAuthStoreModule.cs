@@ -1,11 +1,16 @@
 using Coworkee.Application.Messaging;
 using Coworkee.Application.Retention;
 using Coworkee.AspNetCore;
+using Coworkee.AuthServer.External;
+using Coworkee.Contracts.Configuration;
 using Coworkee.Core.Modularity;
 using Coworkee.Infrastructure.Persistence;
 using FluentValidation;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer;
 
@@ -23,6 +28,22 @@ public sealed class CoworkeeAuthStoreModule : CoworkeeModule, IWebModule
         context.Services.AddScoped<Identity.Users.IUserSessionListener, Clients.SessionRevocation>();
         context.Services.AddOpenIddict()
             .AddCore(core => core.UseEntityFrameworkCore().UseDbContext<CoworkeeDbContext>().ReplaceDefaultEntities<Guid>());
+        AddOpenIdConnectProviders(context.Services);
+    }
+
+    // here, not in the auth server: the API lists the provider types its admin page may add
+    private static void AddOpenIdConnectProviders(IServiceCollection services)
+    {
+        foreach (var type in new[]
+                 {
+                     ExternalProviderType.OpenIdConnect, ExternalProviderType.Keycloak, ExternalProviderType.Microsoft, ExternalProviderType.EntraId,
+                     ExternalProviderType.Google, ExternalProviderType.LinkedIn, ExternalProviderType.Auth0,
+                 })
+        {
+            services.AddExternalSchemeHandler<OpenIdConnectHandler, OpenIdConnectOptions>(type, ExternalProviderPresets.ConfigureOpenIdConnect);
+        }
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<OpenIdConnectOptions>, OpenIdConnectPostConfigureOptions>());
     }
 
     public void ConfigureApplication(WebApplication app) => Clients.ClientEndpoints.Map(app);

@@ -19,7 +19,7 @@ namespace Coworkee.AuthServer.External;
 /// </summary>
 public sealed class ExternalSignIn(
     UserManager<User> users, CoworkeeDbContext db, ITenantDirectory tenants, ISettingProvider settings, AccountRegistration registration,
-    IOptions<AuthServerOptions> options, IOptions<RegistrationOptions> registrationOptions)
+    ExternalSchemes schemes, IOptions<AuthServerOptions> options, IOptions<RegistrationOptions> registrationOptions)
 {
     public const string CompletionRequired = "external.completion_required";
 
@@ -31,6 +31,8 @@ public sealed class ExternalSignIn(
             return Allowed(linked);
         }
 
+        // the provider's type and trust come from the schemes in force
+        await schemes.GetAsync(cancellationToken);
         // linking by address trusts the provider only when it vouches for the address or is configured as trusted
         if (Email(login) is not { Length: > 0 } email || !Verified(login))
         {
@@ -70,7 +72,7 @@ public sealed class ExternalSignIn(
     }
 
     /// <summary>What the provider tells about a new user, for the completion step.</summary>
-    public static RegistrationInput Prefill(ExternalLoginInfo login, string? returnUrl) => new()
+    public RegistrationInput Prefill(ExternalLoginInfo login, string? returnUrl) => new()
     {
         Email = Email(login)!,
         FirstName = login.Principal.FindFirstValue(ClaimTypes.GivenName),
@@ -79,11 +81,12 @@ public sealed class ExternalSignIn(
         ReturnUrl = returnUrl,
     };
 
-    private static string? Email(ExternalLoginInfo login) => login.Principal.FindFirstValue(ClaimTypes.Email) ?? login.Principal.FindFirstValue("email");
+    private string? Email(ExternalLoginInfo login) => ExternalProviderPresets.Email(TypeOf(login), login.Principal);
 
     private bool Verified(ExternalLoginInfo login) =>
-        string.Equals(login.Principal.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase)
-        || (options.Value.External.Providers.TryGetValue(login.LoginProvider, out var provider) && provider.TrustEmail);
+        ExternalProviderPresets.EmailVerified(TypeOf(login), login.Principal) || schemes.Find(login.LoginProvider)?.Options.TrustEmail == true;
+
+    private ExternalProviderType TypeOf(ExternalLoginInfo login) => schemes.Find(login.LoginProvider)?.Options.Type ?? ExternalProviderType.OpenIdConnect;
 
     private async Task<Result<User>> CreateAsync(ExternalLoginInfo login, string email, CancellationToken cancellationToken)
     {

@@ -160,6 +160,8 @@ public class AuthApp : DatabaseFixture
             builder.Services.AddSingleton<Coworkee.Application.Registration.IRegistrationDocumentStore>(Documents);
         }
         builder.Services.AddHttpClient(Coworkee.Account.Captcha.CaptchaVerifier.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => CaptchaHttp);
+        // the sign-in providers' discovery documents come from here: a challenge redirects without the network
+        builder.Services.ConfigureAll<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>(oidc => oidc.BackchannelHttpHandler = new DiscoveryStub());
         App = builder.Build();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -317,6 +319,16 @@ public sealed class CaptchaStub : HttpMessageHandler
     {
         Requests.Enqueue((request.RequestUri!, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
         return Respond();
+    }
+}
+
+/// <summary>Answers every provider's discovery document: the issuer is the requested authority, sign-in goes to its /authorize.</summary>
+public sealed class DiscoveryStub : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var issuer = request.RequestUri!.GetLeftPart(UriPartial.Path).Replace("/.well-known/openid-configuration", string.Empty, StringComparison.Ordinal);
+        return Task.FromResult(CaptchaStub.Answer(new { issuer, authorization_endpoint = issuer + "/authorize" }));
     }
 }
 

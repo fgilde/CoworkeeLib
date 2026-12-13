@@ -87,7 +87,7 @@ public sealed class RegisterModel(
             return RedirectToPage("Login", new { returnUrl });
         }
 
-        Input = ExternalSignIn.Prefill(login, returnUrl);
+        Input = external.Prefill(login, returnUrl);
         Step = Steps[0];
         return Page();
     }
