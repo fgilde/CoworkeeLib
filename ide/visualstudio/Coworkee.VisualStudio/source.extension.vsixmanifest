@@ -3,7 +3,7 @@
   <Metadata>
     <Identity Id="Coworkee.VisualStudio" Version="0.1.0" Language="en-US" Publisher="fgilde" />
     <DisplayName>Coworkee</DisplayName>
-    <Description xml:space="preserve">Coworkee inside the IDE: for a Coworkee solution, a Coworkee tool window shows the app and its Coworkee version and does what the Coworkee CLI and Studio do, next to your code: update, modules, entities, migrations, texts, options, permissions, database and run.</Description>
+    <Description xml:space="preserve">Coworkee, the free .NET application framework (framework.coworkee.de), inside Visual Studio: the app's Coworkee version and updates, modules, entities, migrations, texts, options, permissions, database and run in one tool window next to your code.</Description>
     <MoreInfo>https://framework.coworkee.de/getting-started/ide-extensions/</MoreInfo>
     <License>Resources\LICENSE.txt</License>
     <ReleaseNotes>https://github.com/fgilde/CoworkeeLib/releases</ReleaseNotes>
