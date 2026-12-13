@@ -1,6 +1,9 @@
 {
   "$schema": "http://json.schemastore.org/vsix-publish",
-  "categories": [ "coding", "other" ],
+  "categories": [
+    "coding",
+    "other"
+  ],
   "identity": {
     "internalName": "Coworkee"
   },
@@ -9,5 +12,19 @@
   "publisher": "fgilde",
   "private": false,
   "qna": true,
-  "repo": "https://github.com/fgilde/CoworkeeLib"
+  "repo": "https://github.com/fgilde/CoworkeeLib",
+  "assetFiles": [
+    {
+      "pathOnDisk": "images/ide-visualstudio-dark.png",
+      "targetPath": "images/ide-visualstudio-dark.png"
+    },
+    {
+      "pathOnDisk": "images/ide-visualstudio-entity-dark.png",
+      "targetPath": "images/ide-visualstudio-entity-dark.png"
+    },
+    {
+      "pathOnDisk": "images/ide-rider-light.png",
+      "targetPath": "images/ide-rider-light.png"
+    }
+  ]
 }
