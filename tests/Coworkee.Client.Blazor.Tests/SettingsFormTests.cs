@@ -323,13 +323,14 @@ public sealed class SettingsFormTests : ClientTestBase
         Api.GetSettingDefinitionsAsync(true, Arg.Any<CancellationToken>()).Returns(
         [
             new SettingGroupDto("Appearance", "Appearance",
-                [new SettingDefinitionDto("DataTable.DefaultPageMode", "Table rows", null, SettingType.Choice, "Pager", [SettingScope.Global, SettingScope.User], ["Pager", "EndlessScroll"])]),
+                [new SettingDefinitionDto("DataTable.DefaultPageMode", "Table rows", null, SettingType.Choice, "Pager", [SettingScope.Global, SettingScope.User], ["Pager", "EndlessScroll"],
+                    ChoiceLabels: new Dictionary<string, string> { ["Pager"] = "Pager", ["EndlessScroll"] = "Endless scrolling" })]),
         ]);
         Api.GetSettingsAsync(SettingScope.User, Arg.Any<CancellationToken>()).Returns([new SettingValueDto("DataTable.DefaultPageMode", null, false)]);
         var form = Render<SettingsForm>(p => p.Add(f => f.Scope, SettingScope.User));
         form.WaitForAssertion(() => SelectedText(form).ShouldBe("Inherited"));
 
-        form.FindAll(".mud-ex-list-item-text").Select(i => i.TextContent.Trim()).ShouldBe(["Inherited", "Pager", "EndlessScroll"]);
+        form.FindAll(".mud-ex-list-item-text").Select(i => i.TextContent.Trim()).ShouldBe(["Inherited", "Pager", "Endless scrolling"]);
         await form.FindAll(".mud-ex-list-item")[1].ClickAsync(new());
         await form.InvokeAsync(() => form.Instance.SaveAsync());
 

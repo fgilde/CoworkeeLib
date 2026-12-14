@@ -34,7 +34,9 @@ internal sealed class SecuritySettingDefinitions(IOptions<IdentityOptions> ident
             .Add(AuthSettings.MaxSessionsPerUser, "Sessions per user", SettingType.Int, [SettingScope.Global, SettingScope.Tenant], "0", visibleToClient: true,
                 description: "How many sessions (browsers, devices) a user may have at once; 0 is unlimited. A user's own limit wins.")
             .Add(AuthSettings.SessionLimitMode, "Beyond the session limit", SettingType.Choice, [SettingScope.Global, SettingScope.Tenant], SessionLimitModes.EndOldest,
-                choices: SessionLimitModes.All, description: "EndOldest: a new sign-in ends the oldest sessions. Refuse: a new sign-in is refused until a session ends.");
+                choices: SessionLimitModes.All,
+                choiceLabels: new Dictionary<string, string> { [SessionLimitModes.EndOldest] = "End the oldest sessions", [SessionLimitModes.Refuse] = "Refuse the sign-in" },
+                description: "End the oldest sessions: a new sign-in ends the oldest sessions. Refuse the sign-in: a new sign-in is refused until a session ends.");
     }
 
     private static string Flag(bool value) => value ? "true" : "false";
