@@ -32,7 +32,47 @@ public sealed class ProviderButtonsTests(AuthApp app) : IAsyncLifetime
         Keycloak.IconUrl = null;
         Keycloak.ButtonLabel = null;
         Options.External.Providers.Remove("google");
+        Options.External.Providers.Remove("spotify");
         await ForgetAsync();
+    }
+
+    [Fact]
+    public async Task Text_and_neutral_set_explicitly_render_todays_markup()
+    {
+        Options.Design = new SignInDesign { ProviderButtons = ProviderButtons.Text, ProviderButtonColors = ProviderButtonColors.Neutral };
+
+        var page = await LoginAsync();
+
+        page.ShouldContain(KeycloakButton);
+        page.ShouldNotContain("provider-icon");
+    }
+
+    [Fact]
+    public async Task Brand_colours_follow_the_brand_rules_of_google_and_spotify()
+    {
+        Options.External.Providers["google"] = new ExternalLoginOptions().AddGoogle("id", "secret").Providers["google"];
+        Options.External.Providers["spotify"] = new ExternalLoginOptions().AddSpotify("id", "secret").Providers["spotify"];
+        Options.Design = new SignInDesign { ProviderButtons = ProviderButtons.IconAndText, ProviderButtonColors = ProviderButtonColors.Brand };
+        await ForgetAsync();
+
+        var page = await LoginAsync();
+
+        page.ShouldContain("data-provider=\"google\" class=\"brand brand-light\" style=\"--provider-brand: #4285F4\"><svg class=\"provider-icon\"");
+        page.ShouldContain("data-provider=\"spotify\" class=\"brand brand-ink\" style=\"--provider-brand: #1ED760\"><svg class=\"provider-icon\"");
+        page.ShouldContain("data-provider=\"keycloak\" class=\"brand\" style=\"--provider-brand: #4D4D4D\"><svg class=\"provider-icon\"");
+        page.ShouldContain("</svg>Sign in with Keycloak</button>");
+    }
+
+    [Fact]
+    public async Task Icon_only_shows_an_own_icon_as_image()
+    {
+        Keycloak.IconUrl = "https://cdn.acme.test/i.svg";
+        Options.Design = new SignInDesign { ProviderButtons = ProviderButtons.IconOnly };
+        await ForgetAsync();
+
+        var page = await LoginAsync();
+
+        page.ShouldContain("class=\"icon-only\" aria-label=\"Sign in with Keycloak\" title=\"Sign in with Keycloak\"><img class=\"provider-icon\" src=\"https://cdn.acme.test/i.svg\" alt=\"\" /></button>");
     }
 
     [Fact]

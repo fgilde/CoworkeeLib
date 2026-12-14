@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Coworkee.AuthServer.External;
@@ -19,6 +20,9 @@ namespace Coworkee.AuthServer.Tests;
 
 public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifetime
 {
+    // the api writes enums as names
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
     private SetupResultDto _setup = null!;
 
     public async ValueTask InitializeAsync() => _setup = await app.SetupAsync();
@@ -179,6 +183,89 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task The_code_takes_over_a_provider_of_the_admin_page_without_its_secrets_and_keeps_label_and_order()
+    {
+        var acme = (await SendAsync(new CreateSignInProvider(Request("acme", ExternalProviderType.OpenIdConnect) with
+        {
+            Authority = "https://acme.test", ClientId = "id", ClientSecret = "ui-secret", ButtonLabel = "Acme staff",
+        }))).Value;
+        var keycloak = (await SendAsync(new GetSignInProviders())).Value.Providers.Single(p => p.Scheme == "keycloak").Id;
+        var trusted = (await SendAsync(new GetSignInProviders())).Value.Providers.Single(p => p.Scheme == "trusted").Id;
+        (await SendAsync(new ReorderSignInProviders([acme.Id, keycloak, trusted]))).IsSuccess.ShouldBeTrue();
+        var providers = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<AuthServerOptions>>().CurrentValue.External.Providers;
+        providers["acme"] = new() { DisplayName = "Acme", Authority = "http://acme.test/realms/demo", ClientId = "code-id", RequireHttpsMetadata = false };
+        try
+        {
+            await SyncAsync();
+
+            var row = await app.InDbAsync(db => db.Set<SignInProvider>().AsNoTracking().SingleAsync(p => p.Scheme == "acme", Ct));
+            (row.Source, row.ClientSecret, row.PrivateKey, row.ClientId, row.ButtonLabel, row.Order).ShouldBe((SignInProviderSource.Code, null, null, "code-id", "Acme staff", 0));
+            app.Warnings.Messages.ShouldContain(m => m.Contains("acme", StringComparison.Ordinal) && m.Contains("secrets were removed", StringComparison.Ordinal));
+            var page = await app.Browser().GetStringAsync("/Account/Login", Ct);
+            page.ShouldContain("data-provider=\"acme\">Acme staff</button>");
+            Position(page, "acme").ShouldBeLessThan(Position(page, "keycloak"));
+        }
+        finally
+        {
+            providers.Remove("acme");
+        }
+
+        // gone from the code: its row goes as well
+        await SyncAsync();
+        (await app.InDbAsync(db => db.Set<SignInProvider>().AnyAsync(p => p.Scheme == "acme", Ct))).ShouldBeFalse();
+        (await app.Browser().GetStringAsync("/Account/Login", Ct)).ShouldNotContain("data-provider=\"acme\"");
+    }
+
+    [Fact]
+    public async Task Apple_and_entra_need_their_secret_again_when_key_or_directory_change()
+    {
+        var apple = Request("apple", ExternalProviderType.Apple) with { ClientId = "com.acme.web", TeamId = "TEAM123456", KeyId = "KEY1234567", PrivateKey = "pem" };
+        var entra = Request("entra", ExternalProviderType.EntraId) with { ClientId = "id", TenantId = "dir-1", ClientSecret = "e-secret" };
+        var appleId = (await SendAsync(new CreateSignInProvider(apple))).Value.Id;
+        var entraId = (await SendAsync(new CreateSignInProvider(entra))).Value.Id;
+
+        var newKey = await SendAsync(new UpdateSignInProvider(appleId, apple with { KeyId = "KEY7654321", PrivateKey = null }));
+        var newDirectory = await SendAsync(new UpdateSignInProvider(entraId, entra with { TenantId = "dir-2", ClientSecret = null }));
+
+        newKey.Error!.Details!.Keys.ShouldBe(["Provider.PrivateKey"]);
+        newDirectory.Error!.Details!.Keys.ShouldBe(["Provider.ClientSecret"]);
+        (await SendAsync(new UpdateSignInProvider(appleId, apple with { DisplayName = "Apple ID", PrivateKey = null }))).IsSuccess.ShouldBeTrue();
+        (await SendAsync(new UpdateSignInProvider(entraId, entra with { TenantId = "dir-2", ClientSecret = "e2-secret" }))).IsSuccess.ShouldBeTrue();
+        (await SecretAsync("entra")).ShouldBe("e2-secret");
+    }
+
+    [Fact]
+    public async Task The_http_api_reorders_labels_and_deletes()
+    {
+        var google = (await SendAsync(new CreateSignInProvider(Google() with { ClientSecret = "g-secret" }))).Value.Id;
+        var listed = (await SendAsync(new GetSignInProviders())).Value.Providers;
+        var (keycloak, trusted) = (listed.Single(p => p.Scheme == "keycloak").Id, listed.Single(p => p.Scheme == "trusted").Id);
+        const string Api = "/api/v1/identity/sign-in-providers";
+        // the routes, bodies and answers of the api; this host's cookie carries no tenant, so the administrator comes along as the ambient user
+        var server = Microsoft.AspNetCore.TestHost.HostBuilderTestServerExtensions.GetTestServer(app.App);
+        server.PreserveExecutionContext = true;
+        try
+        {
+            var flow = new OidcFlow(app);
+            await flow.LoginAsync("admin@acme.test", "Admin#12345");
+            using var admin = CurrentUserScope.Begin(new ImpersonatedUser(_setup.AdminUserId, _setup.TenantId));
+            using var order = await flow.Browser.PutAsJsonAsync($"{Api}/order", new SignInProviderOrderRequest([google, trusted, keycloak]), Ct);
+            using var label = await flow.Browser.PutAsJsonAsync($"{Api}/{trusted}/label", new SignInProviderLabelRequest("Partner login"), Ct);
+            using var deleted = await flow.Browser.DeleteAsync($"{Api}/{google}", Ct);
+
+            order.IsSuccessStatusCode.ShouldBeTrue(await order.Content.ReadAsStringAsync(Ct));
+            label.IsSuccessStatusCode.ShouldBeTrue(await label.Content.ReadAsStringAsync(Ct));
+            (await label.Content.ReadFromJsonAsync<SignInProviderDto>(Json, Ct))!.ButtonLabel.ShouldBe("Partner login");
+            deleted.IsSuccessStatusCode.ShouldBeTrue(await deleted.Content.ReadAsStringAsync(Ct));
+            (await flow.Browser.GetFromJsonAsync<SignInProvidersDto>(Api, Json, Ct))!.Providers.Select(p => (p.Scheme, p.ButtonLabel)).ShouldBe([("trusted", "Partner login"), ("keycloak", null)]);
+        }
+        finally
+        {
+            server.PreserveExecutionContext = false;
+        }
+    }
+
+    [Fact]
     public async Task Schemes_are_lower_case_unique_never_password_and_never_renamed()
     {
         (await SendAsync(new CreateSignInProvider(Google("password")))).Error!.Kind.ShouldBe(ErrorKind.Validation);
@@ -201,7 +288,12 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
         (await OidcFlow.SendAsync(app, tenantAdmin, tenant, new GetSignInProviders())).Error!.Code.ShouldBe(Clients.HostAccess.Forbidden.Code);
         (await OidcFlow.SendAsync(app, tenantAdmin, tenant, new CreateSignInProvider(Google()))).Error!.Code.ShouldBe(Clients.HostAccess.Forbidden.Code);
         var bob = (await SendAsync(new Coworkee.Identity.Users.CreateUser(new CreateUserRequest("bob@acme.test", "Passw0rd!x", null, null)))).Value.Id;
-        (await OidcFlow.SendAsync(app, bob, _setup.TenantId, new SetSignInProviderLabel(Guid.NewGuid(), "x"))).Error!.Kind.ShouldBe(ErrorKind.Forbidden);
+        // the system tenant's user lacks the permission; the other tenant's administrator has it, but not the system tenant
+        var missingPermission = (await OidcFlow.SendAsync(app, bob, _setup.TenantId, new SetSignInProviderLabel(Guid.NewGuid(), "x"))).Error!;
+        (missingPermission.Kind, missingPermission.Code).ShouldBe((ErrorKind.Forbidden, "auth.forbidden"));
+        missingPermission.Message.ShouldContain("Settings.Manage");
+        var otherTenant = (await OidcFlow.SendAsync(app, tenantAdmin, tenant, new SetSignInProviderLabel(Guid.NewGuid(), "x"))).Error!;
+        (otherTenant.Kind, otherTenant.Code).ShouldBe((ErrorKind.Forbidden, Clients.HostAccess.Forbidden.Code));
         (await SendAsync(new GetSignInProviders())).IsSuccess.ShouldBeTrue();
 
         using var anonymous = app.Browser();

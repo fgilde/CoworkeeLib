@@ -111,6 +111,17 @@ public sealed partial class LinkedAccountsTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_account_page_links_to_the_linked_accounts_only_with_providers_or_links()
+    {
+        var browser = await SignInWithPasswordAsync();
+        (await browser.GetStringAsync("/Account/Manage", Ct)).ShouldContain("href=\"/Account/Manage/LinkedAccounts\"");
+
+        await app.SetSettingAsync(Coworkee.Contracts.Configuration.AuthSettings.SignInMethods, "password");
+
+        (await browser.GetStringAsync("/Account/Manage", Ct)).ShouldNotContain("LinkedAccounts");
+    }
+
+    [Fact]
     public async Task The_last_way_in_cannot_be_unlinked()
     {
         var solo = await CreateUserAsync("solo@acme.test", ("keycloak", "kc-solo", "Keycloak"), password: null);
