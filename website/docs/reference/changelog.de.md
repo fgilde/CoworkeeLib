@@ -17,6 +17,7 @@
 - `LoginModel` hat `Methods` (die geltenden Anmeldemethoden) und `OfferedProviders`; `Mode`, `Providers` und `ShowsPasswordForm` bleiben für eigene Views. `ExternalSignIn.Prefill` ist jetzt eine Instanzmethode (eigene Registrierungsseiten rufen sie am injizierten `ExternalSignIn` auf).
 - Ein Fehler beim Anbieter (der Benutzer bricht ab, der Anbieter antwortet mit einem Fehler) endet jetzt auf der Fehlerseite der Anmeldung mit *Zurück zur Anmeldung* statt mit einer unbehandelten Ausnahme. Der externe Callback weist einen gesperrten Benutzer ab (Fehlerseite, Sicherheitsprotokoll `SignIn` gescheitert mit `LockedOut`), statt ihn anzumelden.
 - `SettingWriter` prüft einen Wert vor dem Speichern mit den neuen `ISettingWriteCheck`s seiner Einstellung; sein Konstruktor hat `IEnumerable<ISettingWriteCheck>` dazubekommen (Code, der ihn selbst baut, übergibt `[]`).
+- MudBlazor 9.15.0 und MudBlazor.Extensions 9.15.0: Apps, die diese Pakete festlegen, ziehen nach (`coworkee update` erledigt das). Ein Chip mit `OnClick` und `OnClose` zeigt sein Schließen-Symbol jetzt innerhalb des Chips: bUnit- oder Playwright-Tests, die `[chip] + .mud-chip-close-button` wählen, wählen `[chip] .mud-chip-close-button`.
 - Neue Texte in allen 22 Sprachdateien.
 
 ## 0.1.57 (2026-12-12)

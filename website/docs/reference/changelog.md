@@ -17,6 +17,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 - `LoginModel` has `Methods` (the sign-in methods in force) and `OfferedProviders`; `Mode`, `Providers` and `ShowsPasswordForm` stay for own views. `ExternalSignIn.Prefill` is an instance method now (own registration pages call it on the injected `ExternalSignIn`).
 - A provider's remote failure (the user cancels, the provider answers an error) now ends on the sign-in error page with *Back to sign in* instead of an unhandled exception. The external callback refuses a locked-out user (error page, security log `SignIn` failed with `LockedOut`) instead of signing them in.
 - `SettingWriter` checks a value with the new `ISettingWriteCheck`s of its setting before storing it; its constructor gained `IEnumerable<ISettingWriteCheck>` (code that constructs it by hand passes `[]`).
+- MudBlazor 9.15.0 and MudBlazor.Extensions 9.15.0: apps that pin these packages move up (`coworkee update` does it). A chip with both `OnClick` and `OnClose` now renders its close icon inside the chip: bUnit or Playwright tests that select `[chip] + .mud-chip-close-button` select `[chip] .mud-chip-close-button`.
 - New texts in all 22 language files.
 
 ## 0.1.57 (2026-12-12)
