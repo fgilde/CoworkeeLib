@@ -3616,5 +3616,7 @@
   "Providers only": "Solo provider",
   "Register": "Registrati",
   "Self-registration is off; the preview shows the page all the same.": "L'auto-registrazione è disattivata; l'anteprima mostra comunque la pagina.",
-  "Show preview": "Mostra anteprima"
+  "Show preview": "Mostra anteprima",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa il modello {0}, che l'app non registra più; le pagine mostrano il layout predefinito.",
+  "Template missing": "Modello mancante"
 }

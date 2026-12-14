@@ -3616,5 +3616,7 @@
   "Providers only": "Hanya penyedia",
   "Register": "Daftar",
   "Self-registration is off; the preview shows the page all the same.": "Pendaftaran mandiri nonaktif; pratinjau tetap menampilkan halamannya.",
-  "Show preview": "Tampilkan pratinjau"
+  "Show preview": "Tampilkan pratinjau",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Menggunakan templat {0}, yang tidak lagi didaftarkan aplikasi; halaman menampilkan tata letak default.",
+  "Template missing": "Templat tidak ada"
 }

@@ -75,6 +75,12 @@
                                     </button>
                                 }
                             </div>
+                            @if (MissingTemplate is { } missing)
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true" data-testid="sign-in-template-missing">
+                                    @L["Uses the template {0}, which the app no longer registers; the pages show the default layout.", missing]
+                                </MudAlert>
+                            }
                             @if (Template?.Description is { Length: > 0 } description)
                             {
                                 <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="sign-in-template-description">@description</MudText>

@@ -3616,5 +3616,7 @@
   "Providers only": "プロバイダーのみ",
   "Register": "登録",
   "Self-registration is off; the preview shows the page all the same.": "セルフ登録はオフですが、プレビューではページを表示します。",
-  "Show preview": "プレビューを表示"
+  "Show preview": "プレビューを表示",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "アプリが登録しなくなったテンプレート {0} を使用しています。ページには既定のレイアウトが表示されます。",
+  "Template missing": "テンプレートがありません"
 }

@@ -3616,5 +3616,7 @@
   "Providers only": "តែអ្នកផ្ដល់សេវា",
   "Register": "ចុះឈ្មោះ",
   "Self-registration is off; the preview shows the page all the same.": "ការចុះឈ្មោះដោយខ្លួនឯងត្រូវបានបិទ; ការមើលជាមុននៅតែបង្ហាញទំព័រ។",
-  "Show preview": "បង្ហាញការមើលជាមុន"
+  "Show preview": "បង្ហាញការមើលជាមុន",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "ប្រើគំរូ {0} ដែលកម្មវិធីលែងចុះឈ្មោះទៀតហើយ; ទំព័របង្ហាញប្លង់លំនាំដើម។",
+  "Template missing": "បាត់គំរូ"
 }

@@ -3616,5 +3616,7 @@
   "Providers only": "仅提供方",
   "Register": "注册",
   "Self-registration is off; the preview shows the page all the same.": "自助注册已关闭；预览仍会显示该页面。",
-  "Show preview": "显示预览"
+  "Show preview": "显示预览",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "使用应用已不再注册的模板 {0}；页面显示默认布局。",
+  "Template missing": "模板缺失"
 }

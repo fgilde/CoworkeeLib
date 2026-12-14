@@ -3616,5 +3616,7 @@
   "Providers only": "Jen poskytovatelé",
   "Register": "Registrace",
   "Self-registration is off; the preview shows the page all the same.": "Samoregistrace je vypnutá; náhled stránku přesto zobrazí.",
-  "Show preview": "Zobrazit náhled"
+  "Show preview": "Zobrazit náhled",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Používá šablonu {0}, kterou aplikace již neregistruje; stránky zobrazují výchozí rozložení.",
+  "Template missing": "Šablona chybí"
 }

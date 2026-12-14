@@ -3616,5 +3616,7 @@
   "Providers only": "Tylko dostawcy",
   "Register": "Rejestracja",
   "Self-registration is off; the preview shows the page all the same.": "Samodzielna rejestracja jest wyłączona; podgląd i tak pokazuje stronę.",
-  "Show preview": "Pokaż podgląd"
+  "Show preview": "Pokaż podgląd",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Używa szablonu {0}, którego aplikacja już nie rejestruje; strony pokazują układ domyślny.",
+  "Template missing": "Brak szablonu"
 }

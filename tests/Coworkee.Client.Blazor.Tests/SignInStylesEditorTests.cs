@@ -329,6 +329,23 @@ public sealed class SignInStylesEditorTests : ClientTestBase
         card.Find("[data-testid='sign-in-template-description']").TextContent.ShouldBe("Our frame");
     }
 
+    // a design that names a template the app removed: the pages fall back to the default layout, the admin learns why
+    [Fact]
+    public void A_removed_template_is_named_in_the_layout_section()
+    {
+        var frame = new SignInTemplateDto("Frame", "Frame", null, null, SignInLayouts.Card, SignInBlocks.Font);
+
+        var gone = Render<SignInDesignCard>(p => p.Add(c => c.Value, new NamedSignInDesign { Layout = "Harbor" }).Add(c => c.Templates, [frame]));
+        var registered = Render<SignInDesignCard>(p => p.Add(c => c.Value, new NamedSignInDesign { Layout = "Frame" }).Add(c => c.Templates, [frame]));
+
+        gone.Find("[data-testid='sign-in-section-layout'] [data-testid='sign-in-template-missing']").TextContent
+            .ShouldContain("Uses the template Harbor, which the app no longer registers; the pages show the default layout.");
+        gone.FindAll("[data-testid='sign-in-layout'][aria-checked='true']").ShouldBeEmpty();
+        registered.FindAll("[data-testid='sign-in-template-missing']").ShouldBeEmpty();
+        RenderCard(new NamedSignInDesign { Layout = SignInLayouts.Split }).FindAll("[data-testid='sign-in-template-missing']").ShouldBeEmpty();
+        RenderCard(new NamedSignInDesign { Layout = "Glass" }).FindAll("[data-testid='sign-in-template-missing']").ShouldBeEmpty();
+    }
+
     [Fact]
     public void The_card_layout_hides_the_panel_and_split_hides_the_surface()
     {

@@ -3616,5 +3616,7 @@
   "Providers only": "Kun udbydere",
   "Register": "Registrér",
   "Self-registration is off; the preview shows the page all the same.": "Selvregistrering er slået fra; forhåndsvisningen viser alligevel siden.",
-  "Show preview": "Vis forhåndsvisning"
+  "Show preview": "Vis forhåndsvisning",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Bruger skabelonen {0}, som appen ikke længere registrerer; siderne viser standardlayoutet.",
+  "Template missing": "Skabelon mangler"
 }

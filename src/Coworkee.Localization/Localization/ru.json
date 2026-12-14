@@ -3616,5 +3616,7 @@
   "Providers only": "Только поставщики",
   "Register": "Регистрация",
   "Self-registration is off; the preview shows the page all the same.": "Самостоятельная регистрация выключена; предпросмотр всё равно показывает страницу.",
-  "Show preview": "Показать предпросмотр"
+  "Show preview": "Показать предпросмотр",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Использует шаблон {0}, который приложение больше не регистрирует; страницы показывают макет по умолчанию.",
+  "Template missing": "Шаблон отсутствует"
 }

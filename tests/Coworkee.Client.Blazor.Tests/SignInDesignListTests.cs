@@ -306,6 +306,19 @@ public sealed class SignInDesignListTests : ClientTestBase
     }
 
     [Fact]
+    public void A_tile_whose_template_is_gone_is_marked()
+    {
+        var design = Design();
+        design.Designs.Add(new NamedSignInDesign { Key = "harbor", Name = "Harbor", Layout = "Harbor" });
+        design.Designs.Add(new NamedSignInDesign { Key = "framed", Name = "Framed", Layout = "Frame" });
+        var list = RenderList(design, [Frame]);
+
+        Tiles(list)[2].QuerySelector("[data-testid='sign-in-design-template-missing']")!.TextContent.ShouldContain("Template missing");
+        Tiles(list)[3].QuerySelector("[data-testid='sign-in-design-template-missing']").ShouldBeNull();
+        Tiles(list)[1].QuerySelector("[data-testid='sign-in-design-template-missing']").ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Renaming_happens_in_a_dialog_from_the_menu()
     {
         var dialogs = Render<MudDialogProvider>();

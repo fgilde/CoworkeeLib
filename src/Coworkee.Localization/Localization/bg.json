@@ -3616,5 +3616,7 @@
   "Providers only": "Само доставчици",
   "Register": "Регистрация",
   "Self-registration is off; the preview shows the page all the same.": "Саморегистрацията е изключена; прегледът все пак показва страницата.",
-  "Show preview": "Покажи прегледа"
+  "Show preview": "Покажи прегледа",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Използва шаблона {0}, който приложението вече не регистрира; страниците показват оформлението по подразбиране.",
+  "Template missing": "Шаблонът липсва"
 }

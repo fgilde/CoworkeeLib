@@ -3616,5 +3616,7 @@
   "Providers only": "Μόνο πάροχοι",
   "Register": "Εγγραφή",
   "Self-registration is off; the preview shows the page all the same.": "Η αυτοεγγραφή είναι απενεργοποιημένη· η προεπισκόπηση δείχνει τη σελίδα παρ' όλα αυτά.",
-  "Show preview": "Εμφάνιση προεπισκόπησης"
+  "Show preview": "Εμφάνιση προεπισκόπησης",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Χρησιμοποιεί το πρότυπο {0}, το οποίο η εφαρμογή δεν καταχωρεί πλέον· οι σελίδες δείχνουν την προεπιλεγμένη διάταξη.",
+  "Template missing": "Το πρότυπο λείπει"
 }

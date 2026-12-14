@@ -68,6 +68,14 @@ public partial class SignInDesignCard
     // the registered template the design uses, null for a built-in layout
     private SignInTemplateDto? Template => Templates.FirstOrDefault(t => string.Equals(t.Name, SelectedLayout, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The layout of the design when it names a template the app no longer registers, else null; the pages show the default layout then.</summary>
+    internal string? MissingTemplate => IsMissingTemplate(Value?.Layout, Templates) ? Value!.Layout : null;
+
+    /// <summary>Whether <paramref name="layout"/> is neither a built-in layout nor one of <paramref name="templates"/>: a template that was removed.</summary>
+    internal static bool IsMissingTemplate(string? layout, IReadOnlyList<SignInTemplateDto> templates) =>
+        layout is { Length: > 0 } && !SignInLayouts.All.Contains(layout, StringComparer.OrdinalIgnoreCase) && !SignInLayouts.IsFormer(layout)
+        && !templates.Any(t => string.Equals(t.Name, layout, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>What the chosen layout or template supports; the card shows the sections of these blocks only.</summary>
     internal SignInBlocks Blocks => SignInBlockSets.For(SelectedLayout, Templates);
 
@@ -205,8 +213,4 @@ public partial class SignInDesignCard
         CoworkeeDialogOptions.For(DialogPart.Fullscreen));
 
     private bool IsSelected(string layout) => string.Equals(SelectedLayout, layout, StringComparison.OrdinalIgnoreCase);
-
-    private static string TileStyle(bool selected) =>
-        $"display:flex;flex-direction:column;align-items:center;padding:8px;cursor:pointer;background:none;color:inherit;border-radius:var(--mud-default-borderradius);"
-        + $"border:2px solid var(--mud-palette-{(selected ? "primary" : "lines-default")})";
 }

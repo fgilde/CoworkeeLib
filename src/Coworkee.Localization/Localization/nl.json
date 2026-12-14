@@ -3616,5 +3616,7 @@
   "Providers only": "Alleen providers",
   "Register": "Registreren",
   "Self-registration is off; the preview shows the page all the same.": "Zelfregistratie staat uit; het voorbeeld toont de pagina toch.",
-  "Show preview": "Voorbeeld tonen"
+  "Show preview": "Voorbeeld tonen",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Gebruikt het sjabloon {0}, dat de app niet meer registreert; de pagina's tonen de standaardlay-out.",
+  "Template missing": "Sjabloon ontbreekt"
 }

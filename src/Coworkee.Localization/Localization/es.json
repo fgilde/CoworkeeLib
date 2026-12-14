@@ -3616,5 +3616,7 @@
   "Providers only": "Solo proveedores",
   "Register": "Registrarse",
   "Self-registration is off; the preview shows the page all the same.": "El autorregistro está desactivado; la vista previa muestra la página de todos modos.",
-  "Show preview": "Mostrar vista previa"
+  "Show preview": "Mostrar vista previa",
+  "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa la plantilla {0}, que la aplicación ya no registra; las páginas muestran el diseño predeterminado.",
+  "Template missing": "Falta la plantilla"
 }
