@@ -30,6 +30,7 @@ public sealed class ProviderButtonsTests(AuthApp app) : IAsyncLifetime
         Options.Design = new SignInDesign();
         Keycloak.Type = ExternalProviderType.OpenIdConnect;
         Keycloak.IconUrl = null;
+        Keycloak.ButtonLabel = null;
         Options.External.Providers.Remove("google");
         await ForgetAsync();
     }
@@ -70,6 +71,18 @@ public sealed class ProviderButtonsTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Icon_only_with_a_blank_label_names_the_provider_for_screen_readers()
+    {
+        Keycloak.ButtonLabel = "  ";
+        Options.Design = new SignInDesign { ProviderButtons = ProviderButtons.IconOnly };
+        await ForgetAsync();
+
+        var page = await LoginAsync();
+
+        page.ShouldContain("aria-label=\"Sign in with Keycloak\" title=\"Sign in with Keycloak\"");
+    }
+
+    [Fact]
     public async Task Brand_colours_set_the_brand_variable()
     {
         Options.Design = new SignInDesign { ProviderButtonColors = ProviderButtonColors.Brand };
@@ -104,7 +117,9 @@ public sealed class ProviderButtonsTests(AuthApp app) : IAsyncLifetime
         var page = await response.Content.ReadAsStringAsync(Ct);
 
         page.ShouldContain("<img class=\"provider-icon\" src=\"https://cdn.acme.test/i.svg\" alt=\"\" />");
-        response.Headers.GetValues("Content-Security-Policy").Single().ShouldContain("img-src 'self' data: https://cdn.acme.test");
+        var policy = response.Headers.GetValues("Content-Security-Policy").Single();
+        policy.ShouldContain("img-src 'self' data: https://cdn.acme.test");
+        policy.ShouldContain("media-src 'self';");
     }
 
     private Task<string> LoginAsync() => app.Browser().GetStringAsync("/Account/Login", Ct);

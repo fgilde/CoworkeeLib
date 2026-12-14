@@ -184,18 +184,16 @@ public sealed partial class ExternalSchemes(
                 if (offered.Hashes.GetValueOrDefault(scheme) != hash)
                 {
                     schemes.RemoveScheme(scheme);
-                    foreach (var optionCache in optionCaches)
-                    {
-                        optionCache.Forget(scheme);
-                    }
+                    Forget(scheme);
                 }
             }
 
             var refused = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var provider in offered.Providers)
+            foreach (var provider in offered.Providers.Where(p => ours.GetValueOrDefault(p.Scheme) != offered.Hashes[p.Scheme]))
             {
-                if (ours.GetValueOrDefault(provider.Scheme) != offered.Hashes[provider.Scheme]
-                    && !schemes.TryAddScheme(new AuthenticationScheme(provider.Scheme, provider.Options.DisplayName ?? provider.Scheme, _handlers[provider.Options.Type])))
+                // options read while the scheme was away were built without the provider
+                Forget(provider.Scheme);
+                if (!schemes.TryAddScheme(new AuthenticationScheme(provider.Scheme, provider.Options.DisplayName ?? provider.Scheme, _handlers[provider.Options.Type])))
                 {
                     // registered by someone else since the check above
                     refused.Add(provider.Scheme);
@@ -211,6 +209,14 @@ public sealed partial class ExternalSchemes(
         finally
         {
             _reconciling.Release();
+        }
+    }
+
+    private void Forget(string scheme)
+    {
+        foreach (var optionCache in optionCaches)
+        {
+            optionCache.Forget(scheme);
         }
     }
 

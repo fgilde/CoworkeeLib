@@ -12,7 +12,8 @@ public sealed record ProviderButtonsModel(IReadOnlyList<ProviderButton> Buttons,
 {
     public static ProviderButtonsModel For(IEnumerable<EffectiveProvider> providers, SignInLook design, Func<string, string, string> signInWith) =>
         new([.. providers.Select(p => new ProviderButton(
-                p.Scheme, p.Options.ButtonLabel ?? signInWith("Sign in with {0}", p.Options.DisplayName ?? p.Scheme), p.Options.Type, p.Options.IconUrl))],
+                p.Scheme, string.IsNullOrWhiteSpace(p.Options.ButtonLabel) ? signInWith("Sign in with {0}", p.Options.DisplayName ?? p.Scheme) : p.Options.ButtonLabel,
+                p.Options.Type, p.Options.IconUrl))],
             design.ProviderButtons, design.ProviderButtonColors);
 
     public bool IconOnly => Style == ProviderButtons.IconOnly;

@@ -185,16 +185,17 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
     /// <summary>
     /// The account pages load their scripts from the own origin only (passkeys included) and style inline; after sign-in the browser follows redirects to the clients, which
     /// browsers check against form-action, so the clients' origins are allowed there. Logos and the design's image or video from elsewhere
-    /// add their origins to img-src and media-src. The <see cref="SignInPreview"/> and the captcha test may be framed by the clients' origins as well.
+    /// add their origins to img-src and media-src, the providers' own icons (<paramref name="iconUrls"/>) to img-src. The <see cref="SignInPreview"/> and the captcha test may be framed by the clients' origins as well.
     /// The sign-in providers' origins (<see cref="ExternalSchemes.Origins"/>) are allowed in form-action too.
     /// </summary>
     internal static string ContentSecurityPolicy(
-        AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string>? providerOrigins = null, IReadOnlyCollection<string?>? mediaUrls = null, bool framed = false)
+        AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string>? providerOrigins = null, IReadOnlyCollection<string?>? mediaUrls = null, bool framed = false,
+        IReadOnlyCollection<string?>? iconUrls = null)
     {
         var clientOrigins = ClientOrigins(options, stored);
         var clients = clientOrigins.Concat(providerOrigins ?? []).Distinct(StringComparer.OrdinalIgnoreCase);
         mediaUrls ??= [];
-        var logos = mediaUrls.Prepend(options.LogoUrl).Concat(options.Clients.Select(c => c.LogoUrl)).Concat(stored.Logos)
+        var logos = mediaUrls.Concat(iconUrls ?? []).Prepend(options.LogoUrl).Concat(options.Clients.Select(c => c.LogoUrl)).Concat(stored.Logos)
             .Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
         var media = mediaUrls.Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
         var ancestors = FrameAncestors(options, stored, framed);
@@ -307,7 +308,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
             // before UseAuthentication: registers the providers' schemes, so their callbacks find a handler
             var providers = await context.RequestServices.GetRequiredService<ExternalSchemes>().GetAsync(context.RequestAborted);
             headers.ContentSecurityPolicy = ContentSecurityPolicy(options, await StoredClientsAsync(context), ExternalSchemes.Origins(providers),
-                [.. await MediaUrlsAsync(context, options), .. providers.Select(p => p.Options.IconUrl)], framed);
+                await MediaUrlsAsync(context, options), framed, [.. providers.Select(p => p.Options.IconUrl)]);
             if (context.Request.Path.StartsWithSegments("/Account"))
             {
                 await context.RequestServices.GetRequiredService<Coworkee.Account.PasswordPolicy>()

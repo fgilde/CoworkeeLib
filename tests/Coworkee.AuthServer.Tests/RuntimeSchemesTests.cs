@@ -61,6 +61,38 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_provider_switched_off_and_on_again_with_changed_options_uses_the_new_ones()
+    {
+        Providers["acme"] = new() { Authority = "http://old.test/realms/demo", ClientId = "id", RequireHttpsMetadata = false };
+        try
+        {
+            await ForgetAsync();
+            using var browser = app.Browser();
+            using (var first = await PostExternalAsync(browser, await browser.GetStringAsync("/Account/Login", Ct), "acme"))
+            {
+                first.Headers.Location!.Host.ShouldBe("old.test");
+            }
+
+            Providers["acme"].Enabled = false;
+            await ForgetAsync();
+            (await browser.GetStringAsync("/Account/Login", Ct)).ShouldNotContain("data-provider=\"acme\"");
+            // something reads the scheme's options while it is away
+            app.App.Services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get("acme").Authority.ShouldBeNull();
+
+            Providers["acme"] = new() { Authority = "http://new.test/realms/demo", ClientId = "id", RequireHttpsMetadata = false };
+            await ForgetAsync();
+
+            using var second = await PostExternalAsync(browser, await browser.GetStringAsync("/Account/Login", Ct), "acme");
+            second.Headers.Location!.Host.ShouldBe("new.test");
+        }
+        finally
+        {
+            Providers.Remove("acme");
+            await ForgetAsync();
+        }
+    }
+
+    [Fact]
     public async Task An_incomplete_provider_is_skipped()
     {
         Providers["entra"] = new() { Type = ExternalProviderType.EntraId, DisplayName = "Entra ID", ClientId = "id", ClientSecret = "secret" };

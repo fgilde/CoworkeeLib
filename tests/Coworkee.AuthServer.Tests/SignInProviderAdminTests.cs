@@ -75,6 +75,20 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task A_new_secret_rebuilds_the_options_of_the_scheme()
+    {
+        var id = (await SendAsync(new CreateSignInProvider(Google() with { ClientSecret = "g-secret" }))).Value.Id;
+        var options = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<OpenIdConnectOptions>>();
+        (await app.Browser().GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+        options.Get("google").ClientSecret.ShouldBe("g-secret");
+
+        (await SendAsync(new UpdateSignInProvider(id, Google() with { ClientSecret = "g2-secret" }))).IsSuccess.ShouldBeTrue();
+        (await app.Browser().GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+
+        options.Get("google").ClientSecret.ShouldBe("g2-secret");
+    }
+
+    [Fact]
     public async Task A_stored_secret_is_never_sent_to_another_address_or_client()
     {
         var company = Request("company", ExternalProviderType.Keycloak) with { Authority = "https://id.acme.test/realms/demo", ClientId = "demo", ClientSecret = "k-secret" };

@@ -290,7 +290,7 @@ public sealed class SignInProviderDialogTests : ClientTestBase
         await _dialogs.InvokeAsync(() => _dialogs.Find("[data-testid='sign-in-provider-test']").ClickAsync(new()));
 
         var open = JSInterop.VerifyInvoke("open");
-        open.Arguments.ShouldBe(["https://auth.test/Account/TestProvider?scheme=google", "_blank", "popup,width=520,height=720"]);
+        open.Arguments.ShouldBe(["https://auth.test/Account/TestProvider?scheme=google", "_blank", "popup,noopener,width=520,height=720"]);
     }
 
     [Fact]

@@ -70,7 +70,7 @@ public partial class SignInProviderDialog
 
     /// <summary>The auth server's test page: it signs in with the provider in a popup and shows what it sent, without touching the admin's session.</summary>
     internal static ValueTask TestAsync(IJSRuntime js, string authUrl, string scheme) =>
-        js.InvokeVoidAsync("open", $"{authUrl}/Account/TestProvider?scheme={Uri.EscapeDataString(scheme)}", "_blank", "popup,width=520,height=720");
+        js.InvokeVoidAsync("open", $"{authUrl}/Account/TestProvider?scheme={Uri.EscapeDataString(scheme)}", "_blank", "popup,noopener,width=520,height=720");
 
     private ExternalProviderBrand Brand => ExternalProviderBrands.For(_type!.Value);
 

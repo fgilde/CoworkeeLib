@@ -70,6 +70,24 @@ public sealed partial class OAuthProviderTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Spotify_options_follow_the_stored_provider()
+    {
+        var o = await WithProviderAsync("spotify", new ExternalLoginOptions().AddSpotify("sp-id", "sp-secret"), async () =>
+        {
+            using var browser = app.Browser();
+            (await browser.GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+            return Services.GetRequiredService<IOptionsMonitor<AspNet.Security.OAuth.Spotify.SpotifyAuthenticationOptions>>().Get("spotify");
+        });
+
+        o.ClientId.ShouldBe("sp-id");
+        o.ClientSecret.ShouldBe("sp-secret");
+        o.Scope.ShouldBe(["user-read-email"]);
+        o.CallbackPath.ToString().ShouldBe("/signin-spotify");
+        o.SignInScheme.ShouldBe("Identity.External");
+        o.SaveTokens.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Discord_maps_its_verified_flag()
     {
         var o = await WithProviderAsync("discord", new ExternalLoginOptions().AddDiscord("d-id", "d-secret"), async () =>
