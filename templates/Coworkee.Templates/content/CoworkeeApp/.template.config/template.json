@@ -228,7 +228,7 @@
       "displayName": "Database backups",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Backups and restore of the database from the admin pages. Needs --database postgres or sqlServer."
+      "description": "Backups and restore of the database from the admin pages. Needs --database postgres|sqlServer."
     },
     "files": {
       "type": "parameter",
@@ -879,7 +879,7 @@
       "displayName": "Sign-in media",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Image or video of the second background (beside the form, the poster or the cards behind): a local file (copied into the web client) or an http(s) address. Needs --sign-in-layout Split, Slide, Poster or Stack, or --loading-screen SignInMedia.",
+      "description": "Image or video of the second background (beside the form, the poster or the cards behind): a local file (copied into the web client) or an http(s) address. Needs --sign-in-layout Split|Slide|Poster|Stack | --loading-screen SignInMedia.",
       "replaces": "COWORKEE_SIGNIN_MEDIA"
     },
     "signInMediaSide": {
@@ -887,7 +887,7 @@
       "displayName": "Sign-in media side",
       "datatype": "choice",
       "defaultValue": "Left",
-      "description": "Side of the sign-in media, the poster or the floating panel. Needs --sign-in-layout Split, Slide, Spotlight or Poster.",
+      "description": "Side of the sign-in media, the poster or the floating panel. Needs --sign-in-layout Split|Slide|Spotlight|Poster.",
       "choices": [
         {
           "choice": "Left",

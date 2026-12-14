@@ -27,7 +27,7 @@ public sealed partial class TemplateHostTests
         {
             var option = OptionCatalog.Find(id)!;
             ((string?)symbol!["displayName"]).ShouldBe(option.Title, id);
-            ((string?)symbol["description"]).ShouldBe(option.Description, id);
+            ((string?)symbol["description"]).ShouldBe(OptionCatalog.TemplateDescription(option), id);
         }
     }
 
@@ -110,7 +110,12 @@ public sealed partial class TemplateHostTests
         foreach (var (id, symbol) in Parameters)
         {
             Add($"symbols/{id}/displayName", (string?)symbol!["displayName"]);
-            Add($"symbols/{id}/description", (string?)symbol["description"]);
+            // the hint of a dependent option is translated on its own
+            if (OptionCatalog.TemplateDescription(OptionCatalog.Find(id)!, text => Translations.Get(language, text)) is var description && description != (string?)symbol["description"])
+            {
+                texts[$"symbols/{id}/description"] = description;
+            }
+
             foreach (var choice in symbol["choices"]?.AsArray() ?? [])
             {
                 Add($"symbols/{id}/choices/{(string)choice!["choice"]!}/displayName", (string?)choice["displayName"]);

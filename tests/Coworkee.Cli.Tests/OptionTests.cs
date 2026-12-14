@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Coworkee.Cli.Commands;
 using Coworkee.Cli.Spec;
+using Coworkee.Cli.Spec.Localization;
 using Coworkee.Contracts.Configuration;
 
 namespace Coworkee.Cli.Tests;
@@ -22,10 +23,13 @@ public sealed class OptionTests
 
     // dotnet new --help shows only the description: an option that works only with another one says so there
     [Fact]
-    public void Descriptions_of_dependent_parameters_name_the_option_they_need() =>
-        OptionCatalog.All.Where(o => o.TemplateSymbol && o.DependsOn is { } needed
-                && !Parameters.Single(p => p.Name == o.Id).Value.GetProperty("description").GetString()!.Contains(OptionCatalog.Find(needed.Option)!.Flag, StringComparison.Ordinal))
-            .Select(o => $"{o.Id} needs {o.DependsOn}").ShouldBeEmpty();
+    public void Template_descriptions_of_dependent_options_name_the_option_they_need()
+    {
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("calls")!).ShouldEndWith(" Needs --chat.");
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("backup")!).ShouldEndWith(" Needs --database postgres|sqlServer.");
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("chat")!).ShouldBe(OptionCatalog.Find("chat")!.Description);
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("calls")!, text => Translations.Get("de", text)).ShouldEndWith(" Braucht --chat.");
+    }
 
     [Fact]
     public void Flags_are_kebab_case_with_acronyms_kept_together()
