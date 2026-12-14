@@ -44,6 +44,12 @@ public sealed partial class BasicsStep(MainViewModel main) : StepViewModel(main)
 
     public bool OutputExists => Output is { } output && Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any();
 
+    /// <summary>The folder of a new app is taken: shown as a warning, an existing app there is offered to open.</summary>
+    public bool ShowOutputExists => !Main.IsExistingApp && OutputExists;
+
+    /// <summary>The taken folder holds an app (a solution): it can be opened and changed instead.</summary>
+    public bool OutputHoldsApp => ShowOutputExists && Directory.GetFiles(Output!, "*.slnx").Length > 0;
+
     public string? NameError => Name.Length == 0
         ? L.Get("The app needs a name.")
         : SpecValidator.IsSimpleName(Name.Trim()) ? null : L.Get("Start with a letter, then letters or digits only; no spaces, dots or dashes.");
@@ -73,9 +79,21 @@ public sealed partial class BasicsStep(MainViewModel main) : StepViewModel(main)
         }
     }
 
+    /// <summary>Opens the app in the taken folder in the wizard, to change it instead of creating it again.</summary>
+    [RelayCommand]
+    public void OpenExisting()
+    {
+        if (Output is { } output)
+        {
+            Main.OpenApp(output);
+        }
+    }
+
     public override void Refresh()
     {
         OnPropertyChanged(nameof(OutputExists));
+        OnPropertyChanged(nameof(ShowOutputExists));
+        OnPropertyChanged(nameof(OutputHoldsApp));
         OnPropertyChanged(nameof(TitleError));
         OnPropertyChanged(nameof(RepositoryError));
     }

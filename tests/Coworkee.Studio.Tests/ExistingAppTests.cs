@@ -151,6 +151,50 @@ public sealed class ExistingAppTests
     }
 
     [Fact]
+    public void Review_lists_what_coworkee_add_changes_and_the_options_a_stale_app_json_had_wrong()
+    {
+        using var folder = new TempFolder();
+        var root = App(folder, new AppSpec { Name = "Shop", Options = { ["pdf"] = false } });
+        File.WriteAllText(Path.Combine(root, "src", "Shop.AppHost", "Shop.AppHost.csproj"), "<Project><ItemGroup><PackageReference Include=\"Coworkee.Pdf\" /></ItemGroup></Project>");
+        var main = Studio.Create(folder);
+
+        main.OpenApp(root);
+        main.Review.Refresh();
+
+        main.Option("pdf").IsOn.ShouldBeTrue();
+        main.Corrected.ShouldContain(OptionCatalog.Find("pdf")!.Title);
+        main.Review.HasCorrected.ShouldBeTrue();
+        main.Review.HasNoChanges.ShouldBeTrue();
+        main.Review.SpecCommand.ShouldStartWith("coworkee add --spec Shop.json");
+
+        main.Option("social").Value = "true";
+        main.Review.Refresh();
+
+        main.Review.Changes.ShouldBe([$"{OptionCatalog.Find("social")!.Title}: Off → On"]);
+    }
+
+    [Fact]
+    public void A_new_app_cannot_go_into_a_folder_with_files_and_an_app_there_is_offered_to_open()
+    {
+        using var folder = new TempFolder();
+        var root = App(folder, new AppSpec { Name = "Shop" });
+        var main = Studio.Create(folder);
+        main.NewApp();
+
+        main.Basics.Name = "Shop";
+
+        main.Errors.ShouldContain(e => e.StartsWith("name: the folder", StringComparison.Ordinal));
+        main.Basics.ShowOutputExists.ShouldBeTrue();
+        main.Basics.OutputHoldsApp.ShouldBeTrue();
+
+        main.Basics.OpenExisting();
+
+        main.ExistingApp.ShouldBe(root);
+        main.Basics.ShowOutputExists.ShouldBeFalse();
+        main.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void The_add_command_line_carries_dry_run_and_the_template_source() =>
         CommandLine.Add("spec.json", dryRun: true, "t.nupkg").ShouldBe(["add", "--spec", "spec.json", "--dry-run", "--template-source", "t.nupkg"]);
 }

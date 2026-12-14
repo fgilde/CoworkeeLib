@@ -199,6 +199,11 @@ public sealed partial class GenerateStep : StepViewModel
                 RunState = RunState.PlanReady;
                 ShowLog = true;
             }
+            else if (outcome == GenerationOutcome.Succeeded)
+            {
+                // the app has the changes now: the next ones are counted from here
+                Main.MarkOpened();
+            }
         });
     }
 
@@ -332,6 +337,8 @@ public sealed partial class GenerateStep : StepViewModel
             {
                 step.IsReachable = true;
             }
+
+            Main.MarkOpened();
         }
 
         RunState = outcome switch

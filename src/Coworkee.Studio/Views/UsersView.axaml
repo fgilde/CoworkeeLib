@@ -22,7 +22,13 @@
   </UserControl.Styles>
 
   <ScrollViewer>
-    <Grid ColumnDefinitions="*,24,*" Margin="44,12,44,32">
+    <StackPanel>
+    <!-- coworkee add does not seed again: the users and roles of an existing app are changed in the app (or in its DemoSeed.cs) -->
+    <Border Classes="banner warn" Margin="44,12,44,0" IsVisible="{Binding Main.IsExistingApp}">
+      <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                 Text="{l:L 'The users and roles of an existing app are seeded already; change them in the app (Administration) or in its DemoSeed.cs. They are shown here for reference.'}" />
+    </Border>
+    <Grid ColumnDefinitions="*,24,*" Margin="44,12,44,32" IsEnabled="{Binding !Main.IsExistingApp}">
       <!-- users -->
       <StackPanel Spacing="12">
         <Grid ColumnDefinitions="*,Auto">
@@ -171,5 +177,6 @@
         </ItemsControl>
       </StackPanel>
     </Grid>
+    </StackPanel>
   </ScrollViewer>
 </UserControl>

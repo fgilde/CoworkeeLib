@@ -32,10 +32,15 @@ internal static class AddCommand
     private static async Task<int> RunAsync(ParseResult result, bool remove, CancellationToken cancellationToken)
     {
         var solution = Solution.Find(Environment.CurrentDirectory);
-        var (current, inferred) = AppState.Read(solution);
+        var (current, inferred) = ExistingApp.Read(solution.Root, out var corrected);
         if (inferred)
         {
             Console.WriteLine("No .coworkee/app.json: the options were read from the app's files.");
+        }
+
+        if (corrected.Count > 0)
+        {
+            Console.WriteLine($"warn  .coworkee/app.json is out of date; the app's packages show otherwise for: {string.Join(", ", corrected)}. Their values are taken from the files.");
         }
 
         var words = result.GetValue(Changes) ?? [];

@@ -130,6 +130,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsExistingApp => ExistingApp is not null;
 
+    partial void OnExistingAppChanged(string? value) => SpecChanged();
+
+    // the existing app as it was opened (or created): the changes on Review are the difference to it
+    private AppSpec? _opened;
+
+    /// <summary>Options whose value in the app's .coworkee/app.json was out of date: the wizard took them from the app's packages.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Corrected { get; set; } = [];
+
     [ObservableProperty]
     public partial bool IsHelpOpen { get; set; }
 
@@ -275,6 +284,8 @@ public sealed partial class MainViewModel : ObservableObject
         Load(new AppSpec(), null);
         SpecPath = null;
         ExistingApp = null;
+        _opened = null;
+        Corrected = [];
         AiApiKey = null;
         foreach (var step in Steps)
         {
@@ -312,6 +323,8 @@ public sealed partial class MainViewModel : ObservableObject
             Load(SpecJson.Read(File.ReadAllText(full)), full);
             SpecPath = full;
             ExistingApp = null;
+            _opened = null;
+            Corrected = [];
             Settings.AddRecent(full);
             SaveSettings();
             Welcome.Refresh();
@@ -369,7 +382,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var (spec, inferred) = Coworkee.Cli.Spec.ExistingApp.Read(root);
+        var (spec, inferred) = Coworkee.Cli.Spec.ExistingApp.Read(root, out var corrected);
         spec.Output = null;
         // logo and sign-in media of an app are files in the wwwroot of its web client (/media/... for media)
         Load(spec, null, Path.Combine(root, "src", spec.Name + ".Web.Client", "wwwroot"));
@@ -378,6 +391,8 @@ public sealed partial class MainViewModel : ObservableObject
         Basics.Location = Path.GetDirectoryName(root) ?? root;
         SpecPath = null;
         ExistingApp = root;
+        MarkOpened();
+        Corrected = [.. corrected.Select(id => L.Get(OptionCatalog.Find(id)!.Title))];
         Status = L.Format(inferred ? "Read the options of {0} from its files" : "Opened {0}", spec.Name);
         foreach (var step in Steps.Take(Steps.Count - 1))
         {
@@ -508,6 +523,44 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The wizard's state is the app's state now (opened, created or changed): <see cref="Changes"/> starts empty.</summary>
+    public void MarkOpened()
+    {
+        _opened = ToSpec();
+        Corrected = [];
+        SpecChanged();
+    }
+
+    /// <summary>
+    /// What coworkee add would change in the existing app: every option whose value differs from the opened app, and the new entities.
+    /// Empty while the wizard designs a new app.
+    /// </summary>
+    public IReadOnlyList<string> Changes()
+    {
+        if (_opened is null)
+        {
+            return [];
+        }
+
+        var spec = ToSpec();
+        var before = SpecOptions.Resolve(_opened);
+        var after = SpecOptions.Resolve(spec);
+        var known = _opened.Modules.SelectMany(m => m.Entities).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return
+        [
+            .. OptionCatalog.All.Where(o => before[o.Id] != after[o.Id]).Select(o => $"{L.Get(o.Title)}: {Shown(o, before[o.Id])} → {Shown(o, after[o.Id])}"),
+            .. spec.Modules.SelectMany(m => m.Entities.Where(e => !known.Contains(e.Name)).Select(e => L.Format("New entity {0}", $"{m.Name}.{e.Name}"))),
+        ];
+    }
+
+    private static string Shown(CliOption option, string? value) => value switch
+    {
+        null or "" => "-",
+        _ when option.Kind == OptionKind.Bool => L.Get(value == "true" ? "On" : "Off"),
+        _ when option.Kind == OptionKind.File => Path.GetFileName(value),
+        _ => value,
+    };
+
     /// <summary>The spec of everything entered; with <paramref name="relativeTo"/> paths below that folder become relative, like in a saved spec.</summary>
     public AppSpec ToSpec(string? relativeTo = null)
     {
@@ -632,7 +685,11 @@ public sealed partial class MainViewModel : ObservableObject
         var spec = ToSpec();
         spec.Output = null;
         var trusted = Options.Values.Where(o => o.Option.Kind == OptionKind.File && o.IsChanged && o.Value is not null).Select(o => o.Value!).ToList();
-        return SpecValidator.Validate(spec, Environment.CurrentDirectory, trusted);
+        var errors = SpecValidator.Validate(spec, Environment.CurrentDirectory, trusted);
+        // coworkee new refuses a folder with files; an app there is changed with Open existing app instead
+        return !IsExistingApp && Basics.OutputExists
+            ? [.. errors, L.Format("name: the folder {0} exists and is not empty; pick another name or folder, or open the app there.", Basics.Output!)]
+            : errors;
     }
 
     public void SaveSettings()

@@ -33,14 +33,39 @@ public sealed partial class ReviewStep(MainViewModel main) : StepViewModel(main)
 
     public bool HasModules => Main.Entities.Modules.Count > 0;
 
+    /// <summary>What coworkee add changes in the opened app (options and new entities); empty for a new app.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(HasNoChanges))]
+    public partial IReadOnlyList<string> Changes { get; set; } = [];
+
+    public bool HasChanges => Changes.Count > 0;
+
+    public bool HasNoChanges => Main.IsExistingApp && Changes.Count == 0;
+
+    /// <summary>The options whose stale value in app.json the wizard replaced with what the app's packages show.</summary>
+    public string CorrectedText => string.Join(", ", Main.Corrected);
+
+    public bool HasCorrected => Main.IsExistingApp && Main.Corrected.Count > 0;
+
+    public string ValidText => L.Get(Main.IsExistingApp
+        ? "Checked with the same rules the CLI uses. Show the changes first: nothing is written before you apply the plan."
+        : "Checked with the same rules the CLI uses. Create the app or save the spec for later.");
+
     public override void Refresh()
     {
         var spec = Main.ToSpec();
         // as it is saved: next to the spec file, or, before the first save, next to the app folder
         SpecText = SpecJson.Write(Main.ToSpec(Main.SpecPath is { } path ? Path.GetDirectoryName(path) : Main.Basics.Location));
         FlagsCommand = CommandLine.Format(CommandLine.Flags(spec));
-        SpecCommand = CommandLine.Format(["coworkee", "new", "--spec", Main.SpecPath ?? $"{(spec.Name.Length > 0 ? spec.Name : "app")}.json",
-            .. string.IsNullOrWhiteSpace(Main.Settings.TemplateSource) ? Array.Empty<string>() : ["--template-source", Main.Settings.TemplateSource]]);
+        var specFile = Main.SpecPath ?? $"{(spec.Name.Length > 0 ? spec.Name : "app")}.json";
+        SpecCommand = Main.IsExistingApp
+            ? CommandLine.Format(["coworkee", .. CommandLine.Add(specFile, dryRun: false, Main.Settings.TemplateSource)])
+            : CommandLine.Format(["coworkee", "new", "--spec", specFile,
+                .. string.IsNullOrWhiteSpace(Main.Settings.TemplateSource) ? Array.Empty<string>() : ["--template-source", Main.Settings.TemplateSource]]);
+        Changes = Main.Changes();
+        OnPropertyChanged(nameof(CorrectedText));
+        OnPropertyChanged(nameof(HasCorrected));
+        OnPropertyChanged(nameof(ValidText));
         Summary = SolutionSummary.For(spec);
         var values = SpecOptions.Resolve(spec);
         Items =
