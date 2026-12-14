@@ -9,6 +9,8 @@ namespace Coworkee.Identity.Users.Fields;
 /// <summary>Checks and stores the user field values of a request with the fields in force; the server's run of <see cref="UserFieldRules"/> decides.</summary>
 public sealed class UserFieldValidation(UserFieldCatalog catalog, TimeProvider clock)
 {
+    private const string ReportedKey = "Coworkee.UserFields.Reported";
+
     /// <summary>The problems of <paramref name="incoming"/> (built-ins as strings) against <paramref name="stored"/> for <paramref name="editor"/>.</summary>
     public async Task<IReadOnlyList<UserFieldProblem>> CheckAsync(JsonObject incoming, JsonObject stored, UserFieldEditor editor, CancellationToken cancellationToken) =>
         UserFieldRules.Check((await catalog.GetAsync(cancellationToken)).Active, incoming, stored, editor);
@@ -108,8 +110,20 @@ public sealed class UserFieldValidation(UserFieldCatalog catalog, TimeProvider c
                 : request is not null && BuiltInUserFields.IsBuiltIn(problem.Key) ? RequestName(request, problem.Key, flatAddress)
                 : $"Properties.{problem.Key}";
             context.AddFailure(new ValidationFailure(name, string.Format(CultureInfo.InvariantCulture, problem.Message, [.. problem.Arguments])));
+            Reported(context).Add(name);
         }
     }
+
+    /// <summary>
+    /// For <c>.Configure(UserFieldValidation.UnlessReported)</c>: the rule runs only for a property <see cref="Report{T}"/> named no problem of. A built-in's
+    /// column length rule, declared after the rules' check, then adds nothing to a value the rules already refused, so the field gets one message.
+    /// </summary>
+    public static void UnlessReported<T, TProperty>(IValidationRule<T, TProperty> rule) =>
+        rule.ApplyCondition(context => !Reported(context).Contains(rule.PropertyName));
+
+    private static HashSet<string> Reported<T>(ValidationContext<T> context) =>
+        context.RootContextData.TryGetValue(ReportedKey, out var names) ? (HashSet<string>)names
+            : (HashSet<string>)(context.RootContextData[ReportedKey] = new HashSet<string>(StringComparer.Ordinal));
 
     private static string RequestName(string request, string key, bool flatAddress)
     {

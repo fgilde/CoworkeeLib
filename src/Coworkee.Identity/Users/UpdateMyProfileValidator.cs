@@ -13,14 +13,6 @@ internal sealed class UpdateMyProfileValidator : AbstractValidator<UpdateMyProfi
 {
     public UpdateMyProfileValidator(UserFieldValidation fields, CoworkeeDbContext db, ICurrentUser currentUser)
     {
-        RuleFor(c => c.Profile.FirstName).MaximumLength(100);
-        RuleFor(c => c.Profile.LastName).MaximumLength(100);
-        RuleFor(c => c.Profile.PhoneNumber).MaximumLength(50);
-        RuleFor(c => c.Profile.Address!.Street).MaximumLength(200).When(c => c.Profile.Address is not null);
-        RuleFor(c => c.Profile.Address!.ZipCode).MaximumLength(20).When(c => c.Profile.Address is not null);
-        RuleFor(c => c.Profile.Address!.City).MaximumLength(100).When(c => c.Profile.Address is not null);
-        RuleFor(c => c.Profile.Address!.Country).MaximumLength(100).When(c => c.Profile.Address is not null);
-
         // the built-ins go through the rules too: a read-only one keeps its value, a required one stays filled
         RuleFor(c => c.Profile).CustomAsync(async (profile, context, ct) =>
         {
@@ -34,5 +26,14 @@ internal sealed class UpdateMyProfileValidator : AbstractValidator<UpdateMyProfi
             var stored = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(user), UserFieldValues.Parse(user.Properties));
             UserFieldValidation.Report(context, await fields.CheckAsync(incoming, stored, UserFieldEditor.Self, ct), "Profile");
         });
+
+        // after the rules: a value they refused keeps their message only
+        RuleFor(c => c.Profile.FirstName).MaximumLength(100).Configure(UserFieldValidation.UnlessReported);
+        RuleFor(c => c.Profile.LastName).MaximumLength(100).Configure(UserFieldValidation.UnlessReported);
+        RuleFor(c => c.Profile.PhoneNumber).MaximumLength(50).Configure(UserFieldValidation.UnlessReported);
+        RuleFor(c => c.Profile.Address!.Street).MaximumLength(200).When(c => c.Profile.Address is not null).Configure(UserFieldValidation.UnlessReported);
+        RuleFor(c => c.Profile.Address!.ZipCode).MaximumLength(20).When(c => c.Profile.Address is not null).Configure(UserFieldValidation.UnlessReported);
+        RuleFor(c => c.Profile.Address!.City).MaximumLength(100).When(c => c.Profile.Address is not null).Configure(UserFieldValidation.UnlessReported);
+        RuleFor(c => c.Profile.Address!.Country).MaximumLength(100).When(c => c.Profile.Address is not null).Configure(UserFieldValidation.UnlessReported);
     }
 }

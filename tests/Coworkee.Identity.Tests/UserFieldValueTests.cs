@@ -271,4 +271,25 @@ public sealed class UserFieldValueTests(IdentityApp app) : IAsyncLifetime
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await StoredAsync(id)).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task An_over_long_built_in_gets_its_length_message_once()
+    {
+        var id = await CreateAsync("eve@acme.test");
+        var name = new string('x', 101);
+
+        var admin = await ErrorsAsync(await Admin.PutAsJsonAsync($"{Users}/{id}", new UpdateUserRequest(name, "Smith", true), Ct));
+        admin["User.FirstName"].ShouldBe(["First name has at most 100 characters."]);
+
+        var profile = await ErrorsAsync(await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest(name, "Smith", null), Ct));
+        profile["Profile.FirstName"].ShouldBe(["First name has at most 100 characters."]);
+
+        var imported = await ImportAsync(new ImportUser(id, new UserImportRow("eve@acme.test", FirstName: name, LastName: "Smith")));
+        imported.Error!.Details!["Row.FirstName"].ShouldBe(["First name has at most 100 characters."]);
+
+        // the column still guards a value the rules let pass: here the code allows more than the column holds
+        new UserFieldsBuilder(Code).BuiltIn(BuiltInUserFields.LastName).MaxLength(500);
+        await ClearCacheAsync();
+        (await ErrorsAsync(await Admin.PutAsJsonAsync($"{Users}/{id}", new UpdateUserRequest("Eve", name, true), Ct)))["User.LastName"].Length.ShouldBe(1);
+    }
 }
