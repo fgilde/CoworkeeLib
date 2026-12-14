@@ -74,6 +74,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         services.AddSingleton<ExternalSchemes>();
         services.AddSingleton<SignInProviderSync>();
         services.AddHostedService(provider => provider.GetRequiredService<SignInProviderSync>());
+        services.AddHostedService<SignInTemplateViewCheck>();
         services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<AuthServerOptions>, ExternalProviderValidation>();
         services.AddOptions<AuthServerOptions>().ValidateOnStart();
         services.AddScoped<ExternalSignIn>();
@@ -329,6 +330,8 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
             await next();
         });
 
+        // the own assets and thumbnails of sign-in templates (wwwroot, /_content/... of the libraries the host references)
+        app.UseStaticFiles();
         AuthEndpoints.Map(app);
         app.MapRazorPages().RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Auth);
     }

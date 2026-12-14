@@ -2,6 +2,7 @@ namespace Coworkee.Contracts.Theming;
 
 /// <summary>The parts of a sign-in design a layout or template shows; the admin editor hides the others.</summary>
 [Flags]
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SignInBlocks>))]
 public enum SignInBlocks
 {
     None = 0,
