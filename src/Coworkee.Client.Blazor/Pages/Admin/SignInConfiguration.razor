@@ -376,7 +376,7 @@ else
                 {
                     <MudTabPanel Text="@L["Appearance"]" Icon="@Icons.Material.Outlined.Palette" data-testid="sign-in-tab-appearance">
                         <div class="cw-signin-section" data-testid="sign-in-appearance">
-                            <SignInDesignList Design="design" Changed="Changed">
+                            <SignInDesignList Design="design" Templates="Templates" Changed="Changed">
                                 <Actions>
                                     <MudButton StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetDesignAsync" data-testid="sign-in-reset">@L["Restore defaults"]</MudButton>
                                 </Actions>

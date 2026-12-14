@@ -1,15 +1,18 @@
+using System.Text.Json;
 using Coworkee.Client.Blazor.Api;
 using Coworkee.Client.Blazor.Components.Data;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using MudBlazor.Extensions;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
 /// <summary>
-/// The default sign-in design and the named ones as tiles on the page Sign-in, with the themes that use each; add, duplicate, rename and delete, and the
-/// <see cref="SignInDesignCard"/> for the selected one. Changes stay in <see cref="Design"/> until the page saves.
+/// The default sign-in design and the named ones as tiles on the page Sign-in, with the active one marked and the themes that show each; a menu per tile
+/// (edit, preview, duplicate, rename, make active, delete), new designs blank or from a registered template, and the <see cref="SignInDesignCard"/> for the
+/// selected one. Changes stay in <see cref="Design"/> until the page saves.
 /// </summary>
 public partial class SignInDesignList
 {
@@ -24,6 +27,9 @@ public partial class SignInDesignList
 
     [Parameter, EditorRequired] public SignInDesign Design { get; set; } = null!;
 
+    /// <summary>The sign-in templates the app registered in code (the page loads them once).</summary>
+    [Parameter] public IReadOnlyList<SignInTemplateDto> Templates { get; set; } = [];
+
     /// <summary>After every change of <see cref="Design"/>.</summary>
     [Parameter] public EventCallback Changed { get; set; }
 
@@ -34,6 +40,9 @@ public partial class SignInDesignList
     private string? SelectedKey => Design.Find(_selected)?.Key;
 
     private SignInLook Selected => (SignInLook?)Design.Find(_selected) ?? Design;
+
+    // the default design (null) when none is set or it is gone
+    private string? ActiveKey => Design.Active?.Key;
 
     private string SelectedName => Selected is NamedSignInDesign named ? NameOf(named) : L["Default design"];
 
@@ -56,9 +65,11 @@ public partial class SignInDesignList
         await InvokeAsync(StateHasChanged);
     }
 
-    /// <summary>The themes that show the design <paramref name="key"/>: those naming it, for the default design those naming none (or one that is gone).</summary>
+    /// <summary>The themes that show the design <paramref name="key"/>: those naming it, for the active design also those naming none (or one that is gone).</summary>
     internal IReadOnlyList<string> ThemesOf(string? key) =>
-        [.. _themes.Where(t => Design.Find(SignInDesign.KeyOf(t.Options))?.Key == key).Select(t => t.Name).Order(StringComparer.CurrentCultureIgnoreCase)];
+        [.. _themes.Where(t => (Design.Find(SignInDesign.KeyOf(t.Options)) ?? Design.Active)?.Key == key).Select(t => t.Name).Order(StringComparer.CurrentCultureIgnoreCase)];
+
+    private SignInTemplateDto? TemplateOf(string layout) => Templates.FirstOrDefault(t => string.Equals(t.Name, layout, StringComparison.OrdinalIgnoreCase));
 
     private string UsedBy(string? key) => ThemesOf(key) is { Count: > 0 } names ? L["Used by {0}", string.Join(", ", names)] : L["No theme uses it"];
 
@@ -70,11 +81,13 @@ public partial class SignInDesignList
 
     private Task AddAsync() => AddAsync(new NamedSignInDesign { Layout = SignInLayouts.Card, Surface = SignInSurface.Glass }, L["New design"]);
 
-    private Task DuplicateAsync()
+    private Task AddAsync(SignInTemplateDto template) => AddAsync(new NamedSignInDesign { Layout = template.Name }, template.DisplayName);
+
+    private Task DuplicateAsync(SignInLook look, string name)
     {
         var copy = new NamedSignInDesign();
-        copy.CopyLook(Selected);
-        return AddAsync(copy, L["{0} (copy)", SelectedName]);
+        copy.CopyLook(look);
+        return AddAsync(copy, L["{0} (copy)", name]);
     }
 
     private Task AddAsync(NamedSignInDesign design, string name)
@@ -86,21 +99,52 @@ public partial class SignInDesignList
         return NotifyAsync();
     }
 
-    private async Task DeleteAsync()
+    private Task ActivateAsync(string? key)
     {
-        if (Selected is not NamedSignInDesign named)
-        {
-            return;
-        }
+        Design.ActiveDesign = key;
+        return NotifyAsync();
+    }
 
+    private async Task RenameAsync(NamedSignInDesign design)
+    {
+        var name = await Dialogs.PromptAsync(L["Rename"], L["Name"], NameOf(design), L["Save"], L["Cancel"], canConfirm: n => !string.IsNullOrWhiteSpace(n) && n.Trim().Length <= 100);
+        if (!string.IsNullOrWhiteSpace(name) && name.Trim() != design.Name)
+        {
+            design.Name = name.Trim();
+            await NotifyAsync();
+        }
+    }
+
+    // the real sign-in page with the design as it is now, saved or not, with the default design's texts
+    private Task PreviewAsync(SignInLook look, string name) => Dialogs.ShowExAsync<SignInPreviewDialog>(name,
+        new DialogParameters<SignInPreviewDialog> { { d => d.Design, JsonSerializer.Serialize(Design.With(look), JsonSerializerOptions.Web) } },
+        Coworkee.Client.Blazor.Dialogs.CoworkeeDialogOptions.For(Coworkee.Client.Blazor.Dialogs.DialogPart.Fullscreen));
+
+    private async Task DeleteAsync(NamedSignInDesign named)
+    {
         var themes = ThemesOf(named.Key);
+        var active = named.Key == ActiveKey;
         var message = themes.Count > 0
             ? L["{0} use this design and show the default design once it is deleted (after saving).", string.Join(", ", themes)]
             : L["No theme uses this design. It goes away when the page is saved."];
+        if (active)
+        {
+            message += " " + L["It is the active design; the default design shows instead."];
+        }
+
         if (await Dialogs.ConfirmAsync(L["Delete {0}", NameOf(named)], message, L["Delete"], L["Cancel"], Icons.Material.Outlined.Delete))
         {
             Design.Designs.Remove(named);
-            _selected = null;
+            if (active)
+            {
+                Design.ActiveDesign = null;
+            }
+
+            if (_selected == named.Key)
+            {
+                _selected = null;
+            }
+
             await NotifyAsync();
         }
     }

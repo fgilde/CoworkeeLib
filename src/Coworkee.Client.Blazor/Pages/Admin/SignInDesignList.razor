@@ -2,14 +2,22 @@
 
 <style>
     .cw-signin-designs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
-    .cw-signin-design { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px 10px; min-width: 0; text-align: center; font: inherit; color: inherit; cursor: pointer;
-        background: var(--mud-palette-surface); border: 2px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); transition: border-color .15s, box-shadow .15s, transform .15s; }
+    .cw-signin-design-item { position: relative; min-width: 0; }
+    .cw-signin-design { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; padding: 14px 10px 10px; min-width: 0; text-align: center; font: inherit;
+        color: inherit; cursor: pointer; background: var(--mud-palette-surface); border: 2px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius);
+        transition: border-color .15s, box-shadow .15s, transform .15s; }
     .cw-signin-design:hover { border-color: color-mix(in srgb, var(--mud-palette-primary) 50%, var(--mud-palette-lines-default)); transform: translateY(-1px); }
     .cw-signin-design:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
     .cw-signin-design.selected { border-color: var(--mud-palette-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mud-palette-primary) 18%, transparent); }
+    .cw-signin-design-thumb { position: relative; display: block; }
+    .cw-signin-design-thumb img { display: block; width: 128px; height: 80px; object-fit: cover; border-radius: 4px; border: 1px solid var(--mud-palette-lines-default); }
+    .cw-signin-design-thumb .mud-chip { position: absolute; margin: 0; box-shadow: var(--mud-elevation-1); }
+    .cw-signin-design-thumb .cw-signin-design-active { top: -10px; left: -12px; }
+    .cw-signin-design-thumb .cw-signin-design-template { bottom: -8px; right: -12px; }
     .cw-signin-design-text { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; }
     .cw-signin-design-text > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cw-signin-design-themes { font-size: .75rem; color: var(--mud-palette-text-secondary); }
+    .cw-signin-design-menu { position: absolute; top: 2px; right: 2px; }
     .cw-signin-design-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
     .cw-signin-design-bar .mud-input-control { flex: 1 1 240px; max-width: 420px; margin: 0; }
     @@media (prefers-reduced-motion: reduce) { .cw-signin-design { transition: none; } .cw-signin-design:hover { transform: none; } }
@@ -20,24 +28,81 @@
         <MudIcon Icon="@Icons.Material.Outlined.Style" />
         <div class="flex-grow-1">
             <MudText Typo="Typo.h6">@L["Sign-in designs"]</MudText>
-            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["A theme can name one of these designs in the theme editor; every other theme shows the default design. The Keycloak sign-in page shows the design of the default theme."]</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["The active design shows for every theme that names no design of its own; a theme can name another one in the theme editor. The Keycloak sign-in page shows the design of the default theme."]</MudText>
         </div>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" Size="Density.Size" data-testid="sign-in-design-add">@L["Add design"]</MudButton>
+        <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" Size="Density.Size">
+            <MudButton StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" data-testid="sign-in-design-add">@L["Add design"]</MudButton>
+            @if (Templates.Count > 0)
+            {
+                <MudMenu Icon="@Icons.Material.Filled.ArrowDropDown" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Start from a template"]"
+                         data-testid="sign-in-design-add-menu">
+                    <MudMenuItem Icon="@Icons.Material.Outlined.CropPortrait" OnClick="AddAsync" data-testid="sign-in-design-add-from" data-template="">@L["Blank card"]</MudMenuItem>
+                    @foreach (var template in Templates)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.AutoAwesomeMosaic" OnClick="() => AddAsync(template)" data-testid="sign-in-design-add-from" data-template="@template.Name">
+                            @template.DisplayName
+                        </MudMenuItem>
+                    }
+                </MudMenu>
+            }
+        </MudButtonGroup>
     </div>
     <div class="cw-signin-designs" role="listbox" aria-label="@L["Sign-in designs"]">
         @foreach (var (key, name, look) in Tiles)
         {
             var selected = key == SelectedKey;
+            var active = key == ActiveKey;
             var layout = look.Layout is { Length: > 0 } chosen ? chosen : SignInLayouts.Default;
-            <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="cw-signin-design @(selected ? "selected" : null)" @onclick="() => Select(key)"
-                    data-testid="sign-in-design-tile" data-key="@(key ?? string.Empty)">
-                <SignInLayoutThumb Layout="@(layout)" MediaSide="look.MediaSide" PageFill="look.PageFill" PanelFill="look.PanelFill" Tilt="look.Tilt" />
-                <span class="cw-signin-design-text">
-                    <MudText Typo="Typo.subtitle2">@name</MudText>
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@L[layout]</MudText>
-                    <span class="cw-signin-design-themes" title="@UsedBy(key)" data-testid="sign-in-design-themes">@UsedBy(key)</span>
-                </span>
-            </button>
+            var template = TemplateOf(layout);
+            <div class="cw-signin-design-item" role="presentation">
+                <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="cw-signin-design @(selected ? "selected" : null)" @onclick="() => Select(key)"
+                        data-testid="sign-in-design-tile" data-key="@(key ?? string.Empty)">
+                    <span class="cw-signin-design-thumb">
+                        @if (template?.ThumbnailUrl is { Length: > 0 } thumbnail)
+                        {
+                            <img src="@thumbnail" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <SignInLayoutThumb Layout="@(template?.BaseLayout ?? layout)" MediaSide="look.MediaSide" PageFill="look.PageFill" PanelFill="look.PanelFill" Tilt="look.Tilt" />
+                        }
+                        @if (active)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled" Icon="@Icons.Material.Filled.CheckCircle" Class="cw-signin-design-active"
+                                     data-testid="sign-in-design-active">@L["Active"]</MudChip>
+                        }
+                        @if (template is not null)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled" Class="cw-signin-design-template">@L["Template"]</MudChip>
+                        }
+                    </span>
+                    <span class="cw-signin-design-text">
+                        <MudText Typo="Typo.subtitle2">@name</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@(template?.DisplayName ?? L[layout])</MudText>
+                        <span class="cw-signin-design-themes" title="@UsedBy(key)" data-testid="sign-in-design-themes">@UsedBy(key)</span>
+                    </span>
+                </button>
+                <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+                         AriaLabel="@L["Actions of {0}", name]" Class="cw-signin-design-menu" data-testid="sign-in-design-menu">
+                    <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => Select(key)" data-testid="sign-in-design-edit">@L["Edit"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.Preview" OnClick="() => PreviewAsync(look, name)" data-testid="sign-in-design-preview">@L["Preview"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ContentCopy" OnClick="() => DuplicateAsync(look, name)" data-testid="sign-in-design-menu-duplicate">@L["Duplicate"]</MudMenuItem>
+                    @if (look is NamedSignInDesign named)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.DriveFileRenameOutline" OnClick="() => RenameAsync(named)" data-testid="sign-in-design-rename">@L["Rename"]</MudMenuItem>
+                    }
+                    @if (!active)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.CheckCircle" OnClick="() => ActivateAsync(key)" data-testid="sign-in-design-activate">@L["Make active"]</MudMenuItem>
+                    }
+                    @if (look is NamedSignInDesign deletable)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.Delete" IconColor="Color.Error" OnClick="() => DeleteAsync(deletable)" data-testid="sign-in-design-menu-delete">
+                            @L["Delete"]
+                        </MudMenuItem>
+                    }
+                </MudMenu>
+            </div>
         }
     </div>
     <div class="cw-signin-design-bar">
@@ -46,15 +111,17 @@
             <MudTextField T="string" @bind-Value="named.Name" @bind-Value:after="NotifyAsync" Label="@L["Name"]" Required="true" MaxLength="100" Margin="Density.Margin" Variant="Variant.Outlined"
                           data-testid="sign-in-design-name" />
         }
-        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.ContentCopy" OnClick="DuplicateAsync" Size="Density.Size" data-testid="sign-in-design-duplicate">@L["Duplicate"]</MudButton>
-        @if (Selected is NamedSignInDesign)
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.ContentCopy" OnClick="() => DuplicateAsync(Selected, SelectedName)" Size="Density.Size"
+                   data-testid="sign-in-design-duplicate">@L["Duplicate"]</MudButton>
+        @if (Selected is NamedSignInDesign selectedNamed)
         {
-            <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="DeleteAsync" Size="Density.Size" data-testid="sign-in-design-delete">@L["Delete"]</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="() => DeleteAsync(selectedNamed)" Size="Density.Size"
+                       data-testid="sign-in-design-delete">@L["Delete"]</MudButton>
         }
     </div>
 </MudPaper>
 
-<SignInDesignCard @key="SelectedKey" Value="Selected" Defaults="Design" Changed="NotifyAsync" Title="@SelectedName"
-                  Description="@(Selected is NamedSignInDesign ? L["For the themes that name this design; texts and the app name are those of the default design."] : L["For every theme that names no design of its own."])">
+<SignInDesignCard @key="SelectedKey" Value="Selected" Defaults="Design" Templates="Templates" Changed="NotifyAsync" Title="@SelectedName"
+                  Description="@(Selected is NamedSignInDesign ? L["For the themes that name this design, and for every other theme while it is the active design; texts and the app name are those of the default design."] : L["For every theme that names no design of its own while no other design is active."])">
     <Actions>@Actions</Actions>
 </SignInDesignCard>

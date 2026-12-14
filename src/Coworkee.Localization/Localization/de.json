@@ -3564,5 +3564,14 @@
   "First and last name": "Vor- und Nachname",
   "Full name": "Vollständiger Name",
   "What the registration asks besides email and password, what users see on their profile and which consents they give.": "Was die Registrierung neben E-Mail und Passwort abfragt, was Benutzer in ihrem Profil sehen und welche Einwilligungen sie erteilen.",
-  "Edit user fields": "Benutzerfelder bearbeiten"
+  "Edit user fields": "Benutzerfelder bearbeiten",
+  "The active design shows for every theme that names no design of its own; a theme can name another one in the theme editor. The Keycloak sign-in page shows the design of the default theme.": "Das aktive Design gilt für jedes Theme, das kein eigenes Design nennt; ein Theme kann im Theme-Editor ein anderes nennen. Die Keycloak-Anmeldeseite zeigt das Design des Standard-Themes.",
+  "Start from a template": "Mit einer Vorlage beginnen",
+  "Blank card": "Leere Karte",
+  "Actions of {0}": "Aktionen für {0}",
+  "Make active": "Aktiv setzen",
+  "It is the active design; the default design shows instead.": "Es ist das aktive Design; stattdessen gilt das Standarddesign.",
+  "For the themes that name this design, and for every other theme while it is the active design; texts and the app name are those of the default design.": "Für die Themes, die dieses Design nennen, und für jedes andere Theme, solange es das aktive Design ist; Texte und App-Name sind die des Standarddesigns.",
+  "For every theme that names no design of its own while no other design is active.": "Für jedes Theme, das kein eigenes Design nennt, solange kein anderes Design aktiv ist.",
+  "Active design ({0})": "Aktives Design ({0})"
 }

@@ -37,6 +37,9 @@ public partial class SignInDesignCard
     /// <summary>The default design whose texts and app name the preview of a named design shows.</summary>
     [Parameter] public SignInDesign? Defaults { get; set; }
 
+    /// <summary>The sign-in templates the app registered in code.</summary>
+    [Parameter] public IReadOnlyList<SignInTemplateDto> Templates { get; set; } = [];
+
     /// <summary>Instead of "Sign-in page".</summary>
     [Parameter] public string? Title { get; set; }
 

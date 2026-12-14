@@ -96,6 +96,9 @@ public partial class SignInConfiguration
 
     private SignInDesign? _design;
     private string? _designSaved;
+    // the templates the app registered in code: they change only with a deployment, so the page loads them once
+    private IReadOnlyList<SignInTemplateDto>? _loadedTemplates;
+    private IReadOnlyList<SignInTemplateDto> Templates => _loadedTemplates ?? [];
 
     // null while the API refuses them (outside the system tenant)
     private IReadOnlyList<CaptchaProviderDto>? _providers;
@@ -278,6 +281,19 @@ public partial class SignInConfiguration
         {
             // outside the system organisation or while the API refuses changes the appearance stays away
             _design = null;
+            return;
+        }
+
+        if (_loadedTemplates is null)
+        {
+            try
+            {
+                _loadedTemplates = await Api.GetSignInTemplatesAsync();
+            }
+            catch (ApiException)
+            {
+                _loadedTemplates = [];
+            }
         }
     }
 

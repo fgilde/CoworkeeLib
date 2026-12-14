@@ -64,6 +64,7 @@ public abstract class ClientTestBase : BunitContext
         Api.GetOnlineUsersAsync(default).ReturnsForAnyArgs([]);
         Api.GetPresenceAsync(default).ReturnsForAnyArgs([]);
         Api.GetUserStatusAsync(default).ReturnsForAnyArgs(StatusSetup());
+        Api.GetSignInTemplatesAsync(default).ReturnsForAnyArgs([]);
         Services.AddSingleton(Api);
         Services.AddSingleton(Substitute.For<Files.IFilesApi>());
         Services.AddSingleton(Substitute.For<Security.ISessionsApi>());

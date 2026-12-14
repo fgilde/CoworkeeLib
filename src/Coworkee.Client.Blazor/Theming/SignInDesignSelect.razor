@@ -2,7 +2,7 @@
 {
     <MudSelect T="string" Value="Value" ValueChanged="SetAsync" Label="@(Label ?? L["Sign-in design"])" Margin="Density.Margin" Variant="Variant.Outlined" Disabled="ReadOnly"
                HelperText="@L["What the sign-in page looks like for users of this theme."]" data-testid="theme-sign-in-design">
-        <MudSelectItem T="string" Value="@null">@L["Default design"]</MudSelectItem>
+        <MudSelectItem T="string" Value="@null">@(_active is { } active ? L["Active design ({0})", active.Name] : L["Default design"])</MudSelectItem>
         @foreach (var design in _designs)
         {
             <MudSelectItem T="string" Value="@design.Key">@design.Name</MudSelectItem>
