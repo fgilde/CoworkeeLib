@@ -211,6 +211,8 @@
   "The account could not be linked.": "Hesap bağlanamadı.",
   "The account could not be removed.": "Hesap kaldırılamadı.",
   "This account is already linked to another user.": "Bu hesap zaten başka bir kullanıcıya bağlı.",
+  "You have linked this account already.": "Bu hesabı zaten bağladınız.",
+  "Unlink {0}": "{0} bağlantısını kaldır",
   "This is your only way to sign in. Set a password or link another account first.": "Bu, oturum açmanın tek yolu. Önce bir parola belirleyin veya başka bir hesap bağlayın.",
   "The accounts changed in the meantime. Please try again.": "Hesaplar bu arada değişti. Lütfen tekrar deneyin."
 }

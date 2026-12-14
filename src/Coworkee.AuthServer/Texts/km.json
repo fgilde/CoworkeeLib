@@ -211,6 +211,8 @@
   "The account could not be linked.": "មិនអាចភ្ជាប់គណនីបានទេ។",
   "The account could not be removed.": "មិនអាចដកគណនីចេញបានទេ។",
   "This account is already linked to another user.": "គណនីនេះត្រូវបានភ្ជាប់ទៅអ្នកប្រើផ្សេងរួចហើយ។",
+  "You have linked this account already.": "អ្នកបានភ្ជាប់គណនីនេះរួចហើយ។",
+  "Unlink {0}": "ផ្ដាច់ {0}",
   "This is your only way to sign in. Set a password or link another account first.": "នេះជាមធ្យោបាយតែមួយគត់របស់អ្នកដើម្បីចូលគណនី។ សូមកំណត់ពាក្យសម្ងាត់ ឬភ្ជាប់គណនីផ្សេងជាមុនសិន។",
   "The accounts changed in the meantime. Please try again.": "គណនីបានផ្លាស់ប្តូរក្នុងពេលនេះ។ សូមព្យាយាមម្តងទៀត។"
 }

@@ -211,6 +211,8 @@
   "The account could not be linked.": "Das Konto konnte nicht verknüpft werden.",
   "The account could not be removed.": "Das Konto konnte nicht getrennt werden.",
   "This account is already linked to another user.": "Dieses Konto ist bereits mit einem anderen Benutzer verknüpft.",
+  "You have linked this account already.": "Sie haben dieses Konto bereits verknüpft.",
+  "Unlink {0}": "{0} trennen",
   "This is your only way to sign in. Set a password or link another account first.": "Das ist Ihr einziger Weg zur Anmeldung. Legen Sie zuerst ein Passwort fest oder verknüpfen Sie ein anderes Konto.",
   "The accounts changed in the meantime. Please try again.": "Die Konten haben sich inzwischen geändert. Bitte versuchen Sie es erneut."
 }

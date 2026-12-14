@@ -211,6 +211,8 @@
   "The account could not be linked.": "Račun nije bilo moguće povezati.",
   "The account could not be removed.": "Račun nije bilo moguće ukloniti.",
   "This account is already linked to another user.": "Ovaj je račun već povezan s drugim korisnikom.",
+  "You have linked this account already.": "Već ste povezali ovaj račun.",
+  "Unlink {0}": "Prekini vezu s {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Ovo je vaš jedini način prijave. Prvo postavite lozinku ili povežite drugi račun.",
   "The accounts changed in the meantime. Please try again.": "Računi su se u međuvremenu promijenili. Pokušajte ponovno."
 }

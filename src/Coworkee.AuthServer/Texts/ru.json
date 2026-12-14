@@ -211,6 +211,8 @@
   "The account could not be linked.": "Не удалось связать учётную запись.",
   "The account could not be removed.": "Не удалось удалить учётную запись.",
   "This account is already linked to another user.": "Эта учётная запись уже связана с другим пользователем.",
+  "You have linked this account already.": "Вы уже связали эту учётную запись.",
+  "Unlink {0}": "Отвязать {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Это ваш единственный способ входа. Сначала задайте пароль или свяжите другую учётную запись.",
   "The accounts changed in the meantime. Please try again.": "Учётные записи тем временем изменились. Повторите попытку."
 }

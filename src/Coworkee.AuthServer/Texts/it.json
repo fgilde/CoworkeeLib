@@ -211,6 +211,8 @@
   "The account could not be linked.": "Non è stato possibile collegare l'account.",
   "The account could not be removed.": "Non è stato possibile rimuovere l'account.",
   "This account is already linked to another user.": "Questo account è già collegato a un altro utente.",
+  "You have linked this account already.": "Hai già collegato questo account.",
+  "Unlink {0}": "Scollega {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Questo è il tuo unico modo per accedere. Imposta prima una password o collega un altro account.",
   "The accounts changed in the meantime. Please try again.": "Nel frattempo gli account sono cambiati. Riprova."
 }

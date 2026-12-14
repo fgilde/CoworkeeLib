@@ -211,6 +211,8 @@
   "The account could not be linked.": "Kontoen kunne ikke tilknyttes.",
   "The account could not be removed.": "Kontoen kunne ikke fjernes.",
   "This account is already linked to another user.": "Denne konto er allerede tilknyttet en anden bruger.",
+  "You have linked this account already.": "Du har allerede tilknyttet denne konto.",
+  "Unlink {0}": "Fjern tilknytning til {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Dette er din eneste måde at logge ind på. Angiv først en adgangskode, eller tilknyt en anden konto.",
   "The accounts changed in the meantime. Please try again.": "Kontoene er ændret i mellemtiden. Prøv igen."
 }

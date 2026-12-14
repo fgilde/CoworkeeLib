@@ -96,6 +96,21 @@ public sealed partial class LinkedAccountsTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Linking_an_account_of_ones_own_again_says_so_and_unlinking_names_it()
+    {
+        await AddLoginAsync(_setup.AdminUserId, "keycloak", "kc-own", "Keycloak");
+        var browser = await SignInWithPasswordAsync();
+        (await browser.GetAsync($"/test/external?sub=kc-own&email=admin@acme.test&xsrf={_setup.AdminUserId}", Ct)).EnsureSuccessStatusCode();
+
+        var page = await browser.GetStringAsync($"{Page}?handler=LinkCallback&provider=keycloak", Ct);
+
+        page.ShouldContain("You have linked this account already.");
+        page.ShouldNotContain("another user");
+        page.ShouldContain("aria-label=\"Unlink Keycloak\"");
+        (await LoginsAsync(_setup.AdminUserId)).ShouldBe([("keycloak", "kc-own")]);
+    }
+
+    [Fact]
     public async Task The_last_way_in_cannot_be_unlinked()
     {
         var solo = await CreateUserAsync("solo@acme.test", ("keycloak", "kc-solo", "Keycloak"), password: null);

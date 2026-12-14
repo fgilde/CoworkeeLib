@@ -211,6 +211,8 @@
   "The account could not be linked.": "Не вдалося пов’язати обліковий запис.",
   "The account could not be removed.": "Не вдалося видалити обліковий запис.",
   "This account is already linked to another user.": "Цей обліковий запис уже пов’язано з іншим користувачем.",
+  "You have linked this account already.": "Ви вже пов’язали цей обліковий запис.",
+  "Unlink {0}": "Від’єднати {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Це ваш єдиний спосіб входу. Спершу задайте пароль або пов’яжіть інший обліковий запис.",
   "The accounts changed in the meantime. Please try again.": "Облікові записи тим часом змінилися. Повторіть спробу."
 }

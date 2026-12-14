@@ -91,6 +91,7 @@ form.external button.brand { display: flex; margin: 0 0 8px; font-size: inherit;
 form.external button.brand.icon-only { margin: 0; }
 form.external button.brand.brand-light { background: #fff; color: #1f1f1f; border-color: #747775; }
 form.external button.brand.brand-ink { color: #000; }
+form.external button.brand:hover { filter: brightness(.92); }
 form.external button.brand:focus-visible, form.external button.icon-only:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 .divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-size: 13px; color: var(--ink-2); }

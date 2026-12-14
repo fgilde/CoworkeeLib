@@ -211,6 +211,8 @@
   "The account could not be linked.": "Het account kon niet worden gekoppeld.",
   "The account could not be removed.": "Het account kon niet worden verwijderd.",
   "This account is already linked to another user.": "Dit account is al aan een andere gebruiker gekoppeld.",
+  "You have linked this account already.": "Je hebt dit account al gekoppeld.",
+  "Unlink {0}": "{0} ontkoppelen",
   "This is your only way to sign in. Set a password or link another account first.": "Dit is je enige manier om in te loggen. Stel eerst een wachtwoord in of koppel een ander account.",
   "The accounts changed in the meantime. Please try again.": "De accounts zijn intussen gewijzigd. Probeer het opnieuw."
 }

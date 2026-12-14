@@ -66,6 +66,11 @@ public sealed class LinkedAccountsModel(
         if (!result.Succeeded)
         {
             var taken = result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.LoginAlreadyAssociated));
+            if (taken && (await users.FindByLoginAsync(login.LoginProvider, login.ProviderKey))?.Id == user.Id)
+            {
+                return await ShowAsync(user, T("You have linked this account already."));
+            }
+
             return await ShowAsync(user, error: taken ? T("This account is already linked to another user.") : T("The account could not be linked."));
         }
 

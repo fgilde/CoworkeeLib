@@ -211,6 +211,8 @@
   "The account could not be linked.": "Δεν ήταν δυνατή η σύνδεση του λογαριασμού.",
   "The account could not be removed.": "Δεν ήταν δυνατή η αφαίρεση του λογαριασμού.",
   "This account is already linked to another user.": "Αυτός ο λογαριασμός είναι ήδη συνδεδεμένος με άλλον χρήστη.",
+  "You have linked this account already.": "Έχετε ήδη συνδέσει αυτόν τον λογαριασμό.",
+  "Unlink {0}": "Αποσύνδεση {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Αυτός είναι ο μόνος τρόπος σύνδεσής σας. Ορίστε πρώτα κωδικό πρόσβασης ή συνδέστε άλλον λογαριασμό.",
   "The accounts changed in the meantime. Please try again.": "Οι λογαριασμοί άλλαξαν στο μεταξύ. Δοκιμάστε ξανά."
 }

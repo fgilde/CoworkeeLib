@@ -211,6 +211,8 @@
   "The account could not be linked.": "Akun tidak dapat ditautkan.",
   "The account could not be removed.": "Akun tidak dapat dihapus.",
   "This account is already linked to another user.": "Akun ini sudah tertaut ke pengguna lain.",
+  "You have linked this account already.": "Anda sudah menautkan akun ini.",
+  "Unlink {0}": "Lepas tautan {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Ini satu-satunya cara Anda masuk. Tetapkan kata sandi atau tautkan akun lain terlebih dahulu.",
   "The accounts changed in the meantime. Please try again.": "Akun telah berubah sementara itu. Silakan coba lagi."
 }

@@ -211,6 +211,8 @@
   "The account could not be linked.": "Kontot kunde inte länkas.",
   "The account could not be removed.": "Kontot kunde inte tas bort.",
   "This account is already linked to another user.": "Det här kontot är redan länkat till en annan användare.",
+  "You have linked this account already.": "Du har redan länkat det här kontot.",
+  "Unlink {0}": "Ta bort länk till {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Det här är ditt enda sätt att logga in. Ange först ett lösenord eller länka ett annat konto.",
   "The accounts changed in the meantime. Please try again.": "Kontona har ändrats under tiden. Försök igen."
 }

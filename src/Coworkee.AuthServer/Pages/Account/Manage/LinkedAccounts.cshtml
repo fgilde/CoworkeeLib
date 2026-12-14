@@ -21,7 +21,7 @@
     <form method="post" asp-page-handler="Remove">
       <input type="hidden" name="provider" value="@account.Provider" />
       <input type="hidden" name="key" value="@account.Key" />
-      <button type="submit" class="secondary" style="width:auto">@T("Unlink")</button>
+      <button type="submit" class="secondary" style="width:auto" aria-label="@T("Unlink {0}", account.Name)">@T("Unlink")</button>
     </form>
   </div>
 }

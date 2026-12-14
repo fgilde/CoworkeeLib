@@ -211,6 +211,8 @@
   "The account could not be linked.": "Акаунтът не можа да бъде свързан.",
   "The account could not be removed.": "Акаунтът не можа да бъде премахнат.",
   "This account is already linked to another user.": "Този акаунт вече е свързан с друг потребител.",
+  "You have linked this account already.": "Вече сте свързали този акаунт.",
+  "Unlink {0}": "Разкачи {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Това е единственият ви начин за вход. Първо задайте парола или свържете друг акаунт.",
   "The accounts changed in the meantime. Please try again.": "Акаунтите са се променили междувременно. Опитайте отново."
 }

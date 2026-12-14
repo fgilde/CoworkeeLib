@@ -211,6 +211,8 @@
   "The account could not be linked.": "تعذّر ربط الحساب.",
   "The account could not be removed.": "تعذّرت إزالة الحساب.",
   "This account is already linked to another user.": "هذا الحساب مرتبط بالفعل بمستخدم آخر.",
+  "You have linked this account already.": "لقد ربطت هذا الحساب بالفعل.",
+  "Unlink {0}": "إلغاء ربط {0}",
   "This is your only way to sign in. Set a password or link another account first.": "هذه هي طريقتك الوحيدة لتسجيل الدخول. عيّن كلمة مرور أو اربط حسابًا آخر أولًا.",
   "The accounts changed in the meantime. Please try again.": "تغيّرت الحسابات في الأثناء. يُرجى المحاولة مرة أخرى."
 }

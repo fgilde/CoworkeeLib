@@ -211,6 +211,8 @@
   "The account could not be linked.": "无法关联该账户。",
   "The account could not be removed.": "无法移除该账户。",
   "This account is already linked to another user.": "此账户已关联到其他用户。",
+  "You have linked this account already.": "你已关联此账户。",
+  "Unlink {0}": "取消关联 {0}",
   "This is your only way to sign in. Set a password or link another account first.": "这是你唯一的登录方式。请先设置密码或关联其他账户。",
   "The accounts changed in the meantime. Please try again.": "账户在此期间发生了变化。请重试。"
 }

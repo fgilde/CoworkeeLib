@@ -20,7 +20,7 @@
 @if (Model.Mode != Coworkee.Contracts.Configuration.LoginMode.Internal)
 {
   <form method="post" asp-page-handler="External" asp-route-returnUrl="@Model.Request.Query["returnUrl"]" class="external">
-<partial name="_Providers" model="ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />  </form>
+@* column 0 keeps today's markup *@<partial name="_Providers" model="ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />  </form>
 }
 @if (Model.ShowsPasswordForm)
 {

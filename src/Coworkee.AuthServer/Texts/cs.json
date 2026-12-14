@@ -211,6 +211,8 @@
   "The account could not be linked.": "Účet se nepodařilo propojit.",
   "The account could not be removed.": "Účet se nepodařilo odebrat.",
   "This account is already linked to another user.": "Tento účet je již propojen s jiným uživatelem.",
+  "You have linked this account already.": "Tento účet jste již propojili.",
+  "Unlink {0}": "Odpojit {0}",
   "This is your only way to sign in. Set a password or link another account first.": "Toto je váš jediný způsob přihlášení. Nejprve nastavte heslo nebo propojte jiný účet.",
   "The accounts changed in the meantime. Please try again.": "Účty se mezitím změnily. Zkuste to prosím znovu."
 }
