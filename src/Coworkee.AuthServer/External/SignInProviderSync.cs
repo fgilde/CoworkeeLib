@@ -69,6 +69,7 @@ internal sealed partial class SignInProviderSync(
                 }
 
                 row.TakeFrom(configured);
+                Fit(row);
                 row.Position = position++;
             }
 
@@ -85,6 +86,35 @@ internal sealed partial class SignInProviderSync(
             _running.Release();
         }
     }
+
+    // the columns of SignInProvider (AuthModelContributor). The sign-in reads the options of the configuration, never the row, so a longer value only
+    // shows shorter on the admin page: names are cut, a cut connection value would be wrong there, so the row goes without it
+    private void Fit(SignInProvider row)
+    {
+        row.DisplayName = Fit(row.Scheme, nameof(row.DisplayName), row.DisplayName, 100, cut: true)!;
+        row.ConfiguredLabel = Fit(row.Scheme, nameof(ExternalProviderOptions.ButtonLabel), row.ConfiguredLabel, 100, cut: true);
+        row.IconUrl = Fit(row.Scheme, nameof(row.IconUrl), row.IconUrl, 500, cut: false);
+        row.Authority = Fit(row.Scheme, nameof(row.Authority), row.Authority, 500, cut: false);
+        row.ClientId = Fit(row.Scheme, nameof(row.ClientId), row.ClientId, 200, cut: false);
+        row.DirectoryId = Fit(row.Scheme, nameof(ExternalProviderOptions.TenantId), row.DirectoryId, 100, cut: false);
+        row.Domain = Fit(row.Scheme, nameof(row.Domain), row.Domain, 200, cut: false);
+        row.TeamId = Fit(row.Scheme, nameof(row.TeamId), row.TeamId, 20, cut: false);
+        row.KeyId = Fit(row.Scheme, nameof(row.KeyId), row.KeyId, 20, cut: false);
+    }
+
+    private string? Fit(string scheme, string field, string? value, int max, bool cut)
+    {
+        if (value is null || value.Length <= max)
+        {
+            return value;
+        }
+
+        LogTooLong(scheme, field, max, cut ? "cut to that length" : "left out");
+        return cut ? value[..max] : null;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in provider {Scheme} has a {Field} longer than {Max} characters; the sign-in uses it unchanged, the admin page shows it {Handling}.")]
+    private partial void LogTooLong(string scheme, string field, int max, string handling);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in provider {Scheme} of the admin page is now defined in the code or configuration, which wins; its stored secrets were removed.")]
     private partial void LogTakenOver(string scheme);

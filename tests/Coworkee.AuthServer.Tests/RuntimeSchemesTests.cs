@@ -278,23 +278,6 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
-    public void Startup_fails_clearly_for_a_value_longer_than_its_column()
-    {
-        var handlers = new[] { new ExternalSchemeHandler(ExternalProviderType.OpenIdConnect, typeof(OpenIdConnectHandler)) };
-        var options = new AuthServerOptions();
-        options.External.AddOpenIdConnect("long", "https://id.test/" + new string('a', 500), new string('c', 201), null, p => p.DisplayName = new string('d', 101));
-        options.External.AddOpenIdConnect("fits", "https://id.test", new string('c', 200), null, p => p.DisplayName = new string('d', 100));
-
-        var result = new ExternalProviderValidation(handlers).Validate(null, options);
-
-        result.Failures!.Count().ShouldBe(3);
-        result.Failures!.ShouldAllBe(f => f.StartsWith("Sign-in provider 'long'", StringComparison.Ordinal));
-        result.FailureMessage!.ShouldContain("DisplayName");
-        result.FailureMessage!.ShouldContain("Authority");
-        result.FailureMessage!.ShouldContain("ClientId");
-    }
-
-    [Fact]
     public void The_cache_entry_stays_out_of_the_distributed_cache() =>
         ExternalSchemes.Entry.Flags!.Value.HasFlag(HybridCacheEntryFlags.DisableDistributedCache).ShouldBeTrue();
 

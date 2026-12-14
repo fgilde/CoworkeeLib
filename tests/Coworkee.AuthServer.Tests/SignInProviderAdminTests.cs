@@ -183,6 +183,43 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Values_of_the_code_longer_than_their_columns_sign_in_unchanged_and_are_cut_or_left_out_in_the_table()
+    {
+        var name = "Long " + new string('n', 145);
+        var authority = "http://wide.test/realms/" + new string('a', 576);
+        var providers = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<AuthServerOptions>>().CurrentValue.External.Providers;
+        providers["wide"] = new() { DisplayName = name, Authority = authority, ClientId = "id", RequireHttpsMetadata = false };
+        try
+        {
+            // the start is not stopped
+            new ExternalProviderValidation([new ExternalSchemeHandler(ExternalProviderType.OpenIdConnect, typeof(OpenIdConnectHandler))])
+                .Validate(null, new AuthServerOptions { External = { Providers = { ["wide"] = providers["wide"] } } }).Succeeded.ShouldBeTrue();
+
+            await SyncAsync();
+
+            var row = await app.InDbAsync(db => db.Set<SignInProvider>().AsNoTracking().SingleAsync(p => p.Scheme == "wide", Ct));
+            (row.DisplayName, row.Authority, row.ClientId).ShouldBe((name[..100], null, "id"));
+            app.Warnings.Messages.ShouldContain(m => m.Contains("wide", StringComparison.Ordinal) && m.Contains("DisplayName", StringComparison.Ordinal));
+            app.Warnings.Messages.ShouldContain(m => m.Contains("wide", StringComparison.Ordinal) && m.Contains("Authority", StringComparison.Ordinal));
+            (await SendAsync(new GetSignInProviders())).Value.Providers.Select(p => p.Scheme).ShouldContain("keycloak");
+            using var browser = app.Browser();
+            var page = await browser.GetStringAsync("/Account/Login", Ct);
+            page.ShouldContain(name);
+            using var challenge = await browser.PostAsync("/Account/Login?handler=External", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["provider"] = "wide",
+                ["__RequestVerificationToken"] = Regex.Match(page, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value,
+            }), Ct);
+            challenge.Headers.Location!.ToString().ShouldStartWith(authority);
+        }
+        finally
+        {
+            providers.Remove("wide");
+            await SyncAsync();
+        }
+    }
+
+    [Fact]
     public async Task The_code_takes_over_a_provider_of_the_admin_page_without_its_secrets_and_keeps_label_and_order()
     {
         var acme = (await SendAsync(new CreateSignInProvider(Request("acme", ExternalProviderType.OpenIdConnect) with
