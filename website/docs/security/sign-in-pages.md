@@ -135,13 +135,13 @@ Besides layout and backgrounds a design has these blocks. Each is empty by defau
 | `LanguageSwitch` | `Hidden`, `Globe` (a globe that opens the list) or `List` (a row of links), see [Language switch](#language-switch) | no choice | no |
 | `ProviderPlacement` | `Above` or `Below` the password form; below shows the line *Or sign in with* first | above the password form | no |
 
-The auth server checks every block like a saved design before it renders it: an unknown value is dropped, an address must be a path or an `http(s)` address (an external origin enters the content security policy, a font file's origin `font-src`), an accent must be `#rrggbb`.
+The auth server checks every block like a saved design before it renders it: an unknown value is dropped, an address must be a path or an `http(s)` address (an external origin enters the content security policy), a font file a path or an `https` address, an accent must be `#rrggbb`.
 
 Not every layout or [template](#templates) shows every block: the admin editor shows only what the chosen layout uses (`SignInBlockSets.For(layout, templates)`, a set of `SignInBlocks`). The blocks the built-in layouts share are the page background, the video, both logos, the font, corners, field style, accent, language switch and the provider buttons; the panel, surface, animation, darkening, tilt and logo size follow the layout as in [Options per layout](#options-per-layout).
 
 ### Fonts
 
-The eight fonts come with the library (package `Coworkee.Theming`, licensed under the SIL Open Font License; the licences are in the package under `Fonts/LICENSES`). The auth server serves them itself under `/auth-assets/fonts/{file}`, so no request goes to a font service; the Keycloak theme gets the files of the chosen font in its own resources. An own `FontUrl` loads from its address; its origin enters `font-src` of the auth server's policy.
+The eight fonts come with the library (package `Coworkee.Theming`, licensed under the SIL Open Font License; the licences are in the package under `Fonts/LICENSES`). The auth server serves them itself under `/auth-assets/fonts/{file}`, so no request goes to a font service; the Keycloak theme gets the files of the chosen font in its own resources. An own `FontUrl` that is a path loads from the auth server. One on another site (a public file link, a file of the web app) the auth server fetches itself and serves under `/auth-assets/fonts/own/{file}`, because browsers load a font from another origin only when that site allows it (CORS), which public file links and the web app's files do not; so the policy needs no `font-src`. It fetches only the `FontUrl` of a configured design (the default design and the named ones), over `https`, at most 10 MB, and only a woff2, woff, TrueType or OpenType file (by its first bytes); it keeps the file for an hour, and a file it cannot load leaves the system font (with a warning in the log). The preview of an unsaved design loads a new address directly (its origin then enters `font-src` for the preview); the file shows there only if its site allows it, and after saving in any case.
 
 ### Language switch
 

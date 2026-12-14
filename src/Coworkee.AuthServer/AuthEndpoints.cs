@@ -40,6 +40,7 @@ internal static class AuthEndpoints
         app.MapGet("/", () => Results.Redirect("/Account/Apps")).ExcludeFromDescription();
         app.MapGet(AuthAssets.BasePath + "/{file}", AuthAssets.Serve).ExcludeFromDescription();
         app.MapGet(AuthAssets.BasePath + "/fonts/{file}", AuthAssets.ServeFont).ExcludeFromDescription();
+        app.MapGet(AuthAssets.BasePath + "/fonts/own/{file}", (string file, HttpContext context, SignInOwnFont fonts) => fonts.ServeAsync(file, context)).ExcludeFromDescription();
         app.MapGet("/Account/Language", ChooseLanguageAsync).ExcludeFromDescription();
         app.MapMethods("/connect/authorize", [HttpMethods.Get, HttpMethods.Post], (Delegate)AuthorizeAsync).ExcludeFromDescription();
         app.MapPost("/connect/token", TokenAsync).ExcludeFromDescription();

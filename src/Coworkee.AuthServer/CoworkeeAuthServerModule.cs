@@ -47,6 +47,9 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         // the registration documents are scanned like every upload (ConnectionStrings:antivirus)
         Storage.VirusScanServiceCollectionExtensions.AddCoworkeeVirusScanner(services, context.Configuration);
         services.AddScoped<AuthBrandingProvider>();
+        services.AddSingleton<SignInOwnFont>();
+        services.AddMemoryCache();
+        services.AddHttpClient(SignInOwnFont.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddScoped<SignInLanguages>();
         services.AddSingleton<Application.Localization.ITextTranslator, AuthTextTranslator>();
         services.AddSingleton<AuthClientSeeder>();
@@ -193,8 +196,8 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
     /// The account pages load their scripts from the own origin only (passkeys included) and style inline; after sign-in the browser follows redirects to the clients, which
     /// browsers check against form-action, so the clients' origins are allowed there. Logos and the design's image or video from elsewhere
     /// add their origins to img-src and media-src, the providers' own icons (<paramref name="iconUrls"/>) to img-src. The <see cref="SignInPreview"/> and the captcha test may be framed by the clients' origins as well.
-    /// The sign-in providers' origins (<see cref="ExternalSchemes.Origins"/>) are allowed in form-action too. A design's own font file from elsewhere
-    /// (<paramref name="fontUrls"/>) adds font-src with its origin; without one the policy has no font-src (default-src 'self' serves the bundled fonts).
+    /// The sign-in providers' origins (<see cref="ExternalSchemes.Origins"/>) are allowed in form-action too. A design's own font file from elsewhere that no
+    /// configured design names (an unsaved one in the preview; <see cref="SignInOwnFont"/> serves the configured ones) (<paramref name="fontUrls"/>) adds font-src with its origin; without one the policy has no font-src (default-src 'self' serves the bundled fonts).
     /// </summary>
     internal static string ContentSecurityPolicy(
         AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string>? providerOrigins = null, IReadOnlyCollection<string?>? mediaUrls = null, bool framed = false,
@@ -272,17 +275,21 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         }
 
         Coworkee.Contracts.Theming.SignInDesign design;
+        string? font;
         try
         {
-            design = (await context.RequestServices.GetRequiredService<AuthBrandingProvider>().GetAsync(context.RequestAborted)).Design;
+            var branding = await context.RequestServices.GetRequiredService<AuthBrandingProvider>().GetAsync(context.RequestAborted);
+            (design, font) = (branding.Design, branding.FontFileUrl);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // before the database is migrated
             design = AuthBrandingProvider.Checked(options.Design);
+            font = design.FontUrl is { } url ? context.RequestServices.GetRequiredService<SignInOwnFont>().Address(url) ?? url : null;
         }
 
-        return ([design.MediaUrl, design.BackgroundUrl, design.BackgroundVideoUrl, design.LogoUrl, design.CardLogoUrl], [design.FontUrl]);
+        // a configured own font comes from the auth server itself (SignInOwnFont): no font-src for it
+        return ([design.MediaUrl, design.BackgroundUrl, design.BackgroundVideoUrl, design.LogoUrl, design.CardLogoUrl], [font]);
     }
 
     internal static X509Certificate2 Load(CertificateOptions certificate) => certificate switch

@@ -13,7 +13,7 @@ namespace Coworkee.AuthServer;
 
 public sealed partial class AuthBrandingProvider(
     IServiceProvider services, HybridCache cache, AuthServerOptionsInForce options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http,
-    Microsoft.Extensions.Options.IOptions<SignInTemplateOptions> templates)
+    Microsoft.Extensions.Options.IOptions<SignInTemplateOptions> templates, SignInOwnFont ownFont)
 {
     private static readonly HybridCacheEntryOptions Entry = new() { Expiration = TimeSpan.FromMinutes(1), LocalCacheExpiration = TimeSpan.FromMinutes(1) };
 
@@ -42,7 +42,11 @@ public sealed partial class AuthBrandingProvider(
             design = template.Shown(design);
         }
 
-        return new AuthBranding(configured.DisplayName, design.LogoUrl ?? theme?.Logo ?? configured.LogoUrl, theme?.Css, design) { BaseLayout = template?.BaseLayout };
+        return new AuthBranding(configured.DisplayName, design.LogoUrl ?? theme?.Logo ?? configured.LogoUrl, theme?.Css, design)
+        {
+            BaseLayout = template?.BaseLayout,
+            FontFileUrl = ownFont.Address(design.FontUrl) ?? design.FontUrl,
+        };
     }
 
     /// <summary>"light", "dark" or "system": the color mode setting of the user, else of the installation.</summary>
@@ -110,7 +114,7 @@ public sealed partial class AuthBrandingProvider(
             BackgroundVideoUrl = SafeUrl(design.BackgroundVideoUrl) is { } video && AuthBranding.IsVideo(video) ? video : null,
             FieldStyle = Defined(design.FieldStyle),
             Font = SignInFontFamilies.Canonical(design.Font),
-            FontUrl = SafeUrl(design.FontUrl) is { } font && AuthBranding.HasExtension(font, FontExtensions) ? font : null,
+            FontUrl = CheckedFontUrl(design.FontUrl),
             Corners = Defined(design.Corners),
             LogoUrl = SafeUrl(design.LogoUrl),
             CardLogoUrl = SafeUrl(design.CardLogoUrl),
@@ -127,6 +131,11 @@ public sealed partial class AuthBrandingProvider(
     }
 
     private static readonly string[] FontExtensions = [".woff2", ".woff", ".ttf", ".otf"];
+
+    /// <summary>An own font file: a path on the auth server or an https address, ending in .woff2, .woff, .ttf or .otf; else null.</summary>
+    internal static string? CheckedFontUrl(string? url) =>
+        SafeUrl(url) is { } font && (font.StartsWith('/') || font.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && AuthBranding.HasExtension(font, FontExtensions)
+            ? font : null;
 
     private static T? Defined<T>(T? value) where T : struct, Enum => value is { } v && Enum.IsDefined(v) ? v : null;
 

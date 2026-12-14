@@ -50,8 +50,9 @@ public sealed partial class SignInBlocksTests(AuthApp app) : IAsyncLifetime
         font.Headers.CacheControl!.ToString().ShouldContain("immutable");
     }
 
+    // browsers load a font of another origin only with CORS, which public file links do not send: the auth server serves a configured one itself
     [Fact]
-    public async Task An_uploaded_font_wins_and_its_origin_joins_the_policy()
+    public async Task A_configured_own_font_wins_and_comes_from_the_auth_server()
     {
         Options.Design = new SignInDesign { Layout = SignInLayouts.Card, Font = "Montserrat", FontUrl = "https://files.test/brand.woff2" };
 
@@ -59,9 +60,79 @@ public sealed partial class SignInBlocksTests(AuthApp app) : IAsyncLifetime
         var html = await response.Content.ReadAsStringAsync(Ct);
 
         html.ShouldContain("font-family:\"SignInFont\"");
-        html.ShouldContain("url(\"https://files.test/brand.woff2\") format(\"woff2\")");
         html.ShouldContain("--font:\"SignInFont\",system-ui,sans-serif");
         html.ShouldNotContain("font-family:\"Montserrat\"");
+        html.ShouldNotContain("https://files.test");
+        response.Headers.GetValues("Content-Security-Policy").Single().ShouldNotContain("font-src");
+        var file = html[(html.IndexOf("url(\"", StringComparison.Ordinal) + 5)..];
+        file = file[..file.IndexOf('"', StringComparison.Ordinal)];
+        file.ShouldStartWith(AuthAssets.BasePath + "/fonts/own/");
+        file.ShouldEndWith(".woff2");
+        html.ShouldContain($"url(\"{file}\") format(\"woff2\")");
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var font = await app.Browser().GetAsync(file, Ct);
+            font.StatusCode.ShouldBe(HttpStatusCode.OK);
+            font.Content.Headers.ContentType!.MediaType.ShouldBe("font/woff2");
+            (await font.Content.ReadAsByteArrayAsync(Ct)).ShouldBe("wOF2font"u8.ToArray());
+        }
+
+        // fetched once, then kept
+        app.FontHttp.Requests.Select(r => r.Url.ToString()).ShouldBe(["https://files.test/brand.woff2"]);
+    }
+
+    [Fact]
+    public async Task A_named_designs_own_font_is_served_as_well()
+    {
+        Options.Design = new SignInDesign
+        {
+            ActiveDesign = "night", Designs = [new NamedSignInDesign { Key = "night", Name = "Night", FontUrl = "https://files.test/night.ttf" }],
+        };
+
+        var html = await GetAsync("/Account/Login");
+        var file = html[(html.IndexOf(AuthAssets.BasePath + "/fonts/own/", StringComparison.Ordinal))..];
+        file = file[..file.IndexOf('"', StringComparison.Ordinal)];
+        app.FontHttp.Respond = () => new(HttpStatusCode.OK) { Content = new ByteArrayContent([0, 1, 0, 0, 7]) };
+
+        using var font = await app.Browser().GetAsync(file, Ct);
+
+        html.ShouldContain("format(\"truetype\")");
+        font.StatusCode.ShouldBe(HttpStatusCode.OK);
+        font.Content.Headers.ContentType!.MediaType.ShouldBe("font/ttf");
+    }
+
+    // no open proxy: only the font of a configured design, only a font file
+    [Fact]
+    public async Task The_auth_server_fetches_no_other_address_and_no_other_file()
+    {
+        Options.Design = new SignInDesign { Layout = SignInLayouts.Card, FontUrl = "https://files.test/fake.woff2" };
+        var html = await GetAsync("/Account/Login");
+        var file = html[(html.IndexOf(AuthAssets.BasePath + "/fonts/own/", StringComparison.Ordinal))..];
+        file = file[..file.IndexOf('"', StringComparison.Ordinal)];
+        app.FontHttp.Respond = () => new(HttpStatusCode.OK) { Content = new StringContent("<html>not a font</html>") };
+
+        using var fake = await app.Browser().GetAsync(file, Ct);
+        using var other = await app.Browser().GetAsync(AuthAssets.BasePath + "/fonts/own/" + SignInOwnFont.FileName("https://files.test/other.woff2"), Ct);
+
+        fake.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        other.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        app.FontHttp.Requests.Select(r => r.Url.ToString()).ShouldBe(["https://files.test/fake.woff2"]);
+        app.Warnings.Messages.ShouldContain(m => m.Contains("https://files.test/fake.woff2", StringComparison.Ordinal) && m.Contains("not a woff2", StringComparison.Ordinal));
+    }
+
+    // an unsaved font in the preview is no configured one: the page names its address, and its origin joins font-src
+    [Fact]
+    public async Task An_unsaved_own_font_in_the_preview_keeps_its_address()
+    {
+        var design = Uri.EscapeDataString("""{"layout":"Card","fontUrl":"https://files.test/new.woff2"}""");
+        using var request = new HttpRequestMessage(HttpMethod.Get, SignInPreview.Path + "?design=" + design);
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+
+        using var response = await app.Browser().SendAsync(request, Ct);
+        var html = await response.Content.ReadAsStringAsync(Ct);
+
+        html.ShouldContain("url(\"https://files.test/new.woff2\") format(\"woff2\")");
         response.Headers.GetValues("Content-Security-Policy").Single().ShouldContain("font-src 'self' https://files.test;");
     }
 
@@ -109,7 +180,7 @@ public sealed partial class SignInBlocksTests(AuthApp app) : IAsyncLifetime
         Pins.ShouldMatch(Pins.Normalize(await GetAsync("/Account/Login")), "card-login.html");
     }
 
-    public static TheoryData<string> Hostile => ["accent", "font", "font-url-script", "font-url-exe", "field-style", "corners"];
+    public static TheoryData<string> Hostile => ["accent", "font", "font-url-script", "font-url-exe", "font-url-http", "field-style", "corners"];
 
     [Theory]
     [MemberData(nameof(Hostile))]
@@ -121,6 +192,7 @@ public sealed partial class SignInBlocksTests(AuthApp app) : IAsyncLifetime
             "font" => new SignInDesign { Layout = SignInLayouts.Card, Font = "../x" },
             "font-url-script" => new SignInDesign { Layout = SignInLayouts.Card, FontUrl = "javascript:x" },
             "font-url-exe" => new SignInDesign { Layout = SignInLayouts.Card, FontUrl = "https://x.test/a.exe" },
+            "font-url-http" => new SignInDesign { Layout = SignInLayouts.Card, FontUrl = "http://x.test/a.woff2" },
             "field-style" => new SignInDesign { Layout = SignInLayouts.Card, FieldStyle = (SignInFieldStyle)99 },
             _ => new SignInDesign { Layout = SignInLayouts.Card, Corners = (SignInCorners)99 },
         };
