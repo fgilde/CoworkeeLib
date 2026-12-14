@@ -79,7 +79,7 @@ public sealed class UserFieldExportImportTests(ODataApp app) : IAsyncLifetime
     [Fact]
     public async Task An_export_has_one_readable_column_per_field_and_reads_back()
     {
-        var header = (await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct)).Split("\r\n")[0].Split(',');
+        var header = (await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct)).Split("\r\n")[0].Split(';');
         header.ShouldNotContain("Properties");
         header[^FieldKeys.Length..].Order(StringComparer.Ordinal).ShouldBe(FieldKeys.Order(StringComparer.Ordinal));
         header.Count(h => h.Equals(BuiltInUserFields.Country, StringComparison.OrdinalIgnoreCase)).ShouldBe(1);
@@ -100,7 +100,7 @@ public sealed class UserFieldExportImportTests(ODataApp app) : IAsyncLifetime
 
         var csv = await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct);
         csv.ShouldContain("2024-02-01");
-        csv.ShouldContain("\"Accepted on 2026-12-13 10:15:30 UTC, version 2\"");
+        csv.ShouldContain(";Accepted on 2026-12-13 10:15:30 UTC, version 2");
 
         foreach (var (file, name) in new[] { (xlsx, "users.xlsx"), (Encoding.UTF8.GetBytes(csv), "users.csv") })
         {
@@ -116,7 +116,7 @@ public sealed class UserFieldExportImportTests(ODataApp app) : IAsyncLifetime
     {
         var csv = await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv&columns=" + Uri.EscapeDataString("Email:Email,company:Company") + Eve, Ct);
 
-        csv.Split("\r\n")[0].ShouldBe("Email,Company");
+        csv.Split("\r\n")[0].ShouldBe("Email;Company");
         var sheet = await UploadAsync(Encoding.UTF8.GetBytes(csv.Replace("Acme", "Initech", StringComparison.Ordinal)), "users.csv");
         sheet.Columns.Select(c => c.SuggestedField).ShouldBe(["Email", "company"]);
         (await StartAsync(sheet, ["Email", "company"])).Updated.ShouldBe(1);
@@ -187,11 +187,11 @@ public sealed class UserFieldExportImportTests(ODataApp app) : IAsyncLifetime
             UserFieldProfile.Editable, false, null, null), Ct);
         created.StatusCode.ShouldBe(HttpStatusCode.OK, await created.Content.ReadAsStringAsync(Ct));
         await SetStoredAsync("""{"badge":"B-1","company":"Acme"}""");
-        (await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct)).Split("\r\n")[0].Split(',').ShouldContain("badge");
+        (await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct)).Split("\r\n")[0].Split(';').ShouldContain("badge");
 
         (await Admin.PostAsync("/api/v1/identity/user-fields/badge/archive", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        (await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct)).Split("\r\n")[0].Split(',').ShouldNotContain("badge");
+        (await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct)).Split("\r\n")[0].Split(';').ShouldNotContain("badge");
         var sheet = await UploadAsync(Encoding.UTF8.GetBytes("Email;company\r\neve@acme.test;Initech\r\n"), "users.csv");
         (await StartAsync(sheet, ["Email", "company"])).Updated.ShouldBe(1);
         (await StoredAsync()).ShouldBe("""{"badge":"B-1","company":"Initech"}""");
