@@ -47,7 +47,8 @@ internal static class AddCommand
         var file = result.GetValue(SpecFile);
         var target = file is null ? OptionChanges.Apply(current, words, remove) : Target(solution, NewCommand.ReadSpec(file.FullName));
         var migration = file is null ? OptionChanges.MigrationName(words, remove) : "AppUpdate";
-        return await RunAsync(solution, current, target, migration, new ApplyOptions(result.GetValue(DryRun), remove, result.GetValue(TemplateSource), Migration: !result.GetValue(NoMigration)), cancellationToken);
+        return await RunAsync(solution, current, target, migration,
+            new ApplyOptions(result.GetValue(DryRun), remove, result.GetValue(TemplateSource), Migration: !result.GetValue(NoMigration), SpecFolder: file?.DirectoryName), cancellationToken);
     }
 
     public static async Task<int> RunAsync(Solution solution, AppSpec current, AppSpec target, string migration, ApplyOptions options, CancellationToken cancellationToken)
@@ -64,7 +65,23 @@ internal static class AddCommand
 
         var additions = Additions(solution, target);
         var before = SpecOptions.Resolve(current);
-        var changed = SpecOptions.Resolve(target).Where(v => before[v.Key] != v.Value).Select(v => $"{v.Key}: {before[v.Key] ?? "-"} -> {v.Value ?? "-"}").ToList();
+        // a new logo or sign-in media of a spec comes from the spec's folder into the web client, like with coworkee new
+        var targetValues = SpecOptions.Resolve(target);
+        var files = options.SpecFolder is null ? [] : OptionCatalog.All
+            .Where(o => o.Kind == OptionKind.File && targetValues[o.Id] is { } value && value != o.Default && !SpecValidator.IsWebAddress(value)
+                && Assets.TemplateValue(o.Id, value) != before[o.Id])
+            .Select(o => o.Id).ToHashSet();
+        foreach (var id in files)
+        {
+            if (SpecValidator.FileProblem(id, targetValues[id]!, options.SpecFolder, trusted: false) is { } problem)
+            {
+                throw new CliException($"{id}: '{targetValues[id]}' {problem}.");
+            }
+        }
+
+        // files compare as the template gets them: logo.svg, /media/welcome.mp4
+        var after = targetValues.ToDictionary(v => v.Key, v => v.Value is null ? null : Assets.TemplateValue(v.Key, v.Value));
+        var changed = after.Where(v => before[v.Key] != v.Value).Select(v => $"{v.Key}: {before[v.Key] ?? "-"} -> {v.Value ?? "-"}").ToList();
         if (changed.Count == 0 && additions.Count == 0)
         {
             Console.WriteLine("Nothing to change: the app has these options already.");
@@ -82,7 +99,6 @@ internal static class AddCommand
         }
 
         ApplyResult? applied = null;
-        var after = SpecOptions.Resolve(target);
         // options the template knows nothing of (git, the deploy workflow) need no template run
         if (changed.Count > 0 && after.Where(v => before[v.Key] != v.Value).All(v => OptionCatalog.Find(v.Key) is { TemplateSymbol: false }))
         {
@@ -111,6 +127,11 @@ internal static class AddCommand
         {
             Console.WriteLine("Skipped: the files above conflict with your changes, so nothing was removed. Take the option out by hand.");
             return 1;
+        }
+
+        if (files.Count > 0)
+        {
+            Assets.Copy(new NewSettings(target, options.SpecFolder!, solution.Root, null), targetValues, files.Contains);
         }
 
         await GenerateAsync(solution, target, additions, migration, options, cancellationToken);

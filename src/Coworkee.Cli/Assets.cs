@@ -13,17 +13,19 @@ internal static class Assets
         _ => value,
     };
 
-    public static void Copy(NewSettings settings, IReadOnlyDictionary<string, string?> values)
+    /// <summary>The files of the spec's options into the web client; <paramref name="include"/> narrows them (coworkee add: the changed ones), default: the ones the spec sets.</summary>
+    public static void Copy(NewSettings settings, IReadOnlyDictionary<string, string?> values, Func<string, bool>? include = null)
     {
+        include ??= id => SpecOptions.IsSet(settings.Spec, id);
         var wwwroot = Path.Combine(settings.Output, "src", $"{settings.Spec.Name}.Web.Client", "wwwroot");
-        if (SpecOptions.IsSet(settings.Spec, "logo") && values["logo"] is { } logo)
+        if (include("logo") && values["logo"] is { } logo)
         {
             Copy(settings, "logo", logo, wwwroot);
         }
 
         foreach (var id in new[] { "signInMedia", "signInBackground" })
         {
-            if (SpecOptions.IsSet(settings.Spec, id) && OptionCatalog.IsActive(OptionCatalog.Find(id)!, values) && values[id] is { } media && !SpecValidator.IsWebAddress(media))
+            if (include(id) && OptionCatalog.IsActive(OptionCatalog.Find(id)!, values) && values[id] is { } media && !SpecValidator.IsWebAddress(media))
             {
                 Copy(settings, id, media, Path.Combine(wwwroot, "media"));
             }

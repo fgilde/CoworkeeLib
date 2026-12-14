@@ -195,6 +195,28 @@ public sealed class ExistingAppTests
     }
 
     [Fact]
+    public async Task Show_the_changes_puts_a_new_logo_next_to_the_spec_coworkee_add_reads()
+    {
+        using var folder = new TempFolder();
+        var root = App(folder, new AppSpec { Name = "Shop" });
+        var logo = folder.File("brand.svg");
+        File.WriteAllText(logo, "<svg/>");
+        string? written = null;
+        var main = Studio.Create(folder, (start, _, _) =>
+        {
+            written = File.ReadAllText(start.ArgumentList[3]);
+            File.Exists(Path.Combine(Path.GetDirectoryName(start.ArgumentList[3])!, "brand.svg")).ShouldBeTrue();
+            return Task.FromResult(0);
+        }, new Model.StudioSettings { Location = folder.Path, CliPath = "C:/tools/Coworkee.Cli.dll" });
+        main.OpenApp(root);
+        main.Option("logo").Value = logo;
+
+        await main.Generate.StartAsync();
+
+        SpecJson.Read(written!).Branding!.Logo.ShouldBe("brand.svg");
+    }
+
+    [Fact]
     public void The_add_command_line_carries_dry_run_and_the_template_source() =>
         CommandLine.Add("spec.json", dryRun: true, "t.nupkg").ShouldBe(["add", "--spec", "spec.json", "--dry-run", "--template-source", "t.nupkg"]);
 }
