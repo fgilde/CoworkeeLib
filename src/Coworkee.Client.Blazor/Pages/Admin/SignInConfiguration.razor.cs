@@ -117,6 +117,8 @@ public partial class SignInConfiguration
 
     [Inject] private IEnumerable<ClientAppConfiguration> Registrations { get; set; } = null!;
 
+    [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
+
     [Inject] private CoworkeeClientOptions Options { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
@@ -330,6 +332,12 @@ public partial class SignInConfiguration
     private bool Shows(string property) => !Covers(_hidden, property);
 
     private string Hint(string property, string text) => Locked(property) ? $"{text} {L["Set in the configuration"]}" : text;
+
+    private void SetNameEntry(NameEntry entry)
+    {
+        _registration!.NameEntry = entry;
+        Changed();
+    }
 
     private void SetAllowedEmails(List<string>? emails) => _registration!.AllowedEmails = [.. emails ?? []];
 

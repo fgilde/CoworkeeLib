@@ -1,0 +1,14 @@
+<MudDialog Class="@MudBlazor.Extensions.Helper.MudExCss.Classes.Dialog.Initial" data-testid="user-field-delete-values-dialog">
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudAlert Severity="Severity.Warning" Dense="true">@L["The values of {0} are removed from every user and its key becomes free. This cannot be undone.", Label]</MudAlert>
+            <MudTextField T="string" @bind-Value="_typed" Immediate="true" Label="@L["Type {0} to confirm", Key]" Variant="Variant.Outlined" AutoFocus="true"
+                          data-testid="user-field-delete-values-key" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" data-testid="user-field-delete-values-cancel">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@(_typed != Key)" OnClick="() => Dialog.Close(DialogResult.Ok(true))"
+                   data-testid="user-field-delete-values-confirm">@L["Delete stored values"]</MudButton>
+    </DialogActions>
+</MudDialog>

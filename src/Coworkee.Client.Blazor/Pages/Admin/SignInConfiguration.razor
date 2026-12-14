@@ -182,6 +182,40 @@ else
                             </MudPaper>
                             @if (_registration is { } options)
                             {
+                                @if (Shows(nameof(RegistrationOptions.NameEntry)))
+                                {
+                                    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-name-entry">
+                                        <div class="cw-signin-card-head">
+                                            <MudIcon Icon="@Icons.Material.Outlined.Badge" />
+                                            <div>
+                                                <MudText Typo="Typo.h6">@L["Name"]</MudText>
+                                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                                    @Hint(nameof(RegistrationOptions.NameEntry), L["How the registration asks for the name: two fields, or one split at its first blank."])
+                                                </MudText>
+                                            </div>
+                                        </div>
+                                        <MudToggleGroup T="NameEntry" Value="options.NameEntry" ValueChanged="SetNameEntry" Color="Color.Primary" Outlined="true" Delimiters="true"
+                                                        Size="Size.Small" Disabled="@Locked(nameof(RegistrationOptions.NameEntry))" data-testid="sign-in-name-entry-toggle">
+                                            <MudToggleItem Value="NameEntry.Separate" Text="@L["First and last name"]" />
+                                            <MudToggleItem Value="NameEntry.Single" Text="@L["Full name"]" />
+                                        </MudToggleGroup>
+                                    </MudPaper>
+                                }
+                                <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-user-fields">
+                                    <div class="cw-signin-card-head">
+                                        <MudIcon Icon="@Icons.Material.Outlined.DynamicForm" />
+                                        <div>
+                                            <MudText Typo="Typo.h6">@L["User fields"]</MudText>
+                                            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                                @L["What the registration asks besides email and password, what users see on their profile and which consents they give."]
+                                            </MudText>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" Href="@Links.Href("/admin/user-fields")"
+                                                   data-testid="sign-in-edit-user-fields">@L["Edit user fields"]</MudButton>
+                                    </div>
+                                </MudPaper>
                                 @if (Shows(nameof(RegistrationOptions.AllowedEmails)))
                                 {
                                     <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-allowed-emails">

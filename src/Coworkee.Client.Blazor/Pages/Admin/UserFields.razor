@@ -1,0 +1,141 @@
+@attribute [Authorize(Policy = PermissionPolicy.Prefix + SettingsPermissions.Manage)]
+@using Coworkee.Contracts.Identity
+
+<style>
+    .cw-user-fields { border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); overflow: hidden; }
+    .cw-user-field { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 4px; min-height: 60px; background: var(--mud-palette-surface);
+                     border-top: 1px solid var(--mud-palette-lines-default); }
+    .cw-user-fields > .cw-user-field:first-child, .cw-user-fields .mud-drop-zone > .cw-user-field:first-child { border-top: 0; }
+    .cw-user-field-drag { width: 20px; flex: none; color: var(--mud-palette-text-disabled); cursor: grab; }
+    .cw-user-field-spacer { width: 20px; flex: none; }
+    .cw-user-field-tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--mud-palette-background-gray); }
+    .cw-user-field-text { flex: 1 1 auto; min-width: 0; }
+    .cw-user-field-text .mud-typography { overflow-wrap: anywhere; }
+    .cw-user-field-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cw-user-field.archived { opacity: .7; }
+</style>
+
+<PageHeader Title="User fields" Description="Fields of the user profile: what registration asks, what users and administrators see, consents.">
+    @if (_system)
+    {
+        <MudSwitch T="bool" @bind-Value="_showDeleted" Label="@L["Show deleted fields"]" Color="Color.Primary" Class="ma-0" data-testid="user-fields-show-deleted" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="AddAsync" Disabled="_fields is null"
+                   data-testid="user-fields-add">@L["Add user field"]</MudButton>
+    }
+</PageHeader>
+<RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.Type("UserField")" OnEvent="_ => LoadAsync()" />
+
+@if (!_system)
+{
+    <MudAlert Severity="Severity.Info" data-testid="user-fields-system-only">@L["Only the system tenant manages the user fields."]</MudAlert>
+}
+else if (_fields is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    var active = Active;
+    @if (active.Count == 0)
+    {
+        <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2" data-testid="user-fields-empty">
+            <MudIcon Icon="@Icons.Material.Outlined.DynamicForm" Size="Size.Large" Color="Color.Primary" />
+            <MudText Typo="Typo.body1">@L["No user fields yet."]</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <div class="cw-user-fields" data-testid="user-fields-list">
+            @* a new list (loaded, reordered) builds a new container: its drop zone keeps the order it showed otherwise *@
+            <MudDropContainer @key="active" T="UserFieldAdminDto" Items="active" ItemsSelector="@((_, _) => true)" ItemDropped="DroppedAsync" ItemDisabled="_ => _reordering">
+                <ChildContent>
+                    <MudDropZone T="UserFieldAdminDto" Identifier="fields" AllowReorder="true" />
+                </ChildContent>
+                <ItemRenderer>
+                    @Row(context, active)
+                </ItemRenderer>
+            </MudDropContainer>
+        </div>
+    }
+
+    @if (_showDeleted && Archived.Count > 0)
+    {
+        <MudText Typo="Typo.subtitle2" Class="mt-6 mb-2">@L["Deleted fields"]</MudText>
+        <div class="cw-user-fields" data-testid="user-fields-archived">
+            @foreach (var field in Archived)
+            {
+                @Row(field, null)
+            }
+        </div>
+    }
+}
+
+@code {
+    private RenderFragment Row(UserFieldAdminDto dto, IReadOnlyList<UserFieldAdminDto>? order) => __builder =>
+    {
+        var field = dto.Field;
+        var index = order is null ? -1 : order.ToList().IndexOf(dto);
+        <div class="@($"cw-user-field{(dto.Archived ? " archived" : string.Empty)}")" data-key="@field.Key">
+            @if (order is null)
+            {
+                <span class="cw-user-field-spacer"></span>
+            }
+            else
+            {
+                <MudTooltip Text="@L["Drag to reorder"]">
+                    <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" Class="cw-user-field-drag" />
+                </MudTooltip>
+            }
+            <span class="cw-user-field-tile"><MudIcon Icon="@UserFieldTypes.Icon(field.Type)" Color="Color.Primary" Size="Size.Small" /></span>
+            <div class="cw-user-field-text">
+                <div class="d-flex align-center flex-wrap gap-2">
+                    <MudText Typo="Typo.body1">@L[UserFieldValues.PlainLabel(field.Label)]</MudText>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@(field.Source == UserFieldSource.Ui ? null : Icons.Material.Outlined.Lock)" Class="ma-0"
+                             data-source="@field.Source">@L[SourceText(field.Source)]</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(field.Registration == UserFieldRegistration.Hidden ? Color.Default : Color.Primary)" Class="ma-0"
+                             data-registration="@field.Registration">@RegistrationText(field)</MudChip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" data-profile="@field.Profile">@L[ProfileText(field.Profile)]</MudChip>
+                    @if (field.AdminColumn)
+                    {
+                        <MudTooltip Text="@L["Column in the user table"]">
+                            <MudIcon Icon="@Icons.Material.Outlined.ViewColumn" Size="Size.Small" Class="mud-text-secondary" data-testid="user-field-column" />
+                        </MudTooltip>
+                    }
+                    @if (dto.Overridden.Count > 0 && field.Source != UserFieldSource.Ui)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning" Class="ma-0" data-testid="user-field-changed">@L["Changed here"]</MudChip>
+                    }
+                </div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    <span class="cw-user-field-key">@field.Key</span> · @L[UserFieldTypes.Name(field.Type)]@(field.Claim is { Length: > 0 } claim ? $" · {L["Claim {0}", claim]}" : string.Empty)
+                </MudText>
+            </div>
+            <MudMenu Icon="@Icons.Material.Outlined.MoreVert" Size="Size.Small" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@L["Actions"]"
+                     data-testid="@($"user-field-menu-{field.Key}")">
+                @if (!dto.Archived)
+                {
+                    <MudMenuItem Icon="@Icons.Material.Outlined.Edit" OnClick="() => EditAsync(dto)" data-testid="user-field-edit">@L["Edit"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ArrowUpward" OnClick="() => MoveAsync(dto, index - 1)" Disabled="@(_reordering || index <= 0)"
+                                 data-testid="user-field-up">@L["Move up"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.ArrowDownward" OnClick="() => MoveAsync(dto, index + 1)" Disabled="@(_reordering || index == order!.Count - 1)"
+                                 data-testid="user-field-down">@L["Move down"]</MudMenuItem>
+                    @if (field.Source != UserFieldSource.Ui && dto.Overridden.Count > 0)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.Restore" OnClick="() => ResetAsync(dto)" data-testid="user-field-reset">@L["Reset to the code's values"]</MudMenuItem>
+                    }
+                    @if (field.Source == UserFieldSource.Ui)
+                    {
+                        <MudMenuItem Icon="@Icons.Material.Outlined.Delete" IconColor="Color.Error" OnClick="() => ArchiveAsync(dto)" data-testid="user-field-delete">@L["Delete"]</MudMenuItem>
+                    }
+                }
+                else
+                {
+                    <MudMenuItem Icon="@Icons.Material.Outlined.RestoreFromTrash" OnClick="() => RestoreAsync(dto)" data-testid="user-field-restore">@L["Restore"]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Outlined.DeleteForever" IconColor="Color.Error" OnClick="() => DeleteValuesAsync(dto)" data-testid="user-field-delete-values">
+                        @L["Delete stored values"]
+                    </MudMenuItem>
+                }
+            </MudMenu>
+        </div>
+    };
+}

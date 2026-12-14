@@ -72,7 +72,7 @@
                 default:
                     <MudTextField T="string" Label="@label" Value="Text(key)" ValueChanged="v => SetAsync(field, Node(v))" InputType="InputTypeOf(field.Type)"
                                   MaxLength="@(field.MaxLength ?? 524288)" Counter="field.MaxLength" Lines="@(field.Type == UserFieldType.MultilineText ? 3 : 1)"
-                                  AutoGrow="@(field.Type == UserFieldType.MultilineText)" Disabled="disabled" Required="Asked(field)" Immediate="true"
+                                  Sizing="@(field.Type == UserFieldType.MultilineText ? InputSizing.Auto : InputSizing.Fixed)" Disabled="disabled" Required="Asked(field)" Immediate="true"
                                   HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     break;
             }
