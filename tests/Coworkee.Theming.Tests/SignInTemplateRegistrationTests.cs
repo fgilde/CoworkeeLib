@@ -72,4 +72,22 @@ public sealed class SignInTemplateRegistrationTests(ThemeApp app) : IAsyncLifeti
             Description = "A frame", ThumbnailUrl = "https://cdn.test/frame.png", BaseLayout = SignInLayouts.Split, Supports = SignInBlocks.Font,
         });
     }
+
+    [Fact]
+    public void A_template_shows_only_the_blocks_it_supports()
+    {
+        var template = new SignInTemplateRegistration("Frame", "Frame") { Supports = SignInBlocks.Font | SignInBlocks.CardLogo };
+        var design = new SignInDesign
+        {
+            Layout = "Frame", Font = "Inter", CardLogoUrl = "/word.svg", BackgroundVideoUrl = "/v/sky.mp4", Accent = "#002c61", MediaSide = SignInMediaSide.Left,
+            ProviderPlacement = SignInProviderPlacement.Below, ShowAppName = false, Texts = new SignInTexts { Title = "Hi" },
+        };
+
+        var shown = template.Shown(design);
+
+        (shown.Layout, shown.Font, shown.CardLogoUrl, shown.ShowAppName).ShouldBe(("Frame", "Inter", "/word.svg", false));
+        shown.Texts.ShouldBeSameAs(design.Texts);
+        (shown.BackgroundVideoUrl, shown.Accent, shown.MediaSide, shown.ProviderPlacement).ShouldBe((null, null, null, null));
+        design.BackgroundVideoUrl.ShouldBe("/v/sky.mp4");
+    }
 }

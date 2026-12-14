@@ -144,7 +144,8 @@ public class AuthApp : DatabaseFixture
         // a sign-in template with its view in this assembly (Pages/_DesignTestFrame.cshtml, wwwroot/test-frame.css) and one whose view is missing
         builder.WebHost.UseWebRoot(Path.Combine(AppContext.BaseDirectory, "wwwroot"));
         builder.Services.AddRazorPages().AddApplicationPart(typeof(AuthApp).Assembly);
-        builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo);
+        builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo
+            | Coworkee.Contracts.Theming.SignInBlocks.LanguageSwitch);
         builder.Services.AddSignInTemplate("Ghost", "Ghost");
         builder.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Warnings);
         if (FileStore)

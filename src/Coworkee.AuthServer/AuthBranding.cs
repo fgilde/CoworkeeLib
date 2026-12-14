@@ -18,8 +18,11 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
 
     public string Layout => Design.Layout ?? SignInLayouts.Default;
 
-    /// <summary>What <see cref="Layout"/> shows (<see cref="SignInLayoutOptions.For"/>); the pages leave out what it does not.</summary>
-    public SignInLayoutOptions Options => SignInLayoutOptions.For(Layout);
+    /// <summary>The built-in layout a registered template is based on; null for a built-in layout.</summary>
+    public string? BaseLayout { get; init; }
+
+    /// <summary>What <see cref="Layout"/> (a template: its <see cref="BaseLayout"/>) shows (<see cref="SignInLayoutOptions.For"/>); the pages leave out what it does not.</summary>
+    public SignInLayoutOptions Options => SignInLayoutOptions.For(BaseLayout ?? Layout);
 
     /// <summary>
     /// The Razor layout of <see cref="Layout"/>: _Design{Layout}.cshtml next to the pages; the card for the former Glass and Aurora (unless the app has a view

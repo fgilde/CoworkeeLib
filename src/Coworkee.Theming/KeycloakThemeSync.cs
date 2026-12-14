@@ -91,9 +91,10 @@ internal sealed class KeycloakThemeSync : IHostedService, IDisposable
             var theme = await scope.ServiceProvider.GetRequiredService<IDispatcher>().SendAsync(new GetCurrentTheme(), cancellationToken);
             // Keycloak cannot know the browser's theme: the design the default theme names
             var design = OnWeb(_design.CurrentValue.For(theme.IsSuccess ? SignInDesign.KeyOf(theme.Value.Options) : null), options);
-            // a registered template is written as the layout it builds on, in its font
+            // a registered template is written as the layout it builds on, with the blocks it supports
             if (_templates.Value.Templates.FirstOrDefault(t => string.Equals(t.Name, design.Layout, StringComparison.OrdinalIgnoreCase)) is { } template)
             {
+                design = template.Shown(design);
                 design.Layout = template.BaseLayout;
             }
 

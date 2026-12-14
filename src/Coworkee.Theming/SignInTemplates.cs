@@ -25,6 +25,58 @@ public sealed record SignInTemplateRegistration(string Name, string DisplayName)
 
     /// <summary>The blocks of a design the template shows; the admin editor hides the others.</summary>
     public SignInBlocks Supports { get; init; } = SignInBlockSets.WithBrand;
+
+    /// <summary>
+    /// <paramref name="design"/> as this template shows it: a copy without the blocks it does not support (<see cref="Supports"/>; the admin editor hides
+    /// them, so stored values of them could not be cleared) and without a media side (the editor offers none for a template).
+    /// </summary>
+    public SignInDesign Shown(SignInDesign design)
+    {
+        var shown = design.With(design);
+        bool Has(SignInBlocks block) => (Supports & block) != 0;
+        if (!Has(SignInBlocks.PageBackground))
+        {
+            (shown.BackgroundUrl, shown.PageFill) = (null, null);
+        }
+
+        if (!Has(SignInBlocks.BackgroundVideo))
+        {
+            shown.BackgroundVideoUrl = null;
+        }
+
+        if (!Has(SignInBlocks.Panel))
+        {
+            (shown.MediaUrl, shown.PanelFill) = (null, null);
+        }
+
+        shown.MediaSide = null;
+        shown.Surface = Has(SignInBlocks.Surface) ? shown.Surface : null;
+        shown.Animation = Has(SignInBlocks.Animation) ? shown.Animation : null;
+        shown.BackgroundDim = Has(SignInBlocks.Dim) ? shown.BackgroundDim : null;
+        shown.Tilt = Has(SignInBlocks.Tilt) ? shown.Tilt : null;
+        shown.LogoSize = Has(SignInBlocks.LogoSize) ? shown.LogoSize : null;
+        if (!Has(SignInBlocks.Logo))
+        {
+            (shown.LogoUrl, shown.LogoPlacement) = (null, null);
+        }
+
+        shown.CardLogoUrl = Has(SignInBlocks.CardLogo) ? shown.CardLogoUrl : null;
+        if (!Has(SignInBlocks.Font))
+        {
+            (shown.Font, shown.FontUrl) = (null, null);
+        }
+
+        shown.Corners = Has(SignInBlocks.Corners) ? shown.Corners : null;
+        shown.FieldStyle = Has(SignInBlocks.FieldStyle) ? shown.FieldStyle : null;
+        shown.Accent = Has(SignInBlocks.Accent) ? shown.Accent : null;
+        shown.LanguageSwitch = Has(SignInBlocks.LanguageSwitch) ? shown.LanguageSwitch : null;
+        if (!Has(SignInBlocks.ProviderButtons))
+        {
+            (shown.ProviderButtons, shown.ProviderButtonColors, shown.ProviderPlacement) = (null, null, null);
+        }
+
+        return shown;
+    }
 }
 
 /// <summary>The registered sign-in templates (<see cref="Microsoft.Extensions.DependencyInjection.SignInTemplateServiceCollectionExtensions.AddSignInTemplate"/>).</summary>

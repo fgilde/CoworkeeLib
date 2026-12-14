@@ -69,6 +69,37 @@ public sealed class SignInTemplateTests(AuthApp app) : IAsyncLifetime
         frame.ShouldContain("data-testid=\"language-switch\"");
     }
 
+    // TestFrame supports font, card logo and language switch only: the editor hides the rest, so stored values of it must not show either
+    [Fact]
+    public async Task A_template_shows_only_the_blocks_it_supports()
+    {
+        Options.Design = new SignInDesign
+        {
+            Layout = "TestFrame", Font = "Montserrat", BackgroundVideoUrl = "/v/sky.mp4", Animation = SignInAnimation.Aurora, BackgroundDim = 40,
+            Accent = "#002c61", FieldStyle = SignInFieldStyle.Inline, LogoPlacement = SignInLogoPlacement.PageTopLeft, Corners = SignInCorners.Square,
+        };
+
+        var html = await GetAsync("/Account/Login");
+
+        html.ShouldContain("Montserrat");
+        html.ShouldNotContain("design-background-video");
+        html.ShouldNotContain("design-aurora");
+        html.ShouldNotContain("--signal:#002c61");
+        html.ShouldNotContain("fields-inline");
+        html.ShouldNotContain("page-brand");
+        html.ShouldNotContain("--radius:0");
+    }
+
+    [Fact]
+    public void A_template_takes_the_options_of_its_base_layout()
+    {
+        var design = new SignInDesign { Layout = "TestFrame", PanelFill = new SignInFill { Color = "#112233" } };
+
+        // the card has no panel; without the base layout the template name got the generic options, with a panel
+        new AuthBranding("App", null, null, design) { BaseLayout = SignInLayouts.Card }.PanelFill.ShouldBeNull();
+        new AuthBranding("App", null, null, design) { BaseLayout = SignInLayouts.Split }.PanelFill.ShouldNotBeNull();
+    }
+
     [Fact]
     public async Task A_template_without_its_view_falls_back_to_the_default_layout_and_warns()
     {

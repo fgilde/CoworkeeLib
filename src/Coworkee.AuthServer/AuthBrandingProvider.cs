@@ -12,7 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coworkee.AuthServer;
 
 public sealed partial class AuthBrandingProvider(
-    IServiceProvider services, HybridCache cache, AuthServerOptionsInForce options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+    IServiceProvider services, HybridCache cache, AuthServerOptionsInForce options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http,
+    Microsoft.Extensions.Options.IOptions<SignInTemplateOptions> templates)
 {
     private static readonly HybridCacheEntryOptions Entry = new() { Expiration = TimeSpan.FromMinutes(1), LocalCacheExpiration = TimeSpan.FromMinutes(1) };
 
@@ -28,13 +29,20 @@ public sealed partial class AuthBrandingProvider(
     // the themes wait for the cache; the design follows the configuration at once, which picks up changes made in the app with its next reload.
     // The design is the one the theme the browser used last names (cookie, a theme of the system organisation), else the one of the default theme, else the default design.
     // The preview of the Sign-in page brings an unsaved design for its one request (already checked). The design's own logo wins over the theme's.
+    // A registered template shows only the blocks it supports (the editor hides the others, so their values could not be cleared) and the options of its base layout.
     public async ValueTask<AuthBranding> GetAsync(CancellationToken cancellationToken)
     {
         var configured = options.Current;
         var themes = await cache.GetOrCreateInScopeAsync(services, new ImpersonatedUser(null, null), "coworkee:auth-branding", LoadAsync, Entry, cancellationToken: cancellationToken);
         var theme = Pick(themes, ThemeHint(http.HttpContext));
         var design = SignInPreview.Design(http.HttpContext) ?? Checked(configured.Design.For(theme?.Design));
-        return new AuthBranding(configured.DisplayName, design.LogoUrl ?? theme?.Logo ?? configured.LogoUrl, theme?.Css, design);
+        var template = templates.Value.Templates.FirstOrDefault(t => string.Equals(t.Name, design.Layout, StringComparison.OrdinalIgnoreCase));
+        if (template is not null)
+        {
+            design = template.Shown(design);
+        }
+
+        return new AuthBranding(configured.DisplayName, design.LogoUrl ?? theme?.Logo ?? configured.LogoUrl, theme?.Css, design) { BaseLayout = template?.BaseLayout };
     }
 
     /// <summary>"light", "dark" or "system": the color mode setting of the user, else of the installation.</summary>
