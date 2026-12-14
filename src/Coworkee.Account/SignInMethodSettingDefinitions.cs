@@ -12,7 +12,7 @@ internal sealed class SignInMethodSettingDefinitions : ISettingDefinitionContrib
     public void Define(SettingDefinitionContext context) =>
         context.Group(Group, "Sign-in methods", page: "/admin/sign-in")
             .Add(AuthSettings.SignInMethods, "Sign-in methods", SettingType.String, [SettingScope.Global],
-                description: "The password and the sign-in providers the sign-in page offers; empty offers all of them.", check: SignInMethodKeys.Problem)
+                description: "The password and the sign-in providers the sign-in page offers; empty offers all of them.")
             .Add(AuthSettings.SkipToSingleProvider, "Go straight to the only sign-in provider", SettingType.Bool, [SettingScope.Global], "false",
                 description: "When a single sign-in provider is the only sign-in method, the sign-in page sends visitors to it at once.");
 }

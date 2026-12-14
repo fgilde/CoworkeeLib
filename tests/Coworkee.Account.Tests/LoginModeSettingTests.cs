@@ -25,7 +25,8 @@ public sealed class LoginModeSettingTests(AccountApp app)
         methods.Scopes.ShouldBe([SettingScope.Global]);
         methods.Validate("password,keycloak").ShouldBeNull();
         methods.Validate("").ShouldBeNull();
-        methods.Validate("Bad Key").ShouldNotBeNull();
+        // any key of the configuration may be a scheme; unknown keys are refused where the selection is saved (the auth store's write check)
+        methods.Validate("Bad Key").ShouldBeNull();
         skip.Group.ShouldBe("SignIn");
         skip.Type.ShouldBe(SettingType.Bool);
         skip.DefaultValue.ShouldBe("false");

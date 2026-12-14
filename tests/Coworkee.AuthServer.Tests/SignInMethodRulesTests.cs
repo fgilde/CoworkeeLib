@@ -55,23 +55,15 @@ public sealed class SignInMethodRulesTests
     }
 
     [Theory]
-    [InlineData(null, null)]
-    [InlineData("", null)]
-    [InlineData(" password , keycloak,,entra-id ", null)]
-    [InlineData("password,Bad Key", "Bad Key is no sign-in method: use password or the scheme of a sign-in provider.")]
-    [InlineData("PASSWORD,KEYCLOAK,AzureAD,my_idp,corp.sso", null)]
-    [InlineData("x", "x is no sign-in method: use password or the scheme of a sign-in provider.")]
-    [InlineData("1st", "1st is no sign-in method: use password or the scheme of a sign-in provider.")]
-    public void Malformed_keys_are_named_by_the_contracts(string? value, string? problem) => SignInMethodKeys.Problem(value).ShouldBe(problem);
-
-    [Theory]
     [InlineData("", null)]
     [InlineData(null, null)]
     [InlineData("password", null)]
     [InlineData("trusted,keycloak", null)]
+    [InlineData(" PASSWORD , KEYCLOAK,,Trusted ", null)]
     [InlineData("nope", "There is no sign-in method nope.")]
     [InlineData("password,nope", "There is no sign-in method nope.")]
-    [InlineData("Bad Key", "Bad Key is no sign-in method: use password or the scheme of a sign-in provider.")]
+    [InlineData("Bad Key", "There is no sign-in method bad key.")]
+    [InlineData("x", "There is no sign-in method x.")]
     public void Check_refuses_unknown_and_malformed_keys(string? value, string? message) =>
         SignInMethodRules.Check(value, Available).ShouldBe(message);
 

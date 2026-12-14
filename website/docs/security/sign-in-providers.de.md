@@ -26,7 +26,7 @@ Anmeldeanbieter gelten für die ganze Installation, für jeden Mandanten. Welche
 
 Jeder Typ nimmt außerdem `TrustEmail`. Ein Anbieter, dessen Pflichtfeld leer ist, wird nicht angeboten; der Auth-Server protokolliert einmal *Sign-in provider {scheme} is not configured ({fields} empty); it is not offered.*
 
-**Das Schema** benennt einen Anbieter: in seiner Callback-Adresse, in der Einstellung der Anmeldemethoden und in den verknüpften Konten der Benutzer. Ein Schema, das auf der Admin-Seite oder im App-Host angelegt wird, ist kleingeschrieben, beginnt mit einem Buchstaben und hat 2 bis 50 Buchstaben, Ziffern und Bindestriche. Code und Konfiguration dürfen auch Großbuchstaben, Punkte und Unterstriche verwenden (`AzureAD`, `my_idp`), damit die Schemata bestehender Apps weiter funktionieren; Anmeldemethoden und verknüpfte Konten vergleichen Schemata ohne Rücksicht auf die Schreibweise, und die Admin-Seite speichert sie kleingeschrieben. `password` gehört dem Passwort. Nach dem Speichern ändert es sich nie, denn verknüpfte Konten verweisen darauf.
+**Das Schema** benennt einen Anbieter: in seiner Callback-Adresse, in der Einstellung der Anmeldemethoden und in den verknüpften Konten der Benutzer. Ein Schema, das auf der Admin-Seite oder im App-Host angelegt wird, ist kleingeschrieben, beginnt mit einem Buchstaben und hat 2 bis 50 Buchstaben, Ziffern und Bindestriche. Code und Konfiguration dürfen jedes Schema verwenden, das bisher funktionierte (`AzureAD`, `my_idp`, `corp.sso`): abgelehnt werden nur ein leeres, eines mit Komma oder Leerzeichen an seinen Enden, `password` und zwei, die sich nur in der Schreibweise unterscheiden; Anmeldemethoden und verknüpfte Konten vergleichen Schemata ohne Rücksicht auf die Schreibweise, und die Admin-Seite speichert sie kleingeschrieben. `password` gehört dem Passwort. Nach dem Speichern ändert es sich nie, denn verknüpfte Konten verweisen darauf.
 
 **Die Callback-Adresse**, die du beim Anbieter einträgst (Redirect-URI), ist `https://<Auth-Server>/signin-<Schema>`, zum Beispiel `https://auth.example.com/signin-google`. Die Admin-Seite zeigt sie mit einem Kopier-Button.
 
@@ -57,7 +57,7 @@ builder.Services.Configure<AuthServerOptions>(o => o.External
 
 Secrets kommen aus der Konfiguration, nie aus einer Datei im Repository: in der Entwicklung aus den User Secrets des Auth-Hosts (`dotnet user-secrets init --project src/MyApp.Auth`, dann `dotnet user-secrets set Google:ClientSecret <Secret> --project src/MyApp.Auth`), in einer Bereitstellung aus Umgebungsvariablen oder einem Secret-Speicher.
 
-Der Auth-Server prüft die Anbieter aus Code und Konfiguration beim Start und hält mit einer Meldung an, wenn ein eingeschalteter ein Schema hat, das die Regel oben verletzt, oder einen Typ, dessen Paket fehlt (*… is of type GitHub, which needs the package Coworkee.Auth.OAuth*).
+Der Auth-Server prüft die Anbieter aus Code und Konfiguration beim Start und hält mit einer Meldung an, wenn ein eingeschalteter ein Schema hat, das die Regel oben verletzt (auch nach einem Neuladen der Konfiguration, das dann die letzten gültigen Anbieter behält und einen Fehler protokolliert), oder einen Typ, dessen Paket fehlt (*… is of type GitHub, which needs the package Coworkee.Auth.OAuth*).
 
 ### Optionen eines Anbieters
 

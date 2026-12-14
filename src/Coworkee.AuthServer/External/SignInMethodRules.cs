@@ -38,14 +38,9 @@ public static class SignInMethodRules
         return methods is { Password: false, HasProviders: false } ? new SignInMethodSet(true, [], true) : methods;
     }
 
-    /// <summary>Why a selection may not be stored: a malformed or unknown key, or nothing in it that works.</summary>
+    /// <summary>Why a selection may not be stored: an unknown key, or nothing in it that works.</summary>
     public static string? Check(string? value, IReadOnlyList<string> available)
     {
-        if (SignInMethodKeys.Problem(value) is { } malformed)
-        {
-            return malformed;
-        }
-
         if (SignInMethodKeys.Parse(value).FirstOrDefault(k => k != SignInMethodKeys.Password && !available.Contains(k, StringComparer.OrdinalIgnoreCase)) is { } unknown)
         {
             return $"There is no sign-in method {unknown}.";

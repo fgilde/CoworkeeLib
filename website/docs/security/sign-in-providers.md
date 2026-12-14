@@ -26,7 +26,7 @@ Sign-in providers apply to the whole installation, for every tenant. Which of th
 
 Every type also takes `TrustEmail`. A provider whose required field is empty is not offered; the auth server logs *Sign-in provider {scheme} is not configured ({fields} empty); it is not offered.* once.
 
-**The scheme** names a provider: in its callback address, in the setting of the sign-in methods and in the linked accounts of the users. A scheme added on the admin page or in the app host is lower case, starts with a letter and has 2 to 50 letters, digits and hyphens. The code and configuration may also use upper case, dots and underscores (`AzureAD`, `my_idp`), so the schemes of existing apps keep working; the sign-in methods and the linked accounts compare schemes ignoring the case, and the admin page stores them in lower case. `password` is taken by the password. It never changes after saving, since linked accounts refer to it.
+**The scheme** names a provider: in its callback address, in the setting of the sign-in methods and in the linked accounts of the users. A scheme added on the admin page or in the app host is lower case, starts with a letter and has 2 to 50 letters, digits and hyphens. The code and configuration may use any scheme that worked before (`AzureAD`, `my_idp`, `corp.sso`): only an empty one, one with a comma or blanks at its ends, `password` and two that differ only in case are refused; the sign-in methods and the linked accounts compare schemes ignoring the case, and the admin page stores them in lower case. `password` is taken by the password. It never changes after saving, since linked accounts refer to it.
 
 **The callback address** to register at the provider (redirect URI) is `https://<auth server>/signin-<scheme>`, for example `https://auth.example.com/signin-google`. The admin page shows it with a copy button.
 
@@ -57,7 +57,7 @@ builder.Services.Configure<AuthServerOptions>(o => o.External
 
 Secrets come from the configuration, never from a file in the repository: in development from the user secrets of the auth host (`dotnet user-secrets init --project src/MyApp.Auth`, then `dotnet user-secrets set Google:ClientSecret <secret> --project src/MyApp.Auth`), in a deployment from environment variables or a secret store.
 
-The auth server checks the providers of the code and configuration at start and stops with a message when an enabled one has a scheme that breaks the rule above, or a type whose package is missing (*… is of type GitHub, which needs the package Coworkee.Auth.OAuth*).
+The auth server checks the providers of the code and configuration at start and stops with a message when an enabled one has a scheme that breaks the rule above (also after a configuration reload, which then keeps the last valid providers and logs an error), or a type whose package is missing (*… is of type GitHub, which needs the package Coworkee.Auth.OAuth*).
 
 ### Options of a provider
 

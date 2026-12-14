@@ -205,19 +205,39 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
         options.External.AddOpenIdConnect("AzureAD", "https://id.test", "id", null);
         options.External.AddOpenIdConnect("my_idp", "https://id.test", "id", null);
         options.External.AddOpenIdConnect("corp.sso", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("x", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("1st sso", "https://id.test", "id", null);
         options.External.AddOpenIdConnect("Password", "https://id.test", "id", null);
         options.External.AddOpenIdConnect("a,b", "https://id.test", "id", null);
-        options.External.AddOpenIdConnect("x", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect(" padded ", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("", "https://id.test", "id", null);
         options.External.AddOpenIdConnect("Off", "https://id.test", "id", null, p => p.Enabled = false);
 
         var result = new ExternalProviderValidation(handlers).Validate(null, options);
 
-        result.Failures!.Count().ShouldBe(3);
+        result.Failures!.Count().ShouldBe(4);
         result.FailureMessage!.ShouldContain("'Password'");
         result.FailureMessage!.ShouldContain("'a,b'");
-        result.FailureMessage!.ShouldContain("'x'");
+        result.FailureMessage!.ShouldContain("' padded '");
+        result.FailureMessage!.ShouldContain("''");
         new ExternalProviderValidation(handlers).Validate(null, new AuthServerOptions { External = new ExternalLoginOptions().AddKeycloak("keycloak", "https://id.test", "id", null) })
             .Succeeded.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Startup_fails_clearly_for_schemes_that_differ_only_in_case()
+    {
+        var handlers = new[] { new ExternalSchemeHandler(ExternalProviderType.OpenIdConnect, typeof(OpenIdConnectHandler)) };
+        var options = new AuthServerOptions();
+        options.External.Providers = new(StringComparer.Ordinal);
+        options.External.AddOpenIdConnect("Company", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("company", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("Other", "https://id.test", "id", null);
+        options.External.AddOpenIdConnect("other", "https://id.test", "id", null, p => p.Enabled = false);
+
+        var result = new ExternalProviderValidation(handlers).Validate(null, options);
+
+        result.Failures!.ShouldHaveSingleItem().ShouldBe("Sign-in providers 'Company', 'company' have the same scheme apart from the case: rename all but one.");
     }
 
     [Theory]

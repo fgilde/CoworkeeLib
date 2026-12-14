@@ -26,22 +26,13 @@ public static partial class SignInMethodKeys
     public const string Password = "password";
 
     /// <summary>
-    /// A sign-in method is "password" or the scheme of a provider: starts with a letter, 2 to 50 letters, digits, dots, underscores and hyphens, in any case
-    /// (schemes of the configuration keep theirs; keys are compared ignoring the case).
+    /// A sign-in method is "password" or the scheme of a provider. Schemes of the code and configuration keep what worked before: anything but empty,
+    /// a comma or blanks at its ends (keys are compared ignoring the case).
     /// </summary>
-    public static bool IsValid(string key) => key.Equals(Password, StringComparison.OrdinalIgnoreCase) || SchemeRule().IsMatch(key);
+    public static bool IsValid(string key) => key.Length > 0 && !key.Contains(',') && key.Trim().Length == key.Length;
 
-    /// <summary>
-    /// The scheme of a provider added on the admin page or in the app host: lower case, starts with a letter, 2 to 50 letters, digits and hyphens, not "password".
-    /// Schemes of the configuration may be any <see cref="IsValid"/> key that is not "password".
-    /// </summary>
+    /// <summary>The scheme of a provider added on the admin page or in the app host: lower case, starts with a letter, 2 to 50 letters, digits and hyphens, not "password".</summary>
     public static bool IsNewScheme(string scheme) => scheme != Password && NewSchemeRule().IsMatch(scheme);
-
-    /// <summary>Why a comma-separated list of sign-in methods is malformed: its first key that is not <see cref="IsValid"/>; null when every key is.</summary>
-    public static string? Problem(string? value) =>
-        (value ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(k => !IsValid(k)) is { } bad
-            ? $"{bad} is no sign-in method: use password or the scheme of a sign-in provider."
-            : null;
 
     /// <summary>The keys of a stored selection of sign-in methods: lower case, without blanks and repeats.</summary>
     public static IReadOnlyList<string> Parse(string? value) =>
@@ -61,9 +52,6 @@ public static partial class SignInMethodKeys
         var keys = schemes.Select(s => s.ToLowerInvariant());
         return string.Join(',', password ? keys.Prepend(Password) : keys);
     }
-
-    [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z][A-Za-z0-9._-]{1,49}\z")]
-    private static partial System.Text.RegularExpressions.Regex SchemeRule();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z][a-z0-9-]{1,49}\z")]
     private static partial System.Text.RegularExpressions.Regex NewSchemeRule();

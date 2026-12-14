@@ -40,8 +40,8 @@ public sealed class SignInMethodKeysTests
     public void A_new_scheme_is_lower_case_with_letters_digits_and_hyphens(string scheme, bool valid)
     {
         SignInMethodKeys.IsNewScheme(scheme).ShouldBe(valid);
-        // every new scheme is a valid key; the configuration's may be more
-        SignInMethodKeys.IsValid(scheme).ShouldBe(valid || scheme is not "x");
+        // every new scheme is a valid key; the configuration's may be anything that worked before
+        SignInMethodKeys.IsValid(scheme).ShouldBeTrue();
     }
 
     [Fact]
