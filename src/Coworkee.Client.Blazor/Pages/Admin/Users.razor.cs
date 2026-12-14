@@ -23,9 +23,14 @@ public partial class Users
     private bool _canImpersonate;
     private bool _canViewSessions;
 
+    // the server exports one column per user field of the app; the table asks for them under their labels
+    private IReadOnlyList<(string Field, string? Header)> _fieldColumns = [];
+
     [Inject] private Navigation.CoworkeePages Links { get; set; } = null!;
 
     [Inject] private ICoworkeeApi Api { get; set; } = null!;
+
+    [Inject] private IUserFieldApi UserFields { get; set; } = null!;
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
@@ -50,6 +55,8 @@ public partial class Users
         _canImpersonate = await MayAsync(IdentityPermissions.Users.Impersonate);
         _canViewSessions = await MayAsync(IdentityPermissions.Sessions.View);
         await Snackbar.RunAsync(async () => _roles = await Api.GetRolesAsync());
+        await Snackbar.RunAsync(async () => _fieldColumns =
+            [.. (await UserFields.GetAsync()).Where(f => f.Source != UserFieldSource.BuiltIn).Select(f => (f.Key, (string?)L[UserFieldValues.PlainLabel(f.Label)]))]);
     }
 
     private async Task<bool> MayAsync(string permission) => (await Authorization.AuthorizeAsync(_user, Security.PermissionPolicy.For(permission))).Succeeded;

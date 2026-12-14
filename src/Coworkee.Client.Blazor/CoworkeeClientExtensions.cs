@@ -119,6 +119,7 @@ public static class CoworkeeClientExtensions
         });
         services.AddHttpClient<Captcha.ICaptchaApi, Captcha.CaptchaApi>(client => client.BaseAddress = baseAddress);
         services.AddHttpClient<SignIn.ISignInProviderApi, SignIn.SignInProviderApi>(client => client.BaseAddress = baseAddress);
+        services.AddHttpClient<Api.IUserFieldApi, Api.UserFieldApi>(client => client.BaseAddress = baseAddress);
         ServiceProxies.ServiceProxyRegistry.AddTo(services, baseAddress, options.ServiceProxies);
         services.AddSingleton<Localization.CoworkeeLocalizer>();
         services.AddSingleton(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>), typeof(Localization.CoworkeeStringLocalizer<>));

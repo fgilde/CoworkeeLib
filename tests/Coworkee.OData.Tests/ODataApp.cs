@@ -224,6 +224,7 @@ internal sealed class GadgetModelContributor : IModelContributor
         modelBuilder.Entity<Peg>(peg => peg.ToTable("Pegs"));
         modelBuilder.Entity<Sleeper>(sleeper => sleeper.ToTable("Sleepers"));
         modelBuilder.Entity<Coupon>(coupon => coupon.ToTable("Coupons").HasKey(c => c.Code));
+        modelBuilder.Entity<Ticket>(ticket => ticket.ToTable("Tickets"));
         modelBuilder.Entity<Brand>(brand => brand.ToTable("Brands"));
         modelBuilder.Entity<Hook>(hook =>
         {
@@ -331,6 +332,9 @@ public sealed class GadgetModule : CoworkeeModule
         context.Services.AddODataEntity<Brand>("Brands", ODataApp.ViewGadgets, o => o.Key(b => b.Code));
         context.Services.AddScoped<IODataEntityFilter<Brand>, HideSecretBrands>();
         context.Services.AddODataImport("Coupons", (Guid? code, CouponRow row) => new SaveCouponCommand(code, row));
+        context.Services.AddODataEntity<Ticket>("Tickets", ODataApp.ViewGadgets);
+        context.Services.AddODataImport("Tickets", (Guid? id, TicketRow row) => new SaveTicketCommand(id, row));
+        context.Services.AddScoped<Transfer.IODataDynamicColumns, TicketExtras>();
         context.Services.AddODataEntity<Box>("Boxes", ODataApp.ViewGadgets, o => o.Hide(b => b.Stickers, b => b.Code).HideUnless(b => b.Note, ODataApp.SeeCategories));
         context.Services.AddScoped<IODataEntityFilter<Box>, HideSecretBoxes>();
         context.Services.AddODataEntity<Bag>("Bags", ODataApp.ViewGadgets);

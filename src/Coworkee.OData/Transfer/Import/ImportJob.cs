@@ -60,7 +60,8 @@ internal sealed class ImportJob(
 
         var import = registry.FindImport(job.EntitySet) ?? throw new InvalidOperationException($"{job.EntitySet} cannot be imported anymore.");
         var table = ImportFileReader.Read(job.Input!, job.FileName!, stored.Settings.Parse);
-        var planner = new ImportPlanner(services, import, stored.Settings, table.Typed, CultureInfo.CurrentCulture, Translate);
+        var planner = new ImportPlanner(services, import, stored.Settings, table.Typed, CultureInfo.CurrentCulture, Translate,
+            await ImportField.OfAsync(services, import, registry, cancellationToken));
         var failures = new List<(string?[] Cells, int Row, string Error)>();
         var created = new List<Guid>();
         (job.Status, job.Total) = (DataTransferStatus.Running, table.Rows.Count);

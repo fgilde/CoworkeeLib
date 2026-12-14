@@ -67,6 +67,7 @@ public sealed class CoworkeeIdentityModule : CoworkeeModule, IWebModule
         services.AddOptions<Contracts.Configuration.RegistrationOptions>().Bind(context.Configuration.GetSection(Contracts.Configuration.RegistrationOptions.Section));
         services.AddSingleton<Users.Fields.UserFieldCatalog>();
         services.AddScoped<Users.Fields.UserFieldValidation>();
+        services.AddScoped<Coworkee.OData.Transfer.IODataDynamicColumns, Users.Fields.UserFieldColumns>();
         services.AddScoped<IInterceptor>(provider => new CacheTagInterceptor<Users.Fields.UserField>(
             provider.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>(), Users.Fields.UserFieldCatalog.CacheTag));
         services.AddScoped<Application.Privacy.IPersonalDataContributor, Users.Privacy.IdentityPersonalData>();

@@ -19,6 +19,7 @@ public sealed class UserAdministrationTests : ClientTestBase
 {
     private static readonly RoleDto Editors = new(Guid.CreateVersion7(), "Editors", null, false);
     private readonly Guid _bob = Guid.CreateVersion7();
+    private readonly IRenderedComponent<MudPopoverProvider> _popovers;
 
     public UserAdministrationTests()
     {
@@ -26,8 +27,30 @@ public sealed class UserAdministrationTests : ClientTestBase
         AddAuthorization().SetAuthorized("Ada").SetClaims(new Claim("manage_url", "https://auth.test/Account/Manage")).SetPolicies(
             Security.PermissionPolicy.For(IdentityPermissions.Users.View), Security.PermissionPolicy.For(IdentityPermissions.Users.Manage));
         Api.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([Editors]);
-        Render<MudPopoverProvider>();
+        _popovers = Render<MudPopoverProvider>();
     }
+
+    [Fact]
+    public async Task The_user_table_exports_every_user_field_under_its_label()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        UserFields.GetAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+            [.. BuiltInUserFields.Defaults(false), new UserFieldDefinition("company", "Company", UserFieldType.Text) { Source = UserFieldSource.Code }]));
+        Transfer.StreamExportAsync(default!, default!, default).ReturnsForAnyArgs(AsyncEnumerable.Empty<Contracts.Data.DataExportProgress>());
+        Render<MudDialogProvider>();
+        var page = Render<Users>();
+        await page.WaitForElement("[data-testid='export'] button").ClickAsync(new());
+        _popovers.WaitForElement("[data-testid='export-excel']");
+        await _popovers.InvokeAsync(() => _popovers.Find("[data-testid='export-excel']").ClickAsync(new()));
+
+        // the built-ins have columns of their own; the app's fields follow the visible columns under their labels
+        page.WaitForAssertion(() => Transfer.Received(1).StreamExportAsync("Users",
+            Arg.Is<string>(q => EndsWithTheCompany(q)), Arg.Any<CancellationToken>()));
+    }
+
+    private static bool EndsWithTheCompany(string query) =>
+        Contracts.Data.ExportColumns.Parse(System.Web.HttpUtility.ParseQueryString(query)["columns"]) is { Count: > 1 } columns
+        && columns[^1] == ("company", "Company") && !columns.Any(c => c.Field == BuiltInUserFields.FirstName);
 
     [Fact]
     public async Task New_users_are_created_in_a_dialog_and_invited_by_mail()

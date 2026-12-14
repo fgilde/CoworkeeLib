@@ -32,14 +32,17 @@ public sealed class ImportPlanner
     private readonly Dictionary<(string Set, string Text), (Guid? Id, string? Error)> _lookups = [];
     private readonly Dictionary<Type, string?> _denied = [];
 
-    public ImportPlanner(IServiceProvider services, ODataImportRegistration import, ImportSettings settings, bool typed, CultureInfo culture, Func<string, string> translate)
+    /// <param name="fields">The fields of <see cref="ImportField.OfAsync"/>; without them the row type's only.</param>
+    public ImportPlanner(
+        IServiceProvider services, ODataImportRegistration import, ImportSettings settings, bool typed, CultureInfo culture, Func<string, string> translate,
+        IReadOnlyList<ImportField>? fields = null)
     {
         _services = services;
         _import = import;
         _settings = settings;
         _translate = translate;
         var registry = services.GetRequiredService<ODataEntityRegistry>();
-        _fields = ImportField.Of(import, registry);
+        _fields = fields ?? ImportField.Of(import, registry);
         _entity = registry.Find(import.EntitySet)?.EntityType ?? throw new InvalidOperationException($"{import.EntitySet} is no registered OData set.");
         _converter = new ImportValueConverter(culture, typed, translate);
     }
@@ -167,6 +170,16 @@ public sealed class ImportPlanner
         var row = new JsonObject();
         foreach (var field in _fields.Where(f => !f.KeyOnly))
         {
+            if (field.Dynamic is { } column)
+            {
+                if (values.TryGetValue(field.Name, out var cell))
+                {
+                    Dynamic(row, field, column, cell, errors);
+                }
+
+                continue;
+            }
+
             if (existing is not null && _entity.GetProperty(field.Name) is { } stored && ImportField.IsSimple(stored.PropertyType))
             {
                 row[field.Name] = JsonSerializer.SerializeToNode(stored.GetValue(existing), Json);
@@ -190,6 +203,31 @@ public sealed class ImportPlanner
         }
 
         return row;
+    }
+
+    // a dynamic column's cell goes to its member (an object of the row): converted like any cell, then by the column; an update starts from an empty
+    // member, so values without a column stay as stored
+    private void Dynamic(JsonObject row, ImportField field, ODataDynamicColumn column, string? text, List<string> errors)
+    {
+        var (converted, error) = _converter.Convert(text, column.Type);
+        var (value, refused) = error is null ? column.Import(converted) : (null, Format(error, text));
+        if (refused is not null)
+        {
+            errors.Add($"{_translate(field.Label)}: {refused}");
+            return;
+        }
+
+        if (ReferenceEquals(value, ODataDynamicColumns.Leave))
+        {
+            return;
+        }
+
+        if (row[column.ImportMember] is not JsonObject member)
+        {
+            row[column.ImportMember] = member = [];
+        }
+
+        member[column.Name] = value?.DeepClone();
     }
 
     private async Task<(object? Value, string? Error)> ConvertAsync(ImportField field, string? text, CancellationToken cancellationToken)

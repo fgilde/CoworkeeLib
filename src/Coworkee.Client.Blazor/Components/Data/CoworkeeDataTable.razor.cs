@@ -51,6 +51,9 @@ public partial class CoworkeeDataTable<T> : IDisposable
 
     [Parameter] public string ExportFileName { get; set; } = "export";
 
+    /// <summary>Columns a server export writes after the visible ones, e.g. the dynamic columns of the set (field, header).</summary>
+    [Parameter] public IReadOnlyList<(string Field, string? Header)> ExtraExportColumns { get; set; } = [];
+
     /// <summary>Keeps search and facets in the URL, so the page can be reloaded, bookmarked and shared as it is.</summary>
     [Parameter] public bool UrlState { get; set; } = true;
 
@@ -470,6 +473,7 @@ public partial class CoworkeeDataTable<T> : IDisposable
     private List<(string Field, string? Header)> ExportColumns() => _grid is null ? [] : DataGridLayout<T>.Named(_grid)
         .Where(c => DataGridLayout<T>.IsProperty(c) && !DataGridLayout<T>.IsHidden(c) && c.PropertyName?.Contains('.') == false)
         .Select(c => (c.PropertyName!, string.IsNullOrEmpty(c.Title) || c.Title == c.PropertyName ? (string?)null : c.Title))
+        .Concat(ExtraExportColumns)
         .ToList();
 
     /// <summary>Mails this list as it is filtered and sorted now, on a schedule.</summary>

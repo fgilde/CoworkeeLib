@@ -72,6 +72,8 @@ public abstract class ClientTestBase : BunitContext
         Services.AddSingleton(Captchas);
         SignInProviders.GetAsync(default).ReturnsForAnyArgs(new Contracts.Identity.SignInProvidersDto([], [], null, new Contracts.Identity.SignInMethodsDto(true, [], false, null)));
         Services.AddSingleton(SignInProviders);
+        UserFields.GetAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<Contracts.Identity.UserFieldDefinition>>([]));
+        Services.AddSingleton(UserFields);
         Services.AddSingleton(new CoworkeeClientOptions());
         Services.AddSingleton<Navigation.CoworkeePages>();
         Services.AddScoped<Navigation.LinkNavigation>();
@@ -118,6 +120,8 @@ public abstract class ClientTestBase : BunitContext
     protected Captcha.ICaptchaApi Captchas { get; } = Substitute.For<Captcha.ICaptchaApi>();
 
     protected SignIn.ISignInProviderApi SignInProviders { get; } = Substitute.For<SignIn.ISignInProviderApi>();
+
+    protected Api.IUserFieldApi UserFields { get; } = Substitute.For<Api.IUserFieldApi>();
 
     protected Data.IDataTransferApi Transfer { get; } = Substitute.For<Data.IDataTransferApi>();
 
