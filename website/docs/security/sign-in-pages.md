@@ -123,7 +123,7 @@ Besides layout and backgrounds a design has these blocks. Each is empty by defau
 
 | Block | Values | Empty | Keycloak sign-in page |
 |---|---|---|---|
-| `BackgroundVideoUrl` | a video (`.mp4`, `.webm`, `.ogg`): a path or an `http(s)` address; it plays muted and looping over background 1, whose image is its first frame (poster); visitors who ask for less motion (`prefers-reduced-motion`) see the image only | no video | yes |
+| `BackgroundVideoUrl` | a video (`.mp4`, `.webm`, `.ogg`): a path or an `http(s)` address; it plays muted and looping over background 1, whose image is its first frame (poster); visitors who ask for less motion (`prefers-reduced-motion`) see the image only, and their browser does not load the video | no video | yes |
 | `FieldStyle` | `Stacked` (the label above the field), `Floating` (small inside the top of the field), `Inline` (a column left of the field, filled fields without border; one column on small screens) | above the field | no |
 | `Font` | `Inter`, `Montserrat`, `Roboto`, `Open Sans`, `Lato`, `Poppins`, `Source Sans 3`, `Nunito`; the files come with the pages, see [Fonts](#fonts) | the theme's font | yes |
 | `FontUrl` | an own font file (`.woff2`, `.woff`, `.ttf`, `.otf`), path or `https` address; it wins over `Font` | none | no, Keycloak keeps `Font` |

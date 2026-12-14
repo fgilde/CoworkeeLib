@@ -123,7 +123,7 @@ Neben Layout und Hintergründen hat ein Design diese Bausteine. Jeder ist standa
 
 | Baustein | Werte | Leer | Keycloak-Anmeldeseite |
 |---|---|---|---|
-| `BackgroundVideoUrl` | ein Video (`.mp4`, `.webm`, `.ogg`): ein Pfad oder eine `http(s)`-Adresse; es läuft stumm und in Schleife über Hintergrund 1, dessen Bild sein erstes Bild ist (Poster); Besucher, die weniger Bewegung wünschen (`prefers-reduced-motion`), sehen nur das Bild | kein Video | ja |
+| `BackgroundVideoUrl` | ein Video (`.mp4`, `.webm`, `.ogg`): ein Pfad oder eine `http(s)`-Adresse; es läuft stumm und in Schleife über Hintergrund 1, dessen Bild sein erstes Bild ist (Poster); Besucher, die weniger Bewegung wünschen (`prefers-reduced-motion`), sehen nur das Bild, und ihr Browser lädt das Video nicht | kein Video | ja |
 | `FieldStyle` | `Stacked` (Beschriftung über dem Feld), `Floating` (klein oben im Feld), `Inline` (eine Spalte links vom Feld, gefüllte Felder ohne Rahmen; auf kleinen Bildschirmen einspaltig) | über dem Feld | nein |
 | `Font` | `Inter`, `Montserrat`, `Roboto`, `Open Sans`, `Lato`, `Poppins`, `Source Sans 3`, `Nunito`; die Dateien kommen mit den Seiten, siehe [Schriften](#schriften) | die Schrift des Themes | ja |
 | `FontUrl` | eine eigene Schriftdatei (`.woff2`, `.woff`, `.ttf`, `.otf`), Pfad oder `https`-Adresse; sie geht `Font` vor | keine | nein, Keycloak behält `Font` |

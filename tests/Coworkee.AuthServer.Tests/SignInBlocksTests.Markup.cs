@@ -15,7 +15,9 @@ public sealed partial class SignInBlocksTests
         var html = await response.Content.ReadAsStringAsync(Ct);
 
         html.ShouldContain("<img src=\"https://media.test/poster.jpg\" alt=\"\" />");
-        html.ShouldContain("<video class=\"background-video\" src=\"https://media.test/bg.mp4\" autoplay muted loop playsinline aria-hidden=\"true\" data-testid=\"design-background-video\"></video>");
+        // nothing loads or plays when the visitor asks for less motion
+        html.ShouldContain("<video class=\"background-video\" autoplay muted loop playsinline aria-hidden=\"true\" data-testid=\"design-background-video\">"
+            + "<source src=\"https://media.test/bg.mp4\" media=\"(prefers-reduced-motion: no-preference)\" /></video>");
         html.IndexOf("poster.jpg", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("bg.mp4", StringComparison.Ordinal));
         html.ShouldContain("has-video");
         response.Headers.GetValues("Content-Security-Policy").Single().ShouldContain("media-src 'self' https://media.test;");
