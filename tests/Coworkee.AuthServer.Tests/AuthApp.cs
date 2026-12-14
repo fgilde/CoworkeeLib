@@ -256,6 +256,8 @@ public class AuthApp : DatabaseFixture
         FontHttp.Reset();
         FontHttp.Respond = Woff2;
         await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync("coworkee:settings");
+        // the clients of the content security policy (origins, logos) are read again from the emptied table
+        await App.Services.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveAsync("coworkee:auth-clients");
         App.Services.GetRequiredService<Coworkee.Identity.Setup.SystemStateCache>().Reset();
         await App.Services.GetRequiredService<AuthClientSeeder>().SeedAsync(CancellationToken.None);
         // the reset emptied the table: the providers of the configuration are written again, and the merged list is read anew
