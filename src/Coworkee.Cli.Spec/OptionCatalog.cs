@@ -371,4 +371,19 @@ public static class OptionCatalog
     public static bool IsActive(CliOption option, Func<string, string?> value) => Unmet(option, value) is null;
 
     public static bool IsActive(CliOption option, IReadOnlyDictionary<string, string?> values) => IsActive(option, id => values[id]);
+
+    /// <summary>
+    /// The description of the option in template.json, translated with <paramref name="translate"/>: <c>dotnet new --help</c> shows nothing else,
+    /// so an option that works only with another one names its flag there ("Needs --chat.").
+    /// </summary>
+    public static string TemplateDescription(CliOption option, Func<string, string>? translate = null)
+    {
+        translate ??= text => text;
+        return option.DependsOn is { } need
+            ? $"{translate(option.Description)} {string.Format(System.Globalization.CultureInfo.InvariantCulture, translate("Needs {0}"), Needed(need))}."
+            : translate(option.Description);
+    }
+
+    private static string Needed(OptionDependency need) =>
+        Find(need.Option)!.Flag + (need.Values.Length > 0 ? " " + string.Join('|', need.Values) : string.Empty) + (need.Or is { } other ? " | " + Needed(other) : string.Empty);
 }

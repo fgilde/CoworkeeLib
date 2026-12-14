@@ -46,7 +46,8 @@ internal sealed class UserFieldRequestValidator : AbstractValidator<UserFieldReq
 
     private static bool IsLink(string? link) =>
         string.IsNullOrWhiteSpace(link)
-        || (link.StartsWith('/') && !link.StartsWith("//", StringComparison.Ordinal) && NoControlCharacters(link) && link.Length <= 500)
+        // browsers read "/\host" like "//host": both leave the app
+        || (link.StartsWith('/') && !(link.Length > 1 && link[1] is '/' or '\\') && NoControlCharacters(link) && link.Length <= 500)
         || (link.Length <= 500 && Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps);
 
     /// <summary>The claim is not taken by another active field.</summary>

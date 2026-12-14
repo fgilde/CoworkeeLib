@@ -115,6 +115,7 @@ public sealed class UserFieldsBuilderTests
     [InlineData("nope")]
     [InlineData("version")]
     [InlineData("choices")]
+    [InlineData("shared")]
     public void Startup_names_the_bad_declaration(string bad)
     {
         var services = new ServiceCollection();
@@ -128,6 +129,7 @@ public sealed class UserFieldsBuilderTests
                 "nope" => fields.BuiltIn("nope"),
                 "version" => fields.Consent("terms", "Terms", version: 0),
                 "choices" => fields.Choice("plan", "Plan"),
+                "shared" => fields.Text("badge").Claim("badge_no").Text("pass").Claim("badge_no"),
                 _ => fields.Text(bad),
             };
         });
@@ -142,6 +144,7 @@ public sealed class UserFieldsBuilderTests
             "nope" => "\"nope\"",
             "version" => "'terms'",
             "choices" => "'plan'",
+            "shared" => "'badge' and 'pass' share the claim 'badge_no'",
             _ => $"'{bad}'",
         });
     }

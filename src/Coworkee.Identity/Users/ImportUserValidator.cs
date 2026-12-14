@@ -22,13 +22,16 @@ internal sealed class ImportUserValidator : AbstractValidator<ImportUser>
         RuleFor(c => c.Row.ZipCode).MaximumLength(20);
         RuleFor(c => c.Row.City).MaximumLength(100);
         RuleFor(c => c.Row.Country).MaximumLength(100);
-        RuleFor(c => c.Row.Properties).CustomAsync(async (properties, context, ct) =>
+        // the built-ins go through the rules too: a country typed as Country takes a country code once it changes
+        RuleFor(c => c.Row).CustomAsync(async (row, context, ct) =>
         {
-            var stored = context.InstanceToValidate.Id is { } id
-                ? await db.Set<User>().Where(u => u.Id == id && u.TenantId == currentUser.TenantId).Select(u => u.Properties).FirstOrDefaultAsync(ct)
+            var user = context.InstanceToValidate.Id is { } id
+                ? await db.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == id && u.TenantId == currentUser.TenantId, ct)
                 : null;
-            UserFieldValidation.Report(context,
-                await fields.CheckAsync(UserFieldValidation.WithoutBuiltIns(properties), UserFieldValues.Parse(stored), UserFieldEditor.Import, ct));
-        }).When(c => c.Row.Properties is not null);
+            var incoming = UserFieldValidation.WithBuiltIns(
+                UserFieldValidation.BuiltIns(row.FirstName, row.LastName, row.PhoneNumber, new PostalAddress(row.Street, row.ZipCode, row.City, row.Country)), row.Properties);
+            var stored = user is null ? new JsonObject() : UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(user), UserFieldValues.Parse(user.Properties));
+            UserFieldValidation.Report(context, await fields.CheckAsync(incoming, stored, UserFieldEditor.Import, ct), "Row", flatAddress: true);
+        });
     }
 }

@@ -16,7 +16,7 @@ User fields are the data a user profile holds besides email and password: the bu
 | `Phone` | phone field (50): digits, blanks and `+ ( ) - / .` | `"+49 30 1234567"` |
 | `Email` | email field (256) | `"billing@example.com"` |
 | `Url` | address with `http://` or `https://` (500) | `"https://example.com"` |
-| `Consent` | check box with a link to the text | `{"accepted": true, "at": "2026-12-13T10:15:00+00:00", "version": 2}` |
+| `Consent` | check box with a link to the text | `{"accepted": true, "at": "2026-12-13T10:15:30Z", "version": 2}` |
 
 The values of the app's fields live in one JSON column, `Users.Properties` (`null` while a user has none). The built-in fields keep their columns.
 
@@ -65,7 +65,7 @@ A field is asked on the step *Account* (with email and password) or on the step 
 
 ## Profile and administration
 
-`Profile(...)` says what users do with the field on their own profile (*Profile* tab): `Editable` (default), `ReadOnly` or `Hidden`. Hidden fields are not in the user's own profile, neither on the page nor in `GET /api/v1/identity/profile`. Administrators always see and edit every field on the user page and in the dialog *New user*, under *More details*; consents they only see (*Accepted on ... (version 2)* or *Not accepted*). `AdminColumn()` adds a column to the user table; built-in fields show in their own columns.
+`Profile(...)` says what users do with the field on their own profile (*Profile* tab): `Editable` (default), `ReadOnly` or `Hidden`. Hidden fields are not in the user's own profile, neither on the page nor in `GET /api/v1/identity/me`. Administrators always see and edit every field on the user page and in the dialog *New user*, under *More details*; consents they only see (*Accepted on ... (version 2)* or *Not accepted*). `AdminColumn()` adds a column to the user table; built-in fields show in their own columns.
 
 ## Consents
 
@@ -85,12 +85,15 @@ Changes reach every open page at once (realtime) and the auth server within 15 s
 
 - `UserDto`, `UserDetailDto`, `ProfileDto`, `CreateUserRequest`, `UpdateUserRequest`, `UpdateProfileRequest` and `UserImportRow` carry `Properties` (`JsonObject`, keyed by field key). Only the keys sent change; `null` clears a value. Every request is checked against the definitions with the rules of its editor (registration, self, admin, import).
 - `GET /api/v1/identity/user-fields` returns the active definitions to every signed-in user. The admin endpoints below it (`/admin`, `POST`, `PUT /{key}`, `PUT /order`, `DELETE /{key}/override`, `POST /{key}/archive`, `POST /{key}/restore`, `DELETE /{key}/values`) need *Manage settings* in the system tenant. The TypeScript client knows them.
-- Exports and imports of users have one column per active field, named by its key (the user table's export uses the label). Numbers, dates and yes/no are typed cells, a country is its ISO code (the import also takes the name in English or the import language), a consent is `Accepted on 2026-12-13 10:15 UTC, version 2` or `Not accepted on ..., version 1`. An empty cell clears a value, but leaves a consent; a consent is only restored from that form, with a date that is not in the future and a known version, and the audit entry names the importing administrator. Archived fields are not exported. Sets of your own get such columns with `IODataDynamicColumns`.
+- Exports and imports of users have one column per active field, named by its key (the user table's export uses the label). Numbers, dates and yes/no are typed cells, a country is its ISO code (the import also takes the name in English or the import language), a consent is `Accepted on 2026-12-13 10:15:30 UTC, version 2` or `Not accepted on ..., version 1`. An empty cell clears a value, but leaves a consent; a consent is only restored from that form, with a date that is not in the future and a known version, and the audit entry names the importing administrator. Archived fields are not exported. Sets of your own get such columns with `IODataDynamicColumns`.
 - OData returns `Properties` as text; there is no filter or sort per field.
 
 ## Claims
 
-`Claim("cost_center")` puts the value into the access and ID tokens: text as it is, numbers invariant, yes/no as `true`/`false`, a consent as `true` when accepted in its current version. An empty value adds no claim. Names are `^[a-z][a-z0-9_]{1,49}$` and none of the token's own (`sub`, `email`, `name`, `role`, `tenant`, `sid`, `scope`, `aud`, `iss`, `exp`, `iat`, `nbf`, `azp`, `amr`, `auth_time`, `nonce`, ...).
+`Claim("cost_center")` puts the value into the access and ID tokens: text as it is, numbers invariant, yes/no as `true`/`false`, a consent as `true` when accepted in its current version. An empty value adds no claim. Names are `^[a-z][a-z0-9_]{1,49}$` and none of the token's own (`sub`, `email`, `name`, `role`, `tenant`, `sid`, `scope`, `aud`, `iss`, `exp`, `iat`, `nbf`, `azp`, `amr`, `auth_time`, `nonce`, ...); two fields never share a claim.
+
+!!! warning "Claims of editable fields"
+    A field users may edit on their own profile (`Editable`, the default) puts a value of their choice into their tokens. Never authorize on such a claim; give the field `Profile(UserFieldProfile.ReadOnly)` or `Hidden` when an API or a policy reads it.
 
 ## Limits
 

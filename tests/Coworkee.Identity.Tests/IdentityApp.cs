@@ -125,6 +125,7 @@ public sealed class TestAppModule : CoworkeeModule
         context.Services.AddSingleton<Coworkee.Application.Authorization.IResourceHierarchy>(TestFolderHierarchy.Instance);
         context.Services.AddSingleton<Coworkee.Application.Authorization.IResourceRestriction>(TestFolderRestriction.Instance);
         context.Services.AddSingleton<IPermissionDefinitionContributor, CodedCustomPermission>();
+        context.Services.AddSingleton<IPermissionDefinitionContributor, SettingsManagePermission>();
         context.Services.AddSingleton<Coworkee.Identity.Groups.ISubgroupMembershipSwitch>(SubgroupSwitch.Instance);
         context.Services.AddCoworkeeDbContext<IdentityTestDbContext>((provider, options) =>
             options.UseCoworkeeDatabase(provider.GetRequiredService<IConfiguration>(), "test"));

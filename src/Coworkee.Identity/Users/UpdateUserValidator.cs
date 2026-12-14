@@ -21,12 +21,18 @@ internal sealed class UpdateUserValidator : AbstractValidator<UpdateUser>
         RuleFor(c => c.User.Address!.ZipCode).MaximumLength(20).When(c => c.User.Address is not null);
         RuleFor(c => c.User.Address!.City).MaximumLength(100).When(c => c.User.Address is not null);
         RuleFor(c => c.User.Address!.Country).MaximumLength(100).When(c => c.User.Address is not null);
-        RuleFor(c => c.User.Properties).CustomAsync(async (properties, context, ct) =>
+        // the built-ins go through the rules too: a country typed as Country takes a country code once it changes
+        RuleFor(c => c.User).CustomAsync(async (request, context, ct) =>
         {
-            var stored = await db.Set<User>().Where(u => u.Id == context.InstanceToValidate.Id && u.TenantId == currentUser.TenantId)
-                .Select(u => u.Properties).FirstOrDefaultAsync(ct);
-            UserFieldValidation.Report(context,
-                await fields.CheckAsync(UserFieldValidation.WithoutBuiltIns(properties), UserFieldValues.Parse(stored), UserFieldEditor.Admin, ct));
-        }).When(c => c.User.Properties is not null);
+            if (await db.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == context.InstanceToValidate.Id && u.TenantId == currentUser.TenantId, ct) is not { } user)
+            {
+                return;
+            }
+
+            var incoming = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(request.FirstName, request.LastName, request.PhoneNumber, request.Address),
+                request.Properties);
+            var stored = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(user), UserFieldValues.Parse(user.Properties));
+            UserFieldValidation.Report(context, await fields.CheckAsync(incoming, stored, UserFieldEditor.Admin, ct), "User");
+        });
     }
 }

@@ -32,6 +32,18 @@ internal static class AddCommand
     private static async Task<int> RunAsync(ParseResult result, bool remove, CancellationToken cancellationToken)
     {
         var solution = Solution.Find(Environment.CurrentDirectory);
+        var current = Current(solution, result.GetValue(DryRun));
+        var words = result.GetValue(Changes) ?? [];
+        var file = result.GetValue(SpecFile);
+        var target = file is null ? OptionChanges.Apply(current, words, remove) : Target(solution, NewCommand.ReadSpec(file.FullName));
+        var migration = file is null ? OptionChanges.MigrationName(words, remove) : "AppUpdate";
+        return await RunAsync(solution, current, target, migration,
+            new ApplyOptions(result.GetValue(DryRun), remove, result.GetValue(TemplateSource), Migration: !result.GetValue(NoMigration), SpecFolder: file?.DirectoryName), cancellationToken);
+    }
+
+    /// <summary>The app's spec; a stale app.json is corrected from the files and written back at once (not on a dry run), also when nothing else changes.</summary>
+    internal static AppSpec Current(Solution solution, bool dryRun)
+    {
         var (current, inferred) = ExistingApp.Read(solution.Root, out var corrected);
         if (inferred)
         {
@@ -41,14 +53,13 @@ internal static class AddCommand
         if (corrected.Count > 0)
         {
             Console.WriteLine($"warn  .coworkee/app.json is out of date; the app's packages show otherwise for: {string.Join(", ", corrected)}. Their values are taken from the files.");
+            if (!dryRun)
+            {
+                AppState.Write(solution.Root, current);
+            }
         }
 
-        var words = result.GetValue(Changes) ?? [];
-        var file = result.GetValue(SpecFile);
-        var target = file is null ? OptionChanges.Apply(current, words, remove) : Target(solution, NewCommand.ReadSpec(file.FullName));
-        var migration = file is null ? OptionChanges.MigrationName(words, remove) : "AppUpdate";
-        return await RunAsync(solution, current, target, migration,
-            new ApplyOptions(result.GetValue(DryRun), remove, result.GetValue(TemplateSource), Migration: !result.GetValue(NoMigration), SpecFolder: file?.DirectoryName), cancellationToken);
+        return current;
     }
 
     public static async Task<int> RunAsync(Solution solution, AppSpec current, AppSpec target, string migration, ApplyOptions options, CancellationToken cancellationToken)
@@ -71,12 +82,10 @@ internal static class AddCommand
             .Where(o => o.Kind == OptionKind.File && targetValues[o.Id] is { } value && value != o.Default && !SpecValidator.IsWebAddress(value)
                 && Assets.TemplateValue(o.Id, value) != before[o.Id])
             .Select(o => o.Id).ToHashSet();
-        foreach (var id in files)
+        // before anything changes: a file that may not be served, or one that would replace a different file of the app
+        if (files.Count > 0)
         {
-            if (SpecValidator.FileProblem(id, targetValues[id]!, options.SpecFolder, trusted: false) is { } problem)
-            {
-                throw new CliException($"{id}: '{targetValues[id]}' {problem}.");
-            }
+            Assets.Check(new NewSettings(target, options.SpecFolder!, solution.Root, null), targetValues, files.Contains, replace: false);
         }
 
         // files compare as the template gets them: logo.svg, /media/welcome.mp4
@@ -131,7 +140,7 @@ internal static class AddCommand
 
         if (files.Count > 0)
         {
-            Assets.Copy(new NewSettings(target, options.SpecFolder!, solution.Root, null), targetValues, files.Contains);
+            Assets.Copy(new NewSettings(target, options.SpecFolder!, solution.Root, null), targetValues, files.Contains, replace: false);
         }
 
         await GenerateAsync(solution, target, additions, migration, options, cancellationToken);

@@ -21,5 +21,6 @@ public sealed class UserFieldSet(IReadOnlyList<UserFieldEntry> entries)
     public IReadOnlyList<UserFieldDefinition> Active { get; } =
         [.. entries.Where(e => !e.Archived).Select(e => e.Field).OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal)];
 
-    public UserFieldDefinition? Find(string key) => Active.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+    /// <summary>The field of exactly <paramref name="key"/>: a case variant is no field, so it can never skip the rules of one.</summary>
+    public UserFieldDefinition? Find(string key) => Active.FirstOrDefault(f => f.Key == key);
 }

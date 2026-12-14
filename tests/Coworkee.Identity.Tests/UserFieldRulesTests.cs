@@ -27,11 +27,20 @@ public sealed class UserFieldRulesTests
         Problems([Company, JobTitle], "{}", "{}", UserFieldEditor.Registration, UserFieldStep.Profile).ShouldBe([("company", "Fill in {0}.")]);
 
     [Fact]
-    public void Built_in_names_keep_their_messages_and_the_address_message_shows_once()
+    public void Built_in_names_keep_their_messages_and_every_address_part_its_problem()
     {
         var problems = UserFieldRules.Check(BuiltInUserFields.Defaults(requireAddress: true), Json("""{"firstName":"Nia"}"""), [], UserFieldEditor.Registration, UserFieldStep.Profile);
 
-        problems.Select(p => p.Message).ShouldBe(["Enter your last name.", "Enter your complete address."]);
+        problems.Select(p => p.Key).ShouldBe(["lastName", "street", "zipCode", "city", "country"]);
+        problems.Select(p => p.Message).Distinct().ShouldBe(["Enter your last name.", "Enter your complete address."]);
+    }
+
+    [Fact]
+    public void Fields_with_the_same_label_each_keep_their_problem()
+    {
+        var other = Company with { Key = "firm" };
+
+        Problems([Company, other], "{}", "{}", UserFieldEditor.Registration, UserFieldStep.Profile).ShouldBe([("company", "Fill in {0}."), ("firm", "Fill in {0}.")]);
     }
 
     [Fact]
@@ -104,6 +113,16 @@ public sealed class UserFieldRulesTests
     }
 
     [Fact]
+    public void Case_variants_of_a_key_are_unknown_keys()
+    {
+        // a variant would skip the field's rules and land on the field when stored
+        Problems([Terms], """{"TERMS":{"accepted":true,"at":"2000-01-01T00:00:00Z","version":99}}""", "{}", UserFieldEditor.Self)
+            .ShouldBe([("TERMS", "There is no user field {0}.")]);
+        Problems([Badge], """{"Badge":"B-2"}""", """{"badge":"B-1"}""", UserFieldEditor.Self).ShouldBe([("Badge", "There is no user field {0}.")]);
+        Problems([Badge], """{"BADGE":"B-2"}""", "{}", UserFieldEditor.Admin).ShouldBe([("BADGE", "There is no user field {0}.")]);
+    }
+
+    [Fact]
     public void The_size_is_capped()
     {
         var notes = new UserFieldDefinition("notes", "Notes", UserFieldType.MultilineText) { MaxLength = 20_000 };
@@ -141,5 +160,15 @@ public sealed class UserFieldRulesTests
         UserFieldRules.PendingConsents([Terms, optional], new JsonObject { ["terms"] = Accepted(2) }).ShouldBeEmpty();
         UserFieldRules.PendingConsents([Terms, optional], new JsonObject { ["terms"] = Accepted(2, accepted: false) }).ShouldBe([Terms]);
         UserFieldRules.PendingConsents([Terms, optional], []).ShouldBe([Terms]);
+    }
+
+    [Fact]
+    public void The_consent_gate_asks_only_for_acceptance_whatever_the_profile_says()
+    {
+        var locked = Terms with { Profile = UserFieldProfile.ReadOnly };
+        var hidden = Terms with { Key = "privacy", Profile = UserFieldProfile.Hidden };
+
+        UserFieldRules.CheckGate([locked, hidden], ["terms", "privacy"]).ShouldBeEmpty();
+        UserFieldRules.CheckGate([locked, hidden], ["terms"]).Select(p => (p.Key, p.Message)).ShouldBe([("privacy", "Accept \"{0}\" to continue.")]);
     }
 }

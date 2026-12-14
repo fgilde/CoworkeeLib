@@ -175,18 +175,59 @@ public sealed class UserFieldValueTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Case_variants_of_a_key_never_reach_the_field()
+    {
+        var id = await CreateAsync("eve@acme.test", Values("""{"badge":"B-1","secret":"s"}"""));
+
+        var forged = await SaveProfileAsync(id, Values("""{"TERMS":{"accepted":true,"at":"2000-01-01T00:00:00Z","version":99}}"""));
+        (await ErrorsAsync(forged)).Keys.ShouldBe(["Properties.TERMS"]);
+        (await ErrorsAsync(await SaveProfileAsync(id, Values("""{"BADGE":"B-2"}""")))).Keys.ShouldBe(["Properties.BADGE"]);
+        (await ErrorsAsync(await SaveProfileAsync(id, Values("""{"Secret":"t"}""")))).Keys.ShouldBe(["Properties.Secret"]);
+        (await ErrorsAsync(await UpdateAsync(id, Values("""{"Terms":true}""")))).Keys.ShouldBe(["Properties.Terms"]);
+        (await ErrorsAsync(await UpdateAsync(id, Values("""{"COMPANY":"way too long for twenty"}""")))).Keys.ShouldBe(["Properties.COMPANY"]);
+
+        (await StoredAsync(id)).ShouldBe("""{"badge":"B-1","secret":"s"}""");
+    }
+
+    [Fact]
     public async Task A_read_only_built_in_keeps_its_value_on_the_own_profile()
     {
         new UserFieldsBuilder(Code).BuiltIn(BuiltInUserFields.LastName).Profile(UserFieldProfile.ReadOnly);
         await ClearCacheAsync();
         var id = await CreateAsync("eve@acme.test");
 
-        (await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest("Eva", "Other", null), Ct))
-            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // named after the request property, like the length rules
+        (await ErrorsAsync(await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest("Eva", "Other", null), Ct)))
+            .Keys.ShouldBe(["Profile.LastName"]);
         (await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest("Eva", "Smith", null), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
         var names = await app.InDbAsync(null, db => db.Set<User>().IgnoreQueryFilters().Where(u => u.Id == id).Select(u => new { u.FirstName, u.LastName }).SingleAsync(Ct));
         (names.FirstName, names.LastName).ShouldBe(("Eva", "Smith"));
+    }
+
+    [Fact]
+    public async Task A_country_typed_as_country_takes_a_code_from_admins_and_imports_once_changed()
+    {
+        new UserFieldsBuilder(Code).BuiltIn(BuiltInUserFields.Country).Type(UserFieldType.Country);
+        await ClearCacheAsync();
+        var id = await CreateAsync("eve@acme.test");
+        await app.InDbAsync(null, async db =>
+        {
+            (await db.Set<User>().IgnoreQueryFilters().SingleAsync(u => u.Id == id, Ct)).Country = "Germany";
+            return 0;
+        });
+        Task<HttpResponseMessage> UpdateCountryAsync(string country) =>
+            Admin.PutAsJsonAsync($"{Users}/{id}", new UpdateUserRequest("Eve", "Smith", true, Address: new PostalAddress(null, null, null, country)), Ct);
+        Task<Result<Guid>> ImportCountryAsync(string country) => ImportAsync(new ImportUser(id, new UserImportRow("eve@acme.test", FirstName: "Eve", LastName: "Smith", Country: country)));
+
+        // a stored value that no longer fits stays as long as it is not changed
+        (await UpdateCountryAsync("Germany")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ImportCountryAsync("Germany")).IsSuccess.ShouldBeTrue();
+
+        (await ErrorsAsync(await UpdateCountryAsync("France"))).Keys.ShouldBe(["User.Address.Country"]);
+        (await ImportCountryAsync("France")).Error!.Details!.Keys.ShouldBe(["Row.Country"]);
+        (await UpdateCountryAsync("FR")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ImportCountryAsync("DE")).IsSuccess.ShouldBeTrue();
     }
 
     [Fact]

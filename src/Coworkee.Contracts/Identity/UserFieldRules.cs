@@ -42,7 +42,7 @@ public static partial class UserFieldRules
         IReadOnlyList<UserFieldDefinition> fields, JsonObject incoming, JsonObject stored, UserFieldEditor editor, UserFieldStep? step = null)
     {
         var problems = new List<UserFieldProblem>();
-        var byKey = fields.ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
+        var byKey = fields.ToDictionary(f => f.Key, StringComparer.Ordinal);
         foreach (var (key, value) in incoming)
         {
             if (!byKey.ContainsKey(key) && !JsonNode.DeepEquals(value, stored[key]))
@@ -73,7 +73,8 @@ public static partial class UserFieldRules
             problems.Add(new(string.Empty, "The user fields hold too much data.", []));
         }
 
-        return [.. problems.DistinctBy(p => string.Format(CultureInfo.InvariantCulture, p.Message, [.. p.Arguments]))];
+        // once per field: two fields with the same label and message each keep theirs; a list of texts (the registration) drops repeats itself
+        return [.. problems.DistinctBy(p => (p.Key, string.Format(CultureInfo.InvariantCulture, p.Message, [.. p.Arguments])))];
     }
 
     /// <summary>The required consents the user has not accepted in their current version.</summary>
@@ -81,6 +82,15 @@ public static partial class UserFieldRules
     [
         .. fields.Where(f => f is { Type: UserFieldType.Consent, Required: true }
             && !(UserFieldValues.Consent(stored[f.Key]) is { Accepted: true } consent && consent.Version >= f.Version)),
+    ];
+
+    /// <summary>
+    /// The problems of the consent gate: each of the <paramref name="pending"/> consents must be among the <paramref name="accepted"/> keys. The profile
+    /// setting does not apply there, a consent the profile does not offer is accepted on the gate all the same.
+    /// </summary>
+    public static IReadOnlyList<UserFieldProblem> CheckGate(IReadOnlyList<UserFieldDefinition> pending, IReadOnlyCollection<string> accepted) =>
+    [
+        .. pending.Where(f => !accepted.Contains(f.Key)).Select(f => new UserFieldProblem(f.Key, "Accept \"{0}\" to continue.", [UserFieldValues.PlainLabel(f.Label)])),
     ];
 
     private static UserFieldProblem? CheckField(UserFieldDefinition field, JsonNode? value, JsonNode? stored, UserFieldEditor editor)

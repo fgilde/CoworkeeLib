@@ -50,9 +50,10 @@ public sealed class Generator(ProcessRunner run)
         // coworkee add takes the files of a spec only from its folder: logo and media go next to it
         if (spec.Branding is { } branding)
         {
-            branding.Logo = NextTo(folder, branding.Logo);
-            branding.SignInMedia = NextTo(folder, branding.SignInMedia);
-            branding.SignInBackground = NextTo(folder, branding.SignInBackground);
+            var copied = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            branding.Logo = NextTo(folder, branding.Logo, copied);
+            branding.SignInMedia = NextTo(folder, branding.SignInMedia, copied);
+            branding.SignInBackground = NextTo(folder, branding.SignInBackground, copied);
         }
 
         await File.WriteAllTextAsync(file, SpecJson.Write(spec), cancellationToken);
@@ -72,15 +73,23 @@ public sealed class Generator(ProcessRunner run)
         }
     }
 
-    private static string? NextTo(string folder, string? path)
+    // another file of the same name (from another folder) gets a number, brand-2.png, instead of replacing the first
+    private static string? NextTo(string folder, string? path, Dictionary<string, string> copied)
     {
         if (path is null || !Path.IsPathRooted(path) || !File.Exists(path))
         {
             return path;
         }
 
-        File.Copy(path, Path.Combine(folder, Path.GetFileName(path)), overwrite: true);
-        return Path.GetFileName(path);
+        var name = Path.GetFileName(path);
+        for (var number = 2; copied.TryGetValue(name, out var other) && !string.Equals(Path.GetFullPath(other), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase); number++)
+        {
+            name = $"{Path.GetFileNameWithoutExtension(path)}-{number}{Path.GetExtension(path)}";
+        }
+
+        copied[name] = path;
+        File.Copy(path, Path.Combine(folder, name), overwrite: true);
+        return name;
     }
 
     public async Task<bool> InstallCliAsync(StudioSettings settings, Action<CliLine> onLine, CancellationToken cancellationToken)

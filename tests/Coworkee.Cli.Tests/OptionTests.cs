@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Coworkee.Cli.Commands;
 using Coworkee.Cli.Spec;
+using Coworkee.Cli.Spec.Localization;
 using Coworkee.Contracts.Configuration;
 
 namespace Coworkee.Cli.Tests;
@@ -18,6 +19,16 @@ public sealed class OptionTests
         OptionCatalog.All.Where(o => o.TemplateSymbol).Select(o => o.Id).ShouldBe(Parameters.Select(p => p.Name), ignoreOrder: true);
         OptionCatalog.All.Select(o => o.Id).ShouldBeUnique();
         OptionCatalog.All.Select(o => o.Flag).ShouldBeUnique();
+    }
+
+    // dotnet new --help shows only the description: an option that works only with another one says so there
+    [Fact]
+    public void Template_descriptions_of_dependent_options_name_the_option_they_need()
+    {
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("calls")!).ShouldEndWith(" Needs --chat.");
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("backup")!).ShouldEndWith(" Needs --database postgres|sqlServer.");
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("chat")!).ShouldBe(OptionCatalog.Find("chat")!.Description);
+        OptionCatalog.TemplateDescription(OptionCatalog.Find("calls")!, text => Translations.Get("de", text)).ShouldEndWith(" Braucht --chat.");
     }
 
     [Fact]

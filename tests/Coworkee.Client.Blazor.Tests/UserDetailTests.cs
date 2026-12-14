@@ -91,6 +91,22 @@ public sealed class UserDetailTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_country_typed_as_country_gets_the_country_picker()
+    {
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+        [
+            .. BuiltInUserFields.Defaults(false).Select(f => f.Key == BuiltInUserFields.Country ? f with { Type = UserFieldType.Country } : f),
+        ]));
+        var page = Render<UserDetail>(p => p.Add(d => d.Id, _user));
+
+        var country = page.WaitForComponent<Components.Users.CountryField>();
+        await page.InvokeAsync(() => country.Instance.ValueChanged.InvokeAsync("FR"));
+        await page.Find("form").SubmitAsync();
+
+        await Api.Received(1).UpdateUserAsync(_user, Arg.Is<UpdateUserRequest>(r => r.Address!.Country == "FR"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public void Readers_see_the_user_without_editing()
     {
         var auth = AddAuthorization();

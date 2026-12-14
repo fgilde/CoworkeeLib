@@ -396,5 +396,20 @@ public sealed class UpgradeTests
             .ShouldBe(["src/Shop.Auth/Pages/Account/_RegisterProfile.cshtml"]);
     }
 
+    [Fact]
+    public void Update_to_0_1_58_points_at_calls_of_the_changed_registration_helpers()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Register.cshtml.cs"), "var steps = RegistrationSteps.For(options, hasRoles);");
+        File.WriteAllText(folder.File("tests/Shop.Tests/RegistrationTests.cs"), "AccountRegistration.NeedsCompletion(options, false, \"Ada\", null).ShouldBeTrue();");
+        File.WriteAllText(folder.File("src/Shop.Auth/Other.cs"), "var title = RegistrationSteps.Title(step);");
+
+        var rule = UpgradeRules.Between("0.1.57", "0.1.58").ShouldHaveSingleItem();
+
+        rule.Breaking!.ShouldContain(b => b.Contains("AccountRegistration.NeedsCompletion") && b.Contains("RegistrationSteps.For"));
+        rule.Manual!.Where(m => m.Text.Contains("RegistrationSteps.For")).SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File).Order(StringComparer.Ordinal)
+            .ShouldBe(["src/Shop.Auth/Pages/Account/Register.cshtml.cs", "tests/Shop.Tests/RegistrationTests.cs"]);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }

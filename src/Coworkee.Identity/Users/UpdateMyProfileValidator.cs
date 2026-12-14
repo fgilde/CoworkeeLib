@@ -32,7 +32,7 @@ internal sealed class UpdateMyProfileValidator : AbstractValidator<UpdateMyProfi
             var incoming = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(profile.FirstName, profile.LastName, profile.PhoneNumber, profile.Address),
                 profile.Properties);
             var stored = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(user), UserFieldValues.Parse(user.Properties));
-            UserFieldValidation.Report(context, await fields.CheckAsync(incoming, stored, UserFieldEditor.Self, ct));
+            UserFieldValidation.Report(context, await fields.CheckAsync(incoming, stored, UserFieldEditor.Self, ct), "Profile");
         });
     }
 }

@@ -199,9 +199,9 @@ public sealed partial class GenerateStep : StepViewModel
                 RunState = RunState.PlanReady;
                 ShowLog = true;
             }
-            else if (outcome == GenerationOutcome.Succeeded)
+            else if (outcome == GenerationOutcome.Succeeded && Conflicts.Count == 0)
             {
-                // the app has the changes now: the next ones are counted from here
+                // the app has the changes now: the next ones are counted from here; with conflicts they stay listed until they merged
                 Main.MarkOpened();
             }
         });

@@ -77,9 +77,12 @@ public static class ExistingApp
         var seed = Text(Path.Combine(src, $"{name}.Migrations", "DemoSeed.cs"));
         var apiSettings = Text(Path.Combine(src, $"{name}.Api", "appsettings.json"));
         var deployWorkflow = Text(Path.Combine(root, DeployWorkflowSettings.RelativePath));
-        var projects = Directory.Exists(src)
-            ? string.Concat(Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories).Select(File.ReadAllText))
-            : string.Empty;
+        // a package referenced in a Directory.Build.props or .targets (of the root or under src) counts like one in a project
+        var projects = string.Concat((Directory.Exists(src)
+                ? Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories).Concat(Directory.EnumerateFiles(src, "Directory.Build.*", SearchOption.AllDirectories))
+                : [])
+            .Concat(new[] { "Directory.Build.props", "Directory.Build.targets" }.Select(f => Path.Combine(root, f)).Where(File.Exists))
+            .Select(File.ReadAllText));
 
         var values = new Dictionary<string, string?>
         {

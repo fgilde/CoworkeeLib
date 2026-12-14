@@ -96,14 +96,26 @@ public sealed class UserFieldValidation(UserFieldCatalog catalog, TimeProvider c
         return values;
     }
 
-    /// <summary>Adds the problems to a validator's context, named <c>Properties.{key}</c>.</summary>
-    public static void Report<T>(ValidationContext<T> context, IReadOnlyList<UserFieldProblem> problems)
+    /// <summary>
+    /// Adds the problems to a validator's context, named <c>Properties.{key}</c>; with <paramref name="request"/> the built-ins are named after their request
+    /// property, as the length rules name them: <c>Profile.FirstName</c>, <c>Profile.Address.City</c> (<c>Row.City</c> with <paramref name="flatAddress"/>).
+    /// </summary>
+    public static void Report<T>(ValidationContext<T> context, IReadOnlyList<UserFieldProblem> problems, string? request = null, bool flatAddress = false)
     {
         foreach (var problem in problems)
         {
-            var name = problem.Key.Length == 0 ? "Properties" : $"Properties.{problem.Key}";
+            var name = problem.Key.Length == 0 ? "Properties"
+                : request is not null && BuiltInUserFields.IsBuiltIn(problem.Key) ? RequestName(request, problem.Key, flatAddress)
+                : $"Properties.{problem.Key}";
             context.AddFailure(new ValidationFailure(name, string.Format(CultureInfo.InvariantCulture, problem.Message, [.. problem.Arguments])));
         }
+    }
+
+    private static string RequestName(string request, string key, bool flatAddress)
+    {
+        var property = char.ToUpperInvariant(key[0]) + key[1..];
+        var address = !flatAddress && key is BuiltInUserFields.Street or BuiltInUserFields.ZipCode or BuiltInUserFields.City or BuiltInUserFields.Country;
+        return address ? $"{request}.Address.{property}" : $"{request}.{property}";
     }
 
     private static JsonValue? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value.Trim());
