@@ -2,7 +2,7 @@
 @using Coworkee.Contracts.Identity
 @{
   var input = Model.Input;
-  var asked = Model.Fields.Fields.Where(f => f.Registration != UserFieldRegistration.Hidden).ToList();
+  var asked = Model.Fields.Asked;
   var address = asked.Where(f => f.Key is BuiltInUserFields.Street or BuiltInUserFields.ZipCode or BuiltInUserFields.City or BuiltInUserFields.Country).ToList();
   var values = Model.Fields.Values(input);
 }

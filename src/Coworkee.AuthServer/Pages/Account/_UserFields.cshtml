@@ -15,6 +15,10 @@
     var autofocus = Model.Autofocus && i == 0;
     switch (field.Key)
     {
+      case BuiltInUserFields.FirstName when form.Fields.NameEntry == Coworkee.Contracts.Configuration.NameEntry.Single:
+@:<label for="name">@label</label>
+@:@BuiltIn("name", "text", "name", required, autofocus, "Input.FullName", input.Name())
+        break;
       case BuiltInUserFields.FirstName:
 @:<label for="first">@label</label>
 @:@BuiltIn("first", "text", "given-name", required, autofocus, "Input.FirstName", input.FirstName)
