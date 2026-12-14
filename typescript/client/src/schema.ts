@@ -5630,6 +5630,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/themes/sign-in-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignInTemplateDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/realtime/presence": {
         parameters: {
             query?: never;
@@ -20467,6 +20511,8 @@ export interface components {
             isInitialized: boolean;
             passwordRules?: null | components["schemas"]["PasswordRules"];
         };
+        /** @enum {unknown} */
+        SignInBlocks: "None" | "PageBackground" | "BackgroundVideo" | "Panel" | "Surface" | "Animation" | "Dim" | "Tilt" | "LogoSize" | "Logo" | "CardLogo" | "Font" | "Corners" | "FieldStyle" | "Accent" | "LanguageSwitch" | "ProviderButtons";
         SignInMethodsDto: {
             password: boolean;
             schemes: string[];
@@ -20525,6 +20571,14 @@ export interface components {
             types: components["schemas"]["ExternalProviderType"][];
             authUrl: null | string;
             methods: components["schemas"]["SignInMethodsDto"];
+        };
+        SignInTemplateDto: {
+            name: string;
+            displayName: string;
+            description: null | string;
+            thumbnailUrl: null | string;
+            baseLayout: string;
+            supports: components["schemas"]["SignInBlocks"];
         };
         StatusLink: {
             title: string;

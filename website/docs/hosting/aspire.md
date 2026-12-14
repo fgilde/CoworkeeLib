@@ -31,6 +31,19 @@ options.SignIn.PanelFill = new SignInFill
 };
 ```
 
+It writes every block of the default design (`Coworkee__Auth__Design__*`) to the auth server and every api: the [look blocks](../security/sign-in-pages.md#look-blocks) as well (`BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement`, `ProviderButtons`, ...), the named designs of `options.SignIn.Designs` (`Designs__{i}__Key`, `Name` and their blocks) and `ActiveDesign`. Every address that is a path (`/sign-in/bg.mp4`, a logo, a font file) is resolved on the web app, which serves it from its `wwwroot`:
+
+```csharp
+options.SignIn.BackgroundVideoUrl = "/media/harbor.mp4";
+options.SignIn.Font = "Montserrat";
+options.SignIn.Corners = SignInCorners.Soft;
+options.SignIn.LanguageSwitch = SignInLanguageSwitch.Globe;
+options.SignIn.Designs.Add(new NamedSignInDesign { Key = "night", Name = "Night", Layout = SignInLayouts.Spotlight, Accent = "#7c4dff", CardLogoUrl = "/media/wordmark.svg" });
+options.SignIn.ActiveDesign = "night";
+```
+
+A sign-in provider takes the text of its button with `ButtonLabel` (`options.UseSignInProvider(ExternalProviderType.Google, configure: p => p.ButtonLabel = "Sign in with your company account")`); it reaches the auth server only.
+
 Sharemee adds a worker whose name follows no convention after the others:
 
 ```csharp

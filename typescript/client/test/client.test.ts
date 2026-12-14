@@ -91,6 +91,20 @@ test('the OpenAPI document names the user field endpoints', async () => {
   assert.equal(calls[0].url, 'https://app.test/api/v1/identity/user-fields');
 });
 
+test('the OpenAPI document names the sign-in templates endpoint', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/themes/sign-in-templates'].get);
+  assert.ok(document.components.schemas.SignInBlocks.enum.includes('LanguageSwitch'));
+
+  const calls: Call[] = [];
+  const template = { name: 'Harbor', displayName: 'Harbor', description: null, thumbnailUrl: null, baseLayout: 'Card', supports: 'Font' };
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json([template]), calls) });
+  const templates = unwrap(await api.GET('/api/v1/themes/sign-in-templates'));
+
+  assert.equal(templates[0].baseLayout, 'Card');
+  assert.equal(calls[0].url, 'https://app.test/api/v1/themes/sign-in-templates');
+});
+
 test('the OpenAPI document names the environment endpoints', async () => {
   const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
   assert.ok(document.paths['/api/v1/admin/environment'].get);

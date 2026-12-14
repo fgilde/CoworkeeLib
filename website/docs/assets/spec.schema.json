@@ -503,6 +503,66 @@
           ],
           "default": "Medium"
         },
+        "signInBackgroundVideo": {
+          "description": "Video over the sign-in page background, muted and looping: a local file (copied into the web client) or an http(s) address. The background image is its first frame for visitors who ask for less motion.",
+          "type": "string"
+        },
+        "signInFieldStyle": {
+          "description": "Where the labels of the sign-in fields stand.",
+          "type": "string",
+          "enum": [
+            "Stacked",
+            "Floating",
+            "Inline"
+          ],
+          "default": "Stacked"
+        },
+        "signInFont": {
+          "description": "Font of the sign-in pages: the theme's or one of the fonts that come with them (no request to a font service).",
+          "type": "string",
+          "enum": [
+            "System",
+            "Inter",
+            "Montserrat",
+            "Roboto",
+            "Open Sans",
+            "Lato",
+            "Poppins",
+            "Source Sans 3",
+            "Nunito"
+          ],
+          "default": "System"
+        },
+        "signInCorners": {
+          "description": "Corners of the card, the fields and the buttons of the sign-in pages.",
+          "type": "string",
+          "enum": [
+            "Round",
+            "Soft",
+            "Square"
+          ],
+          "default": "Round"
+        },
+        "signInLanguageSwitch": {
+          "description": "A choice of the app's languages on the sign-in pages.",
+          "type": "string",
+          "enum": [
+            "Hidden",
+            "Globe",
+            "List"
+          ],
+          "default": "Hidden"
+        },
+        "signInProviderButtons": {
+          "description": "How the buttons of the sign-in providers look. Only used with signInProviders.",
+          "type": "string",
+          "enum": [
+            "IconAndText",
+            "IconOnly",
+            "Text"
+          ],
+          "default": "IconAndText"
+        },
         "loadingScreen": {
           "description": "Background of the app's loading screen while the WebAssembly app loads.",
           "type": "string",
@@ -887,6 +947,41 @@
         },
         "signInLogoSize": {
           "description": "Small, Medium or Large: the logo above the form (Minimal).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInBackgroundVideo": {
+          "description": "Video over the sign-in page background (muted, looping): a file relative to the spec file (copied into the web client) or an http(s) address.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInFieldStyle": {
+          "description": "Stacked, Floating or Inline: where the labels of the sign-in fields stand.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInFont": {
+          "description": "System or a font that comes with the sign-in pages: Inter, Montserrat, Roboto, Open Sans, Lato, Poppins, Source Sans 3 or Nunito.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInCorners": {
+          "description": "Round, Soft or Square: corners of the card, the fields and the buttons.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signInLanguageSwitch": {
+          "description": "Hidden, Globe or List: a choice of the app's languages on the sign-in pages.",
           "type": [
             "string",
             "null"

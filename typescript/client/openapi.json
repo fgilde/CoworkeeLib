@@ -5300,6 +5300,38 @@
         }
       }
     },
+    "/api/v1/themes/sign-in-templates": {
+      "get": {
+        "tags": [
+          "Themes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SignInTemplateDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/realtime/presence": {
       "get": {
         "tags": [
@@ -26559,6 +26591,27 @@
           }
         }
       },
+      "SignInBlocks": {
+        "enum": [
+          "None",
+          "PageBackground",
+          "BackgroundVideo",
+          "Panel",
+          "Surface",
+          "Animation",
+          "Dim",
+          "Tilt",
+          "LogoSize",
+          "Logo",
+          "CardLogo",
+          "Font",
+          "Corners",
+          "FieldStyle",
+          "Accent",
+          "LanguageSwitch",
+          "ProviderButtons"
+        ]
+      },
       "SignInMethodsDto": {
         "required": [
           "password",
@@ -26873,6 +26926,43 @@
           },
           "methods": {
             "$ref": "#/components/schemas/SignInMethodsDto"
+          }
+        }
+      },
+      "SignInTemplateDto": {
+        "required": [
+          "name",
+          "displayName",
+          "description",
+          "thumbnailUrl",
+          "baseLayout",
+          "supports"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "thumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "baseLayout": {
+            "type": "string"
+          },
+          "supports": {
+            "$ref": "#/components/schemas/SignInBlocks"
           }
         }
       },

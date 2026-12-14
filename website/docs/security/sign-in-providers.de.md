@@ -122,7 +122,7 @@ builder.AddCoworkeeApp("myapp", options =>
 | `UseEntraIdSignIn(scheme, tenantId)` | dieselben und `<Schema>-tenant-id`, wenn `tenantId` fehlt |
 | `UseAuth0SignIn(scheme, domain)` | dieselben und `<Schema>-domain`, wenn `domain` fehlt |
 | `UseAppleSignIn` | `<Schema>-client-id`, `<Schema>-team-id`, `<Schema>-key-id`, Secret `<Schema>-private-key` |
-| `UseSignInProvider(type, scheme, configure)` | wie sein Typ; `configure` setzt `DisplayName`, `TenantId`, `Domain` und `TrustEmail`; wirft bei `OpenIdConnect` und `Keycloak` (Keycloak hat `UseKeycloak`, andere OpenID-Connect-Anbieter gehören in Code oder Konfiguration des Auth-Servers) |
+| `UseSignInProvider(type, scheme, configure)` | wie sein Typ; `configure` setzt `DisplayName`, `ButtonLabel` (der Text seiner Schaltfläche, leer ist *Mit {Name} anmelden*), `TenantId`, `Domain` und `TrustEmail`; wirft bei `OpenIdConnect` und `Keycloak` (Keycloak hat `UseKeycloak`, andere OpenID-Connect-Anbieter gehören in Code oder Konfiguration des Auth-Servers) |
 
 Lokal kommen die Parameter aus den User Secrets des App-Hosts:
 
@@ -136,7 +136,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<Secret>" --project s
 - Nur der Auth-Server bekommt die Werte; die API bekommt keinen davon.
 - Schemata werden kleingeschrieben und wie oben geprüft; `keycloak` und `password` sind vergeben. Keycloak hat sein eigenes [`UseKeycloak`](../hosting/aspire.md#keycloak), dessen Anbieter vom Typ `Keycloak` ist.
 
-`coworkee new Shop --sign-in-providers google,github` schreibt diese Zeilen in den App-Host, stellt die Buttons auf Symbol und Text und nimmt für Apple, GitHub, Spotify und Discord das Paket `Coworkee.Auth.OAuth` dazu (siehe [CLI](../getting-started/cli.md)).
+`coworkee new Shop --sign-in-providers google,github` schreibt diese Zeilen in den App-Host, stellt die Buttons auf Symbol und Text (`--sign-in-provider-buttons IconOnly` oder `Text` für einen anderen Stil) und nimmt für Apple, GitHub, Spotify und Discord das Paket `Coworkee.Auth.OAuth` dazu (siehe [CLI](../getting-started/cli.md)).
 
 ## Auf der Admin-Seite
 
@@ -205,7 +205,7 @@ Nicht gesetzt behalten beide die Buttons von vorher: nur Text, ohne Symbol, im S
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }
 ```
 
-Die Karte *Schaltflächen* im Tab *Methoden* bearbeitet das Standarddesign (*Wie bisher*, *Symbol und Text*, *Nur Symbol*, *Nur Text*; *Wie bisher*, *Neutral*, *Markenfarben*). Ein [benanntes Design](sign-in-pages.md#designs-je-theme) behält seinen eigenen Button-Stil: Setz `ProviderButtons` und `ProviderButtonColors` in seinem Eintrag unter `Design:Designs`. Der App-Host setzt sie mit `options.SignIn.ProviderButtons` und `options.SignIn.ProviderButtonColors`; Apps aus dem Template mit Anmeldeanbietern starten mit `IconAndText`.
+Der Button-Stil gehört zu jedem Design: Im Tab *Darstellung* bearbeitet ihn der Abschnitt *Schaltflächen der Anmeldeanbieter* eines Designs (*Wie bisher*, *Symbol und Text*, *Nur Symbol*, *Nur Text*; *Wie bisher*, *Neutral*, *Markenfarben*), ebenso, wo die Buttons stehen (`ProviderPlacement`: *Über dem Passwortformular* oder *Unter dem Passwortformular*, dann nach der Zeile *Oder anmelden mit*). Der Tab *Methoden* verweist mit *Unter Darstellung ändern* dorthin und öffnet das aktive Design bei diesem Abschnitt. Ein [benanntes Design](sign-in-pages.md#designs-je-theme) hat seinen eigenen Button-Stil: `ProviderButtons`, `ProviderButtonColors` und `ProviderPlacement` in seinem Eintrag unter `Design:Designs`. Der App-Host setzt sie mit `options.SignIn.ProviderButtons` und `options.SignIn.ProviderButtonColors`; Apps aus dem Template mit Anmeldeanbietern starten mit `IconAndText`.
 
 Eine eigene Anmeldeseite rendert die Buttons mit der Partial-View `_Providers` (Modell `ProviderButtonsModel`), siehe [Anmeldeseiten](sign-in-pages.md#eigene-designs).
 

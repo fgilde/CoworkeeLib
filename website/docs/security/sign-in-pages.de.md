@@ -110,10 +110,48 @@ Das Design gilt für die ganze Installation, außer ein Theme nennt eines der be
 | `Design:ShowAppName` | `true` (Standard) zeigt den App-Namen neben dem Logo und auf der Medienfläche von `Split` und `Slide`; `false` lässt das Logo allein stehen |
 | `Design:Texts:Title`, `Subtitle`, `Notice` | eigene Überschrift, eine Zeile darunter und ein Hinweis über dem Formular der Anmeldeseite, für jede Sprache; leer behält die eingebaute Überschrift *Anmelden* und zeigt weder Zeile noch Hinweis |
 | `Design:Texts:Titles`, `Subtitles`, `Notices` | dasselbe je Sprache (`"de"`, `"de-AT"`): die Sprache des Besuchers (`de-AT`, dann `de`) geht dem Text für jede Sprache vor |
-| `Design:Designs` | weitere, benannte Designs, die Themes wählen können: jedes mit `Key`, `Name` und den Werten des Aussehens `Layout`, `MediaUrl`, `MediaSide`, `BackgroundUrl`, `BackgroundDim`, `PageFill`, `PanelFill`, `Surface`, `Animation`, `Tilt`, `LogoSize`, `ProviderButtons`, `ProviderButtonColors`; siehe [Designs je Theme](#designs-je-theme) |
+| `Design:BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement` | die Bausteine des Aussehens, siehe [Bausteine des Aussehens](#bausteine-des-aussehens); leer behält das bisherige Aussehen |
+| `Design:Designs` | weitere, benannte Designs, die Themes wählen können: jedes mit `Key`, `Name` und den Werten des Aussehens `Layout`, `MediaUrl`, `MediaSide`, `BackgroundUrl`, `BackgroundDim`, `PageFill`, `PanelFill`, `Surface`, `Animation`, `Tilt`, `LogoSize`, `ProviderButtons`, `ProviderButtonColors` und den Bausteinen; siehe [Designs je Theme](#designs-je-theme) |
+| `Design:ActiveDesign` | der `Key` des benannten Designs, das jedes Theme zeigt, das keins nennt; leer ist das Standarddesign, ein Schlüssel, den es nicht mehr gibt, ebenso; siehe [Das aktive Design](#das-aktive-design) |
 | `AllowDesignChanges` | `true` (Standard) lässt Administratoren das Design auf der Seite *Anmeldung* ändern; `false` behält die Konfiguration. Setz es für den Dienst, der die API hostet: Dort wird die Änderung gespeichert. |
 
 Der Aspire-AppHost setzt dieselben Werte mit `options.SignIn` und liefert einen Pfad zum Medium von der Web-App aus, siehe [Aspire-AppHost](../hosting/aspire.md).
+
+## Bausteine des Aussehens
+
+Neben Layout und Hintergründen hat ein Design diese Bausteine. Jeder ist standardmäßig leer, und leer behält das Aussehen, das die Seiten vor dem Baustein hatten; ein gespeichertes Design ohne sie sieht aus wie bisher.
+
+| Baustein | Werte | Leer | Keycloak-Anmeldeseite |
+|---|---|---|---|
+| `BackgroundVideoUrl` | ein Video (`.mp4`, `.webm`, `.ogg`): ein Pfad oder eine `http(s)`-Adresse; es läuft stumm und in Schleife über Hintergrund 1, dessen Bild sein erstes Bild ist (Poster); Besucher, die weniger Bewegung wünschen (`prefers-reduced-motion`), sehen nur das Bild | kein Video | ja |
+| `FieldStyle` | `Stacked` (Beschriftung über dem Feld), `Floating` (klein oben im Feld), `Inline` (eine Spalte links vom Feld, gefüllte Felder ohne Rahmen; auf kleinen Bildschirmen einspaltig) | über dem Feld | nein |
+| `Font` | `Inter`, `Montserrat`, `Roboto`, `Open Sans`, `Lato`, `Poppins`, `Source Sans 3`, `Nunito`; die Dateien kommen mit den Seiten, siehe [Schriften](#schriften) | die Schrift des Themes | ja |
+| `FontUrl` | eine eigene Schriftdatei (`.woff2`, `.woff`, `.ttf`, `.otf`), Pfad oder `https`-Adresse; sie geht `Font` vor | keine | nein, Keycloak behält `Font` |
+| `Corners` | `Round` (Radius des Themes), `Soft` (4 Pixel), `Square` (keiner), für Karten, Felder und Schaltflächen | Radius des Themes | ja |
+| `LogoUrl` | das eigene Logo des Designs statt dem des Themes, nur auf den Kontoseiten | Logo des Themes | ja |
+| `CardLogoUrl` | ein zweites Logo oder ein Schriftzug im Formular, über dem Titel | keins | ja |
+| `LogoPlacement` | `Card` (über dem Formular) oder `PageTopLeft` (oben links auf der Seite, außerhalb des Formulars) | über dem Formular | nein |
+| `Accent` | eine Farbe `#rrggbb` für Schaltflächen und Links im hellen und dunklen Modus statt der Primärfarbe des Themes; der Text darauf wird weiß oder schwarz, je nachdem, was den höheren Kontrast hat | Farben des Themes | ja |
+| `LanguageSwitch` | `Hidden`, `Globe` (ein Globus, der die Liste öffnet) oder `List` (eine Reihe von Links), siehe [Sprachauswahl](#sprachauswahl) | keine Auswahl | nein |
+| `ProviderPlacement` | `Above` oder `Below` dem Passwortformular; darunter steht zuerst die Zeile *Oder anmelden mit* | über dem Passwortformular | nein |
+
+Der Auth-Server prüft jeden Baustein wie ein gespeichertes Design, bevor er ihn rendert: Ein unbekannter Wert fällt weg, eine Adresse muss ein Pfad oder eine `http(s)`-Adresse sein (eine fremde Origin kommt in die Content Security Policy, die einer Schriftdatei in `font-src`), ein Akzent muss `#rrggbb` sein.
+
+Nicht jedes Layout und nicht jede [Vorlage](#vorlagen) zeigt jeden Baustein: Der Editor auf der Admin-Seite zeigt nur, was das gewählte Layout nutzt (`SignInBlockSets.For(layout, templates)`, eine Menge von `SignInBlocks`). Gemeinsam haben die mitgelieferten Layouts Seitenhintergrund, Video, beide Logos, Schrift, Ecken, Feldstil, Akzent, Sprachauswahl und die Anbieter-Schaltflächen; Panel, Oberfläche, Animation, Abdunklung, Neigung und Logogröße folgen dem Layout wie unter [Optionen je Layout](#optionen-je-layout).
+
+### Schriften
+
+Die acht Schriften kommen mit der Bibliothek (Paket `Coworkee.Theming`, unter der SIL Open Font License; die Lizenzen liegen im Paket unter `Fonts/LICENSES`). Der Auth-Server liefert sie selbst unter `/auth-assets/fonts/{file}` aus, es geht also keine Anfrage an einen Schriftendienst; das Keycloak-Theme bekommt die Dateien der gewählten Schrift in seine eigenen Ressourcen. Eine eigene `FontUrl` lädt von ihrer Adresse; deren Origin kommt in `font-src` der Policy des Auth-Servers.
+
+### Sprachauswahl
+
+`LanguageSwitch` bietet die aktivierten Sprachen der App an (Seite [Sprachen](../modules/localization.md)), jede in ihrer eigenen Sprache; ohne das Localization-Modul die Sprachen, für die der Auth-Server Texte hat. Die Liste wird eine Minute zwischengespeichert. Eine Auswahl ruft `GET /Account/Language?culture={culture}&returnUrl={path}` auf, das das Kultur-Cookie setzt und zur Seite zurückkehrt; es nimmt nur angebotene Sprachen an und kehrt nur zu lokalen Pfaden zurück. Vorlagen zeigen die Auswahl über das Partial `_Brand`.
+
+## Das aktive Design
+
+`ActiveDesign` nennt das Design, das jedes Theme zeigt, das kein eigenes nennt. Auf der Seite *Anmeldung* ist das *Aktiv setzen* im Menü eines Designs; die Galerie kennzeichnet es mit *Aktiv*. Wird das aktive Design gelöscht, fällt die Wahl weg und wieder das Standarddesign erscheint. Ohne `ActiveDesign` ändert sich nichts: Themes ohne Design zeigen wie bisher das Standarddesign.
+
+`SignInDesign.For(key)` liefert das Aussehen des Designs `key`, sonst des aktiven Designs, mit den Texten, dem App-Namen und dem Ladebildschirm des Standarddesigns; solange `ActiveDesign` leer ist, liefert es dasselbe wie bisher.
 
 ## Designs je Theme
 
@@ -145,9 +183,10 @@ Welches Design eine Anmeldeseite zeigt:
 
 1. das Design, das das zuletzt in diesem Browser verwendete Theme nennt: Die Web-App merkt sich das angewendete Theme in ihrem Cookie `coworkee-loading` und nennt es in der Autorisierungsanfrage (`coworkee_theme`); der Auth-Server hält es in seinem eigenen Cookie `coworkee-theme` (HttpOnly, SameSite Lax, ein Jahr) für jede Kontoseite dieses Browsers. Nur ein mitgeliefertes oder veröffentlichtes Theme des System-Mandanten zählt; jede andere Id, oder keine, fällt durch. Farben, Schrift und Logo dieses Themes gelten dann ebenfalls.
 2. sonst das Design, das das Standard-Theme des System-Mandanten nennt,
-3. sonst das Standarddesign; auch wenn ein Theme ein Design nennt, das es nicht mehr gibt.
+3. sonst das [aktive Design](#das-aktive-design),
+4. sonst das Standarddesign; auch wenn ein Theme ein Design nennt, das es nicht mehr gibt, und kein Design aktiv ist.
 
-Die Keycloak-Anmeldeseite kann das Theme des Browsers nicht kennen: Sie zeigt das Design, das das Standard-Theme nennt. Eine bestehende Konfiguration ohne `Designs` sieht genau aus wie bisher; nichts muss geändert werden.
+Die Keycloak-Anmeldeseite kann das Theme des Browsers nicht kennen: Sie zeigt das Design, das das Standard-Theme nennt, sonst das aktive Design. Eine bestehende Konfiguration ohne `Designs` sieht genau aus wie bisher; nichts muss geändert werden.
 
 ## Texte
 
@@ -159,12 +198,12 @@ Die Texte ändern nur die Anmeldeseite (`/Account/Login`); die anderen Kontoseit
 
 | Tab | Bedienelemente | Quelle |
 |---|---|---|
-| *Methoden* | das Passwort und jeder Anmeldeanbieter mit je einem Schalter, ihre Reihenfolge, *Anmeldeanbieter hinzufügen*, *Bearbeiten*, *Testen* und *Löschen*; *Direkt zum einzigen Anmeldeanbieter*; der Schalter *Passkeys*; die Karte *Schaltflächen* (siehe [Anmeldeanbieter](sign-in-providers.md#auf-der-admin-seite)) | Einstellungen `Auth.SignInMethods`, `Auth.SkipToSingleProvider`, `Account.Passkeys.Enabled`; die Anbieter über die API der Anmeldeanbieter; `ProviderButtons` und `ProviderButtonColors` des Standarddesigns |
-| *Sicherheit* | Passwortregeln (Länge und verschiedene Zeichen in Zeichen, Ablauf in Tagen, Verlauf in Passwörtern, vier Schalter), Sperre (Versuche, Minuten), Sitzungen (Sitzungen je Benutzer, Verhalten beim Limit), *Weitere Einstellungen* | die Einstellungsgruppen *Anmeldesicherheit* und *Konten* |
+| *Methoden* | das Passwort und jeder Anmeldeanbieter mit je einem Schalter, ihre Reihenfolge, *Anmeldeanbieter hinzufügen*, *Bearbeiten*, *Testen* und *Löschen*; *Direkt zum einzigen Anmeldeanbieter*; der Schalter *Passkeys*; ein Hinweis, dass der Stil der Anbieter-Schaltflächen zum Design gehört, mit *Unter Darstellung ändern* (öffnet das aktive Design bei seinem Abschnitt *Schaltflächen der Anmeldeanbieter*; siehe [Anmeldeanbieter](sign-in-providers.md#auf-der-admin-seite)) | Einstellungen `Auth.SignInMethods`, `Auth.SkipToSingleProvider`, `Account.Passkeys.Enabled`; die Anbieter über die API der Anmeldeanbieter |
 | *Registrierung* | Schalter für Selbstregistrierung, Aktivierung, E-Mail-Bestätigung und Adresse; die Karte *Namenseingabe* (*Vor- und Nachname* oder *Vollständiger Name*); die Karte *Benutzerfelder* mit *Benutzerfelder bearbeiten*, das die Seite [Benutzerfelder](user-fields.md#die-admin-seite) öffnet; erlaubte E-Mails als Chips; die Dokumente als Liste (Name, Hinweis, Pflicht, erlaubte Dateitypen, größte Datei, Übersetzungen) | die Einstellungen `Account.AllowRegistration`, `Account.RegistrationRequiresActivation`, `Account.RegistrationRequiresEmailConfirmation` und der Teil `Registration` der App-Einstellungen (darunter `NameEntry`) |
+| *Sicherheit* | Passwortregeln (Länge und verschiedene Zeichen in Zeichen, Ablauf in Tagen, Verlauf in Passwörtern, vier Schalter), Sperre (Versuche, Minuten), Sitzungen (Sitzungen je Benutzer, Verhalten beim Limit), *Weitere Einstellungen* | die Einstellungsgruppen *Anmeldesicherheit* und *Konten* |
 | *Captcha* | das Captcha der Anmeldung, der Registrierung und der Formulare anonymer Web-Komponenten (*Keine* oder je ein Anbieter), *Formulare durchlassen, solange das Captcha nicht prüfbar ist*, die Anbieter-Konfigurationen mit Dialog und Test (nur Systemadministratoren), siehe [Captcha](captcha.md) | die Einstellungen `Captcha.SignIn`, `Captcha.Registration`, `Captcha.Widgets`, `Captcha.FailOpen`; die Anbieter über die Captcha-API |
-| *Darstellung* | die Karte *Anmeldedesigns* und darunter die Karte des gewählten Designs, beide unten beschrieben | der App-Konfigurationsabschnitt `Coworkee:Auth:Design` |
-| *Texte* | *App-Namen anzeigen*; Titel, Untertitel und Hinweis für alle Sprachen und, nach Wahl einer Sprache, für diese Sprache (der Text für alle Sprachen erscheint als Platzhalter) | `ShowAppName` und `Texts` desselben Abschnitts |
+| *Darstellung* | die Galerie *Anmeldedesigns*, darunter der Editor des gewählten Designs mit der Live-Vorschau daneben, beide unten beschrieben | der App-Konfigurationsabschnitt `Coworkee:Auth:Design` |
+| *Texte* | *App-Namen anzeigen*; Titel, Untertitel und Hinweis für alle Sprachen und, nach Wahl einer Sprache, für diese Sprache (der Text für alle Sprachen erscheint als Platzhalter); daneben die Live-Vorschau des aktiven Designs | `ShowAppName` und `Texts` desselben Abschnitts |
 
 Eine Speicherleiste in der klebenden Tab-Leiste speichert alle Tabs: Sie zeigt *Ungespeicherte Änderungen*, solange etwas vom Geladenen abweicht, *Verwerfen* stellt es wieder her, *Speichern* sendet nur, was sich geändert hat, in derselben Form wie die allgemeinen Seiten: die geänderten Einstellungen in einem Aufruf, die App-Einstellungen mit ersetztem Teil `Registration` und allen übrigen Teilen, wie sie kamen, das Design als Ganzes. Ein fehlschlagender Teil meldet seinen Fehler und behält seine Änderungen; die anderen werden gespeichert.
 
@@ -172,11 +211,13 @@ Die Seite ordnet die Einstellungen an, die sie kennt; jede andere Einstellung de
 
 Die Seite braucht `Settings.Manage`; das Menü zeigt sie des System-Mandanten. Andere Mandanten sehen nur den Tab *Sicherheit* mit ihren eigenen Sitzungseinstellungen und keine App-Konfiguration. Die Seite folgt Änderungen anderer sofort: Eine gespeicherte Einstellung oder ein gespeicherter Konfigurationswert lädt seinen Teil neu, außer dieser Teil hat ungespeicherte Änderungen. *Administration > Themes* verlinkt auf die Seite.
 
-Die Karte *Anmeldedesigns* zeigt das Standarddesign und die benannten als Kacheln: eine Vorschau des Layouts in den Farben des aktuellen Themes, den Namen, das Layout und die Themes, die es zeigen (beim Standarddesign: die Themes, die keins nennen oder eines, das es nicht mehr gibt). *Design hinzufügen* beginnt ein benanntes Design (eine Glaskarte), *Duplizieren* kopiert das Aussehen des gewählten Designs unter neuem Namen und Schlüssel, das Feld *Name* benennt es um (der Schlüssel, den Themes speichern, bleibt), *Löschen* fragt vorher nach und nennt die Themes, die das Design verwenden und danach das Standarddesign zeigen. Die Seite folgt Theme-Änderungen anderer sofort. Wie jede andere Änderung auf der Seite warten diese auf die Speicherleiste.
+*Vorschau* in der Leiste über den Tabs öffnet auf jedem Tab die Anmeldeseite mit dem aktiven Design, wie es gerade ist, gespeichert oder nicht.
 
-Die Karte darunter bearbeitet das gewählte Design. Sie zeigt eine Vorschau je Layout zum Auswählen (in den Füllungen des Designs gezeichnet), dann nur, was das gewählte Layout anbietet (siehe [Optionen je Layout](#optionen-je-layout)): seinen einen oder seine zwei Hintergründe, jeden mit *Vom Theme*, *Bild oder Video*, *Farbe* und *Verlauf*, die Seite, Oberfläche, Aurora, Abdunklung, Neigung oder Logogröße; beim Standarddesign außerdem den Hintergrund des [Ladebildschirms](../modules/theming.md#ladebildschirm) der App (und dessen Bild oder Video, wenn das Layout keinen zweiten Hintergrund hat). Die Ordner-Knöpfe in den Adressfeldern wählen das Bild oder Video aus den Dateien der App; eine private Datei wird vorher (nach Rückfrage) öffentlich gemacht, und das Feld erhält ihre absolute öffentliche Adresse, die Auth-Server, Keycloak und Ladebildschirm ohne Anmeldung laden können. Die Speicherleiste legt die Werte als App-Konfigurationsabschnitt `Coworkee:Auth:Design` ab (Tabelle `cw.ConfigurationEntries`, siehe [App-Konfiguration](../modules/settings.md)); *Standardwerte wiederherstellen* verwirft sie nach Rückfrage, dann gilt wieder die Konfiguration.
+Die Galerie *Anmeldedesigns* zeigt das Standarddesign und die benannten als Kacheln: die Vorschau des Layouts in den Farben des aktuellen Themes (eine [Vorlage](#vorlagen) zeigt ihr eigenes Bild), den Namen, die Chips *Aktiv* und *Vorlage* und die Themes, die es zeigen. Das Menü einer Kachel bietet *Bearbeiten*, *Vorschau*, *Duplizieren*, *Umbenennen* (ein Dialog; der Schlüssel, den Themes speichern, bleibt), *Aktiv setzen* und *Löschen*, das vorher nachfragt und die Themes nennt, die das Design verwenden; das Löschen des aktiven Designs hebt die Wahl auf. *Design hinzufügen* beginnt ein benanntes Design (eine Glaskarte); sein Pfeil bietet *Mit einer Vorlage beginnen*: *Leere Karte* oder eine der registrierten Vorlagen. Die Seite folgt Theme-Änderungen anderer sofort. Wie jede andere Änderung auf der Seite warten diese auf die Speicherleiste.
 
-*Vorschau* öffnet die echte Anmeldeseite des Auth-Servers mit den Werten, die die Karte gerade zeigt, gespeichert oder nicht, in einem Vollbild-Dialog; bei einem benannten Design mit den Texten des Standarddesigns. Der Dialog rahmt `/bff/sign-in-preview?design={json}` ein, das den Rahmen an `/Account/Preview` des Auth-Servers weiterleitet; diese Adresse rendert die Anmeldeseite mit dem übergebenen Design nach denselben Prüfungen wie ein gespeichertes. Sie antwortet nur auf ein `GET`, das der Browser als Laden eines Rahmens kennzeichnet (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einrahmen (`frame-ancestors`); ein Link oder eine andere Seite kann so kein untergeschobenes Design unter der Adresse des Auth-Servers zeigen. Der Rahmen läuft ohne Formulare (`sandbox`), dort meldet sich niemand an, und die Sitzung des Administrators bleibt unberührt. Die Policy der Web-App erlaubt dafür die Origin des Auth-Servers in `frame-src`. Mit Keycloak als Anmeldung zeigt die Vorschau die Seite des Coworkee-Auth-Servers, die es dort nicht gibt; dort übernimmt die Keycloak-Karte das Design.
+Der Editor darunter bearbeitet das gewählte Design in Abschnitten, die sich öffnen und schließen (mehrere zugleich): *Layout* (eine Vorschau je mitgeliefertem Layout und je Vorlage, dann die Seite), *Hintergrund* (Hintergrund 1 mit *Vom Theme*, *Bild oder Video*, *Farbe* und *Verlauf*, das Hintergrundvideo, Abdunklung und Aurora), *Panel* (Hintergrund 2, Neigung), *Logo* (eigenes Logo, Position, Logo im Formular, Logogröße), *Karte* (Oberfläche, Ecken), *Text und Felder* (Schrift: *Schrift des Themes*, die acht Schriften, jede in ihrer eigenen Gestalt, oder *Eigene Datei…*; Feldbeschriftungen), *Akzentfarbe*, *Schaltflächen der Anmeldeanbieter* (Inhalt, Farben und Position), *Sprachauswahl* und beim Standarddesign *Ladebildschirm* (siehe [Ladebildschirm](../modules/theming.md#ladebildschirm)). Es erscheint nur, was das gewählte Layout oder die Vorlage zeigt ([Bausteine des Aussehens](#bausteine-des-aussehens)); eine Wahl, die das bisherige Aussehen behält (die erste jeder Reihe), speichert nichts. Die Datei-Knöpfe in den Adressfeldern wählen aus den Dateien der App, gefiltert nach Art (Bilder, Videos, Schriften); eine private Datei wird vorher (nach Rückfrage) öffentlich gemacht, und das Feld erhält ihre absolute öffentliche Adresse, die Auth-Server, Keycloak und Ladebildschirm ohne Anmeldung laden können. Die Speicherleiste legt die Werte als App-Konfigurationsabschnitt `Coworkee:Auth:Design` ab (Tabelle `cw.ConfigurationEntries`, siehe [App-Konfiguration](../modules/settings.md)); *Standardwerte wiederherstellen* verwirft sie nach Rückfrage, dann gilt wieder die Konfiguration.
+
+Neben dem Editor (ab 1280 Pixel Breite, auf kleineren Bildschirmen darunter mit *Vorschau zeigen*) rahmt die Live-Vorschau die echten Kontoseiten des Auth-Servers mit dem Design ein, wie es gerade ist: *Anmelden*, *Registrieren* (gekennzeichnet, wenn die Selbstregistrierung aus ist; die Seite erscheint trotzdem), *Passwort vergessen* und *Nur Anmeldeanbieter*; *Desktop* oder *Telefon* (390 × 780 Pixel); *Wie eingestellt*, *Hell* oder *Dunkel*; *Groß öffnen* zeigt dieselbe Seite in einem Vollbild-Dialog. Eine Änderung erreicht den Rahmen nach einer Pause von 400 Millisekunden, Tippen lädt ihn also nicht bei jeder Taste neu. Ein benanntes Design erscheint mit den Texten des Standarddesigns. Der Rahmen lädt `/bff/sign-in-preview?design={json}&page={register|forgot|external}&mode={light|dark}`, das ihn an `/Account/Preview` des Auth-Servers weiterleitet (`/Account/Preview/Register`, `/Account/Preview/ForgotPassword`); diese Adresse rendert die Seite mit dem übergebenen Design nach denselben Prüfungen wie ein gespeichertes; die Vorschau der Registrierung zeigt den ersten Schritt auch bei geschlossener Registrierung, und das Absenden eines Vorschauformulars antwortet mit 404. Sie antwortet nur auf ein `GET`, das der Browser als Laden eines Rahmens kennzeichnet (`Sec-Fetch-Dest: iframe`), und nur die Origins registrierter Clients dürfen sie einrahmen (`frame-ancestors`); ein Link oder eine andere Seite kann so kein untergeschobenes Design unter der Adresse des Auth-Servers zeigen. Der Rahmen läuft ohne Formulare (`sandbox`), dort meldet sich niemand an, und die Sitzung des Administrators bleibt unberührt. Die Policy der Web-App erlaubt dafür die Origin des Auth-Servers in `frame-src`. Mit Keycloak als Anmeldung zeigt die Vorschau die Seite des Coworkee-Auth-Servers, die es dort nicht gibt; dort übernimmt die Keycloak-Karte das Design.
 
 Die Karte sehen Administratoren des System-Mandanten, die Einstellungen verwalten dürfen (`Settings.Manage`), denn der Abschnitt gilt für alle Mandanten. Für alle anderen und solange `AllowDesignChanges` aus ist, bleibt sie verborgen.
 
@@ -225,3 +266,55 @@ Die Layouts sind Razor-Layouts neben den Seiten der Bibliothek: `Pages/_DesignCa
 ```
 
 `AuthBranding` enthält App-Namen, Logo, das CSS des Themes und das aufgelöste `Design`; die Partial-View `_Media` rendert dessen Bild oder Video. Ein eigenes `Pages/Account/Login.cshtml` rendert die Buttons der Anmeldeanbieter wie die Seite der Bibliothek mit der Partial-View `_Providers` in seinem Formular: `<partial name="_Providers" model="Coworkee.AuthServer.ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />`, wobei `design` `(await BrandingProvider.GetAsync(HttpContext.RequestAborted)).Design` ist; die Seite braucht `@using static Coworkee.AuthServer.AuthTexts` (für `T`; die `Pages/_ViewImports.cshtml` der Bibliothek bringt es mit) und `@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider`, wie die Seite der Bibliothek; sie folgt `ProviderButtons` und `ProviderButtonColors`. Das Seitenmodell ist `ViewContext.ViewData.Model` (`LoginModel`, `RegisterModel`, ...), so kann ein Layout die Seiten unterscheiden. Das Stylesheet definiert diese Variablen, die das Theme füllt: `--paper`, `--surface`, `--ink`, `--ink-2`, `--rule`, `--signal`, `--on-signal`, `--accent`, `--tertiary`, `--error`, `--success`, `--radius` und `--font`; `_Layout.cshtml` ergänzt die Füllungen als `--page-fill` und `--panel-fill` an `<body>` (mit den Klassen `has-background`, `page-dark`/`page-light`, `panel-dark`/`panel-light`), `AuthBranding.Options` sagt, was das Layout zeigt. Die Content Security Policy erlaubt Inline-Styles, Skripte aber nur vom Auth-Server selbst.
+
+## Vorlagen
+
+Eine Vorlage ist ein eigenes Layout der App, das die Admin-Seite wie ein mitgeliefertes anbietet, mit Namen, Bild und den Bausteinen, die es unterstützt. Registriere sie in einem Modul, das Auth-Server und API beide laden (dem Infrastruktur-Modul einer App aus der Vorlage):
+
+```csharp
+// MyApp.Infrastructure/MyAppInfrastructureModule.cs
+services.AddSignInTemplate(
+    name: "Harbor",                                   // das Layout des Designs, die View Pages/_DesignHarbor.cshtml
+    displayName: "Harbor",
+    description: "Das Formular auf einem Segel über dem Hafenfoto.",
+    thumbnail: "/harbor/thumbnail.png",               // ein Pfad auf dem Auth-Server oder eine https-Adresse
+    baseLayout: SignInLayouts.Card,                   // was Keycloak und eine fehlende View zeigen
+    supports: SignInBlockSets.WithBrand);             // der Standard; oder z. B. SignInBlocks.Font | SignInBlocks.CardLogo
+```
+
+Die View liegt im Auth-Host unter `Pages/_DesignHarbor.cshtml`; ihre Styles und Bilder gehören in das `wwwroot` des Auth-Hosts, das der Auth-Server ausliefert (`UseStaticFiles`). Die View rendert im gemeinsamen Rahmen `_Layout` (Seitenhintergrund, Video, Aurora, Schriften, Ecken, Akzent, Feldstil, Anbieter-Schaltflächen) und setzt das Partial `_Brand` dorthin, wo das Logo hingehört; `_Brand` rendert Logo, Logo im Formular und Sprachauswahl, wie das Design sie setzt:
+
+```cshtml
+@* Pages/_DesignHarbor.cshtml im Auth-Host *@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
+@{
+  Layout = "_Layout";
+  ViewData["Design"] = "Harbor";
+  var brand = await BrandingProvider.GetAsync(Context.RequestAborted);
+}
+<link rel="stylesheet" href="/harbor/harbor.css" />
+<div class="harbor">
+  <main class="harbor-sail panel">
+    <partial name="_Brand" model="brand" />
+    @RenderBody()
+  </main>
+  <p class="harbor-caption">@brand.AppName</p>
+</div>
+```
+
+```css
+/* wwwroot/harbor/harbor.css */
+body.layout-harbor { display: grid; place-items: center; min-height: 100vh; }
+.harbor { display: grid; gap: 16px; justify-items: center; }
+.harbor-sail { width: min(420px, 92vw); padding: 36px 32px; background: var(--surface); border-radius: calc(var(--radius) * 3) calc(var(--radius) * 3) calc(var(--radius) * 3) 0; }
+.harbor-caption { color: var(--ink-2); font: 600 0.85rem/1 var(--font); letter-spacing: 0.2em; text-transform: uppercase; }
+```
+
+Was die Registrierung bewirkt:
+
+- Die Admin-Seite führt die Vorlage mit ihrem Bild, dem Chip *Vorlage* und ihrer Beschreibung; der Editor zeigt nur die Bausteine in `supports` (Standard `SignInBlockSets.WithBrand`: die gemeinsamen plus Logo im Formular und Sprachauswahl).
+- `GET /api/v1/themes/sign-in-templates` listet die Vorlagen (`SignInTemplateDto`: `Name`, `DisplayName`, `Description`, `ThumbnailUrl`, `BaseLayout`, `Supports`); es braucht `Settings.Manage` und macht einen Pfad als Bild mit der öffentlichen Adresse des Auth-Servers absolut.
+- Mit einer fehlerhaften Registrierung startet die App nicht: ein Name, der nicht aus Buchstaben und Ziffern mit einem Buchstaben vorn besteht (höchstens 41), der Name eines mitgelieferten oder früheren Layouts, ein doppelter Name, ein unbekanntes Basislayout oder ein Bild, das weder Pfad noch `https`-Adresse ist.
+- Eine registrierte Vorlage ohne ihre View meldet beim Start des Auth-Servers eine Warnung; ihre Seiten nutzen dann das Standardlayout.
+- Die Keycloak-Anmeldeseite kennt keine Vorlagen: Sie bekommt das `BaseLayout` der Vorlage mit den Bausteinen des Designs.

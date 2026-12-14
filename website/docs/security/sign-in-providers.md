@@ -122,7 +122,7 @@ builder.AddCoworkeeApp("myapp", options =>
 | `UseEntraIdSignIn(scheme, tenantId)` | the same, and `<scheme>-tenant-id` unless `tenantId` is given |
 | `UseAuth0SignIn(scheme, domain)` | the same, and `<scheme>-domain` unless `domain` is given |
 | `UseAppleSignIn` | `<scheme>-client-id`, `<scheme>-team-id`, `<scheme>-key-id`, secret `<scheme>-private-key` |
-| `UseSignInProvider(type, scheme, configure)` | as its type; `configure` sets `DisplayName`, `TenantId`, `Domain` and `TrustEmail`; throws for `OpenIdConnect` and `Keycloak` (Keycloak has `UseKeycloak`, other OpenID Connect providers go into the code or configuration of the auth server) |
+| `UseSignInProvider(type, scheme, configure)` | as its type; `configure` sets `DisplayName`, `ButtonLabel` (the text of its button, empty is *Sign in with* and the name), `TenantId`, `Domain` and `TrustEmail`; throws for `OpenIdConnect` and `Keycloak` (Keycloak has `UseKeycloak`, other OpenID Connect providers go into the code or configuration of the auth server) |
 
 Locally the parameters come from the user secrets of the app host:
 
@@ -136,7 +136,7 @@ dotnet user-secrets set "Parameters:google-client-secret" "<secret>" --project s
 - Only the auth server gets the values; the API gets none of them.
 - Schemes are lower-cased and checked like above; `keycloak` and `password` are taken. Keycloak has its own [`UseKeycloak`](../hosting/aspire.md#keycloak), whose provider is of the type `Keycloak`.
 
-`coworkee new Shop --sign-in-providers google,github` writes these lines into the app host, sets the buttons to icon and text and, for Apple, GitHub, Spotify and Discord, adds the package `Coworkee.Auth.OAuth` (see the [CLI](../getting-started/cli.md)).
+`coworkee new Shop --sign-in-providers google,github` writes these lines into the app host, sets the buttons to icon and text (`--sign-in-provider-buttons IconOnly` or `Text` for another style) and, for Apple, GitHub, Spotify and Discord, adds the package `Coworkee.Auth.OAuth` (see the [CLI](../getting-started/cli.md)).
 
 ## On the admin page
 
@@ -205,7 +205,7 @@ Unset, both keep the buttons of before: text only, without icon, in the theme's 
 "Coworkee": { "Auth": { "Design": { "ProviderButtons": "IconAndText", "ProviderButtonColors": "Brand" } } }
 ```
 
-The card *Buttons* on the tab *Methods* edits the default design (*As today*, *Icon and text*, *Icon only*, *Text only*; *As today*, *Neutral*, *Brand colors*). A [named design](sign-in-pages.md#designs-per-theme) keeps its own button style: set `ProviderButtons` and `ProviderButtonColors` in its entry of `Design:Designs`. The app host sets them with `options.SignIn.ProviderButtons` and `options.SignIn.ProviderButtonColors`; apps from the template with sign-in providers start with `IconAndText`.
+The button style belongs to each design: on the tab *Appearance* the section *Buttons of the sign-in providers* of a design edits it (*As today*, *Icon and text*, *Icon only*, *Text only*; *As today*, *Neutral*, *Brand colors*) and where the buttons sit (`ProviderPlacement`: *Above the password form* or *Below the password form*, then after the line *Or sign in with*). The tab *Methods* points there with *Change in Appearance*, which opens the active design at that section. A [named design](sign-in-pages.md#designs-per-theme) has its own button style: `ProviderButtons`, `ProviderButtonColors` and `ProviderPlacement` in its entry of `Design:Designs`. The app host sets them with `options.SignIn.ProviderButtons` and `options.SignIn.ProviderButtonColors`; apps from the template with sign-in providers start with `IconAndText`.
 
 An own sign-in page renders the buttons with the partial `_Providers` (model `ProviderButtonsModel`), see [Sign-in pages](sign-in-pages.md#own-designs).
 

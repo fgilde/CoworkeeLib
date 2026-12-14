@@ -67,7 +67,7 @@ internal static partial class DocsSearch
         ("Clients, sessions and password rules", "security/clients/"),
         ("Registration and sign-in rules", "security/registration/"),
         ("User fields", "security/user-fields/"),
-        ("Sign-in pages and designs", "security/sign-in-pages/"),
+        ("Sign-in pages, designs, templates and fonts", "security/sign-in-pages/"),
         ("Captcha", "security/captcha/"),
         ("API keys", "security/api-keys/"),
         ("Rate limiting", "security/rate-limiting/"),

@@ -110,10 +110,48 @@ The design applies to the whole installation unless a theme names one of the nam
 | `Design:ShowAppName` | `true` (default) shows the app name next to the logo and on the media panel of `Split` and `Slide`; `false` leaves the logo alone |
 | `Design:Texts:Title`, `Subtitle`, `Notice` | own heading, a line under it and a notice above the form of the sign-in page, for every language; empty keeps the built-in heading *Sign in* and shows neither line nor notice |
 | `Design:Texts:Titles`, `Subtitles`, `Notices` | the same per language (`"de"`, `"de-AT"`): the visitor's language (`de-AT`, then `de`) wins over the text for every language |
-| `Design:Designs` | further, named designs themes can choose: each with `Key`, `Name` and the look values `Layout`, `MediaUrl`, `MediaSide`, `BackgroundUrl`, `BackgroundDim`, `PageFill`, `PanelFill`, `Surface`, `Animation`, `Tilt`, `LogoSize`, `ProviderButtons`, `ProviderButtonColors`; see [Designs per theme](#designs-per-theme) |
+| `Design:BackgroundVideoUrl`, `FieldStyle`, `Font`, `FontUrl`, `Corners`, `LogoUrl`, `CardLogoUrl`, `LogoPlacement`, `Accent`, `LanguageSwitch`, `ProviderPlacement` | the look blocks, see [Look blocks](#look-blocks); empty keeps the look of before |
+| `Design:Designs` | further, named designs themes can choose: each with `Key`, `Name` and the look values `Layout`, `MediaUrl`, `MediaSide`, `BackgroundUrl`, `BackgroundDim`, `PageFill`, `PanelFill`, `Surface`, `Animation`, `Tilt`, `LogoSize`, `ProviderButtons`, `ProviderButtonColors` and the look blocks; see [Designs per theme](#designs-per-theme) |
+| `Design:ActiveDesign` | the `Key` of the named design every theme shows that names none; empty is the default design, a key that is gone too; see [The active design](#the-active-design) |
 | `AllowDesignChanges` | `true` (default) lets administrators change the design on the page *Sign-in*; `false` keeps the configuration. Set it for the service that hosts the API, where the change is saved. |
 
 The Aspire app host sets the same values with `options.SignIn` and serves a media path from the web app, see [Aspire app host](../hosting/aspire.md).
+
+## Look blocks
+
+Besides layout and backgrounds a design has these blocks. Each is empty by default, and empty keeps the look the pages had before the block existed; a stored design without them looks the same as before.
+
+| Block | Values | Empty | Keycloak sign-in page |
+|---|---|---|---|
+| `BackgroundVideoUrl` | a video (`.mp4`, `.webm`, `.ogg`): a path or an `http(s)` address; it plays muted and looping over background 1, whose image is its first frame (poster); visitors who ask for less motion (`prefers-reduced-motion`) see the image only | no video | yes |
+| `FieldStyle` | `Stacked` (the label above the field), `Floating` (small inside the top of the field), `Inline` (a column left of the field, filled fields without border; one column on small screens) | above the field | no |
+| `Font` | `Inter`, `Montserrat`, `Roboto`, `Open Sans`, `Lato`, `Poppins`, `Source Sans 3`, `Nunito`; the files come with the pages, see [Fonts](#fonts) | the theme's font | yes |
+| `FontUrl` | an own font file (`.woff2`, `.woff`, `.ttf`, `.otf`), path or `https` address; it wins over `Font` | none | no, Keycloak keeps `Font` |
+| `Corners` | `Round` (the theme's radius), `Soft` (4 pixels), `Square` (none), for cards, fields and buttons | the theme's radius | yes |
+| `LogoUrl` | the design's own logo instead of the theme's, on the account pages only | the theme's logo | yes |
+| `CardLogoUrl` | a second logo or wordmark inside the form, above the title | none | yes |
+| `LogoPlacement` | `Card` (above the form) or `PageTopLeft` (top left of the page, outside the form) | above the form | no |
+| `Accent` | one color `#rrggbb` for buttons and links in light and dark mode instead of the theme's primary color; the text on it turns white or black, whichever has the higher contrast | the theme's colors | yes |
+| `LanguageSwitch` | `Hidden`, `Globe` (a globe that opens the list) or `List` (a row of links), see [Language switch](#language-switch) | no choice | no |
+| `ProviderPlacement` | `Above` or `Below` the password form; below shows the line *Or sign in with* first | above the password form | no |
+
+The auth server checks every block like a saved design before it renders it: an unknown value is dropped, an address must be a path or an `http(s)` address (an external origin enters the content security policy, a font file's origin `font-src`), an accent must be `#rrggbb`.
+
+Not every layout or [template](#templates) shows every block: the admin editor shows only what the chosen layout uses (`SignInBlockSets.For(layout, templates)`, a set of `SignInBlocks`). The blocks the built-in layouts share are the page background, the video, both logos, the font, corners, field style, accent, language switch and the provider buttons; the panel, surface, animation, darkening, tilt and logo size follow the layout as in [Options per layout](#options-per-layout).
+
+### Fonts
+
+The eight fonts come with the library (package `Coworkee.Theming`, licensed under the SIL Open Font License; the licences are in the package under `Fonts/LICENSES`). The auth server serves them itself under `/auth-assets/fonts/{file}`, so no request goes to a font service; the Keycloak theme gets the files of the chosen font in its own resources. An own `FontUrl` loads from its address; its origin enters `font-src` of the auth server's policy.
+
+### Language switch
+
+`LanguageSwitch` offers the app's enabled languages (the [Languages](../modules/localization.md) page), each in its own language; without the Localization module the languages the auth server has texts for. The list is cached for one minute. A choice calls `GET /Account/Language?culture={culture}&returnUrl={path}`, which sets the culture cookie and goes back to the page; it accepts offered languages only and returns to local paths only. Templates show the switch through the partial `_Brand`.
+
+## The active design
+
+`ActiveDesign` names the design every theme shows that names none of its own. On the page *Sign-in* it is *Make active* in the menu of a design; the gallery marks it *Active*. Deleting the active design clears the choice, and the default design shows again. Without `ActiveDesign` nothing changes: themes that name no design show the default design as before.
+
+`SignInDesign.For(key)` returns the look of the design `key`, else of the active design, with the texts, the app name and the loading screen of the default design; while `ActiveDesign` is empty it returns what it returned before.
 
 ## Designs per theme
 
@@ -145,9 +183,10 @@ Which design a sign-in page shows:
 
 1. the design the theme this browser used last names: the web app remembers the applied theme in its cookie `coworkee-loading` and names it in the authorization request (`coworkee_theme`); the auth server keeps it in its own cookie `coworkee-theme` (HttpOnly, SameSite Lax, one year) for every account page of that browser. Only a built-in or published theme of the system tenant counts; any other id, or none, falls through. That theme's colors, font and logo apply as well.
 2. else the design the default theme of the system tenant names,
-3. else the default design; also when a theme names a design that no longer exists.
+3. else the [active design](#the-active-design),
+4. else the default design; also when a theme names a design that no longer exists and no design is active.
 
-The Keycloak sign-in page cannot know the browser's theme: it shows the design the default theme names. An existing configuration without `Designs` looks exactly as before; nothing needs to change.
+The Keycloak sign-in page cannot know the browser's theme: it shows the design the default theme names, else the active design. An existing configuration without `Designs` looks exactly as before; nothing needs to change.
 
 ## Texts
 
@@ -159,12 +198,12 @@ The texts change the sign-in page only (`/Account/Login`); the other account pag
 
 | Tab | Controls | Source |
 |---|---|---|
-| *Methods* | the password and every sign-in provider with a switch each, their order, *Add sign-in provider*, *Edit*, *Test* and *Delete*; *Go straight to the only sign-in provider*; the switch *Passkeys*; the card *Buttons* (see [Sign-in providers](sign-in-providers.md#on-the-admin-page)) | settings `Auth.SignInMethods`, `Auth.SkipToSingleProvider`, `Account.Passkeys.Enabled`; the providers through the sign-in providers API; `ProviderButtons` and `ProviderButtonColors` of the default design |
-| *Security* | password rules (length and different characters in characters, expiry in days, history in passwords, four switches), lockout (attempts, minutes), sessions (sessions per user, what happens beyond the limit), *More settings* | the setting groups *Sign-in security* and *Accounts* |
+| *Methods* | the password and every sign-in provider with a switch each, their order, *Add sign-in provider*, *Edit*, *Test* and *Delete*; *Go straight to the only sign-in provider*; the switch *Passkeys*; a hint that the style of the provider buttons belongs to the design, with *Change in Appearance* (opens the active design at its section *Buttons of the sign-in providers*; see [Sign-in providers](sign-in-providers.md#on-the-admin-page)) | settings `Auth.SignInMethods`, `Auth.SkipToSingleProvider`, `Account.Passkeys.Enabled`; the providers through the sign-in providers API |
 | *Registration* | switches for self registration, activation, email confirmation and the address; the card *Name entry* (*First and last name* or *Full name*); the card *User fields* with *Edit user fields*, which opens the page [User fields](user-fields.md#the-admin-page); allowed emails as chips; the documents as a list (name, hint, required, accepted file types, largest file, translations) | the settings `Account.AllowRegistration`, `Account.RegistrationRequiresActivation`, `Account.RegistrationRequiresEmailConfirmation` and the part `Registration` of the app settings (`NameEntry` among them) |
+| *Security* | password rules (length and different characters in characters, expiry in days, history in passwords, four switches), lockout (attempts, minutes), sessions (sessions per user, what happens beyond the limit), *More settings* | the setting groups *Sign-in security* and *Accounts* |
 | *Captcha* | the captcha of the sign-in, of the registration and of the forms of anonymous web components (*None* or a provider each), *Let forms pass while the captcha cannot be checked*, the provider configurations with their dialog and test (system administrators only), see [Captcha](captcha.md) | the settings `Captcha.SignIn`, `Captcha.Registration`, `Captcha.Widgets`, `Captcha.FailOpen`; the providers through the captcha API |
-| *Appearance* | the card *Sign-in designs* and below it the card of the selected design, both described below | the app configuration section `Coworkee:Auth:Design` |
-| *Texts* | *Show the app name*; title, subtitle and notice for every language and, after picking a language, for that language (the text for every language shows as placeholder) | `ShowAppName` and `Texts` of the same section |
+| *Appearance* | the gallery *Sign-in designs*, below it the editor of the selected design with the live preview beside it, both described below | the app configuration section `Coworkee:Auth:Design` |
+| *Texts* | *Show the app name*; title, subtitle and notice for every language and, after picking a language, for that language (the text for every language shows as placeholder); the live preview of the active design beside them | `ShowAppName` and `Texts` of the same section |
 
 One save bar in the sticky tab bar saves all tabs: it shows *Unsaved changes* while something differs from what was loaded, *Discard* restores that, *Save* sends only what changed, in the same form the generic pages use: the changed settings in one call, the app settings with their part `Registration` replaced and all other parts as they came, the design as a whole. A failing part reports its error and keeps its changes; the others are saved.
 
@@ -172,11 +211,13 @@ The page arranges the settings it knows; any other setting of the two groups (an
 
 The page needs `Settings.Manage`; the menu shows it to the system tenant. Other tenants get only the tab *Security* with their own session settings and no app configuration. The page follows changes of others at once: a saved setting or configuration value reloads its part, unless that part holds unsaved changes. *Administration > Themes* links to the page.
 
-The card *Sign-in designs* shows the default design and the named ones as tiles: a thumbnail of the layout in the current theme's colors, the name, the layout and the themes that show it (for the default design: the themes naming none, or a design that is gone). *Add design* starts a named design (a glass card), *Duplicate* copies the look of the selected design under a new name and key, the field *Name* renames it (the key that themes store stays), *Delete* asks first and names the themes using the design, which then show the default design. The page follows theme changes of others at once. Like every other change on the page, these wait for the save bar.
+*Preview* in the bar above the tabs opens the sign-in page with the active design as it is now, saved or not, on every tab.
 
-The card below edits the selected design. It shows a thumbnail per layout to pick from (drawn in the design's fills), then only what the chosen layout offers (see [Options per layout](#options-per-layout)): its one or two backgrounds, each with *Theme default*, *Image or video*, *Color* and *Gradient*, the side, surface, aurora, darkening, tilt or logo size; for the default design also the background of the app's [loading screen](../modules/theming.md#loading-screen) (and its image or video when the layout has no second background). The folder buttons in the address fields pick the image or video from the app's files; a private file is made public first (after a question), and the field gets its absolute public address, which the auth server, Keycloak and the loading screen can load without sign-in. The save bar stores the values as the app configuration section `Coworkee:Auth:Design` (table `cw.ConfigurationEntries`, see [App configuration](../modules/settings.md)); *Restore defaults* drops them after a question, so the configured values apply again.
+The gallery *Sign-in designs* shows the default design and the named ones as tiles: the thumbnail of the layout in the current theme's colors (a [template](#templates) shows its own picture), the name, the chips *Active* and *Template*, and the themes that show it. The menu of a tile offers *Edit*, *Preview*, *Duplicate*, *Rename* (a dialog; the key that themes store stays), *Make active* and *Delete*, which asks first and names the themes using the design; deleting the active design clears the choice. *Add design* starts a named design (a glass card); its arrow offers *Start from a template*: *Blank card* or one of the registered templates. The page follows theme changes of others at once. Like every other change on the page, these wait for the save bar.
 
-*Preview* opens the real sign-in page of the auth server with the values the card shows now, saved or not, in a full screen dialog; for a named design with the texts of the default design. The dialog frames `/bff/sign-in-preview?design={json}`, which sends the frame on to the auth server's `/Account/Preview`; that address renders the sign-in page with the given design after the same checks as a saved one. It answers only a `GET` that the browser marks as frame load (`Sec-Fetch-Dest: iframe`), and only the origins of registered clients may frame it (`frame-ancestors`), so a link or another site cannot show a crafted design under the auth server's address. The frame runs without forms (`sandbox`), nobody signs in there, and the admin's own session stays as it is. The web app's policy allows the auth server's origin in `frame-src` for this. With Keycloak as sign-in the preview shows the Coworkee auth server's page, which Keycloak does not have; there the Keycloak card applies the design.
+The editor below edits the selected design in sections that open and close (several at once): *Layout* (a thumbnail per built-in layout and per template, then the side), *Background* (background 1 with *Theme default*, *Image or video*, *Color* and *Gradient*, the background video, darkening and aurora), *Panel* (background 2, tilt), *Logo* (own logo, position, card logo, logo size), *Card* (surface, corners), *Text and fields* (font: *Theme font*, the eight fonts, each shown in its own face, or *Own file…*; field labels), *Accent color*, *Buttons of the sign-in providers* (content, colors and position), *Choice of language*, and for the default design *Loading screen* (see [loading screen](../modules/theming.md#loading-screen)). Only what the chosen layout or template shows appears ([Look blocks](#look-blocks)); a choice that keeps the look of before (the first of each row) stores nothing. The file buttons in the address fields pick from the app's files, filtered by kind (images, videos, fonts); a private file is made public first (after a question), and the field gets its absolute public address, which the auth server, Keycloak and the loading screen can load without sign-in. The save bar stores the values as the app configuration section `Coworkee:Auth:Design` (table `cw.ConfigurationEntries`, see [App configuration](../modules/settings.md)); *Restore defaults* drops them after a question, so the configured values apply again.
+
+Beside the editor (from 1280 pixels wide, below it on smaller screens with *Show preview*) the live preview frames the real account pages of the auth server with the design as it is now: *Sign in*, *Register* (marked when self registration is off; the page still shows), *Forgot password* and *Providers only*; *Desktop* or *Phone* (390 × 780 pixels); *As set*, *Light* or *Dark*; *Open large* shows the same page in a full screen dialog. A change reaches the frame after a pause of 400 milliseconds, so typing does not reload it at every key. A named design shows with the texts of the default design. The frame loads `/bff/sign-in-preview?design={json}&page={register|forgot|external}&mode={light|dark}`, which sends it on to the auth server's `/Account/Preview` (`/Account/Preview/Register`, `/Account/Preview/ForgotPassword`); that address renders the page with the given design after the same checks as a saved one; the registration preview shows the first step even while registration is closed, and posting a preview form answers 404. It answers only a `GET` that the browser marks as frame load (`Sec-Fetch-Dest: iframe`), and only the origins of registered clients may frame it (`frame-ancestors`), so a link or another site cannot show a crafted design under the auth server's address. The frame runs without forms (`sandbox`), nobody signs in there, and the admin's own session stays as it is. The web app's policy allows the auth server's origin in `frame-src` for this. With Keycloak as sign-in the preview shows the Coworkee auth server's page, which Keycloak does not have; there the Keycloak card applies the design.
 
 The card shows for administrators of the system tenant who may manage settings (`Settings.Manage`), because the section applies to every tenant. It stays hidden for everyone else and while `AllowDesignChanges` is off.
 
@@ -225,3 +266,55 @@ The layouts are Razor layouts next to the pages of the library: `Pages/_DesignCa
 ```
 
 `AuthBranding` carries the app name, the logo, the theme's CSS and the resolved `Design`; the partial `_Media` renders its image or video. An own `Pages/Account/Login.cshtml` renders the buttons of the sign-in providers with the partial `_Providers` inside its form, as the library's page does: `<partial name="_Providers" model="Coworkee.AuthServer.ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />`, where `design` is `(await BrandingProvider.GetAsync(HttpContext.RequestAborted)).Design`; the page needs `@using static Coworkee.AuthServer.AuthTexts` (for `T`; the library's `Pages/_ViewImports.cshtml` brings it) and `@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider`, as the library's page has; it follows `ProviderButtons` and `ProviderButtonColors`. The page model is `ViewContext.ViewData.Model` (`LoginModel`, `RegisterModel`, ...), so a layout can tell the pages apart. The style sheet defines these variables, which the theme fills: `--paper`, `--surface`, `--ink`, `--ink-2`, `--rule`, `--signal`, `--on-signal`, `--accent`, `--tertiary`, `--error`, `--success`, `--radius` and `--font`; `_Layout.cshtml` adds the fills as `--page-fill` and `--panel-fill` on `<body>` (with the classes `has-background`, `page-dark`/`page-light`, `panel-dark`/`panel-light`), `AuthBranding.Options` says what the layout shows. The content security policy allows inline styles, but scripts only from the auth server itself.
+
+## Templates
+
+A template is a layout of the app's own that the admin offers like a built-in one, with a name, a picture and the blocks it supports. Register it in a module that the auth server and the api both load (the infrastructure module of an app from the template):
+
+```csharp
+// MyApp.Infrastructure/MyAppInfrastructureModule.cs
+services.AddSignInTemplate(
+    name: "Harbor",                                   // the design's Layout, the view Pages/_DesignHarbor.cshtml
+    displayName: "Harbor",
+    description: "The form on a sail over the harbor photo.",
+    thumbnail: "/harbor/thumbnail.png",               // a path on the auth server or an https address
+    baseLayout: SignInLayouts.Card,                   // what Keycloak and a missing view show
+    supports: SignInBlockSets.WithBrand);             // the default; or e.g. SignInBlocks.Font | SignInBlocks.CardLogo
+```
+
+The view lives in the auth host at `Pages/_DesignHarbor.cshtml`; its styles and pictures go into the auth host's `wwwroot`, which the auth server serves (`UseStaticFiles`). The view renders inside the shared frame `_Layout` (page background, video, aurora, fonts, corners, accent, field style, provider buttons) and puts the partial `_Brand` where the logo goes; `_Brand` renders the logo, the card logo and the language switch as the design sets them:
+
+```cshtml
+@* Pages/_DesignHarbor.cshtml in the auth host *@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
+@{
+  Layout = "_Layout";
+  ViewData["Design"] = "Harbor";
+  var brand = await BrandingProvider.GetAsync(Context.RequestAborted);
+}
+<link rel="stylesheet" href="/harbor/harbor.css" />
+<div class="harbor">
+  <main class="harbor-sail panel">
+    <partial name="_Brand" model="brand" />
+    @RenderBody()
+  </main>
+  <p class="harbor-caption">@brand.AppName</p>
+</div>
+```
+
+```css
+/* wwwroot/harbor/harbor.css */
+body.layout-harbor { display: grid; place-items: center; min-height: 100vh; }
+.harbor { display: grid; gap: 16px; justify-items: center; }
+.harbor-sail { width: min(420px, 92vw); padding: 36px 32px; background: var(--surface); border-radius: calc(var(--radius) * 3) calc(var(--radius) * 3) calc(var(--radius) * 3) 0; }
+.harbor-caption { color: var(--ink-2); font: 600 0.85rem/1 var(--font); letter-spacing: 0.2em; text-transform: uppercase; }
+```
+
+What the registration does:
+
+- The admin lists the template with its picture, the chip *Template* and its description; the editor shows only the blocks in `supports` (default `SignInBlockSets.WithBrand`: the shared ones plus card logo and language switch).
+- `GET /api/v1/themes/sign-in-templates` lists the templates (`SignInTemplateDto`: `Name`, `DisplayName`, `Description`, `ThumbnailUrl`, `BaseLayout`, `Supports`); it needs `Settings.Manage` and makes a thumbnail path absolute with the auth server's public address.
+- The app does not start with a bad registration: a name that is not letters and digits starting with a letter (at most 41), the name of a built-in or former layout, a name used twice, an unknown base layout or a thumbnail that is neither a path nor an `https` address.
+- A registered template without its view logs a warning when the auth server starts; its pages then use the default layout.
+- Keycloak's sign-in page has no templates: it gets the template's `BaseLayout` with the design's blocks.
