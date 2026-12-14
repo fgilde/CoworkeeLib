@@ -137,9 +137,10 @@ public partial class SignInDesignList
     {
         var themes = ThemesOf(named.Key);
         var active = named.Key == ActiveKey;
-        var message = themes.Count > 0
-            ? L["{0} use this design and show the default design once it is deleted (after saving).", string.Join(", ", themes)]
-            : L["No theme uses this design. It goes away when the page is saved."];
+        // a theme naming a design that is gone shows the active design, else the default design
+        var message = themes.Count == 0 ? L["No theme uses this design. It goes away when the page is saved."]
+            : !active && Design.Active is { } other ? L["{0} use this design and show the active design ({1}) once it is deleted (after saving).", string.Join(", ", themes), NameOf(other)]
+            : L["{0} use this design and show the default design once it is deleted (after saving).", string.Join(", ", themes)];
         if (active)
         {
             message += " " + L["It is the active design; the default design shows instead."];

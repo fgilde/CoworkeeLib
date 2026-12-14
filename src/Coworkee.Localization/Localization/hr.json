@@ -3618,5 +3618,7 @@
   "Self-registration is off; the preview shows the page all the same.": "Samoregistracija je isključena; pregled ipak prikazuje stranicu.",
   "Show preview": "Prikaži pregled",
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Koristi predložak {0}, koji aplikacija više ne registrira; stranice prikazuju zadani izgled.",
-  "Template missing": "Predložak nedostaje"
+  "Template missing": "Predložak nedostaje",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} koriste ovaj dizajn i nakon brisanja (pri spremanju) prikazat će aktivni dizajn ({1}).",
+  "{0} (not found, active design {1})": "{0} (nije pronađeno, aktivni dizajn {1})"
 }

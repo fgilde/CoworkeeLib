@@ -3618,5 +3618,7 @@
   "Self-registration is off; the preview shows the page all the same.": "자체 등록이 꺼져 있지만 미리 보기에는 페이지가 표시됩니다.",
   "Show preview": "미리 보기 표시",
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "앱이 더 이상 등록하지 않는 템플릿 {0}을(를) 사용합니다. 페이지에는 기본 레이아웃이 표시됩니다.",
-  "Template missing": "템플릿 없음"
+  "Template missing": "템플릿 없음",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0}에서 이 디자인을 사용하며, 삭제 후(저장 시) 활성 디자인({1})이 표시됩니다.",
+  "{0} (not found, active design {1})": "{0} (찾을 수 없음, 활성 디자인 {1})"
 }

@@ -3618,5 +3618,7 @@
   "Self-registration is off; the preview shows the page all the same.": "L'auto-registrazione è disattivata; l'anteprima mostra comunque la pagina.",
   "Show preview": "Mostra anteprima",
   "Uses the template {0}, which the app no longer registers; the pages show the default layout.": "Usa il modello {0}, che l'app non registra più; le pagine mostrano il layout predefinito.",
-  "Template missing": "Modello mancante"
+  "Template missing": "Modello mancante",
+  "{0} use this design and show the active design ({1}) once it is deleted (after saving).": "{0} usano questo design e mostreranno il design attivo ({1}) dopo l'eliminazione (al salvataggio).",
+  "{0} (not found, active design {1})": "{0} (non trovato, design attivo {1})"
 }
