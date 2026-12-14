@@ -145,7 +145,7 @@ The eight fonts come with the library (package `Coworkee.Theming`, licensed unde
 
 ### Language switch
 
-`LanguageSwitch` offers the app's enabled languages (the [Languages](../modules/localization.md) page), each in its own language; without the Localization module the languages the auth server has texts for. The list is cached for one minute. A choice calls `GET /Account/Language?culture={culture}&returnUrl={path}`, which sets the culture cookie and goes back to the page; it accepts offered languages only and returns to local paths only. Templates show the switch through the partial `_Brand`.
+`LanguageSwitch` offers the app's enabled languages (the [Languages](../modules/localization.md) page), each in its own language; without the Localization module the languages the auth server has texts for. The list is cached for one minute. A choice calls `GET /Account/Language?culture={culture}&returnUrl={path}`, which sets the culture cookie and goes back to the page; it accepts offered languages only and returns to local paths only. Templates show the switch through the partial `_Brand`. The switch is a plain link without script: it reloads the page, so a form the visitor has started is empty again in the new language. In the admin's preview its links do nothing (they would set the admin's own language).
 
 ## The active design
 

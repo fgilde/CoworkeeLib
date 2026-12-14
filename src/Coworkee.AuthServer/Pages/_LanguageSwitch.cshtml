@@ -2,8 +2,10 @@
 @using Coworkee.Contracts.Theming
 @inject Coworkee.AuthServer.SignInLanguages Languages
 @{
-  // no script: a native menu (globe) or a row of links; each link keeps the language and comes back to this page
+  // no script: a native menu (globe) or a row of links; each link keeps the language and comes back to this page. In the admin's preview the links
+  // stay inert: they would set the admin's own language cookie (or none at all in a frame of another site)
   var style = Model.Design.LanguageSwitch;
+  var inert = Coworkee.AuthServer.SignInPreview.IsPreview(Context);
 }
 @if (style is SignInLanguageSwitch.Globe or SignInLanguageSwitch.List)
 {
@@ -19,7 +21,7 @@
       <ul>
         @foreach (var language in languages)
         {
-          <li><a href="@Href(language.Culture, back)" lang="@language.Culture" aria-current="@(language == current ? "true" : null)">@language.Name</a></li>
+          <li><a href="@(inert ? null : Href(language.Culture, back))" lang="@language.Culture" aria-current="@(language == current ? "true" : null)">@language.Name</a></li>
         }
       </ul>
     </details>
@@ -29,7 +31,7 @@
     <nav class="language-switch list" aria-label="@T("Language")" data-testid="language-switch">
       @foreach (var language in languages)
       {
-        <a href="@Href(language.Culture, back)" lang="@language.Culture" aria-current="@(language == current ? "true" : null)">@language.Name</a>
+        <a href="@(inert ? null : Href(language.Culture, back))" lang="@language.Culture" aria-current="@(language == current ? "true" : null)">@language.Name</a>
       }
     </nav>
   }
