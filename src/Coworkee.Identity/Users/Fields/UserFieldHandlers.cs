@@ -58,6 +58,12 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
 
         var rows = await Rows.ToListAsync(cancellationToken);
         var key = command.Field.Key;
+        if (Orphan(rows, key) is { } orphan)
+        {
+            Rows.Remove(orphan);
+            rows.Remove(orphan);
+        }
+
         if (rows.Any(r => Same(r.Key, key)) || catalog.With(rows).Entries.Any(e => Same(e.Field.Key, key)))
         {
             return KeyTaken;
@@ -115,6 +121,12 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
         }
 
         var rows = await Rows.ToListAsync(cancellationToken);
+        if (Orphan(rows, command.Key) is { } orphan)
+        {
+            Rows.Remove(orphan);
+            return Result.Success();
+        }
+
         if (catalog.With(rows).Entries.FirstOrDefault(e => Same(e.Field.Key, command.Key)) is not { } entry)
         {
             return NotFound;
@@ -187,18 +199,21 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
             return Forbidden;
         }
 
-        var row = await Rows.FirstOrDefaultAsync(r => r.Key == command.Key, cancellationToken);
+        var rows = await Rows.ToListAsync(cancellationToken);
+        var row = rows.FirstOrDefault(r => r.Key == command.Key);
         if (row is null)
         {
             return NotFound;
         }
 
-        if (row.Source != UserFieldSource.Ui)
+        // the values of a field the code no longer has go like those of an archived field
+        var orphan = Orphan(rows, row.Key) is not null;
+        if (row.Source != UserFieldSource.Ui && !orphan)
         {
             return NotUi;
         }
 
-        if (row.ArchivedAt is null)
+        if (row.ArchivedAt is null && !orphan)
         {
             return NotArchived;
         }
@@ -263,6 +278,11 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
         row.ArchivedAt = archivedAt;
         return Result.Success();
     }
+
+    /// <summary>The override row of a built-in or code field the code no longer has: no field uses it, it only blocks its key.</summary>
+    private UserField? Orphan(IReadOnlyList<UserField> rows, string key) =>
+        rows.FirstOrDefault(r => Same(r.Key, key)) is { Source: not UserFieldSource.Ui } row && !catalog.With(rows).Entries.Any(e => Same(e.Field.Key, row.Key))
+            ? row : null;
 
     private async Task<bool> IsHostAsync(CancellationToken cancellationToken) =>
         currentUser.TenantId is { } tenantId && await tenants.IsSystemTenantAsync(tenantId, cancellationToken);

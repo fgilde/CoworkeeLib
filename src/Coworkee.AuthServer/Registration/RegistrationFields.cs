@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Identity;
@@ -48,11 +49,15 @@ public sealed record RegistrationFields(IReadOnlyList<UserFieldDefinition> Field
         return values;
     }
 
-    /// <summary>The problems of the asked fields of <paramref name="step"/>.</summary>
+    /// <summary>The problems of the asked fields of <paramref name="step"/>, each text once (the address parts share theirs).</summary>
     public IReadOnlyList<UserFieldProblem> Check(RegistrationInput input, string step, bool external)
     {
         var fields = On(step, external);
-        return UserFieldRules.Check(fields, Values(input, fields), [], UserFieldEditor.Registration);
+        return
+        [
+            .. UserFieldRules.Check(fields, Values(input, fields), [], UserFieldEditor.Registration)
+                .DistinctBy(p => string.Format(CultureInfo.InvariantCulture, p.Message, [.. p.Arguments])),
+        ];
     }
 
     /// <summary>The required fields <paramref name="input"/> does not fill, of every step; an external sign-up completes them first.</summary>

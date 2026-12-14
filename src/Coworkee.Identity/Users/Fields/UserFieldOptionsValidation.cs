@@ -10,6 +10,15 @@ internal sealed class UserFieldOptionsValidation : IValidateOptions<UserFieldOpt
     {
         var failures = new List<string>();
         var seen = new HashSet<string>(BuiltInUserFields.Keys, StringComparer.OrdinalIgnoreCase);
+        var claims = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Claim(UserFieldDefinition field)
+        {
+            if (!string.IsNullOrEmpty(field.Claim) && !claims.TryAdd(field.Claim, field.Key))
+            {
+                failures.Add($"User fields '{claims[field.Claim]}' and '{field.Key}' share the claim '{field.Claim}'; a claim belongs to one field.");
+            }
+        }
+
         foreach (var field in options.Fields)
         {
             if (!UserFieldRules.IsValidKey(field.Key))
@@ -26,6 +35,7 @@ internal sealed class UserFieldOptionsValidation : IValidateOptions<UserFieldOpt
             }
 
             Check(field, failures);
+            Claim(field);
         }
 
         foreach (var (key, change) in options.BuiltIns)
@@ -36,7 +46,9 @@ internal sealed class UserFieldOptionsValidation : IValidateOptions<UserFieldOpt
                 continue;
             }
 
-            Check(change(builtIn) with { Key = builtIn.Key }, failures);
+            var changed = change(builtIn) with { Key = builtIn.Key };
+            Check(changed, failures);
+            Claim(changed);
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

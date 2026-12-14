@@ -27,11 +27,20 @@ public sealed class UserFieldRulesTests
         Problems([Company, JobTitle], "{}", "{}", UserFieldEditor.Registration, UserFieldStep.Profile).ShouldBe([("company", "Fill in {0}.")]);
 
     [Fact]
-    public void Built_in_names_keep_their_messages_and_the_address_message_shows_once()
+    public void Built_in_names_keep_their_messages_and_every_address_part_its_problem()
     {
         var problems = UserFieldRules.Check(BuiltInUserFields.Defaults(requireAddress: true), Json("""{"firstName":"Nia"}"""), [], UserFieldEditor.Registration, UserFieldStep.Profile);
 
-        problems.Select(p => p.Message).ShouldBe(["Enter your last name.", "Enter your complete address."]);
+        problems.Select(p => p.Key).ShouldBe(["lastName", "street", "zipCode", "city", "country"]);
+        problems.Select(p => p.Message).Distinct().ShouldBe(["Enter your last name.", "Enter your complete address."]);
+    }
+
+    [Fact]
+    public void Fields_with_the_same_label_each_keep_their_problem()
+    {
+        var other = Company with { Key = "firm" };
+
+        Problems([Company, other], "{}", "{}", UserFieldEditor.Registration, UserFieldStep.Profile).ShouldBe([("company", "Fill in {0}."), ("firm", "Fill in {0}.")]);
     }
 
     [Fact]

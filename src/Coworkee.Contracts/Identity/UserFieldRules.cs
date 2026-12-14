@@ -73,7 +73,8 @@ public static partial class UserFieldRules
             problems.Add(new(string.Empty, "The user fields hold too much data.", []));
         }
 
-        return [.. problems.DistinctBy(p => string.Format(CultureInfo.InvariantCulture, p.Message, [.. p.Arguments]))];
+        // once per field: two fields with the same label and message each keep theirs; a list of texts (the registration) drops repeats itself
+        return [.. problems.DistinctBy(p => (p.Key, string.Format(CultureInfo.InvariantCulture, p.Message, [.. p.Arguments])))];
     }
 
     /// <summary>The required consents the user has not accepted in their current version.</summary>

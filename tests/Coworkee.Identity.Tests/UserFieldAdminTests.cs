@@ -181,6 +181,41 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_override_of_a_field_the_code_no_longer_has_never_blocks_its_key()
+    {
+        Task AddOrphanAsync() => app.InDbAsync(null, db =>
+        {
+            db.Add(new UserField { Key = "legacy", Source = UserFieldSource.Code, Label = "Old label" });
+            return db.SaveChangesAsync(Ct);
+        });
+        var user = await CreateUserAsync(_setup.TenantId, "eve@acme.test", """{"legacy":"x","company":"Acme"}""");
+
+        await AddOrphanAsync();
+        (await Admin.DeleteAsync($"{Api}/legacy/override", Ct)).IsSuccessStatusCode.ShouldBeTrue();
+        (await RowAsync("legacy")).ShouldBeNull();
+
+        await AddOrphanAsync();
+        var deleted = await Admin.DeleteAsync($"{Api}/legacy/values", Ct);
+        deleted.IsSuccessStatusCode.ShouldBeTrue(await deleted.Content.ReadAsStringAsync(Ct));
+        (await RowAsync("legacy")).ShouldBeNull();
+        (await PropertiesAsync(user)).ShouldBe("""{"company":"Acme"}""");
+
+        await AddOrphanAsync();
+        (await CreateAsync(Request("legacy", "Legacy"))).Field.Label.ShouldBe("Legacy");
+        (await RowAsync("legacy"))!.Source.ShouldBe(UserFieldSource.Ui);
+    }
+
+    [Theory]
+    [InlineData("/terms", true)]
+    [InlineData("https://acme.test/terms", true)]
+    [InlineData("//evil.test", false)]
+    [InlineData("/\\evil.test", false)]
+    [InlineData("http://acme.test/terms", false)]
+    public async Task Links_stay_in_the_app_or_use_https(string link, bool valid) =>
+        (await Admin.PostAsJsonAsync(Api, Request("terms", "Terms", UserFieldType.Consent) with { Link = link, Version = 1 }, Ct)).StatusCode
+            .ShouldBe(valid ? HttpStatusCode.OK : HttpStatusCode.BadRequest);
+
+    [Fact]
     public async Task Claims_must_be_free_and_not_reserved()
     {
         (await Admin.PostAsJsonAsync(Api, Request("company") with { Claim = "email" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
