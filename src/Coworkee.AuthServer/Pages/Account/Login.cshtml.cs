@@ -174,7 +174,19 @@ public sealed class LoginModel(
     {
         Methods = await methods.ResolveAsync(HttpContext.RequestAborted);
         OfferedProviders = [.. Methods.Schemes.Select(schemes.Find).OfType<External.EffectiveProvider>()];
+        if (SignInPreview.ExternalOnly(HttpContext))
+        {
+            // the admin's preview of a sign-in by providers only: the configured ones, else two samples so the buttons' style shows
+            Methods = Methods with { Password = false };
+            OfferedProviders = OfferedProviders.Count > 0 ? OfferedProviders : SampleProviders;
+        }
     }
+
+    private static readonly IReadOnlyList<External.EffectiveProvider> SampleProviders =
+    [
+        new("google", new ExternalProviderOptions { Type = ExternalProviderType.Google, DisplayName = "Google" }, Contracts.Identity.SignInProviderSource.Code),
+        new("microsoft", new ExternalProviderOptions { Type = ExternalProviderType.Microsoft, DisplayName = "Microsoft" }, Contracts.Identity.SignInProviderSource.Code),
+    ];
 
     private ChallengeResult ChallengeProvider(string scheme, string? returnUrl)
     {

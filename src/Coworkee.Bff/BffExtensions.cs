@@ -209,6 +209,30 @@ public static class BffExtensions
     private static bool IsLocalPath([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? url) =>
         url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || url[1] != '/') && !url.Any(c => c == '\\' || char.IsControl(c));
 
+    /// <summary>The auth server's preview of <paramref name="page"/> (register, forgot, external, else the sign-in) with the design and a light or dark mode.</summary>
+    internal static string SignInPreviewTarget(string design, string? page, string? mode)
+    {
+        var (path, state) = page switch
+        {
+            "register" => ("/Account/Preview/Register", null),
+            "forgot" => ("/Account/Preview/ForgotPassword", null),
+            "external" => ("/Account/Preview", "external"),
+            _ => ("/Account/Preview", (string?)null),
+        };
+        var query = new Dictionary<string, string?> { ["design"] = design };
+        if (state is not null)
+        {
+            query["state"] = state;
+        }
+
+        if (mode is "light" or "dark")
+        {
+            query["mode"] = mode;
+        }
+
+        return path + QueryString.Create(query);
+    }
+
     // "Log in as" and back switch the sign-in of the auth server, which then sends the browser through /bff/login, so this session follows
     private static IResult ToAuthServer(BffOptions options, HttpContext context, string page, string? returnUrl, params KeyValuePair<string, string?>[] parameters)
     {
@@ -326,8 +350,8 @@ public static class BffExtensions
             : Results.BadRequest());
         app.MapGet("/bff/stop-impersonation", (HttpContext context, string? returnUrl) => ToAuthServer(options, context, "/Account/StopImpersonation", returnUrl));
         // the Themes page's preview frame: the auth server renders its sign-in page with the unsaved design (only inside a frame of a client's origin)
-        app.MapGet("/bff/sign-in-preview", (string? design) => design is { Length: > 0 }
-            ? Results.Redirect(options.Authority.TrimEnd('/') + "/Account/Preview" + QueryString.Create("design", design))
+        app.MapGet("/bff/sign-in-preview", (string? design, string? page, string? mode) => design is { Length: > 0 }
+            ? Results.Redirect(options.Authority.TrimEnd('/') + SignInPreviewTarget(design, page, mode))
             : Results.BadRequest());
         // the captcha test of the sign-in page's admin section frames the provider's widget on the auth server (only inside a frame of a client's origin)
         app.MapGet("/bff/captcha-test", (HttpContext context) => Results.Redirect(options.Authority.TrimEnd('/') + "/Account/CaptchaTest" + context.Request.QueryString));

@@ -1,7 +1,8 @@
 @inject Coworkee.AuthServer.AuthBrandingProvider BrandingProvider
 @{
   var brand = await BrandingProvider.GetAsync(Context.RequestAborted);
-  var mode = await BrandingProvider.ModeAsync(Context.RequestAborted);
+  // the admin's preview may fix light or dark
+  var mode = Coworkee.AuthServer.SignInPreview.Mode(Context) ?? await BrandingProvider.ModeAsync(Context.RequestAborted);
 }
 <!doctype html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-mode="@mode">

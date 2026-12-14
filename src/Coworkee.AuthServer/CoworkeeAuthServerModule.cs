@@ -55,11 +55,14 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         services.AddRazorPages(pages =>
         {
             AuthImpersonation.Conventions(pages);
-            // the preview of the Themes page is the sign-in page itself; links keep going to /Account/Login
-            pages.Conventions.AddPageRouteModelConvention("/Account/Login", model => model.Selectors.Add(new Microsoft.AspNetCore.Mvc.ApplicationModels.SelectorModel
+            // the preview of the Sign-in page is the pages themselves; links keep going to their own addresses
+            foreach (var (page, preview) in new[] { ("/Account/Login", SignInPreview.Path), ("/Account/Register", SignInPreview.RegisterPath), ("/Account/ForgotPassword", SignInPreview.ForgotPasswordPath) })
             {
-                AttributeRouteModel = new Microsoft.AspNetCore.Mvc.ApplicationModels.AttributeRouteModel { Template = SignInPreview.Path.TrimStart('/'), SuppressLinkGeneration = true },
-            }));
+                pages.Conventions.AddPageRouteModelConvention(page, model => model.Selectors.Add(new Microsoft.AspNetCore.Mvc.ApplicationModels.SelectorModel
+                {
+                    AttributeRouteModel = new Microsoft.AspNetCore.Mvc.ApplicationModels.AttributeRouteModel { Template = preview.TrimStart('/'), SuppressLinkGeneration = true },
+                }));
+            }
         }).AddApplicationPart(typeof(CoworkeeAuthServerModule).Assembly);
         if (options.FrameAncestors.Count > 0)
         {

@@ -165,13 +165,17 @@ public sealed class RegisterModel(
 
     private string Message(UserFieldProblem problem) => FieldTexts.Message(translators, Fields.Asked, problem);
 
-    /// <summary>Loads the registration; false when it is closed or the way in is no sign-in method: the password, or the <paramref name="provider"/> of an external sign-up.</summary>
+    /// <summary>
+    /// Loads the registration; false when it is closed or the way in is no sign-in method: the password, or the <paramref name="provider"/> of an external
+    /// sign-up. The admin's preview shows the account step whatever is in force.
+    /// </summary>
     private async Task<bool> LoadAsync(string? provider = null)
     {
         var external = provider is not null;
         var policy = await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted);
         var offered = await methods.ResolveAsync(HttpContext.RequestAborted);
-        if (!policy.Enabled || (external ? !offered.Offers(provider!) : !offered.Password)
+        var preview = !external && SignInPreview.IsPreview(HttpContext);
+        if ((!policy.Enabled && !preview) || (external ? !offered.Offers(provider!) : !offered.Password && !preview)
             || await tenants.GetSystemTenantIdAsync(HttpContext.RequestAborted) is not { } tenantId)
         {
             return false;

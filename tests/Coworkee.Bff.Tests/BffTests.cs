@@ -155,6 +155,8 @@ public sealed class BffTests : IAsyncLifetime
 
         preview.Headers.Location!.OriginalString.ShouldBe("https://auth.test/Account/Preview?design=%7B%22layout%22%3A%22Card%22%7D");
         (await _client.GetAsync("/bff/sign-in-preview", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await _client.GetAsync("/bff/sign-in-preview?page=register&mode=dark&design=" + Uri.EscapeDataString("{}"), TestContext.Current.CancellationToken))
+            .Headers.Location!.OriginalString.ShouldBe("https://auth.test/Account/Preview/Register?design=%7B%7D&mode=dark");
     }
 
     [Fact]
