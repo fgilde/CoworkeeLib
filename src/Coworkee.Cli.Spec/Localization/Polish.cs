@@ -1465,5 +1465,6 @@ public static class Polish
         ["The users and roles of an existing app are seeded already; change them in the app (Administration) or in its DemoSeed.cs. They are shown here for reference."] = "Użytkownicy i role istniejącej aplikacji są już utworzeni; zmieniaj je w aplikacji (Administracja) lub w jej DemoSeed.cs. Tutaj są pokazane tylko poglądowo.",
         ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Host aplikacji Aspire, API, serwer uwierzytelniania, Blazor WebAssembly z BFF i Postgres, SQL Server lub SQLite, zbudowane na pakietach Coworkee.",
         ["File system"] = "System plików",
+        ["The .coworkee/app.json of the app was out of date; the values of {0} come from its packages."] = "Plik .coworkee/app.json aplikacji był nieaktualny; wartości {0} pochodzą z jej pakietów.",
     };
 }

@@ -1465,5 +1465,6 @@ public static class Dutch
         ["The users and roles of an existing app are seeded already; change them in the app (Administration) or in its DemoSeed.cs. They are shown here for reference."] = "De gebruikers en rollen van een bestaande app zijn al aangemaakt; wijzig ze in de app (Beheer) of in haar DemoSeed.cs. Ze staan hier alleen ter referentie.",
         ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Aspire-apphost, API, authenticatieserver, Blazor WebAssembly met BFF en Postgres, SQL Server of SQLite, gebouwd op de Coworkee-pakketten.",
         ["File system"] = "Bestandssysteem",
+        ["The .coworkee/app.json of the app was out of date; the values of {0} come from its packages."] = "De .coworkee/app.json van de app was verouderd; de waarden van {0} komen uit haar pakketten.",
     };
 }

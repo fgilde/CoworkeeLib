@@ -16,6 +16,10 @@
 {
     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@L["The app has no .coworkee/app.json: the values were read from its files."]</MudAlert>
 }
+@if (_corrected.Count > 0)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@L.Format("The .coworkee/app.json of the app was out of date; the values of {0} come from its packages.", string.Join(", ", _corrected.Select(id => L[OptionCatalog.Find(id)!.Title])))</MudAlert>
+}
 
 <MudExpansionPanels MultiExpansion="true" Dense="true" Gutters="false" Elevation="0" Outlined="true">
     @foreach (var group in Groups)

@@ -67,4 +67,17 @@ public sealed class OptionsTests : IdeTest
         page.FindAll("#option-reports .mud-disabled").ShouldBeEmpty();
         page.Markup.ShouldContain("Needs airworks");
     }
+
+    [Fact]
+    public void A_stale_app_json_yields_to_the_packages_of_the_app_and_says_so()
+    {
+        Directory.CreateDirectory(Path.Combine(App.Path, "src", "Shop.Api"));
+        File.WriteAllText(Path.Combine(App.Path, "src", "Shop.Api", "Shop.Api.csproj"), """<Project><ItemGroup><PackageReference Include="Coworkee.Reporting" /></ItemGroup></Project>""");
+
+        var page = RenderPage<Options>();
+
+        page.Find("[data-testid=option-reports]").HasAttribute("checked").ShouldBeTrue();
+        page.Markup.ShouldContain("was out of date");
+        page.Markup.ShouldContain("Reports");
+    }
 }
