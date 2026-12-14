@@ -12,9 +12,11 @@ internal sealed class LoadingScreenHandler(IDispatcher dispatcher, IOptionsMonit
     {
         var chosen = query.ThemeId is { } id ? await dispatcher.SendAsync(new GetChoosableTheme(id), cancellationToken) : null;
         var theme = chosen is { IsSuccess: true } ? chosen : await dispatcher.SendAsync(new GetCurrentTheme(), cancellationToken);
-        // the design shown to themes that name none: the active one
+        // the media of the design the sign-in page shows for this theme (the one it names, else the active one); the default design's own media
+        // (the loading screen's field on the page Sign-in) when that design has none
         var current = design.CurrentValue;
-        var look = current.For(null);
-        return new LoadingScreenDto(theme.IsSuccess ? theme.Value : null, current.LoadingScreen ?? LoadingScreenBackground.Animated, look.MediaUrl, currentUser.IsAuthenticated);
+        var look = current.For(theme.IsSuccess ? SignInDesign.KeyOf(theme.Value.Options) : null);
+        return new LoadingScreenDto(theme.IsSuccess ? theme.Value : null, current.LoadingScreen ?? LoadingScreenBackground.Animated, look.MediaUrl ?? current.MediaUrl,
+            currentUser.IsAuthenticated);
     }
 }
