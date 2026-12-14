@@ -51,6 +51,7 @@ internal sealed partial class SignInProviderSync(
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<CoworkeeDbContext>();
             var rows = await db.Set<SignInProvider>().ToDictionaryAsync(r => r.Scheme, StringComparer.OrdinalIgnoreCase, cancellationToken);
+            var position = 0;
             foreach (var (scheme, configured) in schemes.CodeProviders())
             {
                 if (!rows.Remove(scheme, out var row))
@@ -68,6 +69,7 @@ internal sealed partial class SignInProviderSync(
                 }
 
                 row.TakeFrom(configured);
+                row.Position = position++;
             }
 
             db.RemoveRange(rows.Values.Where(r => r.Source == SignInProviderSource.Code));

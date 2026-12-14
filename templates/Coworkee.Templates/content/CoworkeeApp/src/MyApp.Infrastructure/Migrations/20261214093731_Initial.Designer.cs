@@ -14,7 +14,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261213182244_Initial")]
+    [Migration("20261214093731_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -302,6 +302,9 @@ namespace MyApp.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int?>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
                         .HasColumnType("integer");
 
                     b.Property<string>("PrivateKey")
@@ -4125,7 +4128,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MyApp.Infrastructure.Migrations
 {
     [DbContext(typeof(MyAppDbContext))]
-    [Migration("20261213182244_Initial")]
+    [Migration("20261214093731_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -4413,6 +4416,9 @@ namespace MyApp.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int?>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
                         .HasColumnType("integer");
 
                     b.Property<string>("PrivateKey")

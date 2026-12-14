@@ -33,6 +33,9 @@ public sealed class SignInProvider : AuditedEntity
     /// <summary>A provider from code: the order the code sets.</summary>
     public int? ConfiguredOrder { get; set; }
 
+    /// <summary>A provider from code: its place among the providers of the code and configuration, which orders those without an order.</summary>
+    public int Position { get; set; }
+
     public string? IconUrl { get; set; }
 
     public string? Authority { get; set; }
@@ -58,10 +61,11 @@ public sealed class SignInProvider : AuditedEntity
 
     public bool TrustEmail { get; set; }
 
-    /// <summary>The order of the admin list, as the sign-in page shows them (for providers from code without an order: by creation instead of configuration order).</summary>
+    /// <summary>The order of the admin list, as the sign-in page shows them: by order, then the providers of the code in their configuration order, then the others by creation.</summary>
     public static IEnumerable<SignInProvider> Ordered(IEnumerable<SignInProvider> rows) =>
         rows.OrderBy(r => (r.Order ?? (r.Source == SignInProviderSource.Code ? r.ConfiguredOrder : null)) ?? int.MaxValue)
             .ThenBy(r => r.Source)
+            .ThenBy(r => r.Source == SignInProviderSource.Code ? r.Position : 0)
             .ThenBy(r => r.CreatedAt == default ? DateTimeOffset.MaxValue : r.CreatedAt)
             .ThenBy(r => r.Scheme, StringComparer.Ordinal);
 

@@ -301,6 +301,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.Property<int?>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PrivateKey")
                         .HasColumnType("text")
                         .HasAnnotation("Coworkee:Sensitive", true);
@@ -4407,6 +4410,9 @@ namespace MyApp.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int?>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
                         .HasColumnType("integer");
 
                     b.Property<string>("PrivateKey")

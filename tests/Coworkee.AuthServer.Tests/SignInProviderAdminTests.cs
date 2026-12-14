@@ -139,6 +139,33 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Code_providers_without_an_order_are_listed_as_the_sign_in_page_shows_them()
+    {
+        var providers = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<AuthServerOptions>>().CurrentValue.External.Providers;
+        var configured = providers.ToList();
+        // configured before the others, written to the table after them
+        providers.Clear();
+        providers["zeta"] = new() { DisplayName = "Zeta", Authority = "http://zeta.test/realms/demo", ClientId = "id", RequireHttpsMetadata = false };
+        configured.ForEach(p => providers[p.Key] = p.Value);
+        try
+        {
+            await SyncAsync();
+
+            var page = await app.Browser().GetStringAsync("/Account/Login", Ct);
+            var listed = (await SendAsync(new GetSignInProviders())).Value.Providers.Select(p => p.Scheme).ToList();
+
+            listed.ShouldBe(["zeta", "keycloak", "trusted"]);
+            listed.OrderBy(s => Position(page, s)).ShouldBe(listed);
+        }
+        finally
+        {
+            providers.Clear();
+            configured.ForEach(p => providers[p.Key] = p.Value);
+            await SyncAsync();
+        }
+    }
+
+    [Fact]
     public async Task Schemes_are_lower_case_unique_never_password_and_never_renamed()
     {
         (await SendAsync(new CreateSignInProvider(Google("password")))).Error!.Kind.ShouldBe(ErrorKind.Validation);
@@ -316,6 +343,13 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
         await db.SaveChangesAsync(Ct);
         return (user.Id, tenant.Id);
     });
+
+    // what a change of the options does: the table gets the providers of the configuration, the merged list is read anew
+    private async Task SyncAsync()
+    {
+        await app.App.Services.GetRequiredService<SignInProviderSync>().SyncAsync(Ct);
+        await app.App.Services.GetRequiredService<HybridCache>().RemoveByTagAsync(ExternalSchemes.CacheTag, Ct);
+    }
 
     private static int Position(string page, string scheme) => page.IndexOf($"data-provider=\"{scheme}\"", StringComparison.Ordinal);
 
