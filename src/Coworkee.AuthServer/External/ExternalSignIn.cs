@@ -4,6 +4,7 @@ using Coworkee.Contracts.Configuration;
 using Coworkee.Core.Results;
 using Coworkee.Core.Security;
 using Coworkee.Identity.Domain;
+using Coworkee.Identity.Users.Fields;
 using Coworkee.Infrastructure.Persistence;
 using Coworkee.Settings;
 using Microsoft.AspNetCore.Identity;
@@ -19,7 +20,7 @@ namespace Coworkee.AuthServer.External;
 /// </summary>
 public sealed class ExternalSignIn(
     UserManager<User> users, CoworkeeDbContext db, ITenantDirectory tenants, ISettingProvider settings, AccountRegistration registration,
-    ExternalSchemes schemes, IOptions<AuthServerOptions> options, IOptions<RegistrationOptions> registrationOptions)
+    ExternalSchemes schemes, IOptions<AuthServerOptions> options, IOptionsMonitor<RegistrationOptions> registrationOptions, UserFieldCatalog fields)
 {
     public const string CompletionRequired = "external.completion_required";
 
@@ -91,7 +92,7 @@ public sealed class ExternalSignIn(
     private async Task<Result<User>> CreateAsync(ExternalLoginInfo login, string email, CancellationToken cancellationToken)
     {
         var policy = await RegistrationPolicy.LoadAsync(settings, cancellationToken);
-        if (!options.Value.External.AutoProvision || !policy.Enabled || !Wildcards.Allows(registrationOptions.Value.AllowedEmails, email)
+        if (!options.Value.External.AutoProvision || !policy.Enabled || !Wildcards.Allows(registrationOptions.CurrentValue.AllowedEmails, email)
             || await tenants.GetSystemTenantIdAsync(cancellationToken) is not { } tenantId)
         {
             return Error.Forbidden("external.unknown_user", T("There is no account for {0}.", email));
@@ -106,7 +107,9 @@ public sealed class ExternalSignIn(
             FirstName = login.Principal.FindFirstValue(ClaimTypes.GivenName),
             LastName = login.Principal.FindFirstValue(ClaimTypes.Surname),
         };
-        if (AccountRegistration.NeedsCompletion(registrationOptions.Value, (await registration.SelectableRolesAsync(tenantId, cancellationToken)).Count > 0, user.FirstName, user.LastName))
+        var registrationFields = await RegistrationFields.LoadAsync(fields, registrationOptions.CurrentValue, cancellationToken);
+        if (AccountRegistration.NeedsCompletion(registrationOptions.CurrentValue, registrationFields, (await registration.SelectableRolesAsync(tenantId, cancellationToken)).Count > 0,
+            Prefill(login, null)))
         {
             return Error.Forbidden(CompletionRequired, T("Complete your account first."));
         }
