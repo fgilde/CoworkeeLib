@@ -19,6 +19,7 @@ Changes that need action in apps built on Coworkee. Newest first.
 - `SettingWriter` checks a value with the new `ISettingWriteCheck`s of its setting before storing it; its constructor gained `IEnumerable<ISettingWriteCheck>` (code that constructs it by hand passes `[]`).
 - MudBlazor 9.15.0 and MudBlazor.Extensions 9.15.0: apps that pin these packages move up (`coworkee update` does it). A chip with both `OnClick` and `OnClose` now renders its close icon inside the chip: bUnit or Playwright tests that select `[chip] + .mud-chip-close-button` select `[chip] .mud-chip-close-button`.
 - New texts in all 22 language files.
+- Template: Visual Studio and Rider show **Coworkee application** without the author, with readable, translated option names and descriptions; Visual Studio offers the options that keep the shipped migration, and the app host is the startup project (`DefaultStartup="true"` in the `.slnx`). Existing apps that want F5 to start the app host: move the app host project first in the `.slnx` and add `DefaultStartup="true"` to it. Coworkee Studio edits an app after creating it, keeps name, folder and users of an opened app, and `coworkee add --spec` takes a changed logo or sign-in media from the folder of the spec; a stale `.coworkee/app.json` yields to the packages the app references (CLI, Studio and the IDE extensions say which options).
 
 ## 0.1.57 (2026-12-12)
 

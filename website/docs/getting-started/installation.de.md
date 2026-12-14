@@ -27,6 +27,8 @@ dotnet new install Coworkee.Templates
 dotnet new coworkee -n Shop
 ```
 
+Das Template erscheint auch im Dialog *Neues Projekt* von Visual Studio und Rider als **Coworkee application**. Visual Studio zeigt die Optionen, die eine App ohne neue Migration ändern kann: Beispielmodule, Testprojekte, Theme, Farbmodus, Anmeldelayout, Selbstregistrierung, KI-Anbieter, Keycloak, Redis, Blob-Speicher, Grafana, WebDataStudio, installierbare App, GitHub Actions und Dev-Container, mit Namen und Beschreibungen in der Sprache von Visual Studio. Der App-Host ist das Startprojekt, F5 direkt nach dem Anlegen startet also die ganze App. Optionen, die das Datenbankmodell ändern (die Datenbank, Module wie Dateien, Workflows oder Webhooks, der Event-Bus), fehlen dort, weil das Template nur die erste Migration des Standardmodells mitbringt; wähle sie mit `coworkee new` oder [Coworkee Studio](studio.md), die die Migration ergänzen, oder schalte sie später mit `coworkee add` ein.
+
 ## Die Demo-Anwendung
 
 Die [Coworkee-Demo-App](https://github.com/fgilde/Coworkee/tree/master) ist das vollständige Beispiel: Katalog, Dokumente, Dashboard, Administration, angelegte Benutzer und Keycloak, dazu ein [AirWorks-Client](../web/airworks.md#eine-eigene-airworks-app-schreiben) mit von Hand geschriebenen Apps (*myapp-airworks* im Aspire-Dashboard; zum Bauen braucht er Node.js).
