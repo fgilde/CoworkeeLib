@@ -63,6 +63,11 @@ public sealed class CoworkeeIdentityModule : CoworkeeModule, IWebModule
         services.Configure<Users.IdentityAdministrationOptions>(context.Configuration.GetSection(Users.IdentityAdministrationOptions.Section));
         services.AddSingleton<ImpersonationTickets>();
         services.AddScoped<Users.Profile.UserChanges>();
+        // here, not in the auth server: the API needs RequireAddress and NameEntry for the user fields too
+        services.AddOptions<Contracts.Configuration.RegistrationOptions>().Bind(context.Configuration.GetSection(Contracts.Configuration.RegistrationOptions.Section));
+        services.AddSingleton<Users.Fields.UserFieldCatalog>();
+        services.AddScoped<IInterceptor>(provider => new CacheTagInterceptor<Users.Fields.UserField>(
+            provider.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>(), Users.Fields.UserFieldCatalog.CacheTag));
         services.AddScoped<Application.Privacy.IPersonalDataContributor, Users.Privacy.IdentityPersonalData>();
         services.AddSingleton<IModelContributor, ApiKeys.ApiKeyModel>();
         services.Configure<ApiKeys.ApiKeyOptions>(context.Configuration.GetSection(ApiKeys.ApiKeyOptions.Section));

@@ -1266,6 +1266,41 @@ namespace MyApp.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "UserFields",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Key = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Source = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    Label = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Order = table.Column<int>(type: "integer", nullable: true),
+                    Required = table.Column<bool>(type: "boolean", nullable: true),
+                    MaxLength = table.Column<int>(type: "integer", nullable: true),
+                    Min = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
+                    Max = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
+                    Choices = table.Column<string>(type: "text", nullable: true),
+                    Registration = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    Step = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    Profile = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    AdminColumn = table.Column<bool>(type: "boolean", nullable: true),
+                    Claim = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    Link = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: true),
+                    ArchivedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ModifiedBy = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserFields", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserStatuses",
                 schema: "cw",
                 columns: table => new
@@ -1602,6 +1637,7 @@ namespace MyApp.Infrastructure.Migrations
                     ZipCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     City = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     Country = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Properties = table.Column<string>(type: "text", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
                     ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -2582,6 +2618,13 @@ namespace MyApp.Infrastructure.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_UserFields_Key",
+                schema: "cw",
+                table: "UserFields",
+                column: "Key",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserLogins_UserId",
                 schema: "cw",
                 table: "UserLogins",
@@ -2887,6 +2930,10 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserClaims",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "UserFields",
                 schema: "cw");
 
             migrationBuilder.DropTable(
@@ -4160,6 +4207,41 @@ namespace MyApp.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "UserFields",
+                schema: "cw",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Key = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Source = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                    Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    Label = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Order = table.Column<int>(type: "integer", nullable: true),
+                    Required = table.Column<bool>(type: "boolean", nullable: true),
+                    MaxLength = table.Column<int>(type: "integer", nullable: true),
+                    Min = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
+                    Max = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true),
+                    Choices = table.Column<string>(type: "text", nullable: true),
+                    Registration = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    Step = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    Profile = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    AdminColumn = table.Column<bool>(type: "boolean", nullable: true),
+                    Claim = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    Link = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: true),
+                    ArchivedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ModifiedBy = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserFields", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserStatuses",
                 schema: "cw",
                 columns: table => new
@@ -4430,6 +4512,7 @@ namespace MyApp.Infrastructure.Migrations
                     ZipCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     City = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     Country = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Properties = table.Column<string>(type: "text", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: true),
                     ModifiedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -5371,6 +5454,13 @@ namespace MyApp.Infrastructure.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_UserFields_Key",
+                schema: "cw",
+                table: "UserFields",
+                column: "Key",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserLogins_UserId",
                 schema: "cw",
                 table: "UserLogins",
@@ -5664,6 +5754,10 @@ namespace MyApp.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserClaims",
+                schema: "cw");
+
+            migrationBuilder.DropTable(
+                name: "UserFields",
                 schema: "cw");
 
             migrationBuilder.DropTable(

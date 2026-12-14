@@ -27,7 +27,8 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         services.Configure<AuthServerOptions>(context.Configuration.GetSection(AuthServerOptions.Section));
         // the documents are a setting the admins change while the server runs: without a store the registration skips them and logs why,
         // it never stops the server (an options validation would, at every start, as long as the setting stays)
-        services.AddOptions<RegistrationOptions>().Bind(context.Configuration.GetSection(RegistrationOptions.Section))
+        // bound by the identity module
+        services.AddOptions<RegistrationOptions>()
             .PostConfigure<IServiceProviderIsService, ILoggerFactory>((registration, registered, logs) =>
             {
                 if (registration.RequireDocuments && registration.Documents.Count > 0 && !registered.IsService(typeof(IRegistrationDocumentStore)))

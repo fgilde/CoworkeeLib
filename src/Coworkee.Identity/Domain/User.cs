@@ -58,6 +58,9 @@ public sealed class User : IdentityUser<Guid>, IAuditable
 
     public string? Country { get; set; }
 
+    /// <summary>Values of the user fields as a JSON object, by key (UserFieldValues); null without any.</summary>
+    public string? Properties { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }

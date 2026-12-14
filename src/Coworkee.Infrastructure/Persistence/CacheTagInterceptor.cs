@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Hybrid;
 
-namespace Coworkee.AuthServer.External;
+namespace Coworkee.Infrastructure.Persistence;
 
-/// <summary>Drops the merged sign-in providers (<see cref="ExternalSchemes.CacheTag"/>) after a save that changed one (on every instance with Redis).</summary>
-internal sealed class SignInProviderCacheInterceptor(HybridCache cache) : SaveChangesInterceptor
+/// <summary>Drops the cache entries of <paramref name="tag"/> after a save that changed a <typeparamref name="TEntity"/> (on every instance with Redis).</summary>
+public sealed class CacheTagInterceptor<TEntity>(HybridCache cache, string tag) : SaveChangesInterceptor where TEntity : class
 {
     private bool _pending;
 
@@ -26,7 +26,7 @@ internal sealed class SignInProviderCacheInterceptor(HybridCache cache) : SaveCh
         if (_pending)
         {
             _pending = false;
-            await cache.RemoveByTagAsync(ExternalSchemes.CacheTag, cancellationToken);
+            await cache.RemoveByTagAsync(tag, cancellationToken);
         }
 
         return result;
@@ -37,7 +37,7 @@ internal sealed class SignInProviderCacheInterceptor(HybridCache cache) : SaveCh
         if (_pending)
         {
             _pending = false;
-            cache.RemoveByTagAsync(ExternalSchemes.CacheTag).AsTask().GetAwaiter().GetResult();
+            cache.RemoveByTagAsync(tag).AsTask().GetAwaiter().GetResult();
         }
 
         return result;
@@ -52,5 +52,5 @@ internal sealed class SignInProviderCacheInterceptor(HybridCache cache) : SaveCh
     }
 
     private void Detect(DbContext? context) =>
-        _pending |= context?.ChangeTracker.Entries<SignInProvider>().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted) == true;
+        _pending |= context?.ChangeTracker.Entries<TEntity>().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted) == true;
 }
