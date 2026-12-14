@@ -31,8 +31,7 @@ public sealed record SignInProviderDto(
     string? TeamId,
     string? KeyId,
     IReadOnlyList<string> Scopes,
-    bool TrustEmail,
-    string CallbackUrl);
+    bool TrustEmail);
 
 /// <summary>A provider added or changed on the admin page; an empty <see cref="ClientSecret"/> or <see cref="PrivateKey"/> keeps the stored one.</summary>
 public sealed record SignInProviderRequest(
@@ -56,7 +55,10 @@ public sealed record SignInProviderLabelRequest(string? ButtonLabel);
 
 public sealed record SignInProviderOrderRequest(IReadOnlyList<Guid> Ids);
 
-/// <summary>The sign-in methods in force: the password, the provider schemes, whether the password is forced (operator override) and a fixed mode.</summary>
+/// <summary>
+/// The sign-in methods in force: the password, the provider schemes, <see cref="PasswordForced"/> when nothing selected works, so the password stays on,
+/// and the mode the operator fixed (<c>ModeOverride</c>).
+/// </summary>
 public sealed record SignInMethodsDto(bool Password, IReadOnlyList<string> Schemes, bool PasswordForced, string? FixedMode);
 
 /// <summary>The providers, the types this host can add (<see cref="Types"/>), the auth server's address and the sign-in methods.</summary>

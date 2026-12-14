@@ -153,7 +153,7 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
         var options = new AuthServerOptions();
         options.External.AddGitHub("id", "secret");
 
-        var result = new ExternalProviderValidation(handlers: [new ExternalSchemeHandler(ExternalProviderType.OpenIdConnect, typeof(OpenIdConnectHandler), typeof(OpenIdConnectOptions))])
+        var result = new ExternalProviderValidation(handlers: [new ExternalSchemeHandler(ExternalProviderType.OpenIdConnect, typeof(OpenIdConnectHandler))])
             .Validate(null, options);
 
         result.Failed.ShouldBeTrue();
@@ -164,7 +164,7 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
     public void Startup_fails_clearly_for_a_scheme_that_is_no_sign_in_method_key()
     {
         var handlers = new[] { ExternalProviderType.OpenIdConnect, ExternalProviderType.Keycloak }
-            .Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler), typeof(OpenIdConnectOptions))).ToList();
+            .Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler))).ToList();
         var options = new AuthServerOptions();
         // the schemes apps had before the sign-in methods keep starting
         options.External.AddOpenIdConnect("Company", "https://id.test", "id", null);

@@ -20094,7 +20094,6 @@ export interface components {
             keyId: null | string;
             scopes: string[];
             trustEmail: boolean;
-            callbackUrl: string;
         };
         SignInProviderLabelRequest: {
             buttonLabel: null | string;

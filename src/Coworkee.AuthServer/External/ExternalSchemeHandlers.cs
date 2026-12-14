@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer.External;
 
-/// <summary>The authentication handler that signs in with providers of a type, and its options.</summary>
-public sealed record ExternalSchemeHandler(ExternalProviderType Type, Type HandlerType, Type OptionsType);
+/// <summary>The authentication handler that signs in with providers of a type.</summary>
+public sealed record ExternalSchemeHandler(ExternalProviderType Type, Type HandlerType);
 
 /// <summary>Drops the options a handler built for a scheme, so a changed provider is configured anew.</summary>
 public interface IExternalSchemeOptionsCache
@@ -26,7 +26,7 @@ public static class ExternalSchemeHandlers
         where THandler : class, IAuthenticationHandler
         where TOptions : AuthenticationSchemeOptions, new()
     {
-        services.AddSingleton(new ExternalSchemeHandler(type, typeof(THandler), typeof(TOptions)));
+        services.AddSingleton(new ExternalSchemeHandler(type, typeof(THandler)));
         services.AddSingleton(new ExternalSchemeConfigurator<TOptions>(type, configure));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<TOptions>, ExternalSchemeOptionsSetup<TOptions>>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IExternalSchemeOptionsCache, ExternalSchemeOptionsCache<TOptions>>());

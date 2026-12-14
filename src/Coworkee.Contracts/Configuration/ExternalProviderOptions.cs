@@ -56,14 +56,4 @@ public sealed class ExternalProviderOptions
 
     /// <summary>Icon of the sign-in button; empty is the brand's icon.</summary>
     public string? IconUrl { get; set; }
-
-    /// <summary>A copy without <see cref="ClientSecret"/> and <see cref="PrivateKey"/>, safe to show.</summary>
-    public ExternalProviderOptions WithoutSecrets()
-    {
-        var copy = (ExternalProviderOptions)MemberwiseClone();
-        copy.Scopes = [.. Scopes];
-        copy.ClientSecret = null;
-        copy.PrivateKey = null;
-        return copy;
-    }
 }

@@ -34,7 +34,6 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
 
         created.HasSecret.ShouldBeTrue();
         created.Source.ShouldBe(SignInProviderSource.Ui);
-        created.CallbackUrl.ShouldBe("http://localhost/signin-google");
         var stored = await app.InDbAsync(db => db.Set<SignInProvider>().AsNoTracking().SingleAsync(p => p.Scheme == "google", Ct));
         stored.ClientSecret.ShouldNotBeNull().ShouldNotBe("g-secret");
         app.App.Services.GetRequiredService<SettingProtector>().Unprotect(stored.ClientSecret).ShouldBe("g-secret");
@@ -218,7 +217,7 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     public void An_oauth_type_without_its_package_is_refused()
     {
         var oidc = new[] { ExternalProviderType.OpenIdConnect, ExternalProviderType.Keycloak, ExternalProviderType.Google }
-            .Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler), typeof(OpenIdConnectOptions))).ToList();
+            .Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler))).ToList();
         var validator = new SignInProviderRequestValidator(oidc);
 
         var result = validator.Validate(Request("github", ExternalProviderType.GitHub) with { ClientId = "id", ClientSecret = "secret" });
@@ -232,7 +231,7 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
     [Fact]
     public void Every_message_of_the_provider_rules_is_a_fixed_text_with_a_German_translation()
     {
-        var all = Enum.GetValues<ExternalProviderType>().Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler), typeof(OpenIdConnectOptions))).ToList();
+        var all = Enum.GetValues<ExternalProviderType>().Select(type => new ExternalSchemeHandler(type, typeof(OpenIdConnectHandler))).ToList();
         var creating = new SignInProviderRequestValidator(all) { SecretsRequired = true };
         var tooLong = new string('a', 10_001);
         var messages = new List<string>();
@@ -378,7 +377,6 @@ public sealed partial class SignInProviderAdminTests(AuthApp app) : IAsyncLifeti
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
     private static partial Regex Antiforgery();
-
 
     private async Task<string> MethodsAsync()
     {

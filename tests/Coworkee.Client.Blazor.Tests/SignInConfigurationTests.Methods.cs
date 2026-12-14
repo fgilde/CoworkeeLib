@@ -302,6 +302,5 @@ public sealed partial class SignInConfigurationTests
         page.Find($"[data-testid='sign-in-methods-list'] [data-method='{method}'] input[type='checkbox']");
 
     private static SignInProviderDto Provider(string scheme, ExternalProviderType type, SignInProviderSource source, string name, int order, string? defaultLabel = null) =>
-        new(Guid.CreateVersion7(), scheme, type, source, name, null, defaultLabel, order, null, null, "client", source == SignInProviderSource.Ui, null, null, null, null, [], false,
-            $"https://auth.test/signin-{scheme}");
+        new(Guid.CreateVersion7(), scheme, type, source, name, null, defaultLabel, order, null, null, "client", source == SignInProviderSource.Ui, null, null, null, null, [], false);
 }

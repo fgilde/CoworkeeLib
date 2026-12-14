@@ -33,27 +33,20 @@ public static class SignInMethodRules
             LoginMode.External => new SignInMethodSet(false, available, false),
             LoginMode.Both => new SignInMethodSet(true, available, false),
             _ when string.IsNullOrWhiteSpace(stored) => new SignInMethodSet(true, available, false),
-            _ => Selected(available, Parse(stored)),
+            _ => Selected(available, SignInMethodKeys.Parse(stored)),
         };
         return methods is { Password: false, HasProviders: false } ? new SignInMethodSet(true, [], true) : methods;
     }
 
-    public static IReadOnlyList<string> Parse(string? value) => SignInMethodKeys.Parse(value);
-
-    /// <summary>The value to store (<see cref="SignInMethodKeys.Format"/>, shared with the admin page).</summary>
-    public static string Format(bool password, IReadOnlyList<string> schemes, IReadOnlyList<string> available) => SignInMethodKeys.Format(password, schemes, available);
-
-    public static string? CheckFormat(string? value) => SignInMethodKeys.Problem(value);
-
     /// <summary>Why a selection may not be stored: a malformed or unknown key, or nothing in it that works.</summary>
     public static string? Check(string? value, IReadOnlyList<string> available)
     {
-        if (CheckFormat(value) is { } malformed)
+        if (SignInMethodKeys.Problem(value) is { } malformed)
         {
             return malformed;
         }
 
-        if (Parse(value).FirstOrDefault(k => k != SignInMethodKeys.Password && !available.Contains(k, StringComparer.OrdinalIgnoreCase)) is { } unknown)
+        if (SignInMethodKeys.Parse(value).FirstOrDefault(k => k != SignInMethodKeys.Password && !available.Contains(k, StringComparer.OrdinalIgnoreCase)) is { } unknown)
         {
             return $"There is no sign-in method {unknown}.";
         }

@@ -54,19 +54,6 @@ public sealed class SignInMethodRulesTests
         new SignInMethodSet(true, ["keycloak"], false).Offers("trusted").ShouldBeFalse();
     }
 
-    [Fact]
-    public void Parse_reads_trimmed_lower_case_distinct_keys() =>
-        SignInMethodRules.Parse(" Password, keycloak ,,KEYCLOAK ").ShouldBe(["password", "keycloak"]);
-
-    [Fact]
-    public void Format_writes_nothing_when_everything_is_on()
-    {
-        SignInMethodRules.Format(true, ["keycloak", "trusted"], Available).ShouldBe("");
-        SignInMethodRules.Format(false, ["trusted"], Available).ShouldBe("trusted");
-        SignInMethodRules.Format(true, ["trusted"], Available).ShouldBe("password,trusted");
-        SignInMethodRules.Format(false, ["keycloak", "trusted"], Available).ShouldBe("keycloak,trusted");
-    }
-
     [Theory]
     [InlineData(null, null)]
     [InlineData("", null)]
@@ -75,11 +62,7 @@ public sealed class SignInMethodRulesTests
     [InlineData("PASSWORD,KEYCLOAK,AzureAD,my_idp,corp.sso", null)]
     [InlineData("x", "x is no sign-in method: use password or the scheme of a sign-in provider.")]
     [InlineData("1st", "1st is no sign-in method: use password or the scheme of a sign-in provider.")]
-    public void Malformed_keys_are_named_by_the_contracts(string? value, string? problem)
-    {
-        SignInMethodKeys.Problem(value).ShouldBe(problem);
-        SignInMethodRules.CheckFormat(value).ShouldBe(problem);
-    }
+    public void Malformed_keys_are_named_by_the_contracts(string? value, string? problem) => SignInMethodKeys.Problem(value).ShouldBe(problem);
 
     [Theory]
     [InlineData("", null)]

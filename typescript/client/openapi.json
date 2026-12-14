@@ -26271,8 +26271,7 @@
           "teamId",
           "keyId",
           "scopes",
-          "trustEmail",
-          "callbackUrl"
+          "trustEmail"
         ],
         "type": "object",
         "properties": {
@@ -26365,9 +26364,6 @@
           },
           "trustEmail": {
             "type": "boolean"
-          },
-          "callbackUrl": {
-            "type": "string"
           }
         }
       },

@@ -17,10 +17,10 @@ public sealed class SignInProviderDialogTests : ClientTestBase
     private static readonly ExternalProviderType[] WithoutOAuth = [.. ExternalProviderBrands.All.Where(b => !b.NeedsOAuthPackage).Select(b => b.Type)];
 
     private static readonly SignInProviderDto Google = new(Guid.CreateVersion7(), "google", ExternalProviderType.Google, SignInProviderSource.Ui, "Google", null, null, 0, null,
-        null, "client", true, null, null, null, null, [], false, "https://auth.test/signin-google");
+        null, "client", true, null, null, null, null, [], false);
 
     private static readonly SignInProviderDto CodeKeycloak = new(Guid.CreateVersion7(), "keycloak", ExternalProviderType.Keycloak, SignInProviderSource.Code, "Keycloak", null,
-        "Company", 1, null, "https://kc.test/realms/main", "app", true, null, null, null, null, ["openid"], false, "https://auth.test/signin-keycloak");
+        "Company", 1, null, "https://kc.test/realms/main", "app", true, null, null, null, null, ["openid"], false);
 
     private IRenderedComponent<MudDialogProvider> _dialogs = null!;
 

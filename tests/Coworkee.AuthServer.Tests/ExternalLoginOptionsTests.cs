@@ -33,21 +33,6 @@ public sealed class ExternalLoginOptionsTests
     }
 
     [Fact]
-    public void Without_secrets_keeps_everything_else()
-    {
-        var provider = new ExternalProviderOptions { ClientId = "id", ClientSecret = "s", PrivateKey = "k", TenantId = "t" };
-
-        var copy = provider.WithoutSecrets();
-
-        Assert.Null(copy.ClientSecret);
-        Assert.Null(copy.PrivateKey);
-        Assert.Equal("id", copy.ClientId);
-        Assert.Equal("t", copy.TenantId);
-        Assert.Equal("s", provider.ClientSecret);
-        Assert.Equal("k", provider.PrivateKey);
-    }
-
-    [Fact]
     public void Every_type_has_a_brand_with_icon_link_and_required_client_id()
     {
         foreach (var type in Enum.GetValues<ExternalProviderType>())
@@ -66,8 +51,11 @@ public sealed class ExternalLoginOptionsTests
     [InlineData("my-sso-2", true)]
     [InlineData("a", false)]
     [InlineData("1abc", false)]
-    [InlineData("Google", false)]
-    [InlineData("a_b", false)]
+    [InlineData("Google", true)]
+    [InlineData("a_b", true)]
+    [InlineData("corp.sso", true)]
+    [InlineData("a,b", false)]
+    [InlineData("a b", false)]
     public void Sign_in_method_keys_are_password_or_a_scheme(string key, bool valid) => Assert.Equal(valid, SignInMethodKeys.IsValid(key));
 
     [Fact]

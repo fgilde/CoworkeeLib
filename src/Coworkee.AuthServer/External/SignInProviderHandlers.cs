@@ -200,8 +200,7 @@ internal sealed class SignInProviderHandlers(
 
     private SignInProviderDto ToDto(SignInProvider r, int order) => new(
         r.Id, r.Scheme, r.Type, r.Source, r.DisplayName, r.ButtonLabel, r.Source == SignInProviderSource.Code ? r.ConfiguredLabel : null, order, r.IconUrl, r.Authority,
-        r.ClientId, r.ClientSecret is not null || r.PrivateKey is not null, r.DirectoryId, r.Domain, r.TeamId, r.KeyId, [.. r.Scopes], r.TrustEmail,
-        $"{AuthUrl}/signin-{r.Scheme}");
+        r.ClientId, r.ClientSecret is not null || r.PrivateKey is not null, r.DirectoryId, r.Domain, r.TeamId, r.KeyId, [.. r.Scopes], r.TrustEmail);
 
     /// <summary>Where and as whom a provider's secret is used: its type, addresses and client.</summary>
     private static (ExternalProviderType, string?, string?, string?, string?, string?, string?) Endpoint(SignInProvider r) =>
