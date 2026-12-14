@@ -175,6 +175,21 @@ public sealed class UserFieldValueTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Case_variants_of_a_key_never_reach_the_field()
+    {
+        var id = await CreateAsync("eve@acme.test", Values("""{"badge":"B-1","secret":"s"}"""));
+
+        var forged = await SaveProfileAsync(id, Values("""{"TERMS":{"accepted":true,"at":"2000-01-01T00:00:00Z","version":99}}"""));
+        (await ErrorsAsync(forged)).Keys.ShouldBe(["Properties.TERMS"]);
+        (await ErrorsAsync(await SaveProfileAsync(id, Values("""{"BADGE":"B-2"}""")))).Keys.ShouldBe(["Properties.BADGE"]);
+        (await ErrorsAsync(await SaveProfileAsync(id, Values("""{"Secret":"t"}""")))).Keys.ShouldBe(["Properties.Secret"]);
+        (await ErrorsAsync(await UpdateAsync(id, Values("""{"Terms":true}""")))).Keys.ShouldBe(["Properties.Terms"]);
+        (await ErrorsAsync(await UpdateAsync(id, Values("""{"COMPANY":"way too long for twenty"}""")))).Keys.ShouldBe(["Properties.COMPANY"]);
+
+        (await StoredAsync(id)).ShouldBe("""{"badge":"B-1","secret":"s"}""");
+    }
+
+    [Fact]
     public async Task A_read_only_built_in_keeps_its_value_on_the_own_profile()
     {
         new UserFieldsBuilder(Code).BuiltIn(BuiltInUserFields.LastName).Profile(UserFieldProfile.ReadOnly);

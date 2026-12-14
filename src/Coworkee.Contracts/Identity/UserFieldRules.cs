@@ -42,7 +42,7 @@ public static partial class UserFieldRules
         IReadOnlyList<UserFieldDefinition> fields, JsonObject incoming, JsonObject stored, UserFieldEditor editor, UserFieldStep? step = null)
     {
         var problems = new List<UserFieldProblem>();
-        var byKey = fields.ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
+        var byKey = fields.ToDictionary(f => f.Key, StringComparer.Ordinal);
         foreach (var (key, value) in incoming)
         {
             if (!byKey.ContainsKey(key) && !JsonNode.DeepEquals(value, stored[key]))

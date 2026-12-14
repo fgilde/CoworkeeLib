@@ -104,6 +104,16 @@ public sealed class UserFieldRulesTests
     }
 
     [Fact]
+    public void Case_variants_of_a_key_are_unknown_keys()
+    {
+        // a variant would skip the field's rules and land on the field when stored
+        Problems([Terms], """{"TERMS":{"accepted":true,"at":"2000-01-01T00:00:00Z","version":99}}""", "{}", UserFieldEditor.Self)
+            .ShouldBe([("TERMS", "There is no user field {0}.")]);
+        Problems([Badge], """{"Badge":"B-2"}""", """{"badge":"B-1"}""", UserFieldEditor.Self).ShouldBe([("Badge", "There is no user field {0}.")]);
+        Problems([Badge], """{"BADGE":"B-2"}""", "{}", UserFieldEditor.Admin).ShouldBe([("BADGE", "There is no user field {0}.")]);
+    }
+
+    [Fact]
     public void The_size_is_capped()
     {
         var notes = new UserFieldDefinition("notes", "Notes", UserFieldType.MultilineText) { MaxLength = 20_000 };
