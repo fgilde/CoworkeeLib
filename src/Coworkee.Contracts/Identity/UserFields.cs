@@ -144,6 +144,9 @@ public sealed record UserFieldDefinition(string Key, string Label, UserFieldType
 /// <param name="Overridden">The property names the admin changed.</param>
 public sealed record UserFieldAdminDto(UserFieldDefinition Field, UserFieldDefinition? Default, IReadOnlyList<string> Overridden, bool Archived);
 
+/// <summary>The keys of the user fields in their new order.</summary>
+public sealed record UserFieldOrderRequest(IReadOnlyList<string> Keys);
+
 /// <summary>A field as the admin page sends it.</summary>
 public sealed record UserFieldRequest(
     string Key,

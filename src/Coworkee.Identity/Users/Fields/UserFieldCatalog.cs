@@ -31,8 +31,11 @@ public sealed partial class UserFieldCatalog(
     public async ValueTask<UserFieldSet> GetAsync(CancellationToken cancellationToken)
     {
         var rows = await cache.GetOrCreateAsync(CacheTag, this, static (self, ct) => self.RowsAsync(ct), Entry, [CacheTag], cancellationToken);
-        return UserFieldMerge.Merge(code.CurrentValue, rows, registration.CurrentValue);
+        return With(rows);
     }
+
+    /// <summary>The fields with <paramref name="rows"/> instead of the cached ones (the admin requests merge the rows they change).</summary>
+    public UserFieldSet With(IReadOnlyList<UserField> rows) => UserFieldMerge.Merge(code.CurrentValue, rows, registration.CurrentValue);
 
     private async ValueTask<List<UserField>> RowsAsync(CancellationToken cancellationToken)
     {

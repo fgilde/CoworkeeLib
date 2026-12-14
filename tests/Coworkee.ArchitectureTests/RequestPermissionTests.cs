@@ -14,6 +14,7 @@ public sealed class RequestPermissionTests
     public static readonly IReadOnlyList<(Assembly Assembly, string? NamespacePrefix)> Guarded =
     [
         (typeof(CreateApiKey).Assembly, "Coworkee.Identity.ApiKeys"),
+        (typeof(Coworkee.Identity.Users.Fields.UserField).Assembly, "Coworkee.Identity.Users.Fields"),
         (typeof(CoworkeeWidgetsServerModule).Assembly, null),
         (typeof(Coworkee.Features.Monitoring.GetEnvironment).Assembly, "Coworkee.Features.Monitoring"),
     ];
