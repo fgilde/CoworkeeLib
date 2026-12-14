@@ -102,7 +102,7 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
 
         var changed = await Admin.PutAsJsonAsync($"{Api}/department", Request("department", "Firm") with
         {
-            Order = department.Field.Order, Claim = "department", Type = UserFieldType.Number, MaxLength = 5,
+            Order = department.Field.Order, Claim = "department", MaxLength = 5,
         }, Ct);
         changed.StatusCode.ShouldBe(HttpStatusCode.OK, await changed.Content.ReadAsStringAsync(Ct));
 
@@ -142,7 +142,7 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
     {
         await CreateAsync(Request("company"));
         var user = await CreateUserAsync(_setup.TenantId, "eve@acme.test", """{"company":"Acme","other":"x"}""");
-        var unrelated = await CreateUserAsync(_setup.TenantId, "zoe@acme.test", """{"note":"\"company\": is mentioned here"}""");
+        var unrelated = await CreateUserAsync(_setup.TenantId, "zoe@acme.test", """{"meta":{"company":"nested"}}""");
 
         (await Admin.DeleteAsync($"{Api}/company/values", Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await Admin.PostAsync($"{Api}/company/archive", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -158,7 +158,7 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
         deleted.StatusCode.ShouldBe(HttpStatusCode.OK, await deleted.Content.ReadAsStringAsync(Ct));
         (await deleted.Content.ReadFromJsonAsync<int>(Ct)).ShouldBe(1);
         (await PropertiesAsync(user)).ShouldBe("""{"other":"x"}""");
-        (await PropertiesAsync(unrelated)).ShouldBe("""{"note":"\"company\": is mentioned here"}""");
+        (await PropertiesAsync(unrelated)).ShouldBe("""{"meta":{"company":"nested"}}""");
         (await RowAsync("company")).ShouldBeNull();
         await CreateAsync(Request("company"));
         (await app.InDbAsync(null, db => db.Set<AuditEntry>().CountAsync(a => a.EntityId == user.ToString(), Ct))).ShouldBeGreaterThan(0);

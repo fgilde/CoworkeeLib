@@ -203,16 +203,18 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
             return NotArchived;
         }
 
-        // through the change tracker, so every user keeps an audit entry and clients hear of the change
+        // through the change tracker, so every user keeps an audit entry and clients hear of the change; users of every tenant, saved without a
+        // tenant of the caller (a foreign tenant's row is refused otherwise) but in his name
         // ponytail: in the request; a background job when installations pass 100k users
         var pattern = $"\"{row.Key}\":";
-        int count = 0, kept = 0;
-        using (CurrentUserScope.Begin(new ImpersonatedUser(null, null)))
+        var count = 0;
+        var kept = new List<Guid>();
+        using (CurrentUserScope.Begin(new ImpersonatedUser(currentUser.UserId, null)))
         {
             while (true)
             {
-                var users = await db.Set<User>().Where(u => u.Properties != null && u.Properties.Contains(pattern)).OrderBy(u => u.Id).Skip(kept).Take(Batch)
-                    .ToListAsync(cancellationToken);
+                var users = await db.Set<User>().IgnoreQueryFilters().Where(u => u.Properties != null && u.Properties.Contains(pattern) && !kept.Contains(u.Id))
+                    .OrderBy(u => u.Id).Take(Batch).ToListAsync(cancellationToken);
                 foreach (var user in users)
                 {
                     var values = UserFieldValues.Parse(user.Properties);
@@ -223,8 +225,8 @@ internal sealed class UserFieldHandlers(CoworkeeDbContext db, UserFieldCatalog c
                     }
                     else
                     {
-                        // the text appears in a value, not as a key: the user stays in the query
-                        kept++;
+                        // saved users drop out of the query, these stay: leave them out of the next batch
+                        kept.Add(user.Id);
                     }
                 }
 
