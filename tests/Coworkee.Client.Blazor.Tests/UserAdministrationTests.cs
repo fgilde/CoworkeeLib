@@ -34,9 +34,9 @@ public sealed class UserAdministrationTests : ClientTestBase
     public async Task The_user_table_exports_every_user_field_under_its_label()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        UserFields.GetAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
             [.. BuiltInUserFields.Defaults(false), new UserFieldDefinition("company", "Company", UserFieldType.Text) { Source = UserFieldSource.Code }]));
-        Transfer.StreamExportAsync(default!, default!, default).ReturnsForAnyArgs(AsyncEnumerable.Empty<Contracts.Data.DataExportProgress>());
+        Transfer.StreamExportAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(AsyncEnumerable.Empty<Contracts.Data.DataExportProgress>());
         Render<MudDialogProvider>();
         var page = Render<Users>();
         await page.WaitForElement("[data-testid='export'] button").ClickAsync(new());
