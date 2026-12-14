@@ -16,7 +16,7 @@ Benutzerfelder sind die Daten eines Benutzerprofils neben E-Mail und Passwort: d
 | `Phone` | Telefonfeld (50): Ziffern, Leerzeichen und `+ ( ) - / .` | `"+49 30 1234567"` |
 | `Email` | E-Mail-Feld (256) | `"billing@example.com"` |
 | `Url` | Adresse mit `http://` oder `https://` (500) | `"https://example.com"` |
-| `Consent` | Kontrollkästchen mit Link zum Text | `{"accepted": true, "at": "2026-12-13T10:15:00+00:00", "version": 2}` |
+| `Consent` | Kontrollkästchen mit Link zum Text | `{"accepted": true, "at": "2026-12-13T10:15:30Z", "version": 2}` |
 
 Die Werte der App-Felder liegen in einer JSON-Spalte, `Users.Properties` (`null`, solange ein Benutzer keine hat). Die eingebauten Felder behalten ihre Spalten.
 
@@ -65,7 +65,7 @@ Ein Feld wird im Schritt *Konto* (mit E-Mail und Passwort) oder im Schritt *Pers
 
 ## Profil und Verwaltung
 
-`Profile(...)` legt fest, was Benutzer im eigenen Profil (Reiter *Profil*) mit dem Feld tun: `Editable` (Standard), `ReadOnly` oder `Hidden`. Verborgene Felder sind nicht im eigenen Profil des Benutzers, weder auf der Seite noch in `GET /api/v1/identity/profile`. Administratoren sehen und bearbeiten jedes Feld immer auf der Benutzerseite und im Dialog *Neuer Benutzer*, unter *Weitere Angaben*; Einwilligungen sehen sie nur (*Akzeptiert am ... (Version 2)* oder *Nicht akzeptiert*). `AdminColumn()` fügt der Benutzertabelle eine Spalte hinzu; eingebaute Felder erscheinen in ihren eigenen Spalten.
+`Profile(...)` legt fest, was Benutzer im eigenen Profil (Reiter *Profil*) mit dem Feld tun: `Editable` (Standard), `ReadOnly` oder `Hidden`. Verborgene Felder sind nicht im eigenen Profil des Benutzers, weder auf der Seite noch in `GET /api/v1/identity/me`. Administratoren sehen und bearbeiten jedes Feld immer auf der Benutzerseite und im Dialog *Neuer Benutzer*, unter *Weitere Angaben*; Einwilligungen sehen sie nur (*Akzeptiert am ... (Version 2)* oder *Nicht akzeptiert*). `AdminColumn()` fügt der Benutzertabelle eine Spalte hinzu; eingebaute Felder erscheinen in ihren eigenen Spalten.
 
 ## Einwilligungen
 
@@ -90,7 +90,10 @@ Bei Feldern aus dem Code und eingebauten Feldern sperrt der Dialog Schlüssel, T
 
 ## Claims
 
-`Claim("cost_center")` schreibt den Wert in Access- und ID-Token: Text unverändert, Zahlen invariant, Ja/Nein als `true`/`false`, eine Einwilligung als `true`, wenn sie in ihrer aktuellen Version akzeptiert ist. Ein leerer Wert fügt keinen Claim hinzu. Namen sind `^[a-z][a-z0-9_]{1,49}$` und keiner der eigenen des Tokens (`sub`, `email`, `name`, `role`, `tenant`, `sid`, `scope`, `aud`, `iss`, `exp`, `iat`, `nbf`, `azp`, `amr`, `auth_time`, `nonce`, ...).
+`Claim("cost_center")` schreibt den Wert in Access- und ID-Token: Text unverändert, Zahlen invariant, Ja/Nein als `true`/`false`, eine Einwilligung als `true`, wenn sie in ihrer aktuellen Version akzeptiert ist. Ein leerer Wert fügt keinen Claim hinzu. Namen sind `^[a-z][a-z0-9_]{1,49}$` und keiner der eigenen des Tokens (`sub`, `email`, `name`, `role`, `tenant`, `sid`, `scope`, `aud`, `iss`, `exp`, `iat`, `nbf`, `azp`, `amr`, `auth_time`, `nonce`, ...); zwei Felder teilen nie einen Claim.
+
+!!! warning "Claims bearbeitbarer Felder"
+    Ein Feld, das Benutzer im eigenen Profil bearbeiten (`Editable`, der Standard), schreibt einen Wert ihrer Wahl in ihre Token. Autorisieren Sie nie anhand eines solchen Claims; geben Sie dem Feld `Profile(UserFieldProfile.ReadOnly)` oder `Hidden`, wenn eine API oder eine Richtlinie ihn liest.
 
 ## Grenzen
 

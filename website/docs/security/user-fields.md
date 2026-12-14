@@ -16,7 +16,7 @@ User fields are the data a user profile holds besides email and password: the bu
 | `Phone` | phone field (50): digits, blanks and `+ ( ) - / .` | `"+49 30 1234567"` |
 | `Email` | email field (256) | `"billing@example.com"` |
 | `Url` | address with `http://` or `https://` (500) | `"https://example.com"` |
-| `Consent` | check box with a link to the text | `{"accepted": true, "at": "2026-12-13T10:15:00+00:00", "version": 2}` |
+| `Consent` | check box with a link to the text | `{"accepted": true, "at": "2026-12-13T10:15:30Z", "version": 2}` |
 
 The values of the app's fields live in one JSON column, `Users.Properties` (`null` while a user has none). The built-in fields keep their columns.
 
@@ -65,7 +65,7 @@ A field is asked on the step *Account* (with email and password) or on the step 
 
 ## Profile and administration
 
-`Profile(...)` says what users do with the field on their own profile (*Profile* tab): `Editable` (default), `ReadOnly` or `Hidden`. Hidden fields are not in the user's own profile, neither on the page nor in `GET /api/v1/identity/profile`. Administrators always see and edit every field on the user page and in the dialog *New user*, under *More details*; consents they only see (*Accepted on ... (version 2)* or *Not accepted*). `AdminColumn()` adds a column to the user table; built-in fields show in their own columns.
+`Profile(...)` says what users do with the field on their own profile (*Profile* tab): `Editable` (default), `ReadOnly` or `Hidden`. Hidden fields are not in the user's own profile, neither on the page nor in `GET /api/v1/identity/me`. Administrators always see and edit every field on the user page and in the dialog *New user*, under *More details*; consents they only see (*Accepted on ... (version 2)* or *Not accepted*). `AdminColumn()` adds a column to the user table; built-in fields show in their own columns.
 
 ## Consents
 
@@ -90,7 +90,10 @@ Changes reach every open page at once (realtime) and the auth server within 15 s
 
 ## Claims
 
-`Claim("cost_center")` puts the value into the access and ID tokens: text as it is, numbers invariant, yes/no as `true`/`false`, a consent as `true` when accepted in its current version. An empty value adds no claim. Names are `^[a-z][a-z0-9_]{1,49}$` and none of the token's own (`sub`, `email`, `name`, `role`, `tenant`, `sid`, `scope`, `aud`, `iss`, `exp`, `iat`, `nbf`, `azp`, `amr`, `auth_time`, `nonce`, ...).
+`Claim("cost_center")` puts the value into the access and ID tokens: text as it is, numbers invariant, yes/no as `true`/`false`, a consent as `true` when accepted in its current version. An empty value adds no claim. Names are `^[a-z][a-z0-9_]{1,49}$` and none of the token's own (`sub`, `email`, `name`, `role`, `tenant`, `sid`, `scope`, `aud`, `iss`, `exp`, `iat`, `nbf`, `azp`, `amr`, `auth_time`, `nonce`, ...); two fields never share a claim.
+
+!!! warning "Claims of editable fields"
+    A field users may edit on their own profile (`Editable`, the default) puts a value of their choice into their tokens. Never authorize on such a claim; give the field `Profile(UserFieldProfile.ReadOnly)` or `Hidden` when an API or a policy reads it.
 
 ## Limits
 
