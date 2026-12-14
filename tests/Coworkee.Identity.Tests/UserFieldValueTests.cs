@@ -196,8 +196,9 @@ public sealed class UserFieldValueTests(IdentityApp app) : IAsyncLifetime
         await ClearCacheAsync();
         var id = await CreateAsync("eve@acme.test");
 
-        (await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest("Eva", "Other", null), Ct))
-            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // named after the request property, like the length rules
+        (await ErrorsAsync(await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest("Eva", "Other", null), Ct)))
+            .Keys.ShouldBe(["Profile.LastName"]);
         (await app.As(id, _setup.TenantId).PutAsJsonAsync("/api/v1/identity/me", new UpdateProfileRequest("Eva", "Smith", null), Ct))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
         var names = await app.InDbAsync(null, db => db.Set<User>().IgnoreQueryFilters().Where(u => u.Id == id).Select(u => new { u.FirstName, u.LastName }).SingleAsync(Ct));
