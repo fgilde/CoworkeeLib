@@ -68,7 +68,9 @@ public sealed class UnsetBlocksPinTests(AuthApp app) : IAsyncLifetime
 
         using var response = await app.Browser().GetAsync("/Account/Login", Ct);
 
-        Pins.ShouldMatch(response.Headers.GetValues("Content-Security-Policy").Single(), "csp.txt");
+        // form-action lists the registered clients, which other tests of the run add
+        var policy = response.Headers.GetValues("Content-Security-Policy").Single();
+        Pins.ShouldMatch(policy[..policy.IndexOf("; form-action", StringComparison.Ordinal)], "csp.txt");
     }
 
     private async Task<string> GetAsync(string path)
