@@ -93,6 +93,40 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_reload_with_a_bad_provider_keeps_the_last_good_configuration()
+    {
+        const string Bad = "Coworkee:Auth:External:Providers:password:";
+        var configuration = (Microsoft.Extensions.Configuration.IConfigurationRoot)app.App.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        (await app.Browser().GetAsync("/Account/Login", Ct)).EnsureSuccessStatusCode();
+        configuration[Bad + "Authority"] = "http://bad.test/realms/demo";
+        configuration[Bad + "ClientId"] = "id";
+        configuration[Bad + "RequireHttpsMetadata"] = "false";
+        configuration[Bad + "Enabled"] = "true";
+        // the options monitor reads the changed options at once and throws, as with a changed file; the reload itself goes through
+        Should.Throw<AggregateException>(configuration.Reload);
+        try
+        {
+            await ForgetAsync();
+            Should.Throw<OptionsValidationException>(() => app.App.Services.GetRequiredService<IOptionsMonitor<AuthServerOptions>>().CurrentValue);
+
+            using var first = await app.Browser().GetAsync("/Account/Login", Ct);
+            using var second = await app.Browser().GetAsync("/Account/Login", Ct);
+
+            (first.StatusCode, second.StatusCode).ShouldBe((HttpStatusCode.OK, HttpStatusCode.OK));
+            var page = await second.Content.ReadAsStringAsync(Ct);
+            page.ShouldContain("data-provider=\"keycloak\"");
+            page.ShouldNotContain("data-provider=\"password\"");
+            app.Warnings.Messages.Count(m => m.Contains("last valid one stays", StringComparison.Ordinal)).ShouldBe(1);
+        }
+        finally
+        {
+            configuration[Bad + "Enabled"] = "false";
+            configuration.Reload();
+            await ForgetAsync();
+        }
+    }
+
+    [Fact]
     public async Task An_incomplete_provider_is_skipped()
     {
         Providers["entra"] = new() { Type = ExternalProviderType.EntraId, DisplayName = "Entra ID", ClientId = "id", ClientSecret = "secret" };
@@ -241,6 +275,23 @@ public sealed partial class RuntimeSchemesTests(AuthApp app) : IAsyncLifetime
             Providers.Remove(scheme);
             await SyncAsync();
         }
+    }
+
+    [Fact]
+    public void Startup_fails_clearly_for_a_value_longer_than_its_column()
+    {
+        var handlers = new[] { new ExternalSchemeHandler(ExternalProviderType.OpenIdConnect, typeof(OpenIdConnectHandler)) };
+        var options = new AuthServerOptions();
+        options.External.AddOpenIdConnect("long", "https://id.test/" + new string('a', 500), new string('c', 201), null, p => p.DisplayName = new string('d', 101));
+        options.External.AddOpenIdConnect("fits", "https://id.test", new string('c', 200), null, p => p.DisplayName = new string('d', 100));
+
+        var result = new ExternalProviderValidation(handlers).Validate(null, options);
+
+        result.Failures!.Count().ShouldBe(3);
+        result.Failures!.ShouldAllBe(f => f.StartsWith("Sign-in provider 'long'", StringComparison.Ordinal));
+        result.FailureMessage!.ShouldContain("DisplayName");
+        result.FailureMessage!.ShouldContain("Authority");
+        result.FailureMessage!.ShouldContain("ClientId");
     }
 
     [Fact]

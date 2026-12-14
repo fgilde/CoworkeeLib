@@ -8,12 +8,11 @@ using Coworkee.Core.Security;
 using Coworkee.Theming;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer;
 
 public sealed partial class AuthBrandingProvider(
-    IServiceProvider services, HybridCache cache, IOptionsMonitor<AuthServerOptions> options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+    IServiceProvider services, HybridCache cache, AuthServerOptionsInForce options, Settings.ISettingProvider settings, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
 {
     private static readonly HybridCacheEntryOptions Entry = new() { Expiration = TimeSpan.FromMinutes(1), LocalCacheExpiration = TimeSpan.FromMinutes(1) };
 
@@ -31,7 +30,7 @@ public sealed partial class AuthBrandingProvider(
     // The preview of the Sign-in page brings an unsaved design for its one request (already checked).
     public async ValueTask<AuthBranding> GetAsync(CancellationToken cancellationToken)
     {
-        var configured = options.CurrentValue;
+        var configured = options.Current;
         var themes = await cache.GetOrCreateInScopeAsync(services, new ImpersonatedUser(null, null), "coworkee:auth-branding", LoadAsync, Entry, cancellationToken: cancellationToken);
         var theme = Pick(themes, ThemeHint(http.HttpContext));
         return new AuthBranding(configured.DisplayName, theme?.Logo ?? configured.LogoUrl, theme?.Css,

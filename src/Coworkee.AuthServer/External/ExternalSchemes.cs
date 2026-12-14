@@ -12,7 +12,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Coworkee.AuthServer.External;
 
@@ -24,7 +23,7 @@ public sealed record EffectiveProvider(string Scheme, ExternalProviderOptions Op
 /// with the next request once the cached list expires (or its <see cref="CacheTag"/> is removed), without a restart.
 /// </summary>
 public sealed partial class ExternalSchemes(
-    HybridCache cache, IOptionsMonitor<AuthServerOptions> options, IAuthenticationSchemeProvider schemes, IEnumerable<ExternalSchemeHandler> handlers,
+    HybridCache cache, AuthServerOptionsInForce options, IAuthenticationSchemeProvider schemes, IEnumerable<ExternalSchemeHandler> handlers,
     IEnumerable<IExternalSchemeOptionsCache> optionCaches, IServiceScopeFactory scopes, SettingProtector protector, ILogger<ExternalSchemes> logger)
 {
     public const string CacheTag = "coworkee:sign-in-providers";
@@ -64,7 +63,7 @@ public sealed partial class ExternalSchemes(
     /// <summary>The enabled providers of the code and configuration that can work: a handler for the type, every required field set.</summary>
     internal IEnumerable<(string Scheme, ExternalProviderOptions Options)> CodeProviders()
     {
-        foreach (var (scheme, configured) in options.CurrentValue.External.Providers)
+        foreach (var (scheme, configured) in options.Current.External.Providers)
         {
             if (configured.Enabled && _handlers.ContainsKey(configured.Type) && Complete(scheme, configured))
             {
