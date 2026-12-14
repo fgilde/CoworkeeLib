@@ -81,8 +81,18 @@ public sealed class RegisterModel(
     {
         var login = await signIn.GetExternalLoginInfoAsync();
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        if (login is null || (await external.FindOrCreateAsync(login, HttpContext.RequestAborted)).Error?.Code != ExternalSignIn.CompletionRequired
-            || !await LoadAsync(external: true))
+        if (login is null)
+        {
+            return RedirectToPage("Login", new { returnUrl });
+        }
+
+        // a provider switched off since the flow started: nothing is looked up, linked or created
+        if (!await LoadAsync(login.LoginProvider))
+        {
+            return NotFound();
+        }
+
+        if ((await external.FindOrCreateAsync(login, HttpContext.RequestAborted)).Error?.Code != ExternalSignIn.CompletionRequired)
         {
             return RedirectToPage("Login", new { returnUrl });
         }
@@ -95,7 +105,7 @@ public sealed class RegisterModel(
     public async Task<IActionResult> OnPostAsync(string? nav)
     {
         var data = Restore() ?? new RegistrationInput();
-        if (!await LoadAsync(data.External is not null))
+        if (!await LoadAsync(data.External?.Provider))
         {
             return NotFound();
         }
@@ -136,10 +146,13 @@ public sealed class RegisterModel(
         return await RegisterAsync();
     }
 
-    private async Task<bool> LoadAsync(bool external = false)
+    /// <summary>Loads the registration; false when it is closed or the way in is no sign-in method: the password, or the <paramref name="provider"/> of an external sign-up.</summary>
+    private async Task<bool> LoadAsync(string? provider = null)
     {
+        var external = provider is not null;
         var policy = await RegistrationPolicy.LoadAsync(settings, HttpContext.RequestAborted);
-        if (!policy.Enabled || (!external && !(await methods.ResolveAsync(HttpContext.RequestAborted)).Password)
+        var offered = await methods.ResolveAsync(HttpContext.RequestAborted);
+        if (!policy.Enabled || (external ? !offered.Offers(provider!) : !offered.Password)
             || await tenants.GetSystemTenantIdAsync(HttpContext.RequestAborted) is not { } tenantId)
         {
             return false;

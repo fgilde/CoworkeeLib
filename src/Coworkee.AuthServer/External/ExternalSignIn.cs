@@ -81,12 +81,12 @@ public sealed class ExternalSignIn(
         ReturnUrl = returnUrl,
     };
 
-    private string? Email(ExternalLoginInfo login) => ExternalProviderPresets.Email(TypeOf(login), login.Principal);
+    // a provider not in force (unknown, switched off) vouches for nothing: no address, nothing verified
+    private string? Email(ExternalLoginInfo login) =>
+        schemes.Find(login.LoginProvider) is { } provider ? ExternalProviderPresets.Email(provider.Options.Type, login.Principal) : null;
 
     private bool Verified(ExternalLoginInfo login) =>
-        ExternalProviderPresets.EmailVerified(TypeOf(login), login.Principal) || schemes.Find(login.LoginProvider)?.Options.TrustEmail == true;
-
-    private ExternalProviderType TypeOf(ExternalLoginInfo login) => schemes.Find(login.LoginProvider)?.Options.Type ?? ExternalProviderType.OpenIdConnect;
+        schemes.Find(login.LoginProvider) is { } provider && (ExternalProviderPresets.EmailVerified(provider.Options.Type, login.Principal) || provider.Options.TrustEmail);
 
     private async Task<Result<User>> CreateAsync(ExternalLoginInfo login, string email, CancellationToken cancellationToken)
     {

@@ -160,6 +160,38 @@ public sealed partial class SignInMethodsTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_completion_step_refuses_a_provider_that_is_not_offered_without_touching_the_accounts()
+    {
+        await app.SetSettingAsync(AccountSettings.AllowRegistration, "true");
+        using var browser = app.Browser();
+        (await browser.GetAsync("/test/external?sub=kc-31&email=admin@acme.test", Ct)).EnsureSuccessStatusCode();
+        await app.SetSettingAsync(AuthSettings.SignInMethods, "password,trusted");
+
+        using var completion = await browser.GetAsync("/Account/Register?handler=External&returnUrl=%2Fhome", Ct);
+
+        completion.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await app.InDbAsync(db => db.Set<Microsoft.AspNetCore.Identity.IdentityUserLogin<Guid>>().AnyAsync(l => l.ProviderKey == "kc-31", Ct))).ShouldBeFalse();
+        (await browser.GetStringAsync("/test/has-external", Ct)).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task The_completion_step_refuses_a_provider_switched_off_while_the_visitor_fills_it_in()
+    {
+        await app.SetSettingAsync(AccountSettings.AllowRegistration, "true");
+        using var browser = app.Browser();
+        (await browser.GetAsync("/test/external?sub=kc-32&email=nina@acme.test&given=Nina", Ct)).EnsureSuccessStatusCode();
+        using var callback = await browser.GetAsync("/Account/ExternalLogin?handler=Callback&returnUrl=%2Fhome", Ct);
+        var wizard = await new RegistrationWizard(browser).StartAsync(callback.Headers.Location!.OriginalString);
+        wizard.Step.ShouldBe("profile");
+        await app.SetSettingAsync(AuthSettings.SignInMethods, "password,trusted");
+
+        await wizard.NextAsync(("Input.FirstName", "Nina"), ("Input.LastName", "Kim"), ("Input.Street", "Main 1"), ("Input.ZipCode", "12345"),
+            ("Input.City", "Town"), ("Input.Country", "Germany"));
+
+        wizard.Status.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Skipping_redirects_only_a_plain_get_with_one_external_method()
     {
         await app.SetSettingAsync(AuthSettings.SignInMethods, "keycloak");
