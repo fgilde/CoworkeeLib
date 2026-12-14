@@ -41,6 +41,25 @@ public sealed class UserFieldCatalogTests(IdentityApp app) : IAsyncLifetime
     };
 
     [Fact]
+    public async Task Storing_keeps_only_the_exact_keys_of_fields()
+    {
+        await app.InDbAsync(null, async db =>
+        {
+            db.Add(Company());
+            return await db.SaveChangesAsync(Ct);
+        });
+        await Cache.RemoveByTagAsync(UserFieldCatalog.CacheTag, Ct);
+        await using var scope = app.App.Services.CreateAsyncScope();
+        var validation = scope.ServiceProvider.GetRequiredService<UserFieldValidation>();
+        var incoming = new System.Text.Json.Nodes.JsonObject { ["company"] = "a", ["Company"] = "b", ["unknown"] = "c", ["legacy"] = "new" };
+
+        var stored = await validation.ApplyAsync("""{"legacy":"old"}""", incoming, UserFieldEditor.Admin, Ct);
+
+        System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(stored!), System.Text.Json.Nodes.JsonNode.Parse("""{"legacy":"old","company":"a"}"""))
+            .ShouldBeTrue(stored);
+    }
+
+    [Fact]
     public async Task A_saved_row_reaches_the_catalog_at_once()
     {
         (await Catalog.GetAsync(Ct)).Find("company").ShouldBeNull();
