@@ -63,6 +63,9 @@ public class AuthApp : DatabaseFixture
     /// <summary>The documents of the registration go to the real files store (CoworkeeFileRegistrationDocumentsModule) instead of <see cref="Documents"/>.</summary>
     protected virtual bool FileStore => false;
 
+    /// <summary>The sign-in templates TestFrame and Ghost are registered (an app without templates serves no static files).</summary>
+    protected virtual bool Templates => true;
+
     /// <summary>The blob storage of <see cref="FileStore"/>.</summary>
     public string BlobRoot { get; } = Path.Combine(Path.GetTempPath(), $"coworkee-auth-blobs-{Guid.NewGuid():N}");
 
@@ -149,9 +152,13 @@ public class AuthApp : DatabaseFixture
         // a sign-in template with its view in this assembly (Pages/_DesignTestFrame.cshtml, wwwroot/test-frame.css) and one whose view is missing
         builder.WebHost.UseWebRoot(Path.Combine(AppContext.BaseDirectory, "wwwroot"));
         builder.Services.AddRazorPages().AddApplicationPart(typeof(AuthApp).Assembly);
-        builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo
-            | Coworkee.Contracts.Theming.SignInBlocks.LanguageSwitch);
-        builder.Services.AddSignInTemplate("Ghost", "Ghost");
+        if (Templates)
+        {
+            builder.Services.AddSignInTemplate("TestFrame", "Test frame", supports: Coworkee.Contracts.Theming.SignInBlocks.Font | Coworkee.Contracts.Theming.SignInBlocks.CardLogo
+                | Coworkee.Contracts.Theming.SignInBlocks.LanguageSwitch);
+            builder.Services.AddSignInTemplate("Ghost", "Ghost");
+        }
+
         builder.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Warnings);
         if (FileStore)
         {
@@ -317,6 +324,12 @@ public sealed class AuthTestDbContext(DbContextOptions<AuthTestDbContext> option
 public sealed class AuthAppWithFiles : AuthApp
 {
     protected override bool FileStore => true;
+}
+
+/// <summary>An app as before sign-in templates: none registered (its web root still exists).</summary>
+public sealed class AuthAppWithoutTemplates : AuthApp
+{
+    protected override bool Templates => false;
 }
 
 [DependsOn(typeof(TestAuthModule), typeof(Coworkee.Files.CoworkeeFileRegistrationDocumentsModule))]

@@ -340,8 +340,13 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
             await next();
         });
 
-        // the own assets and thumbnails of sign-in templates (wwwroot, /_content/... of the libraries the host references)
-        app.UseStaticFiles();
+        // the own assets and thumbnails of sign-in templates (wwwroot, /_content/... of the libraries the host references); an app without templates serves
+        // no static files, as before them
+        if (app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Theming.SignInTemplateOptions>>().Value.Templates.Count > 0)
+        {
+            app.UseStaticFiles();
+        }
+
         AuthEndpoints.Map(app);
         app.MapRazorPages().RequireCoworkeeRateLimit(CoworkeeRateLimitOptions.Auth);
     }

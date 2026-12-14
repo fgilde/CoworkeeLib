@@ -282,7 +282,7 @@ services.AddSignInTemplate(
     supports: SignInBlockSets.WithBrand);             // the default; or e.g. SignInBlocks.Font | SignInBlocks.CardLogo
 ```
 
-The view lives in the auth host at `Pages/_DesignHarbor.cshtml`; its styles and pictures go into the auth host's `wwwroot`, which the auth server serves (`UseStaticFiles`). The view renders inside the shared frame `_Layout` (page background, video, aurora, fonts, corners, accent, field style, provider buttons) and puts the partial `_Brand` where the logo goes; `_Brand` renders the logo, the card logo and the language switch as the design sets them:
+The view lives in the auth host at `Pages/_DesignHarbor.cshtml`; its styles and pictures go into the auth host's `wwwroot`, which the auth server serves (`UseStaticFiles`, only while at least one template is registered; an app without templates serves no static files). The view renders inside the shared frame `_Layout` (page background, video, aurora, fonts, corners, accent, field style, provider buttons) and puts the partial `_Brand` where the logo goes; `_Brand` renders the logo, the card logo and the language switch as the design sets them:
 
 ```cshtml
 @* Pages/_DesignHarbor.cshtml in the auth host *@

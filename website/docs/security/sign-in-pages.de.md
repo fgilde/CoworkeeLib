@@ -282,7 +282,7 @@ services.AddSignInTemplate(
     supports: SignInBlockSets.WithBrand);             // der Standard; oder z. B. SignInBlocks.Font | SignInBlocks.CardLogo
 ```
 
-Die View liegt im Auth-Host unter `Pages/_DesignHarbor.cshtml`; ihre Styles und Bilder gehören in das `wwwroot` des Auth-Hosts, das der Auth-Server ausliefert (`UseStaticFiles`). Die View rendert im gemeinsamen Rahmen `_Layout` (Seitenhintergrund, Video, Aurora, Schriften, Ecken, Akzent, Feldstil, Anbieter-Schaltflächen) und setzt das Partial `_Brand` dorthin, wo das Logo hingehört; `_Brand` rendert Logo, Logo im Formular und Sprachauswahl, wie das Design sie setzt:
+Die View liegt im Auth-Host unter `Pages/_DesignHarbor.cshtml`; ihre Styles und Bilder gehören in das `wwwroot` des Auth-Hosts, das der Auth-Server ausliefert (`UseStaticFiles`, nur solange mindestens eine Vorlage registriert ist; eine App ohne Vorlagen liefert keine statischen Dateien aus). Die View rendert im gemeinsamen Rahmen `_Layout` (Seitenhintergrund, Video, Aurora, Schriften, Ecken, Akzent, Feldstil, Anbieter-Schaltflächen) und setzt das Partial `_Brand` dorthin, wo das Logo hingehört; `_Brand` rendert Logo, Logo im Formular und Sprachauswahl, wie das Design sie setzt:
 
 ```cshtml
 @* Pages/_DesignHarbor.cshtml im Auth-Host *@
