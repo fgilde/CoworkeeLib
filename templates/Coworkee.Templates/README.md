@@ -32,6 +32,8 @@ dotnet run --project src/Shop.AppHost
 
 With other modules than the default ones the app has no migration yet: run `coworkee migrations add Initial`. The [Coworkee CLI](https://framework.coworkee.de/getting-started/cli/) does that, copies logo and media and adds generated modules with entities (`coworkee new --spec`).
 
+In Visual Studio (*New Project*, **Coworkee application**) the dialog shows only the options that keep the shipped migration (`.template.config/ide.host.json`), and F5 starts the app host. Texts for the dialogs live in `.template.config/template.json` (from the CLI's option catalog) and `localize/`; `TemplateHostTests` in `tests/Coworkee.Cli.Tests` checks them and `COWORKEE_WRITE_TEMPLATE_TEXTS=1` rewrites the translations.
+
 Use a simple name (letters and digits). The generated app references the Coworkee packages of the same version as this template. The seeded users and their generated passwords are in `LOGIN.md` of the solution (from `src/<Name>.Migrations/DemoUsers.cs`).
 
 The [Coworkee CLI](https://www.nuget.org/packages/Coworkee.Cli) (`coworkee new`) wraps this template. Docs: https://framework.coworkee.de/

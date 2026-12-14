@@ -93,7 +93,7 @@ Alle Schlüssel aus `Localization/<kultur>.json` als Raster, eine Spalte pro Spr
 
 ### Optionen
 
-Die [Optionen](cli.md#optionen) der App als Schalter und Felder mit ihren Beschreibungen; eine Änderung führt `coworkee add` bzw. `coworkee remove` aus, zuerst als Probelauf.
+Die [Optionen](cli.md#optionen) der App als Schalter und Felder mit ihren Beschreibungen; eine Änderung führt `coworkee add` bzw. `coworkee remove` aus, zuerst als Probelauf. Ist die `.coworkee/app.json` der App veraltet (Optionen von Hand verdrahtet), zeigt die Seite, was die Pakete der App sagen, und nennt diese Optionen in einem Hinweis; `coworkee add` speichert den korrigierten Stand.
 
 ![Optionen](../assets/screenshots/ide-options-dark.webp)
 

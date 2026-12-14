@@ -10,6 +10,7 @@ public partial class Options
 {
     private Dictionary<string, string?> _values = new(StringComparer.OrdinalIgnoreCase);
     private bool _inferred;
+    private IReadOnlyList<string> _corrected = [];
     private string? _search;
 
     // remounts the controls: a refused or cancelled change shows the old value again
@@ -30,7 +31,7 @@ public partial class Options
 
     private void Load()
     {
-        (var spec, _inferred) = ExistingApp.Read(Backend.Root);
+        (var spec, _inferred) = ExistingApp.Read(Backend.Root, out _corrected);
         _values = SpecOptions.Resolve(spec);
         _version++;
     }

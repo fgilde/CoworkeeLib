@@ -93,7 +93,7 @@ All keys of `Localization/<culture>.json` as a grid, one column per language. Mi
 
 ### Options
 
-The [options](cli.md#options) of the app as switches and fields with their descriptions; a change runs `coworkee add` or `coworkee remove` with a dry run first.
+The [options](cli.md#options) of the app as switches and fields with their descriptions; a change runs `coworkee add` or `coworkee remove` with a dry run first. When the app's `.coworkee/app.json` is out of date (options wired by hand), the page shows what the app's packages say and names those options in a note; `coworkee add` stores the corrected state.
 
 ![Options](../assets/screenshots/ide-options-dark.webp)
 

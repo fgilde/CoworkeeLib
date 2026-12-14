@@ -142,7 +142,7 @@ The summary (including database, AI provider, Redis, the containers, color mode,
 
 ### Create
 
-The Studio writes the spec, runs `coworkee spec validate` and `coworkee new --spec`, and shows each step of the CLI as it happens, with the full output when you want it. Output folder, logo and media go on the command line. Afterwards the **Sign in** card lists every user with password and roles, with copy buttons, and says whether Keycloak takes them too (they are also in `LOGIN.md` of the solution). Then: open the folder, open it in VS Code, Rider or Visual Studio, run the app, or deploy it.
+The Studio writes the spec, runs `coworkee spec validate` and `coworkee new --spec`, and shows each step of the CLI as it happens, with the full output when you want it. Output folder, logo and media go on the command line. Afterwards the **Sign in** card lists every user with password and roles, with copy buttons, and says whether Keycloak takes them too (they are also in `LOGIN.md` of the solution). Then: open the folder, open it in VS Code, Rider or Visual Studio, run the app, or deploy it. From now on the wizard edits this app: go back to any page, change something and the last page offers **Show the changes** instead of creating the app again (see [Open existing app](#open-existing-app)). A new app needs a free folder: when the folder of the name exists and has files, *Basics* says so, and when it holds an app, **Open this app to change it** opens it.
 
 ![Create](../assets/screenshots/studio-generate-dark.webp)
 
@@ -169,6 +169,8 @@ The Studio writes the spec, runs `coworkee spec validate` and `coworkee new --sp
 ![App overview with a deployment](../assets/screenshots/studio-overview-light.webp)
 
 **Edit in the wizard** (in *My apps* also **Edit in the Studio**) opens the wizard on *Review* with the app's state: its `.coworkee/app.json`, or for older apps the options its files show. Switch modules and options on, add languages, modules and entities, then **Show the changes**: the Studio runs `coworkee add --spec ... --dry-run` in the app's folder and shows the plan (options, files to add, update, merge or delete, conflicts, modules and entities to generate). **Apply the changes** runs it for real, with the same live log as *Create*; files whose changes did not merge are listed as `.rej` files afterwards, see [Changing an existing app](cli.md#changing-an-existing-app).
+
+While the wizard edits an app, *Review* lists in **Changes to the app** what differs from the app as it was opened (each option with its old and new value, new entities) and the command that does the same in the app's folder. Name and folder stay as they are (the name is the prefix of every project and namespace), *Users & roles* is shown for reference only (the app has seeded them already; change them in the app or its `DemoSeed.cs`) and the entities the app has stay as they are; new modules and entities are generated. A new logo or sign-in media is copied into the web client of the app. When the app's `.coworkee/app.json` is out of date because options were wired by hand, the options the app's packages show otherwise take the packages' value, and *Review* names them.
 
 When the CLI is not installed, the Studio offers to run `dotnet tool install -g Coworkee.Cli` or to use a local CLI (`coworkee.exe` or `Coworkee.Cli.dll`).
 

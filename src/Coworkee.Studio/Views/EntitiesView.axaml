@@ -40,6 +40,8 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      <TextBlock Grid.Column="1" Classes="caption" Margin="16,0" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding Main.IsExistingApp}"
+                 Text="{l:L 'The entities the app has stay as they are; new modules and entities are generated when you apply the changes.'}" />
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsDiagram}">
           <Button Classes="icon" Click="ZoomOut" ToolTip.Tip="{l:L 'Zoom out'}">

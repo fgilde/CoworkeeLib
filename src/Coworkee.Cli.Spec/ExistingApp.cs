@@ -27,11 +27,45 @@ public static class ExistingApp
     }
 
     /// <summary>The stored spec of the app in <paramref name="root"/>, or the one read from its files.</summary>
-    public static (AppSpec Spec, bool Inferred) Read(string root)
+    public static (AppSpec Spec, bool Inferred) Read(string root) => Read(root, out _);
+
+    /// <summary>
+    /// The stored spec of the app in <paramref name="root"/>, or the one read from its files. Where <c>.coworkee/app.json</c> contradicts what the files
+    /// show for sure (a module's package is referenced or not), the files win: <paramref name="corrected"/> names those options. An app.json goes stale
+    /// when options are wired by hand, and a stale one would make coworkee add merge against the wrong template output.
+    /// </summary>
+    public static (AppSpec Spec, bool Inferred) Read(string root, out IReadOnlyList<string> corrected)
     {
+        corrected = [];
         var file = StatePath(root);
-        return File.Exists(file) ? (SpecJson.Read(File.ReadAllText(file)), false) : (Infer(root), true);
+        if (!File.Exists(file))
+        {
+            return (Infer(root), true);
+        }
+
+        var spec = SpecJson.Read(File.ReadAllText(file));
+        var stored = SpecOptions.Resolve(spec);
+        var files = SpecOptions.Resolve(Infer(root));
+        var changed = new List<string>();
+        foreach (var option in OptionCatalog.All.Where(o => IsCertain(o, files) && stored[o.Id] != files[o.Id]))
+        {
+            spec.Options[option.Id] = option.Kind == OptionKind.Bool ? JsonValue.Create(files[option.Id] == "true") : JsonValue.Create(files[option.Id]);
+            changed.Add(option.Id);
+        }
+
+        corrected = changed;
+        return (spec, false);
     }
+
+    // a module's package reference, the event bus and search packages; the samples bring the extended attributes anyway, so their package says nothing then
+    private static bool IsCertain(CliOption option, IReadOnlyDictionary<string, string?> files) => option.Id switch
+    {
+        "eventBus" or "clientEntities" or "elasticsearch" => true,
+        "searchEngine" => files["elasticsearch"] == "true",
+        "extendedAttributes" => files["samples"] != "true",
+        "elsaStudio" or "backup" => false,
+        _ => option is { Group: OptionCatalog.Modules, Kind: OptionKind.Bool, Package: not null },
+    };
 
     public static AppSpec Infer(string root)
     {

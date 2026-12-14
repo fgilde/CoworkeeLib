@@ -31,6 +31,35 @@ public sealed class AddTemplateTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Add_with_a_spec_brings_a_new_logo_from_the_spec_folder_into_the_web_client()
+    {
+        var app = await template.CreateAsync("add-logo", "--samples", "false", "--tests", "false");
+        var solution = Solution.Find(app);
+        using var specFolder = new TempFolder();
+        File.WriteAllText(specFolder.File("brand.svg"), "<svg/>");
+        var (current, _) = AppState.Read(solution);
+        var target = SpecJson.Read(SpecJson.Write(current));
+        target.Options["logo"] = "brand.svg";
+        var wwwroot = Path.Combine(app, "src/Shop.Web.Client/wwwroot");
+
+        var dryRun = await AddCommand.RunAsync(solution, current, target, "AppUpdate", new ApplyOptions(DryRun: true, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct);
+        dryRun.ShouldBe(0);
+        File.Exists(Path.Combine(wwwroot, "brand.svg")).ShouldBeFalse();
+
+        var exit = await AddCommand.RunAsync(solution, current, target, "AppUpdate", new ApplyOptions(DryRun: false, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct);
+
+        exit.ShouldBe(0);
+        File.ReadAllText(Path.Combine(wwwroot, "brand.svg")).ShouldBe("<svg/>");
+        File.ReadAllText(Path.Combine(app, "src/Shop.AppHost/AppHost.cs")).ShouldContain("/brand.svg");
+        SpecOptions.Resolve(AppState.Read(solution).Spec)["logo"].ShouldBe("brand.svg");
+
+        // the same logo again is no change, and a missing file is refused before anything is touched
+        (await AddCommand.RunAsync(solution, AppState.Read(solution).Spec, target, "AppUpdate", new ApplyOptions(DryRun: true, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct)).ShouldBe(0);
+        target.Options["logo"] = "missing.svg";
+        await Should.ThrowAsync<CliException>(() => AddCommand.RunAsync(solution, AppState.Read(solution).Spec, target, "AppUpdate", new ApplyOptions(DryRun: true, RequireClean: false, Hive: template.Hive, Migration: false, SpecFolder: specFolder.Path), Ct));
+    }
+
+    [Fact]
     public async Task Add_merges_the_option_into_an_app_the_user_changed_and_stores_its_options()
     {
         var app = await template.CreateAsync("add-reports", "--samples", "false", "--tests", "false", "--reports", "false");

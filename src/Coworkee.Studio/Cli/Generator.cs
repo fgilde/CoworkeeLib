@@ -46,7 +46,15 @@ public sealed class Generator(ProcessRunner run)
     public async Task<GenerationOutcome> ApplyAsync(string appRoot, AppSpec spec, bool dryRun, StudioSettings settings, Action<CliLine> onLine, CancellationToken cancellationToken)
     {
         var file = SpecFile(spec);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var folder = Directory.CreateDirectory(Path.GetDirectoryName(file)!).FullName;
+        // coworkee add takes the files of a spec only from its folder: logo and media go next to it
+        if (spec.Branding is { } branding)
+        {
+            branding.Logo = NextTo(folder, branding.Logo);
+            branding.SignInMedia = NextTo(folder, branding.SignInMedia);
+            branding.SignInBackground = NextTo(folder, branding.SignInBackground);
+        }
+
         await File.WriteAllTextAsync(file, SpecJson.Write(spec), cancellationToken);
         try
         {
@@ -62,6 +70,17 @@ public sealed class Generator(ProcessRunner run)
         {
             return GenerationOutcome.Canceled;
         }
+    }
+
+    private static string? NextTo(string folder, string? path)
+    {
+        if (path is null || !Path.IsPathRooted(path) || !File.Exists(path))
+        {
+            return path;
+        }
+
+        File.Copy(path, Path.Combine(folder, Path.GetFileName(path)), overwrite: true);
+        return Path.GetFileName(path);
     }
 
     public async Task<bool> InstallCliAsync(StudioSettings settings, Action<CliLine> onLine, CancellationToken cancellationToken)
