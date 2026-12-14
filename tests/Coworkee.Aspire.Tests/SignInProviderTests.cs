@@ -27,6 +27,19 @@ public sealed class SignInProviderTests
     }
 
     [Fact]
+    public async Task A_button_label_reaches_the_auth_server()
+    {
+        var builder = DistributedApplication.CreateBuilder(["--Parameters:google-client-id=id", "--Parameters:google-client-secret=secret"]);
+        var app = builder.AddCoworkeeApp("demo", o => o.UseSignInProvider(Coworkee.Contracts.Configuration.ExternalProviderType.Google, "google", p => p.ButtonLabel = "Sign in with your company account"));
+        app.AddMigrations<FakeProjects.Migrations>();
+        var auth = app.AddAuthServer<FakeProjects.Auth>();
+        var api = app.AddApi<FakeProjects.Api>();
+
+        (await Environment(auth.Resource))[Google + "ButtonLabel"].ShouldBe("Sign in with your company account");
+        (await Environment(api.Resource)).Keys.ShouldNotContain(k => k.EndsWith("ButtonLabel", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Without_its_parameters_the_provider_stays_out_in_run_mode()
     {
         var builder = DistributedApplication.CreateBuilder();

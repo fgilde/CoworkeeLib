@@ -13,6 +13,9 @@ public sealed class CoworkeeSignInProvider
     /// <summary>Name on the sign-in page; empty is the provider's own.</summary>
     public string? DisplayName { get; set; }
 
+    /// <summary>Text of the provider's button, such as "Sign in with your company account"; empty is the name.</summary>
+    public string? ButtonLabel { get; set; }
+
     /// <summary>Entra ID: the directory; without it the parameter <c>{scheme}-tenant-id</c> asks for it.</summary>
     public string? TenantId { get; set; }
 

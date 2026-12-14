@@ -61,6 +61,11 @@ public sealed partial class CoworkeeApp
                 auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].DisplayName, name);
             }
 
+            if (provider.ButtonLabel is { } label)
+            {
+                auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].ButtonLabel, label);
+            }
+
             if (provider.TrustEmail)
             {
                 auth.WithSetting(s => s.Coworkee.Auth.External.Providers[scheme].TrustEmail, true);
