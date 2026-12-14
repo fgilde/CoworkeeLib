@@ -3,11 +3,14 @@
 <div class="cw-signin-choice-field">
     <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1" id="@_labelId">@Label</MudText>
     <div class="cw-signin-choices" role="radiogroup" aria-labelledby="@_labelId" data-testid="@TestId">
-        @foreach (var (value, text) in Choices)
+        @for (var i = 0; i < Choices.Count; i++)
         {
+            var index = i;
+            var (value, text) = Choices[index];
             var selected = EqualityComparer<T>.Default.Equals(value, Current);
+            @* one tab stop for the group, the arrows move within it *@
             <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="cw-signin-choice @(selected ? "selected" : null)" disabled="@Disabled"
-                    @onclick="() => ChooseAsync(value)" data-value="@value">
+                    tabindex="@(selected ? 0 : -1)" @ref="_buttons[index]" @onclick="() => ChooseAsync(value)" @onkeydown="e => KeyAsync(e, index)" data-value="@value">
                 <span class="cw-signin-choice-picture" aria-hidden="true">@((MarkupString)SignInChoicePictures.For(value))</span>
                 <span class="cw-signin-choice-label">@text</span>
             </button>

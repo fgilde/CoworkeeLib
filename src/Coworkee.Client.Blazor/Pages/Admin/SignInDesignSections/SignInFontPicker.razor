@@ -1,20 +1,25 @@
 <div class="cw-signin-choice-field">
     <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1" id="@_labelId">@L["Font"]</MudText>
     <div class="cw-signin-choices" role="radiogroup" aria-labelledby="@_labelId" data-testid="sign-in-font">
+        @* one tab stop for the group, the arrows move within it *@
         <button type="button" role="radio" aria-checked="@Checked(Own == false && Value.Font is null)" class="cw-signin-choice @Selected(Own == false && Value.Font is null)"
-                @onclick="() => ChooseAsync(null)" data-font="">
+                tabindex="@TabIndex(Own == false && SignInFontFamilies.Canonical(Value.Font) is null)" @ref="_buttons[0]" @onkeydown="e => KeyAsync(e, 0)" @onclick="() => ChooseAsync(null)" data-font="">
             <span class="cw-signin-choice-picture cw-signin-font-sample" aria-hidden="true">Aa</span>
             <span class="cw-signin-choice-label">@L["Theme font"]</span>
         </button>
-        @foreach (var family in SignInFontFamilies.All)
+        @for (var i = 0; i < SignInFontFamilies.All.Count; i++)
         {
+            var index = i + 1;
+            var family = SignInFontFamilies.All[i];
             var selected = Own == false && string.Equals(Value.Font, family, StringComparison.OrdinalIgnoreCase);
-            <button type="button" role="radio" aria-checked="@Checked(selected)" class="cw-signin-choice @Selected(selected)" @onclick="() => ChooseAsync(family)" data-font="@family">
+            <button type="button" role="radio" aria-checked="@Checked(selected)" class="cw-signin-choice @Selected(selected)" tabindex="@TabIndex(selected)" @ref="_buttons[index]"
+                    @onkeydown="e => KeyAsync(e, index)" @onclick="() => ChooseAsync(family)" data-font="@family">
                 <span class="cw-signin-choice-picture cw-signin-font-sample" aria-hidden="true">Aa</span>
                 <span class="cw-signin-choice-label">@family</span>
             </button>
         }
-        <button type="button" role="radio" aria-checked="@Checked(Own)" class="cw-signin-choice @Selected(Own)" @onclick="ChooseOwnAsync" data-font="own">
+        <button type="button" role="radio" aria-checked="@Checked(Own)" class="cw-signin-choice @Selected(Own)" tabindex="@TabIndex(Own)" @ref="_buttons[^1]"
+                @onkeydown="e => KeyAsync(e, _buttons.Length - 1)" @onclick="ChooseOwnAsync" data-font="own">
             <span class="cw-signin-choice-picture" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.UploadFile" /></span>
             <span class="cw-signin-choice-label">@L["Own file…"]</span>
         </button>

@@ -2,9 +2,11 @@ using System.Text.Json;
 using Coworkee.Client.Blazor.Components.Files;
 using Coworkee.Client.Blazor.Dialogs;
 using Coworkee.Client.Blazor.Localization;
+using Coworkee.Client.Blazor.Pages.Admin.SignInDesignSections;
 using Coworkee.Contracts.Files;
 using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Utilities;
@@ -62,6 +64,7 @@ public partial class SignInDesignCard
     private bool _showPreview;
     private bool _ownAccent;
     private string? _accentError;
+    private ElementReference[] _layoutButtons = [];
 
     private string SelectedLayout => Value?.Layout is { Length: > 0 } layout ? layout : SignInLayouts.Default;
 
@@ -97,8 +100,33 @@ public partial class SignInDesignCard
 
     protected override async Task OnInitializedAsync() => _canPickFiles = await Permissions.HasAsync(FilePermissions.View);
 
+    // the built-in layouts, then the templates
+    private IReadOnlyList<string> LayoutChoices => [.. Options.SignInLayouts, .. Templates.Select(t => t.Name)];
+
     // a design stored with the former layouts Glass or Aurora shows as the card it became
-    protected override void OnParametersSet() => Value?.Normalize();
+    protected override void OnParametersSet()
+    {
+        Value?.Normalize();
+        var count = Options.SignInLayouts.Count + Templates.Count;
+        if (_layoutButtons.Length != count)
+        {
+            _layoutButtons = new ElementReference[count];
+        }
+    }
+
+    private int LayoutTabIndex(int index) =>
+        IsSelected(LayoutChoices[index]) || (index == 0 && !LayoutChoices.Any(IsSelected)) ? 0 : -1;
+
+    private async Task LayoutKeyAsync(KeyboardEventArgs e, int index)
+    {
+        if (RadioGroupKeys.Target(e.Key, index, _layoutButtons.Length) is not { } target)
+        {
+            return;
+        }
+
+        await ChooseAsync(LayoutChoices[target]);
+        await _layoutButtons[target].FocusAsync();
+    }
 
     private Task NotifyAsync() => Changed.InvokeAsync();
 

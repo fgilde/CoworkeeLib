@@ -48,19 +48,26 @@
                     <ChildContent>
                         <div class="cw-signin-section-body">
                             <div class="cw-signin-layouts" role="radiogroup" aria-label="@L["Layout"]">
-                                @foreach (var layout in Options.SignInLayouts)
+                                @* one tab stop for the group (the chosen tile, else the first), the arrows move within it *@
+                                @for (var i = 0; i < Options.SignInLayouts.Count; i++)
                                 {
+                                    var index = i;
+                                    var layout = Options.SignInLayouts[index];
                                     var selected = IsSelected(layout);
                                     <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="cw-signin-layout @(selected ? "selected" : null)"
+                                            tabindex="@LayoutTabIndex(index)" @ref="_layoutButtons[index]" @onkeydown="e => LayoutKeyAsync(e, index)"
                                             @onclick="() => ChooseAsync(layout)" data-testid="sign-in-layout" data-layout="@(layout)">
                                         <SignInLayoutThumb Layout="@(layout)" MediaSide="Value.MediaSide" PageFill="Value.PageFill" PanelFill="Value.PanelFill" Tilt="Value.Tilt" />
                                         <MudText Typo="Typo.body2">@L[layout]</MudText>
                                     </button>
                                 }
-                                @foreach (var template in Templates)
+                                @for (var i = 0; i < Templates.Count; i++)
                                 {
+                                    var index = Options.SignInLayouts.Count + i;
+                                    var template = Templates[i];
                                     var selected = IsSelected(template.Name);
                                     <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="cw-signin-layout @(selected ? "selected" : null)" title="@template.Description"
+                                            tabindex="@LayoutTabIndex(index)" @ref="_layoutButtons[index]" @onkeydown="e => LayoutKeyAsync(e, index)"
                                             @onclick="() => ChooseAsync(template.Name)" data-testid="sign-in-layout" data-layout="@template.Name" data-template="true">
                                         @if (template.ThumbnailUrl is { Length: > 0 } thumbnail)
                                         {
