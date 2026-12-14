@@ -371,7 +371,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         var (spec, inferred) = Coworkee.Cli.Spec.ExistingApp.Read(root);
         spec.Output = null;
-        Load(spec, null);
+        // logo and sign-in media of an app are files in the wwwroot of its web client (/media/... for media)
+        Load(spec, null, Path.Combine(root, "src", spec.Name + ".Web.Client", "wwwroot"));
         Apps.Opened(root, spec);
         Welcome.Refresh();
         Basics.Location = Path.GetDirectoryName(root) ?? root;
@@ -570,8 +571,11 @@ public sealed partial class MainViewModel : ObservableObject
             .ToDictionary(o => o.Id, o => spec.Options.TryGetValue(o.Id, out var set) ? set : o.Kind == OptionKind.Bool ? (JsonNode?)JsonValue.Create(values[o.Id] == "true") : JsonValue.Create(values[o.Id]));
     }
 
-    /// <summary>Takes over a spec; relative paths are resolved against the folder of <paramref name="specFile"/>.</summary>
-    public void Load(AppSpec spec, string? specFile)
+    /// <summary>
+    /// Takes over a spec; relative paths are resolved against the folder of <paramref name="specFile"/>,
+    /// files of the options (logo, media) against <paramref name="fileFolder"/> when given.
+    /// </summary>
+    public void Load(AppSpec spec, string? specFile, string? fileFolder = null)
     {
         _loading = true;
         var folder = specFile is null ? Environment.CurrentDirectory : Path.GetDirectoryName(Path.GetFullPath(specFile))!;
@@ -580,7 +584,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var value = values[option.Id];
             option.Value = option.Option.Kind == OptionKind.File && value is not null && value != option.Option.Default && !SpecValidator.IsWebAddress(value)
-                ? Path.GetFullPath(Path.Combine(folder, value))
+                ? Path.GetFullPath(fileFolder is null ? Path.Combine(folder, value) : Path.Combine(fileFolder, value.TrimStart('/')))
                 : value;
         }
 

@@ -17,6 +17,9 @@ public sealed partial class GenerateStep : StepViewModel
     private CancellationTokenSource? _cancel;
     private bool _nextSteps;
 
+    // the last run changed an existing app (coworkee add) rather than creating one
+    private bool _changing;
+
     public GenerateStep(MainViewModel main)
         : base(main)
     {
@@ -92,7 +95,7 @@ public sealed partial class GenerateStep : StepViewModel
 
     public bool HasConflicts => Conflicts.Count > 0;
 
-    public string StartText => L.Get(IsFinished ? "Run again" : Main.IsExistingApp ? "Show the changes" : "Create the app");
+    public string StartText => L.Get(Main.IsExistingApp ? "Show the changes" : IsFinished ? "Run again" : "Create the app");
 
     public bool IsSucceeded => RunState == RunState.Succeeded;
 
@@ -104,9 +107,9 @@ public sealed partial class GenerateStep : StepViewModel
 
     public string Headline => L.Get(RunState switch
     {
-        RunState.Running => Main.IsExistingApp ? "Updating your app" : "Creating your app",
+        RunState.Running => _changing ? "Updating your app" : "Creating your app",
         RunState.PlanReady => "Check the plan, then apply it",
-        RunState.Succeeded => Main.IsExistingApp ? "Your app is updated" : "Your app is ready",
+        RunState.Succeeded => _changing ? "Your app is updated" : "Your app is ready",
         RunState.Invalid => "The spec has problems",
         RunState.CliMissing => "The coworkee CLI was not found",
         RunState.Canceled => "Canceled",
@@ -139,6 +142,7 @@ public sealed partial class GenerateStep : StepViewModel
 
         var spec = Main.ToSpec();
         Output = Main.ExistingApp ?? spec.Output;
+        _changing = Main.IsExistingApp;
         if (Main.ExistingApp is { } app)
         {
             await RunAddAsync(app, spec, dryRun: true);
@@ -169,6 +173,7 @@ public sealed partial class GenerateStep : StepViewModel
         {
             var spec = Main.ToSpec();
             Reset();
+            _changing = true;
             await RunAddAsync(app, spec, dryRun: false);
         }
     }
@@ -317,6 +322,16 @@ public sealed partial class GenerateStep : StepViewModel
         foreach (var running in Progress.Where(p => p.IsRunning))
         {
             running.State = outcome == GenerationOutcome.Succeeded ? ProgressState.Done : ProgressState.Failed;
+        }
+
+        // from now on the wizard changes the created app: coworkee new would refuse its folder
+        if (outcome == GenerationOutcome.Succeeded && !_changing && Output is { } root && Directory.Exists(root) && Directory.GetFiles(root, "*.slnx").Length > 0)
+        {
+            Main.ExistingApp = Path.GetFullPath(root);
+            foreach (var step in Main.Steps)
+            {
+                step.IsReachable = true;
+            }
         }
 
         RunState = outcome switch

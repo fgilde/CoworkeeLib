@@ -98,6 +98,59 @@ public sealed class ExistingAppTests
     }
 
     [Fact]
+    public async Task After_creating_the_app_the_wizard_changes_it_with_coworkee_add_instead_of_creating_it_again()
+    {
+        using var folder = new TempFolder();
+        var calls = new List<ProcessStartInfo>();
+        var main = Studio.Create(folder, (start, output, _) =>
+        {
+            calls.Add(start);
+            if (start.ArgumentList[1] == "new")
+            {
+                App(folder, new AppSpec { Name = "Shop" });
+            }
+
+            return Task.FromResult(0);
+        }, new Model.StudioSettings { Location = folder.Path, CliPath = "C:/tools/Coworkee.Cli.dll" });
+        main.NewApp();
+        main.Basics.Name = "Shop";
+
+        await main.Generate.StartAsync();
+
+        main.Generate.Headline.ShouldBe("Your app is ready");
+        main.ExistingApp.ShouldBe(Path.Combine(folder.Path, "Shop"));
+        main.Generate.StartText.ShouldBe("Show the changes");
+
+        main.GoTo(main.Architecture);
+        main.Option("reports").Value = "false";
+        main.GoTo(main.Review);
+        main.NextText.ShouldBe("Show the changes");
+        main.Next();
+
+        calls.Count.ShouldBe(3);
+        calls[2].WorkingDirectory.ShouldBe(main.ExistingApp);
+        calls[2].ArgumentList.Skip(1).ShouldBe(["add", "--spec", calls[2].ArgumentList[3], "--dry-run"]);
+        main.Generate.RunState.ShouldBe(RunState.PlanReady);
+    }
+
+    [Fact]
+    public void Logo_and_sign_in_media_of_an_opened_app_are_its_files_in_the_web_client()
+    {
+        using var folder = new TempFolder();
+        var root = App(folder, new AppSpec { Name = "Shop", Branding = new BrandingSpec { Logo = "brand.svg", SignInLayout = "Split", SignInMedia = "/media/welcome.mp4" } });
+        var wwwroot = Directory.CreateDirectory(Path.Combine(root, "src", "Shop.Web.Client", "wwwroot", "media")).Parent!.FullName;
+        File.WriteAllText(Path.Combine(wwwroot, "brand.svg"), "<svg/>");
+        File.WriteAllText(Path.Combine(wwwroot, "media", "welcome.mp4"), "video");
+        var main = Studio.Create(folder);
+
+        main.OpenApp(root);
+
+        main.Option("logo").Value.ShouldBe(Path.Combine(wwwroot, "brand.svg"));
+        main.Option("signInMedia").Value.ShouldBe(Path.Combine(wwwroot, "media", "welcome.mp4"));
+        main.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void The_add_command_line_carries_dry_run_and_the_template_source() =>
         CommandLine.Add("spec.json", dryRun: true, "t.nupkg").ShouldBe(["add", "--spec", "spec.json", "--dry-run", "--template-source", "t.nupkg"]);
 }
