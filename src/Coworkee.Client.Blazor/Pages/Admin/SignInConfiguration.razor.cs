@@ -193,6 +193,17 @@ public partial class SignInConfiguration
         _tab = AppearanceTab;
     }
 
+    // the next visit of Appearance opens as usual (the default design, the layout section)
+    private void SetTab(int tab)
+    {
+        if (tab != AppearanceTab)
+        {
+            (_openDesign, _openSection) = (null, null);
+        }
+
+        _tab = tab;
+    }
+
     private bool Any(IEnumerable<string> names) => _settings is not null && names.Any(n => _settings.Definition(n) is not null);
 
     private void Changed()

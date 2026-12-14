@@ -48,7 +48,7 @@
 else
 {
     <StickyMergeTabs>
-        <MudTabs @bind-ActivePanelIndex="_tab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 160px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
+        <MudTabs @bind-ActivePanelIndex:get="_tab" @bind-ActivePanelIndex:set="SetTab" Elevation="0" Outlined="true" Class="cw-signin-tabs" MinimumTabWidth="var(--cw-signin-tab-width, 160px)" HeaderPosition="TabHeaderPosition.After" data-testid="sign-in-tabs">
             <Header>
                 <div class="cw-signin-actions" data-testid="sign-in-save-bar">
                     @if (_design is not null)

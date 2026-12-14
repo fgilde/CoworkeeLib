@@ -43,6 +43,19 @@ public sealed class SignInLivePreviewTests : ClientTestBase
     }
 
     [Fact]
+    public async Task A_closed_editor_drops_the_pending_change()
+    {
+        var preview = Render<SignInLivePreview>(p => p.Add(c => c.Design, new SignInDesign { Layout = SignInLayouts.Card }).Add(c => c.Pause, TimeSpan.FromMilliseconds(100)));
+        var first = Src(preview);
+        await preview.InvokeAsync(() => preview.Instance.SetParametersAsync(Parameters(new SignInDesign { Layout = SignInLayouts.Card, Accent = "#002c61" })));
+
+        preview.Instance.Dispose();
+        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+
+        Src(preview).ShouldBe(first);
+    }
+
+    [Fact]
     public async Task Page_device_and_mode_change_the_frame_at_once()
     {
         var preview = Render<SignInLivePreview>(p => p.Add(c => c.Design, new SignInDesign()).Add(c => c.RegistrationOpen, true));
