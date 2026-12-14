@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Coworkee.Contracts;
 using Coworkee.Contracts.Identity;
 using Coworkee.Contracts.Settings;
 using Coworkee.Identity.Domain;
@@ -47,10 +48,10 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
     {
         var response = await Admin.PostAsJsonAsync(Api, request, Ct);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        return (await response.Content.ReadFromJsonAsync<UserFieldAdminDto>(Ct))!;
+        return (await response.Content.ReadFromJsonAsync<UserFieldAdminDto>(CoworkeeJson.Web, Ct))!;
     }
 
-    private async Task<UserFieldAdminDto[]> AdminListAsync() => (await Admin.GetFromJsonAsync<UserFieldAdminDto[]>(Api + "/admin", Ct))!;
+    private async Task<UserFieldAdminDto[]> AdminListAsync() => (await Admin.GetFromJsonAsync<UserFieldAdminDto[]>(Api + "/admin", CoworkeeJson.Web, Ct))!;
 
     private Task<UserField?> RowAsync(string key) => app.InDbAsync(null, db => db.Set<UserField>().AsNoTracking().SingleOrDefaultAsync(f => f.Key == key, Ct));
 
@@ -60,7 +61,7 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
         await CreateAsync(Request("company"));
         var user = await CreateUserAsync(_setup.TenantId, "eve@acme.test");
 
-        var fields = (await app.As(user, _setup.TenantId).GetFromJsonAsync<UserFieldDefinition[]>(Api, Ct))!;
+        var fields = (await app.As(user, _setup.TenantId).GetFromJsonAsync<UserFieldDefinition[]>(Api, CoworkeeJson.Web, Ct))!;
 
         fields.Select(f => f.Key).ShouldContain("company");
         fields.Select(f => f.Key).ShouldContain("department");
@@ -106,7 +107,7 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
         }, Ct);
         changed.StatusCode.ShouldBe(HttpStatusCode.OK, await changed.Content.ReadAsStringAsync(Ct));
 
-        var dto = (await changed.Content.ReadFromJsonAsync<UserFieldAdminDto>(Ct))!;
+        var dto = (await changed.Content.ReadFromJsonAsync<UserFieldAdminDto>(CoworkeeJson.Web, Ct))!;
         (dto.Field.Label, dto.Field.Type, dto.Field.Registration).ShouldBe(("Firm", UserFieldType.Text, UserFieldRegistration.Optional));
         dto.Overridden.ShouldBe(["Label", "Registration"]);
         var row = (await RowAsync("department"))!;
@@ -146,12 +147,12 @@ public sealed class UserFieldAdminTests(IdentityApp app) : IAsyncLifetime
 
         (await Admin.DeleteAsync($"{Api}/company/values", Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await Admin.PostAsync($"{Api}/company/archive", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await Admin.GetFromJsonAsync<UserFieldDefinition[]>(Api, Ct))!.Select(f => f.Key).ShouldNotContain("company");
+        (await Admin.GetFromJsonAsync<UserFieldDefinition[]>(Api, CoworkeeJson.Web, Ct))!.Select(f => f.Key).ShouldNotContain("company");
         (await PropertiesAsync(user)).ShouldBe("""{"company":"Acme","other":"x"}""");
         (await AdminListAsync()).Single(f => f.Field.Key == "company").Archived.ShouldBeTrue();
 
         (await Admin.PostAsync($"{Api}/company/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await Admin.GetFromJsonAsync<UserFieldDefinition[]>(Api, Ct))!.Select(f => f.Key).ShouldContain("company");
+        (await Admin.GetFromJsonAsync<UserFieldDefinition[]>(Api, CoworkeeJson.Web, Ct))!.Select(f => f.Key).ShouldContain("company");
         await Admin.PostAsync($"{Api}/company/archive", null, Ct);
 
         var deleted = await Admin.DeleteAsync($"{Api}/company/values", Ct);
