@@ -81,6 +81,10 @@ public partial class SignInConfiguration
     private bool _saving;
     private bool _documentsAvailable;
     private int _tab;
+
+    // what the tab Appearance opens with when the tab Methods sends the admin there
+    private string? _openDesign;
+    private string? _openSection;
     private string _language = string.Empty;
 
     private IReadOnlyList<SettingGroupDto> _groups = [];
@@ -168,6 +172,17 @@ public partial class SignInConfiguration
         await LoadDesignAsync();
         await LoadProvidersAsync();
         _documentsAvailable = _registration is not null && await FilesAvailableAsync();
+    }
+
+    // the tab Appearance comes after Methods, Registration, Security and Captcha, each there or not
+    private int AppearanceTab => (HasMethods ? 1 : 0) + (HasRegistration ? 1 : 0) + (HasSecurity ? 1 : 0) + (HasCaptcha ? 1 : 0);
+
+    // the provider buttons are styled per design: open the active one with its section Buttons
+    private void OpenAppearance()
+    {
+        _openDesign = _design?.Active?.Key;
+        _openSection = "buttons";
+        _tab = AppearanceTab;
     }
 
     private bool Any(IEnumerable<string> names) => _settings is not null && names.Any(n => _settings.Definition(n) is not null);

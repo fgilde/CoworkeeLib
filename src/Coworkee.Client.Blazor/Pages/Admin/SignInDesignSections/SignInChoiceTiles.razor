@@ -1,0 +1,20 @@
+@typeparam T where T : struct, Enum
+
+<div class="cw-signin-choice-field">
+    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1" id="@_labelId">@Label</MudText>
+    <div class="cw-signin-choices" role="radiogroup" aria-labelledby="@_labelId" data-testid="@TestId">
+        @foreach (var (value, text) in Choices)
+        {
+            var selected = EqualityComparer<T>.Default.Equals(value, Current);
+            <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="cw-signin-choice @(selected ? "selected" : null)" disabled="@Disabled"
+                    @onclick="() => ChooseAsync(value)" data-value="@value">
+                <span class="cw-signin-choice-picture" aria-hidden="true">@((MarkupString)SignInChoicePictures.For(value))</span>
+                <span class="cw-signin-choice-label">@text</span>
+            </button>
+        }
+    </div>
+    @if (HelperText is { Length: > 0 })
+    {
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">@HelperText</MudText>
+    }
+</div>

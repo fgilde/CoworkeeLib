@@ -7,14 +7,15 @@ using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using MudBlazor.Extensions;
+using MudBlazor.Utilities;
 
 namespace Coworkee.Client.Blazor.Pages.Admin;
 
 /// <summary>
-/// Edits a sign-in design on the page Sign-in, the default <see cref="SignInDesign"/> or a <see cref="NamedSignInDesign"/>: a thumbnail per layout, then only
-/// what the chosen layout shows (<see cref="SignInLayoutOptions.For"/>): its one or two backgrounds (<see cref="Components.Editors.FillEditor"/>), side, surface,
-/// aurora, darkening, tilt, logo size; the loading screen (default design only), and a preview of the real sign-in page with what shows now. The page loads and saves the designs
-/// (one save bar for all its sections).
+/// Edits a sign-in design on the page Sign-in, the default <see cref="SignInDesign"/> or a <see cref="NamedSignInDesign"/>, in sections: layout (a thumbnail
+/// per built-in layout and registered template), background, panel, logo, card, text and fields, accent color, provider buttons, language and the loading
+/// screen (default design only). A section shows only when the chosen layout or template supports one of its blocks (<see cref="SignInBlockSets.For"/>);
+/// choices that mean "as before" write null. The page loads and saves the designs (one save bar for all its sections).
 /// </summary>
 public partial class SignInDesignCard
 {
@@ -40,6 +41,9 @@ public partial class SignInDesignCard
     /// <summary>The sign-in templates the app registered in code.</summary>
     [Parameter] public IReadOnlyList<SignInTemplateDto> Templates { get; set; } = [];
 
+    /// <summary>The section that opens with the layout, e.g. "buttons" when the page Methods sends the admin here.</summary>
+    [Parameter] public string? ExpandedSection { get; set; }
+
     /// <summary>Instead of "Sign-in page".</summary>
     [Parameter] public string? Title { get; set; }
 
@@ -52,8 +56,18 @@ public partial class SignInDesignCard
     [Parameter] public RenderFragment? Actions { get; set; }
 
     private bool _canPickFiles;
+    private bool _ownAccent;
+    private string? _accentError;
 
     private string SelectedLayout => Value?.Layout is { Length: > 0 } layout ? layout : SignInLayouts.Default;
+
+    // the registered template the design uses, null for a built-in layout
+    private SignInTemplateDto? Template => Templates.FirstOrDefault(t => string.Equals(t.Name, SelectedLayout, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>What the chosen layout or template supports; the card shows the sections of these blocks only.</summary>
+    internal SignInBlocks Blocks => SignInBlockSets.For(SelectedLayout, Templates);
+
+    private bool OwnAccent => _ownAccent || Value?.Accent is not null;
 
     private LoadingScreenBackground LoadingScreen
     {
@@ -61,11 +75,13 @@ public partial class SignInDesignCard
         set => ((SignInDesign)Value!).LoadingScreen = value;
     }
 
-    /// <summary>What the chosen layout shows (<see cref="SignInLayoutOptions.For"/>); the card leaves out the rest.</summary>
-    internal SignInLayoutOptions LayoutOptions => SignInLayoutOptions.For(SelectedLayout);
+    /// <summary>The labels of the chosen layout (<see cref="SignInLayoutOptions.For"/>), for a template those of its base layout.</summary>
+    internal SignInLayoutOptions LayoutOptions => SignInLayoutOptions.For(Template?.BaseLayout ?? SelectedLayout);
 
     // the loading screen shows the media even when the layout has no second background
     private bool ShowsLoadingMedia => Value is SignInDesign && LoadingScreen == LoadingScreenBackground.SignInMedia;
+
+    private bool Shows(SignInBlocks blocks) => (Blocks & blocks) != 0;
 
     protected override async Task OnInitializedAsync() => _canPickFiles = await Permissions.HasAsync(FilePermissions.View);
 
@@ -78,10 +94,78 @@ public partial class SignInDesignCard
 
     private async Task ChooseMediaAsync()
     {
-        if (await PublicFileChooser.ChooseAsync(Dialogs, Files, Snackbar, L, Navigation, "image/*,video/*") is { } url)
+        if (await ChooseFileAsync("image/*,video/*") is { } url)
         {
             await Set(() => Value!.MediaUrl = url);
         }
+    }
+
+    private Task<string?> ChooseFileAsync(string accept) => PublicFileChooser.ChooseAsync(Dialogs, Files, Snackbar, L, Navigation, accept);
+
+    private async Task PickAsync(string accept, Func<string?, Task> changed)
+    {
+        if (await ChooseFileAsync(accept) is { } url)
+        {
+            await changed(url);
+        }
+    }
+
+    private static string? Address(string? url) => string.IsNullOrWhiteSpace(url) ? null : url.Trim();
+
+    private Task SetBackgroundVideoAsync(string? url) => Set(() => Value!.BackgroundVideoUrl = Address(url));
+
+    private Task SetLogoAsync(string? url) => Set(() => Value!.LogoUrl = Address(url));
+
+    private Task SetCardLogoAsync(string? url) => Set(() => Value!.CardLogoUrl = Address(url));
+
+    private Task SetLogoPlacementAsync(SignInLogoPlacement? placement) => Set(() => Value!.LogoPlacement = placement);
+
+    private Task SetCornersAsync(SignInCorners? corners) => Set(() => Value!.Corners = corners);
+
+    private Task SetFieldStyleAsync(SignInFieldStyle? style) => Set(() => Value!.FieldStyle = style);
+
+    private Task SetProviderPlacementAsync(SignInProviderPlacement? placement) => Set(() => Value!.ProviderPlacement = placement);
+
+    private Task SetLanguageSwitchAsync(SignInLanguageSwitch? languageSwitch) => Set(() => Value!.LanguageSwitch = languageSwitch);
+
+    private Task SetButtonsAsync(string? value) => Set(() => Value!.ProviderButtons = Enum.TryParse<ProviderButtons>(value, out var buttons) ? buttons : null);
+
+    private Task SetButtonColorsAsync(string? value) =>
+        Set(() => Value!.ProviderButtonColors = Enum.TryParse<ProviderButtonColors>(value, out var colors) ? colors : null);
+
+    private Task SetOwnAccentAsync(bool on)
+    {
+        _ownAccent = on;
+        _accentError = null;
+        return on ? Task.CompletedTask : Set(() => Value!.Accent = null);
+    }
+
+    // any color the editor gives is stored as #rrggbb, the one form the sign-in pages take
+    private Task SetAccentAsync(string? color)
+    {
+        _accentError = null;
+        if (string.IsNullOrWhiteSpace(color))
+        {
+            return Set(() => Value!.Accent = null);
+        }
+
+        string? hex = null;
+        try
+        {
+            hex = new MudColor(color.Trim()).ToString(MudColorOutputFormats.Hex).ToLowerInvariant();
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException)
+        {
+            // not a color: the hint below says what is
+        }
+
+        if (!SignInAccent.IsValid(hex))
+        {
+            _accentError = L["Choose a color like #1e88e5."];
+            return Task.CompletedTask;
+        }
+
+        return Set(() => Value!.Accent = hex);
     }
 
     private Task SetBackgroundUrlAsync(string? url) => Set(() => Value!.BackgroundUrl = url);

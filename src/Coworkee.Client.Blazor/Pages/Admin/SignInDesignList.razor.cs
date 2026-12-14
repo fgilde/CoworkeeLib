@@ -30,6 +30,12 @@ public partial class SignInDesignList
     /// <summary>The sign-in templates the app registered in code (the page loads them once).</summary>
     [Parameter] public IReadOnlyList<SignInTemplateDto> Templates { get; set; } = [];
 
+    /// <summary>The design selected when the list opens (null: the default design).</summary>
+    [Parameter] public string? InitialKey { get; set; }
+
+    /// <summary>The section of the editor that opens with the layout (see <see cref="SignInDesignCard.ExpandedSection"/>).</summary>
+    [Parameter] public string? ExpandedSection { get; set; }
+
     /// <summary>After every change of <see cref="Design"/>.</summary>
     [Parameter] public EventCallback Changed { get; set; }
 
@@ -49,7 +55,11 @@ public partial class SignInDesignList
     private IEnumerable<(string? Key, string Name, SignInLook Look)> Tiles =>
         Design.Designs.Select(d => ((string?)d.Key, NameOf(d), (SignInLook)d)).Prepend((null, L["Default design"], Design));
 
-    protected override Task OnInitializedAsync() => LoadThemesAsync();
+    protected override Task OnInitializedAsync()
+    {
+        _selected = InitialKey;
+        return LoadThemesAsync();
+    }
 
     private async Task LoadThemesAsync()
     {

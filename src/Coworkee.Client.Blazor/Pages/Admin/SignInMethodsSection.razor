@@ -141,38 +141,13 @@
     }
 </MudPaper>
 
-@if (Design is { } design)
+@if (Design is not null)
 {
-    <MudPaper Outlined="true" Class="cw-signin-card" data-testid="sign-in-provider-buttons">
-        <div class="cw-signin-card-head">
-            <MudIcon Icon="@Icons.Material.Outlined.SmartButton" />
-            <div>
-                <MudText Typo="Typo.h6">@L["Buttons"]</MudText>
-                <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["How the buttons of the sign-in providers look on the sign-in page."]</MudText>
-            </div>
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Icon="@Icons.Material.Outlined.SmartButton" data-testid="sign-in-provider-buttons-hint">
+        <div class="d-flex flex-wrap align-center gap-2">
+            <span class="flex-grow-1">@L["The style of the provider buttons belongs to the design."]</span>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" OnClick="() => OpenAppearance.InvokeAsync()"
+                       data-testid="sign-in-methods-buttons-link">@L["Change in Appearance"]</MudButton>
         </div>
-        <div class="cw-signin-grid">
-            <div class="cw-setting-field">
-                <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Content"]</MudText>
-                <MudToggleGroup T="string" Value="@(design.ProviderButtons?.ToString() ?? string.Empty)" ValueChanged="SetButtonsAsync" Color="Color.Primary" Size="Size.Small"
-                                Outlined="true" Delimiters="true" Vertical="true" data-testid="sign-in-provider-buttons-content">
-                    <MudToggleItem Value="@string.Empty" data-provider-buttons="">@L["As today"]</MudToggleItem>
-                    <MudToggleItem Value="@nameof(ProviderButtons.IconAndText)" data-provider-buttons="@nameof(ProviderButtons.IconAndText)">
-                        @L["Icon and text"] <span class="cw-signin-recommended">(@L["recommended"])</span>
-                    </MudToggleItem>
-                    <MudToggleItem Value="@nameof(ProviderButtons.IconOnly)" data-provider-buttons="@nameof(ProviderButtons.IconOnly)">@L["Icon only"]</MudToggleItem>
-                    <MudToggleItem Value="@nameof(ProviderButtons.Text)" data-provider-buttons="@nameof(ProviderButtons.Text)">@L["Text only"]</MudToggleItem>
-                </MudToggleGroup>
-            </div>
-            <div class="cw-setting-field">
-                <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Colors"]</MudText>
-                <MudToggleGroup T="string" Value="@(design.ProviderButtonColors?.ToString() ?? string.Empty)" ValueChanged="SetButtonColorsAsync" Color="Color.Primary" Size="Size.Small"
-                                Outlined="true" Delimiters="true" Vertical="true" data-testid="sign-in-provider-buttons-colors">
-                    <MudToggleItem Value="@string.Empty" data-provider-button-colors="">@L["As today"]</MudToggleItem>
-                    <MudToggleItem Value="@nameof(ProviderButtonColors.Neutral)" data-provider-button-colors="@nameof(ProviderButtonColors.Neutral)">@L["Neutral"]</MudToggleItem>
-                    <MudToggleItem Value="@nameof(ProviderButtonColors.Brand)" data-provider-button-colors="@nameof(ProviderButtonColors.Brand)">@L["Brand colors"]</MudToggleItem>
-                </MudToggleGroup>
-            </div>
-        </div>
-    </MudPaper>
+    </MudAlert>
 }

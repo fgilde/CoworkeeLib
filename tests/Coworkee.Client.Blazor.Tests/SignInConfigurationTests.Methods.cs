@@ -193,19 +193,36 @@ public sealed partial class SignInConfigurationTests
     }
 
     [Fact]
-    public async Task Button_style_is_saved_with_the_design()
+    public async Task Button_style_lives_in_the_design_editor()
     {
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(Design(new SignInDesign
+        {
+            Layout = SignInLayouts.Card,
+            Designs = [new NamedSignInDesign { Key = "night", Name = "Night", Layout = SignInLayouts.Split }],
+            ActiveDesign = "night",
+        }));
         Providers();
         var page = RenderPage();
-        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-provider-buttons']"));
-        page.Find("[data-provider-buttons='IconAndText']").TextContent.ShouldContain("recommended");
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-methods-buttons-link']"));
+        page.FindAll("[data-testid='sign-in-provider-buttons-content']").ShouldBeEmpty();
+        page.Find("[data-testid='sign-in-provider-buttons-hint']").TextContent.ShouldContain("The style of the provider buttons belongs to the design.");
 
+        await page.InvokeAsync(() => page.Find("[data-testid='sign-in-methods-buttons-link']").ClickAsync(new()));
+
+        // the tab Appearance with the active design and its section Buttons open
+        page.WaitForAssertion(() => page.Find("[data-testid='sign-in-design'] h6").TextContent.ShouldBe("Night"));
+        page.Find("[data-testid='sign-in-design-tile'][data-key='night']").GetAttribute("aria-selected").ShouldBe("true");
+        page.Find("[data-testid='sign-in-section-buttons']").ClassList.ShouldContain("mud-panel-expanded");
+        page.Find("[data-provider-buttons='IconAndText']").TextContent.ShouldContain("recommended");
         await page.Find("[data-provider-buttons='IconOnly']").ClickAsync(new());
         await page.Find("[data-provider-button-colors='Brand']").ClickAsync(new());
         await page.Find("[data-testid='sign-in-save']").ClickAsync(new());
 
+        await Api.Received(1).SaveAppConfigurationAsync(SignInDesign.Section, Arg.Is<JsonElement>(v => v.GetProperty("providerButtons").ValueKind == JsonValueKind.Null),
+            Arg.Any<CancellationToken>());
         await Api.Received(1).SaveAppConfigurationAsync(SignInDesign.Section, Arg.Is<JsonElement>(v =>
-            v.GetProperty("providerButtons").GetString() == "IconOnly" && v.GetProperty("providerButtonColors").GetString() == "Brand"), Arg.Any<CancellationToken>());
+            v.GetProperty("designs")[0].GetProperty("providerButtons").GetString() == "IconOnly"
+            && v.GetProperty("designs")[0].GetProperty("providerButtonColors").GetString() == "Brand"), Arg.Any<CancellationToken>());
         await Api.DidNotReceiveWithAnyArgs().SetSettingsAsync(default, default!, default);
     }
 

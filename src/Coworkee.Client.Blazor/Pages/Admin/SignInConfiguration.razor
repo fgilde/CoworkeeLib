@@ -70,7 +70,7 @@ else
                 {
                     <MudTabPanel Text="@L["Methods"]" Icon="@Icons.Material.Outlined.Login" data-testid="sign-in-tab-methods">
                         <div class="cw-signin-section" data-testid="sign-in-methods">
-                            <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" />
+                            <SignInMethodsSection Settings="_settings" Design="_design" Changed="Changed" OpenAppearance="OpenAppearance" />
                         </div>
                     </MudTabPanel>
                 }
@@ -376,7 +376,7 @@ else
                 {
                     <MudTabPanel Text="@L["Appearance"]" Icon="@Icons.Material.Outlined.Palette" data-testid="sign-in-tab-appearance">
                         <div class="cw-signin-section" data-testid="sign-in-appearance">
-                            <SignInDesignList Design="design" Templates="Templates" Changed="Changed">
+                            <SignInDesignList Design="design" Templates="Templates" InitialKey="@_openDesign" ExpandedSection="@_openSection" Changed="Changed">
                                 <Actions>
                                     <MudButton StartIcon="@Icons.Material.Outlined.SettingsBackupRestore" OnClick="ResetDesignAsync" data-testid="sign-in-reset">@L["Restore defaults"]</MudButton>
                                 </Actions>

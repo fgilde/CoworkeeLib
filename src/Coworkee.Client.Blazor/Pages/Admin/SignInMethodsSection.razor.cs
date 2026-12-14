@@ -15,7 +15,7 @@ namespace Coworkee.Client.Blazor.Pages.Admin;
 /// <summary>
 /// The sign-in methods of the sign-in page (system administrators): the password and the sign-in providers with a switch each, in the order of their buttons.
 /// The switches edit <see cref="AuthSettings.SignInMethods"/> in <see cref="Settings"/>, which the page's save bar saves (the server refuses a selection without a
-/// working method); the order, adding, editing and deleting providers apply at once. The look of the buttons is part of <see cref="Design"/>.
+/// working method); the order, adding, editing and deleting providers apply at once. The look of the buttons belongs to each design (tab Appearance).
 /// </summary>
 public partial class SignInMethodsSection
 {
@@ -35,11 +35,14 @@ public partial class SignInMethodsSection
 
     [Parameter, EditorRequired] public SettingsModel Settings { get; set; } = null!;
 
-    /// <summary>The design of the sign-in page with the look of the provider buttons; null hides the buttons card.</summary>
+    /// <summary>The design of the sign-in page; null hides the hint that the provider buttons are styled in the design editor.</summary>
     [Parameter] public SignInDesign? Design { get; set; }
 
-    /// <summary>After a switch or the button style changed, so the page's save bar follows.</summary>
+    /// <summary>After a switch changed, so the page's save bar follows.</summary>
     [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>Opens the editor of the active design on the tab Appearance, where the provider buttons are styled.</summary>
+    [Parameter] public EventCallback OpenAppearance { get; set; }
 
     // the schemes this host can offer, in the order of the buttons
     private IReadOnlyList<string> Available => _data is null ? [] : [.. _data.Providers.Where(Offerable).Select(p => p.Scheme)];
@@ -185,17 +188,5 @@ public partial class SignInMethodsSection
         {
             Snackbar.Add(exception.Message, Severity.Error);
         }
-    }
-
-    private Task SetButtonsAsync(string? value)
-    {
-        Design!.ProviderButtons = Enum.TryParse<ProviderButtons>(value, out var buttons) ? buttons : null;
-        return Changed.InvokeAsync();
-    }
-
-    private Task SetButtonColorsAsync(string? value)
-    {
-        Design!.ProviderButtonColors = Enum.TryParse<ProviderButtonColors>(value, out var colors) ? colors : null;
-        return Changed.InvokeAsync();
     }
 }

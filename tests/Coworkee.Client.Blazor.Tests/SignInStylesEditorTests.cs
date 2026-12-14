@@ -1,6 +1,10 @@
 using Bunit;
 using Coworkee.Client.Blazor.Components.Editors;
+using Coworkee.Client.Blazor.Components.Files;
 using Coworkee.Client.Blazor.Pages.Admin;
+using Coworkee.Contracts.Files;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Extensions.Components;
 using Coworkee.Contracts.Theming;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
@@ -272,6 +276,155 @@ public sealed class SignInStylesEditorTests : ClientTestBase
         editor.Find("[data-testid='gradient-track']").GetAttribute("style")!.ShouldContain("var(--mud-palette-tertiary) 60%");
         JSInterop.VerifyInvoke("import");
     }
+
+    public static TheoryData<string, string, string> Blocks => new()
+    {
+        { "sign-in-field-style", nameof(SignInFieldStyle.Inline), nameof(SignInFieldStyle.Stacked) },
+        { "sign-in-corners", nameof(SignInCorners.Square), nameof(SignInCorners.Round) },
+        { "sign-in-logo-placement", nameof(SignInLogoPlacement.PageTopLeft), nameof(SignInLogoPlacement.Card) },
+        { "sign-in-provider-placement", nameof(SignInProviderPlacement.Below), nameof(SignInProviderPlacement.Above) },
+        { "sign-in-language-switch", nameof(SignInLanguageSwitch.Globe), nameof(SignInLanguageSwitch.Hidden) },
+    };
+
+    [Theory]
+    [MemberData(nameof(Blocks))]
+    public async Task Every_block_writes_its_value_and_as_today_writes_nothing(string testId, string value, string asToday)
+    {
+        var changes = 0;
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card };
+        var card = RenderCard(design, () => changes++);
+        object? Stored() => testId switch
+        {
+            "sign-in-field-style" => design.FieldStyle,
+            "sign-in-corners" => design.Corners,
+            "sign-in-logo-placement" => design.LogoPlacement,
+            "sign-in-provider-placement" => design.ProviderPlacement,
+            _ => design.LanguageSwitch,
+        };
+
+        // the look before the option is chosen as long as nothing is stored
+        card.Find($"[data-testid='{testId}'] [data-value='{asToday}']").GetAttribute("aria-checked").ShouldBe("true");
+        await card.InvokeAsync(() => card.Find($"[data-testid='{testId}'] [data-value='{value}']").ClickAsync(new()));
+        Stored()!.ToString().ShouldBe(value);
+        card.Find($"[data-testid='{testId}'] [data-value='{value}']").GetAttribute("aria-checked").ShouldBe("true");
+
+        await card.InvokeAsync(() => card.Find($"[data-testid='{testId}'] [data-value='{asToday}']").ClickAsync(new()));
+        Stored().ShouldBeNull();
+        changes.ShouldBe(2);
+    }
+
+    [Fact]
+    public void A_template_shows_only_its_blocks()
+    {
+        var frame = new SignInTemplateDto("Frame", "Frame", "Our frame", null, SignInLayouts.Card, SignInBlocks.Font | SignInBlocks.CardLogo);
+
+        var card = Render<SignInDesignCard>(p => p.Add(c => c.Value, new NamedSignInDesign { Layout = "Frame" }).Add(c => c.Templates, [frame]));
+
+        Sections(card).ShouldBe(["layout", "logo", "text"]);
+        card.FindAll("[data-testid='sign-in-card-logo']").ShouldHaveSingleItem();
+        card.FindAll("[data-testid='sign-in-logo'], [data-testid='sign-in-logo-placement']").ShouldBeEmpty();
+        card.FindAll("[data-testid='sign-in-font']").ShouldHaveSingleItem();
+        card.FindAll("[data-testid='sign-in-field-style']").ShouldBeEmpty();
+        card.Find("[data-layout='Frame']").GetAttribute("aria-checked").ShouldBe("true");
+        card.Find("[data-testid='sign-in-template-description']").TextContent.ShouldBe("Our frame");
+    }
+
+    [Fact]
+    public void The_card_layout_hides_the_panel_and_split_hides_the_surface()
+    {
+        var card = RenderCard(new NamedSignInDesign { Layout = SignInLayouts.Card });
+        var split = RenderCard(new NamedSignInDesign { Layout = SignInLayouts.Split });
+
+        Sections(card).ShouldBe(["layout", "background", "logo", "card", "text", "color", "buttons", "language"]);
+        Sections(split).ShouldBe(["layout", "background", "panel", "logo", "card", "text", "color", "buttons", "language"]);
+        card.FindAll("[data-testid='sign-in-surface']").ShouldHaveSingleItem();
+        split.FindAll("[data-testid='sign-in-surface']").ShouldBeEmpty();
+        split.FindAll("[data-testid='sign-in-corners']").ShouldHaveSingleItem();
+        // the default design adds its loading screen
+        Sections(RenderCard(new SignInDesign { Layout = SignInLayouts.Card }))[^1].ShouldBe("loading");
+    }
+
+    [Theory]
+    [InlineData("Background video", "video/*", "brand.mp4", "video/mp4")]
+    [InlineData("Logo", "image/*", "brand.svg", "image/svg+xml")]
+    [InlineData("Card logo", "image/*", "brand.svg", "image/svg+xml")]
+    [InlineData("Font file", ".woff2,.woff,.ttf,.otf", "brand.woff2", "font/woff2")]
+    public async Task Files_are_chosen_for_video_logo_card_logo_and_font(string label, string accept, string name, string contentType)
+    {
+        var file = new StoredFileDto(Guid.CreateVersion7(), null, name, contentType, 64, DateTimeOffset.UtcNow, null, IsPublic: true);
+        Services.GetRequiredService<Files.IFilesApi>().GetContentAsync(null, Arg.Any<CancellationToken>()).Returns(new FolderContentDto([], [file], true, true));
+        Api.GetMyPermissionsAsync(default).ReturnsForAnyArgs([FilePermissions.View]);
+        var dialogs = Render<MudDialogProvider>();
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card };
+        var card = RenderCard(design);
+        var button = label == "Font file" ? "[data-testid='sign-in-font'] [data-font='own']" : $"button[aria-label='Choose from files: {label}']";
+        var choosing = card.InvokeAsync(() => card.WaitForElement(button).ClickAsync(new()));
+
+        dialogs.WaitForComponent<FilePickerDialog>().Instance.Accept.ShouldBe(accept);
+        dialogs.WaitForElement($"[data-file-grid-key='{file.Id}']");
+        await dialogs.InvokeAsync(() => dialogs.Find($"[data-file-grid-key='{file.Id}']").DoubleClickAsync(new()));
+        await choosing;
+
+        var url = $"http://localhost/api/v1/files/public/{file.Id}/{name}";
+        card.WaitForAssertion(() => (label switch
+        {
+            "Background video" => design.BackgroundVideoUrl,
+            "Logo" => design.LogoUrl,
+            "Card logo" => design.CardLogoUrl,
+            _ => design.FontUrl,
+        }).ShouldBe(url));
+    }
+
+    [Fact]
+    public async Task The_accent_takes_hex_colours_only()
+    {
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card };
+        var card = RenderCard(design);
+        card.FindAll("[data-testid='sign-in-accent']").ShouldBeEmpty();
+
+        await card.InvokeAsync(() => card.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Own accent color").Instance.ValueChanged.InvokeAsync(true));
+        var accent = card.FindComponents<MudExColorEdit>().Single(c => c.Instance.Label == "Accent color");
+        await card.InvokeAsync(() => accent.Instance.ValueStringChanged.InvokeAsync("#002C61"));
+        design.Accent.ShouldBe("#002c61");
+
+        // any other form of a color is stored as #rrggbb, what is no color is refused
+        await card.InvokeAsync(() => accent.Instance.ValueStringChanged.InvokeAsync("rgb(255, 0, 0)"));
+        design.Accent.ShouldBe("#ff0000");
+        await card.InvokeAsync(() => accent.Instance.ValueStringChanged.InvokeAsync("red;}body{x"));
+        design.Accent.ShouldBe("#ff0000");
+        card.Markup.ShouldContain("Choose a color like #1e88e5.");
+
+        await card.InvokeAsync(() => card.FindComponents<MudSwitch<bool>>().Single(s => s.Instance.Label == "Own accent color").Instance.ValueChanged.InvokeAsync(false));
+        design.Accent.ShouldBeNull();
+        card.FindAll("[data-testid='sign-in-accent']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Font_picker_offers_the_bundled_fonts_system_and_an_own_file()
+    {
+        var design = new NamedSignInDesign { Layout = SignInLayouts.Card, FontUrl = "/fonts/old.woff2" };
+        var card = RenderCard(design);
+
+        card.FindAll("[data-testid='sign-in-font'] [data-font]").Select(b => b.GetAttribute("data-font")).ShouldBe(["", .. SignInFontFamilies.All, "own"]);
+        card.Find("[data-font='own']").GetAttribute("aria-checked").ShouldBe("true");
+        card.Find("[data-testid='sign-in-font-url'] input, input[data-testid='sign-in-font-url']").GetAttribute("value").ShouldBe("/fonts/old.woff2");
+
+        await card.InvokeAsync(() => card.Find("[data-font='Montserrat']").ClickAsync(new()));
+        (design.Font, design.FontUrl).ShouldBe(("Montserrat", null));
+        card.Find("[data-font='Montserrat']").GetAttribute("aria-checked").ShouldBe("true");
+        card.FindAll("[data-testid='sign-in-font-url']").ShouldBeEmpty();
+
+        // without the files module an own file is typed as an address
+        await card.InvokeAsync(() => card.Find("[data-font='own']").ClickAsync(new()));
+        card.Find("[data-testid='sign-in-font-url'] input, input[data-testid='sign-in-font-url']").Change("https://cdn.test/brand.woff2");
+        design.FontUrl.ShouldBe("https://cdn.test/brand.woff2");
+
+        await card.InvokeAsync(() => card.Find("[data-font='']").ClickAsync(new()));
+        (design.Font, design.FontUrl).ShouldBe((null, null));
+    }
+
+    private static List<string> Sections(IRenderedComponent<SignInDesignCard> card) =>
+        [.. card.FindAll("[data-testid^='sign-in-section-']").Select(s => s.GetAttribute("data-testid")!["sign-in-section-".Length..])];
 
     private IRenderedComponent<SignInDesignCard> RenderCard(SignInLook design, Action? changed = null)
     {
