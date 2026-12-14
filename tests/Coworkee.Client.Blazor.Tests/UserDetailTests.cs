@@ -136,4 +136,31 @@ public sealed class UserDetailTests : ClientTestBase
         page.WaitForElement("[data-testid='status-must-change']");
         page.Find("[data-testid='lock']");
     }
+
+    [Fact]
+    public async Task Admins_edit_user_fields_of_a_user()
+    {
+        var terms = new UserFieldDefinition("terms", "Terms", UserFieldType.Consent) { Required = true, Source = UserFieldSource.Code };
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+        [
+            .. BuiltInUserFields.Defaults(false),
+            new UserFieldDefinition("badge", "Badge", UserFieldType.Text) { Source = UserFieldSource.Ui, Profile = UserFieldProfile.Hidden },
+            terms,
+        ]));
+        var stored = new System.Text.Json.Nodes.JsonObject { ["badge"] = "B-1", ["terms"] = UserFieldValues.Stamp(true, 1, DateTimeOffset.UtcNow) };
+        Api.GetUserDetailAsync(_user, Arg.Any<CancellationToken>()).Returns(new UserDetailDto(
+            _user, "bob@acme.test", "bob@acme.test", "Bob", "Builder", true, true, false, null, null, [], [], Properties: stored));
+        var page = Render<UserDetail>(p => p.Add(d => d.Id, _user));
+
+        // administrators see the fields hidden on the profile, and consents only as their state
+        var badge = page.WaitForElement("[data-field='badge'] input");
+        badge.GetAttribute("value").ShouldBe("B-1");
+        page.Find("[data-testid='consent-status']").TextContent.ShouldContain("Accepted on");
+        page.FindAll("[data-field='terms'] input[type='checkbox']").ShouldBeEmpty();
+        await badge.InputAsync(new() { Value = "B-2" });
+        await page.Find("[data-testid='user-form'] form, form").SubmitAsync();
+
+        await Api.Received(1).UpdateUserAsync(_user,
+            Arg.Is<UpdateUserRequest>(r => r.Properties != null && r.Properties["badge"]!.GetValue<string>() == "B-2"), Arg.Any<CancellationToken>());
+    }
 }

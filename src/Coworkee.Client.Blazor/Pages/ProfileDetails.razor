@@ -1,5 +1,8 @@
 @using MudBlazor.Extensions.Components.ObjectEdit
 @using MudBlazor.Extensions.Components.ObjectEdit.Options
+@using Coworkee.Client.Blazor.Components.Users
+
+<RealtimeSubscription Topic="@Coworkee.Contracts.Settings.SettingTopics.Global" OnEvent="_ => ReloadFieldsAsync()" />
 
 @if (_profile is null)
 {

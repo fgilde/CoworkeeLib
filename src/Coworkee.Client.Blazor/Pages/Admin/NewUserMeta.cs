@@ -12,13 +12,19 @@ public static class NewUserMeta
 {
 #pragma warning disable BL0005 // MudEx configures the rendered editors through these instances
     /// <param name="groupPicker">Offers the searchable group tree (the groups the administrator reaches); without it the field is hidden.</param>
-    public static void Apply(ObjectEditMeta<NewUserForm> meta, CoworkeeLocalizer l, IReadOnlyList<RoleDto> roles, bool groupPicker = false)
+    /// <param name="fields">The user fields: renamed built-ins keep their labels, the app's fields follow the account.</param>
+    public static void Apply(ObjectEditMeta<NewUserForm> meta, CoworkeeLocalizer l, IReadOnlyList<RoleDto> roles, bool groupPicker = false,
+        IReadOnlyList<UserFieldDefinition>? fields = null)
     {
+        fields ??= [];
         string account = l["Account"], access = l["Access"], signIn = l["First sign-in"];
         meta.Property(f => f.Email).WithLabel(l["Email"]).WithGroup(account).WithAdditionalAttribute(nameof(MudTextField<string>.InputType), InputType.Email);
         meta.Property(f => f.IsActive).WithLabel(l["Active"]).WithGroup(account);
-        meta.Property(f => f.FirstName).WithLabel(l["First name"]).WithGroup(account).WithAdditionalAttribute("MaxLength", 100);
-        meta.Property(f => f.LastName).WithLabel(l["Last name"]).WithGroup(account).WithAdditionalAttribute("MaxLength", 100);
+        Components.Users.UserFieldMeta.BuiltIn(meta, f => f.FirstName, BuiltInUserFields.FirstName, l["First name"], fields, l, UserFieldEditor.Admin)
+            .WithGroup(account).WithAdditionalAttribute("MaxLength", 100);
+        Components.Users.UserFieldMeta.BuiltIn(meta, f => f.LastName, BuiltInUserFields.LastName, l["Last name"], fields, l, UserFieldEditor.Admin)
+            .WithGroup(account).WithAdditionalAttribute("MaxLength", 100);
+        Components.Users.UserFieldMeta.Properties(meta, f => f.Properties, fields, l, UserFieldEditor.Admin, readOnly: false, group: account);
         // a custom editor replaces the render data, so it gets its grid item again afterwards
         var rolesProperty = meta.Property(f => f.Roles).WithLabel(l["Roles"]).WithGroup(access);
         rolesProperty.RenderWith<MudExSelect<Guid>, IEnumerable<Guid>?>(s => s.SelectedValues, s =>

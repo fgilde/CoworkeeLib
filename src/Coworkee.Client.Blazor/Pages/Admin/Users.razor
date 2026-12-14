@@ -3,6 +3,7 @@
 
 <PageHeader Title="Users" Description="Accounts of this tenant, their roles and whether they may sign in." />
 <RealtimeSubscription Topic="@Coworkee.Contracts.Realtime.RealtimeTopics.Type("Role")" OnEvent="_ => ReloadRolesAsync()" />
+<RealtimeSubscription Topic="@Coworkee.Contracts.Settings.SettingTopics.Global" OnEvent="_ => LoadFieldsAsync()" />
 <CoworkeeDataTable @ref="_table" RealtimeTopic="type:User" T="UserRow" EntitySet="Users" SearchFields="SearchFields" ExportFileName="users" ExtraExportColumns="_fieldColumns" OnLoaded="LoadRolesAsync"
                    Importable="true" ImportPermission="@IdentityPermissions.Users.Manage"
                    CreateText="New user" CreatePermission="@IdentityPermissions.Users.Manage" OnCreate="CreateAsync">
@@ -32,6 +33,39 @@
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn Property="u => u.LastLoginAt.Local()" Title="@L["Last sign-in"]" Format="g" />
+        @if (BuiltInColumn(BuiltInUserFields.PhoneNumber))
+        {
+            <PropertyColumn Property="u => u.PhoneNumber" Title="@Header(BuiltInUserFields.PhoneNumber, "Phone")" />
+        }
+        @if (BuiltInColumn(BuiltInUserFields.Street))
+        {
+            <PropertyColumn Property="u => u.Street" Title="@Header(BuiltInUserFields.Street, "Street")" />
+        }
+        @if (BuiltInColumn(BuiltInUserFields.ZipCode))
+        {
+            <PropertyColumn Property="u => u.ZipCode" Title="@Header(BuiltInUserFields.ZipCode, "Zip code")" />
+        }
+        @if (BuiltInColumn(BuiltInUserFields.City))
+        {
+            <PropertyColumn Property="u => u.City" Title="@Header(BuiltInUserFields.City, "City")" />
+        }
+        @if (BuiltInColumn(BuiltInUserFields.Country))
+        {
+            <PropertyColumn Property="u => u.Country" Title="@Header(BuiltInUserFields.Country, "Country")">
+                <CellTemplate>
+                    @if (context.Item.Country is { Length: > 0 } country)
+                    {
+                        <span class="d-inline-flex align-center gap-1"><CountryFlag Code="@country" />@country</span>
+                    }
+                </CellTemplate>
+            </PropertyColumn>
+        }
+        @foreach (var field in AppColumns)
+        {
+            <TemplateColumn T="UserRow" Title="@L[UserFieldValues.PlainLabel(field.Label)]" Sortable="false" Filterable="false">
+                <CellTemplate><span data-column="@field.Key">@Cell(context.Item, field)</span></CellTemplate>
+            </TemplateColumn>
+        }
         <TemplateColumn T="UserRow" Sortable="false" CellStyle="text-align:right;white-space:nowrap">
             <CellTemplate>
                 @{ var user = context.Item; }

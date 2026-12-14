@@ -1,4 +1,5 @@
 using Coworkee.Client.Blazor.Api;
+using Coworkee.Client.Blazor.Components.Users;
 using Coworkee.Client.Blazor.Localization;
 using Coworkee.Client.Blazor.People;
 using Coworkee.Client.Blazor.Security;
@@ -25,12 +26,15 @@ public partial class ProfileDetails
 
     [Inject] private CoworkeeLocalizer L { get; set; } = null!;
 
+    [Inject] private IUserFieldApi UserFields { get; set; } = null!;
+
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
     private ProfileDto? _profile;
     private ProfileForm _form = new();
     private ObjectEditMeta<ProfileForm>? _meta;
     private Guid _userId;
+    private IReadOnlyList<UserFieldDefinition> _fields = [];
     private bool _busy;
 
     private string DisplayName => $"{_profile?.FirstName} {_profile?.LastName}".Trim() is { Length: > 0 } name ? name : _profile!.Email;
@@ -39,7 +43,15 @@ public partial class ProfileDetails
     {
         var user = (await AuthenticationState).User;
         _userId = ClientUser.From(user).UserId ?? Guid.Empty;
+        await Snackbar.RunAsync(async () => _fields = await UserFields.GetAsync());
         Show(await Api.GetMyProfileAsync());
+    }
+
+    // an administrator changed the fields: the form shows the new ones and keeps what was typed
+    private async Task ReloadFieldsAsync()
+    {
+        await Snackbar.RunAsync(async () => _fields = await UserFields.GetAsync());
+        _meta = _form.ObjectEditMeta(Configure);
     }
 
     private void Show(ProfileDto profile)
@@ -52,13 +64,15 @@ public partial class ProfileDetails
     private void Configure(ObjectEditMeta<ProfileForm> meta)
     {
         string details = L["Profile details"], address = L["Address"];
-        meta.Property(p => p.FirstName).WithLabel(L["First name"]).WithGroup(details).WithAdditionalAttribute("MaxLength", 100);
-        meta.Property(p => p.LastName).WithLabel(L["Last name"]).WithGroup(details).WithAdditionalAttribute("MaxLength", 100);
-        meta.Property(p => p.PhoneNumber).WithLabel(L["Phone"]).WithGroup(details).WithAdditionalAttribute("MaxLength", 50);
-        meta.Property(p => p.Street).WithLabel(L["Street"]).WithGroup(address).WithAdditionalAttribute("MaxLength", 200);
-        meta.Property(p => p.ZipCode).WithLabel(L["Zip code"]).WithGroup(address).WithAdditionalAttribute("MaxLength", 20);
-        meta.Property(p => p.City).WithLabel(L["City"]).WithGroup(address).WithAdditionalAttribute("MaxLength", 100);
-        meta.Property(p => p.Country).WithLabel(L["Country"]).WithGroup(address).WithAdditionalAttribute("MaxLength", 100);
+        const UserFieldEditor self = UserFieldEditor.Self;
+        UserFieldMeta.BuiltIn(meta, p => p.FirstName, BuiltInUserFields.FirstName, L["First name"], _fields, L, self).WithGroup(details).WithAdditionalAttribute("MaxLength", 100);
+        UserFieldMeta.BuiltIn(meta, p => p.LastName, BuiltInUserFields.LastName, L["Last name"], _fields, L, self).WithGroup(details).WithAdditionalAttribute("MaxLength", 100);
+        UserFieldMeta.BuiltIn(meta, p => p.PhoneNumber, BuiltInUserFields.PhoneNumber, L["Phone"], _fields, L, self).WithGroup(details).WithAdditionalAttribute("MaxLength", 50);
+        UserFieldMeta.BuiltIn(meta, p => p.Street, BuiltInUserFields.Street, L["Street"], _fields, L, self).WithGroup(address).WithAdditionalAttribute("MaxLength", 200);
+        UserFieldMeta.BuiltIn(meta, p => p.ZipCode, BuiltInUserFields.ZipCode, L["Zip code"], _fields, L, self).WithGroup(address).WithAdditionalAttribute("MaxLength", 20);
+        UserFieldMeta.BuiltIn(meta, p => p.City, BuiltInUserFields.City, L["City"], _fields, L, self).WithGroup(address).WithAdditionalAttribute("MaxLength", 100);
+        UserFieldMeta.BuiltIn(meta, p => p.Country, BuiltInUserFields.Country, L["Country"], _fields, L, self).WithGroup(address).WithAdditionalAttribute("MaxLength", 100);
+        UserFieldMeta.Properties(meta, p => p.Properties, _fields, L, self, readOnly: false);
     }
 
     private Task SaveAsync(EditContext context) => RunAsync(async () =>

@@ -19,6 +19,9 @@ public sealed class ProfileForm
 
     public string? Country { get; set; }
 
+    /// <summary>The values of the app's user fields as JSON text (<see cref="UserFieldValues"/>).</summary>
+    public string? Properties { get; set; }
+
     public static ProfileForm From(ProfileDto profile) => new()
     {
         FirstName = profile.FirstName,
@@ -28,7 +31,9 @@ public sealed class ProfileForm
         ZipCode = profile.Address?.ZipCode,
         City = profile.Address?.City,
         Country = profile.Address?.Country,
+        Properties = profile.Properties?.ToJsonString(),
     };
 
-    public UpdateProfileRequest ToRequest() => new(FirstName, LastName, PhoneNumber, new PostalAddress(Street, ZipCode, City, Country));
+    public UpdateProfileRequest ToRequest() => new(FirstName, LastName, PhoneNumber, new PostalAddress(Street, ZipCode, City, Country),
+        Properties is null ? null : UserFieldValues.Parse(Properties));
 }

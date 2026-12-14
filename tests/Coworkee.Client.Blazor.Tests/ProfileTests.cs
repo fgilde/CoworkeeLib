@@ -110,6 +110,31 @@ public sealed class ProfileTests : ClientTestBase
             .ShouldBe(["cw-guide-tab-profile", "cw-guide-tab-security", "cw-guide-tab-notifications", "cw-guide-tab-settings", "cw-guide-tab-privacy"]);
     }
 
+    [Fact]
+    public async Task Profile_saves_user_fields_and_hides_hidden_ones()
+    {
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+        [
+            .. BuiltInUserFields.Defaults(false).Select(f => f.Key == BuiltInUserFields.PhoneNumber ? f with { Profile = UserFieldProfile.Hidden } : f),
+            new UserFieldDefinition("company", "Company", UserFieldType.Text) { Source = UserFieldSource.Code, MaxLength = 200 },
+            new UserFieldDefinition("internal", "Internal note", UserFieldType.Text) { Source = UserFieldSource.Ui, Profile = UserFieldProfile.Hidden },
+        ]));
+        Api.GetMyProfileAsync(Arg.Any<CancellationToken>()).Returns(new ProfileDto("ada@acme.test", "Ada", "Lovelace", null));
+        Api.UpdateMyProfileAsync(Arg.Any<UpdateProfileRequest>(), Arg.Any<CancellationToken>())
+            .Returns(c => new ProfileDto("ada@acme.test", "Ada", "Lovelace", null, Properties: c.Arg<UpdateProfileRequest>().Properties));
+        AddAuthorization().SetAuthorized("Ada");
+        var page = Render<Profile>();
+
+        var company = page.WaitForElement("[data-field='company'] input");
+        page.FindAll("form label").Select(l => l.TextContent.Trim()).ShouldNotContain("Phone");
+        page.FindAll("[data-field='internal']").ShouldBeEmpty();
+        await company.InputAsync(new() { Value = "Acme" });
+        await page.Find("form").SubmitAsync();
+
+        await Api.Received(1).UpdateMyProfileAsync(
+            Arg.Is<UpdateProfileRequest>(r => r.Properties != null && r.Properties["company"]!.GetValue<string>() == "Acme"), Arg.Any<CancellationToken>());
+    }
+
     private static List<AngleSharp.Dom.IElement> Fields(IRenderedComponent<Profile> page) =>
         [.. page.FindAll("form input[type='text'], form input[type='tel']").Where(i => i.GetAttribute("placeholder") != "Filter")];
 }

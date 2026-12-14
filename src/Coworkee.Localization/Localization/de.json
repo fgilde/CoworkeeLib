@@ -3495,5 +3495,10 @@
   "Another user field has this claim.": "Ein anderes Benutzerfeld hat diesen Claim.",
   "Enter your first name.": "Geben Sie Ihren Vornamen ein.",
   "Enter your last name.": "Geben Sie Ihren Nachnamen ein.",
-  "Enter your complete address.": "Geben Sie Ihre vollständige Adresse ein."
+  "Enter your complete address.": "Geben Sie Ihre vollständige Adresse ein.",
+  "More details": "Weitere Angaben",
+  "Required to use the app": "Für die Nutzung der App erforderlich",
+  "Accepted on {0} (version {1})": "Akzeptiert am {0} (Version {1})",
+  "Not accepted": "Nicht akzeptiert",
+  "Show text": "Text anzeigen"
 }

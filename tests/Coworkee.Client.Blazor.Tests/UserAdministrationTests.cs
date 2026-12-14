@@ -20,10 +20,11 @@ public sealed class UserAdministrationTests : ClientTestBase
     private static readonly RoleDto Editors = new(Guid.CreateVersion7(), "Editors", null, false);
     private readonly Guid _bob = Guid.CreateVersion7();
     private readonly IRenderedComponent<MudPopoverProvider> _popovers;
+    private readonly FakeODataClient _odata = new();
 
     public UserAdministrationTests()
     {
-        Services.AddSingleton<IODataClient>(new FakeODataClient());
+        Services.AddSingleton<IODataClient>(_odata);
         AddAuthorization().SetAuthorized("Ada").SetClaims(new Claim("manage_url", "https://auth.test/Account/Manage")).SetPolicies(
             Security.PermissionPolicy.For(IdentityPermissions.Users.View), Security.PermissionPolicy.For(IdentityPermissions.Users.Manage));
         Api.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([Editors]);
@@ -238,5 +239,45 @@ public sealed class UserAdministrationTests : ClientTestBase
         panel.Find("[data-testid='send-invitation']");
         panel.FindAll("[data-testid='send-reset']").ShouldBeEmpty();
         panel.FindAll("[data-testid='reset-two-factor']").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Admin_columns_show_field_values()
+    {
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+        [
+            .. BuiltInUserFields.Defaults(false).Select(f => f.Key == BuiltInUserFields.City ? f with { AdminColumn = true } : f),
+            new UserFieldDefinition("company", "Company", UserFieldType.Text) { Source = UserFieldSource.Code, AdminColumn = true },
+            new UserFieldDefinition("size", "Size", UserFieldType.Choice) { Source = UserFieldSource.Ui, AdminColumn = true, Choices = [new("l", "Large")] },
+        ]));
+        _odata.With("Users",
+            new UserRow(_bob, "bob@acme.test", "Bob", "Builder", true, null, DateTimeOffset.UtcNow, City: "Hamburg", Properties: """{"company":"Acme","size":"l"}"""));
+
+        var page = Render<Users>();
+
+        page.WaitForAssertion(() => page.Find("[data-column='company']").TextContent.ShouldBe("Acme"));
+        page.Find("[data-column='size']").TextContent.ShouldBe("Large");
+        page.FindAll("th").Select(h => h.TextContent.Trim()).ShouldContain(h => h.StartsWith("Company", StringComparison.Ordinal));
+        page.Markup.ShouldContain("Hamburg");
+    }
+
+    [Fact]
+    public async Task New_user_dialog_takes_user_fields()
+    {
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+            [.. BuiltInUserFields.Defaults(false), new UserFieldDefinition("company", "Company", UserFieldType.Text) { Source = UserFieldSource.Code }]));
+        Api.CreateUserAsync(Arg.Any<CreateUserRequest>(), Arg.Any<CancellationToken>()).Returns(new UserDto(_bob, "bob@acme.test", "bob@acme.test", null, null, true, []));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Users>();
+
+        var creating = page.WaitForElement("[data-testid='create']").ClickAsync(new());
+        var company = dialogs.WaitForElement("[data-field='company'] input");
+        dialogs.Find("input[type='email']").Change("bob@acme.test");
+        await company.InputAsync(new() { Value = "Acme" });
+        await dialogs.Find("form").SubmitAsync();
+        await creating;
+
+        await Api.Received(1).CreateUserAsync(
+            Arg.Is<CreateUserRequest>(r => r.Properties != null && r.Properties["company"]!.GetValue<string>() == "Acme"), Arg.Any<CancellationToken>());
     }
 }
