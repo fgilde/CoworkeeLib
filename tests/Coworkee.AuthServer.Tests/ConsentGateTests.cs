@@ -58,6 +58,27 @@ public sealed class ConsentGateTests(AuthApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_consent_the_profile_does_not_offer_is_still_accepted_on_the_gate()
+    {
+        var bob = await CreateUserAsync("bob@acme.test");
+        new UserFieldsBuilder(Code)
+            .Consent("terms", "I agree to the terms.").Required().Profile(UserFieldProfile.ReadOnly)
+            .Consent("privacy", "I read the privacy notice.").Required().Profile(UserFieldProfile.Hidden);
+        var flow = new OidcFlow(app);
+        await flow.LoginAsync("bob@acme.test", Password, flow.AuthorizeUrl);
+        var page = (await flow.FollowAsync(await flow.AuthorizeAsync())).RequestMessage!.RequestUri!.PathAndQuery;
+        page.ShouldStartWith("/Account/AcceptConsents");
+
+        var ticked = await flow.PostFormAsync(page, new() { ["Accepted[0]"] = "terms", ["Accepted[1]"] = "privacy" });
+
+        ticked.Response.StatusCode.ShouldBe(HttpStatusCode.Redirect, ticked.Html);
+        await flow.RedeemAsync(await flow.FollowAsync(ticked.Response));
+        var stored = UserFieldValues.Parse(await PropertiesAsync(bob));
+        UserFieldValues.Consent(stored["terms"])!.Accepted.ShouldBeTrue();
+        UserFieldValues.Consent(stored["privacy"])!.Accepted.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Impersonation_and_refresh_pass_the_gate()
     {
         var bob = await CreateUserAsync("bob@acme.test");

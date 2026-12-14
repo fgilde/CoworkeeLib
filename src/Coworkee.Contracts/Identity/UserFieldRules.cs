@@ -83,6 +83,15 @@ public static partial class UserFieldRules
             && !(UserFieldValues.Consent(stored[f.Key]) is { Accepted: true } consent && consent.Version >= f.Version)),
     ];
 
+    /// <summary>
+    /// The problems of the consent gate: each of the <paramref name="pending"/> consents must be among the <paramref name="accepted"/> keys. The profile
+    /// setting does not apply there, a consent the profile does not offer is accepted on the gate all the same.
+    /// </summary>
+    public static IReadOnlyList<UserFieldProblem> CheckGate(IReadOnlyList<UserFieldDefinition> pending, IReadOnlyCollection<string> accepted) =>
+    [
+        .. pending.Where(f => !accepted.Contains(f.Key)).Select(f => new UserFieldProblem(f.Key, "Accept \"{0}\" to continue.", [UserFieldValues.PlainLabel(f.Label)])),
+    ];
+
     private static UserFieldProblem? CheckField(UserFieldDefinition field, JsonNode? value, JsonNode? stored, UserFieldEditor editor)
     {
         var label = UserFieldValues.PlainLabel(field.Label);

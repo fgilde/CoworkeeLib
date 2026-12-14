@@ -70,7 +70,7 @@ public sealed class AcceptConsentsModel(
             answers[field.Key] = Accepted.Contains(field.Key);
         }
 
-        var problems = UserFieldRules.Check(fields, answers, stored, UserFieldEditor.Self);
+        var problems = UserFieldRules.CheckGate(Pending, Accepted);
         if (problems.Count > 0)
         {
             Errors = [.. problems.Select(p => FieldTexts.Message(translators, fields, p))];

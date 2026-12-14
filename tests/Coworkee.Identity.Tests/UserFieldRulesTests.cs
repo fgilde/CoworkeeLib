@@ -152,4 +152,14 @@ public sealed class UserFieldRulesTests
         UserFieldRules.PendingConsents([Terms, optional], new JsonObject { ["terms"] = Accepted(2, accepted: false) }).ShouldBe([Terms]);
         UserFieldRules.PendingConsents([Terms, optional], []).ShouldBe([Terms]);
     }
+
+    [Fact]
+    public void The_consent_gate_asks_only_for_acceptance_whatever_the_profile_says()
+    {
+        var locked = Terms with { Profile = UserFieldProfile.ReadOnly };
+        var hidden = Terms with { Key = "privacy", Profile = UserFieldProfile.Hidden };
+
+        UserFieldRules.CheckGate([locked, hidden], ["terms", "privacy"]).ShouldBeEmpty();
+        UserFieldRules.CheckGate([locked, hidden], ["terms"]).Select(p => (p.Key, p.Message)).ShouldBe([("privacy", "Accept \"{0}\" to continue.")]);
+    }
 }
