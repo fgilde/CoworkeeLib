@@ -1,4 +1,6 @@
 @model Coworkee.AuthServer.AuthBranding
+@if (Model.Design.LogoPlacement != Coworkee.Contracts.Theming.SignInLogoPlacement.PageTopLeft)
+{
 <a class="brand" href="/" data-testid="brand">
   @if (Model.LogoUrl is { } logo)
   {
@@ -9,3 +11,8 @@
     <span>@Model.AppName</span>
   }
 </a>
+}
+@if (Model.Design.CardLogoUrl is { } cardLogo)
+{
+  <img class="card-logo" src="@cardLogo" alt="@(Model.Design.ShowAppName ? string.Empty : Model.AppName)" data-testid="card-logo" />
+}

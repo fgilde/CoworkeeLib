@@ -85,6 +85,7 @@
   "Your password was changed. You can sign in now.": "Ihr Passwort wurde geändert. Sie können sich jetzt anmelden.",
   "Zip code": "PLZ",
   "or with your password": "oder mit Ihrem Passwort",
+  "Or sign in with": "Oder anmelden mit",
   "Add the document \"{0}\".": "Fügen Sie das Dokument „{0}“ hinzu.",
   "\"{0}\" has a file type that is not accepted.": "„{0}“ hat einen Dateityp, der nicht angenommen wird.",
   "\"{0}\" is larger than {1}.": "„{0}“ ist größer als {1}.",

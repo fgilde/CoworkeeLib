@@ -43,12 +43,30 @@
           <img src="@background" alt="" />
         }
       }
+      @if (brand.Design.BackgroundVideoUrl is { } video)
+      {
+        @* plays over its poster (the file above) or the fill; auth.css hides it when the visitor asks for less motion *@
+        <video class="background-video" src="@video" autoplay muted loop playsinline aria-hidden="true" data-testid="design-background-video"></video>
+      }
     </div>
   }
   @if (brand.Aurora)
   {
     @* blurred fields of the fill's or the theme's colors that drift above background 1 *@
     <div class="aurora" aria-hidden="true" data-testid="design-aurora"><span></span><span></span><span></span></div>
+  }
+  @if (brand.Design.LogoPlacement == Coworkee.Contracts.Theming.SignInLogoPlacement.PageTopLeft)
+  {
+    <a class="brand page-brand" href="/" aria-label="@brand.AppName" data-testid="page-brand">
+      @if (brand.LogoUrl is { } logo)
+      {
+        <img src="@logo" alt="" />
+      }
+      @if (brand.Design.ShowAppName)
+      {
+        <span>@brand.AppName</span>
+      }
+    </a>
   }
   @RenderBody()
 </body>

@@ -34,8 +34,8 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
 
     public bool BackgroundIsVideo => IsVideo(Design.BackgroundUrl);
 
-    /// <summary>Background 1 shows: a file or a fill.</summary>
-    public bool HasBackground => Design.BackgroundUrl is not null || PageFill is not null;
+    /// <summary>Background 1 shows: a file, a fill or a video.</summary>
+    public bool HasBackground => Design.BackgroundUrl is not null || PageFill is not null || Design.BackgroundVideoUrl is not null;
 
     /// <summary>CSS of background 1 as fill, null with a file or without a fill.</summary>
     public string? PageFill => Design.BackgroundUrl is null ? SignInFills.Css(Design.PageFill, ThemeColor) : null;
@@ -98,9 +98,11 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
         // text on a fill follows its brightness
         PageFill is null ? null : SignInFills.IsDark(Design.PageFill) switch { true => "page-dark", false => "page-light", _ => null },
         PanelFill is null ? null : SignInFills.IsDark(Design.PanelFill) switch { true => "panel-dark", false => "panel-light", _ => null },
+        Design.BackgroundVideoUrl is not null ? "has-video" : null,
         GlassSurface ? "surface-glass" : null,
         Aurora ? "with-aurora" : null,
         Design.FieldStyle switch { SignInFieldStyle.Floating => "fields-floating", SignInFieldStyle.Inline => "fields-inline", _ => null },
+        Design.LogoPlacement == SignInLogoPlacement.PageTopLeft ? "logo-top-left" : null,
     }.OfType<string>());
 
     /// <summary>

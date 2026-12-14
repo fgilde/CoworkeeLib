@@ -7,6 +7,8 @@
   var design = (await BrandingProvider.GetAsync(HttpContext.RequestAborted)).Design;
   var texts = design.Texts;
   var culture = System.Globalization.CultureInfo.CurrentUICulture;
+  // the design may put the provider buttons below the password form
+  var below = design.ProviderPlacement == Coworkee.Contracts.Theming.SignInProviderPlacement.Below;
 }
 <h1>@(texts.TitleIn(culture) ?? T("Sign in"))</h1>
 @if (texts.SubtitleIn(culture) is { } subtitle)
@@ -17,14 +19,14 @@
 {
   <p class="notice" role="note" data-testid="sign-in-notice">@notice</p>
 }
-@if (Model.Mode != Coworkee.Contracts.Configuration.LoginMode.Internal)
+@if (!below && Model.Mode != Coworkee.Contracts.Configuration.LoginMode.Internal)
 {
   <form method="post" asp-page-handler="External" asp-route-returnUrl="@Model.Request.Query["returnUrl"]" class="external">
 @* column 0 keeps today's markup *@<partial name="_Providers" model="ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />  </form>
 }
 @if (Model.ShowsPasswordForm)
 {
-@if (Model.Providers.Count > 0 && Model.Mode == Coworkee.Contracts.Configuration.LoginMode.Both)
+@if (!below && Model.Providers.Count > 0 && Model.Mode == Coworkee.Contracts.Configuration.LoginMode.Both)
 {
   <p class="divider">@T("or with your password")</p>
 }
@@ -60,4 +62,14 @@
     <p class="error" role="alert" hidden></p>
   </form>
 }
+}
+@if (below && Model.Mode != Coworkee.Contracts.Configuration.LoginMode.Internal)
+{
+@if (Model.ShowsPasswordForm && Model.Providers.Count > 0 && Model.Mode == Coworkee.Contracts.Configuration.LoginMode.Both)
+{
+  <p class="divider below">@T("Or sign in with")</p>
+}
+  <form method="post" asp-page-handler="External" asp-route-returnUrl="@Model.Request.Query["returnUrl"]" class="external">
+    <partial name="_Providers" model="ProviderButtonsModel.For(Model.OfferedProviders, design, (text, name) => T(text, name))" />
+  </form>
 }
