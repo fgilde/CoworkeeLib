@@ -197,14 +197,4 @@ public partial class UserFieldInputs
         UserFieldType.Url => InputType.Url,
         _ => InputType.Text,
     };
-
-    private string CountryName(string? code) => code is null ? string.Empty : UserFieldValues.CountryName(code, CultureInfo.CurrentUICulture);
-
-    private Task<IEnumerable<string>> SearchCountriesAsync(string? text, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<string>>(
-    [
-        .. CountryList.Codes
-            .Where(c => string.IsNullOrWhiteSpace(text) || c.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase)
-                || CountryName(c).Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(CountryName, StringComparer.CurrentCulture),
-    ]);
 }

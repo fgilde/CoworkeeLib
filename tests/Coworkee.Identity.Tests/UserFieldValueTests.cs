@@ -206,6 +206,31 @@ public sealed class UserFieldValueTests(IdentityApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_country_typed_as_country_takes_a_code_from_admins_and_imports_once_changed()
+    {
+        new UserFieldsBuilder(Code).BuiltIn(BuiltInUserFields.Country).Type(UserFieldType.Country);
+        await ClearCacheAsync();
+        var id = await CreateAsync("eve@acme.test");
+        await app.InDbAsync(null, async db =>
+        {
+            (await db.Set<User>().IgnoreQueryFilters().SingleAsync(u => u.Id == id, Ct)).Country = "Germany";
+            return 0;
+        });
+        Task<HttpResponseMessage> UpdateCountryAsync(string country) =>
+            Admin.PutAsJsonAsync($"{Users}/{id}", new UpdateUserRequest("Eve", "Smith", true, Address: new PostalAddress(null, null, null, country)), Ct);
+        Task<Result<Guid>> ImportCountryAsync(string country) => ImportAsync(new ImportUser(id, new UserImportRow("eve@acme.test", FirstName: "Eve", LastName: "Smith", Country: country)));
+
+        // a stored value that no longer fits stays as long as it is not changed
+        (await UpdateCountryAsync("Germany")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ImportCountryAsync("Germany")).IsSuccess.ShouldBeTrue();
+
+        (await ErrorsAsync(await UpdateCountryAsync("France"))).Keys.ShouldBe(["User.Address.Country"]);
+        (await ImportCountryAsync("France")).Error!.Details!.Keys.ShouldBe(["Row.Country"]);
+        (await UpdateCountryAsync("FR")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ImportCountryAsync("DE")).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Unknown_and_outdated_values_survive_a_save()
     {
         var id = await CreateAsync("eve@acme.test");

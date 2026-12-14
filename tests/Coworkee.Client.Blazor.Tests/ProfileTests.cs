@@ -135,6 +135,28 @@ public sealed class ProfileTests : ClientTestBase
             Arg.Is<UpdateProfileRequest>(r => r.Properties != null && r.Properties["company"]!.GetValue<string>() == "Acme"), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task A_country_typed_as_country_gets_the_country_picker()
+    {
+        UserFields.GetAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<UserFieldDefinition>>(
+        [
+            .. BuiltInUserFields.Defaults(false).Select(f => f.Key == BuiltInUserFields.Country ? f with { Type = UserFieldType.Country } : f),
+        ]));
+        Api.GetMyProfileAsync(Arg.Any<CancellationToken>()).Returns(new ProfileDto("ada@acme.test", "Ada", "Lovelace", null, Address: new PostalAddress(null, null, null, "DE")));
+        Api.UpdateMyProfileAsync(Arg.Any<UpdateProfileRequest>(), Arg.Any<CancellationToken>())
+            .Returns(c => new ProfileDto("ada@acme.test", "Ada", "Lovelace", null, Address: c.Arg<UpdateProfileRequest>().Address));
+        AddAuthorization().SetAuthorized("Ada");
+        var page = Render<Profile>();
+
+        var country = page.WaitForComponent<Components.Users.CountryField>();
+        country.Instance.Value.ShouldBe("DE");
+        country.Instance.Label.ShouldBe("Country");
+        await page.InvokeAsync(() => country.Instance.ValueChanged.InvokeAsync("FR"));
+        await page.Find("form").SubmitAsync();
+
+        await Api.Received(1).UpdateMyProfileAsync(Arg.Is<UpdateProfileRequest>(r => r.Address!.Country == "FR"), Arg.Any<CancellationToken>());
+    }
+
     private static List<AngleSharp.Dom.IElement> Fields(IRenderedComponent<Profile> page) =>
         [.. page.FindAll("form input[type='text'], form input[type='tel']").Where(i => i.GetAttribute("placeholder") != "Filter")];
 }

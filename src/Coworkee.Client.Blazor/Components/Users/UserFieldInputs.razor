@@ -45,14 +45,8 @@
                     </MudSelect>
                     break;
                 case UserFieldType.Country:
-                    <MudAutocomplete T="string" Label="@label" Value="Text(key)" ValueChanged="v => SetAsync(field, Node(v))" SearchFunc="SearchCountriesAsync"
-                                     ToStringFunc="CountryName" Disabled="disabled" Required="Asked(field)" Clearable="true" ResetValueOnEmptyText="true" Strict="true"
-                                     HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                     AdornmentIcon="@Icons.Material.Outlined.Public">
-                        <ItemTemplate Context="country">
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2"><CountryFlag Code="@country" Alt="" /><span>@CountryName(country)</span></MudStack>
-                        </ItemTemplate>
-                    </MudAutocomplete>
+                    <CountryField Label="@label" Value="@Text(key)" ValueChanged="v => SetAsync(field, Node(v))" Disabled="disabled" Required="Asked(field)"
+                                  HelperText="@Description(field)" Error="error is not null" ErrorText="@error" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     break;
                 case UserFieldType.Consent when Editor == UserFieldEditor.Self:
                     <MudCheckBox T="bool" Label="@UserFieldValues.PlainLabel(label)" Value="Accepted(key)" ValueChanged="v => SetAsync(field, JsonValue.Create(v))"

@@ -12,13 +12,19 @@ public static class UserFieldMeta
 #pragma warning disable BL0005 // MudEx configures the rendered editors through these instances
     /// <summary>
     /// A built-in under its (possibly renamed) label; on the own profile (<see cref="UserFieldEditor.Self"/>) hidden or read only as its definition says.
-    /// Without a definition (an older server) the property keeps its <paramref name="label"/>.
+    /// Without a definition (an older server) the property keeps its <paramref name="label"/>. A built-in typed as <see cref="UserFieldType.Country"/> gets the
+    /// same <see cref="CountryField"/> as the app's country fields.
     /// </summary>
     public static ObjectEditPropertyMeta BuiltIn<T>(ObjectEditMeta<T> meta, Expression<Func<T, object?>> property, string key, string label,
         IReadOnlyList<UserFieldDefinition> fields, CoworkeeLocalizer l, UserFieldEditor editor)
     {
         var field = fields.FirstOrDefault(f => f.Key == key);
         var edit = meta.Property(property).WithLabel(field is null ? label : l[field.Label]);
+        if (field?.Type == UserFieldType.Country)
+        {
+            edit.RenderWith<CountryField, string?>(c => c.Value);
+        }
+
         if (editor == UserFieldEditor.Self && field?.Profile == UserFieldProfile.Hidden)
         {
             edit.Ignore();
