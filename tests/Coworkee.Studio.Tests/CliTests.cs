@@ -8,6 +8,32 @@ namespace Coworkee.Studio.Tests;
 
 public sealed class CliTests
 {
+    [Fact]
+    public async Task Files_of_the_same_name_reach_coworkee_add_under_names_of_their_own()
+    {
+        using var folder = new TempFolder();
+        Directory.CreateDirectory(folder.File("a"));
+        Directory.CreateDirectory(folder.File("b"));
+        File.WriteAllText(folder.File("a/brand.png"), "logo");
+        File.WriteAllText(folder.File("b/brand.png"), "background");
+        var spec = new AppSpec { Name = "Shop", Branding = new BrandingSpec { Logo = folder.File("a/brand.png"), SignInBackground = folder.File("b/brand.png") } };
+        AppSpec? sent = null;
+        var files = new Dictionary<string, string>();
+        var generator = new Generator((start, _, _) =>
+        {
+            var file = start.ArgumentList[start.ArgumentList.IndexOf("--spec") + 1];
+            sent = SpecJson.Read(File.ReadAllText(file));
+            files = Directory.GetFiles(Path.GetDirectoryName(file)!, "*.png").ToDictionary(Path.GetFileName, f => File.ReadAllText(f))!;
+            return Task.FromResult(0);
+        });
+
+        (await generator.ApplyAsync(folder.Path, spec, dryRun: true, new StudioSettings { CliPath = "C:/tools/Coworkee.Cli.dll" }, _ => { }, TestContext.Current.CancellationToken))
+            .ShouldBe(GenerationOutcome.Succeeded);
+
+        (sent!.Branding!.Logo, sent.Branding.SignInBackground).ShouldBe(("brand.png", "brand-2.png"));
+        files.ShouldBe(new Dictionary<string, string> { ["brand.png"] = "logo", ["brand-2.png"] = "background" }, ignoreOrder: true);
+    }
+
     [Theory]
     [InlineData("==> Restoring packages", CliLineKind.Step, "Restoring packages")]
     [InlineData("> dotnet restore", CliLineKind.Command, "dotnet restore")]

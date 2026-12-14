@@ -184,6 +184,40 @@ public sealed class AddTests
     }
 
     [Fact]
+    public void A_corrected_app_json_is_written_back_unless_on_a_dry_run()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("Shop.slnx"), "<Solution />");
+        File.WriteAllText(folder.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj"), "<Project><ItemGroup><PackageReference Include=\"Coworkee.Pdf\" /></ItemGroup></Project>");
+        AppState.Write(folder.Path, Shop(("pdf", false)));
+        var stale = File.ReadAllText(AppState.PathOf(folder.Path));
+        var solution = Solution.Find(folder.Path);
+
+        SpecOptions.Resolve(Commands.AddCommand.Current(solution, dryRun: true))["pdf"].ShouldBe("true");
+        File.ReadAllText(AppState.PathOf(folder.Path)).ShouldBe(stale);
+
+        Commands.AddCommand.Current(solution, dryRun: false);
+        ExistingApp.Read(folder.Path, out var corrected);
+        corrected.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_package_of_a_directory_build_file_counts_like_one_of_a_project()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("Shop.slnx"), "<Solution />");
+        File.WriteAllText(folder.File("src/Shop.Infrastructure/Shop.Infrastructure.csproj"), "<Project />");
+        File.WriteAllText(folder.File("Directory.Build.props"), "<Project><ItemGroup><PackageReference Include=\"Coworkee.Pdf\" /></ItemGroup></Project>");
+        File.WriteAllText(folder.File("src/Directory.Build.targets"), "<Project><ItemGroup><PackageReference Include=\"Coworkee.Chat\" /></ItemGroup></Project>");
+        AppState.Write(folder.Path, Shop(("pdf", true), ("chat", true)));
+
+        ExistingApp.Read(folder.Path, out var corrected);
+
+        corrected.ShouldNotContain("pdf");
+        corrected.ShouldNotContain("chat");
+    }
+
+    [Fact]
     public void Merge_adds_updates_merges_deletes_and_reports_conflicts_without_touching_changed_files()
     {
         using var folder = new TempFolder();
