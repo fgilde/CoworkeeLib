@@ -2,4 +2,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Coworkee.Settings\Coworkee.Settings.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\*.woff2" />
+    <None Include="Fonts\LICENSES\*.txt" Pack="true" PackagePath="Fonts/LICENSES" />
+  </ItemGroup>
 </Project>
