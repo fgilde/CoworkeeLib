@@ -20,6 +20,13 @@ public sealed class OptionTests
         OptionCatalog.All.Select(o => o.Flag).ShouldBeUnique();
     }
 
+    // dotnet new --help shows only the description: an option that works only with another one says so there
+    [Fact]
+    public void Descriptions_of_dependent_parameters_name_the_option_they_need() =>
+        OptionCatalog.All.Where(o => o.TemplateSymbol && o.DependsOn is { } needed
+                && !Parameters.Single(p => p.Name == o.Id).Value.GetProperty("description").GetString()!.Contains(OptionCatalog.Find(needed.Option)!.Flag, StringComparison.Ordinal))
+            .Select(o => $"{o.Id} needs {o.DependsOn}").ShouldBeEmpty();
+
     [Fact]
     public void Flags_are_kebab_case_with_acronyms_kept_together()
     {

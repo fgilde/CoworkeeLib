@@ -203,7 +203,7 @@
       "displayName": "Chat calls",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Audio and video calls and screen sharing from any chat over the open-source LiveKit server the app hosts itself: ring with accept and decline, join a running call, missed and ended calls in the chat. A container locally and on Docker Compose, an Azure Container Instance on Azure."
+      "description": "Audio and video calls and screen sharing from any chat over the open-source LiveKit server the app hosts itself: ring with accept and decline, join a running call, missed and ended calls in the chat. A container locally and on Docker Compose, an Azure Container Instance on Azure. Needs --chat."
     },
     "withCalls": {
       "type": "computed",
@@ -228,7 +228,7 @@
       "displayName": "Database backups",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Backups and restore of the database from the admin pages."
+      "description": "Backups and restore of the database from the admin pages. Needs --database postgres or sqlServer."
     },
     "files": {
       "type": "parameter",
@@ -263,7 +263,7 @@
       "displayName": "Elsa workflows",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Elsa Workflows 3 in the api: its tables in the app's database, its api under /api/elsa for the permission Workflows.Elsa.Manage, activities and triggers for Coworkee workflows. Elsa Studio runs as its own app."
+      "description": "Elsa Workflows 3 in the api: its tables in the app's database, its api under /api/elsa for the permission Workflows.Elsa.Manage, activities and triggers for Coworkee workflows. Elsa Studio runs as its own app. Needs --workflows."
     },
     "withElsa": {
       "type": "computed",
@@ -274,7 +274,7 @@
       "displayName": "Workflow designer",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Elsa Studio, the visual designer, as an app of its own in the app host: signs in at the auth server like the web app, lets in users with the permission Workflows.Elsa.Manage and works with the Elsa API of the api. The app's navigation links to it."
+      "description": "Elsa Studio, the visual designer, as an app of its own in the app host: signs in at the auth server like the web app, lets in users with the permission Workflows.Elsa.Manage and works with the Elsa API of the api. The app's navigation links to it. Needs --elsa."
     },
     "withElsaStudio": {
       "type": "computed",
@@ -292,7 +292,7 @@
       "displayName": "Rule alerts",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Rule alerts: administrators pick an entity and a condition (rows that match a filter, a date that is overdue, no update for days, a field that changed too much) and who hears of it; recipients get notifications in the app and by mail for the rows they may read, open alerts are acknowledged and end by themselves."
+      "description": "Rule alerts: administrators pick an entity and a condition (rows that match a filter, a date that is overdue, no update for days, a field that changed too much) and who hears of it; recipients get notifications in the app and by mail for the rows they may read, open alerts are acknowledged and end by themselves. Needs --notifications."
     },
     "withAlerts": {
       "type": "computed",
@@ -303,7 +303,7 @@
       "displayName": "Document extraction",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Document extraction: the AI reads fields and line items from PDFs, scans and pictures by a schema (a class of the app, an import target or one it proposes), with a confidence and the quote and page of the document for every value; results are stored next to the document, users correct them, and the import wizard takes PDFs and pictures. A panel shows and corrects them next to the file viewer."
+      "description": "Document extraction: the AI reads fields and line items from PDFs, scans and pictures by a schema (a class of the app, an import target or one it proposes), with a confidence and the quote and page of the document for every value; results are stored next to the document, users correct them, and the import wizard takes PDFs and pictures. A panel shows and corrects them next to the file viewer. Needs --ai."
     },
     "withExtraction": {
       "type": "computed",
@@ -367,7 +367,7 @@
       "displayName": "Search engine",
       "datatype": "choice",
       "defaultValue": "elasticsearch",
-      "description": "The engine behind the search index: Elasticsearch, OpenSearch (its open-source fork with the same API) or Meilisearch (light, one small container). Each runs as a container in the app host and deploys with the app.",
+      "description": "The engine behind the search index: Elasticsearch, OpenSearch (its open-source fork with the same API) or Meilisearch (light, one small container). Each runs as a container in the app host and deploys with the app. Needs --elasticsearch.",
       "choices": [
         {
           "choice": "elasticsearch",
@@ -435,7 +435,7 @@
       "displayName": "AI provider",
       "datatype": "choice",
       "defaultValue": "anthropic",
-      "description": "Model provider of the assistant (with the AI assistant); changeable later on the AI page of the app.",
+      "description": "Model provider of the assistant (with the AI assistant); changeable later on the AI page of the app. Needs --ai.",
       "choices": [
         {
           "choice": "anthropic",
@@ -515,7 +515,7 @@
       "displayName": "AI model",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Model of the AI provider (Azure OpenAI: the deployment name); empty takes the provider's default. The key never goes into the spec: user secrets of the app host, Parameters:ai-apikey.",
+      "description": "Model of the AI provider (Azure OpenAI: the deployment name); empty takes the provider's default. The key never goes into the spec: user secrets of the app host, Parameters:ai-apikey. Needs --ai.",
       "replaces": "COWORKEE_AI_MODEL"
     },
     "aiEndpoint": {
@@ -523,7 +523,7 @@
       "displayName": "AI endpoint",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Base address of the AI provider, for Azure OpenAI, openAICompatible or a provider behind a proxy; empty takes the provider's address.",
+      "description": "Base address of the AI provider, for Azure OpenAI, openAICompatible or a provider behind a proxy; empty takes the provider's address. Needs --ai.",
       "replaces": "COWORKEE_AI_ENDPOINT"
     },
     "redis": {
@@ -545,7 +545,7 @@
       "displayName": "OCR / text extraction",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "An Apache Tika container with Tesseract in the app host and in a deployment: document extraction reads the text of PDFs and Office files page by page and recognises the text of scans and pictures (English and German by default) before the AI reads it. Without it plain text is read directly and other files go to the AI model as they are."
+      "description": "An Apache Tika container with Tesseract in the app host and in a deployment: document extraction reads the text of PDFs and Office files page by page and recognises the text of scans and pictures (English and German by default) before the AI reads it. Without it plain text is read directly and other files go to the AI model as they are. Needs --extraction."
     },
     "withOcr": {
       "type": "computed",
@@ -577,28 +577,28 @@
       "displayName": "Redis Commander",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Redis Commander next to the Redis container: keys, values and a console in the browser. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status."
+      "description": "Redis Commander next to the Redis container: keys, values and a console in the browser. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status. Needs --redis."
     },
     "redisInsight": {
       "type": "parameter",
       "displayName": "RedisInsight",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "RedisInsight next to the Redis container: Redis' own UI with a key browser, memory analysis, a profiler and a workbench. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status."
+      "description": "RedisInsight next to the Redis container: Redis' own UI with a key browser, memory analysis, a profiler and a workbench. Sign-in at the app's auth server through oauth2-proxy; only administrators of the system tenant get in. Linked on the Services page and on the cache card of the system status. Needs --redis."
     },
     "kibana": {
       "type": "parameter",
       "displayName": "Kibana",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Kibana next to the Elasticsearch container (OpenSearch Dashboards with OpenSearch), to look into the search indexes. Sign-in at the app's auth server through oauth2-proxy (with Keycloak when it is on); only administrators of the system tenant get in. Meilisearch brings its own web interface instead."
+      "description": "Kibana next to the Elasticsearch container (OpenSearch Dashboards with OpenSearch), to look into the search indexes. Sign-in at the app's auth server through oauth2-proxy (with Keycloak when it is on); only administrators of the system tenant get in. Meilisearch brings its own web interface instead. Needs --elasticsearch."
     },
     "openWebUI": {
       "type": "parameter",
       "displayName": "Open WebUI",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Open WebUI next to the Ollama container: a chat in the browser over the local models. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant."
+      "description": "Open WebUI next to the Ollama container: a chat in the browser over the local models. Sign-in with the app's administrator, or at the app's auth server for administrators of the system tenant. Needs --ai-provider ollama."
     },
     "aspireUI": {
       "type": "parameter",
@@ -644,7 +644,7 @@
       "displayName": "AirWorks packages",
       "datatype": "choice",
       "defaultValue": "bundled",
-      "description": "Where the AirWorks client takes @coworkee/client and @coworkee/airworks from: the tarballs inside the template (no npm registry needed for them) or npm in the version of the template.",
+      "description": "Where the AirWorks client takes @coworkee/client and @coworkee/airworks from: the tarballs inside the template (no npm registry needed for them) or npm in the version of the template. Needs --airworks.",
       "choices": [
         { "choice": "bundled", "description": "The tarballs inside the template, in ClientApp/vendor." },
         { "choice": "npm", "description": "npm, the version of this template." }
@@ -655,7 +655,7 @@
       "displayName": "AirWorks app launcher",
       "datatype": "choice",
       "defaultValue": "menu",
-      "description": "How the start button of the AirWorks desktop shows the apps: the start menu sliding in from the side, or a full-screen grid of large icons over the blurred desktop with search and keyboard navigation. Coworkee:AirWorks:Launcher of the AirWorks host; users can switch it in the desktop settings.",
+      "description": "How the start button of the AirWorks desktop shows the apps: the start menu sliding in from the side, or a full-screen grid of large icons over the blurred desktop with search and keyboard navigation. Coworkee:AirWorks:Launcher of the AirWorks host; users can switch it in the desktop settings. Needs --airworks.",
       "choices": [
         { "choice": "menu", "description": "The start menu slides in from the side." },
         { "choice": "overlay", "description": "A full-screen app grid over the blurred desktop." }
@@ -879,7 +879,7 @@
       "displayName": "Sign-in media",
       "datatype": "string",
       "defaultValue": "",
-      "description": "Image or video of the second background (beside the form, the poster or the cards behind): a local file (copied into the web client) or an http(s) address.",
+      "description": "Image or video of the second background (beside the form, the poster or the cards behind): a local file (copied into the web client) or an http(s) address. Needs --sign-in-layout Split, Slide, Poster or Stack, or --loading-screen SignInMedia.",
       "replaces": "COWORKEE_SIGNIN_MEDIA"
     },
     "signInMediaSide": {
@@ -887,7 +887,7 @@
       "displayName": "Sign-in media side",
       "datatype": "choice",
       "defaultValue": "Left",
-      "description": "Side of the sign-in media, the poster or the floating panel.",
+      "description": "Side of the sign-in media, the poster or the floating panel. Needs --sign-in-layout Split, Slide, Spotlight or Poster.",
       "choices": [
         {
           "choice": "Left",
