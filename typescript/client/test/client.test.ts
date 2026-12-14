@@ -70,6 +70,27 @@ test('the OpenAPI document names the sign-in provider endpoints', async () => {
   assert.equal(calls[0].method, 'PUT');
 });
 
+test('the OpenAPI document names the user field endpoints', async () => {
+  const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+  assert.ok(document.paths['/api/v1/identity/user-fields'].get);
+  assert.ok(document.paths['/api/v1/identity/user-fields'].post);
+  assert.ok(document.paths['/api/v1/identity/user-fields/admin'].get);
+  assert.ok(document.paths['/api/v1/identity/user-fields/order'].put);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}'].put);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/override'].delete);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/archive'].post);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/restore'].post);
+  assert.ok(document.paths['/api/v1/identity/user-fields/{key}/values'].delete);
+  assert.ok(document.components.schemas.UserDto.properties.properties);
+
+  const calls: Call[] = [];
+  const api = createCoworkeeClient({ baseUrl: 'https://app.test', fetch: fakeFetch(json([{ key: 'company', label: 'Company', type: 'Text' }]), calls) });
+  const fields = unwrap(await api.GET('/api/v1/identity/user-fields'));
+
+  assert.equal(fields[0].key, 'company');
+  assert.equal(calls[0].url, 'https://app.test/api/v1/identity/user-fields');
+});
+
 test('the OpenAPI document names the environment endpoints', async () => {
   const document = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
   assert.ok(document.paths['/api/v1/admin/environment'].get);

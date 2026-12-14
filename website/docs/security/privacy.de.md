@@ -45,11 +45,13 @@ Danach wird der zwischengespeicherte Sicherheitsstempel auf jeder Instanz verwor
 
 Der Verlauf beantwortet, *was mit welchem Datensatz wann geschah, und ob eine Person oder das System es tat*. Das bleibt: Es ist der Nachweis des Mandanten, und ihn zu löschen ließe ein Löschen Änderungen verbergen. *Wer* die Person war und was der Verlauf über sie festgehalten hat, geht: Seine ID wird zum Platzhalter, und die Werte seiner eigenen Datensätze (sein Benutzer, seine Mitgliedschaften, die Kommentare, Nachrichten, Einstellungen und andere Datensätze, die er angelegt hat und die nicht mehr existieren) werden `***`. Werte von Datensätzen, die bleiben (ein Auftrag, den er bearbeitet hat), bleiben, ohne seine ID und Adresse. Namen des Benutzers, die andere als Freitext eingegeben haben, werden nicht gesucht.
 
+Der Nachweis einer [Einwilligung](user-fields.md#einwilligungen) ist der eigene Audit-Verlauf des Benutzers: jede Annahme und jeder Widerruf ist eine Änderung seines Benutzers mit Zeitpunkt und Version. Eine Löschung nimmt diese Werte heraus wie jeden anderen Wert seines Benutzers.
+
 ## Eingebaute Abschnitte
 
 | Abschnitt | Modul | Im Export | Löschen |
 |---|---|---|---|
-| `profile` | Identity | Name, E-Mail, Telefon, Adresse, Bild, Zwei-Faktor an oder aus, Rollen, Gruppen, externe Anmeldungen, Passkeys (Name, Datum, Sicherungsstatus), `claims`, eigene `permissionGrants`, `resourcePermissions` (Typ, ID, Rolle), `selectedGroups` | Benutzer gelöscht samt Rollen, Claims, Anmeldungen, Tokens, Passkeys, Mitgliedschaften und Gruppenauswahl (Kaskade); eigene Berechtigungen und Ressourcen-Berechtigungen gelöscht |
+| `profile` | Identity | Name, E-Mail, Telefon, Adresse, die Werte der [Benutzerfelder](user-fields.md) (`properties`, Einwilligungen mit Datum und Version), Bild, Zwei-Faktor an oder aus, Rollen, Gruppen, externe Anmeldungen, Passkeys (Name, Datum, Sicherungsstatus), `claims`, eigene `permissionGrants`, `resourcePermissions` (Typ, ID, Rolle), `selectedGroups` | Benutzer gelöscht samt Rollen, Claims, Anmeldungen, Tokens, Passkeys, Mitgliedschaften und Gruppenauswahl (Kaskade); eigene Berechtigungen und Ressourcen-Berechtigungen gelöscht |
 | `sessions` | Identity | [Sitzungen](clients.md#sitzungen) (App, Gerät, Browser, User-Agent, IP-Adresse, Beginn, letzte Aktivität, Ende und Grund) | seine Sitzungen gelöscht; Sitzungen anderer, als die er angemeldet war oder die er beendet hat, behalten das mit dem Platzhalter |
 | `apiKeys` | Identity | [API-Schlüssel](api-keys.md) (Name, Präfix, Berechtigungen, Daten, letzte Nutzung), nie der Hash | seine Schlüssel gelöscht; Schlüssel anderer, die er widerrufen hat, behalten den Widerruf mit dem Platzhalter |
 | `signIns` | Auth-Server | freigegebene Clients | Freigaben und Tokens gelöscht, jede Sitzung endet |

@@ -2,8 +2,8 @@
 
 Neue Benutzer registrieren sich selbst auf dem Auth-Server mit einem Assistenten. Er wird wie die übrigen Kontoseiten auf dem Server gerendert und braucht kein Skript:
 
-1. **Konto**: E-Mail und Passwort (geprüft gegen die Passwortregeln).
-2. **Persönliche Daten**: Vor- und Nachname, Telefon und, wenn verlangt, die Postanschrift.
+1. **Konto**: E-Mail und Passwort (geprüft gegen die Passwortregeln), dazu die [Benutzerfelder](user-fields.md) dieses Schritts.
+2. **Persönliche Daten**: Vor- und Nachname, Telefon und, wenn verlangt, die Postanschrift, dazu die Benutzerfelder der App, die die Registrierung abfragt (Firma, Land, Einwilligungen, ...). Der Schritt entfällt, wenn er nichts zeigt.
 3. **Rolle**: nur wenn Rollen zur Registrierung angeboten werden; der Benutzer darf mehrere wählen.
 4. **Dokumente** oder **Zusammenfassung**: alle Eingaben im Überblick, dazu ein Upload je Dokument-Slot, wenn Dokumente verlangt sind. Browser behalten eine gewählte Datei nicht über mehrere Seiten, darum kommen die Dokumente mit dem letzten Absenden.
 
@@ -57,7 +57,8 @@ Standardwerte für eine neue Installation kommen aus der Konfiguration, zum Beis
 
 | Einstellung | Bedeutung |
 |---|---|
-| `RequireAddress` | Straße, PLZ, Ort und Land sind in Schritt 2 Pflicht |
+| `RequireAddress` | Straße, PLZ, Ort und Land sind in Schritt 2 Pflicht (der Standard der eingebauten Adressfelder; eine Änderung auf der Seite *Benutzerfelder* geht vor) |
+| `NameEntry` | `Separate` (Standard): Vor- und Nachname als zwei Felder; `Single`: ein Feld *Vollständiger Name*, beim ersten Leerzeichen geteilt; auch auf der Seite *Anmeldung*, Reiter *Registrierung* |
 | `AllowedEmails` | Muster mit `*`, zu denen eine Adresse passen muss, um sich zu registrieren; leer erlaubt alle |
 | `Password` | die `PasswordOptions` von ASP.NET Core Identity; die Standards der [Passwortregel-Einstellungen](clients.md#passwortregeln-und-sperre), die für jedes Passwort gelten, auch für die von Admins gesetzten |
 | `RequireDocuments` | zeigt die Dokument-Uploads |
@@ -153,7 +154,7 @@ Bei einer externen Anmeldung sucht der Auth-Server den Benutzer über den verkn�
 
 Liefert der Anbieter nicht alles, was die Registrierung verlangt, geht ein neuer Benutzer durch einen kurzen Schritt auf dem Auth-Server, bevor ein Konto oder eine Sitzung entsteht. Es ist der Assistent ohne den Kontoschritt: die E-Mail kommt vom Anbieter, die Namen werden daraus vorbelegt.
 
-- **Persönliche Daten**, wenn der Anbieter keinen Vor- oder Nachnamen geschickt hat oder `RequireAddress` an ist,
+- **Persönliche Daten**, wenn ein Feld leer ist, das die Registrierung verlangt: der Anbieter hat keinen Vor- oder Nachnamen geschickt, `RequireAddress` ist an, oder ein Pflicht-[Benutzerfeld](user-fields.md) der App (Felder des Kontoschritts werden hier ebenfalls abgefragt),
 - **Rolle**, wenn Rollen zur Registrierung angeboten werden,
 - **Dokumente**, wenn `RequireDocuments` an ist.
 

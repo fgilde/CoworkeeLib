@@ -2,8 +2,8 @@
 
 New users register themselves on the auth server with a wizard. It is server-rendered like the other account pages and needs no script:
 
-1. **Account**: email and password (checked against the password rules).
-2. **Personal data**: first and last name, phone and, when required, the postal address.
+1. **Account**: email and password (checked against the password rules), plus the [user fields](user-fields.md) placed on this step.
+2. **Personal data**: first and last name, phone and, when required, the postal address, plus the user fields of the app asked at registration (company, country, consents, ...). The step is skipped when it shows nothing.
 3. **Role**: only when roles are offered for registration; the user may pick several.
 4. **Documents** or **Summary**: the summary of everything entered, plus one upload per document slot when documents are required. Browsers cannot keep a chosen file across pages, so the documents come with the final submit.
 
@@ -57,7 +57,8 @@ Defaults for a fresh installation come from configuration, for example `Coworkee
 
 | Setting | Meaning |
 |---|---|
-| `RequireAddress` | street, zip code, city and country are required in step 2 |
+| `RequireAddress` | street, zip code, city and country are required in step 2 (the default of the built-in address fields; a change on the page *User fields* wins) |
+| `NameEntry` | `Separate` (default): first and last name as two fields; `Single`: one field *Full name*, split at the first blank; also on the page *Sign-in*, tab *Registration* |
 | `AllowedEmails` | patterns with `*` an address must match to register; empty allows all |
 | `Password` | ASP.NET Core Identity's `PasswordOptions`; the defaults of the [password rule settings](clients.md#password-rules-and-lockout), which apply to every password, also the ones admins set |
 | `RequireDocuments` | shows the document uploads |
@@ -153,7 +154,7 @@ On an external sign-in the auth server looks for the user by the linked login, t
 
 When the provider does not deliver everything the registration asks for, a new user goes through a short completion step on the auth server before an account or a session exists. It is the wizard without the account step: the email comes from the provider, the names are filled in from it.
 
-- **Personal data** when the provider sent no first or last name, or `RequireAddress` is on,
+- **Personal data** when a field the registration requires is empty: the provider sent no first or last name, `RequireAddress` is on, or a required [user field](user-fields.md) of the app (fields of the account step are asked here too),
 - **Role** when roles are offered for registration,
 - **Documents** when `RequireDocuments` is on.
 

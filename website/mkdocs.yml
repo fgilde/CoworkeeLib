@@ -122,6 +122,7 @@ plugins:
             Sign-in providers: Anmeldeanbieter
             Clients, sessions and password rules: Clients, Sitzungen und Passwortregeln
             Registration and sign-in rules: Registrierung und Anmelderegeln
+            User fields: Benutzerfelder
             Sign-in pages and designs: Anmeldeseiten und Designs
             Privacy and personal data: Datenschutz und personenbezogene Daten
             Rate limiting: Rate Limiting
@@ -259,6 +260,7 @@ nav:
       - Passkeys: security/passkeys.md
       - Clients, sessions and password rules: security/clients.md
       - Registration and sign-in rules: security/registration.md
+      - User fields: security/user-fields.md
       - Sign-in pages and designs: security/sign-in-pages.md
       - Captcha: security/captcha.md
       - API keys: security/api-keys.md

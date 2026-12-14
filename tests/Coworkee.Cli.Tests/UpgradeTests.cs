@@ -379,5 +379,22 @@ public sealed class UpgradeTests
             .ShouldBe(["tests/Shop.Tests/SettingsTests.cs", "src/Shop.Auth/Pages/Account/Login.cshtml", "src/Shop.Auth/Pages/Account/Register.cshtml.cs"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Update_to_0_1_58_names_the_user_fields_migration_and_points_at_own_registration_steps()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/_RegisterProfile.cshtml"), "<input asp-for=\"Input.FirstName\" />");
+        File.WriteAllText(folder.File("src/Shop.Auth/Pages/Account/Login.cshtml"), "<input asp-for=\"Input.Email\" />");
+
+        var rule = UpgradeRules.Between("0.1.57", "0.1.58").ShouldHaveSingleItem();
+
+        rule.NeedsMigration.ShouldBeTrue();
+        rule.Breaking!.ShouldContain(b => b.Contains("cw.UserFields") && b.Contains("Users.Properties"));
+        rule.Breaking!.ShouldContain(b => b.Contains("/api/v1/identity/user-fields"));
+        rule.Breaking!.ShouldContain(b => b.Contains("yyyy-MM-dd"));
+        rule.Manual!.Where(m => m.Text.Contains("_UserFields")).SelectMany(m => UpgradeRules.Manual(folder.Path, m)).Select(h => h.File)
+            .ShouldBe(["src/Shop.Auth/Pages/Account/_RegisterProfile.cshtml"]);
+    }
+
     private static string Read(string root, string path) => File.ReadAllText(Path.Combine(root, path));
 }
