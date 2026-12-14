@@ -99,6 +99,17 @@ public sealed partial class AuthBrandingProvider(
             LogoSize = Defined(design.LogoSize),
             ProviderButtons = Defined(design.ProviderButtons),
             ProviderButtonColors = Defined(design.ProviderButtonColors),
+            BackgroundVideoUrl = SafeUrl(design.BackgroundVideoUrl) is { } video && AuthBranding.IsVideo(video) ? video : null,
+            FieldStyle = Defined(design.FieldStyle),
+            Font = SignInFontFamilies.Canonical(design.Font),
+            FontUrl = SafeUrl(design.FontUrl) is { } font && AuthBranding.HasExtension(font, FontExtensions) ? font : null,
+            Corners = Defined(design.Corners),
+            LogoUrl = SafeUrl(design.LogoUrl),
+            CardLogoUrl = SafeUrl(design.CardLogoUrl),
+            LogoPlacement = Defined(design.LogoPlacement),
+            Accent = SignInAccent.IsValid(design.Accent) ? design.Accent!.ToLowerInvariant() : null,
+            LanguageSwitch = Defined(design.LanguageSwitch),
+            ProviderPlacement = Defined(design.ProviderPlacement),
             // plain text, encoded where the pages show it
             ShowAppName = design.ShowAppName,
             Texts = design.Texts ?? new SignInTexts(),
@@ -106,6 +117,8 @@ public sealed partial class AuthBrandingProvider(
         look.Normalize(keepLayout: true);
         return look;
     }
+
+    private static readonly string[] FontExtensions = [".woff2", ".woff", ".ttf", ".otf"];
 
     private static T? Defined<T>(T? value) where T : struct, Enum => value is { } v && Enum.IsDefined(v) ? v : null;
 

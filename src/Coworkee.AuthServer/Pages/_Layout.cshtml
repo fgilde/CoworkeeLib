@@ -17,6 +17,10 @@
   {
     <style>@Html.Raw(css)</style>
   }
+  @if (brand.FontCss is { } fonts)
+  {
+    <style>@Html.Raw(fonts)</style>
+  }
   <script src="@Coworkee.AuthServer.AuthAssets.Url("auth.js")" defer></script>
   <script src="@Coworkee.AuthServer.AuthAssets.Url("passkey.js")" defer></script>
 </head>

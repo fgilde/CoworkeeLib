@@ -188,12 +188,14 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
     /// The account pages load their scripts from the own origin only (passkeys included) and style inline; after sign-in the browser follows redirects to the clients, which
     /// browsers check against form-action, so the clients' origins are allowed there. Logos and the design's image or video from elsewhere
     /// add their origins to img-src and media-src, the providers' own icons (<paramref name="iconUrls"/>) to img-src. The <see cref="SignInPreview"/> and the captcha test may be framed by the clients' origins as well.
-    /// The sign-in providers' origins (<see cref="ExternalSchemes.Origins"/>) are allowed in form-action too.
+    /// The sign-in providers' origins (<see cref="ExternalSchemes.Origins"/>) are allowed in form-action too. A design's own font file from elsewhere
+    /// (<paramref name="fontUrls"/>) adds font-src with its origin; without one the policy has no font-src (default-src 'self' serves the bundled fonts).
     /// </summary>
     internal static string ContentSecurityPolicy(
         AuthServerOptions options, StoredClients stored, IReadOnlyCollection<string>? providerOrigins = null, IReadOnlyCollection<string?>? mediaUrls = null, bool framed = false,
-        IReadOnlyCollection<string?>? iconUrls = null)
+        IReadOnlyCollection<string?>? iconUrls = null, IReadOnlyCollection<string?>? fontUrls = null)
     {
+        var fonts = (fontUrls ?? []).Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var clientOrigins = ClientOrigins(options, stored);
         var clients = clientOrigins.Concat(providerOrigins ?? []).Distinct(StringComparer.OrdinalIgnoreCase);
         mediaUrls ??= [];
@@ -202,6 +204,7 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
         var media = mediaUrls.Where(Clients.ClientApp.IsWebAddress).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct(StringComparer.OrdinalIgnoreCase);
         var ancestors = FrameAncestors(options, stored, framed);
         return $"default-src 'self'; script-src 'self' {FormPostScriptHash}; style-src 'self' 'unsafe-inline'; img-src {string.Join(' ', ["'self'", "data:", .. logos])}; media-src {string.Join(' ', ["'self'", .. media])}; "
+            + (fonts.Count == 0 ? string.Empty : $"font-src {string.Join(' ', ["'self'", .. fonts])}; ")
             + "object-src 'none'; base-uri 'self'; "
             + $"frame-ancestors {(ancestors.Count == 0 ? "'none'" : string.Join(' ', ancestors))}; form-action {string.Join(' ', ["'self'", .. clients])}";
     }
@@ -256,23 +259,25 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
             cancellationToken: context.RequestAborted);
 
     // only the account pages show the design; administrators may change its media in the app
-    private static async Task<string?[]> MediaUrlsAsync(Microsoft.AspNetCore.Http.HttpContext context, AuthServerOptions options)
+    private static async Task<(string?[] Media, string?[] Fonts)> DesignUrlsAsync(Microsoft.AspNetCore.Http.HttpContext context, AuthServerOptions options)
     {
         if (!context.Request.Path.StartsWithSegments("/Account"))
         {
-            return [];
+            return ([], []);
         }
 
+        Coworkee.Contracts.Theming.SignInDesign design;
         try
         {
-            var design = (await context.RequestServices.GetRequiredService<AuthBrandingProvider>().GetAsync(context.RequestAborted)).Design;
-            return [design.MediaUrl, design.BackgroundUrl];
+            design = (await context.RequestServices.GetRequiredService<AuthBrandingProvider>().GetAsync(context.RequestAborted)).Design;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // before the database is migrated
-            return [options.Design.MediaUrl, options.Design.BackgroundUrl];
+            design = AuthBrandingProvider.Checked(options.Design);
         }
+
+        return ([design.MediaUrl, design.BackgroundUrl, design.BackgroundVideoUrl, design.LogoUrl, design.CardLogoUrl], [design.FontUrl]);
     }
 
     internal static X509Certificate2 Load(CertificateOptions certificate) => certificate switch
@@ -309,8 +314,9 @@ public sealed class CoworkeeAuthServerModule : CoworkeeModule, IWebModule
 
             // before UseAuthentication: registers the providers' schemes, so their callbacks find a handler
             var providers = await context.RequestServices.GetRequiredService<ExternalSchemes>().GetAsync(context.RequestAborted);
+            var (media, fonts) = await DesignUrlsAsync(context, options);
             headers.ContentSecurityPolicy = ContentSecurityPolicy(options, await StoredClientsAsync(context), ExternalSchemes.Origins(providers),
-                await MediaUrlsAsync(context, options), framed, [.. providers.Select(p => p.Options.IconUrl)]);
+                media, framed, [.. providers.Select(p => p.Options.IconUrl)], fonts);
             if (context.Request.Path.StartsWithSegments("/Account"))
             {
                 await context.RequestServices.GetRequiredService<Coworkee.Account.PasswordPolicy>()

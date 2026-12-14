@@ -1,6 +1,7 @@
 using System.Globalization;
 using Coworkee.Contracts.Configuration;
 using Coworkee.Contracts.Theming;
+using Coworkee.Theming;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 
@@ -73,6 +74,16 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
                 style.AddRange(Enumerable.Range(0, 3).Select(i => $"--aurora-{i + 1}:{colors[(i * Math.Max(colors.Count - 1, 1) / 2) % colors.Count]}"));
             }
 
+            if (Design.Corners is { } corners && corners != SignInCorners.Round)
+            {
+                style.Add(corners == SignInCorners.Soft ? "--radius:4px" : "--radius:0");
+            }
+
+            if (Design.Accent is { } accent)
+            {
+                style.Add($"--signal:{accent};--on-signal:{SignInAccent.ContrastText(accent)}");
+            }
+
             return style.Count == 0 ? null : string.Join(';', style);
         }
     }
@@ -89,7 +100,18 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
         PanelFill is null ? null : SignInFills.IsDark(Design.PanelFill) switch { true => "panel-dark", false => "panel-light", _ => null },
         GlassSurface ? "surface-glass" : null,
         Aurora ? "with-aurora" : null,
+        Design.FieldStyle switch { SignInFieldStyle.Floating => "fields-floating", SignInFieldStyle.Inline => "fields-inline", _ => null },
     }.OfType<string>());
+
+    /// <summary>
+    /// The <c>@font-face</c> rules of the design's font (its own file, else a bundled family) and <c>--font</c> on &lt;body&gt;; null without either.
+    /// Here rather than in <see cref="Style"/>: the attribute would encode the quotes of the family name.
+    /// </summary>
+    public string? FontCss => Design.FontUrl is { } url ? SignInFonts.CustomFaceCss(url) + FontVariable(SignInFonts.CustomFamily)
+        : Design.Font is { } font ? SignInFonts.FaceCss(font, AuthAssets.BasePath + "/fonts/") + FontVariable(font)
+        : null;
+
+    private static string FontVariable(string family) => $"body{{--font:\"{family}\",system-ui,sans-serif}}";
 
     /// <summary>The darkening of background 1 in percent, 0 for layouts without it.</summary>
     public int Dim => Options.Dim ? Design.BackgroundDim ?? 0 : 0;
@@ -104,7 +126,9 @@ public sealed record AuthBranding(string AppName, string? LogoUrl, string? Css, 
         _ => "var(--surface)",
     };
 
-    private static bool IsVideo(string? url) => url is not null && VideoExtensions.Any(e => url.Split('?', '#')[0].EndsWith(e, StringComparison.OrdinalIgnoreCase));
+    internal static bool IsVideo(string? url) => url is not null && HasExtension(url, VideoExtensions);
+
+    internal static bool HasExtension(string url, string[] extensions) => extensions.Any(e => url.Split('?', '#')[0].EndsWith(e, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>A theme the sign-in page may show: its logo as data URL, its colors as <see cref="AuthBranding.Css"/> and the key of the sign-in design it names.</summary>

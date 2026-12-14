@@ -375,3 +375,28 @@ form.passkey { margin-top: 12px; }
 form[data-passkey] button { display: flex; align-items: center; justify-content: center; gap: 8px; }
 form[data-passkey] button svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 details summary { cursor: pointer; font-size: 14px; color: var(--signal); margin-top: 4px; }
+
+/* field styles of a design (SignInLook.FieldStyle); the markup stays the same. A label floats or takes the left column only when a field follows it */
+body.fields-floating form label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) {
+  position: relative; z-index: 1; width: fit-content; margin: 14px 0 -22px 13px; font-size: 11px; line-height: 16px; pointer-events: none;
+}
+body.fields-floating form :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea, .password input) { padding-top: 22px; padding-bottom: 6px; }
+body.fields-inline form:not(.external, .passkey) { display: grid; grid-template-columns: minmax(8rem, 35%) 1fr; gap: 12px 16px; align-items: center; }
+body.fields-inline form:not(.external, .passkey) > * { grid-column: 1 / -1; }
+body.fields-inline form:not(.external, .passkey) label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) { grid-column: 1; margin: 0; }
+body.fields-inline form:not(.external, .passkey) label:has(+ textarea) { align-self: start; padding-top: 12px; }
+body.fields-inline form:not(.external, .passkey) :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea, .password, .hint, .caps) { grid-column: 2; }
+body.fields-inline form :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea) { background: color-mix(in srgb, var(--ink) 6%, var(--surface)); border-color: transparent; }
+body.fields-inline form :is(.check, .consent, .links, .captcha, .pow-captcha, .choice, .actions, .error, .divider) { grid-column: 1 / -1; }
+body.fields-inline form :is(.check, .consent) { margin: 4px 0; }
+body.fields-inline form .hint { margin: -6px 0 0; }
+body.fields-inline form :is(.row, .row > div) { display: contents; }
+@media (max-width: 599.98px) {
+  body.fields-inline form:not(.external, .passkey) { display: block; }
+  body.fields-inline form:not(.external, .passkey) label:has(+ input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), + select, + textarea, + .password) { margin: 16px 0 6px; }
+  body.fields-inline form:not(.external, .passkey) label:has(+ textarea) { padding-top: 0; }
+  body.fields-inline form :is(.check, .consent) { margin: 16px 0; }
+  body.fields-inline form .hint { margin: 0 0 6px; }
+  body.fields-inline form .row { display: grid; }
+  body.fields-inline form .row > div { display: block; }
+}
