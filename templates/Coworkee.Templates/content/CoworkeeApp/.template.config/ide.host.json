@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json.schemastore.org/ide.host.json",
+  "icon": "icon.png",
+  "defaultSymbolVisibility": false,
+  "symbolInfo": [
+    {
+      "id": "samples",
+      "isVisible": true
+    },
+    {
+      "id": "tests",
+      "isVisible": true
+    },
+    {
+      "id": "theme",
+      "isVisible": true
+    },
+    {
+      "id": "colorMode",
+      "isVisible": true
+    },
+    {
+      "id": "signInLayout",
+      "isVisible": true
+    },
+    {
+      "id": "registration",
+      "isVisible": true
+    },
+    {
+      "id": "aiProvider",
+      "isVisible": true
+    },
+    {
+      "id": "keycloak",
+      "isVisible": true
+    },
+    {
+      "id": "redis",
+      "isVisible": true
+    },
+    {
+      "id": "storage",
+      "isVisible": true
+    },
+    {
+      "id": "grafana",
+      "isVisible": true
+    },
+    {
+      "id": "webDataStudio",
+      "isVisible": true
+    },
+    {
+      "id": "pwa",
+      "isVisible": true
+    },
+    {
+      "id": "githubActions",
+      "isVisible": true
+    },
+    {
+      "id": "devcontainer",
+      "isVisible": true
+    }
+  ]
+}

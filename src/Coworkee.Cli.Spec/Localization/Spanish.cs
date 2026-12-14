@@ -1463,5 +1463,7 @@ public static class Spanish
         ["Open this app to change it"] = "Abrir esta app para cambiarla",
         ["The entities the app has stay as they are; new modules and entities are generated when you apply the changes."] = "Las entidades que ya tiene la app se quedan como están; los nuevos módulos y entidades se generan al aplicar los cambios.",
         ["The users and roles of an existing app are seeded already; change them in the app (Administration) or in its DemoSeed.cs. They are shown here for reference."] = "Los usuarios y roles de una app existente ya están creados; cámbialos en la app (Administración) o en su DemoSeed.cs. Aquí se muestran solo como referencia.",
+        ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Host de aplicación Aspire, API, servidor de autenticación, Blazor WebAssembly con BFF y Postgres, SQL Server o SQLite, construido sobre los paquetes de Coworkee.",
+        ["File system"] = "Sistema de archivos",
     };
 }

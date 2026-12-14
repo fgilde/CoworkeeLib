@@ -1463,5 +1463,7 @@ public static class Dutch
         ["Open this app to change it"] = "Deze app openen om hem te wijzigen",
         ["The entities the app has stay as they are; new modules and entities are generated when you apply the changes."] = "De entiteiten die de app al heeft blijven zoals ze zijn; nieuwe modules en entiteiten worden gegenereerd wanneer je de wijzigingen toepast.",
         ["The users and roles of an existing app are seeded already; change them in the app (Administration) or in its DemoSeed.cs. They are shown here for reference."] = "De gebruikers en rollen van een bestaande app zijn al aangemaakt; wijzig ze in de app (Beheer) of in haar DemoSeed.cs. Ze staan hier alleen ter referentie.",
+        ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Aspire-apphost, API, authenticatieserver, Blazor WebAssembly met BFF en Postgres, SQL Server of SQLite, gebouwd op de Coworkee-pakketten.",
+        ["File system"] = "Bestandssysteem",
     };
 }

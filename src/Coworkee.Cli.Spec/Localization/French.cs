@@ -1458,5 +1458,7 @@ public static class French
         ["Open this app to change it"] = "Ouvrir cette application pour la modifier",
         ["The entities the app has stay as they are; new modules and entities are generated when you apply the changes."] = "Les entités existantes de l'application restent inchangées ; les nouveaux modules et entités sont générés quand vous appliquez les modifications.",
         ["The users and roles of an existing app are seeded already; change them in the app (Administration) or in its DemoSeed.cs. They are shown here for reference."] = "Les utilisateurs et rôles d'une application existante sont déjà créés ; modifiez-les dans l'application (Administration) ou dans son DemoSeed.cs. Ils sont affichés ici à titre indicatif.",
+        ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Hôte d'application Aspire, API, serveur d'authentification, Blazor WebAssembly avec BFF et Postgres, SQL Server ou SQLite, bâti sur les paquets Coworkee.",
+        ["File system"] = "Système de fichiers",
     };
 }
