@@ -76,4 +76,28 @@ public sealed partial class SignInConfigurationTests
 
         page.Find("[data-testid='sign-in-texts'] [data-testid='sign-in-live-preview']").GetAttribute("src")!.ShouldStartWith("/bff/sign-in-preview?design=");
     }
+
+    // without an active design For(null) is the default design itself, list of designs included: the address would outgrow the auth server's limit
+    [Fact]
+    public async Task The_previews_leave_out_the_list_of_designs()
+    {
+        Api.GetAppConfigurationAsync(SignInDesign.Section, Arg.Any<CancellationToken>()).Returns(Design(new SignInDesign
+        {
+            Layout = SignInLayouts.Card,
+            Designs = [.. Enumerable.Range(0, 5).Select(i => new NamedSignInDesign { Key = $"d{i}", Name = $"Design {i}", Layout = SignInLayouts.Split, Accent = "#002c61" })],
+        }));
+        var dialogs = Render<MudDialogProvider>();
+        var page = RenderPage();
+        page.WaitForAssertion(() => Tabs(page).ShouldContain("Texts"));
+        Open(page, "Texts");
+
+        var src = Uri.UnescapeDataString(page.Find("[data-testid='sign-in-texts'] [data-testid='sign-in-live-preview']").GetAttribute("src")!);
+        await page.InvokeAsync(() => page.Find("[data-testid='sign-in-preview-page-button']").ClickAsync(new()));
+        var design = JsonDocument.Parse(dialogs.WaitForComponent<SignInPreviewDialog>().Instance.Design).RootElement;
+
+        src.ShouldContain("\"layout\":\"Card\"");
+        src.ShouldNotContain("Design 0");
+        design.GetProperty("layout").GetString().ShouldBe(SignInLayouts.Card);
+        (design.TryGetProperty("designs", out var designs) ? designs.GetArrayLength() : 0).ShouldBe(0);
+    }
 }

@@ -177,9 +177,9 @@ public partial class SignInConfiguration
     // the previews say so when visitors may not register (they show the page all the same)
     private bool RegistrationOpen => _settings?.Definition(AllowRegistration) is not null && _settings.Get(AllowRegistration) is true;
 
-    // the real sign-in page with the active design as it is now, saved or not
+    // the real sign-in page with the active design as it is now, saved or not; without the list of designs, so the address stays short
     private Task PreviewAsync() => Dialogs.ShowExAsync<SignInPreviewDialog>(L["Sign-in page"],
-        new DialogParameters<SignInPreviewDialog> { { d => d.Design, Json(_design!.For(null)) } },
+        new DialogParameters<SignInPreviewDialog> { { d => d.Design, Json(_design!.With(_design.For(null))) } },
         Coworkee.Client.Blazor.Dialogs.CoworkeeDialogOptions.For(Coworkee.Client.Blazor.Dialogs.DialogPart.Fullscreen));
 
     // the tab Appearance comes after Methods, Registration, Security and Captcha, each there or not
