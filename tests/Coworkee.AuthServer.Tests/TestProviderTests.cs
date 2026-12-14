@@ -52,10 +52,12 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
 
         challenge.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         challenge.Headers.Location!.Host.ShouldBe("keycloak.test");
-        // the round trip names the provider it was started for, like a sign-in does
+        // the round trip names the provider it was started for under its own item, never the one of a sign-in
         var state = QueryHelpers.ParseQuery(challenge.Headers.Location.Query)["state"].ToString();
-        app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>>().Get("keycloak")
-            .StateDataFormat.Unprotect(state)!.Items["LoginProvider"].ShouldBe("keycloak");
+        var items = app.App.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>>().Get("keycloak")
+            .StateDataFormat.Unprotect(state)!.Items;
+        items["coworkee.test-scheme"].ShouldBe("keycloak");
+        items.ShouldNotContainKey("LoginProvider");
         (await admin.GetAsync("/Account/TestProvider?scheme=unknown", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
@@ -64,7 +66,7 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
     {
         using var admin = await SignInAsync("admin@acme.test", "Admin#12345");
         var before = await CountsAsync();
-        (await admin.GetAsync("/test/external?sub=kc-9&email=x@acme.test&given=Xaver", Ct)).EnsureSuccessStatusCode();
+        (await admin.GetAsync("/test/external?sub=kc-9&email=x@acme.test&given=Xaver&test=true", Ct)).EnsureSuccessStatusCode();
 
         var result = await admin.GetAsync("/Account/TestProvider?handler=Result&scheme=keycloak", Ct);
         var html = await result.Content.ReadAsStringAsync(Ct);
@@ -87,13 +89,30 @@ public sealed partial class TestProviderTests(AuthApp app) : IAsyncLifetime
     public async Task The_result_of_another_provider_is_not_shown()
     {
         using var admin = await SignInAsync("admin@acme.test", "Admin#12345");
-        (await admin.GetAsync("/test/external?sub=kc-10&email=x@acme.test", Ct)).EnsureSuccessStatusCode();
+        (await admin.GetAsync("/test/external?sub=kc-10&email=x@acme.test&test=true", Ct)).EnsureSuccessStatusCode();
 
         var html = await admin.GetStringAsync("/Account/TestProvider?handler=Result&scheme=trusted", Ct);
 
         html.ShouldContain("did not confirm the sign-in");
         html.ShouldNotContain("x@acme.test");
         (await admin.GetStringAsync("/test/has-external", Ct)).ShouldBe("false");
+    }
+
+    [Fact]
+    public async Task A_test_answer_never_signs_in_and_a_sign_in_answer_is_no_test_result()
+    {
+        await app.SetSettingAsync(AuthSettings.SignInMethods, "");
+        using var browser = app.Browser();
+        (await browser.GetAsync("/test/external?sub=kc-11&email=admin@acme.test&test=true", Ct)).EnsureSuccessStatusCode();
+
+        // the external callback does not take the cookie of a test as a sign-in, not even for an existing user's address
+        (await browser.GetStringAsync("/Account/ExternalLogin?handler=Callback&returnUrl=%2Fhome", Ct)).ShouldContain("did not confirm the sign-in");
+        (await browser.GetStringAsync("/test/whoami", Ct)).ShouldBe("nobody");
+        (await app.InDbAsync(db => db.Set<IdentityUserLogin<Guid>>().CountAsync(l => l.ProviderKey == "kc-11", Ct))).ShouldBe(0);
+
+        using var admin = await SignInAsync("admin@acme.test", "Admin#12345");
+        (await admin.GetAsync("/test/external?sub=kc-12&email=x@acme.test", Ct)).EnsureSuccessStatusCode();
+        (await admin.GetStringAsync("/Account/TestProvider?handler=Result&scheme=keycloak", Ct)).ShouldContain("did not confirm the sign-in");
     }
 
     [Fact]

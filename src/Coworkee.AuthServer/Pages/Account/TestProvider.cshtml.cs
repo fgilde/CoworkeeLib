@@ -17,8 +17,8 @@ namespace Coworkee.AuthServer.Pages.Account;
 [Authorize(AuthenticationSchemes = "Identity.Application")]
 public sealed class TestProviderModel(ExternalSchemes schemes, UserManager<User> users) : PageModel
 {
-    // the item SignInManager writes and reads for the provider of an external sign-in
-    private const string LoginProvider = "LoginProvider";
+    // names the provider a test was started for; not SignInManager's LoginProvider, so the external callback never takes a test cookie as a sign-in
+    internal const string TestScheme = "coworkee.test-scheme";
 
     public string Provider { get; private set; } = string.Empty;
 
@@ -42,8 +42,8 @@ public sealed class TestProviderModel(ExternalSchemes schemes, UserManager<User>
         }
 
         Response.Headers.CacheControl = "no-store";
-        // like a sign-in: the external cookie names the provider, so the result shows only its answer
-        return Challenge(new AuthenticationProperties(new Dictionary<string, string?> { [LoginProvider] = provider.Scheme })
+        // the external cookie names the provider, so the result shows only its answer
+        return Challenge(new AuthenticationProperties(new Dictionary<string, string?> { [TestScheme] = provider.Scheme })
         {
             RedirectUri = Url.Page("TestProvider", "Result", new { scheme = provider.Scheme }),
         }, provider.Scheme);
@@ -60,7 +60,7 @@ public sealed class TestProviderModel(ExternalSchemes schemes, UserManager<User>
         Provider = provider.Options.DisplayName ?? provider.Scheme;
         var external = remoteError is null ? await HttpContext.AuthenticateAsync(IdentityConstants.ExternalScheme) : null;
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        if (external?.Principal is not { } principal || !string.Equals(external.Properties?.GetString(LoginProvider), provider.Scheme, StringComparison.OrdinalIgnoreCase))
+        if (external?.Principal is not { } principal || !string.Equals(external.Properties?.GetString(TestScheme), provider.Scheme, StringComparison.OrdinalIgnoreCase))
         {
             Error = remoteError is null ? AuthTexts.T("The sign-in provider did not confirm the sign-in.") : remoteError[..Math.Min(remoteError.Length, 200)];
             return Page();

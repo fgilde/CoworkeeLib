@@ -192,14 +192,17 @@ public class AuthApp : DatabaseFixture
                 Coworkee.AspNetCore.Http.ResultHttpExtensions.ToHttpResult(dispatcher.SendAsync(new Clients.GetClients(), ct)))
             .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = "Bearer" });
 
-        // stands in for the provider's callback: signs the browser into the external cookie like the OIDC handler does
-        App.MapGet("/test/external", (HttpContext context, string sub, string email, string? given, string? xsrf, string? provider) => context.SignInAsync(IdentityConstants.ExternalScheme,
+        // stands in for the provider's callback: signs the browser into the external cookie like the OIDC handler does; test=1 answers a provider test
+        App.MapGet("/test/external", (HttpContext context, string sub, string email, string? given, string? xsrf, string? provider, bool test = false) => context.SignInAsync(IdentityConstants.ExternalScheme,
             new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, sub), new Claim(ClaimTypes.Email, email), new Claim("email_verified", "true"),
                 .. given is null ? Array.Empty<Claim>() : [new Claim(ClaimTypes.GivenName, given)],
             ], provider ?? "keycloak")),
-            new AuthenticationProperties(new Dictionary<string, string?> { ["LoginProvider"] = provider ?? "keycloak", ["XsrfId"] = xsrf })));
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [test ? "coworkee.test-scheme" : "LoginProvider"] = provider ?? "keycloak", ["XsrfId"] = xsrf,
+            })));
 
         // whether the browser still holds an external sign-in
         App.MapGet("/test/has-external", async (HttpContext context) => (await context.AuthenticateAsync(IdentityConstants.ExternalScheme)).Succeeded);
