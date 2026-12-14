@@ -1513,5 +1513,6 @@ public static class Polish
         ["Hidden"] = "Brak",
         ["Globe"] = "Globus",
         ["System"] = "Systemowa",
+        ["Go to page"] = "Przejdź do strony",
     };
 }

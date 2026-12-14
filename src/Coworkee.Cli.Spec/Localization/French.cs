@@ -1508,5 +1508,6 @@ public static class French
         ["Hidden"] = "Aucun",
         ["Globe"] = "Globe",
         ["System"] = "Système",
+        ["Go to page"] = "Aller à la page",
     };
 }

@@ -1570,5 +1570,6 @@ public static class German
         ["Hidden"] = "Keine",
         ["Globe"] = "Globus",
         ["System"] = "System",
+        ["Go to page"] = "Zur Seite",
     };
 }

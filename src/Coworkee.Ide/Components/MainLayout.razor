@@ -6,7 +6,7 @@
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudDrawer @bind-Open="_open" Variant="DrawerVariant.Mini" OpenMiniOnHover="true" Elevation="0" Class="ide-drawer" data-testid="nav">
+    <MudDrawer @bind-Open="_open" Variant="DrawerVariant.Mini" Breakpoint="Breakpoint.Xs" OpenMiniOnHover="true" Elevation="0" Class="ide-drawer" data-testid="nav">
         <div class="ide-drawer-head">
             <MudIconButton Icon="@Icons.Material.Filled.Menu" Size="Size.Small" OnClick="() => _open = !_open"
                            aria-label="@(_open ? L["Collapse the navigation"] : L["Expand the navigation"])" title="@(_open ? L["Collapse the navigation"] : L["Expand the navigation"])" />
@@ -21,6 +21,19 @@
     </MudDrawer>
     <MudMainContent Class="ide-main">
         <div class="ide-shell">
+            @* narrow tool windows (docked at the side): the same pages as a menu on top; ide.css switches between rail and menu, live and without a render *@
+            <nav class="ide-topnav" data-testid="nav-top" aria-label="@L["Go to page"]">
+                <MudMenu Label="@(_current is { } current ? L[current.Text] : Backend.AppName)" StartIcon="@(_current?.Icon ?? Icons.Material.Filled.Menu)"
+                         EndIcon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" Dense="true" Class="ide-topnav-menu" ListClass="ide-topnav-list"
+                         AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" MaxHeight="420">
+                    @foreach (var entry in Pages)
+                    {
+                        <MudMenuItem Icon="@entry.Icon" OnClick="() => Navigation.NavigateTo(entry.Href)" Class="@(entry == _current ? "ide-current" : null)"
+                                     aria-current="@(entry == _current ? "page" : null)">@L[entry.Text]</MudMenuItem>
+                    }
+                </MudMenu>
+                <MudText Typo="Typo.caption" Class="ide-app-name ide-muted" title="@Backend.Root">@Backend.AppName</MudText>
+            </nav>
             <div class="ide-page">
                 <ErrorBoundary @ref="_boundary">
                     <ChildContent>@Body</ChildContent>

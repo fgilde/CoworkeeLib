@@ -1513,5 +1513,6 @@ public static class Spanish
         ["Hidden"] = "Ninguna",
         ["Globe"] = "Globo",
         ["System"] = "Sistema",
+        ["Go to page"] = "Ir a la página",
     };
 }

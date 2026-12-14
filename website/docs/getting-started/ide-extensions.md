@@ -59,7 +59,7 @@ The host listens on `127.0.0.1` on a free port and prints one JSON line, `{"url"
 
 ## The pages
 
-The bar on the left switches between the pages; long operations (update, migrations, database, run) stream their output into a log panel at the bottom and keep their buttons disabled while they run. A failure shows the CLI's message, never an empty pane.
+The bar on the left switches between the pages. In a narrow tool window (below 600 pixels, the usual width when docked at the side) a menu on top takes its place: it shows the current page and lists the same pages, also with the keyboard (Enter opens it, the arrow keys choose). Resizing switches between the two and keeps the page you are on; long operations (update, migrations, database, run) stream their output into a log panel at the bottom and keep their buttons disabled while they run. A failure shows the CLI's message, never an empty pane.
 
 ### Overview
 

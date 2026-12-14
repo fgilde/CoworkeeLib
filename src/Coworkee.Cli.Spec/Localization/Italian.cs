@@ -1513,5 +1513,6 @@ public static class Italian
         ["Hidden"] = "Nessuna",
         ["Globe"] = "Globo",
         ["System"] = "Sistema",
+        ["Go to page"] = "Vai alla pagina",
     };
 }

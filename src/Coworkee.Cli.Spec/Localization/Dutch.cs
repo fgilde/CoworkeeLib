@@ -1513,5 +1513,6 @@ public static class Dutch
         ["Hidden"] = "Geen",
         ["Globe"] = "Wereldbol",
         ["System"] = "Systeem",
+        ["Go to page"] = "Ga naar pagina",
     };
 }

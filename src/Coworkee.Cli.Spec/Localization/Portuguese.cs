@@ -1513,5 +1513,6 @@ public static class Portuguese
         ["Hidden"] = "Nenhuma",
         ["Globe"] = "Globo",
         ["System"] = "Sistema",
+        ["Go to page"] = "Ir para a página",
     };
 }
