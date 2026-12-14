@@ -183,11 +183,11 @@ public static partial class UserFieldValues
         ["version"] = consent.Version,
     };
 
-    /// <summary>A consent as exports write it: "Accepted on 2026-12-13 10:15 UTC, version 2" or "Not accepted on …".</summary>
+    /// <summary>A consent as exports write it, to the second as stored: "Accepted on 2026-12-13 10:15:30 UTC, version 2" or "Not accepted on …".</summary>
     public static string ConsentText(ConsentValue consent) => string.Create(CultureInfo.InvariantCulture,
-        $"{(consent.Accepted ? "Accepted" : "Not accepted")} on {consent.At.UtcDateTime:yyyy-MM-dd HH:mm} UTC, version {consent.Version}");
+        $"{(consent.Accepted ? "Accepted" : "Not accepted")} on {consent.At.UtcDateTime:yyyy-MM-dd HH:mm:ss} UTC, version {consent.Version}");
 
-    /// <summary>Reads <see cref="ConsentText"/> (any case); blank reads as no consent. False for any other text.</summary>
+    /// <summary>Reads <see cref="ConsentText"/> (any case, seconds optional); blank reads as no consent. False for any other text.</summary>
     public static bool TryParseConsentText(string? text, out ConsentValue? consent)
     {
         consent = null;
@@ -198,7 +198,7 @@ public static partial class UserFieldValues
 
         var match = ConsentTextRule().Match(text.Trim());
         if (!match.Success
-            || !DateTime.TryParseExact(match.Groups["at"].Value, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at)
+            || !DateTime.TryParseExact(match.Groups["at"].Value, ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at)
             || !int.TryParse(match.Groups["version"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var version))
         {
             return false;
@@ -221,6 +221,6 @@ public static partial class UserFieldValues
 
     internal static bool IsTrue(JsonNode? value) => value is JsonValue v && v.TryGetValue<bool>(out var flag) && flag;
 
-    [GeneratedRegex(@"^(?<state>accepted|not accepted) on (?<at>\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC, version (?<version>\d{1,9})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<state>accepted|not accepted) on (?<at>\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?) UTC, version (?<version>\d{1,9})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ConsentTextRule();
 }

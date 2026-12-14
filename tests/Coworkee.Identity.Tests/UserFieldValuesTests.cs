@@ -74,9 +74,10 @@ public sealed class UserFieldValuesTests
     [Fact]
     public void Consent_text_round_trips()
     {
-        var consent = new ConsentValue(true, new DateTimeOffset(2026, 12, 13, 10, 15, 0, TimeSpan.Zero), 2);
+        // to the second, as stored: re-importing an export changes nothing
+        var consent = new ConsentValue(true, new DateTimeOffset(2026, 12, 13, 10, 15, 30, TimeSpan.Zero), 2);
 
-        UserFieldValues.ConsentText(consent).ShouldBe("Accepted on 2026-12-13 10:15 UTC, version 2");
+        UserFieldValues.ConsentText(consent).ShouldBe("Accepted on 2026-12-13 10:15:30 UTC, version 2");
         UserFieldValues.TryParseConsentText(UserFieldValues.ConsentText(consent), out var read).ShouldBeTrue();
         read.ShouldBe(consent);
         UserFieldValues.TryParseConsentText("not accepted ON 2026-12-01 08:00 utc, VERSION 1", out read).ShouldBeTrue();

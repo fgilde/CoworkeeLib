@@ -22,7 +22,7 @@ namespace Coworkee.OData.Tests;
 public sealed class UserFieldExportImportTests(ODataApp app) : IAsyncLifetime
 {
     private const string Original =
-        """{"company":"Acme","seats":12.5,"since":"2024-02-01","vip":true,"plan":"Gold","homeCountry":"DE","terms":{"accepted":true,"at":"2026-12-13T10:15:00Z","version":2}}""";
+        """{"company":"Acme","seats":12.5,"since":"2024-02-01","vip":true,"plan":"Gold","homeCountry":"DE","terms":{"accepted":true,"at":"2026-12-13T10:15:30Z","version":2}}""";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -95,12 +95,12 @@ public sealed class UserFieldExportImportTests(ODataApp app) : IAsyncLifetime
             (Cell("vip").DataType, Cell("vip").GetBoolean()).ShouldBe((XLDataType.Boolean, true));
             Cell("plan").GetString().ShouldBe("Gold");
             Cell("homeCountry").GetString().ShouldBe("DE");
-            Cell("terms").GetString().ShouldBe("Accepted on 2026-12-13 10:15 UTC, version 2");
+            Cell("terms").GetString().ShouldBe("Accepted on 2026-12-13 10:15:30 UTC, version 2");
         }
 
         var csv = await Admin.GetStringAsync("/api/v1/data/Users/export?format=csv" + Eve, Ct);
         csv.ShouldContain("2024-02-01");
-        csv.ShouldContain("\"Accepted on 2026-12-13 10:15 UTC, version 2\"");
+        csv.ShouldContain("\"Accepted on 2026-12-13 10:15:30 UTC, version 2\"");
 
         foreach (var (file, name) in new[] { (xlsx, "users.xlsx"), (Encoding.UTF8.GetBytes(csv), "users.csv") })
         {
