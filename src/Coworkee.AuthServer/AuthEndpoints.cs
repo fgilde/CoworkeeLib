@@ -7,6 +7,7 @@ using Coworkee.Core.Security;
 using Coworkee.Identity;
 using Coworkee.Identity.Domain;
 using Coworkee.Identity.Users;
+using Coworkee.Identity.Users.Fields;
 using Coworkee.Infrastructure.Persistence;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -44,7 +45,8 @@ internal static class AuthEndpoints
         app.MapMethods("/connect/userinfo", [HttpMethods.Get, HttpMethods.Post], (Delegate)UserInfoAsync).ExcludeFromDescription();
     }
 
-    private static async Task<IResult> AuthorizeAsync(HttpContext context, CoworkeeDbContext db, IOptions<AuthServerOptions> options, PasswordPolicy policy, TimeProvider clock)
+    private static async Task<IResult> AuthorizeAsync(
+        HttpContext context, CoworkeeDbContext db, IOptions<AuthServerOptions> options, PasswordPolicy policy, UserFieldCatalog fields, TimeProvider clock)
     {
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("No OpenID Connect request.");
         AuthBrandingProvider.RememberTheme(context, (string?)request.GetParameter(Contracts.Theming.SignInDesign.ThemeParameter));
@@ -83,6 +85,12 @@ internal static class AuthEndpoints
         if (!impersonating && await policy.RequiresChangeAsync(user, context.RequestAborted))
         {
             return Results.Redirect("/Account/ChangePasswordRequired?returnUrl=" + Uri.EscapeDataString(ReturnUrl(context)));
+        }
+
+        // a required consent in a version the user has not accepted (only he accepts; refreshes and impersonations go on until his next sign-in)
+        if (!impersonating && UserFieldRules.PendingConsents((await fields.GetAsync(context.RequestAborted)).Active, UserFieldValues.Parse(user.Properties)).Count > 0)
+        {
+            return Results.Redirect("/Account/AcceptConsents?returnUrl=" + Uri.EscapeDataString(ReturnUrl(context)));
         }
 
         if (impersonating && !await AllowsImpersonationAsync(context, request))
@@ -311,6 +319,11 @@ internal static class AuthEndpoints
             identity.AddClaim(new Claim(Claims.AuthenticationTime, authTime, ClaimValueTypes.Integer64));
         }
 
+        foreach (var (claim, value) in await FieldClaimsAsync(services, user))
+        {
+            identity.SetClaim(claim, value);
+        }
+
         identity.SetScopes(scopes);
         identity.SetResources(await ResourcesAsync(services, scopes, options));
         // the session id goes into the ID token as well: clients follow their own session's realtime topic with it
@@ -318,6 +331,29 @@ internal static class AuthEndpoints
             ? [Destinations.AccessToken]
             : [Destinations.AccessToken, Destinations.IdentityToken]);
         return new ClaimsPrincipal(identity);
+    }
+
+    /// <summary>
+    /// The claims of the user fields that name one: text as it is, numbers invariant, yes/no as true/false, a consent true when accepted in its current
+    /// version; built-ins read their column. Empty values add no claim.
+    /// </summary>
+    private static async Task<List<(string Claim, string Value)>> FieldClaimsAsync(IServiceProvider services, User user)
+    {
+        var values = UserFieldValidation.WithBuiltIns(UserFieldValidation.BuiltIns(user), UserFieldValues.Parse(user.Properties));
+        var claims = new List<(string, string)>();
+        foreach (var field in (await services.GetRequiredService<UserFieldCatalog>().GetAsync(CancellationToken.None)).Active.Where(f => f.Claim is { Length: > 0 }))
+        {
+            var value = values[field.Key];
+            var text = value is null ? null
+                : field.Type == UserFieldType.Consent ? UserFieldValues.Consent(value) is { Accepted: true } consent && consent.Version >= field.Version ? "true" : "false"
+                : UserFieldValues.ToText(field, value);
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                claims.Add((field.Claim!, text));
+            }
+        }
+
+        return claims;
     }
 
     internal static string DisplayName(User user) =>

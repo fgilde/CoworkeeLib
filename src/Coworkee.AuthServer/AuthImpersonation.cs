@@ -54,6 +54,7 @@ internal static class AuthImpersonation
         pages.Conventions.AddFolderApplicationModelConvention("/Account/Manage", model => model.Filters.Add(filter));
         pages.Conventions.AddPageApplicationModelConvention("/Account/ChangePasswordRequired", model => model.Filters.Add(filter));
         pages.Conventions.AddPageApplicationModelConvention("/Account/Consent", model => model.Filters.Add(filter));
+        pages.Conventions.AddPageApplicationModelConvention("/Account/AcceptConsents", model => model.Filters.Add(filter));
     }
 
     // the cookie's sign-in is renewed when its security stamp is checked; the impersonation has to survive that

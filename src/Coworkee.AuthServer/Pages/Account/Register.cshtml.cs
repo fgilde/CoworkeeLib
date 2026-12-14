@@ -158,23 +158,12 @@ public sealed class RegisterModel(
     public IReadOnlyList<UserFieldDefinition> FieldsOn(string step) => Fields.On(step, Input.External is not null);
 
     /// <summary>A text of the page or of the app (field labels, choices) in the request language.</summary>
-    public string Text(string text) => AuthTexts.Find(text, CultureInfo.CurrentUICulture) ?? translators.Translate(text, CultureInfo.CurrentUICulture);
+    public string Text(string text) => FieldTexts.Text(translators, text);
 
     /// <summary>A field's value for people, as the summary shows it.</summary>
     public string Display(UserFieldDefinition field, System.Text.Json.Nodes.JsonNode? value) => UserFieldValues.Display(field, value, CultureInfo.CurrentCulture, Text);
 
-    /// <summary>A problem of the field rules in the request language, with the field's translated label.</summary>
-    public string Message(UserFieldProblem problem)
-    {
-        var field = Fields.Fields.FirstOrDefault(f => f.Key == problem.Key);
-        object[] arguments = [.. problem.Arguments];
-        if (field is not null && arguments.Length > 0)
-        {
-            arguments[0] = UserFieldValues.PlainLabel(Text(field.Label));
-        }
-
-        return string.Format(CultureInfo.CurrentCulture, Text(problem.Message), arguments);
-    }
+    private string Message(UserFieldProblem problem) => FieldTexts.Message(translators, Fields.Asked, problem);
 
     /// <summary>Loads the registration; false when it is closed or the way in is no sign-in method: the password, or the <paramref name="provider"/> of an external sign-up.</summary>
     private async Task<bool> LoadAsync(string? provider = null)

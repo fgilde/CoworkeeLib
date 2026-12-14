@@ -239,5 +239,8 @@
   "Not accepted": "Nicht angenommen",
   "Choose…": "Bitte wählen…",
   "Full name": "Vollständiger Name",
-  "Enter your name.": "Geben Sie Ihren Namen ein."
+  "Enter your name.": "Geben Sie Ihren Namen ein.",
+  "Please accept the updated terms": "Bitte akzeptieren Sie die geänderten Bedingungen",
+  "We changed what you agreed to. Accept to continue, or sign out.": "Wir haben geändert, wozu Sie Ihre Einwilligung gegeben haben. Akzeptieren Sie, um fortzufahren, oder melden Sie sich ab.",
+  "Accept and continue": "Akzeptieren und fortfahren"
 }
