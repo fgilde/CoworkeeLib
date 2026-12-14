@@ -47,6 +47,39 @@ public abstract class SignInLook
     /// <summary>How the sign-in provider buttons are colored; empty is the look before this option.</summary>
     public ProviderButtonColors? ProviderButtonColors { get; set; }
 
+    /// <summary>A video (.mp4, .webm, .ogg) that plays over background 1 (<see cref="BackgroundUrl"/> is its poster, else <see cref="PageFill"/> shows); hidden for reduced motion. Empty keeps today's look.</summary>
+    public string? BackgroundVideoUrl { get; set; }
+
+    /// <summary>Where the labels of the fields sit; empty keeps today's look (above the field).</summary>
+    public SignInFieldStyle? FieldStyle { get; set; }
+
+    /// <summary>One of <see cref="SignInFontFamilies.All"/>, bundled with the account pages; empty keeps today's look (the theme's font).</summary>
+    public string? Font { get; set; }
+
+    /// <summary>An own font file (.woff2, .woff, .ttf, .otf) that wins over <see cref="Font"/>; empty keeps today's look.</summary>
+    public string? FontUrl { get; set; }
+
+    /// <summary>Corners of cards, fields and buttons; empty keeps today's look (the theme's radius).</summary>
+    public SignInCorners? Corners { get; set; }
+
+    /// <summary>The design's own logo instead of the theme's, on the account pages only; empty keeps today's look.</summary>
+    public string? LogoUrl { get; set; }
+
+    /// <summary>A second logo or wordmark inside the form, above the title; empty keeps today's look.</summary>
+    public string? CardLogoUrl { get; set; }
+
+    /// <summary>Where the logo sits; empty keeps today's look (above the form).</summary>
+    public SignInLogoPlacement? LogoPlacement { get; set; }
+
+    /// <summary>One color (#rrggbb) for buttons and links in light and dark mode instead of the theme's primary; empty keeps today's look.</summary>
+    public string? Accent { get; set; }
+
+    /// <summary>A choice of language on the account pages; empty keeps today's look (none).</summary>
+    public SignInLanguageSwitch? LanguageSwitch { get; set; }
+
+    /// <summary>Where the sign-in provider buttons sit; empty keeps today's look (above the password form).</summary>
+    public SignInProviderPlacement? ProviderPlacement { get; set; }
+
     /// <summary>Copies the look of <paramref name="from"/> onto this one (the fills as copies of their own).</summary>
     public void CopyLook(SignInLook from)
     {
@@ -63,6 +96,17 @@ public abstract class SignInLook
         LogoSize = from.LogoSize;
         ProviderButtons = from.ProviderButtons;
         ProviderButtonColors = from.ProviderButtonColors;
+        BackgroundVideoUrl = from.BackgroundVideoUrl;
+        FieldStyle = from.FieldStyle;
+        Font = from.Font;
+        FontUrl = from.FontUrl;
+        Corners = from.Corners;
+        LogoUrl = from.LogoUrl;
+        CardLogoUrl = from.CardLogoUrl;
+        LogoPlacement = from.LogoPlacement;
+        Accent = from.Accent;
+        LanguageSwitch = from.LanguageSwitch;
+        ProviderPlacement = from.ProviderPlacement;
     }
 
     /// <summary>
