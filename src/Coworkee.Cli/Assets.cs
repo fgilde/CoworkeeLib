@@ -9,7 +9,7 @@ internal static class Assets
     public static string TemplateValue(string id, string value) => id switch
     {
         "logo" => Path.GetFileName(value),
-        "signInMedia" or "signInBackground" when !SpecValidator.IsWebAddress(value) => "/media/" + Path.GetFileName(value),
+        "signInMedia" or "signInBackground" or "signInBackgroundVideo" when !SpecValidator.IsWebAddress(value) => "/media/" + Path.GetFileName(value),
         _ => value,
     };
 
@@ -39,7 +39,7 @@ internal static class Assets
             files.Add(Checked(settings, "logo", logo, wwwroot, replace, files));
         }
 
-        foreach (var id in new[] { "signInMedia", "signInBackground" })
+        foreach (var id in new[] { "signInMedia", "signInBackground", "signInBackgroundVideo" })
         {
             if (include(id) && OptionCatalog.IsActive(OptionCatalog.Find(id)!, values) && values[id] is { } media && !SpecValidator.IsWebAddress(media))
             {

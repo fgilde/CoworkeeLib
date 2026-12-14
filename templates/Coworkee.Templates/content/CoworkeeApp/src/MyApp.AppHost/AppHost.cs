@@ -40,6 +40,9 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (signInBackground != "")
     options.SignIn.BackgroundUrl = "COWORKEE_SIGNIN_BACKGROUND";
 #endif
+#if (signInBackgroundVideo != "")
+    options.SignIn.BackgroundVideoUrl = "COWORKEE_SIGNIN_VIDEO";
+#endif
 #if (loadingScreen != "Animated")
     options.SignIn.LoadingScreen = Coworkee.Contracts.Theming.LoadingScreenBackground.COWORKEE_LOADING_SCREEN;
 #endif
@@ -151,7 +154,7 @@ var app = builder.AddCoworkeeApp("myapp", options =>
 #if (signInAny)
     // sign-in providers: register an app at each provider with the callback https://<auth server>/signin-<scheme>, then set its parameters in the
     // user secrets (Parameters:<scheme>-client-id, Parameters:<scheme>-client-secret); a provider without them stays off, in a deployment as well (fill them there)
-    options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconAndText;
+    options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.COWORKEE_SIGNIN_PROVIDER_BUTTONS;
 #endif
 #if (signInGoogle)
     options.UseGoogleSignIn();

@@ -578,7 +578,8 @@ public sealed partial class MainViewModel : ObservableObject
         // a saved spec keeps the output folder only below its own folder; the Studio passes it as -o anyway
         var output = Relative(Basics.Output);
         var spec = new AppSpec { Name = Basics.Name.Trim(), Output = relativeTo is not null && output is not null && Path.IsPathRooted(output) ? null : output };
-        foreach (var option in Options.Values.Where(o => o.Option.Group is not (OptionCatalog.Branding or OptionCatalog.SignIn) && o.Id != "title" && o.IsRelevant))
+        // the branding carries the look; the sign-in providers and their buttons are options like the others
+        foreach (var option in Options.Values.Where(o => !BrandingSpec.Ids.Contains(o.Id) && o.Id != "title" && o.IsRelevant))
         {
             if (option is { IsChanged: true, Value: not null })
             {
@@ -605,6 +606,11 @@ public sealed partial class MainViewModel : ObservableObject
             SignInAnimation = Changed("signInAnimation"),
             SignInTilt = Number(Changed("signInTilt")),
             SignInLogoSize = Changed("signInLogoSize"),
+            SignInBackgroundVideo = Relative(Changed("signInBackgroundVideo")),
+            SignInFieldStyle = Changed("signInFieldStyle"),
+            SignInFont = Changed("signInFont"),
+            SignInCorners = Changed("signInCorners"),
+            SignInLanguageSwitch = Changed("signInLanguageSwitch"),
         };
         spec.Branding = branding.IsEmpty() ? null : branding;
         spec.Modules = Entities.ToSpec();

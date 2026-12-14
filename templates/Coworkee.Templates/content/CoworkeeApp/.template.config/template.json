@@ -908,6 +908,36 @@
       "description": "Image or video behind the whole sign-in page (the form side with Split and Poster): a local file (copied into the web client) or an http(s) address.",
       "replaces": "COWORKEE_SIGNIN_BACKGROUND"
     },
+    "signInBackgroundVideo": {
+      "type": "parameter",
+      "displayName": "Sign-in background video",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Video over the sign-in page background, muted and looping: a local file (copied into the web client) or an http(s) address. The background image is its first frame for visitors who ask for less motion.",
+      "replaces": "COWORKEE_SIGNIN_VIDEO"
+    },
+    "signInProviderButtons": {
+      "type": "parameter",
+      "displayName": "Sign-in provider buttons",
+      "datatype": "choice",
+      "defaultValue": "IconAndText",
+      "description": "How the buttons of the sign-in providers look. Needs --sign-in-providers.",
+      "choices": [
+        {
+          "choice": "IconAndText",
+          "description": "The provider's logo and name."
+        },
+        {
+          "choice": "IconOnly",
+          "description": "The logo only."
+        },
+        {
+          "choice": "Text",
+          "description": "The name only."
+        }
+      ],
+      "replaces": "COWORKEE_SIGNIN_PROVIDER_BUTTONS"
+    },
     "loadingScreen": {
       "type": "parameter",
       "displayName": "Loading screen",

@@ -108,6 +108,22 @@
               <TextBlock Classes="h3" Text="{l:L 'Logo size'}" />
               <ListBox Classes="segments" HorizontalAlignment="Left" ItemsSource="{x:Static vm:SignInStep.LogoSizes}" SelectedItem="{Binding LogoSize}" ItemTemplate="{StaticResource Translated}" />
             </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="h3" Text="{l:L 'Field labels'}" />
+              <ListBox Classes="segments" HorizontalAlignment="Left" ItemsSource="{x:Static vm:SignInStep.FieldStyles}" SelectedItem="{Binding FieldStyle}" ItemTemplate="{StaticResource Translated}" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="h3" Text="{l:L Corners}" />
+              <ListBox Classes="segments" HorizontalAlignment="Left" ItemsSource="{x:Static vm:SignInStep.Corners}" SelectedItem="{Binding Corner}" ItemTemplate="{StaticResource Translated}" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="h3" Text="{l:L 'Choice of language'}" />
+              <ListBox Classes="segments" HorizontalAlignment="Left" ItemsSource="{x:Static vm:SignInStep.LanguageSwitches}" SelectedItem="{Binding LanguageSwitch}" ItemTemplate="{StaticResource Translated}" />
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="h3" Text="{l:L Font}" />
+              <ComboBox ItemsSource="{x:Static vm:SignInStep.Fonts}" SelectedItem="{Binding Font}" MinWidth="200" ItemTemplate="{StaticResource Translated}" />
+            </StackPanel>
             <Border Height="1" Background="{DynamicResource Lines}" />
             <StackPanel Spacing="8">
               <StackPanel Spacing="2">

@@ -99,16 +99,17 @@ public static partial class SpecValidator
     /// </summary>
     public static string? FileProblem(string id, string value, string? baseDirectory, bool trusted)
     {
-        var media = id is "signInMedia" or "signInBackground";
+        var video = id is "signInBackgroundVideo";
+        var media = video || id is "signInMedia" or "signInBackground";
         if (media && IsWebAddress(value))
         {
             return null;
         }
 
         var extension = Path.GetExtension(value).ToLowerInvariant();
-        if (!Images.Contains(extension) && !(media && Videos.Contains(extension)))
+        if (video ? !Videos.Contains(extension) : !Images.Contains(extension) && !(media && Videos.Contains(extension)))
         {
-            return media ? "is no image, video (mp4, webm, ogg) or http(s) address" : "is no image (svg, png, jpg, jpeg, webp, gif, ico)";
+            return video ? "is no video (mp4, webm, ogg) or http(s) address" : media ? "is no image, video (mp4, webm, ogg) or http(s) address" : "is no image (svg, png, jpg, jpeg, webp, gif, ico)";
         }
 
         if (!trusted && (!IsRelativeInside(value) || (baseDirectory is not null && !IsUnder(baseDirectory, Path.Combine(baseDirectory, value)))))

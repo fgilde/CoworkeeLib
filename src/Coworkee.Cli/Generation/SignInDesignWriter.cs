@@ -5,7 +5,7 @@ using Coworkee.Cli.Spec;
 namespace Coworkee.Cli.Generation;
 
 /// <summary>
-/// The sign-in options the app host does not set (fills, surface, animation, tilt, logo size, darkening) go into Coworkee:Auth:Design of the
+/// The sign-in options the app host does not set (fills, surface, animation, tilt, logo size, darkening, field style, font, corners, language switch) go into Coworkee:Auth:Design of the
 /// appsettings.json of the auth server and of the api (which hosts the design settings and the Keycloak theme), merged with what is there.
 /// </summary>
 internal static class SignInDesignWriter

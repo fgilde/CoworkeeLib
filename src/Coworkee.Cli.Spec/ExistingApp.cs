@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -76,6 +77,7 @@ public static class ExistingApp
         var infrastructure = Text(Path.Combine(src, $"{name}.Infrastructure", $"{name}InfrastructureModule.cs"));
         var seed = Text(Path.Combine(src, $"{name}.Migrations", "DemoSeed.cs"));
         var apiSettings = Text(Path.Combine(src, $"{name}.Api", "appsettings.json"));
+        var design = Design(Text(Path.Combine(src, $"{name}.Auth", "appsettings.json")));
         var deployWorkflow = Text(Path.Combine(root, DeployWorkflowSettings.RelativePath));
         // a package referenced in a Directory.Build.props or .targets (of the root or under src) counts like one in a project
         var projects = string.Concat((Directory.Exists(src)
@@ -127,6 +129,12 @@ public static class ExistingApp
             ["signInLayout"] = Match(appHost, @"options\.SignIn\.Layout = ""(\w+)"";"),
             ["signInMediaSide"] = Match(appHost, @"SignInMediaSide\.(\w+);"),
             ["signInMedia"] = Match(appHost, @"options\.SignIn\.MediaUrl = ""([^""]*)"";"),
+            ["signInBackgroundVideo"] = Match(appHost, @"options\.SignIn\.BackgroundVideoUrl = ""([^""]*)"";"),
+            ["signInProviderButtons"] = Match(appHost, @"ProviderButtons\.(\w+);"),
+            ["signInFieldStyle"] = design("FieldStyle"),
+            ["signInFont"] = design("Font"),
+            ["signInCorners"] = design("Corners"),
+            ["signInLanguageSwitch"] = design("LanguageSwitch"),
             ["loadingScreen"] = Match(appHost, @"LoadingScreenBackground\.(\w+);"),
             ["primaryColor"] = Match(infrastructure, @"\[""Primary""\] = ""(#\w+)"""),
             ["secondaryColor"] = Match(infrastructure, @"\[""Secondary""\] = ""(#\w+)"""),
@@ -175,6 +183,21 @@ public static class ExistingApp
     }
 
     private static string Flag(bool value) => value ? "true" : "false";
+
+    // Coworkee:Auth:Design of the auth server's appsettings.json, where the CLI writes the sign-in options the app host does not set
+    private static Func<string, string?> Design(string settings)
+    {
+        JsonNode? root = null;
+        try
+        {
+            root = settings.Length > 0 ? JsonNode.Parse(settings, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) : null;
+        }
+        catch (JsonException)
+        {
+        }
+
+        return key => root?["Coworkee"]?["Auth"]?["Design"]?[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    }
 
     // options.UseGoogleSignIn(), ... in the order of the catalog
     private static string? SignInProviders(string appHost)

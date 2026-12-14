@@ -920,6 +920,59 @@ public sealed class TemplateOptionTests(TemplateFixture template)
     }
 
     [Fact]
+    public async Task Sign_in_blocks_reach_the_design_settings_and_an_existing_app_reads_them_back()
+    {
+        var app = await template.CreateAsync("sign-in-blocks", "--samples", "false");
+        var spec = new AppSpec
+        {
+            Name = "Shop",
+            Branding = new BrandingSpec { SignInFieldStyle = "Inline", SignInFont = "Montserrat", SignInCorners = "Square", SignInLanguageSwitch = "Globe" },
+        };
+
+        SignInDesignWriter.Write(Solution.Find(app), SpecOptions.Resolve(spec));
+
+        foreach (var project in new[] { "Auth", "Api" })
+        {
+            var design = System.Text.Json.Nodes.JsonNode.Parse(Read(app, $"src/Shop.{project}/appsettings.json"))!["Coworkee"]!["Auth"]!["Design"]!;
+            (design["FieldStyle"]!.GetValue<string>(), design["Font"]!.GetValue<string>(), design["Corners"]!.GetValue<string>(), design["LanguageSwitch"]!.GetValue<string>())
+                .ShouldBe(("Inline", "Montserrat", "Square", "Globe"));
+        }
+
+        var inferred = SpecOptions.Resolve(ExistingApp.Infer(app));
+        (inferred["signInFieldStyle"], inferred["signInFont"], inferred["signInCorners"], inferred["signInLanguageSwitch"]).ShouldBe(("Inline", "Montserrat", "Square", "Globe"));
+        // the defaults write nothing: the look the pages had before these options
+        SignInStyle.DesignSettings(SpecOptions.Resolve(new AppSpec { Name = "Shop", Branding = new BrandingSpec { SignInFieldStyle = "Stacked", SignInFont = "System", SignInCorners = "Round", SignInLanguageSwitch = "Hidden" } }))
+            .ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_background_video_is_set_on_the_app_host_and_read_back()
+    {
+        var app = await template.CreateAsync("sign-in-video", "--samples", "false", "--signInBackgroundVideo", Assets.TemplateValue("signInBackgroundVideo", "clips/bg.mp4"));
+
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.SignIn.BackgroundVideoUrl = \"/media/bg.mp4\";");
+        SpecOptions.Resolve(ExistingApp.Infer(app))["signInBackgroundVideo"].ShouldBe("/media/bg.mp4");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+        // a video only: an image is the background, not its video
+        SpecValidator.FileProblem("signInBackgroundVideo", "clips/bg.jpg", null, trusted: true).ShouldBe("is no video (mp4, webm, ogg) or http(s) address");
+        SpecValidator.FileProblem("signInBackgroundVideo", "https://cdn.test/bg.webm", null, trusted: false).ShouldBeNull();
+
+        var plain = Read(await template.CreateAsync("sign-in-no-video", "--samples", "false"), "src/Shop.AppHost/AppHost.cs");
+        plain.ShouldNotContain("BackgroundVideoUrl");
+    }
+
+    [Fact]
+    public async Task Provider_buttons_follow_their_option()
+    {
+        var app = await template.CreateAsync("signin-buttons", "--samples", "false", "--signInProviders", "google", "--signInProviderButtons", "IconOnly");
+
+        Read(app, "src/Shop.AppHost/AppHost.cs").ShouldContain("options.SignIn.ProviderButtons = Coworkee.Contracts.Theming.ProviderButtons.IconOnly;");
+        SpecOptions.Resolve(ExistingApp.Infer(app))["signInProviderButtons"].ShouldBe("IconOnly");
+        TemplateTests.ShouldHaveNoLeftovers(app);
+        OptionCatalog.IsActive(OptionCatalog.Find("signInProviderButtons")!, SpecOptions.Resolve(new AppSpec { Name = "Shop" })).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Generated_modules_wire_into_the_files_of_the_template()
     {
         var app = await template.CreateAsync("features", "--samples", "false");

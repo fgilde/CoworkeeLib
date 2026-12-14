@@ -78,6 +78,31 @@ public sealed class SignInStepTests
     });
 
     [Fact]
+    public Task Sign_in_blocks_providers_and_their_buttons_go_into_the_spec() => TestApp.Ui(() =>
+    {
+        using var folder = new TempFolder();
+        var main = Studio.Create(folder);
+        main.Basics.Name = "Shop";
+        main.Option("signInProviders").Value = "google,github";
+        main.Option("signInProviderButtons").Value = "IconOnly";
+        main.Option("signInFieldStyle").Value = "Floating";
+        main.Option("signInFont").Value = "Lato";
+        main.Option("signInCorners").Value = "Soft";
+        main.Option("signInLanguageSwitch").Value = "List";
+        main.Option("signInBackgroundVideo").Value = "https://cdn.test/bg.mp4";
+
+        var spec = main.ToSpec();
+
+        // the look in the branding, the providers and their buttons with the other options
+        (spec.Branding!.SignInFieldStyle, spec.Branding.SignInFont, spec.Branding.SignInCorners, spec.Branding.SignInLanguageSwitch, spec.Branding.SignInBackgroundVideo)
+            .ShouldBe(("Floating", "Lato", "Soft", "List", "https://cdn.test/bg.mp4"));
+        spec.Options["signInProviders"]!.GetValue<string>().ShouldBe("google,github");
+        spec.Options["signInProviderButtons"]!.GetValue<string>().ShouldBe("IconOnly");
+        SpecOptions.Resolve(spec)["signInProviderButtons"].ShouldBe("IconOnly");
+        main.Errors.ShouldBeEmpty();
+    });
+
+    [Fact]
     public Task A_slot_holds_one_background_at_a_time() => TestApp.Ui(() =>
     {
         using var folder = new TempFolder();

@@ -151,7 +151,8 @@ public static partial class SignInStyle
         value is null || (int.TryParse(value, out var number) && number >= min && number <= max) ? null : $"is not a whole number from {min} to {max}";
 
     /// <summary>
-    /// Coworkee:Auth:Design of a generated app for the options that do not go into the app host (fills, surface, animation, tilt, logo size and darkening),
+    /// Coworkee:Auth:Design of a generated app for the options that do not go into the app host (fills, surface, animation, tilt, logo size, darkening,
+    /// field style, font, corners and language switch),
     /// spelled like SignInDesign; null when all of them keep their defaults or do not apply to the layout.
     /// </summary>
     public static JsonObject? DesignSettings(IReadOnlyDictionary<string, string?> values)
@@ -172,7 +173,11 @@ public static partial class SignInStyle
             }
         }
 
-        foreach (var (id, key) in new[] { ("signInSurface", "Surface"), ("signInAnimation", "Animation"), ("signInLogoSize", "LogoSize") })
+        foreach (var (id, key) in new[]
+                 {
+                     ("signInSurface", "Surface"), ("signInAnimation", "Animation"), ("signInLogoSize", "LogoSize"), ("signInFieldStyle", "FieldStyle"), ("signInFont", "Font"),
+                     ("signInCorners", "Corners"), ("signInLanguageSwitch", "LanguageSwitch"),
+                 })
         {
             if (Value(id) is { } value)
             {

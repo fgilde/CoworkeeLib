@@ -130,7 +130,12 @@ public sealed class OptionTests
 
     // the switches that make an option matter: its dependency, and that one's own
     private static string[] Needs(CliOption option) => option.DependsOn is { } need && OptionCatalog.Find(need.Option) is { } parent
-        ? [.. Needs(parent), parent.Flag, parent.Kind == OptionKind.File ? "https://cdn.test/welcome.mp4" : need.Values.FirstOrDefault() ?? "true"]
+        ? [.. Needs(parent), parent.Flag, parent.Kind switch
+            {
+                OptionKind.File => "https://cdn.test/welcome.mp4",
+                OptionKind.Multi => need.Values.FirstOrDefault() ?? parent.Choices![0].Value,
+                _ => need.Values.FirstOrDefault() ?? "true",
+            }]
         : [];
 
     [Fact]
