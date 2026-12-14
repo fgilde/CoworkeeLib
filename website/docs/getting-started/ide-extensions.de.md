@@ -59,7 +59,7 @@ Der Host lauscht auf `127.0.0.1` an einem freien Port und gibt eine JSON-Zeile a
 
 ## Die Seiten
 
-Die Leiste links wechselt zwischen den Seiten; lange Vorgänge (Update, Migrationen, Datenbank, Ausführen) schreiben ihre Ausgabe in ein Log-Panel unten, ihre Knöpfe bleiben gesperrt, solange sie laufen. Ein Fehler zeigt die Meldung der CLI, nie eine leere Fläche.
+Die Leiste links wechselt zwischen den Seiten. In einem schmalen Toolfenster (unter 600 Pixeln, die übliche Breite, seitlich angedockt) tritt ein Menü oben an ihre Stelle: Es zeigt die aktuelle Seite und listet dieselben Seiten, auch per Tastatur (Enter öffnet es, die Pfeiltasten wählen). Eine Größenänderung wechselt zwischen beiden und lässt dich auf deiner Seite; lange Vorgänge (Update, Migrationen, Datenbank, Ausführen) schreiben ihre Ausgabe in ein Log-Panel unten, ihre Knöpfe bleiben gesperrt, solange sie laufen. Ein Fehler zeigt die Meldung der CLI, nie eine leere Fläche.
 
 ### Übersicht
 

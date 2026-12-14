@@ -1466,5 +1466,6 @@ public static class Dutch
         ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Aspire-apphost, API, authenticatieserver, Blazor WebAssembly met BFF en Postgres, SQL Server of SQLite, gebouwd op de Coworkee-pakketten.",
         ["File system"] = "Bestandssysteem",
         ["The .coworkee/app.json of the app was out of date; the values of {0} come from its packages."] = "De .coworkee/app.json van de app was verouderd; de waarden van {0} komen uit haar pakketten.",
+        ["Go to page"] = "Ga naar pagina",
     };
 }

@@ -12,6 +12,26 @@ body { font-family: var(--mud-typography-default-family); font-size: var(--mud-t
 .ide-drawer .mud-nav-link { padding-top: 5px; padding-bottom: 5px; white-space: nowrap; }
 .ide-drawer .mud-nav-link .mud-nav-link-icon { font-size: 1.15rem; }
 
+/* navigation: the rail from 600px on (Breakpoint.Xs: the drawer never turns into MudBlazor's hidden temporary drawer),
+   below it a menu on top - tool windows docked at the side are narrow. Pure CSS: switching keeps the page and its state. */
+.ide-topnav { display: none; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 36px; padding: 2px 10px 2px 6px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.ide-topnav .ide-app-name { margin-left: auto; min-width: 0; white-space: nowrap; }
+.ide-topnav-menu { min-width: 0; }
+.ide-topnav-menu .mud-button-root { text-transform: none; font-weight: 600; max-width: 100%; }
+.ide-topnav-menu .mud-button-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ide-topnav-list .mud-menu-item-icon { font-size: 1.15rem; }
+.ide-topnav-list .ide-current { color: var(--mud-palette-primary); font-weight: 600; }
+.ide-topnav-list .ide-current .mud-icon-root { color: var(--mud-palette-primary); }
+@media (max-width: 599.98px) {
+    .ide-drawer { display: none !important; }
+    .mud-layout .ide-main { margin-left: 0 !important; }
+    .ide-topnav { display: flex; }
+    /* no horizontal scrollbar: an option's control goes under its text */
+    .ide-option { flex-wrap: wrap; gap: 4px 16px; }
+    .ide-option-control { width: 100%; justify-content: flex-start; }
+}
+.ide-path { overflow-wrap: anywhere; }
+
 .ide-main { height: 100vh; padding-top: 0 !important; }
 .ide-shell { display: flex; flex-direction: column; height: 100vh; }
 .ide-page { flex: 1 1 auto; overflow: auto; padding: 10px 14px 14px; }

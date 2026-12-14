@@ -1466,5 +1466,6 @@ public static class Spanish
         ["Aspire app host, API, auth server, Blazor WebAssembly with BFF and Postgres, SQL Server or SQLite, built on the Coworkee packages."] = "Host de aplicación Aspire, API, servidor de autenticación, Blazor WebAssembly con BFF y Postgres, SQL Server o SQLite, construido sobre los paquetes de Coworkee.",
         ["File system"] = "Sistema de archivos",
         ["The .coworkee/app.json of the app was out of date; the values of {0} come from its packages."] = "El .coworkee/app.json de la app estaba desactualizado; los valores de {0} vienen de sus paquetes.",
+        ["Go to page"] = "Ir a la página",
     };
 }
